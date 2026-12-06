@@ -1,6 +1,5 @@
 import {
   describeInvalidModelSelection,
-  describeInvalidOpenAITransport,
   MODEL_SERVICE_SLUGS,
   modelFieldName,
   providerFieldName,
@@ -13,8 +12,6 @@ import type { DynamicConfigFields } from '@vouchington/dynamic-config'
  * provider, or an unpriced model (whose usage would record as unpriced and trip the spend cap).
  */
 export function validateModelRoutingConfig(next: DynamicConfigFields): void {
-  const transportProblem = describeInvalidOpenAITransport(next.openai_transport)
-  if (transportProblem) throw new DynamicConfigValidationError(transportProblem)
   for (const slug of MODEL_SERVICE_SLUGS) {
     const problem = describeInvalidModelSelection(
       next[providerFieldName(slug)],

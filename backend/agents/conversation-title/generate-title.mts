@@ -25,22 +25,18 @@ export type ConversationTitleModelCaller = AgentModelCaller<{ title: string }>
 const callConversationTitleModel: ConversationTitleModelCaller = (
   input,
   safetyIdentifier,
-  { selection, openaiTransport },
+  { selection },
 ) =>
-  generateJson(
-    selection,
-    {
-      instructions: TITLE_GENERATION_PROMPT,
-      input,
-      schemaName: 'conversation_title',
-      schema: TITLE_SCHEMA,
-      parse: value => value as { title: string },
-      maxOutputTokens: 100,
-      safetyIdentifier,
-      maxRetries: SYNCHRONOUS_REQUEST_RETRY_POLICY.maxRetries,
-    },
-    { openaiTransport },
-  )
+  generateJson(selection, {
+    instructions: TITLE_GENERATION_PROMPT,
+    input,
+    schemaName: 'conversation_title',
+    schema: TITLE_SCHEMA,
+    parse: value => value as { title: string },
+    maxOutputTokens: 100,
+    safetyIdentifier,
+    maxRetries: SYNCHRONOUS_REQUEST_RETRY_POLICY.maxRetries,
+  })
 
 /**
  * Sanitized conversation text ready for the title-generation prompt, or null when the

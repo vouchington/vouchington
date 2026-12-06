@@ -11,7 +11,6 @@ files:
 ignores:
   - backend/modules/openai-utils/client.mts
   - backend/modules/openai-utils/moderate.mts
-  - backend/modules/openrouter-utils/client.mts
   - '**/*.test.mts'
   - '**/*.spec.mts'
 rule:
@@ -29,9 +28,6 @@ examples:
   - code: 'const client = new OpenAI({ fetch: apiEgressProxyTransport.getRoutedFetch("openai_moderation_enabled") })'
     isValid: true
     file: 'backend/modules/openai-utils/moderate.mts'
-  - code: "const client = new OpenAI({ apiKey: 'key', baseURL: 'https://openrouter.ai/api/v1' })"
-    isValid: true
-    file: 'backend/modules/openrouter-utils/client.mts'
   - code: "const client = new OpenAI({ apiKey: 'key' })"
     isValid: false
     file: web/app/page.tsx

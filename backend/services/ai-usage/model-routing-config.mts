@@ -1,36 +1,32 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import {
   DEFAULT_MODEL_SELECTION,
-  DEFAULT_OPENAI_TRANSPORT,
   MODEL_SERVICE_SLUGS,
   modelFieldName,
   providerFieldName,
   type ModelServiceSlug,
 } from '@modules/model-providers/routing'
-import type { ModelProvider, ModelSelection, OpenAITransport } from '@modules/model-providers/types'
+import type { ModelProvider, ModelSelection } from '@modules/model-providers/types'
 
 export const MODEL_ROUTING_CONFIG_KEY = 'ai-model-routing'
-export const OPENAI_TRANSPORT_FIELD = 'openai_transport'
 
 type FieldType = 'string'
 
-const fieldTypes: Record<string, FieldType> = Object.fromEntries([
-  [OPENAI_TRANSPORT_FIELD, 'string'],
-  ...MODEL_SERVICE_SLUGS.flatMap(slug => [
+const fieldTypes: Record<string, FieldType> = Object.fromEntries(
+  MODEL_SERVICE_SLUGS.flatMap(slug => [
     [providerFieldName(slug), 'string'],
     [modelFieldName(slug), 'string'],
   ]),
-])
-const defaultFields: Record<string, string> = Object.fromEntries([
-  [OPENAI_TRANSPORT_FIELD, DEFAULT_OPENAI_TRANSPORT],
-  ...MODEL_SERVICE_SLUGS.flatMap(slug => [
+)
+const defaultFields: Record<string, string> = Object.fromEntries(
+  MODEL_SERVICE_SLUGS.flatMap(slug => [
     [providerFieldName(slug), DEFAULT_MODEL_SELECTION.provider],
     [modelFieldName(slug), DEFAULT_MODEL_SELECTION.model],
   ]),
-])
+)
 
 /**
- * Which provider and model each model-backed service runs on, and which endpoint serves OpenAI.
+ * Which provider and model each model-backed service runs on. OpenAI calls use the OpenAI API.
  * A DynamicConfig so an operator can switch a service (for example away from Anthropic when its
  * credits run out) without a deploy. The worker or request handler reads a service's setting and
  * passes it to the agent; agents have no hidden default.
@@ -51,10 +47,6 @@ function getServiceModelSelection(slug: ModelServiceSlug): ModelSelection {
     provider: fields[providerFieldName(slug)] as ModelProvider,
     model: fields[modelFieldName(slug)] as string,
   }
-}
-
-export function getOpenAITransport(): OpenAITransport {
-  return modelRoutingConfig.getFields()[OPENAI_TRANSPORT_FIELD] as OpenAITransport
 }
 
 /**

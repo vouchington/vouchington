@@ -1,11 +1,5 @@
 import { getPricedModels, isPricedModel } from './pricing.mts'
-import {
-  MODEL_PROVIDERS,
-  OPENAI_TRANSPORTS,
-  type ModelProvider,
-  type ModelSelection,
-  type OpenAITransport,
-} from './types.mts'
+import { MODEL_PROVIDERS, type ModelProvider, type ModelSelection } from './types.mts'
 
 /**
  * Every model-backed service that has its own provider and model setting. The slug is the ledger's
@@ -32,8 +26,6 @@ export const DEFAULT_MODEL_SELECTION: Readonly<ModelSelection> = {
   model: 'claude-haiku-5-5',
 }
 
-export const DEFAULT_OPENAI_TRANSPORT: OpenAITransport = 'direct'
-
 function fieldPrefix(slug: ModelServiceSlug): string {
   return slug.replaceAll('-', '_')
 }
@@ -59,10 +51,4 @@ export function describeInvalidModelSelection(provider: unknown, model: unknown)
   if (typeof model !== 'string' || !isPricedModel(provider, model))
     return `model must be a priced ${provider} model (${getPricedModels(provider).join(', ')})`
   return null
-}
-
-export function describeInvalidOpenAITransport(value: unknown): string | null {
-  return OPENAI_TRANSPORTS.includes(value as OpenAITransport)
-    ? null
-    : `openai_transport must be one of ${OPENAI_TRANSPORTS.join(', ')}`
 }

@@ -24,7 +24,7 @@ export interface RecordAiUsageOptions {
   agentSlug: string
   /** `anthropic`, `openai` or `typesafe`; the `ai_model_providers` finite set guards the column. */
   provider: string
-  /** How the call reached the provider (direct API, OpenRouter, or the jev transport). */
+  /** How the call reached the provider (direct API, or the typesafe jev transport). */
   transport: string
   /** The model the provider actually served (`response.model`), not the requested alias. */
   model: string

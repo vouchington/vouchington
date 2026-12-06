@@ -1847,9 +1847,7 @@
       backend-anthropic: [backend-credentialed]
       backend-aws: [backend-credentialed]
       backend-openai: [backend-credentialed]
-      backend-openrouter: [backend-credentialed]
       backend-lightpanda: [backend-credentialed]
-      backend-evals-openrouter: [backend-credentialed]
       backend-evals-anthropic: [backend-credentialed]
       web: [web]
       web-storybook: [storybook]
@@ -2439,8 +2437,8 @@
       # its uploads; steps sum to 38m, cap 20m is below it.
       - job: '.github/workflows/explain-analyze.yml#seed-explain'
         maxMinutes: 20
-      # Dispatch-only evals; steps sum to 27m, cap 20m is below it. The two eval steps are
-      # allowed 4m each after the shared backend setup.
+      # Dispatch-only evals; steps sum to 23m, cap 20m is below it. The eval step is
+      # allowed 4m after the shared backend setup.
       - job: '.github/workflows/evals-backend.yml#backend-evals'
         maxMinutes: 20
       # Nightly and dispatch-only paid live providers, one job each. Each cap is below its step
@@ -2449,8 +2447,6 @@
       - job: '.github/workflows/tests-backend-live-providers.yml#backend-anthropic'
         maxMinutes: 15
       - job: '.github/workflows/tests-backend-live-providers.yml#backend-openai'
-        maxMinutes: 15
-      - job: '.github/workflows/tests-backend-live-providers.yml#backend-openrouter'
         maxMinutes: 15
 
 - name: tracked TypeScript files belong to a tsconfig program
@@ -2620,13 +2616,7 @@
       .github/workflows/tests-backend-credentialed.yml:
         [backend-credentialed-tests, prepare-postgres]
       .github/workflows/tests-backend-live-providers.yml:
-        [
-          backend-anthropic,
-          backend-lightpanda,
-          backend-openai,
-          backend-openrouter,
-          prepare-postgres,
-        ]
+        [backend-anthropic, backend-lightpanda, backend-openai, prepare-postgres]
       .github/workflows/tests-backend-modules.yml: [backend-modules]
       .github/workflows/tests-backend-unit.yml:
         [backend-tests, backend-unit-timings, check-query-profile-baseline, prep, prepare-postgres]
@@ -2699,8 +2689,6 @@
         - '.github/workflows/tests-backend-live-providers.yml#backend-anthropic'
       - - '.github/workflows/tests-backend-live-providers.yml#prepare-postgres'
         - '.github/workflows/tests-backend-live-providers.yml#backend-openai'
-      - - '.github/workflows/tests-backend-live-providers.yml#prepare-postgres'
-        - '.github/workflows/tests-backend-live-providers.yml#backend-openrouter'
       - - '.github/workflows/checks-backend-smoke.yml#prepare-postgres'
         - '.github/workflows/checks-backend-smoke.yml#smoke'
       - - '.github/workflows/tests-postgres-schema.yml#prepare-postgres'

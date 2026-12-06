@@ -18,7 +18,7 @@ type RecordAgentResponseUsageParams = Omit<
 }
 
 /**
- * Records an OpenAI-shaped response (a direct or OpenRouter Responses API result, or a jev
+ * Records an OpenAI-shaped response (a direct Responses API result, or a jev
  * structured-decision answer, which reports the same `usage`) from what the provider actually
  * served, falling back to a distinguishable sentinel when the model or tier is missing so a
  * systematic mismatch is visible rather than silently priced wrong. Silently no-ops when the

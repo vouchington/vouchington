@@ -18,19 +18,20 @@ import {
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
 import { createPostClassifierClient } from './classifier-client.mts'
 import { executePostClassifierRun } from './classifier-execute.mts'
-import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
-import { JEV_OPENROUTER_SELECTION } from '@voucha/test-helpers/agents/classifiers/fixtures'
+import {
+  decisionResponseBody,
+  readAskedQuestions,
+} from '@voucha/test-helpers/structured-decision-dialect'
+import { OPENAI_DECISION_SELECTION } from '@voucha/test-helpers/agents/classifiers/fixtures'
 
 type Dependencies = Parameters<typeof executePostClassifierRun>[1]
 
-function makeBilledOpenRouterResponse(ids: readonly string[], responseId: string) {
-  return {
+function makeBilledResponse(init: Parameters<StructuredDecisionFetch>[1], responseId: string) {
+  return decisionResponseBody(init, {
     id: responseId,
-    model: 'typesafe/jev-1.13-20260917',
-    provider: 'TypeSafe',
-    usage: { input_tokens: 12, output_tokens: 3, cost: 0.002 },
-    answers: ids.map(id => ({ id, type: 'noul', noul: 0.9 })),
-  }
+    usage: { input_tokens: 12, output_tokens: 3 },
+    answers: Object.keys(readAskedQuestions(init)).map(id => ({ id, type: 'noul', noul: 0.9 })),
+  })
 }
 
 function createBillingDependencies(
@@ -46,7 +47,7 @@ function createBillingDependencies(
         {
           postId: input.post.id,
           communityId: input.community.id,
-          selection: JEV_OPENROUTER_SELECTION,
+          selection: OPENAI_DECISION_SELECTION,
           classifierRunId: hooks.classifierRunId,
           beforeAttempt: hooks.beforeAttempt,
         },
@@ -97,10 +98,7 @@ describe('post classifier billing', () => {
       trackRunId(input.run.runId)
       const responseId = `decision-${randomUUID()}`
       const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) => {
-        const body = JSON.parse(stringFromUnknown(init?.body)) as {
-          questions: Record<string, unknown>
-        }
-        return Response.json(makeBilledOpenRouterResponse(Object.keys(body.questions), responseId))
+        return Response.json(makeBilledResponse(init, responseId))
       })
       const dependencies = createBillingDependencies(input, fetch)
 
@@ -111,7 +109,7 @@ describe('post classifier billing', () => {
         findAiUsageRecordForPost(input.post.id, 'post-classifier'),
       ).resolves.toMatchObject({
         input_tokens: 12,
-        output_tokens: 3,
+        output_tokens: 0,
         community_id: input.community.id,
         pricing_status: 'priced',
       })
@@ -125,10 +123,7 @@ describe('post classifier billing', () => {
       trackRunId(input.run.runId)
       const responseId = `decision-${randomUUID()}`
       const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) => {
-        const body = JSON.parse(stringFromUnknown(init?.body)) as {
-          questions: Record<string, unknown>
-        }
-        return Response.json(makeBilledOpenRouterResponse(Object.keys(body.questions), responseId))
+        return Response.json(makeBilledResponse(init, responseId))
       })
       const dependencies = createBillingDependencies(input, fetch)
       expect(await executePostClassifierRun(input, dependencies)).toBe('persisted')
@@ -162,10 +157,7 @@ describe('post classifier billing', () => {
       const input = await createPostClassifierExecutionFixture(true, false)
       const responseId = `decision-${randomUUID()}`
       const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) => {
-        const body = JSON.parse(stringFromUnknown(init?.body)) as {
-          questions: Record<string, unknown>
-        }
-        return Response.json(makeBilledOpenRouterResponse(Object.keys(body.questions), responseId))
+        return Response.json(makeBilledResponse(init, responseId))
       })
       const controller = new AbortController()
       const dependencies = createBillingDependencies(input, fetch)
@@ -227,8 +219,14 @@ describe('post classifier billing', () => {
     await withReservedAiUsageDay(1_000_000, async () => {
       const input = await createPostClassifierExecutionFixture(true, false)
       const responseId = `decision-${randomUUID()}`
-      const fetch = vi.fn<StructuredDecisionFetch>(async () =>
-        Response.json(makeBilledOpenRouterResponse([], responseId)),
+      const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) =>
+        Response.json(
+          decisionResponseBody(init, {
+            id: responseId,
+            usage: { input_tokens: 12, output_tokens: 3 },
+            answers: [],
+          }),
+        ),
       )
 
       await expect(

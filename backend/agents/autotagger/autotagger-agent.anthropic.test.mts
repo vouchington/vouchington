@@ -26,7 +26,7 @@ describe('autotagger agent on Anthropic', () => {
           maxOutputTokens: 3000,
           promptCacheKey: 'autotagger-agent-v1',
         },
-        { openaiTransport: 'openrouter', signal },
+        { signal },
       ),
     )
 

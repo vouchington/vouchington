@@ -7,7 +7,6 @@ import {
   type ClassifierFailureDriver,
   DAILY_CAP_MICROUNITS,
   failing,
-  OUTAGE,
 } from './classifier-provider-failure-scenarios.mts'
 import { listAiUsageRecordsForClassifierRun } from './entities/ai-usage.mts'
 import { withReservedAiUsageDay } from './with-reserved-ai-usage-day.mts'
@@ -68,7 +67,9 @@ export function describeClassifierUsageLedger(driver: ClassifierFailureDriver): 
       await withReservedAiUsageDay(DAILY_CAP_MICROUNITS, async () => {
         const run = await driver.prepare()
 
-        await expect(run.execute(failing(403, OUTAGE))).rejects.toMatchObject({
+        await expect(
+          run.execute(failing(503, { code: 503, message: 'No provider available' })),
+        ).rejects.toMatchObject({
           retryClass: 'transient',
         })
 
@@ -82,7 +83,9 @@ export function describeClassifierUsageLedger(driver: ClassifierFailureDriver): 
         const run = await driver.prepare()
         trackRunId(run.runId)
 
-        await expect(run.execute(failing(403, OUTAGE))).rejects.toMatchObject({
+        await expect(
+          run.execute(failing(503, { code: 503, message: 'No provider available' })),
+        ).rejects.toMatchObject({
           retryClass: 'transient',
         })
         await expect(run.claim()).resolves.toBe('claimed')

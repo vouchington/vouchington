@@ -121,7 +121,7 @@ describe('classifier run job', () => {
   afterAll(async () => release?.())
 
   it('runs a local-only run without a provider attempt and replays it after completion', async () => {
-    vi.stubEnv('OPENROUTER_API_KEY', '')
+    vi.stubEnv('OPENAI_API_KEY', '')
     const { post, data, runId } = await dispatchApprovedClassifierPost(false)
 
     await expect(runProcessAIAgent(classifierRunJobFor(data))).resolves.toMatchObject({

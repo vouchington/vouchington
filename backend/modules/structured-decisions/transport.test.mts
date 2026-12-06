@@ -10,7 +10,6 @@ const request: StructuredDecisionRequest = {
 describe('createTransportRequest model', () => {
   it.each([
     ['openai', 'gpt-6-luna'],
-    ['openrouter', 'typesafe/jev-1.13'],
     ['typesafe', 'jev-latest'],
   ] as const)(
     'asks the %s transport its own decision model unless the caller names one',
@@ -19,7 +18,7 @@ describe('createTransportRequest model', () => {
     },
   )
 
-  it.each(['openai', 'openrouter', 'typesafe'] as const)(
+  it.each(['openai', 'typesafe'] as const)(
     'asks the classifier row model on the %s transport',
     transport => {
       expect(createTransportRequest(transport, 'key', request, 'row-model').body.model).toBe(

@@ -20,7 +20,6 @@ describe('recordAgentResponseUsage settlement barrier', () => {
       {
         agentSlug: 'settlement-test',
         selection: { provider: 'openai', model: 'gpt-6-luna' },
-        openaiTransport: 'direct',
       },
       { assertDailySpendCapNotBreached: async () => null, recordModelUsage: recorder },
     )

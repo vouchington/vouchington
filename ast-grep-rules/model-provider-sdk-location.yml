@@ -9,7 +9,6 @@ files:
 ignores:
   - 'backend/modules/model-providers/**'
   - 'backend/modules/openai-utils/**'
-  - 'backend/modules/openrouter-utils/**'
   - 'backend/test-helpers/**'
   - '**/*.test.mts'
   - '**/*.spec.mts'
@@ -46,7 +45,3 @@ examples:
       import OpenAI from 'openai'
     isValid: true
     file: 'backend/modules/openai-utils/client.mts'
-  - code: |
-      import OpenAI from 'openai'
-    isValid: true
-    file: 'backend/modules/openrouter-utils/client.mts'

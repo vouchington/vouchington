@@ -22,7 +22,7 @@ function response(body: unknown, status = 200): Response {
 }
 function client(fetch: StructuredDecisionFetch, hooks?: StructuredDecisionAttemptHooks) {
   return createStructuredDecisionClient({
-    transport: 'openrouter',
+    transport: 'typesafe',
     apiKey: 'test-key',
     fetch,
     hooks,
@@ -85,11 +85,10 @@ describe('structured-decision resilience', () => {
     })
   })
 
-  it.each([
-    ['provider', { ...success, provider: 'OtherProvider' }],
-    ['model', { ...success, model: 'other-provider/jev-1.13' }],
-  ])('fails closed for an unexpected %s identity', async (_name, body) => {
-    const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(response(body))
+  it('fails closed for an unexpected model identity', async () => {
+    const fetch = vi
+      .fn<StructuredDecisionFetch>()
+      .mockResolvedValue(response({ ...success, model: 'other-provider/jev-1.13' }))
     await expect(client(fetch).decide(request)).rejects.toMatchObject({ code: 'invalid-response' })
   })
 

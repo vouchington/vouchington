@@ -79,20 +79,16 @@ non-binding suggestion for the moderator's intake review.`
 export const callCopyrightFormScreeningModel: CopyrightFormScreeningModelCaller = (
   input,
   safetyIdentifier,
-  { selection, openaiTransport },
+  { selection },
 ) =>
-  generateJson(
-    selection,
-    {
-      instructions: SYSTEM_PROMPT,
-      input,
-      schemaName: 'copyright_form_screening',
-      schema: OUTPUT_SCHEMA,
-      parse: parseCopyrightFormScreeningOutput,
-      maxOutputTokens: 2_000,
-      safetyIdentifier,
-      flex: true,
-      maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
-    },
-    { openaiTransport },
-  )
+  generateJson(selection, {
+    instructions: SYSTEM_PROMPT,
+    input,
+    schemaName: 'copyright_form_screening',
+    schema: OUTPUT_SCHEMA,
+    parse: parseCopyrightFormScreeningOutput,
+    maxOutputTokens: 2_000,
+    safetyIdentifier,
+    flex: true,
+    maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
+  })

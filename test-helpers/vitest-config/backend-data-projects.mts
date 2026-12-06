@@ -117,7 +117,6 @@ export const backendDataProjects: TestProjectConfiguration[] = [
         '**/*.eval.test.mts',
         '**/*.anthropic*.test.mts',
         '**/*.openai*.test.mts',
-        '**/*.openrouter.test.mts',
         '**/*.s3.test.mts',
         '**/*.stripe.test.mts',
         'backend/services/browser-crawl/crawl.integration.test.mts',

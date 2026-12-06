@@ -26,7 +26,6 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
     "@modules/openai-utils": "workspace:^",
-    "@modules/openrouter-utils": "workspace:^",
     "@modules/utils": "workspace:^",
     "@vouchington/ai": "^0.4.1"
   }

@@ -51,27 +51,19 @@ Respond with a JSON object containing:
 - Default to "dismiss" when uncertain and the claim does not meet the policy bar.
 - Your response will be reviewed and edited by a human moderator before anything is communicated.`
 
-export const callDisputeModel: DisputeModelCaller = (
-  input,
-  safetyIdentifier,
-  { selection, openaiTransport },
-) =>
-  generateJson(
-    selection,
-    {
-      instructions: SYSTEM_PROMPT,
-      input,
-      schemaName: 'dispute_resolution',
-      schema: DISPUTE_JSON_SCHEMA,
-      // The schema (enum included) already validated the answer.
-      parse: value => value as DisputeOutput,
-      maxOutputTokens: 1500,
-      safetyIdentifier,
-      // SYSTEM_PROMPT embeds the full content policy, a stable large static prefix. Versioned so a
-      // prompt edit can be paired with a key bump to invalidate.
-      promptCacheKey: 'dispute-resolution-v1',
-      flex: true,
-      maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
-    },
-    { openaiTransport },
-  )
+export const callDisputeModel: DisputeModelCaller = (input, safetyIdentifier, { selection }) =>
+  generateJson(selection, {
+    instructions: SYSTEM_PROMPT,
+    input,
+    schemaName: 'dispute_resolution',
+    schema: DISPUTE_JSON_SCHEMA,
+    // The schema (enum included) already validated the answer.
+    parse: value => value as DisputeOutput,
+    maxOutputTokens: 1500,
+    safetyIdentifier,
+    // SYSTEM_PROMPT embeds the full content policy, a stable large static prefix. Versioned so a
+    // prompt edit can be paired with a key bump to invalidate.
+    promptCacheKey: 'dispute-resolution-v1',
+    flex: true,
+    maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
+  })

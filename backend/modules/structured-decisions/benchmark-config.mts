@@ -1,6 +1,6 @@
 export function loadBenchmarkConfig(env: NodeJS.ProcessEnv = process.env) {
   return {
-    apiKey: required(env, 'OPENROUTER_API_KEY'),
+    apiKey: required(env, 'OPENAI_API_KEY'),
     outputPath: required(env, 'STRUCTURED_DECISIONS_BENCHMARK_OUTPUT'),
     trials: positiveInteger(env, 'STRUCTURED_DECISIONS_BENCHMARK_TRIALS', 2),
     dynamicCounts: positiveIntegers(

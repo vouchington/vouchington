@@ -28,22 +28,17 @@ const SCHEMA = {
 }
 
 const SELECTION = { provider: 'anthropic', model: 'claude-haiku-5-5' } as const
-const OPTIONS = { openaiTransport: 'openrouter' } as const
 
 function ask() {
-  return generateJson(
-    SELECTION,
-    {
-      instructions: 'Answer with the capital city only.',
-      input: 'What is the capital of France?',
-      schemaName: 'capital',
-      schema: SCHEMA,
-      parse: value => value as Capital,
-      maxOutputTokens: 200,
-      safetyIdentifier: 'user-hash',
-    },
-    OPTIONS,
-  )
+  return generateJson(SELECTION, {
+    instructions: 'Answer with the capital city only.',
+    input: 'What is the capital of France?',
+    schemaName: 'capital',
+    schema: SCHEMA,
+    parse: value => value as Capital,
+    maxOutputTokens: 200,
+    safetyIdentifier: 'user-hash',
+  })
 }
 
 describe('generateJson against recorded Anthropic Messages responses', () => {

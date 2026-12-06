@@ -70,7 +70,8 @@ describe('OpenAI Decisions transport', () => {
 })
 
 describe('structuredDecisionApiKey', () => {
-  it.each(['openai', 'openrouter'] as const)('prefers an explicit %s key', transport => {
+  it('prefers an explicit OpenAI key', () => {
+    const transport = 'openai' as const
     expect(structuredDecisionApiKey(transport, 'explicit')).toBe('explicit')
   })
 

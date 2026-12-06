@@ -11,11 +11,9 @@ import {
   type OpenAIDeps,
 } from './clients.mts'
 import { assertSupportedRequest } from './generate.mts'
-import type { ModelSelection, OpenAITransport } from './types.mts'
+import type { ModelSelection } from './types.mts'
 
 export type GenerateToolTurnOptions = {
-  /** The global OpenAI transport setting; read by the agent layer, never chosen per agent. */
-  openaiTransport: OpenAITransport
   signal?: AbortSignal
   deps?: AnthropicDeps & OpenAIDeps
 }
@@ -30,19 +28,13 @@ export type GenerateToolTurnOptions = {
 export async function generateToolTurn(
   selection: ModelSelection,
   request: ToolTurnRequest,
-  options: GenerateToolTurnOptions,
+  options: GenerateToolTurnOptions = {},
 ): Promise<ToolTurnResult> {
   assertSupportedRequest(selection, {})
   if (selection.provider === 'anthropic') {
     const createMessage = options.deps?.createMessage ?? createAnthropicMessage
     return callAnthropicToolTurn(createMessage, selection.model, request, options.signal)
   }
-  const create = openAIResponseCreator(options.openaiTransport, options.deps)
-  return callOpenAIToolTurn(
-    create,
-    selection.model,
-    options.openaiTransport,
-    request,
-    options.signal,
-  )
+  const create = openAIResponseCreator(options.deps)
+  return callOpenAIToolTurn(create, selection.model, 'direct', request, options.signal)
 }

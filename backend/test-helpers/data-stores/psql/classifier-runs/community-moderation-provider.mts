@@ -1,8 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { Response, type RequestInit } from 'undici'
-import { decisionResponseBody, readAskedQuestions } from '../../../structured-decision-dialect.mts'
+import {
+  decisionResponseBody,
+  readAskedQuestions,
+  readDecisionState,
+} from '../../../structured-decision-dialect.mts'
 
-export { readAskedQuestions }
+export { readAskedQuestions, readDecisionState }
 
 type AnswerOptions = {
   /** Prompt ids the model answers "yes, this post breaks the rule" to. */

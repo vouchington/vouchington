@@ -7,7 +7,6 @@ files:
 ignores:
   - 'backend/agents/**'
   - 'backend/modules/openai-utils/**'
-  - 'backend/modules/openrouter-utils/**'
   - 'backend/modules/model-providers/**'
   - '**/*.test.mts'
   - '**/*.spec.mts'
@@ -26,13 +25,13 @@ examples:
   - code: "createOpenAIResponse({ model: 'gpt-4o' })"
     isValid: true
     file: 'backend/agents/my-agent/run.mts'
-  - code: "client.responses.create({ model: 'openai/gpt-6-luna' })"
+  - code: "client.responses.create({ model: 'gpt-6-luna' })"
     isValid: true
-    file: 'backend/modules/openrouter-utils/create-response.mts'
-  - code: 'generateJson(selection, request, { openaiTransport })'
+    file: 'backend/modules/openai-utils/create-response.mts'
+  - code: 'generateJson(selection, request)'
     isValid: false
     file: 'backend/services/other/handler.mts'
-  - code: 'generateJson(selection, request, { openaiTransport })'
+  - code: 'generateJson(selection, request)'
     isValid: true
     file: 'backend/agents/my-agent/model.mts'
   - code: 'callSomeOtherFunction()'

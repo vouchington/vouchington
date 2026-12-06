@@ -30,7 +30,7 @@ export function makeStructuredDecisionResponse(body: unknown, status = 200): Res
   })
 }
 
-export function makeOpenRouterStructuredDecisionBody(
+export function makeTypeSafeStructuredDecisionBody(
   overrides: Record<string, unknown> = {},
 ): unknown {
   return {

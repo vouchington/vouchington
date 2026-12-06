@@ -41,7 +41,6 @@ describe('backend Vitest project config', () => {
         'backend/analytics-integration',
         'web-api',
         'backend-aws',
-        'backend-openrouter',
         'backend-real-glide-mq',
       ]),
     )

@@ -29,16 +29,16 @@ describe('structuredDecisionUsageRecord', () => {
     })
   })
 
-  it('records Jev as TypeSafe on the transport that reached it', () => {
-    expect(structuredDecisionUsageRecord(billed('openrouter', 'typesafe/jev-1.13'))).toEqual({
+  it('records Jev as TypeSafe on the direct TypeSafe transport', () => {
+    expect(structuredDecisionUsageRecord(billed('typesafe', 'jev-latest'))).toEqual({
       response: {
         id: undefined,
-        model: 'typesafe/jev-1.13',
+        model: 'jev-latest',
         usage: { input_tokens: 40, output_tokens: 3 },
         service_tier: undefined,
       },
       provider: 'typesafe',
-      transport: 'openrouter',
+      transport: 'typesafe',
     })
   })
 })

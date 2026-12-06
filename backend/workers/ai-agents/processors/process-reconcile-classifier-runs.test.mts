@@ -185,7 +185,7 @@ describe('classifier run recovery sweep: incomplete runs', () => {
   )
 
   it('ends a run without a provider client for good, keeps its local outcome and alarms once', async () => {
-    vi.stubEnv('OPENROUTER_API_KEY', '')
+    vi.stubEnv('OPENAI_API_KEY', '')
     const run = await dispatchTracked(true)
 
     await expect(processClassifierRun(classifierRunJobFor(run.data))).resolves.toEqual({

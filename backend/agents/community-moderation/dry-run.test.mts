@@ -9,6 +9,7 @@ import {
 import {
   answerCommunityQuestions,
   readAskedQuestions,
+  readDecisionState,
   stallUntilAborted,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
@@ -20,8 +21,8 @@ import { prepareCommunityPromptDryRun } from './dry-run.mts'
 
 const configuration: CommunityPromptDryRunConfiguration = {
   questionTemplate: 'Does the post break this community rule: {{candidate}}',
-  modelName: 'typesafe/jev-1.13',
-  modelProvider: 'openrouter',
+  modelName: 'gpt-6-luna',
+  modelProvider: 'openai',
   thresholds: { lower: 0.2, upper: 0.8 },
 }
 const parts = [{ content: 'Buy cheap watches here', isTitle: true }, { content: 'Click the link' }]
@@ -68,8 +69,9 @@ describe('community prompt dry run', () => {
       const asked = readAskedQuestions({ body: JSON.stringify(bodies[0]) })
       expect(Object.keys(asked)).toEqual([prompt.id])
       expect(JSON.stringify(asked)).toContain('No spam')
-      expect(bodies[0]!.state).toContain('Buy cheap watches here')
-      expect(bodies[0]!.state).toContain('Click the link')
+      const state = readDecisionState({ body: JSON.stringify(bodies[0]) })
+      expect(state).toContain('Buy cheap watches here')
+      expect(state).toContain('Click the link')
     })
   })
 
@@ -90,7 +92,7 @@ describe('community prompt dry run', () => {
 
       expect(getConfiguration).toHaveBeenCalledOnce()
       expect(fetch).toHaveBeenCalledTimes(3)
-      expect(dryRun).toMatchObject({ modelName: 'typesafe/jev-1.13', modelProvider: 'openrouter' })
+      expect(dryRun).toMatchObject({ modelName: 'gpt-6-luna', modelProvider: 'openai' })
     })
   })
 

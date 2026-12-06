@@ -40,30 +40,22 @@ Rules:
 /** Bump when the instructions, output schema or parser contract changes. */
 export const STORY_POST_PROMPT_VERSION = 'story-post-v1'
 
-export const callStoryPostModel: StoryPostModelCaller = (
-  input,
-  safetyIdentifier,
-  { selection, openaiTransport },
-) =>
-  generateJson(
-    selection,
-    {
-      instructions: SYSTEM_INSTRUCTIONS,
-      input,
-      schemaName: 'story_post_generation',
-      schema: STORY_POST_SCHEMA,
-      parse: parseStoryPostOutput,
-      maxOutputTokens: 800,
-      safetyIdentifier,
-      // SYSTEM_INSTRUCTIONS is a static prefix shared by every story-post call. Versioned so a
-      // prompt edit can be paired with a key bump to invalidate.
-      promptCacheKey: STORY_POST_PROMPT_VERSION,
-      // Background generation, not user-facing latency-sensitive: half-price flex tier.
-      flex: true,
-      maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
-    },
-    { openaiTransport },
-  )
+export const callStoryPostModel: StoryPostModelCaller = (input, safetyIdentifier, { selection }) =>
+  generateJson(selection, {
+    instructions: SYSTEM_INSTRUCTIONS,
+    input,
+    schemaName: 'story_post_generation',
+    schema: STORY_POST_SCHEMA,
+    parse: parseStoryPostOutput,
+    maxOutputTokens: 800,
+    safetyIdentifier,
+    // SYSTEM_INSTRUCTIONS is a static prefix shared by every story-post call. Versioned so a
+    // prompt edit can be paired with a key bump to invalidate.
+    promptCacheKey: STORY_POST_PROMPT_VERSION,
+    // Background generation, not user-facing latency-sensitive: half-price flex tier.
+    flex: true,
+    maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
+  })
 
 export function parseStoryPostOutput(value: unknown): StoryPostOutput {
   const parsed = value as StoryPostOutput

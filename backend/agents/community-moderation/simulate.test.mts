@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { Response, type RequestInit } from 'undici'
+import { Response } from 'undici'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createTestUser, getPostLLMModerations, insertTestCommunity } from '@voucha/test-helpers'
 import { createCommunityModerationFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import {
   answerCommunityQuestions,
+  readDecisionState,
   stallUntilAborted,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
 import {
@@ -23,8 +24,8 @@ import { simulateCommunityPromptOnPosts } from './simulate.mts'
 
 const configuration: CommunityPromptDryRunConfiguration = {
   questionTemplate: 'Does the post break this community rule: {{candidate}}',
-  modelName: 'typesafe/jev-1.13',
-  modelProvider: 'openrouter',
+  modelName: 'gpt-6-luna',
+  modelProvider: 'openai',
   thresholds: { lower: 0.2, upper: 0.8 },
 }
 
@@ -43,9 +44,6 @@ const post = (
   content_excerpt: '',
   ...overrides,
 })
-
-const stateOf = (init: RequestInit | undefined): string =>
-  (JSON.parse(stringFromUnknown(init?.body)) as { state: string }).state
 
 describe('simulateCommunityPromptOnPosts', () => {
   let rule: { id: string; community_id: string; prompt: string }
@@ -83,7 +81,7 @@ describe('simulateCommunityPromptOnPosts', () => {
       const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) =>
         answerCommunityQuestions(init, {
           asked,
-          probability: stateOf(init).includes('SPAMMY') ? 0.97 : 0.01,
+          probability: readDecisionState(init).includes('SPAMMY') ? 0.97 : 0.01,
         }),
       )
       const posts = [post('a'), post('b', { title: 'SPAMMY title' }), post('c')]
@@ -155,7 +153,7 @@ describe('simulateCommunityPromptOnPosts', () => {
     await withReservedAiUsageDay(1_000_000, async () => {
       const states: string[] = []
       const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) => {
-        states.push(stateOf(init))
+        states.push(readDecisionState(init))
         return answerCommunityQuestions(init)
       })
       const overCap = (head: string, tail: string) => {

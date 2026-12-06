@@ -1,19 +1,13 @@
-import { getOpenAITransport } from '@services/ai-usage'
-import type { ModelSelection, OpenAITransport } from '@modules/model-providers/types'
+import type { ModelSelection } from '@modules/model-providers/types'
 import type { ModelCallResult } from '@vouchington/ai/providers'
 import {
   callRecordingModelUsage,
   type CallRecordingModelUsageParams,
 } from './call-recording-model-usage.mts'
 
-/**
- * What an agent's model caller receives besides its prompt. `openaiTransport` is the global
- * OpenAI transport setting, resolved once per call so the spend, background-mode and request
- * decisions all agree; it is never part of an agent entry point's options.
- */
+/** What an agent's model caller receives besides its prompt. */
 export type AgentModelCall = {
   selection: ModelSelection
-  openaiTransport: OpenAITransport
   /** The caller's deadline; a provider request in flight is cancelled when it aborts. */
   signal?: AbortSignal
 }
@@ -31,16 +25,15 @@ export type AgentModelCaller<Output> = (
  * `{ provider, model }` its service setting holds; the agent has no hidden default.
  */
 export function callAgentModel<Output>(
-  params: Omit<CallRecordingModelUsageParams, 'openaiTransport'> & {
+  params: CallRecordingModelUsageParams & {
     input: string
     safetyIdentifier: string
     callModel: AgentModelCaller<Output>
   },
 ): Promise<ModelCallResult<Output>> {
   const { input, safetyIdentifier, callModel, ...recording } = params
-  const openaiTransport = getOpenAITransport()
   return callRecordingModelUsage(
-    () => callModel(input, safetyIdentifier, { selection: params.selection, openaiTransport }),
-    { ...recording, openaiTransport },
+    () => callModel(input, safetyIdentifier, { selection: params.selection }),
+    recording,
   )
 }

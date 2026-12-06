@@ -34,20 +34,6 @@ export const backendCredentialedTestProjects: TestProjectConfiguration[] = [
     test: {
       pool: 'forks',
       isolate: false,
-      name: 'backend-openrouter',
-      env: { PG_TEST_STATEMENT_TIMEOUT_MS: process.env.PG_TEST_STATEMENT_TIMEOUT_MS ?? '2000' },
-      include: ['backend/**/*.openrouter.test.mts'],
-      exclude: ['**/node_modules/**', '**/.git/**'],
-      setupFiles: ['./test-helpers/vitest.setup.postgres-sessions.mts'],
-      testTimeout: 5_000,
-      hookTimeout: 5_000,
-    },
-  },
-  {
-    extends: true,
-    test: {
-      pool: 'forks',
-      isolate: false,
       name: 'backend-aws',
       env: { PG_TEST_STATEMENT_TIMEOUT_MS: process.env.PG_TEST_STATEMENT_TIMEOUT_MS ?? '2000' },
       include: [

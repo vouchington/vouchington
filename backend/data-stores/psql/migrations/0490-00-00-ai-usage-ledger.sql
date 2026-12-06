@@ -151,7 +151,7 @@ COMMENT ON COLUMN ai_usage_records.post_id IS 'The post that was moderated; null
 COMMENT ON COLUMN ai_usage_records.classifier_run_identity_id IS 'Retained classifier run identity whose provider attempt made this call; NULL for other agents.';
 COMMENT ON COLUMN ai_usage_records.agent_slug IS 'The slug of the agent that made the LLM call (a moderator, or another agent workload identifier).';
 COMMENT ON COLUMN ai_usage_records.model_provider IS 'The model provider that served the call.';
-COMMENT ON COLUMN ai_usage_records.provider_transport IS 'How the call reached the provider: direct API, OpenRouter, or the typesafe jev transport.';
+COMMENT ON COLUMN ai_usage_records.provider_transport IS 'How the call reached the provider: direct API, or the typesafe jev transport.';
 COMMENT ON COLUMN ai_usage_records.model IS 'The model actually served, from the response (e.g. gpt-6-luna-2026-10-01) — not necessarily the requested alias.';
 COMMENT ON COLUMN ai_usage_records.service_tier_id IS 'Identifier of the service tier actually served (e.g. flex, default, standard), not necessarily the requested tier.';
 COMMENT ON COLUMN ai_usage_records.input_tokens IS 'Number of input tokens billed for this call: every prompt token, including cached_input_tokens and the cache-write tokens.';

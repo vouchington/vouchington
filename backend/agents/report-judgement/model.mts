@@ -56,28 +56,20 @@ Respond with a JSON object containing:
 /** Bump when the instructions, output schema or parser contract changes. */
 export const REPORT_JUDGEMENT_PROMPT_VERSION = 'report-judgement-v1'
 
-export const callJudgementModel: JudgementModelCaller = (
-  input,
-  safetyIdentifier,
-  { selection, openaiTransport },
-) =>
-  generateJson(
-    selection,
-    {
-      instructions: SYSTEM_PROMPT,
-      input,
-      schemaName: 'report_judgement',
-      schema: JUDGEMENT_JSON_SCHEMA,
-      // The schema (enum included) already validated the answer.
-      parse: value => value as JudgementOutput,
-      maxOutputTokens: 2_000,
-      safetyIdentifier,
-      // SYSTEM_PROMPT embeds the full content policy + report-reason coverage -- the largest
-      // static prefix of any agent in the repo, and cached input is 10x cheaper. Versioned so a
-      // prompt edit here can be paired with a key bump if the cache should be invalidated.
-      promptCacheKey: REPORT_JUDGEMENT_PROMPT_VERSION,
-      flex: true,
-      maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
-    },
-    { openaiTransport },
-  )
+export const callJudgementModel: JudgementModelCaller = (input, safetyIdentifier, { selection }) =>
+  generateJson(selection, {
+    instructions: SYSTEM_PROMPT,
+    input,
+    schemaName: 'report_judgement',
+    schema: JUDGEMENT_JSON_SCHEMA,
+    // The schema (enum included) already validated the answer.
+    parse: value => value as JudgementOutput,
+    maxOutputTokens: 2_000,
+    safetyIdentifier,
+    // SYSTEM_PROMPT embeds the full content policy + report-reason coverage -- the largest
+    // static prefix of any agent in the repo, and cached input is 10x cheaper. Versioned so a
+    // prompt edit here can be paired with a key bump if the cache should be invalidated.
+    promptCacheKey: REPORT_JUDGEMENT_PROMPT_VERSION,
+    flex: true,
+    maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
+  })

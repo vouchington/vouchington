@@ -8,7 +8,6 @@ import type { recordModelUsage } from '../record-model-usage.mts'
 const anthropic = {
   agentSlug: 'report-judgement',
   selection: { provider: 'anthropic', model: 'claude-haiku-5-5' },
-  openaiTransport: 'openrouter',
 } as const
 
 function setup() {

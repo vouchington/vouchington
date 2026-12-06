@@ -223,7 +223,7 @@ describe('post classifier execution with real receipts', () => {
     let fetches = 0
     dependencies.createClient = hooks =>
       createStructuredDecisionClient({
-        transport: 'openrouter',
+        transport: 'openai',
         apiKey: 'test-key',
         hooks,
         fetch: async () => {
@@ -257,7 +257,7 @@ describe('post classifier execution with real receipts', () => {
     const { calls, dependencies } = makeDependencies()
     dependencies.createClient = hooks =>
       createStructuredDecisionClient({
-        transport: 'openrouter',
+        transport: 'openai',
         apiKey: 'test-key',
         hooks,
         fetch: async () => new Response('', { status: 503 }),

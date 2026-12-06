@@ -5,7 +5,6 @@ import {
   type StructuredDecisionResult,
   classifyByStatus,
   classifyOpenAIFailure,
-  classifyOpenRouterFailure,
   classifyProviderResponse,
   decodeOpenAIResult,
   decodeResult,
@@ -23,12 +22,10 @@ import type {
 } from './types.mts'
 
 const OPENAI_MODEL = /^gpt-6-luna(?:-[A-Za-z0-9.-]+)?$/
-const OPENROUTER_MODEL = /^typesafe\/jev-1\.13(?:-[A-Za-z0-9.]+)?$/
 const TYPESAFE_MODEL = /^(?:typesafe\/)?(?:jev-latest|jev-1\.13(?:\.0)?(?:-[A-Za-z0-9.]+)?)$/
 
 function classifierFor(transport: CreateStructuredDecisionClientOptions['transport']) {
-  if (transport === 'openai') return classifyOpenAIFailure
-  return transport === 'openrouter' ? classifyOpenRouterFailure : classifyByStatus
+  return transport === 'openai' ? classifyOpenAIFailure : classifyByStatus
 }
 
 export function createStructuredDecisionClient(
@@ -156,11 +153,10 @@ async function decodeBilledResponse(
       fallbackProvider: options.dispatch.provider,
       isExpectedModel: model => OPENAI_MODEL.test(model),
     })
-  const isOpenRouter = options.transport === 'openrouter'
   return decodeResult(raw, options.request, {
     fallbackProvider: options.dispatch.provider,
-    isExpectedModel: model => (isOpenRouter ? OPENROUTER_MODEL : TYPESAFE_MODEL).test(model),
-    isExpectedProvider: provider => !isOpenRouter || provider === 'TypeSafe',
+    isExpectedModel: model => TYPESAFE_MODEL.test(model),
+    isExpectedProvider: () => true,
   })
 }
 

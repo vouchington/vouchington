@@ -14,15 +14,27 @@ type OpenAIQuestion = {
 type JevAnswer = Record<string, unknown> & { id: string; type: string }
 
 /** The parsed body of a structured-decision provider request. */
-function readBody(init: RequestInit | undefined): { questions: unknown } {
+function readBody(init: RequestInit | undefined): {
+  questions: unknown
+  state?: unknown
+  input?: unknown
+} {
   const body = init?.body
   if (typeof body !== 'string') throw new Error('Expected a JSON string provider request body')
-  return JSON.parse(body) as { questions: unknown }
+  return JSON.parse(body) as { questions: unknown; state?: unknown; input?: unknown }
 }
 
 /** Whether a provider request was sent in the OpenAI `/v1/decisions` dialect. */
 export function isOpenAIDecisionRequest(init: RequestInit | undefined): boolean {
   return Array.isArray(readBody(init).questions)
+}
+
+/** The post text the provider was asked to judge. OpenAI calls it `input`; TypeSafe calls it `state`. */
+export function readDecisionState(init: RequestInit | undefined): string {
+  const body = readBody(init)
+  const value = Array.isArray(body.questions) ? body.input : body.state
+  if (typeof value !== 'string') throw new Error('Expected a string decision state')
+  return value
 }
 
 /** The asked questions keyed by id, with OpenAI questions mapped onto the Jev shape. */

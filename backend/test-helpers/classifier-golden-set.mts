@@ -99,8 +99,8 @@ export async function runClassifierGoldenSet(
   const client =
     providedClient ??
     createStructuredDecisionClient({
-      transport: 'openrouter',
-      apiKey: process.env.OPENROUTER_API_KEY ?? '',
+      transport: 'openai',
+      apiKey: process.env.OPENAI_API_KEY ?? '',
     })
   const callCounter: CallCounter = { count: 0 }
   const failures: string[] = []
@@ -177,7 +177,7 @@ export async function runClassifierGoldenSet(
   }
 
   console.info(
-    `Classifier golden set: ${callCounter.count} OpenRouter calls, ${toleratedUnexpectedCount} tolerated band changes, ${Math.round(performance.now() - startedAt)}ms`,
+    `Classifier golden set: ${callCounter.count} OpenAI calls, ${toleratedUnexpectedCount} tolerated band changes, ${Math.round(performance.now() - startedAt)}ms`,
   )
   if (failures.length > 0) throw new Error(failures.join('\n'))
 }

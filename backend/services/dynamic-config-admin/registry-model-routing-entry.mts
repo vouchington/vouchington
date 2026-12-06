@@ -29,15 +29,9 @@ export const modelRoutingRegistryEntry: DynamicConfigRegistryEntry = defineDynam
   namespace: 'ai-model-routing',
   label: 'AI Model Routing',
   description:
-    'Which provider and model each model-backed service runs on, and which endpoint serves OpenAI. Takes effect without a deploy.',
+    'Which provider and model each model-backed service runs on. OpenAI calls use the OpenAI API. Takes effect without a deploy.',
   config: modelRoutingConfig,
   access: { update_roles: ['developer'] },
-  fields: {
-    openai_transport: {
-      description:
-        'How OpenAI calls reach OpenAI for every service: direct (the default; OpenAI directly, with background mode and its reconciler) or openrouter (OpenRouter).',
-    },
-    ...serviceFields,
-  },
+  fields: serviceFields,
   validate: validateModelRoutingConfig,
 })

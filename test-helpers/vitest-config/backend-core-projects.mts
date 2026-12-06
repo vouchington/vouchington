@@ -28,7 +28,6 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
         '**/*.mock.test.mts',
         ...backendNoDataUnitTestFiles,
         '**/*.anthropic*.test.mts',
-        '**/*.openrouter.test.mts',
         '**/*.stripe.test.mts',
         'backend/modules/aws/s3.test.mts',
       ],

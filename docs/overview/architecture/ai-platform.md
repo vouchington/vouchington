@@ -8,7 +8,7 @@ remain separate from this classifier lifecycle.
 ## Decisions and subjects
 
 [Structured decisions](structured-decisions.md) owns the Noul, Choice and Score primitives and
-the explicit OpenAI, OpenRouter or TypeSafe transport selection. The transport makes one attempt and never
+the explicit OpenAI or TypeSafe transport selection. The transport makes one attempt and never
 switches providers. Noul answers independent questions; Choice assigns probabilities to criteria
 in one question; Score returns a native scalar decision. The
 classifier call layer binds Noul questions or Choice criteria to
@@ -107,7 +107,7 @@ owns completion-time permissions and effects.
 Fixed classifiers use OpenAI Decisions through the structured-decision boundary, with Jev retained as a per-classifier fallback; the local C5 detector performs
 no provider call. The retained focused agents (appeal resolution, dispute resolution, report
 judgement and story-post summarization) use the model provider layer, where each service's setting
-selects Anthropic or OpenAI, the latter directly or through OpenRouter. Their terminal provider metadata settles
+selects Anthropic or OpenAI directly. Their terminal provider metadata settles
 usage directly, outside direct OpenAI background-response recovery.
 
 Copyright email intake, form screening and appeal recommendation are separate agents owned by the

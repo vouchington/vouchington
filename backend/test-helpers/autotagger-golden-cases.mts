@@ -25,7 +25,7 @@ export async function buildAutotaggerGoldenCases(
     import('../agents/autotagger/classifier-run-bindings.mts'),
   ])
   const configuration = await getActiveClassifierConfigurationBySlugFromPrimary('tagging')
-  // The eval asks OpenRouter/Jev, the retained fallback, with the active prompt and thresholds.
+  // The eval asks the active prompt and thresholds on the classifier row's provider.
   if (!configuration) throw new Error('The tagging classifier must have an active configuration.')
 
   return Promise.all(

@@ -5,11 +5,14 @@ import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { spendCapConfig, SpendCapBreachError } from '@services/ai-usage'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
-import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
+import {
+  decisionResponseBody,
+  readAskedQuestions,
+} from '@voucha/test-helpers/structured-decision-dialect'
 import { reserveSyntheticRunId } from '@voucha/test-helpers/data-stores/psql/classifier-runs/synthetic-run'
 import { createAutotaggerClient } from './classifier-run-client.mts'
 import {
-  JEV_OPENROUTER_SELECTION,
+  OPENAI_DECISION_SELECTION,
   JEV_TYPESAFE_SELECTION,
 } from '@voucha/test-helpers/agents/classifiers/fixtures'
 
@@ -22,14 +25,13 @@ const request = {
 function provider(calls: string[]) {
   return vi.fn<StructuredDecisionFetch>(async (_url, init) => {
     calls.push('fetch')
-    const body = JSON.parse(stringFromUnknown(init?.body)) as { questions: Record<string, unknown> }
-    return Response.json({
-      id: `decision-${randomUUID()}`,
-      model: 'typesafe/jev-1.13',
-      provider: 'TypeSafe',
-      usage: { input_tokens: 5, output_tokens: 0, cost: 0 },
-      answers: Object.keys(body.questions).map(id => ({ id, type: 'noul', noul: 0.9 })),
-    })
+    return Response.json(
+      decisionResponseBody(init, {
+        id: `decision-${randomUUID()}`,
+        usage: { input_tokens: 5, output_tokens: 0 },
+        answers: Object.keys(readAskedQuestions(init)).map(id => ({ id, type: 'noul', noul: 0.9 })),
+      }),
+    )
   })
 }
 
@@ -50,7 +52,7 @@ describe('createAutotaggerClient', () => {
       calls.push('reserve')
     })
     const client = createAutotaggerClient(
-      { classifierRunId, postId: null, selection: JEV_OPENROUTER_SELECTION, beforeAttempt },
+      { classifierRunId, postId: null, selection: OPENAI_DECISION_SELECTION, beforeAttempt },
       { fetch, apiKey: 'test-provider-key' },
     )
 
@@ -66,7 +68,7 @@ describe('createAutotaggerClient', () => {
       const fetch = provider([])
       const beforeAttempt = vi.fn<() => Promise<void>>(async () => {})
       const client = createAutotaggerClient(
-        { classifierRunId, postId: null, selection: JEV_OPENROUTER_SELECTION, beforeAttempt },
+        { classifierRunId, postId: null, selection: OPENAI_DECISION_SELECTION, beforeAttempt },
         { fetch, apiKey: 'test-provider-key' },
       )
 
@@ -83,7 +85,7 @@ describe('createAutotaggerClient', () => {
       throw new Error('attempt cap reached')
     })
     const client = createAutotaggerClient(
-      { classifierRunId, postId: null, selection: JEV_OPENROUTER_SELECTION, beforeAttempt },
+      { classifierRunId, postId: null, selection: OPENAI_DECISION_SELECTION, beforeAttempt },
       { fetch, apiKey: 'test-provider-key' },
     )
 
@@ -107,13 +109,13 @@ describe('createAutotaggerClient', () => {
   })
 
   it('cannot be built without an API key', () => {
-    vi.stubEnv('OPENROUTER_API_KEY', '')
+    vi.stubEnv('OPENAI_API_KEY', '')
 
     expect(() =>
       createAutotaggerClient({
         classifierRunId,
         postId: null,
-        selection: JEV_OPENROUTER_SELECTION,
+        selection: OPENAI_DECISION_SELECTION,
         beforeAttempt: async () => {},
       }),
     ).toThrow('API key is required')

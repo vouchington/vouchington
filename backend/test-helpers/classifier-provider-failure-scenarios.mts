@@ -44,6 +44,7 @@ export const PERMANENT: Scenario[] = [
   ['401 rejected key', 401, { code: 401, message: 'No auth credentials found' }],
   ['402 out of credits', 402, { code: 402, message: 'Insufficient credits' }],
   ['400 malformed request', 400, { code: 400, message: 'Invalid request' }],
+  ['403 provider outage', 403, OUTAGE],
   [
     '403 guardrail block',
     403,
@@ -52,19 +53,9 @@ export const PERMANENT: Scenario[] = [
 ]
 
 export const TRANSIENT: Scenario[] = [
-  ['403 provider outage', 403, OUTAGE],
   ['429 rate limit', 429, { code: 429, message: 'Rate limited' }, { 'retry-after': '12' }],
   ['503 unavailable', 503, { code: 503, message: 'No provider available' }],
   ['408 timeout', 408, { code: 408, message: 'Request timed out' }],
-  [
-    '402 in-flight budget',
-    402,
-    {
-      code: 402,
-      message: 'Budget in use',
-      metadata: { limit_source: 'openrouter_in_flight_budget' },
-    },
-  ],
 ]
 
 export function failing(status: number, error: object, headers?: Record<string, string>) {
@@ -73,8 +64,11 @@ export function failing(status: number, error: object, headers?: Record<string, 
   )
 }
 
-/** What every billed answer in these scenarios reports: 12 in, 3 out, 2000 millionths of a dollar. */
-export const BILLED_USAGE = { inputTokens: 12, outputTokens: 3, costMicrounits: '2000' }
+/**
+ * What every billed OpenAI Decisions answer reports. 20,000 input tokens at Luna's $0.10 per
+ * million is 2000 millionths, and Decisions records no billed output.
+ */
+export const BILLED_USAGE = { inputTokens: 20_000, outputTokens: 0, costMicrounits: '2000' }
 
 /**
  * A billed, decodable provider answer for every question the request asked. `latencyMs` moves the
@@ -82,14 +76,17 @@ export const BILLED_USAGE = { inputTokens: 12, outputTokens: 3, costMicrounits: 
  */
 export function billed(responseId: string, latencyMs = 0) {
   return vi.fn<StructuredDecisionFetch>(async (_url, init) => {
-    const body = JSON.parse(stringFromUnknown(init?.body)) as { questions: Record<string, unknown> }
+    const body = JSON.parse(stringFromUnknown(init?.body)) as { questions: { name: string }[] }
     if (latencyMs > 0) vi.setSystemTime(Date.now() + latencyMs)
     return Response.json({
       id: responseId,
-      model: 'typesafe/jev-1.13-20260917',
-      provider: 'TypeSafe',
-      usage: { input_tokens: 12, output_tokens: 3, cost: 0.002 },
-      answers: Object.keys(body.questions).map(id => ({ id, type: 'noul', noul: 0.9 })),
+      model: 'gpt-6-luna',
+      usage: { input_tokens: BILLED_USAGE.inputTokens, output_tokens: 0 },
+      answers: body.questions.map(question => ({
+        name: question.name,
+        type: 'predicate',
+        probability: 0.9,
+      })),
     })
   })
 }
@@ -100,9 +97,8 @@ export function billedUndecodable(responseId: string, latencyMs = 0) {
     if (latencyMs > 0) vi.setSystemTime(Date.now() + latencyMs)
     return Response.json({
       id: responseId,
-      model: 'typesafe/jev-1.13-20260917',
-      provider: 'TypeSafe',
-      usage: { input_tokens: 12, output_tokens: 3, cost: 0.002 },
+      model: 'gpt-6-luna',
+      usage: { input_tokens: BILLED_USAGE.inputTokens, output_tokens: 0 },
       answers: 'unreadable',
     })
   })

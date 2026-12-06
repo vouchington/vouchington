@@ -167,13 +167,13 @@ describe('current post classifier configuration (real PG and Valkey)', () => {
       await expect(
         resolvePostClassifierConfiguration(community.id, { detectorPackageVersion }),
       ).rejects.toThrow('does not match the fixed catalog')
-      await rotatePostClassifierPrompt(POST_CLASSIFIER_PROMPT, 'typesafe/jev-1.13', 'openrouter')
+      await rotatePostClassifierPrompt(POST_CLASSIFIER_PROMPT, 'jev-latest', 'typesafe')
       const resolved = await resolvePostClassifierConfiguration(community.id, {
         detectorPackageVersion,
       })
       expect(resolved?.configuration.remote).toMatchObject({
-        modelName: 'typesafe/jev-1.13',
-        modelProvider: 'openrouter',
+        modelName: 'jev-latest',
+        modelProvider: 'typesafe',
       })
       await rotatePostClassifierPrompt(POST_CLASSIFIER_PROMPT)
       await expect(

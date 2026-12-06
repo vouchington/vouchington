@@ -5,7 +5,7 @@ import {
   type ModelProviderError,
   isModelProviderError,
 } from '@vouchington/ai/providers'
-import type { ModelSelection, OpenAITransport } from '@modules/model-providers/types'
+import type { ModelSelection } from '@modules/model-providers/types'
 import { recordModelProviderAlarm } from '@modules/on-error'
 import { isOpenAIResponseNotCompletedError } from '@vouchington/ai/openai'
 import {
@@ -21,8 +21,6 @@ export interface CallRecordingModelUsageParams {
   /** The ledger `agent_slug`; also the service whose spend and alarms this call belongs to. */
   agentSlug: string
   selection: ModelSelection
-  /** The global OpenAI transport the call will use; decides whether background mode applies. */
-  openaiTransport: OpenAITransport
   communityId?: string | null
   postId?: string | null
   /** The classifier run whose agent made this call; its ledger row is attributed to the run. */
@@ -69,14 +67,14 @@ export async function callRecordingModelUsage<T>(
   params: CallRecordingModelUsageParams,
   deps: CallRecordingModelUsageDeps = {},
 ): Promise<ModelCallResult<T>> {
-  const { agentSlug, selection, openaiTransport, communityId, postId, classifierRunId } = params
+  const { agentSlug, selection, communityId, postId, classifierRunId } = params
   const checkSpendCap = deps.assertDailySpendCapNotBreached ?? assertDailySpendCapNotBreached
   const breach = await checkSpendCap(agentSlug)
   if (breach) throw new SpendCapBreachError(breach)
   await params.beforeDispatch?.()
   const requestStartedAt = new Date()
   const background =
-    selection.provider === 'openai' && openaiTransport === 'direct'
+    selection.provider === 'openai'
       ? createBackgroundResponseRegistrationHooks({
           agentSlug,
           communityId,
@@ -119,7 +117,7 @@ export async function callRecordingModelUsage<T>(
         agentSlug,
         communityId,
         postId,
-        transport: openaiTransport,
+        transport: 'direct',
         registration: background?.getRegistration(),
         createdAt: requestStartedAt,
       })

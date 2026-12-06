@@ -114,21 +114,17 @@ extracted value so the moderator can verify the parse. Do not recommend takedown
 export const callCopyrightEmailIntakeModel: CopyrightEmailIntakeModelCaller = (
   input,
   safetyIdentifier,
-  { selection, openaiTransport },
+  { selection },
 ) =>
-  generateJson(
-    selection,
-    {
-      instructions: SYSTEM_PROMPT,
-      input,
-      schemaName: 'copyright_email_intake',
-      schema: OUTPUT_SCHEMA,
-      parse: parseCopyrightEmailIntakeOutput,
-      maxOutputTokens: 4_000,
-      safetyIdentifier,
-      promptCacheKey: 'copyright-email-intake-v2',
-      flex: true,
-      maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
-    },
-    { openaiTransport },
-  )
+  generateJson(selection, {
+    instructions: SYSTEM_PROMPT,
+    input,
+    schemaName: 'copyright_email_intake',
+    schema: OUTPUT_SCHEMA,
+    parse: parseCopyrightEmailIntakeOutput,
+    maxOutputTokens: 4_000,
+    safetyIdentifier,
+    promptCacheKey: 'copyright-email-intake-v2',
+    flex: true,
+    maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
+  })

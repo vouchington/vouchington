@@ -98,7 +98,7 @@ export async function replacePostClassifierThreshold(
 export async function rotatePostClassifierPrompt(
   nextPrompt: string,
   modelName: string = POST_CLASSIFIER_MODEL_NAME,
-  modelProvider: 'openai' | 'openrouter' = POST_CLASSIFIER_MODEL_PROVIDER,
+  modelProvider: 'openai' | 'typesafe' = POST_CLASSIFIER_MODEL_PROVIDER,
 ): Promise<void> {
   await write(sql`/* deactivatePostClassifierPromptForTest */
     UPDATE classifier_prompt_versions SET deactivated_at = CURRENT_TIMESTAMP

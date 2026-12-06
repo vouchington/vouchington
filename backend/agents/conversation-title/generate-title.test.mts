@@ -29,10 +29,9 @@ import {
   makeSdkTextResponse,
 } from '../../test-helpers/modules/openai-utils/responses.mts'
 import { createConversation } from '@services/conversations-messages/create'
-import { modelRoutingConfig, SpendCapBreachError } from '../../services/ai-usage/index.mts'
+import { SpendCapBreachError } from '../../services/ai-usage/index.mts'
 import type { PrivateUser } from '@services/users/types'
 import { TEST_OPENAI_SELECTION } from '@voucha/test-helpers/agents/model-call-result'
-import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   generateChatTitleFromInput,
   getConversationTitleGenerationInput,
@@ -46,17 +45,12 @@ describe('conversation title input and model owners', () => {
   const calls: Promise<string>[] = []
   const fixtures: ReturnType<typeof createTitleResponseStream>[] = []
   const responseIds: string[] = []
-  let restoreRouting: () => void
 
   beforeAll(async () => {
     user = await createTestUser()
   })
 
   beforeEach(async () => {
-    await modelRoutingConfig.waitForInitialization()
-    restoreRouting = overrideDynamicConfigFieldsForTest(modelRoutingConfig, {
-      openai_transport: 'direct',
-    })
     vi.stubEnv('OPENAI_API_KEY', 'owned-title-provider-fixture')
     create = vi.spyOn(Responses.prototype, 'create')
     create.mockRejectedValue(new Error('Unexpected OpenAI title provider call'))
@@ -78,7 +72,6 @@ describe('conversation title input and model owners', () => {
       create.mockRestore()
       cancel.mockRestore()
       retrieve.mockRestore()
-      restoreRouting()
       vi.unstubAllEnvs()
     }
   })

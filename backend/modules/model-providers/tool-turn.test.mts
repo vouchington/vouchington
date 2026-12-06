@@ -5,7 +5,7 @@ import { generateToolTurn } from './tool-turn.mts'
 import type { ToolTurnRequest } from '@vouchington/ai/providers'
 
 type CreateMessage = NonNullable<AnthropicDeps['createMessage']>
-type CreateOpenRouter = NonNullable<OpenAIDeps['createOpenRouterResponse']>
+type CreateOpenAI = NonNullable<OpenAIDeps['createOpenAIResponse']>
 
 const request: ToolTurnRequest = {
   instructions: 'Decide.',
@@ -62,7 +62,7 @@ function message(overrides: Partial<Anthropic.Message> = {}): Anthropic.Message 
 describe('generateToolTurn', () => {
   it('routes Anthropic to Messages and OpenAI to Responses', async () => {
     const createMessage = vi.fn<CreateMessage>().mockResolvedValue(message())
-    const createOpenRouterResponse = vi.fn<CreateOpenRouter>().mockResolvedValue({
+    const createOpenAIResponse = vi.fn<CreateOpenAI>().mockResolvedValue({
       id: 'resp_1',
       status: 'completed',
       output: [{ type: 'function_call', call_id: 'c1', name: 'lookup_topics', arguments: '{}' }],
@@ -70,28 +70,27 @@ describe('generateToolTurn', () => {
       model: 'gpt-6-luna',
       usage: { input_tokens: 1, output_tokens: 1 },
     } as never)
-    const deps = { createMessage, createOpenRouterResponse }
+    const deps = { createMessage, createOpenAIResponse }
 
     const anthropic = await generateToolTurn(
       { provider: 'anthropic', model: 'claude-haiku-5-5' },
       request,
-      { openaiTransport: 'openrouter', deps },
+      { deps },
     )
     const openai = await generateToolTurn({ provider: 'openai', model: 'gpt-6-luna' }, request, {
-      openaiTransport: 'openrouter',
       deps,
     })
 
     expect(anthropic.provider).toBe('anthropic')
     expect(openai.provider).toBe('openai')
     expect(createMessage).toHaveBeenCalledTimes(1)
-    expect(createOpenRouterResponse).toHaveBeenCalledTimes(1)
+    expect(createOpenAIResponse).toHaveBeenCalledTimes(1)
   })
 
   it('passes the caller’s abort signal to both providers', async () => {
     const signal = new AbortController().signal
     const createMessage = vi.fn<CreateMessage>().mockResolvedValue(message())
-    const createOpenRouterResponse = vi.fn<CreateOpenRouter>().mockResolvedValue({
+    const createOpenAIResponse = vi.fn<CreateOpenAI>().mockResolvedValue({
       id: 'resp_1',
       status: 'completed',
       output: [{ type: 'function_call', call_id: 'c1', name: 'lookup_topics', arguments: '{}' }],
@@ -99,21 +98,19 @@ describe('generateToolTurn', () => {
       model: 'gpt-6-luna',
       usage: { input_tokens: 1, output_tokens: 1 },
     } as never)
-    const deps = { createMessage, createOpenRouterResponse }
+    const deps = { createMessage, createOpenAIResponse }
 
     await generateToolTurn({ provider: 'anthropic', model: 'claude-haiku-5-5' }, request, {
-      openaiTransport: 'openrouter',
       signal,
       deps,
     })
     await generateToolTurn({ provider: 'openai', model: 'gpt-6-luna' }, request, {
-      openaiTransport: 'openrouter',
       signal,
       deps,
     })
 
     expect(createMessage.mock.calls[0]![1]).toMatchObject({ signal })
-    expect(createOpenRouterResponse.mock.calls[0]![1]).toMatchObject({ signal })
+    expect(createOpenAIResponse.mock.calls[0]![1]).toMatchObject({ signal })
   })
 
   it('rejects an unpriced model before any request', async () => {
@@ -121,7 +118,6 @@ describe('generateToolTurn', () => {
 
     await expect(
       generateToolTurn({ provider: 'anthropic', model: 'claude-unpriced' }, request, {
-        openaiTransport: 'openrouter',
         deps: { createMessage },
       }),
     ).rejects.toMatchObject({ code: 'unsupported-parameter' })

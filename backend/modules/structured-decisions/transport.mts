@@ -8,7 +8,6 @@ import { getLongRunningExternalRequestDispatcher } from '@modules/utils/http'
 import { fetch as undiciFetch, type Response } from 'undici'
 import type { StructuredDecisionTransport } from './types.mts'
 const OPENAI_DECISIONS_URL = 'https://api.openai.com/v1/decisions'
-const OPENROUTER_DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions'
 const TYPESAFE_SYSTEM_ONE_URL = 'https://api.typesafe.ai/v1/systemone'
 const OPENAI_DECISION_MODEL = 'gpt-6-luna'
 export function createTransportRequest(
@@ -23,30 +22,18 @@ export function createTransportRequest(
       { url: OPENAI_DECISIONS_URL, apiKey, model: model ?? OPENAI_DECISION_MODEL },
       request,
     )
-  if (transport === 'typesafe')
-    return buildDecisionTransportRequest(
-      {
-        url: TYPESAFE_SYSTEM_ONE_URL,
-        provider: 'TypeSafe',
-        apiKey,
-        model: model ?? 'jev-latest',
-      },
-      request,
-    )
   return buildDecisionTransportRequest(
     {
-      url: OPENROUTER_DECISIONS_URL,
-      provider: 'OpenRouter',
+      url: TYPESAFE_SYSTEM_ONE_URL,
+      provider: 'TypeSafe',
       apiKey,
-      model: model ?? 'typesafe/jev-1.13',
-      extraBody: { provider: { only: ['TypeSafe'], allow_fallbacks: false } },
+      model: model ?? 'jev-latest',
     },
     request,
   )
 }
 /* no-mistakes: integration=openai */
 /* no-mistakes: integration=typesafe */
-/* no-mistakes: integration=openrouter */
 export async function fetchStructuredDecisionProvider(
   url: string,
   init: Parameters<typeof undiciFetch>[1],
@@ -69,6 +56,5 @@ export function structuredDecisionApiKey(
 ): string {
   if (transport === 'typesafe')
     throw new Error(`Structured decisions have no API key source for provider '${transport}'`)
-  const env = transport === 'openai' ? process.env.OPENAI_API_KEY : process.env.OPENROUTER_API_KEY
-  return override ?? env ?? ''
+  return override ?? process.env.OPENAI_API_KEY ?? ''
 }
