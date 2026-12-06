@@ -10,29 +10,6 @@ anonymous requests, so logged-out traffic cannot bypass route quotas.
 `@vouchington/rate-limit` owns charging, key construction, and context settlement; Voucha injects
 route categories, identity selection, thresholds, and fail-closed decisions.
 
-### Identity Dimensions
-
-Each request generates composite Valkey keys. All dimensions are checked atomically — if **any** exceeds the threshold, the request is blocked ("most restrictive wins").
-
-| Dimension | Key format                        | Source                      | When present                                |
-| --------- | --------------------------------- | --------------------------- | ------------------------------------------- |
-| IP        | `ip:{ip}:{routePrefix}`           | trusted worker-forwarded IP | Always                                      |
-| Device    | `did:{did}:{routePrefix}`         | `dt` cookie JWT             | Browser sessions                            |
-| Session   | `sid:{sid}:{routePrefix}`         | `st` cookie JWT             | Browser sessions                            |
-| User      | `uid:{uid}:{routePrefix}`         | verified session JWT        | Authenticated                               |
-| API Key   | `apikey:{id}:{routePrefix}`       | validated API key context   | Machine auth (replaces device/session/user) |
-| Email     | `email:{sha256_16}:{routePrefix}` | `extras.email` param        | Auth routes that pass email as extra key    |
-
-### Two-Tier Configuration
-
-1. **Route registry** (`ROUTE_REGISTRY` in `backend/services/route-rate-limits/config.mts`): static `METHOD:/path` → `{ category, multiplier?, ttlSeconds? }` map. Deploy-time defaults.
-2. **DynamicConfig** (`routeRateLimitConfig`): runtime-tunable anonymous thresholds and kill switch via Valkey pub/sub.
-
-When a request arrives: look up static registry → apply trust tier threshold (or anon threshold) × multiplier.
-Routes that do not need a non-default category, multiplier, or TTL can use method fallback, but
-registry entries must exactly match live route paths and route-limit calls. Auth/session endpoints
-and `createVoteHandler()` vote endpoints have static drift tests for required exact coverage.
-
 ### Thresholds
 
 **Authenticated users**: trust tier thresholds from Layer 3 × route `multiplier`.
@@ -64,8 +41,6 @@ exemption: the classifier requires the exact method and path, and the backend ch
 source-IP attempt bucket before expensive work, then charges the hostname delivery bucket only
 after signature verification succeeds.
 
-- **Kill switch**: `enabled` field. When `false`, all `applyRouteRateLimit` calls are no-ops. Malformed non-boolean values fall back to the enabled default.
-
 ### MCP usage quota
 
 The two MCP routes add an outcome-based quota on top of the attempt-based limit above. The
@@ -81,12 +56,6 @@ durable ledger.
 - **Bucket**: `rate-limiter:usage-quota:{<surface>:user:<userId>}`, a sliding window per
   owner and surface. Every API key and OAuth grant of one user draws on one allowance, so minting
   more credentials does not widen it. No key, token, or credential hash appears in the bucket id.
-- **Quota selection**: surface, plan, and scope class choose the limit from code constants in
-  `usage-policy.mts`. A credential is write-class when any scope it holds has a `write` action,
-  whatever resource it names. The plan is the owner's membership plan (`free` when none).
-
-  `plus` and `pro` multiply the limit. The values are provisional constants, not
-  DynamicConfig fields.
 
 - **Enforcement**: a read-only check runs before the call. An exhausted quota returns `429 Usage
   quota exceeded` with `Retry-After` set to the full window, records an MCP audit
@@ -94,32 +63,9 @@ durable ledger.
   response, concurrent in-flight requests can overshoot the limit by at most their own number. The
   check fails open on a Valkey error and reports it through `onError`. The `enabled` kill switch
   turns off enforcement and charging; the usage event is still emitted.
-- **Metrics**: each settled request emits one typed `api_usage` analytics event (see the
-  table registry) carrying the validated user id,
-  API key id or OAuth client id and grant id, plan, scope class, units, status, quota, and
-  duration. The raw bearer token is never read by the metering code.
-
-### MCP tool calls and REST route limits
-
-`withdraw_entity_relation_vote` also shares the entity-relation election-vote minute bucket with
-the REST vote set and clear routes. The vote limiter runs after user authorization, relation lookup
-and input validation on both paths. The common user key shares the budget across protocols; MCP
-adds the trusted request IP when present and has no browser device or session key. A vote-limit
-refusal returns the MCP tool-level `RATE_LIMIT` result, carries the limiter window as the REST
-`Retry-After` header and the MCP `retryAfterSeconds` field, and charges no usage-quota unit when
-it is the request's only message.
-
-A `tools/call` is also charged to the per-route bucket of its REST twin, one charge per tool call,
-so a user has one budget per route across both protocols. The transport bucket and the usage quota
-above still apply. See
-[MCP tool calls and REST route limits](reference-rate-limiting-mcp-tool-calls-and-rest-route-limits.md).
 
 ### Exemptions
 
 `POST /api/v1/auth/logout` is exempt from backend per-route rate limiting. Logout must clear or
 revoke the current session even if the browser or IP has already exhausted mutating-route buckets.
 It never reaches the REST usage meter either.
-
-**Files:** `backend/services/route-rate-limits/`, `backend/api/context/rate-limit.mts`,
-`backend/api/mcp-usage-helpers.mts`, `backend/api/rest-usage-meter.mts`,
-`backend/api/usage-meter-helpers.mts`

@@ -6,14 +6,6 @@
 
 Single-entity lookups cached in Valkey with stale-while-revalidate. Config: `backend/services/entity-cache/config.mts`.
 
-| Entity                                                                                                                                                                         | TTL   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
-| Posts, topics, communities, user metrics, post metrics, topic metrics                                                                                                          | 1h    |
-| Post elections, topic elections, hostname elections, entity relation elections, agent moderation elections, RSS feed item elections, RSS feeds, RSS feed items, users (public) | short |
-| Users (private)                                                                                                                                                                | 1h    |
-| Lookup caches (users, topics, posts, URLs)                                                                                                                                     | 24h   |
-| URLs, URL hostnames                                                                                                                                                            | 24h   |
-
 Entity cache uses batch fetching (`get*CachedBatch`) and asynchronous re-fetching when TTLs are about to expire.
 
 Election summaries use the same cached batch contract. Client-facing API responses return election
@@ -31,26 +23,6 @@ topic detail responses and are not written into the shared entity cache.
 #### Search/List Cache
 
 Cached wrappers for list/search queries, used for logged-out users only. Config: `backend/services/entity-cache/search-cache.mts`.
-
-| Cache           | Key prefix              | TTL |
-| --------------- | ----------------------- | --- |
-| Post IDs        | `post_ids_anon`         | 60s |
-| Topic IDs       | `topic_ids_anon`        | 60s |
-| RSS feeds       | `rss_feeds_anon`        | 60s |
-| RSS feed items  | `rss_feed_items_anon`   | 60s |
-| Communities     | `communities_anon`      | 60s |
-| Trending topics | `trending_topics_anon`  | 60s |
-| URL hostnames   | `url_hostnames_anon_v2` | 60s |
-| Trending posts  | `trending_posts_anon`   | 60s |
-| Platform stats  | `platform_stats_anon`   | 60s |
-
-Search cache owns its Valkey TTL independently of HTTP headers and the Worker's cache policy.
-Cache keys use SHA-256 hashing of stable-serialized options for deterministic, case-sensitive keys.
-
-Anonymous search entries expire naturally. Playwright global setup clears its test cache before
-browser runs so seeded pages do not see results from an earlier run. `GET /api/v1/urls` requires
-authentication and has no anonymous search cache; single URL and URL hostname entity caches use
-the entity TTL above.
 
 Anonymous RSS, web search, and hashtag resolution reuse backend caches across edge misses.
 RSS description caching includes the author-role lookup used to render trusted HTML.

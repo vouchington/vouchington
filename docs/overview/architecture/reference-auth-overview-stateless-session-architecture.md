@@ -50,35 +50,6 @@ renewal reaches sign-in instead of removing the durable binding and silently con
 Logout tells Chrome to discard its cookie-bound session. Bound and unbound renewal preserve the
 same suspended-account access needed for appeals; mutation restrictions remain separate.
 
-### Revocation
-
-Logout calls `revokeSession(sid)` for verified uid-bearing sessions, which sets
-`voucha:jwt-revoked:{sid}` in Valkey with a TTL of `REVOCATION_EXPIRATION_SECONDS`
-([`session-revocation-keys.mts`](../../../backend/services/jwt-session/session-revocation-keys.mts)),
-the longest supported session lifetime. The same TTL applies to every revoked session regardless of
-device class, so the marker outlives even an attested device's longer-lived session. Anonymous
-logout and reset only clear or rotate cookies because anonymous revocation markers are not checked
-by request context.
-Request context checks this flag for uid-bearing sessions before resolving the current user, so
-logout takes effect immediately for API requests. `PATCH /api/v1/session` also checks revocation on
-the warm/cold refresh paths and rotates revoked sessions back to anonymous.
-If a regular API request sees a revoked uid-bearing session first, request context also returns an
-anonymous user and sets a fresh anonymous `st` cookie for subsequent requests.
-
-### Active Session Registry
-
-The backend also persists an active-session registry in `user_sessions`, keyed by JWT `sid` and
-partitioned `RANGE(id)` with a default partition only. `created_at` is derived from
-`uuid_extract_timestamp(id)`, so the public API still returns creation time without a separate
-mutable timestamp column. Login flows (`email OTP`, `OAuth`, `discoverable passkey`, and MFA
-completion) insert or refresh the current session row with the current device/IP/user-agent
-metadata. A missing current row invalidates an already-issued authenticated JWT; session listing
-requires the durable row and never recreates it. `DELETE /api/v1/auth/sessions/:id` revokes a
-single owned session, `POST /api/v1/auth/sessions/revocations`
-revokes all of the current user's active sessions, and logout marks the current row revoked
-alongside the Valkey revocation flag. `last_seen_at` advances on login, logout, revoke, and
-warm/cold refreshes, but not on listing or the hot JWT verification path.
-
 An active-session cap bounds each user's unrevoked, unexpired sessions independently of credential
 lifetime. Creating a new session revokes the oldest excess sessions in the same database transaction,
 while preserving the new session. Renewing or replaying an existing session does not consume another

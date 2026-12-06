@@ -7,5 +7,4 @@ user follows. It does not publish Voucha posts or create Bluesky likes.
 
 - [Protocol reality](reference-fediverse-federation-protocol-reality.md) covers what the protocols
   allow, how the existing model maps onto them, and the persistence boundary.
-- [Constraints that bind every phase](reference-fediverse-federation-constraints-that-bind-every-phase.md)
-  records the rules any federation change must keep.
+- The product `fediverse` flag is frontend-only; backend routes stay mounted.

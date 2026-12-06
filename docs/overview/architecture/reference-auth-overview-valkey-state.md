@@ -2,30 +2,9 @@
 
 [Back to Authentication Overview](auth-overview.md)
 
-## Valkey State
+## JWT key rotation
 
-| Key                                       | Purpose                               | TTL                                                                                                                                                                            |
-| ----------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `voucha:jwt-revoked:{sid}`                | Revoked session flag                  | Longest supported session lifetime — see `REVOCATION_EXPIRATION_SECONDS` in [`session-revocation-keys.mts`](../../../backend/services/jwt-session/session-revocation-keys.mts) |
-| `voucha:jwt-user-revoked-before:{userId}` | User-wide revocation cutoff timestamp | `REVOCATION_EXPIRATION_SECONDS` in [`session-revocation-keys.mts`](../../../backend/services/jwt-session/session-revocation-keys.mts)                                          |
-| `voucha:jwt-stale:{userId}`               | Stale claims flag                     | session lifetime                                                                                                                                                               |
-
-Session and device creation and refresh events are emitted to the `auth_sessions` analytics table (see [analytics-pipeline.md](analytics-pipeline.md)) for daily active user, device, and session counts in S3 Tables. Event types distinguish newly created sessions from authenticated and anonymous refreshes.
-
-### JWT Key Configuration
-
-The app session/device JWTs use standardized rotated JWK env vars:
-
-- `VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64`: base64-encoded JSON array of private JWKs, newest
-  first. The backend signs with the first key.
-- `VOUCHA_SESSION_JWT_PUBLIC_KEYS_B64`: base64-encoded JSON array of public JWKs, newest first.
-  The Cloudflare Worker verifies with this list; the backend can derive public keys from the
-  private-key list when needed.
-
-Keys must be RSA signature JWKs with `alg: "RS512"` and unique `kid` values. Startup/signing fails
-fast if a configured key uses a different type, algorithm, use, or duplicate key id.
-
-Rotation workflow:
+Session JWT keys are ordered arrays, newest first, on both backend and Worker:
 
 1. Prepend the new key pair to both arrays
 2. Deploy backend and Cloudflare Worker with both keys present
@@ -54,7 +33,3 @@ flowchart TD
   TOKENS --> APP
   APP --> SET[Set dt/st cookies using backend-controlled maxAge]
 ```
-
-The backend reads browser session authentication from the `dt` / `st` cookies. The logged-in path
-requires a verified pair, and client-supplied auth-looking `x-*` headers are stripped before origin
-forwarding.

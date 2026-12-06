@@ -4,19 +4,7 @@
 
 ## Comment-Specific Behavior
 
-Comments use the same `createPost()` path with `post_type='comment'`. Key differences:
-
-| Field                 | Comment behavior                                        |
-| --------------------- | ------------------------------------------------------- |
-| `broadcast`           | Always `'everyone'`                                     |
-| `privacy`             | Always `'public'`                                       |
-| `parent_post_id`      | Required                                                |
-| `root_post_id`        | Derived from parent chain                               |
-| Community scope       | Inherited from the parent post/comment                  |
-| Review topic ratings  | Not applicable                                          |
-| `handleCommentAction` | Refreshes metrics for ALL ancestor posts (up the chain) |
-
-Comments also use the same post-classifier dispatch after clearance approval, so label classifiers
+Comments use the same `createPost()` path and the same post-classifier dispatch after clearance approval, so label classifiers
 such as the `politics-averse` label run on comments without a separate comment-only pipeline.
 
 ---
@@ -41,14 +29,5 @@ flowchart TD
 ```
 
 > **Note:** Post revisions are tracked synchronously inside the `updatePost()` transaction via `createPostRevision()`, not via the entity-listeners queue.
-
-### Community moderation on edit
-
-When post content changes, `processPostUpdated` queries `community_post_reviews` for the post's
-approved, non-unpublished community review and requests a community moderation run in a transaction
-of its own, then enqueues the shared dispatcher after commit. The request is keyed by the content
-SHA-256, so a replay never queues a second run and a run for content that has not changed makes no
-further API call. Only when content actually changes does a new run ask the community's prompts
-again.
 
 ---

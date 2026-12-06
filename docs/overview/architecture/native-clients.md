@@ -15,7 +15,6 @@ decisions only.
 ## Contents
 
 - <a id="spending-category-management"></a>[Spending category management](reference-native-clients-spending-category-management.md)
-- <a id="platform-ownership"></a>[Platform Ownership](reference-native-clients-spending-category-management.md#platform-ownership)
 - <a id="android--swift-firmly-held"></a>[Android → Swift (firmly held)](reference-native-clients-spending-category-management.md#android--swift-firmly-held)
 - <a id="windows--net-maui-lightly-held-reopenable"></a>[Windows → .NET MAUI (lightly held; reopenable)](reference-native-clients-spending-category-management.md#windows--net-maui-lightly-held-reopenable)
 - <a id="current-footprint"></a>[Current Footprint](https://github.com/vouchington/vouchington-clients/blob/main/docs/overview/architecture/reference-native-clients-current-footprint.md)

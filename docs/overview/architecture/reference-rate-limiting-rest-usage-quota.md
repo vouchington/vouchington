@@ -40,7 +40,3 @@ once is still metered once per request.
   the attempt-based limit, which keys on `ip`, `did`, and `sid` and is unchanged.
 - **Kill switch**: `enabled: false` makes `applyRouteRateLimit` a no-op, so REST metering is off
   entirely: nothing is charged and no event is emitted. MCP still emits its event.
-
-The meter is `backend/api/rest-usage-meter.mts`. It shares the settle-on-response-close hook in
-`backend/api/usage-meter-helpers.mts` with the MCP routes, and the quota, policy, and settlement
-code in `backend/services/route-rate-limits/`.

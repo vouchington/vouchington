@@ -40,7 +40,12 @@ Generic React rules: load `react-app-structure`; identifiers and URLs: `http-api
 
 - Mutations call client API helpers, never inline `'use server'` proxies.
 - Failures go through `onError(err, { fallback })`, successes through `onSuccess(message)`; branch
-  on precondition codes first.
+  on precondition codes first. A non-mutation interaction that can fail calls `onError` only.
+- `skipSentry` is only for expected plain-`Error` outcomes (client validation, a cancelled WebAuthn
+  prompt), never to hide a real failure.
+- Voucha exception to ask-before-submit: a precondition the user can fix now (missing username,
+  unverified email) opens an action modal after submit; one they cannot shows an `<Alert>` above the
+  form. Username recovery may retry the submission; verified-email recovery never replays it.
 - Server components call `getCurrentUser()` (null only for 401); client components use `useAuth()`.
 - Signed-out action CTAs link to `/login?next=...`. Contribution-gated create pages render
   `<ContributionGatedCta>` instead of the form.

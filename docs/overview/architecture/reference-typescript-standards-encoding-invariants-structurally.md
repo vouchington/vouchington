@@ -18,30 +18,3 @@ and a full CI run per cycle. The durable fix is a guardian that _breaks when vio
 
 Reserve `//` comments for _why_ that genuinely cannot be encoded structurally: external
 constraints, non-obvious tradeoffs, issue links.
-
-### Worked examples from this codebase
-
-**Signature change — `isPublicHostname(hostname: string)` (was `isPublicHttpUrlHostname(url: URL)`)**
-
-Bots kept adding port-based filtering because the old signature accepted a full `URL`, making
-the port accessible. The fix: accept only the `hostname` string. The port is now physically
-absent — the function _cannot_ inspect it, so the invariant is structurally guaranteed without
-any comment.
-
-**Regression test — feed dedup preserves soft-deleted ownership**
-
-`findExistingFeedByUrlId` and `findExistingFeedByUrl` deliberately omit the active-topic
-filter (`deleted_at IS NULL AND merged_into_topic_id IS NULL`) because dedup lookups must
-find feeds whose topic was soft-deleted. Merges repoint feeds to the active destination. Bots pattern-match the bare JOIN and
-add the filter — silently causing false-negative dedup and unique violations. The guardian is a
-regression test that creates a feed, soft-deletes its topic, and asserts the lookup
-still returns the feed. A merge regression also checks destination ownership. That test fails the moment the "fix" is applied, turning silent
-oscillation into a red CI.
-
-## Related
-
-- Backend rules: [../../../backend/AGENTS.md](../../../backend/AGENTS.md)
-- Web rules: [../../../web/AGENTS.md](../../../web/AGENTS.md)
-- Shared types: ../../../docs/overview/architecture/backend/README.md
-- API types: [../../../backend/api/AGENTS.md](../../../backend/api/AGENTS.md)
-- ts-shared rules: [../../../ts-shared/AGENTS.md](../../../ts-shared/AGENTS.md)

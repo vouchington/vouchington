@@ -15,24 +15,10 @@ flowchart TD
   approved --> classifier[classifier-run-dispatcher]
   classifier --> labels[Label classifiers and local AI-generated detector]
   labels --> effects[Topic relations and relation votes]
-  post --> request[classifier_run_requests row for community-moderation]
-  request --> community[classifier-run-dispatcher]
-  community --> run[Bounded provider call over one active prompt page]
-  run --> stored[Store in agent_moderations]
-  stored --> more{More prompt pages?}
-  more -- Yes --> community
-  more -- No --> action{Flagged by any prompt?}
-  action -- No --> clean[Nothing more to do]
-  action -- Yes --> setting{communities.automod_action}
-  setting -- record_only --> recorded[Flag stays in agent_moderations]
-  setting -- review_queue --> review[Post stays published and joins the review queue]
-  setting -- unpublish --> unpublish[Unpublish unless a platform override applies]
 ```
 
-Admin-created posts are the exception: they publish immediately and skip the moderation branch on
-create. The entity listener still runs embeddings and the autotagger, but it does not enqueue OpenAI
-omni moderation, community moderation prompts, or spam detection for that
-initial create event.
+Community prompt moderation, the second layer, is drawn in the
+[community moderation pipeline](reference-post-lifecycle-community-moderation-pipeline.md).
 
 ### Deduplication
 
@@ -70,36 +56,5 @@ Built-in community AI agents are disabled by default. Community owners and moder
 them on the moderation settings page or through the community API. The post classifier reads these
 rows when it builds a community's label configuration.
 
-The enablement response includes an `entitlement` object:
-
-```json
-{ "allowed": true, "reason": null }
-```
-
-Today, owner/moderator access is the entitlement. Future paid plans can add plan checks in the
-entitlement service without changing the API response shape or toggle UI contract.
-
-**Built-in community AI agents:**
-
-| Slug              | Labels                                             |
-| ----------------- | -------------------------------------------------- |
-| `self-promotion`  | `self-promotion`                                   |
-| `marketplace`     | `buying`, `selling`, `trade`, `for-hire`, `hiring` |
-| `ai-generated`    | `ai-generated`                                     |
-| `politics-averse` | `political`                                        |
-| `click-bait`      | `click-bait`                                       |
-| `vague-post`      | `vague-post`                                       |
-| `shit-post`       | `shit-post`                                        |
-
-### Custom Moderators
-
-Community toggles expose only the fixed-label built-in agents above. Custom community prompts use
-the separate community moderation classifier (`community-moderation`) on the shared classifier-run
-lifecycle: bounded provider calls cover successive active prompt pages, and the community-level
-`communities.automod_action` setting (`record_only`, `review_queue` or `unpublish`) decides what a
-flag does. Moderators set it from the moderation settings page.
-
 `ai-generated` uses the local Rust `is-it-slop` detector rather than an OpenAI call. Its confidence
 score and threshold are stored in `agent_moderations.results`.
-
-Full flow details: docs/overview/architecture/queues/README.md

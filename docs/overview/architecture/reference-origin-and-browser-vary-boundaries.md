@@ -5,10 +5,8 @@
 Workers Cache interprets an origin `Vary` at the inner `CachedOrigin` boundary, where client cookie
 and authorization headers have already been deliberately removed. Passing that header through
 would either fragment the platform cache on headers represented by `ctx.props` or encode misleading
-variants. `CachedOrigin` therefore validates the origin tokens before a cache write. The safe set is
-`Cookie`, `Authorization`, `Accept-Encoding`, `Accept-Language`, `RSC`,
-`Next-Router-State-Tree`, `Next-Router-Prefetch`, `Next-Router-Segment-Prefetch`, and `Next-Url`.
-It tunnels those tokens in the internal `x-voucha-cache-vary` response header and removes the
+variants. `CachedOrigin` therefore validates the origin tokens against its safe set before a cache
+write. It tunnels those tokens in the internal `x-voucha-cache-vary` response header and removes the
 origin `Vary`. `Vary: *` or any unknown token fails closed with `private, no-store`.
 
 The always-run gateway removes the internal marker and restores the validated tokens on the outer
