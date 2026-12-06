@@ -12,5 +12,3 @@ End-to-end reference for what happens after a post or comment is created, update
 - <a id="community-moderation-pipeline"></a>[Community Moderation Pipeline](reference-post-lifecycle-community-moderation-pipeline.md)
 - <a id="public-eligibility"></a>[Public Eligibility](reference-post-lifecycle-public-eligibility.md)
 - <a id="notification-reconciliation"></a>[Notification Reconciliation](reference-post-lifecycle-community-moderation-pipeline.md#notification-reconciliation)
-- <a id="key-files"></a>Key Files
-- <a id="related"></a>Related

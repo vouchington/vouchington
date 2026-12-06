@@ -76,12 +76,6 @@ or spend admission. Durable outcomes replay without another provider call. It re
 content and configuration before spending; superseded work cannot apply stale effects. Completion
 owns transactional effects, while idempotent post-commit hooks recover follow-on dispatches.
 
-The generic call layer can persist several ordered context-window shards under one batch. Current
-fixed-classifier execution uses the single-call preparation path: every captured binding is sent in
-one request, and an oversized request fails instead of splitting into additional billed calls.
-The [persistence contract](structured-decisions.md#classifier-persistence) owns complete candidate
-coverage, batch replay, immutable threshold revisions and atomic call/result writes.
-
 ## Thresholds and failure behavior
 
 Each decision retains its prompt version and effective lower/upper bounds. A stored candidate
@@ -110,37 +104,12 @@ judgement and story-post summarization) use the model provider layer, where each
 selects Anthropic or OpenAI directly. Their terminal provider metadata settles
 usage directly, outside direct OpenAI background-response recovery.
 
-Copyright email intake, form screening and appeal recommendation are separate agents owned by the
-DMCA work; they are not classifiers or part of Epic C. See the
-[agent package inventory](ai-agents/README.md) and
-queue processor inventory for current exported entrypoints and jobs.
-Native conversation transcripts follow their own [storage contract](conversations.md). Public
-support contact is the email link. Topic discovery uses
-freeform hashtags and the retained topic-recommendation service rather than an automated Wikipedia
-recommender.
-
 ## Evidence and measurement
 
 D3's KPI is at most one billed model call per classifier scope, subject content version and
 configuration, per community where applicable. Persisted decisions make retry and replay free of
 another call. This is a receipt-level target, not a claim about queue job counts or exactly-once
 remote billing: a crash after billing and before persistence can consume another capped attempt.
-
-The call-efficiency report, implemented by
-[`classifier-call-efficiency.mts`](../../../backend/scripts/classifier-call-efficiency.mts), reads
-durable requests, runs, attempts, decisions and the AI usage ledger for a bounded reservation
-window. It reports calls, retries, content/configuration changes, cost and latency; unfinished work
-makes an otherwise unbreached window inconclusive, and unpriced calls make cost a floor. Deployed
-figures are tracked in [#1804](https://github.com/vouchington/vouchington/issues/1804); this overview
-publishes no figures.
-
-Per-call AI usage is finite because model-call details and classifier run payloads are operational
-evidence. The monthly partition job folds departing usage into community and platform cost totals
-in the same transaction as retirement. The platform total includes calls without a community.
-When a provider response key still falls within its replay window, retirement can rebuild the
-month around its protected raw row and preserve the key. Classifier reports reject windows
-outside their receipt retention period, since a monthly community total cannot reconstruct one
-run's cost or latency. See the [partitioning strategy](partitioning-strategy.md).
 
 Usage recording does not hold tier or subject locks while preparing a missing historical month.
 Lookup registration and partition maintenance commit independently before the usage insert, so
@@ -154,22 +123,3 @@ Measurement limits remain explicit:
 - Community dry runs bill as `community-moderation-dry-run`, outside the per-receipt report.
 - Subject foreign keys use `ON DELETE CASCADE`; deleting a subject removes its runs from later
   receipt reports even though usage remains in the ledger without that receipt attribution.
-
-C12's receipt-health instrumentation monitors
-old pending requests, unfinished runs, unrequested eligible subjects and terminal failures. Alarm
-payloads contain only bounded identifiers and diagnostic counts, never prompt or content text.
-
-The golden regression set, a dispatch-only eval that no pull request or nightly run executes,
-checks fixed synthetic inputs through production prompts, bindings and threshold snapshots. It
-asserts complete candidate coverage and expected decision bands with reviewed tolerance, and
-records provider call count and elapsed time. It is a regression check, not a calibration.
-
-## Schema and client handoff
-
-The [canonical migrations](../../../backend/data-stores/psql/migrations) define the receipt, batch,
-candidate and result relations. Shared API contracts are generated into
-[`api-fixtures/v1`](../../development/testing/backend/api-fixtures.md). The
-[client parity matrix](../../requirements/CLIENT-PARITY-MATRIX.md) owns producer-first staging and
-linked Swift/.NET consumption, including community automod actions and classifier threshold
-management. These changes use one current prelaunch contract; no historical reader or hosted-agent
-compatibility path is retained. This documentation change alters no API or client contract.

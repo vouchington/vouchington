@@ -65,11 +65,4 @@ elsewhere), and flips the failure mode from "recoverable by rotation" to "a brok
 purged". SRI does not help because it only covers external bundles, and `strict-dynamic` does not
 trust parser-inserted sibling inline scripts.
 
-Revisit when profiling shows the per-serve rewrite is a real hot-path cost, when Next.js ships
-first-class inline-script hash emission, or when placeholder rotation becomes an operational burden.
-
-## Related
-
-- [Caching strategy](./caching-strategy.md), including the `Cache-Tag` purge path
-- [`cloudflare-worker/AGENTS.md`](../../../cloudflare-worker/AGENTS.md) for the placeholder-nonce operating rule
-- [CSRF](../../requirements/security/CSRF.md) and [Security requirements](../../requirements/security/SECURITY.md)
+See [Caching strategy](./caching-strategy.md) for the `Cache-Tag` purge path.

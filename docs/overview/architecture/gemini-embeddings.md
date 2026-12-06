@@ -51,8 +51,7 @@ validates the complete provider output before database writes without materializ
 on local disk. Persisted batch admission cardinality and fixed line and byte bounds limit the work;
 dynamic configuration can lower the admitted cardinality but cannot raise those fixed bounds.
 
-Creation, provider reconciliation, and result ingestion run through bounded background jobs.
-Continuations preserve progress when a scan reaches its work limit. Provider-success ingestion has a
+Provider-success ingestion has a
 bounded queue-attempt budget; the final failed attempt conditionally fails the batch and removes
 its membership so pending scans can retry the work. Idempotent hash-keyed writes make repeated
 deliveries harmless; membership suppresses duplicate work on a best-effort basis and does not claim
@@ -71,9 +70,3 @@ default credentials or a Google service-account key.
 
 See the [local setup reference](../../development/local-development/reference-gemini-embeddings-local.md)
 and the private infrastructure runbook for environment-specific identity setup.
-
-## Related
-
-- [Services architecture](services/README.md)
-- [Queue architecture](queues/README.md)
-- [Backend rules](../../../backend/AGENTS.md)

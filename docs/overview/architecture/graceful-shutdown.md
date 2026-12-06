@@ -41,20 +41,11 @@ sequenceDiagram
 ```
 
 PostgreSQL closes its lazily populated pools. Their combined maxima describe a worst-case
-per-process connection budget, not connections reserved at process start.
+per-process connection budget, not connections reserved at process start. The force-exit timer
+exists for N-API handles (such as `@glidemq/speedkey` threadsafe functions) that keep the event
+loop alive after every JS connection closes.
 
 ## Registration APIs
-
-| Function                               | Purpose                                                                      |
-| -------------------------------------- | ---------------------------------------------------------------------------- |
-| `addGracefulShutdownCallback(fn)`      | Phase 2 — stop accepting work and finish in-flight requests                  |
-| `addGracefulShutdownDrainCallback(fn)` | Phase 3 — close/drain subsystems that must wait for in-flight work to finish |
-
-Entry points register their shutdown logic at startup:
-
-- **Server** (`backend/entrypoints/api/serve.mts`): registers HTTP terminator callback + N-API drain
-- **Worker** (`backend/entrypoints/worker/serve.mts`): registers worker close callback + N-API drain
-- **Dev** (`backend/dev.mts`): registers HTTP terminator callback; imports worker/serve.mts for worker + N-API drain
 
 Valkey concern packages self-register with `@data-stores/graceful-shutdown` on import, so loading
 `@data-stores/valkey-pubsub`, `@data-stores/valkey-rate-limiter`, or
@@ -75,18 +66,7 @@ unsafe retry.
 
 ## N-API Runtime Drain
 
-The Rust N-API packages (`@jongleberry/vurst-markdown`, `@jongleberry/vurst-html`, and `@jongleberry/vurst-ai`) wrap all native function calls in a shared TypeScript runtime that tracks in-flight promises. During shutdown:
-
-1. `beginNativeAddonShutdown()` — marks the runtime as shutting down; new native calls throw immediately
-2. `waitForNativeAddonWorkToDrain()` — resolves once all in-flight native promises settle
-
-This prevents V8/N-API teardown crashes where native completion callbacks fire after Node.js has started destroying the JS environment.
-
-## Rules
-
-- **Never call `process.exit()` or `process.kill()` in runtime code.** Use `addGracefulShutdownCallback` or call `onGracefulShutdown` directly for fatal errors.
-- **The force-exit timer is the only place `process.exit()` is allowed.** It handles NAPI handles (e.g. `@glidemq/speedkey` threadsafe functions) that keep the event loop alive after all JS connections close.
-- **Do not use `process.emit('SIGTERM')`** — banned by Oxlint's restricted process lifecycle rules.
+Shutdown marks the native runtime as shutting down and waits for in-flight native promises to settle. This prevents V8/N-API teardown crashes where native completion callbacks fire after Node.js has started destroying the JS environment.
 
 ## Test Teardown
 
@@ -94,30 +74,11 @@ Test teardown drains native work before closing data store connections. It uses 
 path rather than signal handling, and each test remains responsible for its queued jobs. The main
 process owns shared test connections, so its teardown must expose handles that prevent a clean exit.
 A bounded teardown and process-resource snapshots make a genuine hang diagnosable even when routine
-diagnostics are disabled.
-
-## Fork-Side Leak Detection
-
-Main-process teardown cannot detect resources leaked inside a test fork: terminating the fork can
-hide handles that it never closed. A separate detector therefore follows resource growth across the
-fork's entire sequence of test files. Its state must survive the module resets between files, so
-continued growth remains attributable even when each individual file contains few tests.
-
-`vouchington-tooling/vitest-diagnostics` owns resource sampling, bounded handshake settling, growth
-detection, and process-resource diagnostics. Voucha supplies PostgreSQL pool metrics and registered
-pool socket identities through test-only adapters. This connection context distinguishes expected
-lazy pool initialization from unexplained resource growth; aggregate resource counts alone cannot
-identify which socket belongs to a pool. Unmatched handles and uncertain mappings remain visible to
-the detector. Production does not install the test identity hooks.
-
-Background work must settle before attribution so one test's normal in-flight work is not blamed on
-a later test. A stable pool expansion can become a new baseline, while continued growth fails the
-affected test. Failure diagnostics retain resource evidence and application pool context, connecting
-the fork-side signal with the main-process teardown boundary.
+diagnostics are disabled. Main-process teardown cannot detect resources leaked inside a test fork,
+so `vouchington-tooling/vitest-diagnostics` follows resource growth across the fork's whole sequence
+of test files.
 
 ## Related
 
 - Process lifecycle rules: [../../../backend/AGENTS.md](../../../backend/AGENTS.md)
-- Data stores: ../../../docs/overview/architecture/backend/README.md
-- N-API runtime package: `@jongleberry/vurst-runtime`
 - [Runtime Timeouts](../../development/runtime-timeouts.md#principle-sse--long-lived-connection-duration-under-fargate-spot) — the Fargate Spot interruption-notice window that SSE/long-lived connections must degrade within; distinct from this doc's own `GRACEFUL_SHUTDOWN_PERIOD_SECONDS` force-exit timer above — don't conflate the two
