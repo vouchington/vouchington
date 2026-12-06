@@ -8,7 +8,6 @@ import { MCP_CALL_AUDIT } from '../config-driven/utils/partition-drop-policies.m
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { buildMonthlyPartitionName } from '@vouchington/postgres/partitions'
 import {
-  beginTransaction,
   createTestUser,
   insertTestPost,
   insertTestPostReview,
@@ -26,9 +25,11 @@ import {
   insertPreservationHoldForTest,
   releasePreservationHoldForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
-import { cleanupPartitionsWithSchedulerPasses } from '@voucha/test-helpers/partition-retirement-passes'
+import {
+  cleanupPartitionsWithSchedulerPasses,
+  retireOnceWithSchedulerPasses,
+} from '@voucha/test-helpers/partition-retirement-passes'
 import { reviewDisputeHistoryDropPolicy } from '../config-driven/utils/resolve-partition-drop-policies.mts'
-import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
 import { getMonthlyPartitionUpperBound } from './partition-drop-guard.mts'
 
 describe('held partition rebuild: review dispute history', () => {
@@ -84,26 +85,19 @@ describe('held partition rebuild: review dispute history', () => {
     return { eventDate, eligibleAt, partition, run, kept, target, neighbour }
   }
 
-  async function retireOnce(
+  const retireOnce = (
     fixture: Awaited<ReturnType<typeof createFixture>>,
-    policy: Parameters<typeof guardAndRetireMonthlyPartition>[2],
-    rewrite: (sql: string) => string = sql => sql,
-  ) {
-    const { partition } = fixture
+    policy: Parameters<typeof retireOnceWithSchedulerPasses>[1],
+    rewrite?: (sql: string) => string,
+  ) => {
+    const { partition, eligibleAt } = fixture
     const upperBound = getMonthlyPartitionUpperBound(table, partition)
-    await using transaction = await beginTransaction()
-    const rewriting = ((sql: string, params?: unknown[]) =>
-      transaction(rewrite(sql), params)) as typeof transaction
-    const outcome = await guardAndRetireMonthlyPartition(
-      rewriting,
+    return retireOnceWithSchedulerPasses(
       { table, partition, upperBound },
       policy,
-      fixture.eligibleAt,
-      1,
-      10,
+      eligibleAt,
+      rewrite,
     )
-    await transaction.commit()
-    return outcome
   }
 
   async function expectCompactedThenDropped(
