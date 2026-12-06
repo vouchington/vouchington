@@ -9,8 +9,6 @@ contracts. This page records only the decisions code cannot show.
   the 401, then the signature error, then suspension. The limiter charges while the user is
   fetched, so they are one serial step.
 - Authorization runs before the limiter, so forbidden requests are not charged.
-- Body-bearing mutations accept only JSON unless a route declares an exception. Bodyless mutations
-  need no `Content-Type`.
 - Request validation runs through the generated contract, so a malformed body is a 422 and never a 500.
 
 ## Response patterns
@@ -49,10 +47,6 @@ the row completes. This keeps request latency independent of remote feed hosts.
 - OAuth `/register`, `/token` and `/revoke` are machine-to-machine; `/authorize` is a browser route
   and keeps the ordinary session boundary. `/token` rejects a `resource` that is not the grant's
   bound resource.
-
-## Route entrypoints
-
-RSS XML is mounted outside `/api/v1`; see [RSS](../../overview/architecture/backend/README.md).
 
 See the [API performance requirements](../platform/api-performance.md) and
 [backend API instructions](../../../backend/api/AGENTS.md).

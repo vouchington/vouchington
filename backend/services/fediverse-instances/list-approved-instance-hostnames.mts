@@ -10,10 +10,9 @@ export type ApprovedFediverseInstanceHostname = {
  * (`fediverse_instance_topics.integration_status = 'approved'`). Used by the IPv6-only egress
  * diagnostic (backend/entrypoints/api/verify-ipv6-egress-vpc-evidence.mts) to audit that every
  * approved instance's actor host still resolves AAAA before `POST /ap/inbox` relies on IPv6-only
- * egress to fetch it directly — see docs/requirements/content/FEDIVERSE.md.
+ * egress to fetch it directly.
  *
- * Excludes merged/soft-deleted topics per the canonical active-topic filter
- * (docs/requirements/content/reference-topics-topic-aliases.md#active-topic-filter).
+ * Excludes merged/soft-deleted topics per the canonical active-topic filter.
  *
  * Unpaginated by design: the AAAA audit above needs every approved host in one pass, not a page of
  * them, and this only ever runs from the ECS one-off diagnostic, never a request path.

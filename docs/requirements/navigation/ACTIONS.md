@@ -16,9 +16,6 @@ placement and tooltip decisions; the per-entity button inventory is read from th
 - **No N+1 fetches in lists.** Buttons inside list views receive their initial state from a batch
   response and never lazy-fetch their own status.
 
-Moderation transparency is read-only aggregate data, not an action control. It never reveals
-reporter or moderation-record actions; see [Moderation Analytics](../moderation/MODERATION-ANALYTICS.md).
-
 ### Report
 
 The Report action is auth-only and never shown to signed-out users. Clicking any Report trigger opens a modal with a reason radio group plus an optional free-text note. Submissions are idempotent per entity.

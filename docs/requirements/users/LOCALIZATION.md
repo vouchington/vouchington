@@ -16,7 +16,7 @@ see [Translation Catalog and Locale Checks](../../development/tests.md#translati
 
 - Root `<html lang>` must describe the actual UI message language being rendered.
 - English is the canonical catalog. Other locales are machine-translated and gated by a key-parity
-  test against English; native review is a follow-up, not a shipping blocker.
+  test against English; native review is not a shipping blocker.
 - SSR redirects and 404s must keep their response status, so the initial route renders without an
   outer Suspense boundary.
 

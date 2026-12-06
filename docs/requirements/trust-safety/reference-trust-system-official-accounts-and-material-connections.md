@@ -28,6 +28,6 @@ Staff or other affiliated people may use separate non-role personal accounts for
 
 The community moderation classifier sends a flagged post to the review queue or unpublishes it, per the community's `automod_action` (`record_only`, `review_queue` or `unpublish`); it writes no relation or vote. Tagging stays under the entity-relations row above.
 
-The restriction is enforced at HTTP and authorization guards and, for topic and post votes, inside the service-level writers: `upsertTopicElectionVotes` and `upsertPostElectionVotes` reject any non-null score from a platform account with `403` (including a neutral `0`) and still accept a clear (`score: null`). Adding an RSS feed or fediverse instance as a platform account creates the source and keeps the RSS follow, but casts no automatic +1 vote. The relation writers have no such check.
+The restriction is enforced at HTTP and authorization guards and, for topic and post votes, inside the service-level writers, which reject any non-null score from a platform account with `403` (including a neutral `0`) and still accept a clear (`score: null`). Adding an RSS feed or fediverse instance as a platform account creates the source and keeps the RSS follow, but casts no automatic +1 vote. The relation writers have no such check.
 
 Classifier and AI accounts vote only on entity relations, never on topic or post elections.

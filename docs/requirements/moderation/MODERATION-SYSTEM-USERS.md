@@ -10,7 +10,7 @@ Moderation automation uses seeded system users so audit trails show a stable act
 | `ban-evasion`         | Ban-evasion detector reports; this identity drives report redaction                                                                                      |
 | Moderator agent slugs | Per-agent authorship for configured moderator agents                                                                                                     |
 
-System users are seeded by `backend/data-stores/psql/config-driven/0010-00-01-seed-agents.mts`. `automod` is a plain system user, not an administrator, and must not be routed through moderator authorization gates.
+`automod` is a plain system user, not an administrator, and must not be routed through moderator authorization gates.
 
 ## Attribution Rules
 

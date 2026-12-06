@@ -15,12 +15,8 @@ presented token existed.
 The server intentionally does not support implicit, password, client-credentials, plain-PKCE,
 OpenID Connect, ID-token, or UserInfo flows.
 
-The shared OAuth protocol package owns protocol parsing, validation, discovery, and response
-construction. Voucha supplies its scope catalog, resource resolver, client registry, and secret
-hashing policy. Token exchange and revocation remain in the app service so participant deletion
-locks, client authentication, grant mutation, and replay-family revocation share the required
-transaction order. Refresh downscoping uses scopes explicitly held by the token; catalog-implied
-coverage may authorize a new request but does not enlarge an existing token grant.
+Refresh downscoping uses scopes explicitly held by the token; catalog-implied coverage may
+authorize a new request but does not enlarge an existing token grant.
 
 ## Security invariants
 
@@ -85,8 +81,7 @@ A failed or invalid refresh aborts authorization rather than falling back to sta
 ### First-party native clients
 
 Signed-in native apps obtain an access token for in-app user MCP directly from their authenticated
-native session. This first-party path supersedes the authorization-code and consent requirement
-for in-app chat in [#1818](https://github.com/vouchington/vouchington/issues/1818). It does not
+native session. This first-party path does not
 issue a code or redirect through a browser. Third-party clients continue to use authorization code,
 S256 PKCE, and user consent. MCP still accepts bearer tokens only, never session cookies.
 
@@ -123,8 +118,7 @@ under its session with its attestation status and revoke
 that grant without signing out. Mint audits retain only identifier snapshots and expire after the
 approved security-record window unless an account preservation hold is active. Mint and MCP calls
 remain audited and rate limited; plan and scope
-checks still apply on every tool call, including Free members' read-only limit. Native adoption is
-tracked in [clients #210](https://github.com/vouchington/vouchington-clients/issues/210).
+checks still apply on every tool call, including Free members' read-only limit.
 
 Native token validation also honors session revocation markers while PostgreSQL logout persistence
 is incomplete. This closes the cross-store failure window: a failed registry write cannot leave a
@@ -143,24 +137,16 @@ content they created. A client's verification decides whether a public provenanc
 
 ## Account deletion
 
-Bearer validation, code exchange, refresh, revocation, and consent acquire shared account-deletion
-locks for their participating users before locking OAuth artifacts. Independent grants under one
-app owner can proceed concurrently; deletion and owned-client registration or management take
-exclusive locks and serialize with those requests. Participants are locked in UUID order and
-rechecked after the locks are acquired. A deleted grant subject cannot exchange or refresh
+A deleted grant subject cannot exchange or refresh
 credentials; an authenticated client whose owner is deleted fails as
-`invalid_client` before grant validation, regardless of participant UUID order. A valid client
+`invalid_client` before grant validation. A valid client
 receives a successful no-op revocation for a deleted grant subject. Bearer validation rejects both
 deleted subjects and clients with deleted owners. Pending consent cannot be approved or resumed
 after its client owner is deleted, and no new authorization can begin for that client.
 
-The deletion worker revokes owned clients, the subject's grants, and each grant's token families,
-access tokens, and refresh tokens in separate bounded pages. An owned client's other users' grants
-are not traversed; the client revocation already makes them unusable. Newly revoked families emit
-one immutable `refresh_family_revoked` event each, in the same transaction as the mutation. Retries
-preserve existing revocation timestamps and do not duplicate events. Finalization independently
-checks all five active credential types, including unrevoked expired children beneath revoked
-parents. Hard user deletion leaves revoked clients with `owner_user_id = NULL` for provenance and
+The deletion worker revokes owned clients, the subject's grants, and each grant's credentials. An
+owned client's other users' grants are not traversed; the client revocation already makes them
+unusable. Hard user deletion leaves revoked clients with `owner_user_id = NULL` for provenance and
 retains append-only OAuth evidence. The [account-deletion requirements](../users/ACCOUNT-DELETION-DATA-REQUEST.md#deletion-cascade)
 describe the surrounding lifecycle.
 

@@ -45,8 +45,6 @@ An administrator can run an export for any account through the account's own dat
 example to preserve records for legal process. That export is for the administrator, not the
 account holder, so it stays invisible to them.
 
-- The request records who asked in `user_data_requests.requested_by_id`; `user_id` stays the subject.
-  A request the account holder made has both columns equal.
 - Every read is scoped to the caller: `GET .../data-request`, the status stream (by `request_id` or
   latest), and the `download_url` it carries return only requests the caller made. The account
   holder gets `404` for an administrator's request, and the administrator keeps the requests they
@@ -109,11 +107,6 @@ stateDiagram-v2
     expired --> [*]
 ```
 
-Status is not a stored enum — `deriveDataRequestStatus()` computes it from the timestamp/`s3_key`
-columns on read: `failed_at` set means `failed`; `completed_at` set with no `s3_key`, or with
-`expires_at` in the past, means `expired`; `completed_at` set with a live `s3_key` means `ready`;
-`processing_started_at` set (and not yet completed/failed) means `processing`; otherwise `pending`.
-
 Export request history is retained in operator-managed UUIDv7 ranges. There is no automatic
 request-row sweep. The owner can retire a range only after every request in it has reached a
 terminal state beyond the declared minimum and no download object or possible upload key remains.
@@ -122,21 +115,3 @@ object reference is cleared, and the last possible upload is older than the expo
 configured storage lifecycle window.
 An unresolved key prevents range retirement. Account deletion clears the subject and requester
 links without giving the retained row any authority over the deleted account.
-
-## Export Statuses
-
-- `pending`: Job has been enqueued but not started.
-- `processing`: Job is running.
-- `ready`: ZIP is available for download.
-- `failed`: Export failed; the user can retry.
-- `expired`: Download window has closed.
-
-## API Endpoints
-
-| Method | Route                                         | Description                                                                              |
-| ------ | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `POST` | `/api/v1/users/:idOrSlug/data-request`        | Create a new export request                                                              |
-| `GET`  | `/api/v1/users/:idOrSlug/data-request`        | Get the caller's latest export status and `download_url`                                 |
-| `GET`  | `/api/v1/users/:idOrSlug/data-request/stream` | Server-Sent Events stream of status until a terminal status (`ready`/`failed`/`expired`) |
-
-Authorization: Users can start an export for themselves, and admins can start one for any user. Reads return only the requests the caller made, so a user never sees an export an admin ran for their account.

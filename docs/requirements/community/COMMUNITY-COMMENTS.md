@@ -3,13 +3,6 @@
 Comments inherit community scope from the post or comment they reply to. A comment cannot choose a
 different community from its parent.
 
-## Behavior
-
-- Comments on global posts have `community_id = NULL`.
-- Comments on community posts have the same `community_id` as the parent/root.
-- Replies inherit the immediate parent's `community_id`.
-- Comment descendants only include `post_type='comment'`.
-
 ## Reading a thread
 
 REST and MCP return the same thread. A reply is readable when it and the thread root pass the usual
@@ -38,9 +31,7 @@ an eligibility flag or a second expansion endpoint.
   below it is left out when the bounded look-down can establish that, including on a read by id.
 - The look-down for that valid reply passes only through placeholders and stops at the first valid
   one. A placeholder whose preview cannot establish whether a valid reply exists uses this bounded
-  look-down. Its depth and row caps are dynamic config with hard maximums.
-  Reaching a cap keeps the
-  placeholder: the reader sees one that may have nothing under it, never a missing branch.
+  look-down. Reaching a cap keeps the placeholder: the reader sees one that may have nothing under it, never a missing branch.
 - `GET /posts/:id/ancestors` returns placeholders for deleted or unmoderated ancestors instead of a 404. Clients that treated a missing ancestor as an error must treat `placeholder_state` as content
   that is not there.
 - A signed-in viewer's `hide` bookmark on a comment collapses it in the thread and nothing else (see

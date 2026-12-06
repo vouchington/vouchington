@@ -5,9 +5,7 @@ and statuses are read from code and configuration.
 
 ## Administrative history
 
-Membership history is an administrator-only audit read. Administrators can request older changes
-through owner-scoped continuation cursors; newest changes appear first. A page is a window of
-changes rather than the user's complete audit history.
+Membership history is an administrator-only audit read.
 
 ## Native billing decision
 

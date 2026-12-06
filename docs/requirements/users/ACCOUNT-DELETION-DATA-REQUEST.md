@@ -4,8 +4,7 @@
 
 Users can delete their accounts from the account settings page (`/my/data`). This feature satisfies
 GDPR "Right to Erasure" and CCPA "Right to Delete" requirements. Data export has its own
-[requirements](./ACCOUNT-DATA-EXPORT.md); see the User Privacy Feature Matrix
-for coverage.
+[requirements](./ACCOUNT-DATA-EXPORT.md).
 
 ---
 
@@ -46,22 +45,9 @@ Writers of user-owned deletion data reject deleted owners. Writers that take the
 finish in-flight writes before the deletion fence. Ballot writers check that the voter is active and
 can finish an in-flight ballot after the fence. The scheduled recovery pass handles those ballots.
 
-The `user-deletions` worker then commits one bounded phase page at a time. Each job carries the
-request ID and an exact processing-attempt fencing token; the successor is enqueued only after the
-page commits. A final queue-attempt failure rotates its token before the failed job is retained. A
-recovery pass reuses tokens for ordinary unstarted work and replaces tokens for work
-that has been processing too long. This keeps failed jobs and stale workers fenced without
-invalidating queued work. `user_deletion_requests.completed_at` is the internal
-completion marker and is written only after every database phase, relation recomputation, Stripe
-sanitization, export-object deletion, and Cloudflare user-tag purge completes.
-Every claimed export token is retained as a deterministic S3-key ledger entry, so stale recovery
-cannot forget an older worker that may still upload. Deletion turns every retained key into durable
-cleanup work before it expires the export request. A worker must acquire a bounded,
-PostgreSQL-clock lease under the active-user fence immediately before S3 upload and pass S3 an
-abort deadline before the lease expires. The account-data deletion phase cannot advance while a
-future lease remains, which prevents an upload from landing after its durable cleanup is complete.
-Stale token rotation retains the displaced attempt's deterministic object key so deletion can still
-purge it after the lease expires.
+The `user-deletions` worker then commits one bounded phase page at a time. The internal completion
+marker is written only after every database phase, relation recomputation, Stripe sanitization,
+export-object deletion, and Cloudflare user-tag purge completes.
 
 The daily `data-retention-cleanup-daily` cron permanently deletes a soft-deleted row after the retention period
 only when its deletion request is complete and no legal-process preservation hold is open. Releasing
@@ -85,39 +71,25 @@ continue to block final account deletion and are never eligible for this cleanup
 2. Authored and contributed post-publication preimages are captured in bounded pages before authored
    posts are reassigned to the tombstone `deleted` user.
 3. Active lists, configured election votes, and user-subject relations are removed in bounded pages.
-4. Entity-relation votes are removed in bounded pages by their full concrete key. Their actual
-   `DELETE RETURNING` tuples supply the relation table, subject ID, and relation ID for the concrete
-   retained identity families and an exact-one typed impact. Recompute, publication, and effect
-   work use that full key; if a relation cascade removed the vote first, no impact is recorded.
+4. Entity-relation votes are removed in bounded pages, and the affected relations are recomputed.
 5. Email addresses, phone numbers, passkeys, social links, OAuth PII, Bluesky data, referral
    attribution, export attempt keys, and [OAuth credentials](../security/OAUTH-AUTHORIZATION-SERVER.md#account-deletion)
    are drained idempotently. Export request history remains with its user references cleared.
-   Claimed exports first record their
-   deterministic S3 key as durable deletion work, so an in-flight worker cannot leave an orphaned
-   archive after its request is expired.
 6. Stripe customers and ready export objects are sanitized/deleted from durable work records, and
    the Cloudflare user cache tag is purged.
-7. A final transaction locks the `users` row `FOR NO KEY UPDATE`, verifies every phase is empty,
-   performs an independent residual-data sweep across deletion-owned tables and OAuth credentials, and sets
-   `user_deletion_requests.completed_at` only when both checks are empty. It also clears the copied
-   prior username, clears completed provider work keys to `NULL` while retaining non-identifying
-   audit metadata and timestamps, and deletes the fully recomputed relation-impact worklist. A
-   completed relation-effect pointer may then become `NULL`; pending effects require their typed
-   same-request impact pointer. A separate bounded retention sweep reclaims unreferenced retained
-   relation identities. Request and audit history follow their respective retention windows.
+7. A final transaction verifies every phase is empty, performs an independent residual-data sweep
+   across deletion-owned tables and OAuth credentials, and marks the request complete only when
+   both checks are empty. It also clears the copied prior username and completed provider work
+   keys while retaining non-identifying audit metadata and timestamps. Request and audit history
+   follow their respective retention windows.
 
 Once an account reaches finalization, scheduled account-deletion recovery revisits it in bounded
 ballot pages, even if a late ballot has prevented finalization from completing. This removes an
 in-flight ballot that commits after the drain, including its network, device, session, and user-agent
-references. A released user-agent
-string follows the existing orphan cleanup if no other record references it. The sweep keeps its
-position across runs and revisits earlier accounts when it wraps. Backlog and worker availability
-determine how soon a late ballot is removed.
+references. Backlog and worker availability determine how soon a late ballot is removed.
 
-Stripe customer anonymization uses a request-derived provider idempotency key. The per-provider
-egress flag selects the direct or HTTP CONNECT transport without changing the operation or retrying
-through a second transport. A provider response that the customer is already missing is treated as
-successful idempotent cleanup. Other provider failures leave the durable work item pending and
+A Stripe response that the customer is already missing is treated as successful idempotent
+cleanup. Other provider failures leave the durable work item pending and
 block the internal completion marker while the immediate database privacy fence remains in effect.
 
 ### Deletion Refusals
@@ -132,27 +104,14 @@ alike, in any of these cases:
 
 The check runs in the request transaction under the `users` row lock, before the
 privacy fence, so a refused request changes nothing. The single message does not say which case
-applies, so it does not tell the account holder that legal process exists. `deleteUser` is the only
-path that sets `deleted_at`. The immediate erasure phases act only on accounts that are already
-soft-deleted and do not check preservation holds. Final purge runs at read committed and takes the account row's
-`FOR NO KEY UPDATE` lock, the lock hold admission takes, immediately before its `DELETE`. The `DELETE`
-repeats every condition it relies on (retention window, open requests, open refund, open hold) in its own
-`WHERE`. A hold that committed first makes it delete nothing, and the page rolls back. A hold arriving
-while the purge holds the row waits; it reports 404 only if the purge commits the account `DELETE`, and
-proceeds normally if the purge rolls back. A conflicting hold and hard delete cannot both commit. A
-zero-row `DELETE` rolls its page back, reports more work and leaves the account eligible for
-rediscovery; the batch does not promise to rediscover it in the same run, because a later deadlock in
-the batch stops the pass. A deadlock ends its page without retry. A continuation page already in flight
-(a page that returns more work before the final `DELETE`) can commit its stage deletions after a hold is
-placed; only the page that attempts the final `DELETE` re-checks the hold and rolls back. Every page begins
-with an eligibility read that includes the no-open-hold condition and does not lock the account row.
+applies, so it does not tell the account holder that legal process exists. The immediate erasure
+phases act only on accounts that are already soft-deleted and do not check preservation holds. A
+conflicting hold and hard delete cannot both commit: the final purge re-checks the hold under the
+account row lock before deleting.
 Accepted limitation (owner decision, 2026-11-22): a hold placed after an intermediate page's eligibility
 read and before that page commits does not stop that page. At most one bounded page of rows is deleted,
 and the next page sees the hold and stops. The hold is a manual administrator action, so the window is very
-unlikely to be hit, and the loss is one page on an account that is already partly purged. Locking the
-account row at the start of every page would hold the lock across the page and conflict with the deliberate
-ordering where the `DELETE` takes the user lock last, after membership grant writes. Incoming references remain unchanged
-until the final user deletion applies their existing null-on-delete behavior.
+unlikely to be hit, and the loss is one page on an account that is already partly purged.
 
 An operative repeat-infringer incident does not block deletion. The normal deletion phases erase
 the account's personal data. Incident rows and repeat-infringer review outcomes and dates remain
@@ -174,25 +133,3 @@ uses `/user/<id>/admin`, which renders only the account id and preservation-hold
 account. Once the final purge removes the `users` row, hold changes are refused with `404`. An open
 hold pauses that final purge only: deletion phases that began immediately after soft deletion keep
 running, and may already have erased personal data before legal process arrives.
-
----
-
-## API Endpoints
-
-`DELETE /api/v1/users/:idOrSlug` accepts deletion and returns `202 { logout: true }` after the
-privacy fence commits, or the `409` above. The
-[data-export requirements](./ACCOUNT-DATA-EXPORT.md#api-endpoints) document the request and status
-routes. Administrators place, list, and release a preservation hold with
-`PUT|GET|DELETE /api/v1/users/:userId/preservation-hold`; see the
-users endpoint reference.
-
-Authorization: Users can only access their own requests; admins can access any user's requests.
-
-## Related
-
-- [Web rules](../../../web/AGENTS.md) — UI, routing, and client conventions
-- [Backend rules](../../../backend/AGENTS.md) — service, API, and data conventions
-- [Account Data Export](./ACCOUNT-DATA-EXPORT.md)
-
-- [docs/requirements/navigation/ACCESSIBILITY.md](../navigation/ACCESSIBILITY.md)
-- [docs/requirements/navigation/ACTIONS.md](../navigation/ACTIONS.md)

@@ -2,7 +2,7 @@
 
 [← User Flows](./README.md)
 
-Authorization: all management (create / edit / merge / aliases / domains) is **admin-only** (`requireAdmin()`, `TOPICS.md:5`). SM has no elevated topic powers. Delete is intentionally unsupported — merge instead.
+Authorization: all management (create / edit / merge / aliases / domains) is **admin-only** (`requireAdmin()`). SM has no elevated topic powers. Delete is intentionally unsupported — merge instead.
 
 Spec paths relative to `playwright/tests/`.
 
@@ -24,18 +24,3 @@ Spec paths relative to `playwright/tests/`.
 | Admin: manage aliases                                      | SA            | `topics/aliases.spec.mts`, `admin/topics-edit.spec.mts`                                                                                                                                                                                                                                                      | ✅                                                                             |
 | Admin: manage domains                                      | SA            | `admin/manage-source.spec.mts`, `topics/topic-settings-route-families.spec.mts`                                                                                                                                                                                                                              | ✅                                                                             |
 | SM / RU: no management controls visible                    | SM, RU        | `topics/settings-boundary.spec.mts`, `admin/topic-settings-boundary.spec.mts`, `admin/manage-source-persona-boundary.spec.mts`                                                                                                                                                                               | ✅                                                                             |
-
-## Workstream Key
-
-| Label | Description                                                                    | Tracking                                                               |
-| ----- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| T1    | `/topics` browse list — search, sort, clear, detail navigation, per-type lists | [#7208](https://github.com/vouchington/vouchington/issues/7208)        |
-| T2    | Topic aside content beyond communities (related topics, FAQ, referral links)   | `tags/tag-asides.spec.mts`, `topics/referral-links.spec.mts`           |
-| T3    | Topic mute toggle (authenticated) via `topic-actions-aside`                    | [#7208](https://github.com/vouchington/vouchington/issues/7208)        |
-| T4    | Topic recommendation (Suggest a Topic) full create flow                        | `topic-recommendations.spec.mts`                                       |
-| T5    | Manage tags on topic — attach and vote on tags                                 | `tags/typed-topic-tag-routes.spec.mts`, `tags/tag-voting.spec.mts`     |
-| T6    | Admin create topic — full form submit and redirect                             | `topics/create.spec.mts`                                               |
-| T7    | Topic merge end-to-end — input confirmation, submit, redirect to destination   | `admin/topic-merge.spec.mts`                                           |
-| T8    | SM / RU explicitly confirmed to see no topic management controls               | Done ([#7208](https://github.com/vouchington/vouchington/issues/7208)) |
-| T9    | Follow / Unfollow topic — click toggle and verify state change                 | [#7208](https://github.com/vouchington/vouchington/issues/7208)        |
-| T10   | Topic Disavow (−2) click and state verification                                | [#7208](https://github.com/vouchington/vouchington/issues/7208)        |

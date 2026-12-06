@@ -19,11 +19,6 @@ Navigation policy, UI rules, and accessibility.
 | [Accessibility](./ACCESSIBILITY.md)               | Accessibility requirements                                  |
 | [Notifications](./NOTIFICATIONS.md)               | Browser push notifications and in-app notification UI       |
 
-## Sync Rule
-
-When navigation intents or UI rules change, update the relevant doc here and cross-link from
-`web/AGENTS.md` and the relevant page or component.
-
 ## Reference index
 
 - [RSC boundary view models](reference-components-rsc-boundary-view-models.md)

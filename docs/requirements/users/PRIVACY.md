@@ -1,6 +1,6 @@
 # Privacy Settings
 
-Users can control who sees their activity and profile data through granular audience-based privacy settings. The cross-feature coverage source of truth is the User Privacy Feature Matrix.
+Users can control who sees their activity and profile data through granular audience-based privacy settings.
 
 ## Always-Public Data
 
@@ -45,17 +45,10 @@ surfaces remain owner/admin-only unless a separate product change adds public pr
 
 ## Enforcement
 
-- **Collection endpoints**: Each listing endpoint checks the matching visibility field:
-  - `/api/v1/users/:id/users/following` — `follows_visibility`
-  - `/api/v1/users/:id/users/followers` — `followers_visibility`
-  - `/api/v1/users/:id/topics/following` — `topic_follows_visibility`
-  - `/api/v1/users/:id/rss-feeds/following` — `rss_feed_follows_visibility`
-  - `/api/v1/communities/:idOrSlug/members` — `community_memberships_visibility` for regular member rows
 - **Relation management**: Saves, hides, mutes, blocks, subscriptions, recommendation dismissals,
   proxy follows, proxy mutes, and recently viewed history are private to the owner and admins for
   viewing. Only the owner gets relation action buttons because relation mutations act on the
   signed-in user's own bookmarks.
-  See User Relation Matrix.
 - **Follow-context (votes)**: Users with `likes_visibility` set to a restrictive level are excluded from follow-context vote results for unauthorized viewers
 - **Follow-context (topic follows)**: Users with `topic_follows_visibility` set to a restrictive level are excluded from follow-context topic results for unauthorized viewers
 - **RSS recommendations**: Friend and collaborative RSS recommendations use another account's followed
@@ -76,11 +69,3 @@ surfaces remain owner/admin-only unless a separate product change adds public pr
 ## Admin Override
 
 Administrators can always view all user content regardless of privacy settings.
-
-## Related
-
-- [Web rules](../../../web/AGENTS.md) — UI, routing, and client conventions
-- [Backend rules](../../../backend/AGENTS.md) — service, API, and data conventions
-
-- [docs/requirements/navigation/ACCESSIBILITY.md](../navigation/ACCESSIBILITY.md)
-- [docs/requirements/users/ACCOUNT-DELETION-DATA-REQUEST.md](./ACCOUNT-DELETION-DATA-REQUEST.md)
