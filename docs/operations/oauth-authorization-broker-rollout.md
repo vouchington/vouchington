@@ -1,12 +1,11 @@
 # OAuth Authorization Broker Switches
 
-Switch the shared authorization broker on or off independently per provider and client. Native
-covers Facebook, X, GitHub, LinkedIn, Microsoft, and Google; web covers the same five except
-Google, which always uses its own `GoogleLoginButton`, so `google_web_enabled` has no web effect. Web defaults to the provider SDK/popup flow (the Facebook JS
+Switch the shared authorization broker on or off independently per provider and client. Google web
+always uses its own `GoogleLoginButton`, so `google_web_enabled` has no web effect. Web defaults to the provider SDK/popup flow (the Facebook JS
 SDK and the popup pages under `web/app/auth/callback/<provider>`) because it is the better web
 experience; native apps turn the broker on per provider.
 
-The twelve `<provider>_<web|native>_enabled` fields are an intentional method switch, not a
+The `<provider>_<web|native>_enabled` fields are an intentional method switch, not a
 rollout to clean up. They stay so the web method can be changed per provider if ever needed, so the
 pre-launch removal of activation flags does not apply to them.
 The operator needs DynamicConfig access

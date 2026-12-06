@@ -2,7 +2,7 @@ Review Storybook and pure components. Each run selects at most one bullet below;
 
 Unit: one folder under `web/components`.
 
-The goal is many pure, reusable, DRY, composable components with Storybook stories and Playwright tests on those stories. React Compiler is enabled: no `memo(...)`.
+The goal is many pure, reusable, DRY, composable components with Storybook stories and Playwright tests on those stories.
 
 - Make one component pure where it improves reuse or testing.
 - Consolidate one duplicated component pattern.

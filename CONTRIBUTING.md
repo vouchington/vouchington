@@ -53,8 +53,8 @@ published to a registry. npm's own docs recommend the `UNLICENSED` `license`
 value for exactly that case. That field is npm-registry metadata about
 publishability, not a statement of your rights to the source — the actual
 license grant for this repository is [LICENSE](LICENSE), described above.
-`docs/checklists/package-json.md` covers the field-level rule that enforces
-this convention.
+The `package-json-required-fields` rule in `.no-mistakes/rules/policies.yml`
+enforces this convention.
 
 ## Before your commit lands
 
@@ -62,8 +62,6 @@ Commits and PRs must pass the lint and test gates described in:
 
 - [docs/development/tests.md](docs/development/tests.md)
 - [docs/development/ci.md](docs/development/ci.md)
-- [docs/checklists/package-json.md](docs/checklists/package-json.md) (if
-  you're touching dependencies)
 
 ## Reporting security issues
 

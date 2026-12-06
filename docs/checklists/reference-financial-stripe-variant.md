@@ -17,14 +17,3 @@ For Stripe (and any other financial/payment-provider) operation, also fill in:
 
 See [`@modules/stripe`](../overview/architecture/backend/README.md) for the module contract and
 the membership Stripe tests for real-boundary idempotency and cancellation-convergence evidence.
-
-| Column                        | Worked example (`sanitizeCustomer`, `cancelSubscriptionImmediately`)                                                                                                               |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Intent owner                  | `backend/api/stripe-helpers.mts` generates the idempotency key or token before the provider call.                                                                                  |
-| Provider verb                 | `sanitizeCustomer` is a POST/update (supports provider idempotency); `cancelSubscriptionImmediately` uses Stripe's DELETE endpoint (no provider idempotency support).              |
-| Logical idempotency key       | A caller-generated key passed through to the Stripe module call and stable across provider retries.                                                                                |
-| Provider idempotency key      | Forwarded to Stripe's request options for POST mutations, subscription updates, and refunds; DELETE cancellation has none.                                                         |
-| Receipt/retention horizon     | Membership refunds persist their caller-token-derived refund key and exact request fingerprint so a later HTTP retry cannot duplicate an ambiguous timed-out refund.               |
-| Replacement/supersession      | A repeated provider call reuses the identical idempotency key rather than minting a new one, so Stripe treats it as the same logical operation.                                    |
-| Rolling-version compatibility | `stripe_enabled` changes transport at runtime without changing the operation or its idempotency key.                                                                               |
-| Concurrent-winner resolution  | After any failed DELETE, the module retrieves the exact subscription and accepts only an observed terminal `canceled` state as convergence, instead of re-issuing a second DELETE. |

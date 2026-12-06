@@ -46,9 +46,8 @@ its own owner-approved plan. Never combine them into one apply.
    and worker. The edge records each would-be block with path, placement, and reason, and serves
    the request. Follow the private infrastructure metric and alarm. Confirm the registry remains
    current while post mutations run.
-6. **Observe a quiet window.** Report mode must show zero would-be blocks for 24 hours in staging
-   and 7 days in production. The owner may change these window defaults. Investigate every block
-   before continuing. Keep checking coverage as new placements appear.
+6. **Observe a quiet window.** Report mode must show zero would-be blocks for the owner-set window.
+   Investigate every block before continuing. Keep checking coverage as new placements appear.
 7. **Turn enforcement on.** Immediately before the apply, verify both gates: report mode has zero
    would-be blocks for the quiet window and the coverage query returns zero rows now. Recheck the
    edge inventory from step 4. With the owner's separate approval, apply
@@ -105,5 +104,5 @@ Attach these to the change record for each environment.
 - The owner's approval of each publication, report, and enforcement plan, and the time of each apply.
 - The report-mode would-be-block measurements and quiet-window timestamps.
 - The zero-row coverage result from immediately before enforcement, with its timestamp.
-- The edge-inventory comparison from step 5 and the resolution of every differing key.
-- The monitor output from step 7, including whether `TEST_IMAGE_PLACEMENT_PATH` was set.
+- The edge-inventory comparison from step 4 and the resolution of every differing key.
+- The monitor output from step 8, including whether `TEST_IMAGE_PLACEMENT_PATH` was set.

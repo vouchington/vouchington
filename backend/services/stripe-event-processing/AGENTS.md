@@ -1,3 +1,4 @@
 # Stripe event processing
 
-- Changing a processed event type updates [the Stripe event checklist](../../../docs/checklists/stripe-events.md) in the same commit.
+- Every processed event type is subscribed on each environment's EventBridge destination (private
+  `vouchington-infra`); add the subscription in the same change.

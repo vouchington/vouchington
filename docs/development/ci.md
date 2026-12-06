@@ -54,7 +54,7 @@ changed files.
 - Hosted CI does not cache the pnpm store or `node_modules`; dependency installs use the runner's
   store directly, without a cache restore path. `actions/setup-node` package-manager caching is also
   disabled. Playwright browsers and shared web test runtime output may use SHA-pinned
-  `actions/cache` under the [GitHub Actions checklist](../checklists/github-actions.md).
+  `actions/cache`.
 - Toolchains downloaded from GitHub Releases at job start (Node via `actions/setup-node`, gitleaks,
   mise tools) fail whole jobs when Releases is slow, and a merge-group failure ejects an unrelated
   entry. A job that runs only dependency-free scripts on `ubuntu-slim` uses the image's built-in Node

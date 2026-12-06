@@ -110,20 +110,15 @@ describe('durable Vitest workflow command policy fixtures', () => {
     )
   })
 
-  it('rejects lost checklist, tooling-registry, portability, or Storybook contracts', () => {
+  it('rejects lost workflow-instruction, tooling-registry, portability, or Storybook contracts', () => {
     const sources = createVitestProjectCommandFixture()
-    sources['docs/checklists/github-actions.md'] = 'Run the test suite.\n'
-    sources['.github/workflows/AGENTS.md'] +=
-      'Run pnpm exec vitest run --project github-actions here.\n'
+    sources['.github/workflows/AGENTS.md'] = 'Run the test suite.\n'
     sources['.github/workflows/tests-portability.yml'] += '      - run: pnpm install\n'
     sources['.github/workflows/storybook.yml'] = 'jobs: {}\n'
 
     const violations = vitestProjectCommandPolicyViolations(sources, [])
     expect(violations).toContain(
-      'GitHub Actions checklist must document the github-actions Vitest command',
-    )
-    expect(violations).toContain(
-      'workflow instructions must defer the github-actions command to the checklist',
+      'workflow instructions must document the github-actions Vitest command',
     )
     expect(violations).toContain(
       'the tooling workflow project registry must contain static-analysis-ast-grep',
