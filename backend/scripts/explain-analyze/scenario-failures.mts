@@ -15,16 +15,23 @@ export function recordScenarioFailure(scenario: string, error: unknown): void {
   console.error(error)
 }
 
+// A capture runs inside its scenario, so calls nest. Only the outermost call starts a scenario's
+// seed timings; a nested failure reports the timings its scenario seeded earlier.
+let depth = 0
+
 export async function continueAfterFailure(
   scenario: string,
   fn: () => Promise<unknown>,
 ): Promise<void> {
-  resetSeedDiagnostics()
+  if (depth === 0) resetSeedDiagnostics()
+  depth += 1
   try {
     await fn()
   } catch (err) {
     recordScenarioFailure(scenario, err)
     await reportSeedDiagnostics(scenario)
+  } finally {
+    depth -= 1
   }
 }
 

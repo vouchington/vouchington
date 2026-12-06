@@ -46,4 +46,21 @@ describe('continueAfterFailure', () => {
 
     expect(() => assertNoScenarioFailures()).not.toThrow()
   })
+
+  it('reports the seeds of its scenario when a nested capture fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { continueAfterFailure } = await loadReporter()
+    const { timeSeed } = await import('./seed-diagnostics.mts')
+
+    await continueAfterFailure('scenario', async () => {
+      await timeSeed('seedA', ['pg_class'], async () => 1)
+      await continueAfterFailure('scenario-capture', async () => {
+        throw new Error('57014')
+      })
+    })
+
+    const lines = error.mock.calls.map(call => String(call[0]))
+    expect(lines.some(line => /scenario-capture seed seedA took \d+ms$/.test(line))).toBe(true)
+    expect(lines.some(line => /scenario-capture pg_class relpages=\d+/.test(line))).toBe(true)
+  })
 })
