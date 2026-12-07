@@ -62,10 +62,11 @@ async function runWithSchedulerPasses<T>(
 /**
  * Production retires a partition under ACCESS EXCLUSIVE and NOWAIT locks and refuses one that
  * loses a lock to another session (`lock-contention`), leaving it for the next scheduled monthly
- * pass. The test database is shared by every parallel test and any writer to the parent or a
- * shared referenced table can cause that refusal, so each helper models the next scheduled pass:
- * only a `lock-contention` refusal starts another attempt, up to a small bound, and a refused
- * attempt rolled back with no effect. Any other outcome is returned at once for the caller to
+ * pass. The test database is shared by every parallel test and its table maintenance, and any
+ * session on the parent or a shared referenced table can cause that refusal, so each helper models
+ * the next scheduled pass: only a `lock-contention` refusal starts another attempt, after waiting
+ * out table maintenance on the locked tables (`waitForTableMaintenance`), up to a small bound, and
+ * a refused attempt rolled back with no effect. Any other outcome is returned at once for the caller to
  * assert; a partition still contended at the bound is returned as that refusal and fails there.
  * `beforeRetry` runs before each further attempt, for callers that record the attempts.
  */
@@ -93,7 +94,8 @@ export function cleanupPartitionsWithSchedulerPasses(
  * Same scheduler-pass model for code that calls the guarded retirement directly. That function
  * lets a NOWAIT lock loss (SQLSTATE 55P03) propagate; `retireMonthlyPartitionCandidate` is what
  * turns it into the `lock-contention` refusal. Only that error starts another attempt, each on a
- * fresh rolled-back transaction, up to the bound; any other error, and a 55P03 still raised at
+ * fresh rolled-back transaction after `beforeRetry` resolves (`retireOnceWithSchedulerPasses`
+ * waits out table maintenance there), up to the bound; any other error, and a 55P03 still raised at
  * the bound, reaches the caller to assert.
  */
 export async function retryOnLockLoss<T>(
