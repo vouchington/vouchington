@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import picomatch from 'picomatch'
 import { describe, expect, it } from 'vitest'
@@ -19,7 +18,6 @@ type VitestProjectConfig = {
   }
 }
 
-const rootConfigSource = readFileSync(new URL('../vitest.config.mts', import.meta.url), 'utf8')
 const rootConfig = (await import('../vitest.config.mts')).default
 const vitestProjects = (rootConfig.test?.projects ?? []) as VitestProjectConfig[]
 
@@ -146,12 +144,6 @@ describe('Vitest project exclude invariant', () => {
     expect(includeMatcher(dependencyTest)).toBe(true)
     expect(excludeMatcher(dependencyTest)).toBe(true)
     expect(includeMatcher(dependencyTest) && !excludeMatcher(dependencyTest)).toBe(false)
-  })
-})
-
-describe('Vitest fileParallelism invariant', () => {
-  it('root vitest.config.mts explicitly sets fileParallelism to true', () => {
-    expect(rootConfigSource).toContain('fileParallelism: true')
   })
 })
 

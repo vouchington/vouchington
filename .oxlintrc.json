@@ -883,7 +883,19 @@
     "no-mistakes/no-placeholder-never-type-exports": "error",
     "no-mistakes/test-no-delayed-rejects": "error",
     "no-mistakes/test-no-fixed-temp-paths": "error",
-    "no-mistakes/test-no-unfailable-assertion": "error",
+    // Type-based codes (defined-by-type, truthy-by-type, discarded-locator) are not enforced under
+    // Oxlint because Oxlint does not expose TypeScript parser services to JS plugins.
+    "no-mistakes/test-no-unfailable-assertion": [
+      "error",
+      {
+        "severities": {
+          "defined-by-type": "off",
+          "truthy-by-type": "off",
+          "discarded-locator": "off"
+        }
+      }
+    ],
+    "no-mistakes/test-no-config-mirror-assertion": "error",
     // R6. eslint-plugin-no-mistakes test-no-skips (jonathanong/no-mistakes#1565)
     // replaces the interim ast-grep rule. The installed scan has no remaining skips.
     "no-mistakes/test-no-skips": [

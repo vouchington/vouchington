@@ -4,7 +4,6 @@ import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
 type Workflow = {
-  concurrency?: { 'cancel-in-progress'?: unknown; group?: unknown }
   jobs?: Record<
     string,
     {
@@ -14,7 +13,6 @@ type Workflow = {
       'timeout-minutes'?: unknown
     }
   >
-  on?: unknown
   permissions?: unknown
 }
 
@@ -26,14 +24,6 @@ function numberField(value: unknown, label: string): number {
 }
 
 describe('plan completion advisory workflow', () => {
-  it('runs one trusted snapshot on every main push with a retained global lock', () => {
-    expect(workflow.on).toEqual({ push: { branches: ['main'] } })
-    expect(workflow.concurrency).toEqual({
-      'cancel-in-progress': false,
-      group: 'plan-completion-main',
-    })
-  })
-
   it('uses the minimal workflow token and bounded audit', () => {
     expect(workflow.permissions).toEqual({
       contents: 'read',

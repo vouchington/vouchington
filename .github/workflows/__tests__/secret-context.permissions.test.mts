@@ -4,12 +4,6 @@ import { describe, expect, it } from 'vitest'
 
 const read = (path: string) => readFileSync(path, 'utf8')
 
-const packageJson = JSON.parse(read('package.json')) as {
-  scripts: Record<string, string>
-}
-const toolingTestRunner = read('ci/tooling-test-runner.mts')
-const nodeTestOptions = read('ci/with-node-test-options')
-
 const vitestConfig = [
   'vitest.config.mts',
   'test-helpers/vitest-config/backend-core-projects.mts',
@@ -51,26 +45,6 @@ function pathFilterSection(workflow: string, filterName: string): string {
 }
 
 describe('secret-backed workflow context gates (permissions and security)', () => {
-  it('keeps workflow tests wired into the tooling test job', () => {
-    const filters = read('.github/ci-path-filters.yml')
-    const toolingWorkflow = read('.github/workflows/tests-tooling.yml')
-
-    expect(filters).toContain('tooling:')
-    expect(filters).toContain("- '.github/workflows/**/*.test.mts'")
-    expect(filters).not.toContain("- '.github/workflows/tests-backend-untrusted.yml'")
-    expect(toolingWorkflow).toContain(
-      'node ci/tooling-test-runner.mts --workflow-projects --bail=3',
-    )
-    expect(toolingWorkflow).toContain(
-      "VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}",
-    )
-    expect(packageJson.scripts.test).toContain('pnpm run test:tooling')
-    expect(packageJson.scripts['test:tooling']).toBe('node ci/tooling-test-runner.mts')
-    expect(toolingTestRunner).toContain('tooling-project-registry.mts')
-    expect(vitestConfig).toContain("name: 'github-actions'")
-    expect(vitestConfig).toContain("include: ['.github/{actions,workflows}/**/*.test.mts']")
-  })
-
   it('runs backend image builds when runtime package helpers change', () => {
     const buildBackendFilter = pathFilterSection(
       read('.github/ci-path-filters.yml'),
@@ -122,21 +96,16 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     expect(credentialedJob).toContain('uses: ./.github/workflows/tests-backend-credentialed.yml')
     expect(credentialedJob).toContain('trusted_secret_context:')
     expect(credentialedJob).toContain('needs.changes.outputs.trusted-secret-context')
-    expect(read('.github/workflows/main-backend.yml')).not.toContain('test-backend-credentialed:')
   })
 
   it('runs Storybook tests through the web area after static analysis', () => {
     const workflow = read('.github/workflows/web.yml')
-    const detectChanges = read('.github/workflows/ci-detect-changes.yml')
     const runtimeFilters = read('.github/ci-path-filters.yml')
     const storybookJob = jobSection(workflow, 'storybook')
     const coverageJob = jobSection(workflow, 'coverage')
     const testsJob = jobSection(workflow, 'web')
     const storybookWorkflow = read('.github/workflows/storybook.yml')
 
-    expect(detectChanges).toContain(
-      'storybook: ${{ steps.refine-runtime-web.outputs.runtime-storybook }}',
-    )
     const storybookRuntimeFilter = pathFilterSection(runtimeFilters, 'runtime-storybook')
     expect(storybookRuntimeFilter).not.toContain('.github/workflows/')
     expect(storybookRuntimeFilter).not.toContain('.github/actions/**')
@@ -213,32 +182,6 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     )
     expect(dispatch).toContain('source_workflow=main-backend')
     expect(dispatch).toContain('SOURCE_REVISION: ${{ github.event.workflow_run.head_sha }}')
-  })
-
-  it('keeps CI Node warning suppression out of workflow startup hooks', () => {
-    expect(nodeTestOptions).toContain('${NODE_OPTIONS:+$NODE_OPTIONS }--disable-warning=DEP0205')
-    expect(nodeTestOptions).toContain('*" --disable-warning=DEP0205 "*)')
-  })
-
-  it('keeps worker policy repository-owned and specific to each test surface', () => {
-    expect(read('.github/workflows/tests-backend-modules.yml')).toContain("VITEST_MAX_WORKERS: '3'")
-    expect(read('.github/workflows/tests-backend-unit.yml')).toContain("VITEST_MAX_WORKERS: '3'")
-    expect(read('.github/workflows/tests-backend-credentialed.yml')).toContain(
-      "VITEST_MAX_WORKERS: '3'",
-    )
-    expect(read('.github/workflows/tests-web.yml')).toContain("VITEST_MAX_WORKERS: '4'")
-    // These workflows inherit the two-worker CI fallback pending candidate-run evidence.
-    for (const path of [
-      '.github/workflows/tests-cloudflare-worker.yml',
-      '.github/workflows/tests-lambdas.yml',
-      '.github/workflows/tests-portability.yml',
-      '.github/workflows/tests-tooling.yml',
-      '.github/workflows/tests-ts-shared.yml',
-      '.github/workflows/tests-web-api.yml',
-      '.github/workflows/tests-web-integration.yml',
-    ]) {
-      expect(read(path)).not.toContain('VITEST_MAX_WORKERS')
-    }
   })
 
   it('keeps Storybook changes in their own path filter', () => {

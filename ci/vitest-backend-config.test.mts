@@ -67,16 +67,6 @@ describe('backend Vitest project config', () => {
     expect(timeoutAssignment).toBeLessThan(setupFunction)
   })
 
-  it('forces the local analytics backend over an inherited value', () => {
-    const setupSource = readFileSync(
-      'backend/test-helpers/vitest.setup.analytics-local-env.mts',
-      'utf8',
-    )
-    // An inherited ANALYTICS_BACKEND must not route test writes to a real backend.
-    expect(setupSource).toContain("process.env.ANALYTICS_BACKEND = 'local'")
-    expect(setupSource).not.toContain('process.env.ANALYTICS_BACKEND ??=')
-  })
-
   it('keeps every fork-leak project backed by data-store global setup', () => {
     const projects = config.test?.projects as BackendProject[] | undefined
     const forkLeakProjects =
