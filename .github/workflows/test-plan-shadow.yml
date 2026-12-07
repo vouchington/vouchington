@@ -1,7 +1,7 @@
 name: Test plan shadow
 
-# Shadow mode only: computes the `no-mistakes tests plan` pullRequest plan for the pull request a
-# finished area workflow ran, then compares it with that run's JUnit reports. It never changes what
+# Shadow mode only: computes the `no-mistakes tests plan` pullRequest plan for the pull request or
+# merge group a finished area workflow ran, then compares it with that run's JUnit reports. It never changes what
 # runs, is not a required check, and cannot fail the pull request.
 on:
   workflow_run:
@@ -21,13 +21,18 @@ concurrency:
 
 jobs:
   shadow:
-    # Same-repository pull requests only: fork code never runs here. Failed area runs matter most,
-    # since a miss is a failure the plan would have skipped.
+    # Same-repository pull requests and merge groups only: fork code never runs here. Merge groups
+    # are built by GitHub from queued pull requests, so their head is never fork-controlled. Failed
+    # area runs matter most, since a miss is a failure the plan would have skipped. A merge group
+    # run that fail-fast cancelled still uploaded the failing shard's JUnit report, so it is kept;
+    # a cancelled pull request run was superseded by a newer push and is skipped.
     if: >-
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion != 'cancelled' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.pull_requests[0].base.ref != ''
+      (github.event.workflow_run.event == 'merge_group' ||
+        (github.event.workflow_run.event == 'pull_request' &&
+          github.event.workflow_run.pull_requests[0].base.ref != '')) &&
+      (github.event.workflow_run.conclusion != 'cancelled' ||
+        github.event.workflow_run.event == 'merge_group') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-slim
     timeout-minutes: 10
     continue-on-error: true
@@ -37,6 +42,9 @@ jobs:
     # No job-level token: the plan and comparison steps read pull-request-controlled files.
     env:
       SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+      SOURCE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      SOURCE_EVENT: ${{ github.event.workflow_run.event }}
+      SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch }}
       SOURCE_WORKFLOW: ${{ github.event.workflow_run.name }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
       BASE_REF: ${{ github.event.workflow_run.pull_requests[0].base.ref }}
@@ -85,6 +93,21 @@ jobs:
           install: false
           cache: false
           version: ${{ steps.pnpm-version.outputs.version }}
+      - name: Resolve planner version
+        id: planner
+        if: steps.reports.outputs.count != '0'
+        timeout-minutes: 1
+        run: >-
+          echo "version=$(node -p "require('./package.json').devDependencies['no-mistakes'].replace(/^[^0-9]*/, '')")"
+          >> "$GITHUB_OUTPUT"
+      # The planner is a pinned registry package: cache its install by version so only a bump installs.
+      - name: Restore planner install
+        if: steps.reports.outputs.count != '0'
+        timeout-minutes: 2
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/no-mistakes-${{ steps.planner.outputs.version }}
+          key: test-plan-shadow-no-mistakes-${{ runner.os }}-${{ runner.arch }}-${{ steps.planner.outputs.version }}
       - name: Download JUnit reports
         if: steps.reports.outputs.count != '0'
         timeout-minutes: 3
@@ -95,7 +118,8 @@ jobs:
           --pattern '*junit*' --pattern '*test-report*'
       - name: Compute test plans
         if: steps.reports.outputs.count != '0'
-        timeout-minutes: 4
+        # Install, two plans of at most 150 s each, and the fetch.
+        timeout-minutes: 8
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -116,7 +140,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           overwrite: true
-          name: test-plan-shadow-${{ github.event.workflow_run.id }}
+          name: test-plan-shadow-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
           path: ${{ runner.temp }}/test-plan-shadow/test-plan-shadow.json
           retention-days: 7
           if-no-files-found: ignore
