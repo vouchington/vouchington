@@ -29,6 +29,10 @@ const ACTION_CACHE_PATHS: Readonly<Record<string, readonly (readonly string[])[]
     ['${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst'],
   ],
   [`${WORKFLOW}tests-backend-unit.yml`]: [['backend-unit-timings']],
+  // The test-plan shadow caches one pinned, script-free no-mistakes install per version.
+  [`${WORKFLOW}test-plan-shadow.yml`]: [
+    ['${{ runner.temp }}/no-mistakes-${{ steps.planner.outputs.version }}'],
+  ],
 }
 export const SCRIPT_FREE = ['plan-completion.yml#audit'].map(owner => `${WORKFLOW}${owner}`)
 
