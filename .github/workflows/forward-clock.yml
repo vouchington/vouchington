@@ -101,6 +101,12 @@ jobs:
         timeout-minutes: 1
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 6
+      # Global setup downloads the emulator binaries over HTTPS when they are not cached, and a
+      # download under the shifted clock fails TLS validation (CERT_HAS_EXPIRED, #7506). Fetch them
+      # here, with the real clock, so global setup finds them.
+      - name: Prefetch emulator binaries with the real clock
+        timeout-minutes: 4
+        run: node backend/test-helpers/prefetch-emulator-binaries.mts
       - name: Start clock-shifted PostgreSQL
         if: ${{ matrix.job != 'test-backend-modules' }}
         timeout-minutes: 5

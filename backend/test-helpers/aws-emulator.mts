@@ -29,6 +29,35 @@ const DOWNLOAD_ATTEMPTS = 2
 const DOWNLOAD_STALL_TIMEOUT_MS = 30_000
 const DOWNLOAD_DEADLINE_MS = 90_000
 
+function packageOptionsFor(dispatcher: undici.Dispatcher, cancel?: AbortSignal) {
+  return {
+    pin: AWS_EMULATOR_PACKAGE_PIN,
+    cacheDir,
+    fetch: (url: string, init: { signal: AbortSignal }) =>
+      undici.fetch(url, { dispatcher, signal: init.signal }) as unknown as Promise<Response>,
+    signal: cancel,
+    attempts: DOWNLOAD_ATTEMPTS,
+    stallTimeoutMs: DOWNLOAD_STALL_TIMEOUT_MS,
+    deadlineMs: DOWNLOAD_DEADLINE_MS,
+  }
+}
+
+/**
+ * Downloads and verifies the pinned binary without starting it, so a run whose clock is shifted
+ * (forward-clock) finds it cached instead of failing TLS certificate validation mid-run.
+ */
+export async function ensureVouchaAwsEmulatorBinary(): Promise<void> {
+  const binarySha256 = pinnedBinarySha256(AWS_EMULATOR_PACKAGE_PIN, debArch())
+  await discardMismatchedBinary(packageDir, binarySha256)
+  const dispatcher = new undici.EnvHttpProxyAgent()
+  try {
+    await ensureAwsEmulatorBinary(packageOptionsFor(dispatcher))
+    await assertPinnedBinary(packageDir, binarySha256)
+  } finally {
+    await dispatcher.destroy()
+  }
+}
+
 /**
  * Starts the pinned emulator; the package download honors HTTPS_PROXY where a sandbox needs one.
  * The package retries and bounds the download, see `ensureAwsEmulatorBinary`; `cancel` stops it
@@ -40,16 +69,7 @@ export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<Runn
   const binarySha256 = pinnedBinarySha256(AWS_EMULATOR_PACKAGE_PIN, debArch())
   await discardMismatchedBinary(packageDir, binarySha256)
   const dispatcher = new undici.EnvHttpProxyAgent()
-  const packageOptions = {
-    pin: AWS_EMULATOR_PACKAGE_PIN,
-    cacheDir,
-    fetch: (url: string, init: { signal: AbortSignal }) =>
-      undici.fetch(url, { dispatcher, signal: init.signal }) as unknown as Promise<Response>,
-    signal: cancel,
-    attempts: DOWNLOAD_ATTEMPTS,
-    stallTimeoutMs: DOWNLOAD_STALL_TIMEOUT_MS,
-    deadlineMs: DOWNLOAD_DEADLINE_MS,
-  }
+  const packageOptions = packageOptionsFor(dispatcher, cancel)
   try {
     await ensureAwsEmulatorBinary(packageOptions)
     // The package returns the cached binary from here on, so it is checked before it is started.
