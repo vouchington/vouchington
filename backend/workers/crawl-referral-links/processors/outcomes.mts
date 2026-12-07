@@ -49,6 +49,19 @@ export async function handleCrawlReferralLinkResult(
   crawlerId: string,
   crawlResult: CrawlBasic,
 ): Promise<void> {
+  if (crawlResult.response_status_code === 404 || crawlResult.response_status_code === 410) {
+    await updateReferralLinkAfterCrawl(linkId, {
+      success: false,
+      immediateDeactivation: true,
+    })
+    return
+  }
+
+  if (crawlResult.response_status_code >= 400) {
+    await updateReferralLinkAfterCrawl(linkId, { success: false })
+    return
+  }
+
   if (isCsrEmptyShell(crawlResult)) {
     await enqueueCrawlBrowser({ linkId, urlId, crawlerId })
     return
