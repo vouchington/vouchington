@@ -1,0 +1,31 @@
+name: Configure Valkey
+description: >
+  Finishes setting up the job's `valkey` service container (the runner pulls, starts and health-checks
+  it) and exports VALKEY_URL for later steps. The service runs with `--log-driver none` so the runner's
+  teardown prints no Valkey log block: the search module logs about 150 warning lines at startup.
+  Disposable test instance on tmpfs, so RDB snapshots are switched off.
+inputs:
+  container:
+    description: Service container id, `job.services.valkey.id`.
+    required: true
+  port:
+    description: Host port mapped to 6379, `job.services.valkey.ports['6379']`.
+    required: true
+outputs:
+  url:
+    description: Valkey connection URL, also exported as VALKEY_URL for later steps.
+    value: ${{ steps.configure.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Configure Valkey
+      id: configure
+      shell: bash
+      env:
+        VALKEY_CONTAINER: ${{ inputs.container }}
+        VALKEY_PORT: ${{ inputs.port }}
+      run: |
+        docker exec "$VALKEY_CONTAINER" valkey-cli config set save '' >/dev/null
+        echo "VALKEY_URL=redis://127.0.0.1:${VALKEY_PORT}" >> "$GITHUB_ENV"
+        echo "url=redis://127.0.0.1:${VALKEY_PORT}" >> "$GITHUB_OUTPUT"

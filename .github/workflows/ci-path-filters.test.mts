@@ -40,7 +40,6 @@ describe('detect-changes path filters', () => {
       'ci/build-infra/validate-shared-build-cache-mode.sh',
       'ci/build-infra/validate-restored-web-targets.sh',
       'ci/build-infra/build-web-targets.sh',
-      'ci/build-infra/start-valkey.sh',
       'ci/run-repository-static-checks.sh',
       'ci/check-backend-query-profile-manifests.sh',
     ]) {
@@ -53,7 +52,6 @@ describe('detect-changes path filters', () => {
       'validate-shared-build-cache-mode.sh',
       'validate-restored-web-targets.sh',
       'build-web-targets.sh',
-      'start-valkey.sh',
     ].map(name => `ci/build-infra/${name}`)
     for (const workflowName of [
       'docs-publish.yml',

@@ -12,14 +12,18 @@ function docker(args: string[]): string {
 }
 
 function valkeyImage(): string {
-  const action = parse(
-    readFileSync(new URL('../.github/actions/start-valkey/action.yml', import.meta.url), 'utf8'),
-  ) as { runs?: { steps?: Array<{ env?: { VALKEY_IMAGE?: unknown } }> } }
-  const image = action.runs?.steps?.[0]?.env?.VALKEY_IMAGE
-  if (typeof image !== 'string' || !image) {
-    throw new Error('Missing VALKEY_IMAGE in the start-valkey action')
+  // dependency-pin.test.mts keeps every workflow's Valkey pin identical to this one.
+  const workflow = parse(
+    readFileSync(
+      new URL('../.github/workflows/initialize-smoke-test.yml', import.meta.url),
+      'utf8',
+    ),
+  ) as { jobs?: Record<string, { services?: Record<string, { image?: unknown }> }> }
+  for (const job of Object.values(workflow.jobs ?? {})) {
+    const image = job.services?.['valkey-image']?.image
+    if (typeof image === 'string' && image) return image
   }
-  return image
+  throw new Error('Missing the valkey-image service in initialize-smoke-test.yml')
 }
 
 function watchHealth(containerId: string, since: string) {

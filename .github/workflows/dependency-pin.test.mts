@@ -1,13 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
 import { assertWorkflowInvariant } from '../test-helpers/workflow-fixtures.mts'
-
-const WORKFLOW_VALKEY_FILES = [
-  '.github/actions/start-valkey/action.yml',
-  '.github/workflows/initialize-smoke-test.yml',
-]
 
 const DEV_VALKEY_FILES = ['dev/initialize']
 
@@ -19,12 +14,18 @@ function valkeyRefs(file: string) {
   ].map(match => match[1])
 }
 
+// Every workflow that pins the Valkey image: each job's `services: valkey:` entry repeats the pin.
+function workflowValkeyFiles() {
+  return readdirSync('.github/workflows')
+    .filter(name => name.endsWith('.yml'))
+    .map(name => `.github/workflows/${name}`)
+    .filter(file => valkeyRefs(file).length > 0)
+}
+
 function workflowValkeyRef() {
-  const workflowRefs = WORKFLOW_VALKEY_FILES.flatMap(file => {
-    const fileRefs = valkeyRefs(file)
-    assertWorkflowInvariant(fileRefs.length > 0, `Expected a Valkey image pin in ${file}`)
-    return fileRefs
-  })
+  const files = workflowValkeyFiles()
+  assertWorkflowInvariant(files.length > 1, 'Expected workflows that pin the Valkey image')
+  const workflowRefs = files.flatMap(file => valkeyRefs(file))
   const uniqueWorkflowRefs = new Set(workflowRefs)
   assertWorkflowInvariant(uniqueWorkflowRefs.size === 1, 'Expected one shared Valkey workflow pin')
   const [workflowRef] = uniqueWorkflowRefs
