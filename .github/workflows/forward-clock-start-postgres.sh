@@ -19,7 +19,7 @@ shim_dir="$(mktemp -d)"
 gcc -shared -fPIC -O2 -Wall -Werror -o "$shim_dir/raw-waits.so" \
   "$(dirname "${BASH_SOURCE[0]}")/forward-clock-raw-waits.c"
 
-timeout --kill-after=2s 90s docker pull "$POSTGRES_IMAGE"
+# The job's `services:` entry in forward-clock.yml already pulled the image, so it is local.
 docker run --pull=never -d --name "$container" -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql:rw,size=1g \
   -v "$shim_dir/raw-waits.so:/opt/forward-clock/raw-waits.so:ro" \
   -e POSTGRES_USER=postgres -e POSTGRES_DB=postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
