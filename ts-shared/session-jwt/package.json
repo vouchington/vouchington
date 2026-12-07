@@ -23,7 +23,7 @@
   "dependencies": {
     "@vouchington/session-jwt": "^0.0.3",
     "@vouchington/utils": "^0.14.0",
-    "jose": "^6.2.18",
+    "jose": "^6.2.19",
     "uuid": "^14.0.3"
   }
 }

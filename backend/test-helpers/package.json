@@ -78,7 +78,7 @@
     "@vouchington/uuid-v7": "^0.0.0",
     "@vouchington/worker-runtime": "^0.3.2",
     "glide-mq": "^0.20.0",
-    "jose": "^6.2.18",
+    "jose": "^6.2.19",
     "no-mistakes": "^0.109.132",
     "openai": "^7.65.0",
     "otpauth": "^9.6.0",

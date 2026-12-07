@@ -37,7 +37,7 @@
     "@voucha/types": "workspace:^",
     "@vouchington/sentry": "^0.8.0",
     "@vouchington/session-jwt": "^0.0.3",
-    "jose": "^6.2.18",
+    "jose": "^6.2.19",
     "sql-template-strings": "^2.2.2",
     "uuid": "^14.0.3",
     "valkyries": "^0.16.0"
