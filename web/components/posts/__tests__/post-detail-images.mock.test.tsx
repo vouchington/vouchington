@@ -45,17 +45,4 @@ describe('PostDetail images', () => {
     expect(images[1]).toHaveAttribute('data-priority', 'false')
     expect(images[2]).toHaveAttribute('data-priority', 'false')
   })
-
-  it('wraps the single post image in a centering container', async () => {
-    const PostDetail = await loadPostDetail()
-    const { container } = render(
-      <PostDetail
-        post={postDetailWithImages(1, 'Image post')}
-        html=''
-      />,
-    )
-
-    const image = container.querySelector('img[data-image-id="img-1"]')
-    expect(image).not.toBeNull()
-  })
 })

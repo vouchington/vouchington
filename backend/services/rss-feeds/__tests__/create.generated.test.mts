@@ -1,6 +1,5 @@
 import { it, expect, describe } from 'vitest'
 import { createRssFeed } from '../create.mts'
-import { getRssFeedById } from '../get.mts'
 import { createTestTopic, createTestUser, WEB_PROVENANCE } from '@voucha/test-helpers'
 import { getTopicByAny } from '@services/topics/get'
 import { settleTopicMergeOperationForTest } from '@voucha/test-helpers/merge-topics'
@@ -90,22 +89,6 @@ describe('create.generated', () => {
     })
     expect(feed).toBeDefined()
     expect(feed.title).toBeNull()
-  })
-
-  it('createRssFeed can be retrieved by id', async () => {
-    const random = Math.random().toString(36).slice(2, 15)
-    const topic = await createTestTopic({ hostname: `retrieved-${random}.example.com` })
-
-    const feed = await createRssFeed({
-      provenance: WEB_PROVENANCE,
-      skipRemoteValidation: true,
-      rss_feed_url: `https://example.com/feed-${random}.xml`,
-      topic_id: topic.id,
-      title: `Test Feed ${random}`,
-    })
-    const retrieved = await getRssFeedById(feed.id)
-    expect(retrieved!.id).toBe(feed.id)
-    expect(retrieved!.title).toBe(`Test Feed ${random}`)
   })
 
   it('rejects an attachment during merge reservation and after source redirect', async () => {

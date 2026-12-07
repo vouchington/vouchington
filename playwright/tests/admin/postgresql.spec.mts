@@ -34,22 +34,10 @@ test.describe('PostgreSQL Dashboard', () => {
     await expect(page.getByTestId('migration-status-title')).toBeVisible()
   })
 
-  test('shows Create Partitions button', async ({ page }) => {
-    await expect(page.getByTestId('postgresql-partition-create')).toBeVisible()
-    const buttons = page.locator('button')
-    await expect(buttons.filter({ hasText: 'Create Partitions' })).toBeVisible()
-  })
-
-  test('shows Cleanup Partitions button', async ({ page }) => {
-    await expect(page.getByTestId('postgresql-partition-cleanup')).toBeVisible()
-    const buttons = page.locator('button')
-    await expect(buttons.filter({ hasText: 'Cleanup Partitions' })).toBeVisible()
-  })
-
   test('Create Partitions button opens confirmation dialog', async ({ page }) => {
     const buttons = page.locator('button')
     await expect(buttons.filter({ hasText: 'Run Migrations' })).toBeVisible()
-    await buttons.filter({ hasText: 'Create Partitions' }).click()
+    await page.getByTestId('postgresql-partition-create').click()
     await expect(page.getByRole('alertdialog')).toBeVisible()
     await expect(page.getByTestId('partition-confirm-dialog-confirm')).toBeVisible()
   })
@@ -57,7 +45,7 @@ test.describe('PostgreSQL Dashboard', () => {
   test('Cleanup Partitions button opens confirmation dialog', async ({ page }) => {
     const buttons = page.locator('button')
     await expect(buttons.filter({ hasText: 'Run Migrations' })).toBeVisible()
-    await buttons.filter({ hasText: 'Cleanup Partitions' }).click()
+    await page.getByTestId('postgresql-partition-cleanup').click()
     await expect(page.getByRole('alertdialog')).toBeVisible()
   })
 

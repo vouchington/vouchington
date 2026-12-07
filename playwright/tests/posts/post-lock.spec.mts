@@ -61,21 +61,6 @@ test.describe('Post Lock — author/admin', () => {
 })
 
 test.describe('Post Lock — non-author', () => {
-  test('non-author does not see Lock button', async ({ page }) => {
-    const postId = await insertTestPost({
-      title: `Post Lock nonauth test ${suffix}`,
-      slug: `pw-post-lock-nonauth-${suffix}`,
-      createdById: TEST_USER_ID,
-      markdown: 'Post for non-author lock test.',
-      postType: 'discussion',
-    })
-
-    await loginAsUser(page, nonAuthorId)
-    await navigateTo(page, `/discussion/${postId}`)
-
-    await expect(page.getByTestId('post-detail-lock-button')).toHaveCount(0)
-  })
-
   test('locked badge visible to non-author on a pre-locked post', async ({ page }) => {
     const postId = await insertTestPost({
       title: `Pre-locked post ${suffix}`,

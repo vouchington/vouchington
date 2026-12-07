@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
@@ -59,11 +60,6 @@ test.describe('News Sources Import / Export — /my/news-sources/import-export',
     )
   })
 
-  test('dropdown is visible and allows selecting source type', async ({ page }) => {
-    await navigateTo(page, '/my/news-sources/import-export')
-    await expect(page.getByTestId('import-export-type-select')).toBeVisible()
-  })
-
   test('export OPML and CSV buttons are visible', async ({ page }) => {
     await navigateTo(page, '/my/news-sources/import-export')
     await expect(page.getByTestId('export-opml-button')).toBeVisible()
@@ -71,35 +67,38 @@ test.describe('News Sources Import / Export — /my/news-sources/import-export',
   })
 })
 
+async function exportCsvParams(page: Page): Promise<URLSearchParams> {
+  const preflight = page.waitForRequest(request =>
+    request.url().includes('/api/v1/my/export/rss-feeds?'),
+  )
+  await page.getByTestId('export-csv-button').click()
+  return new URL((await preflight).url()).searchParams
+}
+
 test.describe('Podcasts Import / Export — /my/podcasts/import-export', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test('renders import and export cards', async ({ page }) => {
+  test('exports only podcast sources by default', async ({ page }) => {
     await navigateTo(page, '/my/podcasts/import-export')
-    await expect(page.getByTestId('settings-page-header')).toBeVisible()
-    await expect(page.getByTestId('import-urls-button')).toBeVisible()
+    const params = await exportCsvParams(page)
+    expect(params.get('feed_type')).toBe('podcast')
+    expect(params.get('format')).toBe('csv')
   })
 })
 
 test.describe('Channels Import / Export — /my/channels/import-export', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test('renders import and export cards', async ({ page }) => {
+  test('exports only video sources by default', async ({ page }) => {
     await navigateTo(page, '/my/channels/import-export')
-    await expect(page.getByTestId('settings-page-header')).toBeVisible()
-    await expect(page.getByTestId('import-urls-button')).toBeVisible()
+    const params = await exportCsvParams(page)
+    expect(params.get('feed_type')).toBe('video')
+    expect(params.get('format')).toBe('csv')
   })
 })
 
 test.describe('Topics Import / Export — /my/topics/import-export', () => {
   test.use({ storageState: AUTH_STATE })
-
-  test('renders import and export cards', async ({ page }) => {
-    await navigateTo(page, '/my/topics/import-export')
-    await expect(page.getByTestId('settings-page-header')).toBeVisible()
-    await expect(page.getByTestId('import-urls-button')).toBeVisible()
-    await expect(page.getByTestId('import-export-manager-export-topics-json')).toBeVisible()
-  })
 
   test('does not show source-type dropdown', async ({ page }) => {
     await navigateTo(page, '/my/topics/import-export')

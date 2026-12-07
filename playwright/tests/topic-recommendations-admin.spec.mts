@@ -95,26 +95,27 @@ test.describe('Topic Recommendations — Admin', () => {
     await submitTopicRecommendation(page)
 
     await loginAsAdmin(page)
-    await navigateTo(page, `/topic-recommendations?q=${encodeURIComponent(topicTitle)}`)
+    const searchPath = `/topic-recommendations?q=${encodeURIComponent(topicTitle)}`
+    await navigateTo(page, searchPath)
 
     const row = page.getByTestId(`topic-recommendation-row-${topicSlug}`)
     await expect(row).toBeVisible()
     await row.getByTestId('topic-recommendation-row-title').click()
-
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
+    await expect(page.getByRole('dialog')).toBeVisible()
 
     const updatedTitle = `${topicTitle} Updated`
     const titleInput = page.getByLabel('Topic title')
     await titleInput.clear()
     await titleInput.pressSequentially(updatedTitle)
 
-    const saveButton = page.getByTestId('topic-recommendation-dialog-save')
-    await expect(saveButton).toBeEnabled()
-    await saveButton.click()
+    const saved = page.waitForResponse(
+      res => /\/api\/v1\/posts\/[^/]+$/.test(res.url()) && res.request().method() === 'PATCH',
+    )
+    await page.getByTestId('topic-recommendation-dialog-save').click()
+    expect((await saved).ok()).toBe(true)
 
-    // After save, the button should re-enable (isSaving resets)
-    await expect(saveButton).toBeEnabled()
+    await navigateTo(page, searchPath)
+    await expect(row.getByTestId('topic-recommendation-row-title')).toHaveText(updatedTitle)
   })
 
   test('search filters recommendations by query string', async ({ page }) => {

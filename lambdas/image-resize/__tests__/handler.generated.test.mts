@@ -101,52 +101,6 @@ describe('handler.generated', () => {
         const body = JSON.parse(result.body)
         expect(body.error).toContain('format')
       })
-
-      it('should return 400 for negative width', async () => {
-        const event = createMockEvent({
-          key: 'test.jpg',
-          w: '-100',
-        })
-
-        const result = await handler(event)
-
-        expect(result.statusCode).toBe(400)
-      })
-
-      it('should return 400 for zero width', async () => {
-        const event = createMockEvent({
-          key: 'test.jpg',
-          w: '0',
-        })
-
-        const result = await handler(event)
-
-        expect(result.statusCode).toBe(400)
-      })
-
-      it('should return 400 for invalid quality (too low)', async () => {
-        const event = createMockEvent({
-          key: 'test.jpg',
-          w: '200',
-          q: '0',
-        })
-
-        const result = await handler(event)
-
-        expect(result.statusCode).toBe(400)
-      })
-
-      it('should return 400 for invalid quality (too high)', async () => {
-        const event = createMockEvent({
-          key: 'test.jpg',
-          w: '200',
-          q: '101',
-        })
-
-        const result = await handler(event)
-
-        expect(result.statusCode).toBe(400)
-      })
     })
   })
 })

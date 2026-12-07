@@ -1,4 +1,4 @@
-import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import {
   test,
   expect,
@@ -117,9 +117,7 @@ test.describe('Admin Manage Source', () => {
     await expect(page.getByTestId('additional-domains-empty')).toBeVisible()
   })
 
-  test('should update an RSS feed', async ({ page }) => {
-    // Create a fresh topic + RSS feed so we can mutate the title without
-    // touching the seeded entity (which other tests rely on).
+  test('should save an updated RSS feed title and source URL', async ({ page }) => {
     const suffix = randomSuffix()
     const { id: updateTopicId, urlSlug: updateTopicSlug } = await insertTestTopic(
       `Update Feed Test Topic ${suffix}`,
@@ -129,43 +127,25 @@ test.describe('Admin Manage Source', () => {
     await insertTestRssFeed(updateTopicId, `update-feed-${suffix}`)
 
     await navigateTo(page, `/${updateTopicSlug}/${updateTopicId}/settings/source`)
-
-    await expect(page.getByTestId('topic-settings-source')).toBeVisible()
     await expect(page.getByTestId('update-source-heading')).toBeVisible()
 
-    // Keep the updated title deterministic so the visual snapshot below stays
-    // stable. Uniqueness is provided by the per-test topic + RSS feed created
-    // above; the title field itself does not need to be randomized.
-    const updatedTitle = 'Updated Test Feed Title'
+    const updatedTitle = `Updated Feed ${suffix}`
+    const updatedUrl = `https://update-feed-url-new-${suffix}.example.com/feed.xml`
     const titleInput = page.getByTestId('source-title-input')
+    const sourceUrlInput = page.getByTestId('source-url-input')
     await titleInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
     await titleInput.fill(updatedTitle)
-
-    await clickAfterBelowFoldHydration(page, page.getByTestId('update-source-submit'))
-
-    await expect(titleInput).toHaveValue(updatedTitle)
-  })
-
-  test('should update an RSS feed source URL', async ({ page }) => {
-    const suffix = randomSuffix()
-    const { id: updateTopicId, urlSlug: updateTopicSlug } = await insertTestTopic(
-      `Update Feed URL Test Topic ${suffix}`,
-      `update-feed-url-test-${suffix}`,
-      'rss_feed',
-    )
-    await insertTestRssFeed(updateTopicId, `update-feed-url-${suffix}`)
-
-    await navigateTo(page, `/${updateTopicSlug}/${updateTopicId}/settings/source`)
-    await expect(page.getByTestId('update-source-heading')).toBeVisible()
-
-    const sourceUrlInput = page.getByTestId('source-url-input')
-    const updatedUrl = `https://update-feed-url-new-${suffix}.example.com/feed.xml`
-    await sourceUrlInput.scrollIntoViewIfNeeded()
-    await waitForBelowFoldHydration(page)
     await sourceUrlInput.fill(updatedUrl)
-    await clickAfterBelowFoldHydration(page, page.getByTestId('update-source-submit'))
 
+    const saved = page.waitForResponse(
+      res => res.url().includes('/api/v1/rss-feeds/') && res.request().method() === 'PATCH',
+    )
+    await clickAfterBelowFoldHydration(page, page.getByTestId('update-source-submit'))
+    expect((await saved).ok()).toBe(true)
+
+    await reloadPage(page)
+    await expect(titleInput).toHaveValue(updatedTitle)
     await expect(sourceUrlInput).toHaveValue(updatedUrl)
   })
 

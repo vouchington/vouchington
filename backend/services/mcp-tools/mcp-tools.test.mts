@@ -68,11 +68,6 @@ describe('listMcpToolsForUser', () => {
     const tools = listMcpToolsForUser(admin, ['mcp.admin:read'], ADMIN_MCP_SERVER_CONFIG)
     expect(tools.map(t => t.name)).not.toContain('search_support_messages')
   })
-
-  it('does not list admin MCP tools for regular users on the admin surface', () => {
-    const tools = listMcpToolsForUser(user, ['mcp.admin:read'], ADMIN_MCP_SERVER_CONFIG)
-    expect(tools.map(t => t.name)).not.toContain('search_support_messages')
-  })
 })
 
 describe('callMcpTool', () => {

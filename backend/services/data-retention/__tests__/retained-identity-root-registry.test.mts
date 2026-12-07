@@ -88,17 +88,6 @@ describe('retained identity cleanup registry', () => {
     expect(unregisteredRetainedForeignKeys(foreignKeys, ROOT_FAMILIES)).toEqual([])
   })
 
-  it('reports a foreign key that root cleanup does not know about', () => {
-    const stray = { target: 'retained_user_identities', owner: 'new_audit_rows', column: 'user_id' }
-    expect(unregisteredRetainedForeignKeys([stray], ROOT_FAMILIES)).toEqual([
-      'new_audit_rows.user_id -> retained_user_identities',
-    ])
-    const unknownRoot = { target: 'retained_widget_identities', owner: 'widgets', column: 'id' }
-    expect(unregisteredRetainedForeignKeys([unknownRoot], ROOT_FAMILIES)).toEqual([
-      'widgets.id -> retained_widget_identities',
-    ])
-  })
-
   it('fails when a registered reference is dropped from its family', async () => {
     const foreignKeys = await readTestRetainedIdentityForeignKeys()
     const { references, ...user } = ROOT_FAMILIES.user

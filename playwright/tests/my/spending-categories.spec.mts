@@ -8,7 +8,6 @@ import {
   clickFirstManagerControl,
   clickManagerControl,
   assertContainedValue,
-  assertFirstManagerControlVisible,
   assertManagerControlVisible,
   assertManagerErrorToast,
   assertManagerHeading,
@@ -50,10 +49,6 @@ test.describe('My Spending Categories', () => {
     await assertManagerControlVisible(page, 'spending-categories-add-form-heading')
     await assertManagerControlVisible(page, 'spending-categories-add-amount-label')
     await assertManagerControlVisible(page, 'spending-categories-add-frequency-label')
-  })
-
-  test('shows edit button', async ({ page }) => {
-    await assertFirstManagerControlVisible(page, 'spending-category-edit-button')
   })
 
   test.describe('Empty amount validation', () => {

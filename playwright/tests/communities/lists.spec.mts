@@ -52,12 +52,6 @@ test.describe('Community Lists Page', () => {
     })
   })
 
-  test('Lists menu opens entity destinations', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    await openListsMenu(page)
-    await expect(listMenuItem(page, 'topics')).toBeVisible()
-  })
-
   test('lists menu shows entity destinations', async ({ page }) => {
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}/lists/topics`)
     await openListsMenu(page)

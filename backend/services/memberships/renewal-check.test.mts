@@ -13,7 +13,6 @@ import {
   createTestSku,
   getTestMembershipSourceState,
 } from '@voucha/test-helpers'
-import { getUsersApproachingRenewalWithPriceIncrease } from './renewal-check.mts'
 import { claimTestRenewalPriceIncreaseNotification as claimRenewalPriceIncreaseNotification } from '@voucha/test-helpers/renewal-notification-claims'
 import {
   markRenewalPriceIncreaseNotificationDeliveryAttempted,
@@ -100,11 +99,6 @@ describe('renewal-check', () => {
     await expect(getTestMembershipSourceState(membership.id)).resolves.toMatchObject({
       membership_provider_observation_id: null,
     })
-  })
-
-  it('returns an array', async () => {
-    const results = await getUsersApproachingRenewalWithPriceIncrease()
-    expect(Array.isArray(results)).toBe(true)
   })
 
   describe('finds users approaching renewal with a price increase', () => {

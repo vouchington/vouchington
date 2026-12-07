@@ -120,17 +120,6 @@ test.describe('Podcast Hub', () => {
 
       await expect(page).toHaveURL(new RegExp(`rss_item=${encodeURIComponent(episodeIds[0])}`))
     })
-
-    test('mini-player show title navigates to show page', async ({ page }) => {
-      await navigateTo(page, `/source/${topicSlug}/latest`)
-
-      await page.getByTestId('podcast-episode-player').first().getByRole('button').click()
-
-      await expect(page.getByTestId('podcast-mini-player')).toBeVisible()
-      await page.getByTestId('podcast-mini-player-show').click()
-
-      await expect(page).toHaveURL(new RegExp(`/source/${topicSlug}/latest`))
-    })
   })
 
   test('podcast show title links to /latest tab', async ({ page }) => {

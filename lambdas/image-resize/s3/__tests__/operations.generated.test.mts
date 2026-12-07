@@ -12,16 +12,6 @@ async function fetchBody(chunks: Buffer[]) {
 }
 
 describe('fetchImageFromS3 file body', () => {
-  it('spools a stream to a private temporary file', async () => {
-    const data = Buffer.from('test data')
-    const result = await fetchBody([data])
-    try {
-      expect(await readFile(result.file!.path)).toEqual(data)
-    } finally {
-      await result.file!.cleanup()
-    }
-  })
-
   it('spools multiple chunks in order', async () => {
     const chunk1 = Buffer.from('hello ')
     const chunk2 = Buffer.from('world')

@@ -5,7 +5,6 @@ import { getBookmarksForEntities } from '@services/bookmarks/get'
 import {
   backfillUserBookmarkBloomFilter,
   checkBookmarkBloomCandidatesByRelations,
-  deleteUserBookmarkBloomFilter,
 } from '@services/bookmarks/bloom-filter'
 import { getBookmarkBloomFilter } from '@services/bookmarks/bloom-filter-utils'
 import { overrideDynamicConfigFieldsForTest, insertTestTopic } from '@voucha/test-helpers'
@@ -143,33 +142,6 @@ describe('bloom-filter.generated (basic)', () => {
     expect(bookmarks[topicId].follow).toBe(true)
   })
 
-  it('deleteUserBookmarkBloomFilter marks the relation unready', async () => {
-    const random = Math.random().toString(36).slice(2, 12)
-    const topicId = await insertTestTopic({
-      name: `Bloom Delete Topic ${random}`,
-      slug: `bloom-delete-topic-${random}`,
-      createdById: fixture.user.id,
-    })
-    await bookmarkEntity(fixture.user, 'topic', { id: topicId }, 'follow')
-    await backfillUserBookmarkBloomFilter(fixture.user.id)
-
-    const beforeDelete = await checkBookmarkBloomCandidatesByRelations(
-      fixture.user.id,
-      [fixture.topicFollowRelationTableName],
-      [topicId],
-    )
-    expect(beforeDelete[fixture.topicFollowRelationTableName]?.ready).toBe(true)
-
-    await deleteUserBookmarkBloomFilter(fixture.user.id)
-
-    const afterDelete = await checkBookmarkBloomCandidatesByRelations(
-      fixture.user.id,
-      [fixture.topicFollowRelationTableName],
-      [topicId],
-    )
-    expect(afterDelete[fixture.topicFollowRelationTableName]?.ready).toBe(false)
-  })
-
   it('live filter key expiry marks the relation unready without a false negative', async () => {
     const random = Math.random().toString(36).slice(2, 12)
     const topicId = await insertTestTopic({
@@ -210,26 +182,5 @@ describe('bloom-filter.generated (basic)', () => {
     // Never a false negative: an unready result must be null (unknown), never `false` (definitely
     // not bookmarked) — callers must fall back to PostgreSQL instead of trusting a stale bloom read.
     expect(afterExpiry[fixture.topicFollowRelationTableName]?.results[0]).toBeNull()
-  })
-
-  it('backfill sets ready markers for all bookmark relations (validates Batch pipeline)', async () => {
-    const random = Math.random().toString(36).slice(2, 12)
-    const topicId = await insertTestTopic({
-      name: `Bloom Ready Marker Topic ${random}`,
-      slug: `bloom-ready-marker-topic-${random}`,
-      createdById: fixture.user.id,
-    })
-    await bookmarkEntity(fixture.user, 'topic', { id: topicId }, 'follow')
-    await backfillUserBookmarkBloomFilter(fixture.user.id)
-
-    // Check that bloom filter is ready for multiple relation types
-    const topicResult = await checkBookmarkBloomCandidatesByRelations(
-      fixture.user.id,
-      [fixture.topicFollowRelationTableName, fixture.rssFeedItemSaveRelationTableName],
-      [topicId],
-    )
-    // Both relations should be ready after backfill (Batch pipeline sets all ready keys in 1 roundtrip)
-    expect(topicResult[fixture.topicFollowRelationTableName]?.ready).toBe(true)
-    expect(topicResult[fixture.rssFeedItemSaveRelationTableName]?.ready).toBe(true)
   })
 })

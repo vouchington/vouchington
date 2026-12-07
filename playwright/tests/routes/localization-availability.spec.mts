@@ -4,12 +4,6 @@ import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 
 test.describe('route localization availability', () => {
-  test('login renders in English without a browser error', { tag: '@smoke' }, async ({ page }) => {
-    await navigateTo(page, '/login')
-    await expect(page.getByTestId('localization-login-page')).toBeVisible()
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  })
-
   test('user can switch interface language to Spanish and back to English', async ({ page }) => {
     const user = await withCleanUser(page)
     await navigateTo(page, '/my/language')

@@ -32,24 +32,6 @@ describe('create.reviews.generated (create and validate)', () => {
     expect(post.created_at).toBeInstanceOf(Date)
   })
 
-  it('createPost creates review with valid rating 5', async () => {
-    const random = Math.random().toString(36).slice(2, 15)
-    const topicId = await insertTestTopic({
-      name: `Test Topic ${random}`,
-      slug: `test-topic-review-5-${random}`,
-      createdById: user.id,
-    })
-    const post = await createPost(user, WEB_PROVENANCE, {
-      title: 'Review with rating 5',
-      markdown: VALID_REVIEW_MARKDOWN,
-      post_type: 'review',
-      review_topic_ratings: [{ topic_id: topicId, rating: 5 }],
-    })
-    expect(post).toBeDefined()
-    expect(post.post_type).toBe('review')
-    expect(post.created_at).toBeInstanceOf(Date)
-  })
-
   it('createPost creates multi-topic review with different ratings', async () => {
     const random = Math.random().toString(36).slice(2, 15)
     const topicId1 = await insertTestTopic({

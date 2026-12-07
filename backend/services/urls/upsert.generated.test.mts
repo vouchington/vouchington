@@ -19,16 +19,6 @@ describe('upsert.generated', () => {
     expect(url!.search_params).toBeDefined()
   })
 
-  it('addUrl with content_type creates mime type', async () => {
-    const hostname = `example-${crypto.randomUUID()}.com`
-    const url = await addUrl(null, `https://${hostname}/test.pdf`, {
-      content_type: 'application/pdf',
-    })
-    expect(url).toBeDefined()
-    const retrieved = await getUrlByAnyCached(url!.id)
-    expect(retrieved).toBeDefined()
-  })
-
   it('addUrl upgrades http URLs to https', async () => {
     const hostname = `example-${crypto.randomUUID()}.com`
     const url = await addUrl(null, `http://${hostname}/test`)

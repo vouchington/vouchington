@@ -30,10 +30,6 @@ export async function assertManagerControlVisible(page: Page, testId: string): P
   await expect(page.getByTestId(testId)).toBeVisible()
 }
 
-export async function assertFirstManagerControlVisible(page: Page, testId: string): Promise<void> {
-  await expect(page.getByTestId(testId).first()).toBeVisible()
-}
-
 export async function clickFirstManagerControl(page: Page, testId: string): Promise<void> {
   await page.getByTestId(testId).first().click()
 }

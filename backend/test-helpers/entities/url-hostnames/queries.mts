@@ -13,18 +13,6 @@ export async function getCrawlableHostnames(hostnameIds: string[]): Promise<Arra
   return result.rows
 }
 
-export async function isHostnameDispatchable(hostname: string): Promise<boolean> {
-  const result = await read(sql`/* isHostnameDispatchable */
-    SELECT 1 FROM url_hostnames uh
-    WHERE uh.hostname = ${hostname}
-      AND uh.is_crawlable
-      AND NOT uh.is_blocked
-      AND EXISTS (SELECT 1 FROM urls WHERE urls.hostname_id = uh.id)
-    LIMIT 1
-  `)
-  return result.rows.length > 0
-}
-
 export async function getUrlHostnameTopicId(hostnameId: string): Promise<string | null> {
   const { rows } = await read(sql`/* getUrlHostnameTopicId */
     SELECT topic_id
