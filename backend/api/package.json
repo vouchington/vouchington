@@ -253,7 +253,7 @@
     "@vouchington/worker-runtime": "^0.3.2",
     "glide-mq": "^0.20.0",
     "http-errors": "^2.0.1",
-    "jose": "^6.2.18",
+    "jose": "^6.2.19",
     "otpauth": "^9.6.0",
     "p-map": "^7.1.1",
     "undici": "^8.14.0",
