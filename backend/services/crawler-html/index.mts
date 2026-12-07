@@ -85,6 +85,13 @@ async function fetchCrawlerHtml(
   }
 
   handleHttpErrors({ response, url })
+  // Non-429 4xx responses are terminal error statuses whose HTML bodies are never indexed,
+  // snapshotted, or followed for canonical links; cancel before returning so a stalling origin
+  // cannot hold a worker or turn a 4xx into a retryable timeout.
+  if (response.status >= 400) {
+    cancelResponseBody(response)
+    return output
+  }
   const contentType = response.headers?.get('content-type')
   if (!contentType || !isHtmlContentType(contentType)) {
     cancelResponseBody(response)
