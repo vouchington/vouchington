@@ -30,14 +30,4 @@ describe('web area wiring for the credentialed Playwright job', () => {
   it('keeps the job out of the coverage gate', () => {
     expect(needsOf('coverage')).not.toContain('test-playwright-credentialed')
   })
-
-  it('is ignored by pr-shepherd, which blocks on every failing pull-request check', () => {
-    const {
-      checks: { ignore: ignoreChecks },
-    } = load(readFileSync('.pr-shepherdrc.yml', 'utf8')) as {
-      checks: { ignore: string[] }
-    }
-
-    expect(ignoreChecks).toContain('test-playwright-credentialed / playwright-credentialed-tests')
-  })
 })

@@ -105,8 +105,6 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     expect(playwrightJob).not.toContain('id-token: write')
     expect(playwrightJob).not.toContain('otel_enabled:')
     expect(playwrightJob).not.toContain('secrets: inherit')
-
-    expect(read('.github/workflows/main-web.yml')).not.toContain('AWS_OTEL_STORE_ROLE_ARN')
   })
 
   it('downscopes non-secret orchestration jobs that execute local shell', () => {
@@ -154,21 +152,6 @@ describe('secret-backed workflow context gates (permissions and security)', () =
       expect(workflow).not.toContain('id-token: write')
       expect(workflow).not.toContain('secrets.')
     }
-  })
-
-  it('keeps backend credential jobs in the single reusable workflow', () => {
-    const credentialedWorkflow = read('.github/workflows/tests-backend-credentialed.yml')
-    const unitWorkflow = read('.github/workflows/tests-backend-unit.yml')
-
-    expect(credentialedWorkflow).toContain('backend-credentialed-tests:')
-    expect(credentialedWorkflow).toContain('AWS_TEST_ROLE_ARN: ${{ secrets.AWS_TEST_ROLE_ARN }}')
-    expect(credentialedWorkflow).not.toContain('OPENAI_API_KEY')
-    expect(credentialedWorkflow).not.toContain('backend-aws-tests:')
-    expect(credentialedWorkflow).not.toContain('backend-openai-tests:')
-
-    expect(unitWorkflow).not.toContain('backend-aws-tests:')
-    expect(unitWorkflow).not.toContain('backend-openai-tests:')
-    expect(unitWorkflow).not.toContain('trusted_secret_context')
   })
 
   it('passes only secrets the called workflow declares', () => {

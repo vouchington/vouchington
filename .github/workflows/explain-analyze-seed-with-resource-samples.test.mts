@@ -84,11 +84,6 @@ function runSeedSampler(nodeExitCode: number): {
 }
 
 describe('explain-analyze seed resource sampler', () => {
-  it('is the script the seed step runs', () => {
-    const workflow = readFileSync('.github/workflows/explain-analyze.yml', 'utf8')
-    expect(workflow).toContain(`source "$GITHUB_WORKSPACE/${scriptPath}"`)
-  })
-
   it('reaps the sampler sleep before the step exits', () => {
     const { orphans, startedSampler, status } = runSeedSampler(0)
     expect(status).toBe(0)

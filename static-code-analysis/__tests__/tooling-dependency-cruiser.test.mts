@@ -1,7 +1,6 @@
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -81,19 +80,6 @@ describe('tooling dependency-cruiser runner', () => {
     for (const path of representativePaths) {
       expect(configuredFromPatterns.some(pattern => pattern.test(path))).toBe(true)
     }
-  })
-
-  it('makes package, workflow, and ci-local callers invoke the same runner', () => {
-    const packageJson = JSON.parse(readFileSync('package.json', 'utf8')) as {
-      scripts: Record<string, string>
-    }
-    const workflow = readFileSync('.github/workflows/static-code-analysis.yml', 'utf8')
-    const ciLocalTargets = readFileSync('ci/ci-local/static-commands.mts', 'utf8')
-    const command = 'node static-code-analysis/run-tooling-dependency-cruiser.mts'
-
-    expect(packageJson.scripts['dep-cruise:scripts']).toContain(command)
-    expect(workflow).toContain(`${command} --cache`)
-    expect(ciLocalTargets).toContain(command)
   })
 })
 

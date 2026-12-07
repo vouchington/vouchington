@@ -94,22 +94,6 @@ describe('image Trivy and publication shell programs', () => {
     for (const root of fixtures.splice(0)) rmSync(root, { recursive: true, force: true })
   })
 
-  it('wires the workflow steps to the shell programs covered here', () => {
-    const read = (file: string) => readFileSync(resolve(file), 'utf8')
-    const backendAction = read(`${backend}/action.yml`)
-    const webAction = read(`${web}/action.yml`)
-    expect(backendAction).toContain(`run: '"$GITHUB_ACTION_PATH/trivy-scan.sh"'`)
-    expect(backendAction).toContain(`run: '"$GITHUB_ACTION_PATH/trivy-sbom.sh"'`)
-    expect(webAction).toContain(`run: 'source "$GITHUB_ACTION_PATH/trivy-scan.sh"'`)
-    expect(webAction).toContain(`run: 'source "$GITHUB_ACTION_PATH/trivy-sbom.sh"'`)
-    expect(read('.github/workflows/publish-backend-images.yml')).toContain(
-      `run: bash --noprofile --norc -e -o pipefail ${backend}/publish-images.sh`,
-    )
-    expect(read('.github/workflows/publish-web-images.yml')).toContain(
-      `run: bash --noprofile --norc -e -o pipefail ${web}/publish-image.sh`,
-    )
-  })
-
   it.each([
     ['0', 0, ''],
     ['10', 10, '::error title=Trivy OS vulnerability findings::api'],

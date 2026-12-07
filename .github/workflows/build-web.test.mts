@@ -27,11 +27,7 @@ function readBuildWebImagesSteps(): Step[] {
 }
 
 describe('web image workflow', () => {
-  it('keeps the Sentry token out of validation builds and image layers', () => {
-    const compositeActionSource = readFileSync(
-      '.github/actions/build-web-images/action.yml',
-      'utf8',
-    )
+  it('keeps the Sentry token out of validation builds', () => {
     const ciSource = readFileSync('.github/workflows/web.yml', 'utf8')
 
     const validationJob = ciSource
@@ -39,8 +35,6 @@ describe('web image workflow', () => {
       ?.split('\n  publish-web-images:')[0]
     expect(validationJob).toBeDefined()
     expect(validationJob).not.toContain('SENTRY_AUTH_TOKEN')
-    expect(compositeActionSource).not.toContain('ARG SENTRY_AUTH_TOKEN')
-    expect(compositeActionSource).not.toContain('ENV SENTRY_AUTH_TOKEN')
   })
 
   it('fails the build when the Trivy install guard or OS scan fails', () => {

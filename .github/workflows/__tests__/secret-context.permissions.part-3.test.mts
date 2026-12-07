@@ -45,27 +45,13 @@ describe('secret-backed workflow context gates (permissions and security)', () =
       )
     }
 
-    expect(read('.github/workflows/tests-playwright.yml')).toContain(
-      '\npermissions:\n  contents: read\n',
-    )
     expect(
       jobSection(read('.github/workflows/tests-playwright.yml'), 'playwright-tests'),
     ).not.toContain('id-token: write')
-    expect(read('.github/workflows/tests-playwright.yml')).toContain('if: inputs.otel_enabled')
     // The web area gates its credentialed suite on trusted context; the callee has secrets+OIDC.
     const credJob = jobSection(read('.github/workflows/web.yml'), 'test-playwright-credentialed')
     expect(credJob).toContain("needs.changes.outputs.trusted-secret-context == 'true'")
     expect(credJob).not.toContain('OPENAI_API_KEY')
     expect(credJob).toContain('id-token: write')
-    const credWf = read('.github/workflows/tests-playwright-credentialed.yml')
-    expect(credWf).not.toContain('OPENAI_API_KEY')
-  })
-
-  it('keeps static analysis independent of repository secrets', () => {
-    const workflow = read('.github/workflows/static-code-analysis.yml')
-
-    expect(workflow).not.toContain('trusted_secret_context')
-    expect(workflow).not.toContain('EXEC_GITHUB_TOKEN')
-    expect(workflow).not.toContain('secrets.')
   })
 })

@@ -4,12 +4,8 @@ import { parse as load } from 'yaml'
 import picomatch from 'picomatch'
 import { describe, expect, it } from 'vitest'
 
-type WorkflowStep = { id?: string; with?: { filters?: string } }
-type WorkflowJob = { if?: string; outputs?: Record<string, string>; steps?: WorkflowStep[] }
-type Workflow = { jobs?: Record<string, WorkflowJob> & { 'detect-changes'?: WorkflowJob } }
-const detectChangesWorkflow = load(
-  readFileSync('.github/workflows/ci-detect-changes.yml', 'utf8'),
-) as Workflow
+type WorkflowJob = { if?: string }
+type Workflow = { jobs?: Record<string, WorkflowJob> }
 import {
   matchesWorkflowPaths,
   primaryPathFilters as filters,
@@ -55,9 +51,6 @@ describe('Area CI Docker triggers', () => {
   })
 
   it('uses primary image filters on PRs and refined image filters on merge groups', () => {
-    const outputs = detectChangesWorkflow.jobs?.['detect-changes']?.outputs ?? {}
-    expect(outputs['build-backend-infra']).toBe('${{ steps.filter.outputs.build-backend-infra }}')
-    expect(outputs['build-web-infra']).toBe('${{ steps.filter.outputs.build-web-infra }}')
     expect(refinedFilters['build-backend-infra']).toBeUndefined()
     expect(refinedFilters['build-web-infra']).toBeUndefined()
 

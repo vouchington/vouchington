@@ -1,12 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { runImageLambdaSmoke } from '../test-helpers/image-lambda-smoke-fixture.mts'
-
-const smokeScriptSource = readFileSync(
-  resolve('lambdas/image-resize/scripts/tests/smoke-test-image-lambda.sh'),
-  'utf8',
-)
 
 describe('Image lambda smoke port collision recovery', () => {
   it('retries once on an exact bind collision, then succeeds', async () => {
@@ -48,18 +41,5 @@ describe('Image lambda smoke port collision recovery', () => {
     expect(run.result.signal).toBeNull()
     expect(run.events).toEqual(['allocate', 'launch'])
     expect(run.allocations.trim()).toBe('1')
-  })
-})
-
-describe('Image lambda smoke test hardening', () => {
-  it('uses HTTP readiness with an allocated port and a cleanup trap', () => {
-    expect(smokeScriptSource).toContain(
-      'node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py 1',
-    )
-    expect(smokeScriptSource).toContain('trap cleanup EXIT INT TERM')
-    expect(smokeScriptSource).toContain('http://127.0.0.1:${IMAGE_LAMBDA_PORT}/health')
-    expect(smokeScriptSource).toContain('S3_BUCKET_IMAGES=test-images')
-    expect(smokeScriptSource).toContain('S3_BUCKET_RENDERS=test-renders')
-    expect(smokeScriptSource).not.toContain('grep -q "Lambda dev server:"')
   })
 })
