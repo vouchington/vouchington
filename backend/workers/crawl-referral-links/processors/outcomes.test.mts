@@ -13,7 +13,7 @@ import { addUrl } from '@services/urls/upsert'
 import { createCrawler } from '@services/crawlers'
 import { createCrawl } from '@services/crawls/create'
 import type { CrawlBasic } from '@services/crawls/types'
-import { handleCrawlReferralLinkResult } from './processors/outcomes.mts'
+import { handleCrawlReferralLinkResult } from './outcomes.mts'
 
 describe('handleCrawlReferralLinkResult 4xx outcomes', () => {
   it.each([404, 410])(
