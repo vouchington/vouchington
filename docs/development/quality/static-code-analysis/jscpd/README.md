@@ -20,7 +20,7 @@ These globs exclude whole categories where repetition is not hand-maintained dup
 
 ## Exceptions
 
-Add the narrowest `**/` glob (ideally one file) to `ignore` in `.jscpd.json`, add a row with the reason dedupe is out of scope and an owner, and delete both when the duplication is removed. `wiring.test.mts` fails when a configured glob is missing from this page or the table lists a glob the config does not.
+Add the narrowest `**/` glob (ideally one file) to `ignore` in `.jscpd.json`, add a row with the reason dedupe is out of scope and an owner, and delete both when the duplication is removed.
 
 | Glob                         | Reason                                                                                                                                                          | Owner                  |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
