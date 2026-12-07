@@ -63,7 +63,9 @@ in the merge queue, to find test time bombs before they go off: a test that pins
 date but compares against the real clock passes until that date and then fails every PR at once (#6934).
 Fix a
 finding by deriving dates from the controlled clock or using relative expiries, never by moving the
-pinned date forward.
+pinned date forward. Every server the suites call runs on the shifted clock too (PostgreSQL, Valkey,
+and the AWS emulator through `aws-emulator-forward-clock.mts`): an unshifted server rejects the
+process's signatures or disagrees about expiry, which is a harness failure, not a time bomb.
 
 Unit shards analyze the restored baseline and use an eager autoanalyze cadence because tests rapidly
 grow tables that started empty. Autoanalyze refreshes ordinary tables and partition leaves, not
