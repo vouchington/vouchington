@@ -1,6 +1,6 @@
 name: Valkey logs
 description: >
-  Prints the container logs of the Valkey started by `start-valkey`. Call it with
+  Prints the container logs of the clock-shifted Valkey that forward-clock.yml starts. Call it with
   `if: failure()` so only a failed job pays for the log volume.
 runs:
   using: composite

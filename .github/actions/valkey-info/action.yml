@@ -1,0 +1,17 @@
+name: Valkey info
+description: >
+  Prints `valkey-cli info` of the job's `valkey` service container. The service runs with
+  `--log-driver none`, so `docker logs` is empty; call this with `if: failure()` so only a failed
+  job prints anything.
+inputs:
+  container:
+    description: Service container id, `job.services.valkey.id`.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Print Valkey info
+      shell: bash
+      env:
+        VALKEY_CONTAINER: ${{ inputs.container }}
+      run: docker exec "$VALKEY_CONTAINER" valkey-cli info || true

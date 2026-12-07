@@ -50,7 +50,7 @@ describe('tests-tooling.yml setup timing', () => {
       step => step.uses === './.github/actions/setup-backend' && step.id === 'setup-backend',
     )
     const startValkey = toolingJob?.steps?.find(
-      step => step.uses === './.github/actions/start-valkey',
+      step => step.uses === './.github/actions/configure-valkey',
     )
     const installTools = toolingJob?.steps?.find(
       step => step.name === 'Install Gitleaks and Lychee for tooling tests',
