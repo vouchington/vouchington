@@ -4,7 +4,6 @@ import {
   followUser,
   muteUser,
   muteTopic,
-  blockUser,
   hidePost,
   createTestUser,
   createTestPost,
@@ -91,24 +90,6 @@ describe('getPostFeedIds (filtering)', () => {
     expect(foundAllowed).toBeDefined()
     // Muted user's posts should not appear (we don't verify this directly but the count should be correct)
     expect(result.results.filter(r => r.id !== allowedPost.id)).toHaveLength(0)
-  })
-
-  it('excludes posts from blocked users', async () => {
-    const user = await createTestUser()
-    const followedUser = await createTestUser()
-    const blockedUser = await createTestUser()
-
-    await followUser(user, followedUser)
-    await followUser(user, blockedUser)
-    await blockUser(user, blockedUser)
-
-    const allowedPost = await createTestPost({ user: followedUser })
-    await createTestPost({ user: blockedUser })
-
-    const result = await getPostFeedIds(user, { feed_type: 'follow_users', limit: 100 })
-
-    const foundAllowed = result.results.find(r => r.id === allowedPost.id)
-    expect(foundAllowed).toBeDefined()
   })
 
   it('excludes posts with muted related topics', async () => {

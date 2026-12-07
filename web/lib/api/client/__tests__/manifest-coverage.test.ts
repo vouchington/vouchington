@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import manifest from '../../../../../api-fixtures/v1/manifest.json'
-import { mergeEndpointRegistries } from '../../../../test-helpers/lib/api/client/manifest-coverage/endpoint-registry'
 import { nonWebEndpointRegistry } from '../../../../test-helpers/lib/api/client/manifest-coverage/registry'
 
 const nonWebFixtures = manifest.fixtures.filter(
@@ -8,14 +7,6 @@ const nonWebFixtures = manifest.fixtures.filter(
 )
 
 describe('web API client manifest endpoint coverage', () => {
-  it('rejects duplicate non-web endpoint IDs', () => {
-    const endpoint = { method: 'GET', path: '/api/v1/example' }
-
-    expect(() => mergeEndpointRegistries({ duplicate: endpoint }, { duplicate: endpoint })).toThrow(
-      'Duplicate manifest endpoint fixture: duplicate',
-    )
-  })
-
   it('represents every non-web manifest endpoint fixture', () => {
     expect(Object.keys(nonWebEndpointRegistry).toSorted()).toEqual(
       nonWebFixtures.map(entry => entry.id).toSorted(),

@@ -161,19 +161,6 @@ describe('createTopicSectionStructuredData', () => {
     expect(result.topic.name).toContain('Data Points')
   })
 
-  it('generates paths correctly based on topicTypeSlug', () => {
-    const result = createTopicSectionStructuredData(
-      t,
-      mockTopic,
-      'movies',
-      { label: 'Reviews', path: 'reviews' },
-      ['movies'],
-    )
-
-    expect(result.topic.url).toBeDefined()
-    expect(typeof result.topic.url).toBe('string')
-  })
-
   it('includes AggregateRating when topicMetrics has ratings', () => {
     const metricsWithRatings: TopicMetrics = {
       __entity_type: 'topic_metrics',

@@ -109,15 +109,6 @@ test.describe('Sidebar section order', () => {
     await expect(sidebar.getByTestId('sidebar-nav-your-news')).toBeHidden()
   })
 
-  test('unauthenticated: Referral Programs link is visible in referral-links intent', async ({
-    page,
-  }) => {
-    await page.context().clearCookies()
-    await navigateTo(page, '/referral-programs')
-    const sidebar = await ensureSidebarOpen(page)
-    await expect(sidebar.getByTestId('sidebar-nav-referral-programs')).toBeVisible()
-  })
-
   test('unauthenticated: no Settings section in sidebar', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/')

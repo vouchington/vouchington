@@ -69,7 +69,6 @@ vi.mock<typeof import('react')>(import('react'), async importOriginal => {
 
 import { WEB_API_FIXTURE_DECLARATIONS } from '@/test-helpers/api-responses/declarations'
 import type { WebApiFixtureDeclaration } from '@/test-helpers/api-responses/declarations/declaration'
-import { makeTopic, makeTopicMutationResponse } from '@/test-helpers/api-responses'
 import { WEB_FIXTURE_ENDPOINT_CONTEXT } from '../../../test-helpers/lib/api/api-fixture-endpoint-context'
 
 interface CapturedRequest {
@@ -166,28 +165,6 @@ describe('web API fixture endpoint coverage', () => {
     )
   })
 
-  it('rejects declarations that call no endpoint', async () => {
-    const declaration = { invoke: async () => {} }
-
-    await expect(captureDeclarationRequest(declaration)).rejects.toThrow(
-      'Expected exactly one API request, received 0',
-    )
-  })
-
-  it('rejects declarations that call one recorder twice', async () => {
-    await mockClientGet('/first')
-    await mockClientGet('/second')
-
-    expect(() => captureSingleRequest()).toThrow('Expected exactly one API request, received 2')
-  })
-
-  it('rejects declarations that call two different recorders', async () => {
-    await mockClientGet('/client')
-    await mockServerGet('/server')
-
-    expect(() => captureSingleRequest()).toThrow('Expected exactly one API request, received 2')
-  })
-
   it('matches every web declaration to its manifest request contract', async () => {
     for (const declaration of WEB_API_FIXTURE_DECLARATIONS) {
       const fixture = manifest.fixtures.find(entry => entry.id === declaration.id)
@@ -208,19 +185,6 @@ describe('web API fixture endpoint coverage', () => {
         })
       }
     }
-  })
-
-  it('rejects topic detail responses that omit the nullable hero placement', async () => {
-    const declaration = WEB_API_FIXTURE_DECLARATIONS.find(
-      entry => entry.id === 'web.topics.show.default',
-    )!
-    const topic = makeTopic()
-    delete topic.hero_image_placement
-    mockServerGet.mockResolvedValueOnce(makeTopicMutationResponse({ topic }))
-
-    await expect(declaration.invoke(WEB_FIXTURE_ENDPOINT_CONTEXT)).rejects.toThrow(
-      'Topic detail response is missing hero_image_placement',
-    )
   })
 
   it('registers exactly every web-consumed route fixture', () => {

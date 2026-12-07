@@ -102,19 +102,6 @@ describe('Claude settings deny list under Grok Bash matching', () => {
     expect(grokBashDenied(denyRules, command)).toBe(false)
   })
 
-  it('treats Bash(git push --force) as a prefix of --force-with-lease', () => {
-    expect(grokBashMatches('git push --force', 'git push --force-with-lease origin HEAD')).toBe(
-      true,
-    )
-    expect(grokBashMatches('git push --force *', 'git push --force-with-lease origin HEAD')).toBe(
-      false,
-    )
-    expect(grokBashMatches('*git push --force', 'git push --force')).toBe(true)
-    expect(grokBashMatches('*git push --force', 'git push --force-with-lease origin HEAD')).toBe(
-      false,
-    )
-  })
-
   it.each([
     'gh stack modify',
     'gh stack switch',

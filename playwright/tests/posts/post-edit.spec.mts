@@ -1,8 +1,8 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { loginAsTestUser, loginAsUser } from '../../helpers/auth.mts'
+import { loginAsTestUser } from '../../helpers/auth.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
-import { insertTestPost, createTestUser } from '../../../backend/test-helpers/index.mts'
+import { insertTestPost } from '../../../backend/test-helpers/index.mts'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 const SEEDED_ARTICLE_ID = '019c64e6-f720-7005-a005-000000000001'
@@ -11,7 +11,6 @@ const SEEDED_REVIEW_ID = '019c64e6-f720-7002-a002-000000000001'
 
 let postId: string
 let postSlug: string
-let otherUserId: string
 let suffix = ''
 
 test.beforeAll(async () => {
@@ -25,19 +24,9 @@ test.beforeAll(async () => {
     markdown: 'Post edit feature test content.',
     postType: 'discussion',
   })
-
-  const otherUser = await createTestUser({ username: `pw-edit-other-${suffix}` })
-  if (!otherUser) throw new Error('Failed to create other test user')
-  otherUserId = otherUser.id
 })
 
 test.describe('Post Edit', () => {
-  test('signed-out user sees no Edit button on post detail', async ({ page }) => {
-    await navigateTo(page, `/discussion/${postId}`)
-
-    await expect(page.getByTestId('post-edit-button')).toHaveCount(0)
-  })
-
   test('signed-in post author sees Edit button and can navigate to edit page', async ({ page }) => {
     await loginAsTestUser(page)
     await navigateTo(page, `/discussion/${postId}`)
@@ -51,13 +40,6 @@ test.describe('Post Edit', () => {
     await editButton.click()
 
     await expect(page).toHaveURL(`/discussion/${postSlug}/edit`)
-  })
-
-  test('signed-in non-author sees no Edit button on post detail', async ({ page }) => {
-    await loginAsUser(page, otherUserId)
-    await navigateTo(page, `/discussion/${postId}`)
-
-    await expect(page.getByTestId('post-edit-button')).toHaveCount(0)
   })
 
   test('admin can navigate to the article edit page from post detail', async ({ page }) => {

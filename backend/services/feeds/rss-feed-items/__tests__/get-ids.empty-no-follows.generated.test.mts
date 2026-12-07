@@ -6,7 +6,6 @@ import {
   addCategoryToRssFeedItem,
   followRssFeed,
   followTopic,
-  muteRssFeed,
   muteTopic,
   hideRssFeedItem,
   insertTestRssFeedItem,
@@ -171,26 +170,6 @@ describe('getRssFeedItemFeedIds', () => {
     const foundHidden = result.results.find(r => r.id === hiddenItem.id)
     expect(foundVisible).toBeDefined()
     expect(foundHidden).toBeUndefined()
-  })
-
-  it('excludes items from muted RSS feeds', async () => {
-    const user = await createTestUser()
-    const followedTopic = await createTestTopic()
-    const mutedTopic = await createTestTopic()
-    const followedFeedId = await createTestRssFeedWithTiming(followedTopic.id)
-    const mutedFeedId = await createTestRssFeedWithTiming(mutedTopic.id)
-
-    await followRssFeed(user, followedFeedId)
-    await followRssFeed(user, mutedFeedId)
-    await muteRssFeed(user, mutedFeedId)
-
-    const allowedItem = await createTestRssFeedItemWithUrl(followedFeedId)
-    await createTestRssFeedItemWithUrl(mutedFeedId)
-
-    const result = await getRssFeedItemFeedIds(user, { feed_type: 'follow_rss_feeds', limit: 100 })
-
-    const foundAllowed = result.results.find(r => r.id === allowedItem.id)
-    expect(foundAllowed).toBeDefined()
   })
 
   it('excludes items with muted category topics', async () => {

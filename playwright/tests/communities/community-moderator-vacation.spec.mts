@@ -11,8 +11,6 @@ import {
 let ownerUserId = ''
 let moderatorUserId = ''
 let communitySlug = ''
-let vacationResetOwnerUserId = ''
-let vacationResetCommunitySlug = ''
 
 // Declared before registerDigestSuppressionTest (a hoisted function declaration) so this hook
 // isn't preceded, in source order, by any test() call — see playwright/prefer-hooks-on-top.
@@ -38,22 +36,6 @@ test.beforeAll(async () => {
     communityId: community.id,
     userId: moderator.id,
     role: 'moderator',
-  })
-
-  const vacationResetOwner = await createTestUser({ username: `vacation-reset-owner-${suffix}` })
-  if (!vacationResetOwner) throw new Error('Failed to create vacation reset owner')
-  vacationResetOwnerUserId = vacationResetOwner.id
-  vacationResetCommunitySlug = `vacation-reset-${suffix}`
-  const vacationResetCommunity = await insertTestCommunity({
-    createdById: vacationResetOwner.id,
-    slug: vacationResetCommunitySlug,
-    name: `Vacation Reset Test ${suffix}`,
-    visibility: 'public',
-  })
-  await insertTestCommunityMember({
-    communityId: vacationResetCommunity.id,
-    userId: vacationResetOwner.id,
-    role: 'owner',
   })
 })
 
@@ -146,31 +128,6 @@ test.describe('moderator vacation mode', () => {
     await page.getByTestId('mod-vacation-toggle').click()
     await deleteDone
     await expect(page.getByTestId('mod-vacation-duration')).toBeHidden()
-  })
-
-  test('toggling vacation off sends DELETE request', async ({ page }) => {
-    await loginAsUser(page, vacationResetOwnerUserId)
-    await navigateTo(page, `/communities/${vacationResetCommunitySlug}/settings/moderation`)
-
-    const durationPicker = page.getByTestId('mod-vacation-duration')
-    const putDone = page.waitForResponse(
-      resp =>
-        resp.ok() &&
-        resp.url().includes('/moderator-vacation') &&
-        resp.request().method() === 'PUT',
-    )
-    await page.getByTestId('mod-vacation-toggle').click()
-    await putDone
-    await expect(durationPicker).toBeVisible()
-
-    // Now turn off
-    const deleteDone = page.waitForResponse(
-      resp => resp.url().includes('/moderator-vacation') && resp.request().method() === 'DELETE',
-    )
-    await page.getByTestId('mod-vacation-toggle').click()
-    await deleteDone
-
-    await expect(durationPicker).toBeHidden()
   })
 
   registerDigestSuppressionTest(

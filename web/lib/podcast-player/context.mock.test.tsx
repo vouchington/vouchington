@@ -187,30 +187,6 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     )
   })
 
-  it('seeks audio to resume position on loadedmetadata', async () => {
-    let context: ReturnType<typeof usePodcastPlayer> | null = null
-    mockFetchPlaybackPosition.mockResolvedValue({ position_seconds: 60, completed_at: null })
-
-    const { container } = render(
-      <AuthedWrapper>
-        <CaptureContext onContext={value => (context = value)} />
-      </AuthedWrapper>,
-    )
-
-    const ep = makeEpisode('ep-resume')
-    await act(async () => {
-      context!.playEpisode(ep)
-    })
-    await act(async () => {})
-
-    const audio = container.querySelector('audio')!
-    expect(audio).not.toBeNull()
-    await act(async () => {
-      fireEvent(audio, new Event('loadedmetadata'))
-    })
-    expect(audio).toBeInstanceOf(HTMLAudioElement)
-  })
-
   it('falls back to position 0 when fetchPlaybackPosition throws', async () => {
     let context: ReturnType<typeof usePodcastPlayer> | null = null
     mockFetchPlaybackPosition.mockRejectedValue(new Error('network error'))

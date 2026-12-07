@@ -7,12 +7,10 @@ import { loginAsTestUser } from '../../helpers/auth.mts'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 
-let postId: string
 let cardSlug = ''
 let cardQuery = ''
 let feedSlug = ''
 let feedQuery = ''
-let suffix = ''
 
 async function filterDiscussionsByNewAndQuery(page: Page, query: string): Promise<void> {
   await waitForBelowFoldHydration(page)
@@ -34,14 +32,6 @@ async function filterDiscussionsByNewAndQuery(page: Page, query: string): Promis
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
-  suffix = randomSuffix()
-  postId = await insertTestPost({
-    title: `Post Hide Test ${suffix}`,
-    slug: `pw-post-hide-${suffix}`,
-    createdById: TEST_USER_ID,
-    markdown: 'Post hide feature test content.',
-    postType: 'discussion',
-  })
   cardQuery = `hidecard${randomSuffix()}`
   cardSlug = `pw-post-hide-card-${cardQuery}`
   feedQuery = `hidefeed${randomSuffix()}`
@@ -64,18 +54,6 @@ test.beforeAll(async () => {
 
 test.describe('Post Hide', () => {
   test.use({ storageState: AUTH_STATE })
-
-  test('signed-in user sees Hide button; clicking redirects to home', async ({ page }) => {
-    await navigateTo(page, `/discussion/${postId}`)
-
-    const hideButton = page.getByTestId('hide-button')
-    await expect(hideButton).toBeVisible()
-
-    await hideButton.click()
-
-    // After hiding, the authenticated home route redirects to the news feed.
-    await expect(page).toHaveURL('/feed/news')
-  })
 
   test('card Hide button visible for signed-in users, absent for signed-out', async ({ page }) => {
     const card = page

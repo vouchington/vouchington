@@ -70,9 +70,6 @@ playwright:
         export: assertManagerControlVisible
         testIdArgument: 1
       - module: playwright/helpers/authenticated-manager-page.mts
-        export: assertFirstManagerControlVisible
-        testIdArgument: 1
-      - module: playwright/helpers/authenticated-manager-page.mts
         export: clickFirstManagerControl
         testIdArgument: 1
       - module: playwright/helpers/authenticated-manager-page.mts

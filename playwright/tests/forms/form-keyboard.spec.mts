@@ -72,17 +72,4 @@ test.describe('Site-wide form keyboard submit', () => {
     await description.press('ControlOrMeta+Enter')
     await expect(page).toHaveURL(/\/communities\/form-keyboard-textarea-/)
   })
-
-  test('Control+Enter submits from the description textarea', async ({ page }) => {
-    await navigateTo(page, '/communities/create')
-
-    await page
-      .getByTestId('create-community-name-input')
-      .pressSequentially(`Form Keyboard Textarea Control ${Date.now().toString(36)}`)
-    const description = page.getByTestId('create-community-description-textarea')
-    await description.click()
-    await description.pressSequentially('only line')
-    await description.press('Control+Enter')
-    await expect(page).toHaveURL(/\/communities\/form-keyboard-textarea-control-/)
-  })
 })

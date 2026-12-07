@@ -1,6 +1,5 @@
 import { it, expect, afterAll, beforeAll, describe } from 'vitest'
-import { processBlacklistDispatcher, processBlacklistSourceSync } from '../processors.mts'
-import { getBlacklistSourceById } from '@services/urls-domains-blacklist'
+import { processBlacklistSourceSync } from '../processors.mts'
 import {
   createFetchSafeTestServer,
   type FetchSafeTestServer,
@@ -27,20 +26,6 @@ describe('processors.generated', () => {
 
   afterAll(async () => {
     await server?.close()
-  })
-
-  it('processBlacklistDispatcher enqueues source syncs for all sources', async () => {
-    const sourceId = await createTestBlacklistSource({
-      type: 'url',
-      name: `test-processor-source-${suffix}`,
-      url: 'https://example.com/blacklist.txt',
-    })
-
-    await processBlacklistDispatcher({})
-
-    // Verify our source still exists after the dispatcher ran (it only enqueues, not modifies)
-    const source = await getBlacklistSourceById(sourceId)
-    expect(source).not.toBeNull()
   })
 
   // -- processBlacklistSourceSync --

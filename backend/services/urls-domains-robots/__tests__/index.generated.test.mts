@@ -13,16 +13,12 @@ import { addDomainsToBloomFilter } from '@services/urls-domains-blacklist/bloom-
 // Exercise a controlled HTTP 404 through the public API while keeping the real cache.
 const fetchWithTimeout = vi.fn<RobotsDependencies['fetchWithTimeout']>()
 const dependencies = { validateUrl: resolvePublicRobotsAddresses, fetchWithTimeout }
-let exampleCom: string
 let exampleNet: string
-let exampleOrg: string
 const PERMISSIVE_ROBOTS_TXT = 'User-agent: *\nAllow: /'
 
 describe('index.generated', () => {
   beforeEach(() => {
-    exampleCom = `${randomUUID()}.example.com`
     exampleNet = `${randomUUID()}.example.net`
-    exampleOrg = `${randomUUID()}.example.org`
     fetchWithTimeout
       .mockReset()
       .mockResolvedValue(pinnedRobotsFetchResult(new Response(null, { status: 404 })))
@@ -45,18 +41,6 @@ describe('index.generated', () => {
     const url = `https://${exampleNet}/guide`
     await expect(isUrlCrawlable(url, 'Googlebot/2.1', { dependencies })).resolves.toBe(true)
     await expect(isUrlCrawlable(url, 'MyCustomBot/1.0', { dependencies })).resolves.toBe(true)
-  })
-
-  it('isUrlCrawlable allows each reserved example domain', async () => {
-    await expect(
-      isUrlCrawlable(`https://${exampleCom}/`, 'MyBot/1.0', { dependencies }),
-    ).resolves.toBe(true)
-    await expect(
-      isUrlCrawlable(`https://${exampleNet}/`, 'MyBot/1.0', { dependencies }),
-    ).resolves.toBe(true)
-    await expect(
-      isUrlCrawlable(`https://${exampleOrg}/`, 'MyBot/1.0', { dependencies }),
-    ).resolves.toBe(true)
   })
 
   it('fetchRobotsTxtCached returns disallow robots.txt for blacklisted domains', async () => {

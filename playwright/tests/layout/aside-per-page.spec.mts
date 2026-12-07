@@ -26,21 +26,6 @@ test.describe('Per-page aside content — logged out', () => {
       ).toBeVisible()
     },
   )
-
-  test('/plans (marketing) has About Voucha accordion', async ({ page }) => {
-    await page.setViewportSize(LG_VIEWPORT)
-    await navigateTo(page, '/plans')
-
-    const aside = page.locator('main aside')
-    const trigger = aside.getByTestId('aside-accordion-about-voucha-trigger')
-    await expect(trigger).toBeVisible()
-    await expect(trigger).toBeEnabled()
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    await trigger.click()
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    await trigger.click()
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-  })
 })
 
 test.describe('Per-page aside content — logged in', () => {

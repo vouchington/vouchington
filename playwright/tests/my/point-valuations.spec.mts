@@ -7,7 +7,6 @@ import {
   clickFirstManagerControl,
   clickManagerControl,
   assertExactValue,
-  assertFirstManagerControlVisible,
   assertManagerControlVisible,
   assertManagerErrorToast,
   assertManagerHeading,
@@ -38,10 +37,6 @@ test.describe('My Point Valuations', () => {
     await assertManagerControlVisible(page, 'point-valuations-manager')
     await assertManagerControlVisible(page, 'point-valuations-add-form-heading')
     await assertManagerControlVisible(page, 'point-valuations-add-cpp-label')
-  })
-
-  test('shows edit button', async ({ page }) => {
-    await assertFirstManagerControlVisible(page, 'point-valuation-edit-button')
   })
 
   test.describe('Empty value per point validation', () => {

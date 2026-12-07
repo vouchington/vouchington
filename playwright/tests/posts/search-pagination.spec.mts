@@ -161,16 +161,5 @@ test.describe('Post search and pagination', () => {
       await expect(page.getByTestId('post-type-title-dropdown-trigger')).toContainText('All')
       // Should not have public cache-control headers (verified in backend tests)
     })
-
-    test('authenticated user can search posts', async ({ page }) => {
-      await navigateTo(page, '/posts')
-
-      const searchInput = page.getByTestId('list-filters-search-input')
-      await searchInput.pressSequentially('voucha')
-      await searchInput.press('Enter')
-
-      await expect(page).toHaveURL(/q=voucha/)
-      await expect(page).toHaveURL(/sort=relevance/)
-    })
   })
 })

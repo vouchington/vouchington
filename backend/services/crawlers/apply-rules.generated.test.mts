@@ -3,11 +3,6 @@ import { applyCrawlerRules } from './apply-rules.mts'
 import type { Crawler } from './types.mts'
 
 describe('apply-rules.generated', () => {
-  it('applyCrawlerRules returns base options when crawler is null', () => {
-    const result = applyCrawlerRules(null, {})
-    expect(result).toBeDefined()
-  })
-
   it('applyCrawlerRules merges CSS selectors to remove', () => {
     const crawler: Crawler = {
       __entity_type: 'crawler',

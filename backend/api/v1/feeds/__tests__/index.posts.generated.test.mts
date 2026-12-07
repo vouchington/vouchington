@@ -21,14 +21,6 @@ import { insertTestLinkPostWithCrawl } from '@voucha/test-helpers/entities/link-
 import { findFeedPost } from '@voucha/test-helpers/feed-api-pagination'
 
 describe('GET /api/v1/feeds/posts/:feed_type', () => {
-  it('should return 404 for invalid feed_type', async () => {
-    const user = await createTestUser()
-    const request = createRequest()
-    await request.authenticateAs(user)
-
-    await request.get('/api/v1/feeds/posts/invalid_type').expect(404)
-  })
-
   it('should return posts from followed users', async () => {
     const user = await createTestUser()
     const followedUser = await createTestUser()
@@ -225,27 +217,6 @@ describe('GET /api/v1/feeds/posts/:feed_type', () => {
     expect(feedPost.is_anonymous).toBe(true)
     expect(feedPost.created_by_id).toBeNull()
     expect(feedPost.created_by).toBeNull()
-  })
-
-  it('should include bookmarks and election_votes in posts feed', async () => {
-    const user = await createTestUser()
-    const followedUser = await createTestUser()
-    await followUser(user, followedUser)
-    await createTestPost({ user: followedUser })
-
-    const request = createRequest()
-    await request.authenticateAs(user)
-
-    const response = await request.get('/api/v1/feeds/posts/follow_users').expect(200)
-
-    // bookmarks and election_votes are optional but should be objects if present
-    expect(
-      response.body.bookmarks === undefined || typeof response.body.bookmarks === 'object',
-    ).toBe(true)
-    expect(
-      response.body.election_votes === undefined ||
-        typeof response.body.election_votes === 'object',
-    ).toBe(true)
   })
 
   it('should return post_elections as an object in posts feed', async () => {

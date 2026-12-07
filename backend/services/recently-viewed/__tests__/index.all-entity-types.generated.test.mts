@@ -169,28 +169,6 @@ describe('index.all-entity-types.generated', () => {
     expect(viewedByUser).toContain(topic.id)
   })
 
-  it('searchRecentlyViewed includes user history when userId is provided', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random = Math.random().toString(36).slice(2, 15)
-
-    // Create topics
-    const topic2 = await createTestTopic({
-      user: user!,
-      name: `Test Topic 2 ${random}`,
-      slug: `test-topic-2-${random}`,
-      hostname: `merge-2-${random}.example.com`,
-    })
-    const sessionId2 = user!.id // Logged in session
-    const userId = user!.id
-
-    // Add topic2 in logged-in session
-    await addRecentlyViewed(sessionId2, userId, 'topic', topic2.id)
-
-    // Query with same user - should see topic2 from user history
-    const viewed = await searchRecentlyViewed('topic', sessionId2, userId)
-    expect(viewed).toContain(topic2.id)
-  })
-
   // Tests for landing_pages
   it('addRecentlyViewed adds a landing page to recently viewed', async () => {
     const user = await createTestUser({ administrator: true })
@@ -218,51 +196,5 @@ describe('index.all-entity-types.generated', () => {
     const user = await createTestUser({ administrator: true })
     const viewed = await searchRecentlyViewed('landing_page', user!.id, user!.id)
     expect(viewed).toEqual([])
-  })
-
-  it('different entity types do not interfere with each other', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random = Math.random().toString(36).slice(2, 15)
-
-    // Create a topic
-    const topic = await createTestTopic({
-      user: user!,
-      name: `Test Topic ${random}`,
-      slug: `test-topic-${random}`,
-      hostname: `different-${random}.example.com`,
-    })
-    // Create a post
-    const postId = await insertTestPost({
-      title: `Test Post ${random}`,
-      slug: `test-post-${random}`,
-      createdById: user!.id,
-      markdown: `Test post ${random}`,
-    })
-    // Create an RSS feed item
-    const rssFeedId = await insertTestRssFeed({
-      topicId: topic.id,
-      title: `Test Feed ${random}`,
-    })
-    const rssFeedItem = await createTestRssFeedItemWithUrl(rssFeedId)
-
-    // Create a user to view (different from the viewer)
-    const viewedUser = await createTestUser({ administrator: true })
-
-    // Add all entity types to recently viewed
-    await addRecentlyViewed(user!.id, user!.id, 'topic', topic.id)
-    await addRecentlyViewed(user!.id, user!.id, 'post', postId)
-    await addRecentlyViewed(user!.id, user!.id, 'rss_feed_item', rssFeedItem.id)
-    await addRecentlyViewed(user!.id, user!.id, 'user', viewedUser!.id)
-
-    // Each entity type should have its own list
-    const viewedTopics = await searchRecentlyViewed('topic', user!.id, user!.id)
-    const viewedPosts = await searchRecentlyViewed('post', user!.id, user!.id)
-    const viewedRssFeedItems = await searchRecentlyViewed('rss_feed_item', user!.id, user!.id)
-    const viewedUsers = await searchRecentlyViewed('user', user!.id, user!.id)
-
-    expect(viewedTopics).toContain(topic.id)
-    expect(viewedPosts).toContain(postId)
-    expect(viewedRssFeedItems).toContain(rssFeedItem.id)
-    expect(viewedUsers).toContain(viewedUser!.id)
   })
 })

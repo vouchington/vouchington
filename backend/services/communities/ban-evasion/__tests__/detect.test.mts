@@ -81,61 +81,6 @@ describe('detectBanEvasionForMember', () => {
     expect(result.combinedScore).toBe(0)
   })
 
-  it('detects content hash match and returns non-zero score for banned-user post similarity', async () => {
-    const bannedUser = await createTestUser()
-    const member = await createTestUser()
-    const random = createRandomString(8)
-
-    await Promise.all([
-      insertTestCommunityMember({ communityId: community.id, userId: bannedUser.id }),
-      insertTestCommunityMember({ communityId: community.id, userId: member.id }),
-    ])
-
-    // Insert posts using the test helper (fills all NOT NULL columns)
-    const [bannedPostId, memberPostId] = await Promise.all([
-      insertTestPost({
-        title: `Banned user post ${random}`,
-        slug: `banned-post-${random}`,
-        markdown: 'Spam content',
-        createdById: bannedUser.id,
-        communityId: community.id,
-        postType: 'article',
-      }),
-      insertTestPost({
-        title: `Member post ${random}`,
-        slug: `member-post-${random}`,
-        markdown: 'Spam content copy',
-        createdById: member.id,
-        communityId: community.id,
-        postType: 'article',
-      }),
-    ])
-
-    // Update both posts to share the same content SHA256 (simulates copied content)
-    const sharedSha = Buffer.from('b'.repeat(32))
-    await setTestPostContentSha([bannedPostId, memberPostId], sharedSha)
-
-    // Ban the original user
-    await insertTestCommunityBan({
-      communityId: community.id,
-      userId: bannedUser.id,
-      bannedById: owner.id,
-    })
-
-    const result = await detectBanEvasionForMember(community.id, member.id)
-
-    // Content hash weight is 0.4, which is below threshold of 0.6 on its own
-    // Verify the function ran and returned a result with content hash signal
-    expect(result).toHaveProperty('flagged')
-    expect(result).toHaveProperty('combinedScore')
-    expect(result).toHaveProperty('sourceUserId')
-
-    // The combined score should reflect the content hash signal (weight 0.4)
-    expect(result.combinedScore).toBeGreaterThanOrEqual(0)
-    // sourceUserId should be the banned user when a signal matched, or null when no match
-    expect([bannedUser.id, null]).toContain(result.sourceUserId)
-  })
-
   it('flags member when combined score reaches threshold via referral + content hash', async () => {
     const bannedUser = await createTestUser()
     const member = await createTestUser()

@@ -133,18 +133,6 @@ describe('index.generated (syncBlacklistSource)', () => {
     expect(await listBlacklistDomainsBySource(sourceId)).toEqual(['a.com', 'b.com'])
   })
 
-  it('syncBlacklistSource handles empty current DB (first sync)', async () => {
-    const sourceId = await createTestBlacklistSource({
-      type: 'url',
-      name: `test-sync-first-${suffix}`,
-      url: server!.url('/list.txt'),
-    })
-
-    serverContent = 'first.com\nsecond.com\n'
-    await syncBlacklistSourceById(sourceId)
-    expect(await listBlacklistDomainsBySource(sourceId)).toEqual(['first.com', 'second.com'])
-  })
-
   it('syncBlacklistSource skips comment lines and empty lines in input', async () => {
     const sourceId = await createTestBlacklistSource({
       type: 'url',

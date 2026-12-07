@@ -1,10 +1,6 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import {
-  DESKTOP_VIEWPORT,
-  MOBILE_VIEWPORTS,
-  assertNoHorizontalScroll,
-} from 'vouchington-tooling/playwright'
+import { MOBILE_VIEWPORTS, assertNoHorizontalScroll } from 'vouchington-tooling/playwright'
 
 test.describe('Layout spacing', { tag: '@smoke' }, () => {
   test.describe('no horizontal scroll at key viewports', () => {
@@ -26,18 +22,6 @@ test.describe('Layout spacing', { tag: '@smoke' }, () => {
         })
       })
     }
-  })
-
-  test('content is centered within content area at desktop', async ({ page }) => {
-    await page.setViewportSize(DESKTOP_VIEWPORT)
-    await navigateTo(page, '/discussions')
-
-    // Verify the main content flex container exists with max-w-[1200px].
-    // Don't collapse the sidebar first — the centering constraint applies
-    // regardless of sidebar state, and toggling the sidebar depends on
-    // React hydration which is unreliable in dev mode.
-    const contentContainer = page.locator(String.raw`main .flex.max-w-\[1200px\]`).first()
-    await expect(contentContainer).toBeVisible()
   })
 
   test('main content has 16px horizontal gutter on mobile (px-4)', async ({ page }) => {

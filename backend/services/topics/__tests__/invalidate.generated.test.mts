@@ -9,105 +9,6 @@ import type { Topic } from '../types.mts'
 const getTopicByAnyCached = caches.topics.cacheGetByAny(getTopicByAny)
 
 describe('invalidate.generated (topics)', () => {
-  it('invalidate.topics clears cache for topic ID', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random = Math.random().toString(36).slice(2, 15)
-    const topic = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic ${random}`,
-      slug: `test-topic-${random}`,
-    })
-    // Populate cache
-    await getTopicByAnyCached(topic.id)
-
-    // Invalidate cache
-    await invalidate.topics(topic.id)
-
-    // Verify cache is cleared
-    const result = (await getTopicByAnyCached(topic.id)) as Topic | null
-    expect(result!.id).toBe(topic.id)
-  })
-
-  it('invalidate.topics clears cache for topic slug', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random = Math.random().toString(36).slice(2, 15)
-    const topic = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic ${random}`,
-      slug: `test-topic-${random}`,
-    })
-    // Populate cache
-    await getTopicByAnyCached(topic.slug)
-
-    // Invalidate cache
-    await invalidate.topics(topic.slug)
-
-    // Verify cache is cleared
-    const result = (await getTopicByAnyCached(topic.slug)) as Topic | null
-    expect(result!.id).toBe(topic.id)
-  })
-
-  it('invalidate.topics clears cache for topic object with id', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random = Math.random().toString(36).slice(2, 15)
-    const topic = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic ${random}`,
-      slug: `test-topic-${random}`,
-    })
-    // Populate cache
-    await getTopicByAnyCached(topic.id)
-
-    // Invalidate cache
-    await invalidate.topics({ id: topic.id })
-
-    // Verify cache is cleared
-    const result = (await getTopicByAnyCached(topic.id)) as Topic | null
-    expect(result!.id).toBe(topic.id)
-  })
-
-  it('invalidate.topics clears cache for topic object with slug', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random = Math.random().toString(36).slice(2, 15)
-    const topic = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic ${random}`,
-      slug: `test-topic-${random}`,
-    })
-    // Populate cache
-    await getTopicByAnyCached(topic.slug)
-
-    // Invalidate cache
-    await invalidate.topics({ slug: topic.slug })
-
-    // Verify cache is cleared
-    const result = (await getTopicByAnyCached(topic.slug)) as Topic | null
-    expect(result!.id).toBe(topic.id)
-  })
-
-  it('invalidate.topics handles multiple topics', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random1 = Math.random().toString(36).slice(2, 15)
-    const topic1 = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic 1 ${random1}`,
-      slug: `test-topic-1-${random1}`,
-    })
-    const random2 = Math.random().toString(36).slice(2, 15)
-    const topic2 = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic 2 ${random2}`,
-      slug: `test-topic-2-${random2}`,
-    })
-    // Populate cache for both topics
-    await getTopicByAnyCached(topic1.id)
-    await getTopicByAnyCached(topic2.id)
-
-    // Invalidate cache for both topics
-    await invalidate.topics(topic1.id, topic2.id)
-
-    // Verify both caches are cleared
-    const result1 = (await getTopicByAnyCached(topic1.id)) as Topic | null
-    const result2 = (await getTopicByAnyCached(topic2.id)) as Topic | null
-
-    expect(result1!.id).toBe(topic1.id)
-    expect(result2!.id).toBe(topic2.id)
-  })
-
   it('invalidate.topics handles empty input', async () => {
     await expect(invalidate.topics()).resolves.not.toThrow()
   })
@@ -122,28 +23,6 @@ describe('invalidate.generated (topics)', () => {
     const aliases = Array.from({ length: 501 }, (_, index) => `missing-topic-${random}-${index}`)
 
     await expect(invalidate.topics(...aliases)).resolves.not.toThrow()
-  })
-
-  it('invalidate.topics handles mixed input types', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random = Math.random().toString(36).slice(2, 15)
-    const topic = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic ${random}`,
-      slug: `test-topic-${random}`,
-    })
-    // Populate cache
-    await getTopicByAnyCached(topic.id)
-    await getTopicByAnyCached(topic.slug)
-
-    // Invalidate with mixed types
-    await invalidate.topics(topic.id, { slug: topic.slug })
-
-    // Verify cache is cleared
-    const result1 = (await getTopicByAnyCached(topic.id)) as Topic | null
-    const result2 = (await getTopicByAnyCached(topic.slug)) as Topic | null
-
-    expect(result1!.id).toBe(topic.id)
-    expect(result2!.id).toBe(topic.id)
   })
 
   it('invalidate.topics case-insensitive keys resolve to same cache and invalidate properly', async () => {

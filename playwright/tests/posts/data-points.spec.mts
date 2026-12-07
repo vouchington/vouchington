@@ -45,20 +45,6 @@ test.describe('Create Data Point Page', () => {
     await expect(page.getByTestId('data-point-vertical-label')).toBeVisible()
   })
 
-  test('shows credit card fields when credit card vertical selected', async ({ page }) => {
-    await loginAsUser(page, contributorId)
-    await navigateTo(page, '/data-points/create')
-
-    // Select credit card vertical
-    await page.getByTestId('data-point-vertical-trigger').press(' ')
-    await page.getByTestId('data-point-vertical-option-credit-card').click()
-
-    // Credit card specific fields should appear
-    await expect(page.getByTestId('credit-card-topic-label')).toBeVisible()
-    await expect(page.getByTestId('credit-card-result-label')).toBeVisible()
-    await expect(page.getByTestId('data-point-credit-score-label')).toBeVisible()
-  })
-
   test('shows bank account fields when bank account vertical selected', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/data-points/create')

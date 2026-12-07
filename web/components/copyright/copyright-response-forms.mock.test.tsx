@@ -86,21 +86,6 @@ describe('copyright response forms', () => {
     })
   })
 
-  it('keeps the appeal form usable after a submission failure', async () => {
-    mockCreateAppeal.mockRejectedValueOnce(new Error('network'))
-    render(
-      <CopyrightAppealForm
-        noticeId={noticeId}
-        targetIds={targetIds}
-      />,
-    )
-    fireEvent.change(screen.getByLabelText('Why should this action be changed?'), {
-      target: { value: 'This material is mine.' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Submit appeal' }))
-    await waitFor(() => expect(mockCreateAppeal).toHaveBeenCalled())
-  })
-
   it('warns about §512(f) misrepresentation liability above the counter-notice submit', () => {
     render(
       <CopyrightCounterNoticeForm

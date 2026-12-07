@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expect, it, type Mock } from 'vitest'
 
-export const integrityFlagsEmptyPage = {
+const integrityFlagsEmptyPage = {
   results: [],
   page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
 }

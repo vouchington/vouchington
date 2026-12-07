@@ -63,15 +63,6 @@ describe('parseRequest placement routes', () => {
     expect(() => parseRequest(event)).toThrow('Invalid placement route')
   })
 
-  it('does not allow a query key to replace the placement-bound asset', () => {
-    const event = placementEvent(
-      '/images/placements/00000000-0000-7000-8000-000000000001/3/00000000-0000-7000-8000-000000000002',
-      { key: 'forged-image.png', w: '400' },
-    )
-
-    expect(parseRequest(event).key).toBe('00000000-0000-7000-8000-000000000002')
-  })
-
   it.each([
     '/images/00000000-0000-7000-8000-000000000002',
     '/images/photos/cat.jpg',

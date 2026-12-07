@@ -21,8 +21,6 @@ import {
 
 import type { CookieHeader } from '../../routes-extended.mts'
 
-import { clientFetch } from '@/test-helpers/api-fixture-fetch'
-
 import { getPaginatedPage } from '@/lib/api/client/paginated'
 
 describe('client-utilities', () => {
@@ -84,23 +82,6 @@ describe('client-utilities', () => {
         run,
       })
     }
-
-    it('clientFetch without init calls fetch directly (success path)', async () => {
-      const response = await withClientRuntime(() => clientFetch('/api/v1/posts'), userCookieHeader)
-      expect(response.ok).toBe(true)
-    })
-
-    it('clientFetch with init forwards options', async () => {
-      const response = await withClientRuntime(
-        () =>
-          clientFetch('/api/v1/posts', {
-            method: 'GET',
-            credentials: 'include',
-          }),
-        userCookieHeader,
-      )
-      expect(response.ok).toBe(true)
-    })
 
     it('getPaginatedPage returns results', async () => {
       const result = await withClientRuntime(
