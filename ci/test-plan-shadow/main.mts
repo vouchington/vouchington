@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } f
 import { join } from 'node:path'
 
 import { parseJunit, type JunitFile } from './junit.mts'
-import { measure, type PlanError, type PlanJson } from './measure.mts'
+import { measure, plannerErrorRun, type PlanError, type PlanJson } from './measure.mts'
 import { renderSummary, type ShadowReport } from './report.mts'
 
 type Framework = 'vitest' | 'playwright'
@@ -81,6 +81,8 @@ export function settings(): Settings {
     summaryFile: value(process.env.GITHUB_STEP_SUMMARY),
     run: {
       id: value(process.env.SOURCE_RUN_ID),
+      attempt: Number.parseInt(value(process.env.SOURCE_ATTEMPT), 10) || 1,
+      event: value(process.env.SOURCE_EVENT),
       workflow: value(process.env.SOURCE_WORKFLOW),
       headSha: value(process.env.HEAD_SHA),
       base: value(process.env.BASE_REF),
@@ -98,7 +100,8 @@ export function buildReport(config: Settings): ShadowReport {
   for (const [name, planPath] of plans) {
     if (junit[name].length === 0) continue
     const plan = readPlan(planPath)
-    frameworks[name] = 'error' in plan ? plan : measure(plan, junit[name])
+    frameworks[name] =
+      'error' in plan ? plannerErrorRun(plan, junit[name]) : measure(plan, junit[name])
   }
   return { run: config.run, frameworks }
 }

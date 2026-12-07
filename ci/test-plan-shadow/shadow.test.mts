@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { parseJunit, testFilePath } from './junit.mts'
 import { main, settings } from './main.mts'
-import { measure } from './measure.mts'
+import { measure, plannerErrorRun } from './measure.mts'
 import { renderSummary } from './report.mts'
 
 const vitestXml = `<testsuites>
@@ -29,6 +29,8 @@ const envNames = [
   'OUT_DIR',
   'GITHUB_STEP_SUMMARY',
   'SOURCE_RUN_ID',
+  'SOURCE_ATTEMPT',
+  'SOURCE_EVENT',
   'SOURCE_WORKFLOW',
   'HEAD_SHA',
   'BASE_REF',
@@ -91,8 +93,14 @@ describe('measure', () => {
       savedSeconds: 2,
       totalSeconds: 4,
       misses: ['backend/a.test.mts'],
+      plannedFailures: [],
       fallback: false,
     })
+  })
+
+  it('records failed planned files as the miss-rate denominator', () => {
+    const result = measure({ selected_tests: ['backend/a.test.mts'] }, files)
+    expect(result).toMatchObject({ misses: [], plannedFailures: ['backend/a.test.mts'] })
   })
 
   it('matches by path suffix in either direction', () => {
@@ -120,24 +128,45 @@ describe('measure', () => {
     })
   })
 
-  it('plans everything on a full-suite fallback and nothing without a plan', () => {
+  it('plans everything on a full-suite fallback', () => {
     expect(measure({ fallback_triggered: true }, files)).toMatchObject({
       plannedFiles: 2,
       savedSeconds: 0,
       misses: [],
+      plannedFailures: ['backend/a.test.mts'],
       fallback: true,
     })
-    expect(measure(undefined, files).misses).toEqual(['backend/a.test.mts'])
+  })
+
+  it('counts a planner error as a full run with no saving and no misses', () => {
+    const error = { error: 'no plan', exitCode: 124, stderrTail: '' }
+    expect(plannerErrorRun(error, files)).toMatchObject({
+      fallback: true,
+      fallbackReason: 'full suite (planner error)',
+      savedSeconds: 0,
+      misses: [],
+      plannerError: error,
+    })
   })
 })
 
 describe('renderSummary and main', () => {
   it('renders misses, fallbacks and plan errors', () => {
     const text = renderSummary({
-      run: { id: '1', workflow: 'Backend', headSha: 'abcdef0123456789', base: 'main' },
+      run: {
+        id: '1',
+        attempt: 2,
+        event: 'merge_group',
+        workflow: 'Backend',
+        headSha: 'abcdef0123456789',
+        base: 'main',
+      },
       frameworks: {
         vitest: measure({ selected_tests: [] }, parseJunit(vitestXml)),
-        playwright: { error: 'no plan', exitCode: 124, stderrTail: 'timed out\nafter 180s' },
+        playwright: plannerErrorRun(
+          { error: 'no plan', exitCode: 124, stderrTail: 'timed out\nafter 180s' },
+          parseJunit(playwrightXml),
+        ),
         web: measure(
           {
             fallback_triggered: true,
@@ -148,12 +177,14 @@ describe('renderSummary and main', () => {
         ),
       },
     })
-    expect(text).toContain('| vitest | 0 / 2 | 0.1 of 0.1 | 1 |')
-    expect(text).toContain('plan failed (exit 124): no plan')
+    expect(text).toContain('merge_group, attempt 2')
+    expect(text).toContain('| vitest | 0 / 2 | 0.1 of 0.1 | 1 | 0 |')
+    expect(text).toContain('full suite (planner error), exit 124: no plan')
     expect(text).toContain('timed out\nafter 180s')
     expect(text).toContain('(full-suite fallback: setup is dynamic)')
     expect(text).toContain('- `vitest-setup-dynamic` at `vitest.config.mts:90`')
     expect(text).toContain('- `backend/a.test.mts`')
+    expect(text).toContain('**playwright planned failures**')
   })
 
   it('writes the report from downloaded artifacts and tolerates a missing plan', () => {
@@ -175,6 +206,8 @@ describe('renderSummary and main', () => {
       OUT_DIR: join(root, 'out'),
       GITHUB_STEP_SUMMARY: join(root, 'summary.md'),
       SOURCE_RUN_ID: '7',
+      SOURCE_ATTEMPT: '3',
+      SOURCE_EVENT: 'merge_group',
       SOURCE_WORKFLOW: 'Backend',
       HEAD_SHA: 'abc',
       BASE_REF: 'main',
@@ -182,8 +215,14 @@ describe('renderSummary and main', () => {
     main(settings())
     const report = JSON.parse(readFileSync(join(root, 'out/test-plan-shadow.json'), 'utf8'))
     expect(report.frameworks.vitest.misses).toEqual([])
-    expect(report.frameworks.playwright).toMatchObject({ exitCode: null, stderrTail: '' })
-    expect(report.frameworks.playwright.error).toBeTruthy()
+    expect(report.frameworks.playwright).toMatchObject({
+      fallbackReason: 'full suite (planner error)',
+      savedSeconds: 0,
+      misses: [],
+      plannerError: { exitCode: null, stderrTail: '' },
+    })
+    expect(report.frameworks.playwright.plannerError.error).toBeTruthy()
+    expect(report.run).toMatchObject({ attempt: 3, event: 'merge_group' })
     expect(readFileSync(join(root, 'summary.md'), 'utf8')).toContain('Test plan shadow')
   })
 
@@ -202,8 +241,8 @@ describe('renderSummary and main', () => {
     })
     main(settings())
     const report = JSON.parse(readFileSync(join(root, 'out/test-plan-shadow.json'), 'utf8'))
-    expect(report.frameworks.vitest.exitCode).toBe(124)
-    expect(report.frameworks.vitest.stderrTail.split('\n')).toEqual(
+    expect(report.frameworks.vitest.plannerError.exitCode).toBe(124)
+    expect(report.frameworks.vitest.plannerError.stderrTail.split('\n')).toEqual(
       Array.from({ length: 20 }, (_, index) => `line ${index + 10}`),
     )
   })
@@ -216,7 +255,7 @@ describe('renderSummary and main', () => {
     main(settings())
     const report = JSON.parse(readFileSync(join(root, 'out/test-plan-shadow.json'), 'utf8'))
     expect(Object.keys(report.frameworks)).toEqual(['vitest'])
-    expect(report.frameworks.vitest.error).toBeTruthy()
+    expect(report.frameworks.vitest.plannerError.error).toBeTruthy()
   })
 
   it('ignores reports the plan does not cover', () => {
@@ -237,6 +276,13 @@ describe('renderSummary and main', () => {
     main(settings())
     const report = JSON.parse(readFileSync(join(root, 'out/test-plan-shadow.json'), 'utf8'))
     expect(report.frameworks.report.error).toBeTruthy()
-    expect(report.run).toEqual({ id: '', workflow: '', headSha: '', base: '' })
+    expect(report.run).toEqual({
+      id: '',
+      attempt: 1,
+      event: '',
+      workflow: '',
+      headSha: '',
+      base: '',
+    })
   })
 })
