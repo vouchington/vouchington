@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test'
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 
 import { mockCompletedRssFeedImport } from '../../helpers/rss-feed-import-route-mocks.mts'
