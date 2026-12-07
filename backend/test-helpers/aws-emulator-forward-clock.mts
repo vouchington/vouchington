@@ -58,9 +58,14 @@ export async function startForwardClockAwsEmulator(
     if (child.pid !== undefined && child.exitCode === null && child.signalCode === null) {
       const exited = once(child, 'exit')
       child.kill('SIGTERM')
-      const forceKill = setTimeout(() => child.kill('SIGKILL'), 5_000)
-      await exited
-      clearTimeout(forceKill)
+      // A stuck emulator is killed outright after 5s.
+      await once(child, 'exit', { signal: AbortSignal.timeout(5_000) }).catch(
+        async (err: unknown) => {
+          if (!(err instanceof Error) || err.name !== 'AbortError') throw err
+          child.kill('SIGKILL')
+          await exited
+        },
+      )
     }
     await rm(home, { recursive: true, force: true })
   }
