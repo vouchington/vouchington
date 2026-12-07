@@ -37,6 +37,6 @@
     "ssrf-guard": "^2.2.0"
   },
   "devDependencies": {
-    "undici": "^8.13.1"
+    "undici": "^8.14.0"
   }
 }
