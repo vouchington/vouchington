@@ -90,7 +90,9 @@ describe('download-artifact composite action', () => {
 
     expect(result.status).toBe(0)
     expect(readFileSync(join(root, 'out/file.txt'), 'utf8')).toBe('dump')
-    expect(readFileSync(join(root, 'curl.log'), 'utf8')).toMatch(/--max-time 120/)
+    expect(readFileSync(join(root, 'curl.log'), 'utf8')).toMatch(
+      /--max-time 120 --speed-limit 1048576 --speed-time 20/,
+    )
   })
 
   it('puts each pattern match in its own directory unless merging', () => {
