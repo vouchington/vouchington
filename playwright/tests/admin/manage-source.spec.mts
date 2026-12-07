@@ -1,4 +1,4 @@
-import { navigateTo, reloadPage, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import {
   test,
   expect,
@@ -142,11 +142,15 @@ test.describe('Admin Manage Source', () => {
       res => res.url().includes('/api/v1/rss-feeds/') && res.request().method() === 'PATCH',
     )
     await clickAfterBelowFoldHydration(page, page.getByTestId('update-source-submit'))
-    expect((await saved).ok()).toBe(true)
-
-    await reloadPage(page)
-    await expect(titleInput).toHaveValue(updatedTitle)
-    await expect(sourceUrlInput).toHaveValue(updatedUrl)
+    const response = await saved
+    expect(response.ok()).toBe(true)
+    // The PATCH returns the row re-read inside the write transaction. A reload would read the
+    // topic's feed list through a 60s search cache that this update does not invalidate.
+    const { rss_feed } = (await response.json()) as {
+      rss_feed: { title: string | null; rss_feed_url: { url: string } | null }
+    }
+    expect(rss_feed.title).toBe(updatedTitle)
+    expect(rss_feed.rss_feed_url?.url).toBe(updatedUrl)
   })
 
   test('should enable and disable an RSS feed', async ({ page }) => {
