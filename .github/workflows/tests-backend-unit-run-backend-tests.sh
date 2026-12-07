@@ -22,7 +22,7 @@ sample_runner_resources() {
 sample_postgres_waits() {
   command -v psql >/dev/null 2>&1 || return 0
   PGAPPNAME=ci-pg-wait-sampler PGCONNECT_TIMEOUT=3 PGOPTIONS='-c statement_timeout=3000' \
-    psql "$DATABASE_URL" -X -At -F '|' -f ci/backend-unit-pg-waits.sql 2>/dev/null |
+    psql "$DATABASE_URL" -X -At -F '|' -v slow_ms=1500 -f ci/backend-unit-pg-waits.sql 2>/dev/null |
     prefix_lines "$postgres_wait_prefix"
 }
 # vmstat columns end in us sy id wa st (user, system, idle, iowait, hypervisor steal).

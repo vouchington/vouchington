@@ -4,15 +4,18 @@ import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
 import { retireCopyrightReceiptReviewPage } from '@services/copyright-notices/retention-receipt-reviews'
 import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
+import { timeSeed } from '../seed-diagnostics.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 const slotStepMs = 60_000
+const receiptRelation = 'copyright_notice_email_intake_receipts'
 export const reviewedRecommendationRelation = 'copyright_notice_email_reviewed_recommendations'
 
 export function seedReviews(candidates: readonly Candidate[], recentIds: string[]) {
   const oldIds = candidates.map(candidate => candidate.id)
   const oldReviewedAts = candidates.map(candidate => candidate.reviewedAt)
-  return write(sql`/* seedCopyrightReceiptReviewCapacity */
+  return timeSeed('seedReviews', [receiptRelation], () =>
+    write(sql`/* seedCopyrightReceiptReviewCapacity */
     INSERT INTO copyright_notice_email_intake_receipts
       (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size,
        erased_at, review_decision, reviewed_at, reviewed_by_id, review_rationale_ciphertext)
@@ -24,7 +27,8 @@ export function seedReviews(candidates: readonly Candidate[], recentIds: string[
       UNION ALL
       SELECT id, CURRENT_TIMESTAMP - interval '1 year' FROM unnest(${recentIds}::uuid[]) AS recent(id)
     ) AS fixture
-    ORDER BY hashtext(id::text)`)
+    ORDER BY hashtext(id::text)`),
+  )
 }
 
 export function makeOldCandidates(timestamp: number, count: number, oldStride: number) {
@@ -46,7 +50,13 @@ export function makeOldCandidates(timestamp: number, count: number, oldStride: n
 }
 
 export function seedReviewedRecommendations(receiptIds: readonly string[]) {
-  return write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
+  const relations = [
+    receiptRelation,
+    'copyright_notice_email_intake_recommendation_identities',
+    reviewedRecommendationRelation,
+  ]
+  return timeSeed('seedReviewedRecommendations', relations, () =>
+    write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
     WITH identities AS (
       INSERT INTO copyright_notice_email_intake_recommendation_identities
         (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
@@ -58,7 +68,8 @@ export function seedReviewedRecommendations(receiptIds: readonly string[]) {
       copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
       structured_output_ciphertext
     )
-    SELECT id, id, 'v1:fixture' FROM identities`)
+    SELECT id, id, 'v1:fixture' FROM identities`),
+  )
 }
 
 /** Replay receipts and their protected holds cannot be deleted. Defer only owned due fixtures. */
@@ -96,7 +107,8 @@ export function seedHolds(
   cutoff: Date,
 ) {
   const holds = candidates.filter(candidate => candidate.holdId !== null)
-  return write(sql`/* seedCopyrightReceiptHoldCapacity */
+  return timeSeed('seedHolds', ['copyright_email_receipt_preservation_holds'], () =>
+    write(sql`/* seedCopyrightReceiptHoldCapacity */
     INSERT INTO copyright_email_receipt_preservation_holds
       (id, copyright_notice_email_intake_receipt_id, kind, placed_by_id, released_at, released_by_id)
     SELECT hold_id, receipt_id, 'court_request', ${seedUser.id}::uuid, released_at,
@@ -112,7 +124,8 @@ export function seedHolds(
       SELECT hold_id, receipt_id, NULL::timestamptz
       FROM unnest(${recentIds.map((_, index) => seedUuidAtTimestamp(recentTimestamp, index))}::uuid[],
         ${recentIds}::uuid[]) AS recent(hold_id, receipt_id)
-    ) AS fixture`)
+    ) AS fixture`),
+  )
 }
 
 export async function verifyReceiptRetirementPage(input: {

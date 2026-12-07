@@ -46,4 +46,22 @@ describe('continueAfterFailure', () => {
 
     expect(() => assertNoScenarioFailures()).not.toThrow()
   })
+
+  it('reports the seeds of its scenario when a nested capture fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { continueAfterFailure } = await loadReporter()
+    const { timeSeed } = await import('./seed-diagnostics.mts')
+
+    await continueAfterFailure('scenario', async () => {
+      await timeSeed('seedA', [], async () => 1)
+      await continueAfterFailure('scenario-capture', async () => {
+        throw new Error('57014')
+      })
+    })
+
+    // This file runs without a database (backend-no-data-unit-tests.mts), so the relation sizes
+    // are covered by seed-diagnostics.test.mts, which has one.
+    const lines = error.mock.calls.map(call => String(call[0]))
+    expect(lines.some(line => /scenario-capture seed seedA took \d+ms$/.test(line))).toBe(true)
+  })
 })

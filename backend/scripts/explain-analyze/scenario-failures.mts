@@ -1,5 +1,7 @@
 // One run reports every failing scenario. Stopping at the first error hid later failures until
 // each fix reached CI, so a fix PR could pass its own scenario and fail on the next (#3410).
+import { reportSeedDiagnostics, resetSeedDiagnostics } from './seed-diagnostics.mts'
+
 interface ScenarioFailure {
   scenario: string
   error: unknown
@@ -13,14 +15,23 @@ export function recordScenarioFailure(scenario: string, error: unknown): void {
   console.error(error)
 }
 
+// A capture runs inside its scenario, so calls nest. Only the outermost call starts a scenario's
+// seed timings; a nested failure reports the timings its scenario seeded earlier.
+let depth = 0
+
 export async function continueAfterFailure(
   scenario: string,
   fn: () => Promise<unknown>,
 ): Promise<void> {
+  if (depth === 0) resetSeedDiagnostics()
+  depth += 1
   try {
     await fn()
   } catch (err) {
     recordScenarioFailure(scenario, err)
+    await reportSeedDiagnostics(scenario)
+  } finally {
+    depth -= 1
   }
 }
 
