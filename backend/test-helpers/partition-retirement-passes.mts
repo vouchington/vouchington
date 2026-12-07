@@ -21,9 +21,9 @@ function retirementLockedTables(table: string, partition: string): string[] {
 }
 
 function contendedTables(outcomes: readonly PartitionDropOutcome[]): string[] {
-  return outcomes
-    .filter(isLockContention)
-    .flatMap(outcome => retirementLockedTables(outcome.table, outcome.partition))
+  return outcomes.flatMap(outcome =>
+    isLockContention(outcome) ? retirementLockedTables(outcome.table, outcome.partition) : [],
+  )
 }
 
 /**
