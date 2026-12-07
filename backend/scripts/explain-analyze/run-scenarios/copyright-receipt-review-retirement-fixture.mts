@@ -55,8 +55,10 @@ export function seedReviewedRecommendations(receiptIds: readonly string[]) {
     'copyright_notice_email_intake_recommendation_identities',
     reviewedRecommendationRelation,
   ]
-  return timeSeed('seedReviewedRecommendations', relations, () =>
-    write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
+  return timeSeed('seedReviewedRecommendations', relations, async () => {
+    // New stats replace any cached seq-scan receipt FK plan built when receipts were few (#7415).
+    await write(`/* analyzeCopyrightReceiptReviewSeed */ ANALYZE ${receiptRelation}`)
+    return write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
     WITH identities AS (
       INSERT INTO copyright_notice_email_intake_recommendation_identities
         (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
@@ -68,8 +70,8 @@ export function seedReviewedRecommendations(receiptIds: readonly string[]) {
       copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
       structured_output_ciphertext
     )
-    SELECT id, id, 'v1:fixture' FROM identities`),
-  )
+    SELECT id, id, 'v1:fixture' FROM identities`)
+  })
 }
 
 /** Replay receipts and their protected holds cannot be deleted. Defer only owned due fixtures. */
