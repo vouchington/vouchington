@@ -4785,8 +4785,8 @@ importers:
   backend/services/bluesky-follows:
     dependencies:
       '@atproto/api':
-        specifier: ^0.32.7
-        version: 0.32.7
+        specifier: ^0.32.10
+        version: 0.32.10
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -16194,8 +16194,8 @@ packages:
     resolution: {integrity: sha512-ecARZs4rBFY5OEr2XnsXBEx3IOgd9VGAdjiG0TUWgV6gIBIXbLm8QvMfn345yIZs99DY2q+Jbj0al/Bzuw3yBg==}
     engines: {node: '>=22'}
 
-  '@atproto/api@0.32.7':
-    resolution: {integrity: sha512-MC3pyN8MEGB3W7y65N9UFhGeoyOn7KlGLW5aiNI4eaQdrbwVmbpQhQQtmbx7X6uk/hGWvAUngloIdJM6aOG7cA==}
+  '@atproto/api@0.32.10':
+    resolution: {integrity: sha512-zkbc5fFKxzyb6acbJJXsTsxL0cPEFzI4PLSUU0CcxIITWoQ2nmhkqZl2+t6VoWHjLRS/e0Gs1RIpf0wBlPVdig==}
     engines: {node: '>=22'}
 
   '@atproto/common-web@0.5.20':
@@ -24750,6 +24750,7 @@ packages:
       no-mistakes: '*'
       pg: '>=8'
       react: '>=18'
+      typescript: '>=5'
       vitest: '>=5'
     peerDependenciesMeta:
       '@playwright/test':
@@ -24765,6 +24766,8 @@ packages:
       pg:
         optional: true
       react:
+        optional: true
+      typescript:
         optional: true
       vitest:
         optional: true
@@ -25101,7 +25104,7 @@ snapshots:
 
   '@atproto-labs/simple-store@0.5.2': {}
 
-  '@atproto/api@0.32.7':
+  '@atproto/api@0.32.10':
     dependencies:
       '@atproto/common-web': 0.5.20
       '@atproto/lexicon': 0.7.22
