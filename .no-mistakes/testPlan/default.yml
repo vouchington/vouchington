@@ -55,6 +55,8 @@ vitest:
     triggers:
       # The config entry point and the shared helpers every project reads keep the framework-wide
       # fallback. Each other file in test-helpers/vitest-config names only the projects it defines.
+      # The root package.json is not a trigger: the planner runs with --base, so a dependency change
+      # selects the importing tests by package and a scripts edit selects nothing extra.
       - name: root-config
         paths:
           - vitest.config.mts
@@ -143,18 +145,37 @@ vitest:
       - name: vitest-config-web
         paths:
           - test-helpers/vitest-config/web-projects.mts
-          - test-helpers/vitest-config/storybook-browser-*.mts
         targets:
           - web-api
           - web-integration
           - web
           - web-storybook
+          - web-storybook-browser
           - lambdas
           - lambdas-portability
           - lambdas-mocks
           - cloudflare-worker
           - cloudflare-worker-portability
           - cloudflare-worker-mocks
+      - name: vitest-config-web-alias
+        paths:
+          - test-helpers/vitest-config/storybook-browser-project.mts
+        targets:
+          - web-api
+          - web-integration
+          - web
+          - web-storybook
+          - web-storybook-browser
+      - name: vitest-config-storybook-aliases
+        paths:
+          - test-helpers/vitest-config/storybook-browser-aliases.mts
+        targets:
+          - web-storybook
+          - web-storybook-browser
+      - name: vitest-config-storybook-optimize-deps
+        paths:
+          - test-helpers/vitest-config/storybook-browser-optimize-deps.mts
+        targets:
           - web-storybook-browser
       # Safety rules, fitted to the 2026-10 replay: every backend source change runs the contract
       # artifact tests (write-openapi on #1143, #1359, #1475; backend-program on #1544), and a
