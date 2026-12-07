@@ -1,4 +1,6 @@
+import { assertSafeSqlIdentifier } from '@vouchington/postgres/partitions'
 import { beginTransaction } from '@data-stores/psql'
+import { resolvePartitionDropPolicy } from '@data-stores/psql/config-driven/utils/resolve-partition-drop-policies'
 import { cleanupPartitions } from '@data-stores/psql/migration-runner/monthly-partitions'
 import { guardAndRetireMonthlyPartition } from '@data-stores/psql/migration-runner/guard-and-retire-monthly-partition'
 import type {
@@ -12,14 +14,47 @@ function isLockContention(outcome: PartitionDropOutcome): boolean {
   return outcome.outcome === 'refused' && outcome.reason === 'lock-contention'
 }
 
+/** Every table a retirement of `partition` may take a NOWAIT lock on. */
+function retirementLockedTables(table: string, partition: string): string[] {
+  const references = resolvePartitionDropPolicy(table)?.retirementReferenceTables ?? []
+  return [...references, table, partition, 'user_legal_preservation_holds']
+}
+
+function contendedTables(outcomes: readonly PartitionDropOutcome[]): string[] {
+  return outcomes
+    .filter(isLockContention)
+    .flatMap(outcome => retirementLockedTables(outcome.table, outcome.partition))
+}
+
+/**
+ * Stands in for the time between scheduled passes. CI's PostgreSQL autoanalyzes every changed
+ * table each second (`autovacuum_naptime=1s`, analyze threshold 0), and ANALYZE holds SHARE UPDATE
+ * EXCLUSIVE for its whole run, so back-to-back NOWAIT attempts can all land inside one ANALYZE of a
+ * table the test just wrote. Requesting SHARE UPDATE EXCLUSIVE waits for that maintenance to end
+ * (PostgreSQL also cancels an autovacuum that blocks it after `deadlock_timeout`) without
+ * conflicting with ordinary readers and writers. The transaction rolls back and changes nothing.
+ */
+async function waitForTableMaintenance(tables: readonly string[]): Promise<void> {
+  const list = [...new Set(tables)].map(assertSafeSqlIdentifier).join(', ')
+  await using transaction = await beginTransaction()
+  await transaction(
+    "/* partitionRetirementPasses:maintenanceBudget */ SELECT set_config('lock_timeout', '3s', true)",
+  )
+  await transaction(
+    `/* partitionRetirementPasses:awaitMaintenance */ LOCK TABLE ${list} IN SHARE UPDATE EXCLUSIVE MODE`,
+  )
+}
+
 async function runWithSchedulerPasses<T>(
   attempt: () => Promise<T>,
-  contended: (result: T) => boolean,
+  contended: (result: T) => readonly string[],
   beforeRetry: (() => void) | undefined,
 ): Promise<T> {
   for (let pass = 1; ; pass += 1) {
     const result = await attempt()
-    if (!contended(result) || pass >= MAX_SCHEDULER_PASSES) return result
+    const tables = contended(result)
+    if (tables.length === 0 || pass >= MAX_SCHEDULER_PASSES) return result
+    await waitForTableMaintenance(tables)
     beforeRetry?.()
   }
 }
@@ -38,7 +73,7 @@ export function retirePartitionWithSchedulerPasses(
   attempt: () => Promise<PartitionDropOutcome>,
   beforeRetry?: () => void,
 ): Promise<PartitionDropOutcome> {
-  return runWithSchedulerPasses(attempt, isLockContention, beforeRetry)
+  return runWithSchedulerPasses(attempt, outcome => contendedTables([outcome]), beforeRetry)
 }
 
 /** Same scheduler-pass model for a cleanup page: a contended outcome in the page runs it again. */
@@ -49,7 +84,7 @@ export function cleanupPartitionsWithSchedulerPasses(
 ): Promise<PartitionCleanupPage> {
   return runWithSchedulerPasses(
     () => cleanupPartitions(referenceDate, options),
-    page => page.outcomes.some(isLockContention),
+    page => contendedTables(page.outcomes),
     beforeRetry,
   )
 }
@@ -63,7 +98,7 @@ export function cleanupPartitionsWithSchedulerPasses(
  */
 export async function retryOnLockLoss<T>(
   attempt: () => Promise<T>,
-  beforeRetry?: () => void,
+  beforeRetry?: () => Promise<void> | void,
 ): Promise<T> {
   for (let pass = 1; ; pass += 1) {
     try {
@@ -71,7 +106,7 @@ export async function retryOnLockLoss<T>(
     } catch (err) {
       const lockLost = err instanceof Error && 'code' in err && err.code === '55P03'
       if (!lockLost || pass >= MAX_SCHEDULER_PASSES) throw err
-      beforeRetry?.()
+      await beforeRetry?.()
     }
   }
 }
@@ -88,19 +123,23 @@ export function retireOnceWithSchedulerPasses(
   referenceDate: Date,
   rewrite: (sql: string) => string = sql => sql,
 ) {
-  return retryOnLockLoss(async () => {
-    await using transaction = await beginTransaction()
-    const rewriting = ((sql: string, params?: unknown[]) =>
-      transaction(rewrite(sql), params)) as typeof transaction
-    const outcome = await guardAndRetireMonthlyPartition(
-      rewriting,
-      candidate,
-      policy,
-      referenceDate,
-      1,
-      10,
-    )
-    await transaction.commit()
-    return outcome
-  })
+  const lockedTables = retirementLockedTables(candidate.table, candidate.partition)
+  return retryOnLockLoss(
+    async () => {
+      await using transaction = await beginTransaction()
+      const rewriting = ((sql: string, params?: unknown[]) =>
+        transaction(rewrite(sql), params)) as typeof transaction
+      const outcome = await guardAndRetireMonthlyPartition(
+        rewriting,
+        candidate,
+        policy,
+        referenceDate,
+        1,
+        10,
+      )
+      await transaction.commit()
+      return outcome
+    },
+    () => waitForTableMaintenance(lockedTables),
+  )
 }
