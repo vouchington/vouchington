@@ -33,7 +33,9 @@ jobs:
       (github.event.workflow_run.conclusion != 'cancelled' ||
         github.event.workflow_run.event == 'merge_group') &&
       github.event.workflow_run.head_repository.full_name == github.repository
-    runs-on: ubuntu-slim
+    # The planner parses the whole project scope in parallel across cores and peaks near 2 GB,
+    # so the 1-vCPU slim runner made a 2-file plan take 34 to 48 s per framework.
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
     permissions:
