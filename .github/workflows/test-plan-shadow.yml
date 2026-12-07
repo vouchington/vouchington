@@ -16,7 +16,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: test-plan-shadow-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+  group: test-plan-shadow-${{ github.event.workflow_run.id }}
   cancel-in-progress: false
 
 jobs:
