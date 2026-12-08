@@ -53,11 +53,10 @@ export type GitHubReads = {
   /** Push runs on main of a workflow file, newest first. */
   runs(workflowFile: string): Run[]
   /**
-   * Job name to conclusion. `latest` is the newest attempt only; `all` also reads earlier attempts
-   * and reports a job as successful if any attempt succeeded, because a rerun of failed jobs does
-   * not repeat a job that already passed.
+   * Job name to conclusion across every attempt, successful if any attempt succeeded: a rerun of
+   * failed jobs does not repeat a job that already passed, so the latest attempt alone omits it.
    */
-  jobs(runId: string, scope: 'latest' | 'all'): Map<string, string | null>
+  jobs(runId: string): Map<string, string | null>
   /** Whether `head` is `base` or descends from it. */
   isAncestorOrSame(base: string, head: string): boolean
   /** Whether a dispatch of this exact run attempt was already recorded. */
@@ -87,7 +86,7 @@ function newestPassingTestedRun(area: Area, reads: GitHubReads): Run | undefined
   const gate = AREAS[area].gateJob
   for (const run of reads.runs(MAIN_TESTS).slice(0, MAX_MAIN_TESTS_RUNS)) {
     if (run.status !== 'completed') continue
-    if (reads.jobs(run.id, 'latest').get(gate) === 'success') return run
+    if (reads.jobs(run.id).get(gate) === 'success') return run
   }
   return undefined
 }
@@ -111,7 +110,7 @@ export function decideArea(area: Area, reads: GitHubReads): Decision {
       return { area, reason: `publish run ${run.id} for ${run.headSha} ended ${run.conclusion}` }
     }
     // A successful run without the intent job changed no deployable input: step past it.
-    if (config.intentJob && reads.jobs(run.id, 'all').get(config.intentJob) !== 'success') continue
+    if (config.intentJob && reads.jobs(run.id).get(config.intentJob) !== 'success') continue
     if (reads.dispatched(area, run)) {
       return { area, reason: `publish run ${run.id} was already dispatched` }
     }
