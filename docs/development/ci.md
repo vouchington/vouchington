@@ -49,6 +49,14 @@ trade is deliberate: the wall time and throughput of a burst matter more than ru
 one queue per suite keeps a slow suite from holding up the others. The run uses no secrets and
 publishes no coverage; native image validation stays with `main-backend.yml`.
 
+Every push also gets a `plan` job, in no concurrency group so a burst still records each commit. It
+runs `no-mistakes tests plan` for Vitest and Playwright from the push's `before` to its head and
+uploads the `test-plan-main` artifact (`test-plan-main.json`: the sha, the `before`, and per
+framework whether the planner fell back and the selected files). A planner error, a missing or
+all-zero `before`, and a `before` that is not an ancestor all record a fallback, meaning every file.
+The artifact lets a later check compare what the planner would have skipped with what failed, which
+is the evidence for gating pull requests on selection. No suite waits for the job.
+
 It also owns what only a full run can do. The backend-unit and Playwright shard timings are saved
 there as artifacts (`backend-unit-timings`, `playwright-timings`), because only a full run times
 every file. An artifact is not evicted when the repository Actions cache fills up, which the old

@@ -4,8 +4,10 @@ name: Main tests
 # running the area workflows; this is the main-side net, so a flake or an unselected regression
 # shows up here within one suite's wall time. Each suite has its own concurrency group with
 # cancel-in-progress false: per suite one run executes and at most one waits, and a newer push
-# replaces the waiting run, so under a burst a suite's next run covers a range of commits. Nothing
-# here uses secrets; credentialed suites stay in Nightly. See docs/development/ci.md.
+# replaces the waiting run, so under a burst a suite's next run covers a range of commits. The
+# `plan` job runs for every push and records what each commit's plan selects (`test-plan-main`), so
+# planner misses can be measured later. Nothing here uses secrets; credentialed suites stay in
+# Nightly. See docs/development/ci.md.
 on:
   push:
     branches: [main]
@@ -14,6 +16,86 @@ on:
 permissions: {}
 
 jobs:
+  # One plan per push, in no concurrency group, so a burst still records every commit's plan.
+  # No suite waits for it: a planner failure is recorded as "run every file", never a red run.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      BEFORE_SHA: ${{ github.event.before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        timeout-minutes: 2
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+      - name: Resolve pnpm version
+        id: pnpm-version
+        timeout-minutes: 2
+        uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        timeout-minutes: 1
+        with:
+          node-version-file: 'false'
+          install: false
+          cache: false
+          version: ${{ steps.pnpm-version.outputs.version }}
+      - name: Resolve planner version
+        id: planner
+        timeout-minutes: 1
+        run: >-
+          echo "version=$(node -p "require('./package.json').devDependencies['no-mistakes'].replace(/^[^0-9]*/, '')")"
+          >> "$GITHUB_OUTPUT"
+      # The planner is a pinned registry package: cache its install by version so only a bump
+      # installs. The key is shared with test-plan-shadow.yml, which installs the same package.
+      - name: Restore planner install
+        timeout-minutes: 2
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/no-mistakes-${{ steps.planner.outputs.version }}
+          key: test-plan-shadow-no-mistakes-${{ runner.os }}-${{ runner.arch }}-${{ steps.planner.outputs.version }}
+      - name: Compute test plans
+        # Install, the compare lookup and fetch, and two plans of at most 150 s each.
+        timeout-minutes: 8
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: source .github/workflows/main-tests-compute-plans.sh
+      - name: Assemble test-plan-main.json
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        env:
+          SHA: ${{ github.sha }}
+          PLANS_DIR: ${{ runner.temp }}/plans
+          OUT_FILE: ${{ runner.temp }}/test-plan-main/test-plan-main.json
+        run: node ci/test-plan-main/assemble.mts
+      - name: Upload test-plan-main
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: test-plan-main
+          path: ${{ runner.temp }}/test-plan-main/test-plan-main.json
+          retention-days: 7
+          if-no-files-found: error
+
   # One prepared database per run; a suite that waits in its concurrency group still downloads this
   # run's artifact (`backend-postgres-<run id>`), because the suites read it by run id.
   prepare-postgres:

@@ -9,6 +9,7 @@
     "web-build-timings-*",
     "playwright-timings",
     "backend-unit-timings",
+    "test-plan-main",
     "backend-junit-shard-*",
     "backend-file-progress-shard-*",
     "retained-relation-bootstrap-*",

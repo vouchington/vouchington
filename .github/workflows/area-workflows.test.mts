@@ -85,7 +85,9 @@ describe('area workflows', () => {
   it('runs every full backend and web suite from main-tests on push to main', () => {
     expect(Object.keys(mainTests.on ?? {}).toSorted()).toEqual(['push', 'workflow_dispatch'])
     expect(mainTests.on?.push).toEqual({ branches: ['main'] })
-    const jobs = Object.entries(mainTests.jobs ?? {}).filter(([id]) => id !== 'prepare-postgres')
+    const jobs = Object.entries(mainTests.jobs ?? {}).filter(
+      ([id]) => !['plan', 'prepare-postgres'].includes(id),
+    )
     expect(jobs.map(([id]) => id).toSorted()).toEqual([
       'backend-modules',
       'backend-smoke',
