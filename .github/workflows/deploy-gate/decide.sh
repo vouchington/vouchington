@@ -8,8 +8,11 @@
 # The last deployed commit is the head_sha of the run that uploaded the newest valid
 # `deploy-intent-<area>` artifact. The artifact's JSON is never trusted for the SHA: the entry must
 # be unexpired, from main, and from a run of this very workflow triggered by workflow_run.
-# With no such artifact, the ancestry baseline is the newest earlier successful run of this
-# workflow instead, and the paths still count as changed. With no earlier run at all, build.
+# With no such artifact, the tested commit must be strictly ahead of each of the last five earlier
+# successful runs of this workflow (a declined run also ends in success, so the newest one alone can
+# carry an older SHA), and the paths still count as changed. A run at the tested commit itself is
+# skipped unless an attempt of its <area>-deploy-intent job succeeded, so a passing Main tests retry can deploy after
+# a run that declined on a failed gate. With no earlier run at all, build.
 # The baseline must come from a run that completed successfully: a run that uploaded its intent
 # artifact and then failed was never dispatched, so it cannot stand for "deployed".
 # With MODE=recheck (the intent job, before it records intent) only the baseline lookup and the
@@ -53,29 +56,48 @@ while read -r run_id run_sha; do
 done <<<"$artifacts"
 
 if [ -n "$deployed" ]; then
-  baseline=$deployed
+  candidates="- $deployed"
 else
-  baseline=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_FILE/runs?branch=main&status=success&per_page=5" \
-    --jq '[.workflow_runs[] | select(.id != (env.SELF_RUN_ID | tonumber))][0].head_sha // empty')
-  if [ -z "$baseline" ]; then
+  # A declined run also ends in success, so the newest successful run can carry an older SHA than
+  # the real last deploy. The tested commit must therefore be strictly ahead of each of the last
+  # five earlier successful runs (distinct SHAs, at most five compares), not only the newest.
+  candidates=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_FILE/runs?branch=main&status=success&per_page=6" \
+    --jq '[.workflow_runs[] | select(.id != (env.SELF_RUN_ID | tonumber))][:5][] | "\(.id) \(.head_sha)"')
+  if [ -z "$candidates" ]; then
     echo "No earlier run of this workflow; treating $TESTED_SHA as never deployed."
     [ "${MODE:-}" = recheck ] || emit true ''
     exit 0
   fi
-  echo "No deploy recorded; checking ancestry against the newest earlier run $baseline."
+  echo "No deploy recorded; checking ancestry against the last earlier successful runs."
 fi
 
-status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$baseline...$TESTED_SHA" --jq .status)
-if [ "${MODE:-}" = recheck ]; then
-  if [ "$status" != ahead ]; then
-    echo "::error::$TESTED_SHA is $status relative to $baseline; a newer commit was already processed, so this run records no deploy intent."
+# decline <status> <baseline> ends the script for a tested commit that is not strictly ahead.
+decline() {
+  if [ "${MODE:-}" = recheck ]; then
+    echo "::error::$TESTED_SHA is $1 relative to $2; a newer commit was already processed, so this run records no deploy intent."
     exit 1
   fi
-  exit 0
-fi
-if [ "$status" != ahead ]; then
-  echo "$TESTED_SHA is $status relative to $baseline; not deploying."
+  echo "$TESTED_SHA is $1 relative to $2; not deploying."
   emit false "$deployed"
   exit 0
-fi
+}
+
+seen=' '
+while read -r run_id baseline; do
+  [ -n "$baseline" ] || continue
+  if [ "$baseline" = "$TESTED_SHA" ] && [ "$run_id" != - ]; then
+    # A run at this very commit that declined (its tests gate failed) also ends in success but
+    # deployed nothing; only one whose intent job succeeded makes the commit already deployed.
+    # Any attempt that succeeded counts, as in dispatch-completed-deploy.yml.
+    intent=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=all&per_page=100" \
+      --jq '.jobs[] | select(.name == (env.AREA + "-deploy-intent") and .conclusion == "success") | "success"')
+    [ -n "$intent" ] || continue
+    decline identical "$baseline"
+  fi
+  case "$seen" in *" $baseline "*) continue ;; esac
+  seen="$seen$baseline "
+  status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$baseline...$TESTED_SHA" --jq .status)
+  [ "$status" = ahead ] || decline "$status" "$baseline"
+done <<<"$candidates"
+[ "${MODE:-}" = recheck ] && exit 0
 emit true "$deployed"
