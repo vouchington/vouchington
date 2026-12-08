@@ -46,7 +46,7 @@ run. Each suite has its own concurrency group and never cancels a running suite:
 executes and at most one waits, and a newer push replaces the waiting run. The cost is that under a
 burst a suite's next run covers several commits, so a red suite names a range, not one commit. The
 trade is deliberate: the wall time and throughput of a burst matter more than runner minutes, and
-one queue per suite keeps a slow suite from holding up the others. The shared database prepare has its own group too, so prepares run one at a time and the database suites are released one run at a time. A run that arrives while another is pending replaces it, in arrival order rather than commit order, and its database suites are skipped; the next run covers that range. Runs from other branches use their own groups, so a manual dispatch never displaces main. The run uses no secrets and
+one queue per suite keeps a slow suite from holding up the others. The shared database prepare has its own group too, so prepares run one at a time and the database suites are released one run at a time. A run that arrives while another is pending replaces it, in arrival order rather than commit order, and its database suites are skipped; the next run covers that range. The residual risk is two runs reaching the group within seconds in the wrong order, which leaves the newest commit untested by the database suites until a later push; GitHub offers no commit-ordered queue. Runs from other branches use their own groups, so a manual dispatch never displaces main. The run uses no secrets and
 publishes no coverage; native image validation stays with `main-backend.yml`.
 
 Every push also gets a `plan` job, in no concurrency group so a burst still records each commit. It
