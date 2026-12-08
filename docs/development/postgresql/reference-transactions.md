@@ -11,3 +11,18 @@ The PostgreSQL lock check records reviewed sites in
 [`.no-mistakes/postgres-locks.json`](../../../.no-mistakes/postgres-locks.json).
 The `lock-reason:` annotation beside a lock identifies the conflicting writers and what the lock
 prevents.
+
+## Serializable planner settings
+
+`beginTransaction({ serializable: true })` and `beginBoundedTransaction({ isolationLevel:
+'serializable' })` set `enable_seqscan = off` and `plan_cache_mode = force_custom_plan` for the
+transaction. Under SERIALIZABLE, a sequential scan takes a predicate (SIREAD) lock on the whole
+relation, and the planner picks one for any table of a few pages, foreign-key checks included. Two
+transactions that touch unrelated rows of a small table then abort each other with `40001`, which
+callers report as `409` ([#7585](https://github.com/vouchington/vouchington/issues/7585)). Index scans
+lock only the tuples and index pages they read. `force_custom_plan` makes a connection's cached plans,
+such as foreign-key checks, replan under the setting. A tiny index can still be a single leaf page,
+so inserts into it can still conflict with readers of that page.
+
+EXPLAIN scenarios do not apply these settings, so plans they report for SERIALIZABLE callers can
+differ from what those callers run.
