@@ -1,0 +1,149 @@
+name: Main tests
+
+# Every full test suite on every push to main (#7522 step 3). Pull requests and merge groups keep
+# running the area workflows; this is the main-side net, so a flake or an unselected regression
+# shows up here within one suite's wall time. Each suite has its own concurrency group with
+# cancel-in-progress false: per suite one run executes and at most one waits, and a newer push
+# replaces the waiting run, so under a burst a suite's next run covers a range of commits. Nothing
+# here uses secrets; credentialed suites stay in Nightly. See docs/development/ci.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  # One prepared database per run; a suite that waits in its concurrency group still downloads this
+  # run's artifact (`backend-postgres-<run id>`), because the suites read it by run id.
+  prepare-postgres:
+    uses: ./.github/workflows/prepare-postgres.yml
+    permissions:
+      actions: read
+      contents: read
+
+  backend-modules:
+    concurrency:
+      group: main-tests-backend-modules
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-backend-modules.yml
+    with:
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  backend-unit:
+    needs: [prepare-postgres]
+    concurrency:
+      group: main-tests-backend-unit
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-backend-unit.yml
+    with:
+      prepared_database: true
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  postgres-schema:
+    needs: [prepare-postgres]
+    concurrency:
+      group: main-tests-postgres-schema
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-postgres-schema.yml
+    with:
+      prepared_database: true
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  # Native image validation stays off: main-backend.yml builds and publishes the images when their
+  # inputs change.
+  backend-smoke:
+    needs: [prepare-postgres]
+    concurrency:
+      group: main-tests-backend-smoke
+      cancel-in-progress: false
+    uses: ./.github/workflows/checks-backend-smoke.yml
+    with:
+      prepared_database: true
+      validate_native_images: false
+    permissions:
+      actions: read
+      contents: read
+
+  explain-analyze:
+    needs: [prepare-postgres]
+    concurrency:
+      group: main-tests-explain-analyze
+      cancel-in-progress: false
+    uses: ./.github/workflows/explain-analyze.yml
+    with:
+      prepared_database: true
+      publish_coverage: false
+      skip_explain: false
+    permissions:
+      actions: read
+      contents: read
+
+  web-vitest:
+    concurrency:
+      group: main-tests-web-vitest
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-web.yml
+    with:
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  web-api:
+    concurrency:
+      group: main-tests-web-api
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-web-api.yml
+    with:
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  # No static-web job builds the shared web build first, so the integration and Playwright suites
+  # each produce their own.
+  web-integration:
+    concurrency:
+      group: main-tests-web-integration
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-web-integration.yml
+    with:
+      shared_build_available: false
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  playwright:
+    concurrency:
+      group: main-tests-playwright
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-playwright.yml
+    with:
+      shared_build_available: false
+    permissions:
+      actions: read
+      contents: read
+
+  storybook:
+    concurrency:
+      group: main-tests-storybook
+      cancel-in-progress: false
+    uses: ./.github/workflows/storybook.yml
+    with:
+      cancel_in_progress: false
+      checkout_ref: ${{ github.sha }}
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read

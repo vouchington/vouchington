@@ -4,6 +4,8 @@ import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
 type Job = {
+  concurrency?: { group?: string; 'cancel-in-progress'?: unknown }
+  with?: Record<string, unknown>
   if?: string
   name?: string
   needs?: string | string[]
@@ -45,15 +47,16 @@ const withoutCancelJobs = (workflow: Workflow): Workflow => ({
 })
 const needsOf = (job: Job): string[] => [job.needs ?? []].flat()
 const nightly = readWorkflow(`${workflowsDir}/nightly.yml`)
-// `backend-live-providers` is a nightly-only suite, not an area: it never runs on a pull request.
-const areas = Object.entries(nightly.jobs ?? {})
-  .filter(([id]) => id !== 'backend-live-providers')
-  .map(([id, job]) => ({
-    area: id,
-    caller: job,
-    fullWorkflow: readWorkflow(job.uses!.slice(2)),
-    workflow: withoutCancelJobs(readWorkflow(job.uses!.slice(2))),
-  }))
+const mainTests = readWorkflow(`${workflowsDir}/main-tests.yml`)
+// Backend and web run their full suites from main-tests.yml; nightly keeps the other areas.
+const mainTestsAreas = new Set(['backend', 'web'])
+const areas = ['backend', 'cloudflare-worker', 'lambdas', 'static', 'tooling', 'web'].map(id => ({
+  area: id,
+  caller: nightly.jobs?.[id],
+  fullWorkflow: readWorkflow(`${workflowsDir}/${id}.yml`),
+  workflow: withoutCancelJobs(readWorkflow(`${workflowsDir}/${id}.yml`)),
+}))
+const nightlyAreas = areas.filter(({ area }) => !mainTestsAreas.has(area))
 // Every area but static selects itself from the changed files.
 const selectedAreas = areas.filter(({ area }) => area !== 'static')
 // Backend static runs in parallel with its suites; the area gate still requires it.
@@ -62,25 +65,52 @@ const parallelStaticAreas = new Set(['backend'])
 const staticGatedImageJobs = new Set(['validate-backend-images', 'publish-backend-images'])
 
 describe('area workflows', () => {
-  it('runs every area workflow from nightly, one job per area', () => {
+  it('runs the other area workflows from nightly, one job per area', () => {
     expect(Object.keys(nightly.on ?? {}).toSorted()).toEqual(['schedule', 'workflow_dispatch'])
     expect(nightly.concurrency?.['cancel-in-progress']).toBe(false)
-    expect(areas.map(({ area }) => area).toSorted()).toEqual([
-      'backend',
+    expect(nightlyAreas.map(({ area }) => area).toSorted()).toEqual([
       'cloudflare-worker',
       'lambdas',
       'static',
       'tooling',
-      'web',
     ])
-    for (const { area, caller } of areas) {
-      expect(caller.uses).toBe(`./.github/workflows/${area}.yml`)
+    for (const { area, caller } of nightlyAreas) {
+      expect(caller?.uses).toBe(`./.github/workflows/${area}.yml`)
+    }
+    for (const area of mainTestsAreas) expect(Object.hasOwn(nightly.jobs ?? {}, area)).toBe(false)
+  })
+
+  // The backend and web suites run in full on every push to main, never from a pull request or
+  // merge group; nothing there uses secrets and every suite has its own queueing group.
+  it('runs every full backend and web suite from main-tests on push to main', () => {
+    expect(Object.keys(mainTests.on ?? {}).toSorted()).toEqual(['push', 'workflow_dispatch'])
+    expect(mainTests.on?.push).toEqual({ branches: ['main'] })
+    const jobs = Object.entries(mainTests.jobs ?? {}).filter(([id]) => id !== 'prepare-postgres')
+    expect(jobs.map(([id]) => id).toSorted()).toEqual([
+      'backend-modules',
+      'backend-smoke',
+      'backend-unit',
+      'explain-analyze',
+      'playwright',
+      'postgres-schema',
+      'storybook',
+      'web-api',
+      'web-integration',
+      'web-vitest',
+    ])
+    for (const [id, job] of jobs) {
+      expect(job.concurrency, id).toEqual({
+        group: `main-tests-${id}`,
+        'cancel-in-progress': false,
+      })
+      expect(job.secrets, id).toBeUndefined()
+      expect(job.with?.['publish_coverage'] ?? false, id).toBe(false)
     }
   })
 
   // A reusable workflow's secrets and permissions are capped by its caller, so a gap here fails
   // only the nightly run; the live topology check also rejects any grant beyond what it needs.
-  it.each(areas)(
+  it.each(nightlyAreas)(
     'passes $area exactly the secrets and permissions it needs',
     ({ area, caller, workflow, fullWorkflow }) => {
       const secrets = Object.keys(workflow.on?.workflow_call?.secrets ?? {}).filter(
@@ -94,11 +124,11 @@ describe('area workflows', () => {
         }
       }
 
-      expect(caller.secrets ?? {}).toEqual(
+      expect(caller?.secrets ?? {}).toEqual(
         Object.fromEntries(secrets.map(secret => [secret, `\${{ secrets.${secret} }}`])),
       )
-      expect(Object.hasOwn(caller.secrets ?? {}, 'SENTRY_AUTH_TOKEN')).toBe(false)
-      expect(caller.permissions ?? {}).toEqual(required)
+      expect(Object.hasOwn(caller?.secrets ?? {}, 'SENTRY_AUTH_TOKEN')).toBe(false)
+      expect(caller?.permissions ?? {}).toEqual(required)
     },
   )
 

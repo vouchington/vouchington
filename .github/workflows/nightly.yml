@@ -1,7 +1,9 @@
 name: Nightly
 
-# The safety net for main now that the merge queue is the only gate: runs every area workflow in
-# full at the main tip. Area `changes` jobs select every area on schedule and workflow_dispatch.
+# The scheduled complement to Main tests (main-tests.yml), which runs every full suite on every push
+# to main. Nightly keeps what a push run does not: the static and Cloudflare Worker, Lambdas and
+# tooling areas, the credentialed and paid suites that need secrets, and the backend and web
+# static checks. Area `changes` jobs select every area on schedule and workflow_dispatch.
 # See docs/development/ci.md.
 on:
   schedule:
@@ -22,23 +24,70 @@ jobs:
       contents: read
       issues: read
 
-  backend:
-    uses: ./.github/workflows/backend.yml
+  static-backend:
+    uses: ./.github/workflows/checks-static.yml
+    with:
+      backend: true
+    permissions:
+      actions: read
+      contents: read
+
+  # Report Bun compatibility separately while Node remains the production runtime.
+  typecheck-bun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      LINGUA_RS_SKIP_DOWNLOAD: '1'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+        timeout-minutes: 5
+        with:
+          deadline-seconds: '270'
+      - name: Typecheck backend with Bun declarations
+        run: pnpm --dir backend run typecheck:bun
+        timeout-minutes: 5
+
+  # Own database for the credentialed and live-provider suites below: the backend suites that used
+  # to share one run in Main tests.
+  prepare-postgres:
+    uses: ./.github/workflows/prepare-postgres.yml
+    permissions:
+      actions: read
+      contents: read
+
+  # Informational real-AWS smoke check; a failure keeps the Nightly run red.
+  test-backend-credentialed:
+    needs: [prepare-postgres]
+    uses: ./.github/workflows/tests-backend-credentialed.yml
+    with:
+      trusted_secret_context: true
+      prepared_database: true
     secrets:
       AWS_TEST_ROLE_ARN: ${{ secrets.AWS_TEST_ROLE_ARN }}
     permissions:
-      actions: write
-      attestations: write
+      actions: read
       contents: read
       id-token: write
-      packages: write
-      pull-requests: read
 
-  # Paid live-provider checks (never on a pull request or merge group). Not an area: it needs the
-  # prepared database artifact `backend` publishes in this run, so it waits for `backend` and runs
+  # Paid live-provider checks (never on a pull request or merge group). They need the prepared
+  # database artifact `prepare-postgres` publishes in this run, so they wait for it and run
   # whatever its result.
   backend-live-providers:
-    needs: [backend]
+    needs: [prepare-postgres]
     if: ${{ !cancelled() }}
     uses: ./.github/workflows/tests-backend-live-providers.yml
     with:
@@ -52,19 +101,28 @@ jobs:
       contents: read
       id-token: write
 
-  web:
-    uses: ./.github/workflows/web.yml
+  # Builds the shared web build the credentialed browser suite consumes.
+  static-web:
+    uses: ./.github/workflows/checks-static.yml
+    with:
+      web: true
+    permissions:
+      actions: read
+      contents: read
+
+  test-playwright-credentialed:
+    needs: [static-web]
+    uses: ./.github/workflows/tests-playwright-credentialed.yml
+    with:
+      trusted_secret_context: true
     secrets:
       AWS_TEST_ROLE_ARN: ${{ secrets.AWS_TEST_ROLE_ARN }}
       S3_BUCKET_IMAGES: ${{ secrets.S3_BUCKET_IMAGES }}
       S3_BUCKET_IMAGE_UPLOADS: ${{ secrets.S3_BUCKET_IMAGE_UPLOADS }}
     permissions:
-      actions: write
-      attestations: write
+      actions: read
       contents: read
       id-token: write
-      packages: write
-      pull-requests: read
 
   cloudflare-worker:
     uses: ./.github/workflows/cloudflare-worker.yml
