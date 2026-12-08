@@ -1,5 +1,3 @@
-import { beginTransaction } from '@data-stores/psql'
-import sql from 'sql-template-strings'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { createTestCopyrightTrustedFlagger } from '@voucha/test-helpers/copyright-trusted-flaggers'
@@ -16,7 +14,7 @@ import {
   insertTrustedFlaggerChangeAt,
 } from '@voucha/test-helpers/history-retention-seeds'
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
-import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
+import { holdTestCopyrightTrustedFlaggerRow } from '@voucha/test-helpers/copyright-trusted-flagger-holders'
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { placeUserPreservationHold } from '../../users/preservation-holds.mts'
 import { recordCopyrightTrustedFlaggerChange } from '../../copyright-notices/trusted-flaggers.mts'
@@ -41,31 +39,20 @@ async function seedChain(flaggerId: string, changedById: string, base: Date) {
   return ids
 }
 
-/** An open transaction holding `mode` on the flagger row, as the append or the purge would. */
-async function holdFlaggerRow(flaggerId: string, mode: 'FOR SHARE' | 'FOR NO KEY UPDATE') {
-  const holder = await beginTransaction()
-  const processId = await getTestPostgresBackendProcessId(holder)
-  await holder(
-    sql`/* testTrustedFlaggerAppendRace:holdFlagger */
-      SELECT id FROM copyright_trusted_flaggers WHERE id = ${flaggerId}`.append(` ${mode}`),
-  )
-  return { holder, processId }
-}
-
 describe('copyright trusted flagger append vs history retention', () => {
   it('makes an append wait for a purge that holds the flagger row', async () => {
     const admin = await createTestUser({ administrator: true })
     const flaggerUser = await createTestUser()
     const flagger = await createTestCopyrightTrustedFlagger(admin, flaggerUser.id)
-    const { holder, processId } = await holdFlaggerRow(flagger.id, 'FOR SHARE')
+    const holder = await holdTestCopyrightTrustedFlaggerRow(flagger.id, 'share')
 
     const change = await withTestOwnedPostgresWait(
       {
-        holderProcessId: processId,
+        holderProcessId: holder.processId,
         pool: 'write',
         lock: { kind: 'transaction' },
         queryMarker: 'recordCopyrightTrustedFlaggerChange:flagger',
-        releaseHolder: () => holder[Symbol.asyncDispose](),
+        releaseHolder: () => holder.release(),
       },
       async waitForLock => {
         const append = recordCopyrightTrustedFlaggerChange(admin, flagger.id, {
@@ -94,16 +81,8 @@ describe('copyright trusted flagger append vs history retention', () => {
     ownedIds.push(...ids)
 
     // An append by a new actor is in flight (flagger row held, change not yet committed).
-    const { holder, processId } = await holdFlaggerRow(flagger.id, 'FOR NO KEY UPDATE')
-    const { rows: appended } = await holder<{
-      id: string
-    }>(sql`/* testTrustedFlaggerAppendRace:append */
-      INSERT INTO copyright_trusted_flagger_changes (
-        copyright_trusted_flagger_id, previous_copyright_trusted_flagger_change_id,
-        change_type, changed_by_id, reason
-      ) VALUES (${flagger.id}, ${ids[2]!}, 'reinstated', ${newActor.id}, 'Append racing retention')
-      RETURNING id`)
-    ownedIds.push(appended[0]!.id)
+    const holder = await holdTestCopyrightTrustedFlaggerRow(flagger.id, 'no-key-update')
+    ownedIds.push(await holder.appendChange(ids[2]!, 'reinstated', newActor.id))
 
     onTestFinished(() => releaseOpenPreservationHoldsForTest([newActor.id], admin.id))
     // The hold on the new actor commits after the purge read its actors, before the DELETE.
@@ -118,11 +97,11 @@ describe('copyright trusted flagger append vs history retention', () => {
     try {
       await withTestOwnedPostgresWait(
         {
-          holderProcessId: processId,
+          holderProcessId: holder.processId,
           pool: 'write',
           lock: { kind: 'transaction' },
           queryMarker: 'lockTrustedFlaggerRows',
-          releaseHolder: () => holder[Symbol.asyncDispose](),
+          releaseHolder: () => holder.release(),
         },
         async waitForLock => {
           const retention = cleanupHistories({
@@ -164,7 +143,7 @@ describe('copyright trusted flagger append vs history retention', () => {
     const ids = await seedChain(purged.id, admin.id, base)
     ownedIds.push(...ids)
 
-    const { holder } = await holdFlaggerRow(appending.id, 'FOR NO KEY UPDATE')
+    const holder = await holdTestCopyrightTrustedFlaggerRow(appending.id, 'no-key-update')
     try {
       // The other flagger's row stays locked; a purge that waited on it would hang here.
       await cleanupHistories({
@@ -175,7 +154,7 @@ describe('copyright trusted flagger append vs history retention', () => {
         now: new Date(base.getTime() + 1_100 * day),
       })
     } finally {
-      await holder[Symbol.asyncDispose]()
+      await holder.release()
     }
 
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([ids[2]])
