@@ -22,7 +22,7 @@ type Artifact = {
 type Fixture = {
   gateJobs?: { name: string; run_attempt: number; conclusion: string }[]
   artifacts?: Artifact[]
-  earlierRuns?: { id: number; head_sha: string }[]
+  earlierRuns?: { id: number; head_sha: string; intent?: string }[]
   compare?: string
   // Per-baseline compare statuses, keyed by the baseline SHA; others use `compare`.
   compareBy?: Record<string, string>
@@ -41,6 +41,11 @@ function run(fixture: Fixture, env: Record<string, string> = {}) {
   write('compare.json', { status: fixture.compare ?? 'ahead' })
   for (const [base, status] of Object.entries(fixture.compareBy ?? {}))
     write(`compare-${base}.json`, { status })
+  for (const earlier of fixture.earlierRuns ?? [])
+    if (earlier.intent)
+      write(`jobs-${earlier.id}.json`, {
+        jobs: [{ name: 'x-area-deploy-intent', run_attempt: 1, conclusion: earlier.intent }],
+      })
   write('runs.json', { workflow_runs: fixture.earlierRuns ?? [] })
   write('artifacts.json', {
     artifacts: (fixture.artifacts ?? []).map(artifact => ({
@@ -66,7 +71,8 @@ function run(fixture: Fixture, env: Record<string, string> = {}) {
 url=$2; [ "$1" = api ] && [ "$2" = --paginate ] && url=$3
 for a in "$@"; do if [ "$prev" = --jq ]; then filter=$a; fi; prev=$a; done
 case "$url" in
-  *"/jobs?filter=all"*) file=gate.json ;;
+  *"/runs/7/jobs?filter=all"*) file=gate.json ;;
+  *"/runs/"*"/jobs?filter=all"*) id=\${url##*/runs/}; id=\${id%%/*}; file=jobs-$id.json; [ -f "${root}/$file" ] || file=gate.json ;;
   *"/actions/artifacts?name=deploy-intent-x-area&"*) file=artifacts.json ;;
   *"/actions/runs/"*) id=\${url##*/runs/}; file=run-$id.json ;;
   *"/workflows/main-x.yml/runs?branch=main&status=success"*) file=runs.json ;;
@@ -202,6 +208,23 @@ describe('deploy gate decision', () => {
     const result = run({ ...passing, earlierRuns })
     expect(result).toMatchObject({ proceed: 'true', base: '' })
     expect(String(result['compared']).split('\n').filter(Boolean)).toHaveLength(4)
+  })
+
+  it('skips a same-commit run that declined on a failed gate, so a passing retry deploys', () => {
+    const earlierRuns = [{ id: 300, head_sha: 'tested', intent: 'skipped' }]
+    expect(run({ ...passing, earlierRuns, compare: 'identical' })).toMatchObject({
+      proceed: 'true',
+      base: '',
+    })
+    const recheck = { MODE: 'recheck', GATE_JOB: '' }
+    expect(run({ earlierRuns, compare: 'identical' }, recheck)).toMatchObject({ status: 0 })
+  })
+
+  it('declines a retry of a commit whose own run already recorded intent', () => {
+    const earlierRuns = [{ id: 300, head_sha: 'tested', intent: 'success' }]
+    expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'false', base: '' })
+    const recheck = { MODE: 'recheck', GATE_JOB: '' }
+    expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 1 })
   })
 
   it('rechecks freshness: only an ahead commit may record intent', () => {
