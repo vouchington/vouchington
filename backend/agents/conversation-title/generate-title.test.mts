@@ -166,7 +166,7 @@ describe('conversation title input and model owners', () => {
         expect.objectContaining({
           input,
           model: 'gpt-6-luna',
-          max_output_tokens: 100,
+          max_output_tokens: 1000,
           safety_identifier: user.id,
           stream: true,
           background: true,
