@@ -206,7 +206,13 @@ test.describe('Admin moderation reports', () => {
 
   test('admin can see flat report sort controls and badges', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, '/reports?cluster=none&sort=created_at_desc&limit=100')
+    await navigateTo(page, '/reports')
+
+    const sortTrigger = page.getByTestId('reports-sort-trigger')
+    await expect(sortTrigger).toBeVisible()
+    await openRadixDropdown(sortTrigger)
+    await page.getByTestId('reports-sort-option-most-reported').click()
+    await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'most_reported')
 
     const reportRow = page.getByTestId('report-row').filter({ hasText: postTitle }).first()
     await expect(reportRow).toBeVisible()
@@ -216,11 +222,6 @@ test.describe('Admin moderation reports', () => {
     await expect(reportRow.getByTestId('admin-reports-reason')).toHaveText('spam')
     await expect(reportRow.getByTestId('moderation-sla-badge')).toBeVisible()
     await expect(reportRow.getByTestId('moderation-report-count-badge')).toBeVisible()
-
-    const sortTrigger = page.getByTestId('reports-sort-trigger')
-    await expect(sortTrigger).toBeVisible()
-    await openRadixDropdown(sortTrigger)
-    await expect(page.getByTestId('reports-sort-option-most-reported')).toBeAttached()
   })
 
   test('admin can use moderation report keyboard shortcuts', async ({ page }) => {

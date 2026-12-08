@@ -1,6 +1,6 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
@@ -45,12 +45,17 @@ test.beforeAll(async () => {
   })
 
   const reportAuthor = requireTestValue(await createTestUser(), 'Failed to create report author')
-  await insertTestModerationReport({
-    reporterUserId: reportAuthor.id,
-    entityType: 'user',
-    entityId: targetUserId,
-    reason: 'spam',
-  })
+  // Three reports rank the user near the top of the flat Most reported list, whose first page is
+  // capped, so the row stays visible however many other pending reports the shared database holds.
+  for (let index = 0; index < 3; index += 1) {
+    const reporter = requireTestValue(await createTestUser(), 'Failed to create user reporter')
+    await insertTestModerationReport({
+      reporterUserId: reporter.id,
+      entityType: 'user',
+      entityId: targetUserId,
+      reason: 'spam',
+    })
+  }
 
   const modQueueOwner = requireTestValue(await createTestUser(), 'Failed to create mod queue owner')
   modQueueOwnerId = modQueueOwner.id
@@ -194,7 +199,10 @@ test.describe('User Warnings — Report Warn Button', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
   test('report row shows warn button for user reports', async ({ page }) => {
-    await navigateTo(page, '/reports?cluster=none&sort=created_at_desc&limit=100')
+    await navigateTo(page, '/reports')
+    await openRadixDropdown(page.getByTestId('reports-sort-trigger'))
+    await page.getByTestId('reports-sort-option-most-reported').click()
+    await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'most_reported')
 
     const userReport = page.getByTestId('report-row').filter({ hasText: targetUsername })
     await expect(userReport).toBeVisible()

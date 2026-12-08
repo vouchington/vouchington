@@ -1,5 +1,5 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
-import { test, expect, type Page } from '../../helpers/test.mts'
+import { test, expect, withMonitoredPage, type Page } from '../../helpers/test.mts'
 import { loginAsTestUser, loginAsUser } from '../../helpers/auth.mts'
 import { openRadixDropdown, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
@@ -42,7 +42,10 @@ async function filterDiscussionsByNewestQuery(page: Page, query: string) {
 }
 
 test.describe('Post Archive', () => {
-  test('owner can archive and unarchive from the edit page Advanced section', async ({ page }) => {
+  test('owner can archive and unarchive from the edit page Advanced section', async ({
+    page,
+    browser,
+  }, testInfo) => {
     const suffix = randomSuffix()
     const title = `Post Archive Owner ${suffix}`
     const slug = `pw-post-archive-owner-${suffix}`
@@ -83,17 +86,21 @@ test.describe('Post Archive', () => {
     await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
 
-    await page
-      .getByRole('navigation', { name: 'breadcrumb' })
-      .getByRole('link', { name: 'Discussions', exact: true })
-      .click()
-    await expect(page).toHaveURL('/discussions')
-    await expect(page.getByRole('heading', { level: 1, name: 'Discussions' })).toBeVisible()
-    await filterDiscussionsByNewestQuery(page, suffix)
-    await expect(page.getByTestId('empty-state-title')).toHaveText('No results found')
-    await expect(card).toHaveCount(0)
+    // The archived post must be gone from the public list. Check it in a second page so this page
+    // stays on the post detail and reaches the edit page through the overflow menu.
+    await withMonitoredPage(browser, testInfo, async listPage => {
+      await loginAsTestUser(listPage)
+      await navigateTo(listPage, '/discussions')
+      await filterDiscussionsByNewestQuery(listPage, suffix)
+      await expect(listPage.getByTestId('empty-state-title')).toHaveText('No results found')
+      await expect(
+        listPage.getByTestId('post-card-root').and(listPage.locator(`[data-post-slug="${slug}"]`)),
+      ).toHaveCount(0)
+    })
 
-    await navigateTo(page, `/discussion/${postId}/edit`)
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
+    await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Discussion')
     await page.getByTestId('post-form-advanced-toggle').click()
     const unarchiveButton = page.getByTestId('post-archive-button')
     await expect(unarchiveButton).toHaveText('Unarchive')

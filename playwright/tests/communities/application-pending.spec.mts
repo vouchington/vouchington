@@ -1,5 +1,5 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
@@ -47,7 +47,8 @@ async function seedPrivateCommunityWithApplication(options: { prefix: string; me
 test.describe('Community Application Review', () => {
   test('owner reviews details and approves a pending application; applicant sees joined state', async ({
     page,
-  }) => {
+    browser,
+  }, testInfo) => {
     const { owner, applicant, slug, communityName } = await seedPrivateCommunityWithApplication({
       prefix: 'apply-approve',
       message: 'Looking forward to participating.',
@@ -71,32 +72,37 @@ test.describe('Community Application Review', () => {
     expect((await approveResponse).ok()).toBe(true)
     await expect(page.getByText('Approved', { exact: true })).toBeVisible()
 
-    await loginAsUser(page, applicant.id)
-    // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from community owner to approved applicant persona to verify joined state on community directory
-    await navigateTo(page, '/communities')
-    const main = page.getByRole('main')
-    const searchInput = main.getByRole('combobox', { name: 'Search communities by text or topic' })
-    await expect(searchInput).toBeVisible()
-    await waitForBelowFoldHydration(page)
+    await withMonitoredPage(browser, testInfo, async applicantPage => {
+      await loginAsUser(applicantPage, applicant.id)
+      await navigateTo(applicantPage, '/communities')
+      const main = applicantPage.getByRole('main')
+      const searchInput = main.getByRole('combobox', {
+        name: 'Search communities by text or topic',
+      })
+      await expect(searchInput).toBeVisible()
+      await waitForBelowFoldHydration(applicantPage)
 
-    await searchInput.fill(communityName)
-    await main.getByRole('button', { name: 'Search', exact: true }).click()
-    await expect(page).toHaveURL(
-      url => url.pathname === '/communities' && url.searchParams.get('q') === communityName,
-    )
+      await searchInput.fill(communityName)
+      await main.getByRole('button', { name: 'Search', exact: true }).click()
+      await expect(applicantPage).toHaveURL(
+        url => url.pathname === '/communities' && url.searchParams.get('q') === communityName,
+      )
 
-    const communityCard = page
-      .getByTestId('community-card')
-      .filter({ has: page.getByTestId(`community-card-link-${slug}`) })
-    await expect(communityCard.getByTestId('community-card-joined-badge')).toBeVisible()
+      const communityCard = applicantPage
+        .getByTestId('community-card')
+        .filter({ has: applicantPage.getByTestId(`community-card-link-${slug}`) })
+      await expect(communityCard.getByTestId('community-card-joined-badge')).toBeVisible()
 
-    await page.getByTestId(`community-card-link-${slug}`).click()
-    await expect(page).toHaveURL(`/communities/${slug}`)
-    await expect(page.getByTestId('join-button-leave')).toBeVisible()
+      await applicantPage.getByTestId(`community-card-link-${slug}`).click()
+      await expect(applicantPage).toHaveURL(`/communities/${slug}`)
+      await expect(applicantPage.getByTestId('join-button-leave')).toBeVisible()
 
-    await page.getByTestId('community-nav-members').click()
-    await expect(page).toHaveURL(`/communities/${slug}/members`)
-    await expect(page.getByRole('link', { name: `@${applicant.username}` })).toBeVisible()
+      await applicantPage.getByTestId('community-nav-members').click()
+      await expect(applicantPage).toHaveURL(`/communities/${slug}/members`)
+      await expect(
+        applicantPage.getByRole('link', { name: `@${applicant.username}` }),
+      ).toBeVisible()
+    })
   })
 
   test('owner rejects a pending application with a reason and rejection persists across reload', async ({
