@@ -82,6 +82,9 @@
       ],
       "project": ["**/*.mts"],
       "ignoreBinaries": ["flock"], // Linux system utility for the local EXPLAIN lock.
+      // Pins the zod peer that @vouchington/ai's @anthropic-ai/sdk and openai share, so openai
+      // resolves to one instance (ci/openai-peer-resolution.test.mts).
+      "ignoreDependencies": ["zod"],
       "includeEntryExports": true,
     },
     "backend/mcp": {
