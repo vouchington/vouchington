@@ -7,6 +7,8 @@
 set -euo pipefail
 
 group=${1:-}
+# A workflow_run's own GITHUB_SHA is the default branch tip; the tested commit is SOURCE_SHA.
+source_sha=${SOURCE_SHA:-$GITHUB_SHA}
 case "$group" in
   backend)
     worker_io=$(sed -n 's/^WORKER_IO_AUTOMATION_ENABLED=//p' .github/worker-io-automation.env)
@@ -33,7 +35,7 @@ identity="^$publisher@(?:refs/heads/main|refs/heads/gh-readonly-queue/main/[^\\s
 
 missing=''
 for target in $targets; do
-  image="ghcr.io/$GITHUB_REPOSITORY_OWNER/$target:sha-$GITHUB_SHA"
+  image="ghcr.io/$GITHUB_REPOSITORY_OWNER/$target:sha-$source_sha"
   if ! inspect_error=$(docker manifest inspect "$image" 2>&1 >/dev/null); then
     case "$inspect_error" in
       *'manifest unknown'* | *'no such manifest'*)
@@ -45,7 +47,7 @@ for target in $targets; do
     exit 1
   fi
   if ! gh attestation verify "oci://$image" --bundle-from-oci --repo "$GITHUB_REPOSITORY" \
-    --source-digest "$GITHUB_SHA" --signer-digest "$GITHUB_SHA" --deny-self-hosted-runners \
+    --source-digest "$source_sha" --signer-digest "$source_sha" --deny-self-hosted-runners \
     --cert-identity-regex "$identity" >/dev/null; then
     echo "::warning::$image has no trusted provenance for this commit; rebuilding it on main."
     missing="$missing $target"

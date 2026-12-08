@@ -112,7 +112,8 @@ describe('area workflows', () => {
       'web-integration',
       'web-vitest',
     ])
-    // Each area's staging deploy waits for exactly that area's suites; Storybook gates nothing.
+    // Each area's staging deploy waits for exactly that area's suites. Docs Publish and Sync Articles
+    // have no suite and gate on the whole run.
     expect(Object.fromEntries(gates.map(([id, job]) => [id, needsOf(job).toSorted()]))).toEqual({
       'backend-deploy-gate': [
         'backend-modules',
@@ -123,6 +124,7 @@ describe('area workflows', () => {
       ],
       'cloudflare-worker-deploy-gate': ['cloudflare-worker'],
       'lambdas-deploy-gate': ['lambdas'],
+      'storybook-deploy-gate': ['storybook'],
       'web-deploy-gate': ['playwright', 'web-api', 'web-integration', 'web-vitest'],
     })
     // A gate has no `if`: a failed, cancelled or skipped suite must leave it skipped.

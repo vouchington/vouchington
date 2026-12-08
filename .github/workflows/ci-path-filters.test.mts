@@ -23,6 +23,10 @@ function loadRuntimeFilters(): PathFilters {
   return runtimePathFilters
 }
 
+function loadDeployPathFilters(): PathFilters {
+  return load(readFileSync('.github/main-deploy-path-filters.yml', 'utf8')) as PathFilters
+}
+
 function filterMatches(globs: string[] | undefined, path: string, every = false): boolean {
   const matches = (glob: string) => picomatch.isMatch(path, glob)
   return every ? (globs ?? []).every(matches) : (globs ?? []).some(matches)
@@ -53,18 +57,10 @@ describe('detect-changes path filters', () => {
       'validate-restored-web-targets.sh',
       'build-web-targets.sh',
     ].map(name => `ci/build-infra/${name}`)
-    for (const workflowName of [
-      'docs-publish.yml',
-      'main-web.yml',
-      'main-cloudflare-worker.yml',
-      'main-lambdas.yml',
-      'main-storybook.yml',
-    ]) {
-      const workflow = load(readFileSync(`.github/workflows/${workflowName}`, 'utf8')) as {
-        on?: { push?: { paths?: string[] } }
-      }
+    // main-backend.yml and main-web.yml deploy on the runtime-build-* filters instead.
+    for (const area of ['docs', 'cloudflare-worker', 'lambdas', 'storybook']) {
       for (const script of scripts) {
-        expect(filterMatches(workflow.on?.push?.paths, script)).toBe(true)
+        expect(filterMatches(loadDeployPathFilters()[area], script)).toBe(true)
       }
     }
   })
@@ -80,17 +76,15 @@ describe('detect-changes path filters', () => {
 
   it('routes the Storybook browser project through every Storybook trigger surface', () => {
     const projectPath = 'test-helpers/vitest-config/storybook-browser-project.mts'
-    const mainStorybook = load(readFileSync('.github/workflows/main-storybook.yml', 'utf8')) as {
-      on?: { push?: { paths?: string[] } }
-    }
+    const mainStorybookPaths = loadDeployPathFilters()['storybook']
 
     expect(filterMatches(loadDetectChangesFilters().storybook, projectPath)).toBe(true)
     expect(filterMatches(loadRuntimeFilters().storybook, projectPath, true)).toBe(true)
-    expect(filterMatches(mainStorybook.on?.push?.paths, projectPath)).toBe(true)
+    expect(filterMatches(mainStorybookPaths, projectPath)).toBe(true)
     for (const script of ['preserve-node-lcov', 'preserve-browser-lcov']) {
-      expect(
-        filterMatches(mainStorybook.on?.push?.paths, `.github/workflows/storybook/${script}.sh`),
-      ).toBe(true)
+      expect(filterMatches(mainStorybookPaths, `.github/workflows/storybook/${script}.sh`)).toBe(
+        true,
+      )
     }
   })
 
@@ -105,11 +99,8 @@ describe('detect-changes path filters', () => {
       '.github/workflows/checks-backend-smoke-compile-bun.sh',
     ]
     const pathsByWorkflow: Record<string, string[] | undefined> = {}
-    for (const name of ['main-web.yml', 'main-cloudflare-worker.yml', 'main-lambdas.yml']) {
-      const mainWorkflow = load(readFileSync(`.github/workflows/${name}`, 'utf8')) as {
-        on?: { push?: { paths?: string[] } }
-      }
-      pathsByWorkflow[name] = mainWorkflow.on?.push?.paths
+    for (const area of ['cloudflare-worker', 'lambdas']) {
+      pathsByWorkflow[area] = loadDeployPathFilters()[area]
     }
 
     for (const script of staticScripts) {
@@ -118,7 +109,7 @@ describe('detect-changes path filters', () => {
       }
     }
     for (const script of backendSmokeScripts) {
-      for (const name of ['main-web.yml', 'main-cloudflare-worker.yml', 'main-lambdas.yml']) {
+      for (const name of ['cloudflare-worker', 'lambdas']) {
         expect(filterMatches(pathsByWorkflow[name], script)).toBe(false)
       }
     }
@@ -126,17 +117,13 @@ describe('detect-changes path filters', () => {
 
   it('routes main publication script changes to their owning workflows', () => {
     const publicationScripts = [
-      ['main-cloudflare-worker', '.github/workflows/main-cloudflare-worker/build.sh'],
-      ['main-lambdas', '.github/workflows/main-lambdas/build.sh'],
-      ['main-storybook', '.github/workflows/main-storybook/build.sh'],
+      ['cloudflare-worker', '.github/workflows/main-cloudflare-worker/build.sh'],
+      ['lambdas', '.github/workflows/main-lambdas/build.sh'],
+      ['storybook', '.github/workflows/main-storybook/build.sh'],
     ] as const
 
-    for (const [workflowName, scriptPath] of publicationScripts) {
-      const workflow = load(readFileSync(`.github/workflows/${workflowName}.yml`, 'utf8')) as {
-        on?: { push?: { paths?: string[] } }
-      }
-
-      expect(filterMatches(workflow.on?.push?.paths, scriptPath)).toBe(true)
+    for (const [area, scriptPath] of publicationScripts) {
+      expect(filterMatches(loadDeployPathFilters()[area], scriptPath)).toBe(true)
     }
   })
 

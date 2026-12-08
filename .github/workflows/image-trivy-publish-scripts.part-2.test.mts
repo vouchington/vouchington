@@ -43,7 +43,7 @@ function runPublish(fixture: ReturnType<typeof createFixture>) {
       REGISTRY_USERNAME: 'actor',
       ACTIVE_WORKER_IMAGES: 'worker-cpu worker-io',
       MISSING_TARGETS: '["worker-io"]',
-      GITHUB_EVENT_NAME: 'push',
+      GITHUB_EVENT_NAME: 'workflow_run',
       GITHUB_STEP_SUMMARY: fixture.summary,
       GITHUB_OUTPUT: fixture.output,
       PUSH_LOG: fixture.log,

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# A main push publishes only what the merge group did not; a merge group publishes all.
-if [ "$GITHUB_EVENT_NAME" = push ]; then
+# A main deploy publishes only what the merge group did not; a merge group publishes all.
+if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
   targets=$(jq -r '.[]' <<<"$MISSING_TARGETS")
 else
   targets="api $ACTIVE_WORKER_IMAGES"

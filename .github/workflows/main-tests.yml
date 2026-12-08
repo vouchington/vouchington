@@ -7,7 +7,7 @@ name: Main tests
 # replaces the waiting run, so under a burst a suite's next run covers a range of commits. The
 # `plan` job runs for every push and records what each commit's plan selects (`test-plan-main`), so
 # planner misses can be measured later. Nothing here uses secrets; credentialed suites stay in
-# Nightly. The `*-deploy-gate` jobs tell dispatch-staging-deploy.yml which areas passed. See
+# Nightly. The `*-deploy-gate` jobs tell each deploy workflow (main-*.yml) which areas passed. See
 # docs/development/ci.md.
 on:
   push:
@@ -265,9 +265,9 @@ jobs:
       contents: read
 
   # One sentinel per area: it succeeds only when every suite of the area passed on this run, and is
-  # skipped when one failed or was replaced while pending. dispatch-staging-deploy.yml reads these
-  # by name, because a reusable-workflow suite's own jobs are listed under nested names. Storybook
-  # is not a deploy gate. Each sentinel needs only its own area's suites, so a red suite blocks
+  # skipped when one failed or was replaced while pending. Each area's deploy workflow reads its
+  # sentinel by name, because a reusable-workflow suite's own jobs are listed under nested names.
+  # Docs Publish and Sync Articles have no suite and gate on the whole run. Each sentinel needs only its own area's suites, so a red suite blocks
   # only its area. Add a suite to its area's needs and the deploy waits for it.
   backend-deploy-gate:
     needs: [backend-modules, backend-unit, postgres-schema, backend-smoke, explain-analyze]
@@ -298,6 +298,15 @@ jobs:
 
   lambdas-deploy-gate:
     needs: [lambdas]
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - run: ':'
+        timeout-minutes: 1
+
+  storybook-deploy-gate:
+    needs: [storybook]
     runs-on: ubuntu-slim
     timeout-minutes: 2
     permissions: {}

@@ -148,7 +148,7 @@ export function jobFiles(job: Job, seen: Set<string>, defaults?: Defaults, env?:
       enabledByCaller(j, job) &&
       !(
         !j.if?.includes('||') &&
-        /github\.event_name\s*==\s*['"]push['"]/.test(j.if ?? '') &&
+        /github\.event_name\s*==\s*['"]workflow_run['"]/.test(j.if ?? '') &&
         /github\.ref\s*==\s*['"]refs\/heads\/main['"]/.test(j.if ?? '')
       ),
   )

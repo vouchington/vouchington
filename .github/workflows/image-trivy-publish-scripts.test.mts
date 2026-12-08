@@ -162,7 +162,7 @@ describe('image Trivy and publication shell programs', () => {
 
   it.each([
     ['merge_group', ['api', 'worker-cpu', 'worker-io']],
-    ['push', ['worker-io']],
+    ['workflow_run', ['worker-io']],
   ])('publishes backend targets for %s', (eventName, targets) => {
     const fixture = createFixture()
     fakeDocker(fixture)
@@ -189,7 +189,7 @@ describe('image Trivy and publication shell programs', () => {
     executable(fixture.bin, 'jq', "printf 'surprise\\n'")
     const result = execute(runFile(backend, 'publish-images.sh'), fixture, {
       ...publishEnv,
-      GITHUB_EVENT_NAME: 'push',
+      GITHUB_EVENT_NAME: 'workflow_run',
     })
 
     expect(result.status).toBe(1)

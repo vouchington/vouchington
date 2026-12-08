@@ -29,15 +29,16 @@ describe.each(['backend', 'web'] as const)('%s image publisher', group => {
   const resolver = workflow.jobs?.['resolve-main-images']
   const build = workflow.jobs?.build
 
-  it('resolves merge-queue images only for a trusted main push', () => {
+  it('resolves merge-queue images only for a trusted main deploy', () => {
     expect(resolver?.if).toContain('inputs.trusted_secret_context')
-    expect(resolver?.if).toContain("github.event_name == 'push'")
+    expect(resolver?.if).toContain("github.event_name == 'workflow_run'")
+    expect(resolver?.if).toContain("inputs.source_sha != ''")
     expect(resolver?.if).toContain("github.ref == 'refs/heads/main'")
   })
 
   it('never publishes from a pull request', () => {
     expect(step(build, 'publish').if).toBe(
-      "${{ success() && (github.event_name == 'merge_group' || github.event_name == 'push') }}",
+      "${{ success() && (github.event_name == 'merge_group' || github.event_name == 'workflow_run') }}",
     )
   })
 })

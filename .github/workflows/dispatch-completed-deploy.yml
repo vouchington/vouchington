@@ -4,7 +4,11 @@ on:
   workflow_run:
     workflows:
       - Docs Publish
+      - Main CI (backend)
+      - Main CI (cloudflare-worker)
+      - Main CI (lambdas)
       - Main CI (storybook)
+      - Main CI (web)
       - Sync Articles
     types: [completed]
 
@@ -18,16 +22,46 @@ jobs:
   dispatch:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.event == 'workflow_run' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch == github.event.repository.default_branch
     runs-on: ubuntu-slim
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      actions: read
     steps:
+      - name: Check route deployment intent
+        timeout-minutes: 2
+        id: intent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_WORKFLOW_PATH: ${{ github.event.workflow_run.path }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines: This API-only job deliberately runs without checkout.
+        run: |
+          set -euo pipefail
+          should_dispatch=true
+          intent_job=
+          case "$SOURCE_WORKFLOW_PATH" in
+            .github/workflows/main-backend.yml) intent_job=backend-deploy-intent ;;
+            .github/workflows/main-web.yml) intent_job=web-deploy-intent ;;
+            .github/workflows/main-cloudflare-worker.yml) intent_job=cloudflare-worker-deploy-intent ;;
+            .github/workflows/main-lambdas.yml) intent_job=lambdas-deploy-intent ;;
+            .github/workflows/main-storybook.yml) intent_job=storybook-deploy-intent ;;
+            .github/workflows/docs-publish.yml) intent_job=docs-deploy-intent ;;
+            .github/workflows/sync-articles.yml) intent_job=articles-deploy-intent ;;
+          esac
+          if [ -n "$intent_job" ]; then
+            intent_filter="[.jobs[] | select(.name == \"$intent_job\" and .conclusion == \"success\")] | length"
+            successful_intent_jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?filter=all&per_page=100" \
+              --jq "$intent_filter")
+            if [ "$successful_intent_jobs" = 0 ]; then should_dispatch=false; fi
+          fi
+          echo "should_dispatch=$should_dispatch" >> "$GITHUB_OUTPUT"
       - name: Map completed source workflow
         timeout-minutes: 2
         id: source
+        if: steps.intent.outputs.should_dispatch == 'true'
         env:
           SOURCE_WORKFLOW_PATH: ${{ github.event.workflow_run.path }}
         # no-mistakes-disable-next-line github-actions-max-inline-script-lines: This API-only job deliberately runs without checkout.
@@ -37,9 +71,25 @@ jobs:
               echo 'source_workflow=docs-publish' >> "$GITHUB_OUTPUT"
               echo 'event_type=vouchington-publish-docs-v2' >> "$GITHUB_OUTPUT"
               ;;
+            .github/workflows/main-backend.yml)
+              echo 'source_workflow=main-backend' >> "$GITHUB_OUTPUT"
+              echo 'event_type=vouchington-deploy-backend-v2' >> "$GITHUB_OUTPUT"
+              ;;
+            .github/workflows/main-cloudflare-worker.yml)
+              echo 'source_workflow=main-cloudflare-worker' >> "$GITHUB_OUTPUT"
+              echo 'event_type=vouchington-deploy-cloudflare-worker-v2' >> "$GITHUB_OUTPUT"
+              ;;
+            .github/workflows/main-lambdas.yml)
+              echo 'source_workflow=main-lambdas' >> "$GITHUB_OUTPUT"
+              echo 'event_type=vouchington-deploy-lambdas-v2' >> "$GITHUB_OUTPUT"
+              ;;
             .github/workflows/main-storybook.yml)
               echo 'source_workflow=main-storybook' >> "$GITHUB_OUTPUT"
               echo 'event_type=vouchington-publish-storybook-v2' >> "$GITHUB_OUTPUT"
+              ;;
+            .github/workflows/main-web.yml)
+              echo 'source_workflow=main-web' >> "$GITHUB_OUTPUT"
+              echo 'event_type=vouchington-deploy-web-v2' >> "$GITHUB_OUTPUT"
               ;;
             .github/workflows/sync-articles.yml)
               echo 'source_workflow=sync-articles' >> "$GITHUB_OUTPUT"
@@ -50,6 +100,7 @@ jobs:
       - name: Mint vouchington-infra dispatch token
         timeout-minutes: 2
         id: app-token
+        if: steps.intent.outputs.should_dispatch == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.VOUCHINGTON_INFRA_APP_ID }}
@@ -59,6 +110,7 @@ jobs:
           permission-contents: write
       - name: Dispatch source revision to vouchington-infra
         timeout-minutes: 2
+        if: steps.intent.outputs.should_dispatch == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           SOURCE_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
