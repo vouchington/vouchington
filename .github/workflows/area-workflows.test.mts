@@ -85,6 +85,11 @@ describe('area workflows', () => {
   it('runs every full backend and web suite from main-tests on push to main', () => {
     expect(Object.keys(mainTests.on ?? {}).toSorted()).toEqual(['push', 'workflow_dispatch'])
     expect(mainTests.on?.push).toEqual({ branches: ['main'] })
+    // Prepares queue in push order, so the database suites behind them do too.
+    expect(mainTests.jobs?.['prepare-postgres']?.concurrency).toEqual({
+      group: 'main-tests-prepare-postgres',
+      'cancel-in-progress': false,
+    })
     const jobs = Object.entries(mainTests.jobs ?? {}).filter(
       ([id]) => !['plan', 'prepare-postgres'].includes(id),
     )

@@ -2914,6 +2914,8 @@
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/main-web.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [run] }
+      .github/workflows/main-tests.yml#prepare-postgres:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/main-tests.yml#backend-modules:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/main-tests.yml#backend-unit:

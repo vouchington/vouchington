@@ -46,7 +46,7 @@ run. Each suite has its own concurrency group and never cancels a running suite:
 executes and at most one waits, and a newer push replaces the waiting run. The cost is that under a
 burst a suite's next run covers several commits, so a red suite names a range, not one commit. The
 trade is deliberate: the wall time and throughput of a burst matter more than runner minutes, and
-one queue per suite keeps a slow suite from holding up the others. The run uses no secrets and
+one queue per suite keeps a slow suite from holding up the others. The shared database prepare has its own group too, so the database suites queue in push order: without it an older push whose prepare finished last would replace a newer pending run, and the tip of a burst could go untested. A superseded commit's pending prepare is cancelled and its database suites are skipped. The run uses no secrets and
 publishes no coverage; native image validation stays with `main-backend.yml`.
 
 Every push also gets a `plan` job, in no concurrency group so a burst still records each commit. It

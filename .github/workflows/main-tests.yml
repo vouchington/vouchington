@@ -97,8 +97,15 @@ jobs:
           if-no-files-found: error
 
   # One prepared database per run; a suite that waits in its concurrency group still downloads this
-  # run's artifact (`backend-postgres-<run id>`), because the suites read it by run id.
+  # run's artifact (`backend-postgres-<run id>`), because the suites read it by run id. Prepares
+  # run one at a time in push order, so the DB suites behind them queue in push order too: without
+  # this group an older push whose prepare finished last would replace a newer pending suite run,
+  # and the tip of a burst could go untested. A superseded commit's pending prepare is cancelled and
+  # its DB suites are skipped; the next run covers that range.
   prepare-postgres:
+    concurrency:
+      group: main-tests-prepare-postgres
+      cancel-in-progress: false
     uses: ./.github/workflows/prepare-postgres.yml
     permissions:
       actions: read
