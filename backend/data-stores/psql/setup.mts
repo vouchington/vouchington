@@ -31,17 +31,36 @@ export async function beginTransaction(
   options: BeginTransactionOptions & { serializable?: boolean } = {},
 ): Promise<OwnedTransaction> {
   const { serializable, ...adapterOptions } = options
-  return ownTransaction(
-    await psql.beginTransaction(
-      serializable ? { ...adapterOptions, isolationLevel: 'serializable' } : adapterOptions,
-    ),
-  )
+  const isolated = serializable
+    ? { ...adapterOptions, isolationLevel: 'serializable' as const }
+    : adapterOptions
+  return startTransaction(await psql.beginTransaction(isolated), isolated.isolationLevel)
 }
 
 export async function beginBoundedTransaction(
   options: BoundedTransactionOptions,
 ): Promise<OwnedTransaction> {
-  return ownTransaction(await psql.beginBoundedTransaction(options))
+  return startTransaction(await psql.beginBoundedTransaction(options), options.isolationLevel)
+}
+
+// A sequential scan in SERIALIZABLE takes a SIREAD lock on the whole relation, and the planner picks
+// one for any small table, foreign-key checks included. Two transactions touching unrelated rows then
+// abort each other with 40001 (#7585). Index scans lock only the tuples and index pages they read.
+// force_custom_plan replans cached plans, such as foreign-key checks, under that setting.
+async function startTransaction(
+  transaction: OwnedTransaction,
+  isolationLevel: BeginTransactionOptions['isolationLevel'],
+): Promise<OwnedTransaction> {
+  const owned = ownTransaction(transaction)
+  if (isolationLevel !== 'serializable') return owned
+  try {
+    await owned(`/* preferTupleSerializableLocks */
+      SELECT set_config('enable_seqscan', 'off', true), set_config('plan_cache_mode', 'force_custom_plan', true)`)
+  } catch (err) {
+    await owned[Symbol.asyncDispose]()
+    throw err
+  }
+  return owned
 }
 
 export function withTransactionOptions<Result>(
