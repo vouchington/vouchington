@@ -75,11 +75,11 @@ export function ReportClusterCard({
               type='button'
               variant='ghost'
               data-moderation-queue-key={cluster.id}
-              className='h-auto min-h-11 flex-1 items-start justify-start gap-3 p-0 text-left hover:bg-transparent'
+              className='h-auto min-h-11 min-w-0 flex-[1_1_12rem] items-start justify-start gap-3 whitespace-normal p-0 text-left hover:bg-transparent'
               onFocus={() => onActiveChange(cluster.id)}
             >
               <ChevronDown className='mt-1 size-4 shrink-0 text-muted-foreground' />
-              <span className='space-y-2'>
+              <span className='min-w-0 space-y-2'>
                 <span className='flex flex-wrap items-center gap-2'>
                   <Badge
                     variant='outline'
@@ -95,7 +95,7 @@ export function ReportClusterCard({
                       {t('extracted.admin.reportClusterCard.aboutCommunityModerator')}
                     </Badge>
                   ) : null}
-                  <span className='font-medium'>
+                  <span className='min-w-0 font-medium [overflow-wrap:anywhere]'>
                     <ReportTargetContent
                       fallback={targetLabel}
                       targetContent={cluster.target_content}
