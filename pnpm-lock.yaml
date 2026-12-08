@@ -1605,9 +1605,6 @@ importers:
       '@modules/api-egress-proxy':
         specifier: workspace:^
         version: link:../../modules/api-egress-proxy
-      '@modules/bluesky-oauth':
-        specifier: workspace:^
-        version: link:../../modules/bluesky-oauth
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -1620,39 +1617,18 @@ importers:
       '@services/api-egress-proxy':
         specifier: workspace:^
         version: link:../../services/api-egress-proxy
-      '@services/bluesky-accounts':
-        specifier: workspace:^
-        version: link:../../services/bluesky-accounts
-      '@services/bluesky-follows':
-        specifier: workspace:^
-        version: link:../../services/bluesky-follows
       '@services/captcha':
         specifier: workspace:^
         version: link:../../services/captcha
-      '@services/classifier-runs':
-        specifier: workspace:^
-        version: link:../../services/classifier-runs
       '@services/embeddings':
         specifier: workspace:^
         version: link:../../services/embeddings
-      '@services/entity-listener-reconciliation':
-        specifier: workspace:^
-        version: link:../../services/entity-listener-reconciliation
-      '@services/entity-relation-actions':
-        specifier: workspace:^
-        version: link:../../services/entity-relation-actions
       '@services/fediverse-instances':
         specifier: workspace:^
         version: link:../../services/fediverse-instances
       '@services/jwt-session':
         specifier: workspace:^
         version: link:../../services/jwt-session
-      '@services/post-classifier':
-        specifier: workspace:^
-        version: link:../../services/post-classifier
-      '@services/post-writes':
-        specifier: workspace:^
-        version: link:../../services/post-writes
       '@services/queue-monitoring':
         specifier: workspace:^
         version: link:../../services/queue-monitoring

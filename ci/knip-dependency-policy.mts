@@ -59,54 +59,6 @@ export const allowedWorkspaceIgnoreDependencies = new Map<
     ],
   ],
   [
-    'backend/entrypoints/api',
-    [
-      {
-        dependency: '@modules/bluesky-oauth',
-        evidenceFiles: ['backend/api/bluesky/client-metadata.mts'],
-        evidencePattern: /\bfrom '@modules\/bluesky-oauth'/,
-      },
-      {
-        dependency: '@services/bluesky-accounts',
-        evidenceFiles: ['backend/api/v1/sessions-authentication/auth-bluesky.mts'],
-        evidencePattern: /\bfrom '@services\/bluesky-accounts'/,
-      },
-      {
-        dependency: '@services/bluesky-follows',
-        evidenceFiles: ['backend/api/v1/sessions-authentication/auth-bluesky.mts'],
-        evidencePattern: /\bfrom '@services\/bluesky-follows'/,
-      },
-      {
-        dependency: '@services/classifier-runs',
-        evidenceFiles: ['backend/workers/ai-agents/processors/classifier-run-handler.mts'],
-        evidencePattern: /\bfrom '@services\/classifier-runs'/,
-      },
-      {
-        dependency: '@services/entity-listener-reconciliation',
-        evidenceFiles: ['backend/workers/entity-listeners/processors/reconciliation.mts'],
-        evidencePattern: /\bfrom '@services\/entity-listener-reconciliation'/,
-      },
-      {
-        dependency: '@services/entity-relation-actions',
-        evidenceFiles: ['backend/api/v1/entity-relations/entity-relations.mts'],
-        evidencePattern: /\bfrom '@services\/entity-relation-actions'/,
-      },
-      {
-        dependency: '@services/post-classifier',
-        evidenceFiles: ['backend/workers/ai-agents/processors/classifier-run-post-classifier.mts'],
-        evidencePattern: /\bfrom '@services\/post-classifier'/,
-      },
-      {
-        dependency: '@services/post-writes',
-        evidenceFiles: [
-          'backend/api/v1/posts/posts-routes/posts-create-post.mts',
-          'backend/mcp/create-post.mts',
-        ],
-        evidencePattern: /\bfrom '@services\/post-writes(?:\/[^']*)?'/,
-      },
-    ],
-  ],
-  [
     'ci',
     [
       {

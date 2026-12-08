@@ -69,21 +69,6 @@
     },
     "backend/entrypoints/api": {
       "entry": ["**/*.mts"],
-      // These packages are declared here for the API entrypoint's runtime package rule, but
-      // are consumed by API routes or registered worker/service paths outside this workspace's
-      // entry glob. The policy test requires each exact out-of-graph edge to have real evidence.
-      "ignoreDependencies": [
-        "@modules/bluesky-oauth",
-        "@services/bluesky-accounts",
-        "@services/bluesky-follows",
-        "@services/classifier-runs",
-        "@services/entity-listener-reconciliation",
-        "@services/entity-relation-actions",
-        // Required package edge; classifier execution is consumed by the AI worker, not routes.
-        "@services/post-classifier",
-        // Required runtime edge; shared post writes are consumed by API routes and MCP.
-        "@services/post-writes",
-      ],
     },
     "backend/config": {
       "entry": ["**/*.mts"],
