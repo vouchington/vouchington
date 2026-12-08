@@ -62,13 +62,18 @@ export function githubReads(repository: string): GitHubReads {
         '-F',
         'per_page=100',
         '--jq',
-        '.jobs[] | [.name, .conclusion] | @tsv',
+        '.jobs[] | [.name, .run_attempt, .conclusion] | @tsv',
       ])
-      const jobs = new Map<string, string | null>()
-      for (const [name, conclusion] of tsv(out)) {
-        // Any successful attempt of a job counts, whatever order the attempts are listed in.
-        if (jobs.get(name ?? '') !== 'success') jobs.set(name ?? '', conclusion || null)
+      // A job's newest attempt wins: a rerun of failed jobs leaves a job that passed on its
+      // earlier attempt, and a rerun that did repeat a job replaces its old result.
+      const newest = new Map<string, { attempt: number; conclusion: string | null }>()
+      for (const [name = '', attempt = '0', conclusion] of tsv(out)) {
+        const seen = newest.get(name)
+        if (!seen || Number(attempt) > seen.attempt) {
+          newest.set(name, { attempt: Number(attempt), conclusion: conclusion || null })
+        }
       }
+      const jobs = new Map([...newest].map(([name, { conclusion }]) => [name, conclusion]))
       jobsCache.set(runId, jobs)
       return jobs
     },

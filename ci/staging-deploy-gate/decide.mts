@@ -53,8 +53,9 @@ export type GitHubReads = {
   /** Push runs on main of a workflow file, newest first. */
   runs(workflowFile: string): Run[]
   /**
-   * Job name to conclusion across every attempt, successful if any attempt succeeded: a rerun of
-   * failed jobs does not repeat a job that already passed, so the latest attempt alone omits it.
+   * Job name to conclusion, from each job's newest attempt. A rerun of failed jobs does not repeat
+   * a job that already passed, so it keeps its earlier result; a job a rerun did repeat takes the
+   * rerun's.
    */
   jobs(runId: string): Map<string, string | null>
   /** Whether `head` is `base` or descends from it. */
