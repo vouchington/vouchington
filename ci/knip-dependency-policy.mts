@@ -36,6 +36,14 @@ export const allowedWorkspaceIgnoreDependencies = new Map<
         evidenceFiles: ['package.json'],
         evidencePattern: /"oxlint --type-aware\b/,
       },
+      {
+        // pnpm resolves a workspace's missing zod peer (openai, @anthropic-ai/sdk and
+        // @modelcontextprotocol/sdk) from the root, so this one declaration keeps each SDK at one
+        // instance. Nothing imports it; ci/openai-peer-resolution.test.mts enforces the result.
+        dependency: 'zod',
+        evidenceFiles: ['ci/openai-peer-resolution.test.mts'],
+        evidencePattern: /\bsingleInstancePackages\b/,
+      },
     ],
   ],
   [

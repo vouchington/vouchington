@@ -4,9 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  zod: ^4.6.6
-
 packageExtensionsChecksum: sha256-7qfKqSRpZqYBHlPJmKe07raMRy3aLP7I5kY/r74+LYI=
 
 importers:
@@ -157,6 +154,9 @@ importers:
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
 
   api-contracts: {}
 
@@ -16049,7 +16049,7 @@ packages:
     resolution: {integrity: sha512-nADYXUd5fn9Zgw2nHi1iKyt/kb1UUt1cN3RbdxEI6XjTDTxbx4LLG4GnMrxWyS9GgXQllFOyAKSiFM3joDNK9A==}
     hasBin: true
     peerDependencies:
-      zod: ^4.6.6
+      zod: ^3.25.0 || ^4.0.0
     peerDependenciesMeta:
       zod:
         optional: true
@@ -17452,7 +17452,7 @@ packages:
     engines: {node: '>=18'}
     peerDependencies:
       '@cfworker/json-schema': ^4.1.1
-      zod: ^4.6.6
+      zod: ^3.25 || ^4.0
     peerDependenciesMeta:
       '@cfworker/json-schema':
         optional: true
@@ -22417,6 +22417,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@14.0.6:
     resolution: {integrity: sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==}
@@ -23495,7 +23496,7 @@ packages:
       google-auth-library: '>=9.15.1 <12'
       undici: '>=5 <9'
       ws: ^8.21.0
-      zod: ^4.6.6
+      zod: ^3.25 || ^4.0
     peerDependenciesMeta:
       '@aws-sdk/credential-provider-node':
         optional: true
@@ -25098,7 +25099,10 @@ packages:
   zod-to-json-schema@3.25.2:
     resolution: {integrity: sha512-O/PgfnpT1xKSDeQYSCfRI5Gy3hPf91mKVDuYLUHZJMiDFptvP41MSnWofm8dnCm0256ZNfZIM7DSzuSMAFnjHA==}
     peerDependencies:
-      zod: ^4.6.6
+      zod: ^3.25.28 || ^4
+
+  zod@3.25.76:
+    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
@@ -25181,7 +25185,7 @@ snapshots:
       '@atproto-labs/simple-store': 0.5.2
       '@atproto-labs/simple-store-memory': 0.2.7
       '@atproto/did': 0.5.7
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto-labs/fetch-node@0.5.0':
     dependencies:
@@ -25207,7 +25211,7 @@ snapshots:
       '@atproto-labs/simple-store': 0.5.2
       '@atproto-labs/simple-store-memory': 0.2.7
       '@atproto/did': 0.5.7
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto-labs/identity-resolver@0.5.0':
     dependencies:
@@ -25232,18 +25236,18 @@ snapshots:
       await-lock: 3.0.0
       multiformats: 13.4.2
       tlds: 1.261.0
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto/common-web@0.5.21':
     dependencies:
       '@atproto/lex-data': 0.1.11
       '@atproto/lex-json': 0.1.11
       '@atproto/syntax': 0.8.0
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto/did@0.5.7':
     dependencies:
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto/jwk-jose@0.2.5':
     dependencies:
@@ -25254,12 +25258,12 @@ snapshots:
     dependencies:
       '@atproto/jwk': 0.8.0
       '@atproto/jwk-jose': 0.2.5
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto/jwk@0.8.0':
     dependencies:
       multiformats: 13.4.2
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto/lex-data@0.1.11':
     dependencies:
@@ -25277,7 +25281,7 @@ snapshots:
       '@atproto/common-web': 0.5.21
       '@atproto/syntax': 0.8.0
       multiformats: 13.4.2
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto/oauth-client-node@0.5.22':
     dependencies:
@@ -25306,7 +25310,7 @@ snapshots:
       '@atproto/xrpc': 0.8.22
       core-js: 3.50.0
       multiformats: 13.4.2
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto/oauth-resolver@0.0.6':
     dependencies:
@@ -25316,13 +25320,13 @@ snapshots:
       '@atproto-labs/simple-store-memory': 0.2.7
       '@atproto/did': 0.5.7
       '@atproto/oauth-types': 0.8.1
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto/oauth-types@0.8.1':
     dependencies:
       '@atproto/did': 0.5.7
       '@atproto/jwk': 0.8.0
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@atproto/syntax@0.8.0':
     dependencies:
@@ -25332,7 +25336,7 @@ snapshots:
   '@atproto/xrpc@0.8.22':
     dependencies:
       '@atproto/lexicon': 0.7.23
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@aws-sdk/checksums@3.1002.7':
     dependencies:
@@ -34275,6 +34279,8 @@ snapshots:
   zod-to-json-schema@3.25.2(zod@4.6.7):
     dependencies:
       zod: 4.6.7
+
+  zod@3.25.76: {}
 
   zod@4.6.7: {}
 

@@ -123,11 +123,6 @@ minimumReleaseAgeExclude:
   - ssrf-guard
   - valkyries
   - vouchington-tooling
-# Every workspace resolves one zod 4. zod is only a peer of openai, @anthropic-ai/sdk and
-# @modelcontextprotocol/sdk (^3.25 || ^4); without this, workspaces that auto-install the peer split
-# each SDK into one instance per zod version, and `instanceof APIError` fails across them.
-overrides:
-  zod: ^4.6.6
 packageExtensions:
   # @ghostery/adblocker-playwright peer-depends on playwright, but its runtime code does
   # not import playwright — only playwright-core is needed (no browser download). Making

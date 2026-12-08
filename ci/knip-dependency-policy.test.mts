@@ -29,7 +29,9 @@ describe('Knip extracted workflow evidence', () => {
                 ? "const name = '@types/react'"
                 : dependency === 'tsrs'
                   ? '"oxlint": "oxlint --type-aware"'
-                  : `import {} from '${dependency}'`
+                  : dependency === 'zod'
+                    ? 'const singleInstancePackages = []'
+                    : `import {} from '${dependency}'`
           for (const file of evidenceFiles) files.set(file, `${files.get(file) ?? ''}${evidence}\n`)
         }
       }
