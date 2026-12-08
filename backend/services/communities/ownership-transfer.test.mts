@@ -177,8 +177,8 @@ describe('initiateOwnershipTransfer', () => {
     expect(newOwnerEmailEnqueue).not.toBeNull()
     expect(previousOwnerEmailEnqueue).not.toBeNull()
     const [newOwnerJob, previousOwnerJob] = await Promise.all([
-      readEnqueuedJob(emails, await newOwnerEmailEnqueue),
-      readEnqueuedJob(emails, await previousOwnerEmailEnqueue),
+      Promise.resolve(newOwnerEmailEnqueue).then(enqueue => readEnqueuedJob(emails, enqueue)),
+      Promise.resolve(previousOwnerEmailEnqueue).then(enqueue => readEnqueuedJob(emails, enqueue)),
     ])
     expect(newOwnerJob).toMatchObject({
       name: 'processSendCommunityOwnershipTransferEmail',

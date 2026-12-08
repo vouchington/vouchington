@@ -90,13 +90,17 @@ describe('Apple notification recovery with real GlideMQ', () => {
       ).resolves.toEqual({
         enqueued: 1,
       })
+      const [firstJob, secondJob] = await Promise.all([
+        createTestAppleRecoveryJob(),
+        createTestAppleRecoveryJob(),
+      ])
       await expect(
         Promise.all([
-          recoverAppleNotifications(await createTestAppleRecoveryJob(), {
+          recoverAppleNotifications(firstJob, {
             evidenceIds: [owned.evidenceId],
             batchSize: 1,
           }),
-          recoverAppleNotifications(await createTestAppleRecoveryJob(), {
+          recoverAppleNotifications(secondJob, {
             evidenceIds: [owned.evidenceId],
             batchSize: 1,
           }),

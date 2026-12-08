@@ -29,8 +29,8 @@ describe('computeStaydownDhash', () => {
 
   it('puts an unrelated image far beyond the matching distance', async () => {
     const [first, second] = await Promise.all([
-      computeStaydownDhash(await createStaydownPatternImage(1)),
-      computeStaydownDhash(await createStaydownPatternImage(2)),
+      createStaydownPatternImage(1).then(computeStaydownDhash),
+      createStaydownPatternImage(2).then(computeStaydownDhash),
     ])
     expect(hammingDistance(first!, second!)).toBeGreaterThan(16)
   })
