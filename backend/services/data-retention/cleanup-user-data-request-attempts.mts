@@ -23,7 +23,7 @@ export async function cleanupExpiredUserDataRequestAttempts(options: Options): P
   const objectCutoff = new Date(now.getTime() - 7 * 86_400_000)
   const upperId = getMinUuidv7ForDate(requestCutoff)
   const lowerId = options.lowerBoundDate ? getMinUuidv7ForDate(options.lowerBoundDate) : null
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed retention pages, capped by the AI retention page limits; each page persists the next position
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed retention pages under the retention page ceiling; each page persists the next position
   return runPersistedRetentionPages(
     options,
     batchSize => deleteAttemptPage(batchSize, requestCutoff, objectCutoff, upperId, lowerId),
