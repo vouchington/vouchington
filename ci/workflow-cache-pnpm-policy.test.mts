@@ -56,13 +56,15 @@ describe('workflow cache and pnpm policies', () => {
     ).toBe(false)
   })
 
-  it('allows only the backend-unit shard timings directory in tests-backend-unit', () => {
-    const backendWorkflow = '.github/workflows/tests-backend-unit.yml'
-    expect(cachePathsAreAllowed('backend-unit-timings', backendWorkflow)).toBe(true)
-    expect(cachePathsAreAllowed('backend-unit-timings', '.github/workflows/other.yml')).toBe(false)
-    expect(cachePathsAreAllowed(['backend-unit-timings', 'node_modules'], backendWorkflow)).toBe(
-      false,
-    )
+  it('allows only the planner install directory in main-tests', () => {
+    const planner = '${{ runner.temp }}/no-mistakes-${{ steps.planner.outputs.version }}'
+    const mainTests = '.github/workflows/main-tests.yml'
+    expect(cachePathsAreAllowed(planner, mainTests)).toBe(true)
+    expect(cachePathsAreAllowed(planner, '.github/workflows/other.yml')).toBe(false)
+    expect(cachePathsAreAllowed([planner, 'node_modules'], mainTests)).toBe(false)
+    expect(
+      cachePathsAreAllowed('backend-unit-timings', '.github/workflows/tests-backend-unit.yml'),
+    ).toBe(false)
   })
 
   it('allows only the lingua-rs binary path in setup-backend', () => {
