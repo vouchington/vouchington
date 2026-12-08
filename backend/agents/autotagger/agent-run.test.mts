@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AgentToolTurnCaller } from '@agents/_shared'
-import { createAutotaggerAgentRunAdapter } from '@services/autotagger'
+import { autotaggerPaidLimitsConfig, createAutotaggerAgentRunAdapter } from '@services/autotagger'
 import { completeClassifierRun } from '@services/classifier-runs'
 import {
   makeToolTurnResult,
@@ -20,6 +20,7 @@ import {
 import { getSubjectClassifierRunFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
 import { readSubjectTopicRelationFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/subject-topic-relations'
 import { listAiUsageRecordsForClassifierRun } from '@voucha/test-helpers/entities/ai-usage'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { executeAutotaggerAgentRun } from './agent-run.mts'
 
 const adapter = createAutotaggerAgentRunAdapter()
@@ -56,7 +57,7 @@ const dependencies = (callTurn: AgentToolTurnCaller) => ({
   selection: TEST_MODEL_SELECTION,
   callTurn,
   search: () => Promise.resolve([]),
-  bounds: { maxTurns: 4, maxToolCalls: 2, maxOutputTokens: 1000 },
+  bounds: { maxTurns: 4, maxToolCalls: 2, maxOutputTokens: 10_000 },
 })
 
 describe.each([
@@ -173,5 +174,27 @@ describe.each([
       kind: 'completed',
       effects: { addedTopicIds: [] },
     })
+  })
+})
+
+describe('executeAutotaggerAgentRun on the configured output budget', () => {
+  it('raises a stored budget below the per-turn floor to the floor', async () => {
+    const { lease } = await leasedAgentRun()
+    const callTurn = submitting()
+    const restore = overrideDynamicConfigFieldsForTest(autotaggerPaidLimitsConfig, {
+      agent_max_output_tokens: 500,
+    })
+    try {
+      await expect(
+        executeAutotaggerAgentRun(
+          { adapter, lease, maxAttempts: 3, signal },
+          { selection: TEST_MODEL_SELECTION, callTurn, search: () => Promise.resolve([]) },
+        ),
+      ).resolves.toBe('persisted')
+    } finally {
+      restore()
+    }
+
+    expect(callTurn.mock.calls[0]![0].maxOutputTokens).toBe(1000)
   })
 })

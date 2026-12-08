@@ -24,6 +24,7 @@ import {
 import { AUTOTAGGER_AGENT_SLUG } from '@voucha/types/entities/autotagger-agent'
 import { buildAutotaggerAgentInput } from './agent-instructions.mts'
 import {
+  MIN_TURN_OUTPUT_TOKENS,
   runAutotaggerAgentLoop,
   type AutotaggerAgentBounds,
   type AutotaggerAgentLoopResult,
@@ -55,7 +56,8 @@ function configuredBounds(): AutotaggerAgentBounds {
   return {
     maxTurns: limits.agent_max_turns,
     maxToolCalls: limits.agent_max_tool_calls,
-    maxOutputTokens: limits.agent_max_output_tokens,
+    // A stored budget below the per-turn floor would end every run before its first turn.
+    maxOutputTokens: Math.max(MIN_TURN_OUTPUT_TOKENS, limits.agent_max_output_tokens),
   }
 }
 
