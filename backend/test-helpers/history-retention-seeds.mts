@@ -129,3 +129,28 @@ export async function insertTrustedFlaggerChangeAt(
     ) VALUES (${id}, ${flaggerId}, ${previousChangeId}, ${changeType}, ${changedById}, 'Retention fixture')`)
   return id
 }
+
+/** Release the membership's Stripe binding at `releasedAt` and attribute refunds to it with an old change id. */
+export async function insertReleasedRefundAttributionAt(
+  membershipSourceId: string,
+  membershipId: string,
+  userId: string,
+  releasedAt: Date,
+  changeAt: Date,
+): Promise<string> {
+  const latestChangeId = uuidv7({ msecs: changeAt.getTime() })
+  await write(sql`/* insertReleasedRefundAttributionAt */
+    WITH released AS (
+      UPDATE membership_lineage_bindings binding
+      SET released_at = ${releasedAt}, release_reason = 'retention_fixture'
+      FROM membership_sources source
+      WHERE source.id = ${membershipSourceId}
+        AND binding.membership_provider_lineage_id = source.membership_provider_lineage_id
+        AND binding.user_id = ${userId} AND binding.released_at IS NULL
+      RETURNING binding.id
+    )
+    INSERT INTO membership_refund_attributions (
+      membership_lineage_binding_id, membership_id, user_id, latest_change_id
+    ) SELECT released.id, ${membershipId}, ${userId}, ${latestChangeId} FROM released`)
+  return latestChangeId
+}
