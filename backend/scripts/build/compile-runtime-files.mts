@@ -1,6 +1,7 @@
 // Files the compiled executables read at run time: embedded data files and the shared
 // libraries the image installs beside them.
 import { copyFileSync, globSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { REPO_ROOT } from './compile-source-rewrites.mts'
@@ -45,16 +46,38 @@ export async function stageRuntimeFiles(stagingRoot: string, bundle: BundleModul
 // (its package path probe can't see the embedded file).
 const SHARED_LIBRARIES = ['libduckdb.so', 'libvips-cpp.so.*', 'libonnxruntime.so'] as const
 
+// The workers whose sharp is embedded. libvips must be the copy their sharp links against, not
+// any copy in the store: a tool such as miniflare can pin another sharp, and with it another libvips.
+const SHARP_WORKSPACES = ['backend/workers/content-analysis', 'backend/workers/image-uploads']
+
+/** The distinct `lib` directories of the libvips packages the embedded workers' sharp loads. */
+export function sharpLibvipsDirs(platform: string, repoRoot = REPO_ROOT): string[] {
+  const dirs = SHARP_WORKSPACES.map(workspace => {
+    const sharp = createRequire(join(repoRoot, workspace, 'package.json')).resolve('sharp')
+    const libvips = createRequire(sharp).resolve(`@img/sharp-libvips-${platform}/package`)
+    return join(dirname(libvips), 'lib')
+  })
+  return [...new Set(dirs)]
+}
+
 export function copySharedLibraries(outDir: string): void {
   const platform = `${process.platform}-${process.arch}`
-  const libraries = globSync(
-    [
-      `node_modules/.pnpm/@duckdb+node-bindings-${platform}@*/node_modules/@duckdb/node-bindings-${platform}/libduckdb.so`,
-      `node_modules/.pnpm/@img+sharp-libvips-${platform}@*/node_modules/@img/sharp-libvips-${platform}/lib/libvips-cpp.so.*`,
-      `node_modules/.pnpm/@jongleberry+vurst-ai-${platform}-gnu@*/node_modules/@jongleberry/vurst-ai-${platform}-gnu/onnxruntime/libonnxruntime.so`,
-    ],
-    { cwd: REPO_ROOT },
-  )
+  const [libvipsDir, ...otherLibvipsDirs] = sharpLibvipsDirs(platform)
+  if (libvipsDir === undefined || otherLibvipsDirs.length > 0) {
+    throw new Error(
+      `Expected the embedded workers to share one libvips; found: ${[libvipsDir, ...otherLibvipsDirs].join(', ')}`,
+    )
+  }
+  const libraries = [
+    ...globSync(
+      [
+        `node_modules/.pnpm/@duckdb+node-bindings-${platform}@*/node_modules/@duckdb/node-bindings-${platform}/libduckdb.so`,
+        `node_modules/.pnpm/@jongleberry+vurst-ai-${platform}-gnu@*/node_modules/@jongleberry/vurst-ai-${platform}-gnu/onnxruntime/libonnxruntime.so`,
+      ],
+      { cwd: REPO_ROOT },
+    ).map(file => join(REPO_ROOT, file)),
+    ...globSync('libvips-cpp.so.*', { cwd: libvipsDir }).map(file => join(libvipsDir, file)),
+  ]
   const missing = SHARED_LIBRARIES.filter(
     library => !libraries.some(file => basename(file).startsWith(library.replace('*', ''))),
   )
@@ -65,6 +88,6 @@ export function copySharedLibraries(outDir: string): void {
   }
   mkdirSync(join(outDir, 'lib'), { recursive: true })
   for (const library of libraries) {
-    copyFileSync(join(REPO_ROOT, library), join(outDir, 'lib', basename(library)))
+    copyFileSync(library, join(outDir, 'lib', basename(library)))
   }
 }
