@@ -21,7 +21,7 @@
     "@services/language-detection": "workspace:^",
     "@ts-shared/deploy-environment": "workspace:^",
     "@vouchington/media": "^0.2.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@services/urls": "workspace:^",
