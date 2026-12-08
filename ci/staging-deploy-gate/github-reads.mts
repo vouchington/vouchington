@@ -48,8 +48,9 @@ export function githubReads(repository: string): GitHubReads {
       runsCache.set(workflowFile, runs)
       return runs
     },
-    jobs(runId) {
-      const cached = jobsCache.get(runId)
+    jobs(runId, scope) {
+      const key = `${scope}:${runId}`
+      const cached = jobsCache.get(key)
       if (cached) return cached
       const out = gh([
         'api',
@@ -58,15 +59,18 @@ export function githubReads(repository: string): GitHubReads {
         'GET',
         `repos/${repository}/actions/runs/${runId}/jobs`,
         '-f',
-        'filter=latest',
+        `filter=${scope}`,
         '-F',
         'per_page=100',
         '--jq',
         '.jobs[] | [.name, .conclusion] | @tsv',
       ])
       const jobs = new Map<string, string | null>()
-      for (const [name, conclusion] of tsv(out)) jobs.set(name ?? '', conclusion || null)
-      jobsCache.set(runId, jobs)
+      for (const [name, conclusion] of tsv(out)) {
+        // Any successful attempt of a job counts, whatever order the attempts are listed in.
+        if (jobs.get(name ?? '') !== 'success') jobs.set(name ?? '', conclusion || null)
+      }
+      jobsCache.set(key, jobs)
       return jobs
     },
     isAncestorOrSame(base, head) {

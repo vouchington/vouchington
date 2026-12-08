@@ -19,7 +19,9 @@ on:
 permissions: {}
 
 # One evaluation at a time, so a run sees the dispatch marker the one before it wrote. A pending
-# run replaced by a newer one loses nothing: every run re-reads all state for all four areas.
+# run replaced by a newer one loses nothing: every run re-reads all state for all four areas, so
+# no completion needs filtering either. The event only says "look again": nothing from it is used,
+# and a manual or fork run of a listed workflow just causes one more read of main's own state.
 concurrency:
   group: dispatch-staging-deploy
   cancel-in-progress: false
@@ -27,10 +29,6 @@ concurrency:
 jobs:
   # Read-only and secret-free, so it may check out and run the tracked, tested script.
   decide:
-    if: >-
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.head_branch == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

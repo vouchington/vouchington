@@ -52,8 +52,12 @@ export type Run = {
 export type GitHubReads = {
   /** Push runs on main of a workflow file, newest first. */
   runs(workflowFile: string): Run[]
-  /** Job name to conclusion for the latest attempt of a run. */
-  jobs(runId: string): Map<string, string | null>
+  /**
+   * Job name to conclusion. `latest` is the newest attempt only; `all` also reads earlier attempts
+   * and reports a job as successful if any attempt succeeded, because a rerun of failed jobs does
+   * not repeat a job that already passed.
+   */
+  jobs(runId: string, scope: 'latest' | 'all'): Map<string, string | null>
   /** Whether `head` is `base` or descends from it. */
   isAncestorOrSame(base: string, head: string): boolean
   /** Whether a dispatch of this exact run attempt was already recorded. */
@@ -75,15 +79,15 @@ const MAX_MAIN_TESTS_RUNS = 30
 const MAIN_TESTS = 'main-tests.yml'
 
 /**
- * The newest Main tests run whose area gate passed. A run that succeeded passed every gate; any
- * other completed run may still have passed this area's, because a red or replaced suite of
- * another area leaves the whole run failed or cancelled.
+ * The newest Main tests run whose area gate passed. Only the gate job counts, never the run's own
+ * conclusion: a run from before the gates existed lacks a suite and is not evidence, and a red or
+ * replaced suite of another area leaves the whole run failed or cancelled.
  */
 function newestPassingTestedRun(area: Area, reads: GitHubReads): Run | undefined {
   const gate = AREAS[area].gateJob
   for (const run of reads.runs(MAIN_TESTS).slice(0, MAX_MAIN_TESTS_RUNS)) {
     if (run.status !== 'completed') continue
-    if (run.conclusion === 'success' || reads.jobs(run.id).get(gate) === 'success') return run
+    if (reads.jobs(run.id, 'latest').get(gate) === 'success') return run
   }
   return undefined
 }
@@ -107,7 +111,7 @@ export function decideArea(area: Area, reads: GitHubReads): Decision {
       return { area, reason: `publish run ${run.id} for ${run.headSha} ended ${run.conclusion}` }
     }
     // A successful run without the intent job changed no deployable input: step past it.
-    if (config.intentJob && reads.jobs(run.id).get(config.intentJob) !== 'success') continue
+    if (config.intentJob && reads.jobs(run.id, 'all').get(config.intentJob) !== 'success') continue
     if (reads.dispatched(area, run)) {
       return { area, reason: `publish run ${run.id} was already dispatched` }
     }

@@ -20,10 +20,23 @@ type World = {
   dispatched?: string[]
 }
 
+// A successful Main tests run after the gates existed passed every gate.
+function postRolloutGates(world: World, id: string): Record<string, string> {
+  const passed = (world.tests ?? []).some(r => r.id === id && r.conclusion === 'success')
+  return passed
+    ? Object.fromEntries(
+        ['backend', 'web', 'cloudflare-worker', 'lambdas'].map(area => [
+          `${area}-deploy-gate`,
+          'success',
+        ]),
+      )
+    : {}
+}
+
 function reads(world: World): GitHubReads {
   return {
     runs: file => (file === 'main-tests.yml' ? (world.tests ?? []) : (world.publish ?? [])),
-    jobs: id => new Map(Object.entries(world.jobs?.[id] ?? {})),
+    jobs: id => new Map(Object.entries(world.jobs?.[id] ?? postRolloutGates(world, id))),
     isAncestorOrSame: (base, head) => Number(base) <= Number(head),
     dispatched: (_area, r) => (world.dispatched ?? []).includes(markerDescription(r)),
   }
@@ -167,6 +180,19 @@ describe('staging deploy gate', () => {
       reads({ ...world, dispatched: [markerDescription(run(10, 1))] }),
     )
     expect(again.deploy).toBeUndefined()
+  })
+
+  it('does not count a Main tests run from before the gates existed', () => {
+    const preRollout = run(30, 2)
+    const decision = decideArea(
+      'lambdas',
+      reads({
+        tests: [preRollout],
+        publish: [run(10, 1)],
+        jobs: { '30': { 'web-deploy-gate': 'success' } },
+      }),
+    )
+    expect(decision.deploy).toBeUndefined()
   })
 
   it('ignores a Main tests run that has not completed', () => {
