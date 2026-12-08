@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Decides which merge-queue images a main push can reuse. The merge group for this exact commit
+# Decides which merge-queue images a main deploy can reuse. The merge group for this exact commit
 # built and tested ghcr.io/<owner>/<target>:sha-<commit>; publishing and attesting it is advisory
-# there, so a pushed image may lack provenance. Only an image that verifies is reused; an absent
-# or unattested one is left for the main fallback build, which pushes and attests it again.
+# there, so an image may be absent or lack provenance. Only an image that verifies is reused; a
+# deploy run builds nothing and skips a commit whose image is missing. SOURCE_SHA names the tested
+# commit when GITHUB_SHA is not it (a workflow_run's GITHUB_SHA is the default branch tip).
 # Needs `docker login ghcr.io` and GH_TOKEN. Writes missing_targets as a JSON array to GITHUB_OUTPUT.
 set -euo pipefail
 
@@ -49,7 +50,7 @@ for target in $targets; do
   if ! gh attestation verify "oci://$image" --bundle-from-oci --repo "$GITHUB_REPOSITORY" \
     --source-digest "$source_sha" --signer-digest "$source_sha" --deny-self-hosted-runners \
     --cert-identity-regex "$identity" >/dev/null; then
-    echo "::warning::$image has no trusted provenance for this commit; rebuilding it on main."
+    echo "::warning::$image has no trusted provenance for this commit."
     missing="$missing $target"
     continue
   fi
@@ -59,7 +60,7 @@ done
 missing_targets=$(jq -cn --arg targets "$missing" '$targets | split(" ") | map(select(. != ""))')
 echo "missing_targets=$missing_targets" >> "$GITHUB_OUTPUT"
 if [ "$missing_targets" != '[]' ]; then
-  echo "::warning::Merge-queue $group images are missing: $missing_targets. Building them once."
+  echo "::warning::Merge-queue $group images are missing: $missing_targets."
   printf '## %s image fallback\n\nMissing merge-queue images: %s.\n' \
     "$group" "$missing_targets" >> "$GITHUB_STEP_SUMMARY"
 fi

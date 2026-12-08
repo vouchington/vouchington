@@ -87,7 +87,7 @@ runs:
           ${{ steps.meta-worker-cpu.outputs.bake-file }}
         targets: api,worker-cpu,worker-cpu-cli-smoke,worker-io-cli-smoke
       env:
-        GIT_COMMIT: ${{ env.SOURCE_SHA || github.sha }}
+        GIT_COMMIT: ${{ github.sha }}
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
         BUILDX_METADATA_PROVENANCE: disabled
 
@@ -105,7 +105,7 @@ runs:
           ${{ steps.meta-worker-io.outputs.bake-file }}
         targets: api,worker-cpu,worker-cpu-cli-smoke,worker-io,worker-io-cli-smoke
       env:
-        GIT_COMMIT: ${{ env.SOURCE_SHA || github.sha }}
+        GIT_COMMIT: ${{ github.sha }}
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
         BUILDX_METADATA_PROVENANCE: disabled
 
@@ -193,7 +193,7 @@ runs:
       continue-on-error: true
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
-        name: trivy-backend-${{ env.SOURCE_SHA || github.sha }}
+        name: trivy-backend-${{ github.sha }}
         path: |
           trivy-*.txt
           sbom-*.cdx.json

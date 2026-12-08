@@ -57,7 +57,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GATE_JOB: ''
-          INTENT_JOB: articles-deploy-intent
+          AREA: articles
           SELF_RUN_ID: ${{ github.run_id }}
           TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
           TESTS_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
@@ -108,8 +108,28 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      - run: ':'
+      - name: Record the deployed commit
         timeout-minutes: 1
+        env:
+          AREA: articles
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          RUN_ID: ${{ github.run_id }}
+          SOURCE_REVISION: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          printf '{"area":"%s","source_revision":"%s","workflow":"%s","run_id":"%s","run_attempt":"%s"}\n' \
+            "$AREA" "$SOURCE_REVISION" "sync-articles" "$RUN_ID" "$RUN_ATTEMPT" > deploy-intent.json
+      # The next run of this workflow reads the newest of these as its last deployed commit
+      # (deploy-gate/decide.sh); the artifact's own run supplies the SHA, never this file.
+      - name: Upload the deploy intent
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: deploy-intent-articles
+          path: deploy-intent.json
+          if-no-files-found: error
+          overwrite: true
+          # no-mistakes-disable-next-line github-actions-action-input-policy: The artifact is the next run's last-deployed baseline and must outlive a quiet week; it is one small file.
+          retention-days: 90
 
   publish:
     needs: detect-changes

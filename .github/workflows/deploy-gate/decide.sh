@@ -2,12 +2,17 @@
 # Decides whether a Main CI (<area>) run, triggered by a completed Main tests run, may build and
 # publish. Writes two outputs to GITHUB_OUTPUT:
 #   proceed  true only when the tests gate passed and the tested commit strictly descends from the
-#            last deployed commit (so a re-run or late completion of an older run cannot roll back)
-#   base     the last deployed commit: the head of the newest earlier successful run of this
-#            workflow whose intent job succeeded; empty when there is none
+#            last processed commit (so a re-run or late completion of an older run cannot roll back)
+#   base     the last deployed commit, for the caller's path filter; empty means the area counts as
+#            changed (no deploy has been recorded)
+# The last deployed commit is the head_sha of the run that uploaded the newest valid
+# `deploy-intent-<area>` artifact. The artifact's JSON is never trusted for the SHA: the entry must
+# be unexpired, from main, and from a run of this very workflow triggered by workflow_run.
+# With no such artifact, the ancestry baseline is the newest earlier successful run of this
+# workflow instead, and the paths still count as changed. With no earlier run at all, build.
 # Inputs (environment): GH_TOKEN, GITHUB_REPOSITORY, GITHUB_OUTPUT, TESTS_RUN_ID, TESTS_CONCLUSION,
-# TESTED_SHA, SELF_RUN_ID, WORKFLOW_FILE, INTENT_JOB, and GATE_JOB (empty: the whole Main tests run
-# must have concluded success). This reads state once; it never waits.
+# TESTED_SHA, SELF_RUN_ID, WORKFLOW_FILE, AREA, and GATE_JOB (empty: the whole Main tests run must
+# have concluded success). This reads state once; it never waits.
 set -euo pipefail
 
 emit() {
@@ -28,29 +33,35 @@ if [ "$gate_conclusion" != success ]; then
   exit 0
 fi
 
-base=''
-candidates=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_FILE/runs?status=success&event=workflow_run&branch=main&per_page=100" \
-  --jq '[.workflow_runs[] | select(.id < (env.SELF_RUN_ID | tonumber))][:50][] | "\(.id) \(.head_sha)"')
+deployed=''
+artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=deploy-intent-$AREA&per_page=10" \
+  --jq '.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main") | "\(.workflow_run.id) \(.workflow_run.head_sha)"')
 while read -r run_id run_sha; do
   [ -n "$run_id" ] || continue
-  intent=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100" \
-    --jq '.jobs[] | select(.name == env.INTENT_JOB and .conclusion == "success") | .id')
-  if [ -n "$intent" ]; then
-    base=$run_sha
+  source_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '"\(.path) \(.event)"')
+  if [ "$source_run" = ".github/workflows/$WORKFLOW_FILE workflow_run" ]; then
+    deployed=$run_sha
     break
   fi
-done <<<"$candidates"
+done <<<"$artifacts"
 
-if [ -z "$base" ]; then
-  echo "No earlier deployed run; treating $TESTED_SHA as changed."
-  emit true ''
-  exit 0
+if [ -n "$deployed" ]; then
+  baseline=$deployed
+else
+  baseline=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_FILE/runs?branch=main&status=success&per_page=5" \
+    --jq '[.workflow_runs[] | select(.id != (env.SELF_RUN_ID | tonumber))][0].head_sha // empty')
+  if [ -z "$baseline" ]; then
+    echo "No earlier run of this workflow; treating $TESTED_SHA as never deployed."
+    emit true ''
+    exit 0
+  fi
+  echo "No deploy recorded; checking ancestry against the newest earlier run $baseline."
 fi
 
-status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$base...$TESTED_SHA" --jq .status)
+status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$baseline...$TESTED_SHA" --jq .status)
 if [ "$status" != ahead ]; then
-  echo "$TESTED_SHA is $status relative to the last deployed $base; not deploying."
-  emit false "$base"
+  echo "$TESTED_SHA is $status relative to $baseline; not deploying."
+  emit false "$deployed"
   exit 0
 fi
-emit true "$base"
+emit true "$deployed"

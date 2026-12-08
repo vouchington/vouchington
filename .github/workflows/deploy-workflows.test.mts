@@ -69,4 +69,17 @@ describe('deploy workflows', () => {
       expect(read(file)).toContain(`GATE_JOB: ${gate}`)
     },
   )
+
+  it.each(routes)(
+    '%s records its deployed commit as the next run baseline',
+    (file, _n, _g, intent) => {
+      const area = intent.replace(/-deploy-intent$/u, '')
+      const text = read(file)
+      expect(text).toContain(`AREA: ${area}\n`)
+      const section = text.slice(text.indexOf(`\n  ${intent}:`))
+      expect(section).toContain(`name: deploy-intent-${area}`)
+      expect(section).toContain('retention-days: 90')
+      expect(section).toContain('uses: actions/upload-artifact@')
+    },
+  )
 })

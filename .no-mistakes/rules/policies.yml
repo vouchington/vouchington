@@ -2598,7 +2598,7 @@
         [cancel-test-lambdas, changes, coverage, lambdas, static-lambdas, test-lambdas]
       .github/workflows/lint-links.yml: [lint-links]
       .github/workflows/main-backend.yml:
-        [backend-deploy-intent, detect-image-publication, gate, publish-backend-images]
+        [backend-deploy-intent, detect-image-publication, gate, resolve-published-images]
       .github/workflows/main-cloudflare-worker.yml:
         [cloudflare-worker-deploy-intent, detect-changes, gate, publish-cloudflare-worker]
       .github/workflows/main-lambdas.yml:
@@ -2606,7 +2606,7 @@
       .github/workflows/main-storybook.yml:
         [detect-changes, gate, publish-storybook, storybook-deploy-intent]
       .github/workflows/main-web.yml:
-        [detect-image-publication, gate, publish-web-images, web-deploy-intent]
+        [detect-image-publication, gate, resolve-published-images, web-deploy-intent]
       .github/workflows/main-tests.yml:
         [
           backend-deploy-gate,
@@ -2751,11 +2751,15 @@
       - - '.github/workflows/main-backend.yml#detect-image-publication'
         - '.github/workflows/main-backend.yml#backend-deploy-intent'
       - - '.github/workflows/main-backend.yml#detect-image-publication'
-        - '.github/workflows/main-backend.yml#publish-backend-images'
+        - '.github/workflows/main-backend.yml#resolve-published-images'
+      - - '.github/workflows/main-backend.yml#resolve-published-images'
+        - '.github/workflows/main-backend.yml#backend-deploy-intent'
       - - '.github/workflows/main-web.yml#detect-image-publication'
         - '.github/workflows/main-web.yml#web-deploy-intent'
       - - '.github/workflows/main-web.yml#detect-image-publication'
-        - '.github/workflows/main-web.yml#publish-web-images'
+        - '.github/workflows/main-web.yml#resolve-published-images'
+      - - '.github/workflows/main-web.yml#resolve-published-images'
+        - '.github/workflows/main-web.yml#web-deploy-intent'
     exactCallerJobs:
       .github/workflows/backend.yml: []
       .github/workflows/web.yml: []
@@ -2804,9 +2808,7 @@
       .github/workflows/publish-backend-images.yml:
         - '.github/workflows/backend.yml#publish-backend-images'
         - '.github/workflows/backend.yml#validate-backend-images'
-        - '.github/workflows/main-backend.yml#publish-backend-images'
       .github/workflows/publish-web-images.yml:
-        - '.github/workflows/main-web.yml#publish-web-images'
         - '.github/workflows/web.yml#publish-web-images'
         - '.github/workflows/web.yml#validate-web-images'
       .github/workflows/static-code-analysis.yml:

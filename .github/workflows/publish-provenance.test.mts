@@ -26,14 +26,14 @@ const cases = [
   {
     path: '.github/workflows/publish-backend-images.yml',
     script: '.github/actions/build-backend-images/publish-images.sh',
-    caller: '.github/workflows/main-backend.yml',
+    caller: '.github/workflows/backend.yml',
     subjects: ['api', 'worker-cpu', 'worker-io'],
     outputs: ['api_digest', 'worker_cpu_digest', 'worker_io_digest'],
   },
   {
     path: '.github/workflows/publish-web-images.yml',
     script: '.github/actions/build-web-images/publish-image.sh',
-    caller: '.github/workflows/main-web.yml',
+    caller: '.github/workflows/web.yml',
     subjects: ['web'],
     outputs: ['web_digest'],
   },
@@ -53,7 +53,7 @@ describe.each(cases)('$path image provenance', config => {
     })
   })
 
-  it('keeps the trusted main caller permissioned for attestations', () => {
+  it('keeps the merge-group caller permissioned for attestations', () => {
     const [, callerWorkflow] = readWorkflow(config.caller)
     const caller = Object.values(callerWorkflow.jobs ?? {}).find(
       job => job.permissions?.packages === 'write',

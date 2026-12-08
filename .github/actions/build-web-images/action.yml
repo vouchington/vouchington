@@ -77,10 +77,10 @@ runs:
         # layer hits from pull-request and merge-group refs without a slow full-build export.
         cache-from: type=gha,scope=web-arm64-base-alpine
         build-args: |
-          NEXT_PUBLIC_GIT_COMMIT=${{ env.SOURCE_SHA || github.sha }}
+          NEXT_PUBLIC_GIT_COMMIT=${{ github.sha }}
           NEXT_PUBLIC_ASSET_PREFIX=${{ inputs.next-public-asset-prefix }}
           STRIP_TEST_IDS=true
-          SENTRY_RELEASE=${{ inputs.sentry-source-map-upload == 'true' && (inputs.sentry-release || env.SOURCE_SHA || github.sha) || '' }}
+          SENTRY_RELEASE=${{ inputs.sentry-source-map-upload == 'true' && (inputs.sentry-release || github.sha) || '' }}
           SENTRY_SOURCE_MAP_UPLOAD=${{ inputs.sentry-source-map-upload == 'true' && '1' || '0' }}
         secrets: |
           SENTRY_AUTH_TOKEN=${{ inputs.sentry-source-map-upload == 'true' && inputs.sentry-auth-token || '' }}
@@ -142,7 +142,7 @@ runs:
       continue-on-error: true
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
-        name: trivy-web-${{ env.SOURCE_SHA || github.sha }}
+        name: trivy-web-${{ github.sha }}
         path: |
           trivy-web-os-table.txt
           trivy-web-os-stderr.txt
