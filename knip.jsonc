@@ -49,14 +49,6 @@
     "backend/api": {
       "entry": ["v1/**/*.mts"],
       "includeEntryExports": false,
-      // Required by the new-service runtime package rule. Reconciliation runs in the entity
-      // listener worker, so the API package does not have a direct static import for knip to see.
-      "ignoreDependencies": [
-        "@services/entity-listener-reconciliation",
-        // Required package edges; classifier runs are consumed by the AI worker, not routes.
-        "@services/classifier-runs",
-        "@services/post-classifier",
-      ],
     },
     "backend/entrypoints/worker-cpu": {
       "entry": ["**/*.mts"],

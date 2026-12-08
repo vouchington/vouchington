@@ -9,6 +9,7 @@ import { workflowStepScript } from './workflow-step-script.mts'
 
 import {
   allowedWorkspaceIgnoreDependencies,
+  foreignEvidenceFiles,
   ignoredDependencyImportPattern,
   PHANTOM_REFERENCE_FILE_NAME,
   type KnipConfig,
@@ -88,6 +89,7 @@ export function checkKnipDependencyPolicy(root: string): void {
       [workspace, allowed.map(({ dependency }) => dependency).toSorted()] as const,
   )
   assert.deepEqual(actualIgnores, expectedIgnores)
+  assert.deepEqual(foreignEvidenceFiles(files, allowedWorkspaceIgnoreDependencies), [])
 
   for (const [workspace, allowed] of allowedWorkspaceIgnoreDependencies) {
     for (const { dependency, evidenceFiles, evidencePattern } of allowed) {
