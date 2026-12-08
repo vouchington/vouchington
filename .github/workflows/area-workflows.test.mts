@@ -99,12 +99,12 @@ describe('area workflows', () => {
       'web-vitest',
     ])
     for (const [id, job] of jobs) {
-      expect(job.concurrency, id).toEqual({
-        group: `main-tests-${id}`,
-        'cancel-in-progress': false,
-      })
-      expect(job.secrets, id).toBeUndefined()
-      expect(job.with?.['publish_coverage'] ?? false, id).toBe(false)
+      expect([id, job.concurrency, job.secrets, job.with?.['publish_coverage'] ?? false]).toEqual([
+        id,
+        { group: `main-tests-${id}`, 'cancel-in-progress': false },
+        undefined,
+        false,
+      ])
     }
   })
 
