@@ -103,6 +103,58 @@ jobs:
           predicate-quantifier: every
           filters: .github/ci-path-filters.yml
 
+  # Pull-request and merge-group refs can read only their own GitHub Actions cache and the default
+  # branch's, and a deploy run never builds the full image, so nothing else writes a cache on main.
+  # Without this, every queue build re-ran the Alpine upgrade, where one CDN error ejected the whole
+  # batch. This job writes just the cheap base-alpine layer in the default-branch scope
+  # (`web-arm64-base-alpine`, read by build-web-images) whenever web's runtime paths changed,
+  # whether or not an attested image exists for the commit. The Alpine CDN is then read only when
+  # ALPINE_SECURITY_REFRESH or the pinned base image changes.
+  seed-alpine-cache:
+    needs: detect-image-publication
+    if: needs.detect-image-publication.outputs.publish == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha }}
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha }}
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        timeout-minutes: 2
+        with:
+          cleanup: false
+          driver-opts: image=ghcr.io/vouchington/dependency-buildkit:buildx-stable-1@sha256:cec9f139f45e93c5c69c60f8b07cfad9f43f4ef6b6a6cd917527fea5ff2e3dea
+
+      - name: Seed Alpine security layer cache
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        timeout-minutes: 5
+        with:
+          context: .
+          file: web/Dockerfile
+          target: base-alpine
+          platforms: linux/arm64
+          push: false
+          cache-from: type=gha,scope=web-arm64-base-alpine
+          cache-to: type=gha,scope=web-arm64-base-alpine,mode=max
+        env:
+          BUILDX_METADATA_PROVENANCE: disabled
+
   # Infra verifies the provenance of every web image it deploys against the tested commit, and
   # only a merge group's image carries a signature for that commit. A deploy run therefore never
   # builds or publishes images: it reuses the attested merge-queue image for the tested commit

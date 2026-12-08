@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# A main push publishes only what the merge group did not; a merge group publishes all.
-if [ "$GITHUB_EVENT_NAME" = push ]; then
-  targets=$(jq -r '.[]' <<<"$MISSING_TARGETS")
-else
-  targets="api $ACTIVE_WORKER_IMAGES"
-fi
+targets="api $ACTIVE_WORKER_IMAGES"
 
 printf '%s' "$REGISTRY_PASSWORD" |
   docker login ghcr.io --username "$REGISTRY_USERNAME" --password-stdin

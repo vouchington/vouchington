@@ -40,17 +40,13 @@ const cases = [
 ] as const
 
 describe.each(cases)('$path image provenance', config => {
-  const [source, workflow] = readWorkflow(config.path)
+  const [, workflow] = readWorkflow(config.path)
   const steps = workflow.jobs?.build?.steps ?? []
   const publishIndex = steps.findIndex(step => step.id === 'publish')
 
   it('inherits the caller envelope only in the publishing build job', () => {
     expect(workflow.permissions).toBeUndefined()
     expect(workflow.jobs?.build).not.toHaveProperty('permissions')
-    expect(workflow.jobs?.['resolve-main-images']?.permissions).toEqual({
-      contents: 'read',
-      packages: 'read',
-    })
   })
 
   it('keeps the merge-group caller permissioned for attestations', () => {
@@ -86,7 +82,7 @@ describe.each(cases)('$path image provenance', config => {
   })
 
   it('keeps the GHCR credential through attestation and logs out afterward', () => {
-    expect(source).toContain('docker login ghcr.io')
+    expect(readFileSync(config.script, 'utf8')).toContain('docker login ghcr.io')
     const logoutIndex = steps.findIndex(step => step.name === 'Log out of GHCR')
     expect(logoutIndex).toBeGreaterThan(publishIndex)
     for (const attestation of steps.filter(step => step.uses?.startsWith('actions/attest@'))) {

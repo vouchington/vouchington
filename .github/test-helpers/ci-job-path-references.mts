@@ -143,15 +143,7 @@ export function jobFiles(job: Job, seen: Set<string>, defaults?: Defaults, env?:
   if (!workflow || seen.has(workflow)) return found
   seen.add(workflow)
   const doc = readDoc(workflow)
-  const inners = Object.values(doc.jobs ?? {}).filter(
-    j =>
-      enabledByCaller(j, job) &&
-      !(
-        !j.if?.includes('||') &&
-        /github\.event_name\s*==\s*['"]push['"]/.test(j.if ?? '') &&
-        /github\.ref\s*==\s*['"]refs\/heads\/main['"]/.test(j.if ?? '')
-      ),
-  )
+  const inners = Object.values(doc.jobs ?? {}).filter(j => enabledByCaller(j, job))
   for (const inner of inners)
     for (const [file, via] of jobFiles(inner, seen, doc.defaults, doc.env))
       found.set(file, chain(workflow, via))

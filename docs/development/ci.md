@@ -122,6 +122,12 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
    `workflow_run`-triggered run), run id and attempt only when the run succeeded and its intent job
    did.
 
+Web also seeds the `web-arm64-base-alpine` Docker layer cache in the default-branch scope
+(`seed-alpine-cache` in `main-web.yml`) whenever its runtime paths changed, whether or not an
+attested image exists for the commit. Pull-request and merge-group builds can read that scope, so
+they do not re-run the Alpine upgrade. The publish workflows (`publish-*-images.yml`) only run in
+pull requests and merge groups; main never builds images.
+
 Each route has a workflow-level concurrency group (`main-backend`, `main-web`, ...) with
 `cancel-in-progress: false`. The group is at workflow level so the ancestry compare starts only
 after the previous run of the route has finished and sees its result. GitHub keeps one pending run

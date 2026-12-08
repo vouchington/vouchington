@@ -15,101 +15,20 @@ on:
         required: false
 
 # Pull requests only validate the image. A merge group publishes and attests it as advisory work: a
-# registry or attestation failure there must not eject unrelated queued PRs. A main push reuses the
-# merge group's image and builds only if it is missing or unattested. The build job has no
-# permissions declaration, so it inherits whatever the caller granted: read-only for a PR, write for
-# a merge group or main. The resolver asks for read access only.
+# registry or attestation failure there must not eject unrelated queued PRs. Main never builds: a
+# deploy run (main-*.yml) reuses the merge group's attested image and skips a commit without one.
+# The build job has no permissions declaration, so it inherits whatever the caller granted:
+# read-only for a PR, write for a merge group.
 #
 # There is no concurrency block because each run publishes only its own immutable sha-<commit> tag.
 
 jobs:
-  resolve-main-images:
-    if: >-
-      inputs.trusted_secret_context &&
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    permissions:
-      contents: read
-      packages: read
-    outputs:
-      missing_targets: ${{ steps.resolve.outputs.missing_targets }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          persist-credentials: false
-
-      - name: Authenticate GHCR
-        timeout-minutes: 1
-        env:
-          REGISTRY_PASSWORD: ${{ github.token }}
-          REGISTRY_USERNAME: ${{ github.actor }}
-        run: printf '%s' "$REGISTRY_PASSWORD" | docker login ghcr.io --username "$REGISTRY_USERNAME" --password-stdin
-
-      - name: Resolve merge-queue web image
-        id: resolve
-        timeout-minutes: 5
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./ci/resolve-published-images.sh web
-
-      - name: Log out of GHCR
-        timeout-minutes: 1
-        if: ${{ always() }}
-        run: docker logout ghcr.io >/dev/null 2>&1 || true
-
-  # Pull-request and merge-group refs can read only their own GitHub Actions cache and the default
-  # branch's. A main push usually skips the full build because the merge group already published
-  # the image, so nothing wrote a cache on main and every queue build re-ran the Alpine upgrade,
-  # where one CDN error ejected the whole batch. This job writes just the cheap base-alpine layer
-  # on main under its own scope, so the full build's scope is never overwritten. The Alpine CDN is
-  # then read only when ALPINE_SECURITY_REFRESH or the pinned base image changes.
-  seed-alpine-cache:
-    if: >-
-      inputs.trusted_secret_context &&
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 8
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          persist-credentials: false
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-        timeout-minutes: 2
-        with:
-          cleanup: false
-          driver-opts: image=ghcr.io/vouchington/dependency-buildkit:buildx-stable-1@sha256:cec9f139f45e93c5c69c60f8b07cfad9f43f4ef6b6a6cd917527fea5ff2e3dea
-
-      - name: Seed Alpine security layer cache
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        timeout-minutes: 5
-        with:
-          context: .
-          file: web/Dockerfile
-          target: base-alpine
-          platforms: linux/arm64
-          push: false
-          cache-from: type=gha,scope=web-arm64-base-alpine
-          cache-to: type=gha,scope=web-arm64-base-alpine,mode=max
-        env:
-          BUILDX_METADATA_PROVENANCE: disabled
-
   build:
-    needs: resolve-main-images
     if: >-
-      !cancelled() &&
       inputs.trusted_secret_context &&
       (
         (github.event_name == 'pull_request' && startsWith(github.ref, 'refs/pull/')) ||
-        (github.event_name == 'merge_group' && startsWith(github.ref, 'refs/heads/gh-readonly-queue/main/')) ||
-        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.resolve-main-images.result == 'success' && needs.resolve-main-images.outputs.missing_targets != '[]')
+        (github.event_name == 'merge_group' && startsWith(github.ref, 'refs/heads/gh-readonly-queue/main/'))
       )
     runs-on: ubuntu-24.04-arm
     # The publish path runs everything a validation run does and then pushes the web image to
@@ -136,9 +55,9 @@ jobs:
         timeout-minutes: 12
         with:
           next-public-asset-prefix: ${{ vars.NEXT_PUBLIC_ASSET_PREFIX }}
-          sentry-auth-token: ${{ (github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && secrets.SENTRY_AUTH_TOKEN || '' }}
-          sentry-source-map-upload: ${{ (github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && secrets.SENTRY_AUTH_TOKEN != '' && 'true' || 'false' }}
-          sentry-release: ${{ (github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && github.sha || '' }}
+          sentry-auth-token: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN || '' }}
+          sentry-source-map-upload: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN != '' && 'true' || 'false' }}
+          sentry-release: ${{ github.event_name == 'merge_group' && github.sha || '' }}
 
       # Deliberately the last build step in the job. Everything published here has already passed the
       # Docker smoke test and the Trivy CRITICAL/HIGH gate, so the image that reaches the registry
@@ -152,7 +71,7 @@ jobs:
         continue-on-error: ${{ github.event_name == 'merge_group' }}
         # success() is explicit rather than implicit: this is a publication gate, and a reader
         # should not have to know that GitHub ANDs it in for conditions without a status function.
-        if: ${{ success() && (github.event_name == 'merge_group' || github.event_name == 'push') }}
+        if: ${{ success() && github.event_name == 'merge_group' }}
         timeout-minutes: 5
         env:
           GHCR_NAMESPACE: ghcr.io/${{ github.repository_owner }}
@@ -177,7 +96,7 @@ jobs:
       - name: Report advisory merge-group publication failure
         timeout-minutes: 1
         if: ${{ always() && github.event_name == 'merge_group' && (steps.publish.outcome == 'failure' || steps.attest-web.outcome == 'failure') }}
-        run: echo "::warning::Merge-group GHCR publication or attestation failed; main rebuilds any image that is missing or unattested before deploy."
+        run: echo "::warning::Merge-group GHCR publication or attestation failed; a deploy skips a commit whose image is missing or unattested."
 
       - name: Log out of GHCR
         timeout-minutes: 1
