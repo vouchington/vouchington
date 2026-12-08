@@ -24,7 +24,7 @@
   },
   "scripts": {},
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.15.0",
     "@modules/openai-utils": "workspace:^",
     "@modules/utils": "workspace:^",
     "@vouchington/ai": "^0.4.1"
