@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-type Job = { needs?: string | string[]; if?: string }
+type Step = { uses?: string; with?: Record<string, unknown> }
+type Job = { needs?: string | string[]; if?: string; steps?: Step[] }
 type Workflow = {
   name?: string
   on?: Record<string, unknown>
@@ -82,10 +83,14 @@ describe('deploy workflows', () => {
       const area = intent.replace(/-deploy-intent$/u, '')
       const text = read(file)
       expect(text).toContain(`AREA: ${area}\n`)
-      const section = text.slice(text.indexOf(`\n  ${intent}:`))
-      expect(section).toContain(`name: deploy-intent-${area}`)
-      expect(section).toContain('retention-days: 7')
-      expect(section).toContain('uses: actions/upload-artifact@')
+      const steps = (load(text) as Workflow).jobs?.[intent]?.steps ?? []
+      const uploads = steps.filter(
+        step =>
+          step.with?.['name'] === `deploy-intent-${area}` &&
+          step.uses?.startsWith('actions/upload-artifact@'),
+      )
+      expect(uploads).toHaveLength(1)
+      expect(uploads[0]?.with?.['retention-days']).toBe(7)
     },
   )
 })

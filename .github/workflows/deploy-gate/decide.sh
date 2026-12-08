@@ -11,7 +11,7 @@
 # With no such artifact, the tested commit must be strictly ahead of each of the last five earlier
 # successful runs of this workflow (a declined run also ends in success, so the newest one alone can
 # carry an older SHA), and the paths still count as changed. A run at the tested commit itself is
-# skipped unless its <area>-deploy-intent job succeeded, so a passing Main tests retry can deploy after
+# skipped unless an attempt of its <area>-deploy-intent job succeeded, so a passing Main tests retry can deploy after
 # a run that declined on a failed gate. With no earlier run at all, build.
 # The baseline must come from a run that completed successfully: a run that uploaded its intent
 # artifact and then failed was never dispatched, so it cannot stand for "deployed".
@@ -88,9 +88,10 @@ while read -r run_id baseline; do
   if [ "$baseline" = "$TESTED_SHA" ] && [ "$run_id" != - ]; then
     # A run at this very commit that declined (its tests gate failed) also ends in success but
     # deployed nothing; only one whose intent job succeeded makes the commit already deployed.
+    # Any attempt that succeeded counts, as in dispatch-completed-deploy.yml.
     intent=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=all&per_page=100" \
-      --jq '.jobs[] | select(.name == (env.AREA + "-deploy-intent")) | "\(.run_attempt) \(.conclusion)"' | sort -n | tail -n 1)
-    [ "${intent#* }" = success ] || continue
+      --jq '.jobs[] | select(.name == (env.AREA + "-deploy-intent") and .conclusion == "success") | "success"')
+    [ -n "$intent" ] || continue
     decline identical "$baseline"
   fi
   case "$seen" in *" $baseline "*) continue ;; esac

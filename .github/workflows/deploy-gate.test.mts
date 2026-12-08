@@ -22,7 +22,7 @@ type Artifact = {
 type Fixture = {
   gateJobs?: { name: string; run_attempt: number; conclusion: string }[]
   artifacts?: Artifact[]
-  earlierRuns?: { id: number; head_sha: string; intent?: string }[]
+  earlierRuns?: { id: number; head_sha: string; intent?: string | string[] }[]
   compare?: string
   // Per-baseline compare statuses, keyed by the baseline SHA; others use `compare`.
   compareBy?: Record<string, string>
@@ -44,7 +44,11 @@ function run(fixture: Fixture, env: Record<string, string> = {}) {
   for (const earlier of fixture.earlierRuns ?? [])
     if (earlier.intent)
       write(`jobs-${earlier.id}.json`, {
-        jobs: [{ name: 'x-area-deploy-intent', run_attempt: 1, conclusion: earlier.intent }],
+        jobs: [earlier.intent].flat().map((conclusion, index) => ({
+          name: 'x-area-deploy-intent',
+          run_attempt: index + 1,
+          conclusion,
+        })),
       })
   write('runs.json', { workflow_runs: fixture.earlierRuns ?? [] })
   write('artifacts.json', {
@@ -222,6 +226,13 @@ describe('deploy gate decision', () => {
 
   it('declines a retry of a commit whose own run already recorded intent', () => {
     const earlierRuns = [{ id: 300, head_sha: 'tested', intent: 'success' }]
+    expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'false', base: '' })
+    const recheck = { MODE: 'recheck', GATE_JOB: '' }
+    expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 1 })
+  })
+
+  it('counts a successful intent from any attempt as already deployed', () => {
+    const earlierRuns = [{ id: 300, head_sha: 'tested', intent: ['success', 'failure'] }]
     expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'false', base: '' })
     const recheck = { MODE: 'recheck', GATE_JOB: '' }
     expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 1 })

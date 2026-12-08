@@ -101,7 +101,7 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
    so it builds nothing and cannot roll staging back. A run that declines still ends as
    `success`, with the intent job skipped. With no valid artifact the tested commit must be
    `ahead` of each of the last five earlier successful runs of the same workflow (a declined run also
-   ends in `success`, so the newest one alone can carry an older commit), except that an earlier run at the tested commit itself is skipped unless its intent job succeeded (it declined on a failed tests gate, so a passing retry may deploy) and the paths count as changed; with no
+   ends in `success`, so the newest one alone can carry an older commit), except that an earlier run at the tested commit itself is skipped unless an attempt of its intent job succeeded (a skipped intent has several causes, such as a failed tests gate or a missing attested image, and deployed nothing, so a passing retry may deploy) and the paths count as changed; with no
    earlier run at all the area builds.
 3. **Paths.** The area's paths must have changed between the last deployed commit and the tested
    commit (`dorny/paths-filter` with an explicit base and ref). Backend and web use the
