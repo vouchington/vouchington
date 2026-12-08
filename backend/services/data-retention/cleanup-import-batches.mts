@@ -8,7 +8,6 @@ import {
 import { getRetentionCutoffDate, normalizeRetentionDays } from './cleanup-options.mts'
 import { DATA_RETENTION_MAX_VALUES } from './config.mts'
 import { runPersistedRetentionPages } from './run-persisted-pages.mts'
-
 type Position = {
   batchId: string
   phase: Phase
@@ -34,7 +33,7 @@ export async function cleanupCompletedImportBatches(
     normalizeRetentionDays(options.retentionDays, 90),
     options.now,
   )
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed retention pages, capped by the AI retention page limits; each page persists the next position
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed retention pages under the retention page ceiling; each page persists the next position
   return runPersistedRetentionPages(
     options,
     batchSize => deleteCompletedImportPage(family, cutoff, batchSize, options.lowerBoundDate),

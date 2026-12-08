@@ -18,7 +18,7 @@ export async function cleanupTextEmbeddingCache(options: Options): Promise<Persi
   if (options.lowerBoundDate && options.lowerBoundDate >= cutoff) {
     return { deleted: 0, hasMore: false, continuation: null }
   }
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed retention pages, capped by the AI retention page limits; each page persists the next position
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed retention pages under the retention page ceiling; each page persists the next position
   return runPersistedRetentionPages(options, batchSize =>
     deleteTextEmbeddingCachePage(cutoff, batchSize, options),
   )
