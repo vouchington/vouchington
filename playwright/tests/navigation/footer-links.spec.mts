@@ -1,15 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from 'vouchington-tooling/playwright'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
-import { syncCommittedArticles } from '../../helpers/sync-committed-articles.mts'
-
-const FOOTER_ARTICLE_FILES = ['about.md', 'terms-of-service.md', 'privacy-policy.md'] as const
-
-test.beforeAll(async () => {
-  protectPlaywrightHookTimeouts(test.info())
-  await syncCommittedArticles(FOOTER_ARTICLE_FILES, 'pw-footer-articles-')
-})
 
 test.describe('Footer links', () => {
   test('About, Terms, Privacy, and Copyright links navigate to their pages', async ({ page }) => {

@@ -10,6 +10,7 @@ import { assertResolvedPlaywrightTimeouts } from './config/test-timeout.mts'
 import { assertPlaywrightSeedData } from '../backend/test-helpers/playwright-seed-assertions.mts'
 import { pinPlaywrightSeedCrawlAnchor } from '../backend/test-helpers/playwright-seed-crawl-ids.mts'
 import { seedPlaywrightTestData } from '../backend/test-helpers/playwright-seed-data.mts'
+import { syncCommittedArticles } from './helpers/sync-committed-articles.mts'
 import { invalidate } from '../backend/services/entity-cache/index.mts'
 import { ValkeyCache } from '../backend/data-stores/valkey/cache.mts'
 import { PLAYWRIGHT_ANONYMOUS_SEARCH_CACHE_PREFIXES } from '../backend/test-helpers/anonymous-search-cache.mts'
@@ -73,6 +74,7 @@ export default async function globalSetup(config: FullConfig) {
       .then(() => routeRateLimitConfig.setField('enabled', false)),
   ])
   await assertPlaywrightSeedData()
+  await syncCommittedArticles()
   // Flush any rate limit counts accumulated during backend startup (before the disable took effect)
   await Promise.all(Object.values(routeRateLimiters).map(rl => rl.invalidate()))
   await Promise.all([
