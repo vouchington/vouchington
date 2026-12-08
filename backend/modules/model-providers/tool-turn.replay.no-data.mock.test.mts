@@ -28,7 +28,7 @@ describe('generateToolTurn against a recorded Anthropic tool_use response', () =
     vi.unstubAllEnvs()
   })
 
-  it('requires a tool call and returns the parsed call with billed usage', async () => {
+  it('lets the model choose a tool and returns the parsed call with billed usage', async () => {
     replay.respondWith(loadRecordedResponse('anthropic/messages-tool-use.http'))
 
     const result = await generateToolTurn(
@@ -72,7 +72,7 @@ describe('generateToolTurn against a recorded Anthropic tool_use response', () =
     expect(body).toMatchObject({
       model: 'claude-haiku-5-5',
       max_tokens: 300,
-      tool_choice: { type: 'any' },
+      tool_choice: { type: 'auto' },
       messages: [
         { role: 'user', content: 'Which topics?' },
         {
