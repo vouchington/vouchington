@@ -2120,11 +2120,6 @@
     },
     {
       "file": "backend/services/copyright-notices/guest-filings.mts",
-      "reason": "SQL could not be parsed completely",
-      "count": 1
-    },
-    {
-      "file": "backend/services/copyright-notices/guest-filings.mts",
       "reason": "executor SQL could not be resolved",
       "count": 2
     },
