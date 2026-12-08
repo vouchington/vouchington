@@ -24,6 +24,8 @@ type Fixture = {
   artifacts?: Artifact[]
   earlierRuns?: { id: number; head_sha: string }[]
   compare?: string
+  // Per-baseline compare statuses, keyed by the baseline SHA; others use `compare`.
+  compareBy?: Record<string, string>
 }
 
 // A fake `gh` that answers each endpoint from a JSON file and applies the script's own --jq filter
@@ -37,6 +39,8 @@ function run(fixture: Fixture, env: Record<string, string> = {}) {
     writeFileSync(join(root, name), JSON.stringify(value))
   write('gate.json', { jobs: fixture.gateJobs ?? [] })
   write('compare.json', { status: fixture.compare ?? 'ahead' })
+  for (const [base, status] of Object.entries(fixture.compareBy ?? {}))
+    write(`compare-${base}.json`, { status })
   write('runs.json', { workflow_runs: fixture.earlierRuns ?? [] })
   write('artifacts.json', {
     artifacts: (fixture.artifacts ?? []).map(artifact => ({
@@ -66,7 +70,8 @@ case "$url" in
   *"/actions/artifacts?name=deploy-intent-x-area&"*) file=artifacts.json ;;
   *"/actions/runs/"*) id=\${url##*/runs/}; file=run-$id.json ;;
   *"/workflows/main-x.yml/runs?branch=main&status=success"*) file=runs.json ;;
-  *"/compare/"*) echo "$url" >> "${root}/compare.log"; file=compare.json ;;
+  *"/compare/"*) echo "$url" >> "${root}/compare.log"; base=\${url##*/compare/}; base=\${base%%...*}
+    file=compare.json; [ -f "${root}/compare-$base.json" ] && file=compare-$base.json ;;
   *) echo "unexpected: $url" >&2; exit 1 ;;
 esac
 jq -r "$filter" "${root}/$file"
@@ -172,6 +177,31 @@ describe('deploy gate decision', () => {
     const result = run({ ...passing, earlierRuns, compare: 'behind' })
     expect(result).toMatchObject({ proceed: 'false', base: '' })
     expect(result['compared']).toContain('compare/newer...tested')
+  })
+
+  it('declines an old re-run that is ahead of a declined newest run but behind the real deploy', () => {
+    const earlierRuns = [
+      { id: 300, head_sha: 'declined-old' },
+      { id: 200, head_sha: 'real-deploy' },
+      { id: 150, head_sha: 'real-deploy' },
+      { id: 100, head_sha: 'self' },
+    ]
+    const compareBy = { 'declined-old': 'ahead', 'real-deploy': 'behind' }
+    const result = run({ ...passing, earlierRuns, compareBy })
+    expect(result).toMatchObject({ proceed: 'false', base: '' })
+    expect(result['compared']).toContain('compare/real-deploy...tested')
+    const recheck = { MODE: 'recheck', GATE_JOB: '' }
+    expect(run({ ...passing, earlierRuns, compareBy }, recheck)).toMatchObject({ status: 1 })
+  })
+
+  it('compares at most five distinct earlier runs and passes when all are behind the tested commit', () => {
+    const earlierRuns = ['a', 'b', 'b', 'c', 'd', 'e', 'f', 'g'].map((head_sha, i) => ({
+      id: 900 - i,
+      head_sha,
+    }))
+    const result = run({ ...passing, earlierRuns })
+    expect(result).toMatchObject({ proceed: 'true', base: '' })
+    expect(String(result['compared']).split('\n').filter(Boolean)).toHaveLength(4)
   })
 
   it('rechecks freshness: only an ahead commit may record intent', () => {

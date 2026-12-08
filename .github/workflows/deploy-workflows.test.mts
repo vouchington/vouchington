@@ -84,7 +84,7 @@ describe('deploy workflows', () => {
       expect(text).toContain(`AREA: ${area}\n`)
       const section = text.slice(text.indexOf(`\n  ${intent}:`))
       expect(section).toContain(`name: deploy-intent-${area}`)
-      expect(section).toContain('retention-days: 90')
+      expect(section).toContain('retention-days: 7')
       expect(section).toContain('uses: actions/upload-artifact@')
     },
   )

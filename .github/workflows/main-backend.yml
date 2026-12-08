@@ -210,5 +210,4 @@ jobs:
           path: deploy-intent.json
           if-no-files-found: error
           overwrite: true
-          # no-mistakes-disable-next-line github-actions-action-input-policy: The artifact is the next run's last-deployed baseline and must outlive a quiet week; it is one small file.
-          retention-days: 90
+          retention-days: 7
