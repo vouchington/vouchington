@@ -25,6 +25,7 @@ import {
   seedCopyrightIntakeAuditReview,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
+import { sweepCopyrightUnlinkedEmailUntilCommitted } from '@voucha/test-helpers/copyright-unlinked-email-retention-ticks'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
 import { createRetentionParsedEmail } from '@voucha/test-helpers/services/copyright-notices/retention-parsed-email'
 import { createRetentionSignedInForm } from '@voucha/test-helpers/services/copyright-notices/retention-signed-in-form'
@@ -194,7 +195,13 @@ describe('copyright operational retention', () => {
       }),
     ).rejects.toBeInstanceOf(ErasedCopyrightEmailIntakeReplay)
     await bucket.allow(key)
-    await sweepUnlinkedCopyrightEmailIntakes(expired)
+    // A shared-database serialization abort leaves the cursor for the next tick.
+    await sweepCopyrightUnlinkedEmailUntilCommitted(intake.id, {
+      now: expired.now,
+      retentionDays: expired.retentionDays,
+      childLimit: expired.childLimit,
+      maxTicks: 10,
+    })
     expect(await bucket.countVersions(key)).toBe(0)
     expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
       intakeExists: false,
@@ -254,10 +261,13 @@ describe('copyright operational retention', () => {
     await expect(seedCopyrightIntakeLegalDelivery(intake.id)).rejects.toThrow(
       'copyright email intake is under retention erasure',
     )
-    for (let page = 0; page < 10; page += 1) {
-      const result = await sweepUnlinkedCopyrightEmailIntakes(options)
-      if (!result.hasMore) break
-    }
+    // An aborted tick reports hasMore: false, so drive ticks until the intake's page commits.
+    await sweepCopyrightUnlinkedEmailUntilCommitted(intake.id, {
+      now: options.now,
+      retentionDays: options.retentionDays,
+      childLimit: options.childLimit,
+      maxTicks: 10,
+    })
     expect(await bucket.countVersions(intake.raw_storage_key)).toBe(0)
     expect(await bucket.countVersions(siblingKey)).toBe(2)
     expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
