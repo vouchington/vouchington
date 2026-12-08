@@ -29,9 +29,7 @@ describe('Knip extracted workflow evidence', () => {
                 ? "const name = '@types/react'"
                 : dependency === 'tsrs'
                   ? '"oxlint": "oxlint --type-aware"'
-                  : dependency === 'zod'
-                    ? '"@vouchington/ai": "^0.4.1"'
-                    : `import {} from '${dependency}'`
+                  : `import {} from '${dependency}'`
           for (const file of evidenceFiles) files.set(file, `${files.get(file) ?? ''}${evidence}\n`)
         }
       }

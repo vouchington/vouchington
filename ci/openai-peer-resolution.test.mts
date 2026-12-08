@@ -67,6 +67,24 @@ function openaiPackageInstances(lockfile: string): string[] {
   return keys
 }
 
+/**
+ * zod is only a peer of these SDKs, so a workspace on another zod version splits an SDK into one
+ * snapshot per zod version. Each must stay one instance for `instanceof` checks across workspaces.
+ */
+const singleInstancePackages = ['@anthropic-ai/sdk', '@modelcontextprotocol/sdk', 'openai']
+
+function sdkInstanceError(lockfile: string): string | null {
+  const snapshots = lockfile.slice(lockfile.search(/^snapshots:$/m))
+  for (const name of singleInstancePackages) {
+    const keys = [...snapshots.matchAll(/^ {2}'?(?<key>[^\s']+)'?:$/gm)]
+      .map(match => match.groups?.key ?? '')
+      .filter(key => key.startsWith(`${name}@`))
+    if (keys.length !== 1)
+      return `expected one ${name} instance, found ${keys.join(' | ') || 'none'}`
+  }
+  return null
+}
+
 function unique(values: readonly string[]): string[] {
   return [...new Set(values)].toSorted()
 }
@@ -143,6 +161,48 @@ packages:
     optionalDependencies:
       undici: 1.0.1
 `
+
+const splitZod = `snapshots:
+
+  '@anthropic-ai/sdk@1.0.0(zod@3.0.0)':
+    dependencies:
+      zod: 3.0.0
+
+  '@anthropic-ai/sdk@1.0.0(zod@4.0.0)':
+    dependencies:
+      zod: 4.0.0
+`
+
+const singleZod = `snapshots:
+
+  '@anthropic-ai/sdk@1.0.0(zod@4.0.0)':
+    dependencies:
+      zod: 4.0.0
+
+  '@modelcontextprotocol/sdk@1.0.0(zod@4.0.0)':
+    dependencies:
+      zod: 4.0.0
+
+  openai@1.0.0(zod@4.0.0):
+    optionalDependencies:
+      zod: 4.0.0
+`
+
+describe('SDK instances across zod peers', () => {
+  it('rejects an SDK split into one instance per zod version', () => {
+    expect(sdkInstanceError(splitZod)).toBe(
+      'expected one @anthropic-ai/sdk instance, found @anthropic-ai/sdk@1.0.0(zod@3.0.0) | @anthropic-ai/sdk@1.0.0(zod@4.0.0)',
+    )
+  })
+
+  it('accepts one instance of each SDK', () => {
+    expect(sdkInstanceError(singleZod)).toBeNull()
+  })
+
+  it('keeps the workspace lockfile on one instance of each SDK', () => {
+    expect(sdkInstanceError(readFileSync(`${repoRoot}/pnpm-lock.yaml`, 'utf8'))).toBeNull()
+  })
+})
 
 describe('openai undici peer resolution', () => {
   it('rejects two openai instances created by different undici peers', () => {
