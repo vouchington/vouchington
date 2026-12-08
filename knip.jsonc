@@ -30,7 +30,8 @@
       // Extracted workflow scripts run `pnpm exec coverage-check`; Knip does not read sourced
       // shell bodies, so the policy check follows each workflow's script for the evidence.
       // `oxlint --type-aware` spawns tsrs's `tsrs-lint` binary at runtime, outside the import graph.
-      "ignoreDependencies": ["coverage-check", "tsrs"],
+      // The root zod declaration is how pnpm resolves the zod peer of the AI and MCP SDKs.
+      "ignoreDependencies": ["coverage-check", "tsrs", "zod"],
       // Hook modules are loaded by the harness outside the import graph.
       "includeEntryExports": false,
     },
@@ -82,9 +83,6 @@
       ],
       "project": ["**/*.mts"],
       "ignoreBinaries": ["flock"], // Linux system utility for the local EXPLAIN lock.
-      // Pins the zod peer that @vouchington/ai's @anthropic-ai/sdk and openai share, so openai
-      // resolves to one instance (ci/openai-peer-resolution.test.mts).
-      "ignoreDependencies": ["zod"],
       "includeEntryExports": true,
     },
     "backend/mcp": {

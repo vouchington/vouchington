@@ -30,11 +30,12 @@ describe('Knip extracted workflow evidence', () => {
                 : dependency === 'tsrs'
                   ? '"oxlint": "oxlint --type-aware"'
                   : dependency === 'zod'
-                    ? '"@vouchington/ai": "^0.4.1"'
+                    ? '"zod": "^4.6.6"'
                     : `import {} from '${dependency}'`
           for (const file of evidenceFiles) files.set(file, `${files.get(file) ?? ''}${evidence}\n`)
         }
       }
+      files.set('ci/package.json', '{}')
       const helper = '.github/workflows/coverage.sh'
       files.set('knip.jsonc', JSON.stringify({ workspaces }))
       for (const workflow of ['explain-analyze', 'tests-backend-unit', 'tests-postgres-schema']) {
@@ -115,6 +116,8 @@ describe('Knip ignore evidence ownership', () => {
     'backend/api/v1/route.mts',
     'backend/workers/ai/package.json',
     'backend/workers/ai/handler.mts',
+    'ci/package.json',
+    'ci/check.test.mts',
   ]
   const ignore = (workspace: string, evidenceFile: string) =>
     foreignEvidenceFiles(
@@ -130,6 +133,12 @@ describe('Knip ignore evidence ownership', () => {
   it('rejects evidence from another workspace', () => {
     expect(ignore('backend/api', 'backend/workers/ai/handler.mts')).toEqual([
       'backend/api ignores @services/x with evidence from backend/workers/ai: backend/workers/ai/handler.mts',
+    ])
+  })
+
+  it('rejects a root ignore with evidence from the ci workspace', () => {
+    expect(ignore('.', 'ci/check.test.mts')).toEqual([
+      '. ignores @services/x with evidence from ci: ci/check.test.mts',
     ])
   })
 

@@ -36,17 +36,13 @@ export const allowedWorkspaceIgnoreDependencies = new Map<
         evidenceFiles: ['package.json'],
         evidencePattern: /"oxlint --type-aware\b/,
       },
-    ],
-  ],
-  [
-    'backend/scripts',
-    [
       {
-        // A peer of @vouchington/ai's peers, two levels below Knip's graph. Without the pin,
-        // @modelcontextprotocol/sdk's zod 4 wins and openai splits into two instances.
+        // pnpm resolves a workspace's missing zod peer (openai, @anthropic-ai/sdk and
+        // @modelcontextprotocol/sdk) from the root, so this one declaration keeps each SDK at one
+        // instance. Nothing imports it; ci/openai-peer-resolution.test.mts enforces the result.
         dependency: 'zod',
-        evidenceFiles: ['backend/scripts/package.json'],
-        evidencePattern: /"@vouchington\/ai":/,
+        evidenceFiles: ['package.json'],
+        evidencePattern: /"zod": "\^4\./,
       },
     ],
   ],
