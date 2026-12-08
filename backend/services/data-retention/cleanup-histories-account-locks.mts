@@ -17,7 +17,9 @@ export async function lockRefundAttributionAccounts(
 /**
  * The delete keeps a whole chain when its flagger user or any change actor is held. Lock the page's
  * flagger rows first so an in-flight append finishes (and its actor is read) or waits for this
- * purge, then lock the flagger users and every change actor and return the locked ids.
+ * purge, then lock the flagger users and change actors and return the locked ids. The actor read
+ * is bounded; the delete defers a chain whose actors exceed the bound, so it is kept, never purged
+ * under a hold.
  */
 export async function lockTrustedFlaggerChainAccounts(
   query: TransactionQuery,
@@ -42,14 +44,15 @@ export async function lockTrustedFlaggerChainAccounts(
         WHERE page_row.id = ANY(${changeIds}::uuid[])
       )
       SELECT array_agg(DISTINCT account.id) AS account_ids FROM (
-      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete actor set of the page's locked flagger chains; a LIMIT would leave a longer chain's actors unlocked and unchecked, so its expired prefix could never be purged.
         SELECT flagger.user_id AS id FROM page_flagger
         JOIN copyright_trusted_flaggers flagger ON flagger.id = page_flagger.copyright_trusted_flagger_id
         UNION
-        SELECT chain_row.changed_by_id FROM page_flagger
-      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete actor set of the page's locked flagger chains; a LIMIT would leave a longer chain's actors unlocked and unchecked, so its expired prefix could never be purged.
-        JOIN copyright_trusted_flagger_changes chain_row
-          ON chain_row.copyright_trusted_flagger_id = page_flagger.copyright_trusted_flagger_id
+        SELECT chain_actor.changed_by_id FROM page_flagger
+        CROSS JOIN LATERAL (
+          SELECT DISTINCT chain_row.changed_by_id FROM copyright_trusted_flagger_changes chain_row
+          WHERE chain_row.copyright_trusted_flagger_id = page_flagger.copyright_trusted_flagger_id
+          LIMIT 1000
+        ) chain_actor
       ) account WHERE account.id IS NOT NULL`,
   )
   const accountIds = rows[0]?.account_ids ?? []
