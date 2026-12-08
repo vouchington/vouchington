@@ -17,6 +17,7 @@ export function cleanupReportJudgementRuns(options: AiRerunOutcomeCleanupOptions
   const cutoffId = getMinUuidv7ForDate(
     getRetentionCutoffDate(normalizeRetentionDays(options.retentionDays, 90), options.now),
   )
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
   return runBoundedBatches(options, batchSize =>
     deleteReportJudgementRunBatch(cutoffId, batchSize, options.runIds, options.query),
   )
@@ -26,6 +27,7 @@ export function cleanupAppealResolutionRuns(options: AiRerunOutcomeCleanupOption
   const cutoffId = getMinUuidv7ForDate(
     getRetentionCutoffDate(normalizeRetentionDays(options.retentionDays, 90), options.now),
   )
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
   return runBoundedBatches(options, batchSize =>
     deleteAppealResolutionRunBatch(cutoffId, batchSize, options.runIds, options.query),
   )
@@ -35,6 +37,7 @@ export function cleanupReviewDisputeResolutionRuns(options: AiRerunOutcomeCleanu
   const cutoffId = getMinUuidv7ForDate(
     getRetentionCutoffDate(normalizeRetentionDays(options.retentionDays, 90), options.now),
   )
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
   return runBoundedBatches(options, batchSize =>
     deleteReviewDisputeResolutionRunBatch(cutoffId, batchSize, options.runIds, options.query),
   )

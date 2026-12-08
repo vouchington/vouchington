@@ -27,6 +27,7 @@ export async function cleanupCopyrightAiRuns(
   )
   const results = await Promise.all(
     COPYRIGHT_AI_RUN_KINDS.map(kind =>
+      // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
       runBoundedBatches(options, batchSize =>
         deleteExpiredCopyrightAiRunBatch(kind, cutoffId, batchSize),
       ),

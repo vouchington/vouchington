@@ -48,6 +48,7 @@ export async function selectSubmissionTargetIds(
   query: QueryExecutor,
   submissionId: string,
 ): Promise<string[]> {
+  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
   const rows = await collectKeysetPages<{ copyright_notice_target_id: string }>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {
@@ -98,6 +99,7 @@ export async function selectParticipantNoticeSubmissions(
   isStaff: boolean,
   transaction: TransactionQuery,
 ): Promise<ParticipantNoticeSubmissionSummary[]> {
+  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
   return collectKeysetPages<ParticipantNoticeSubmissionSummary>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {
@@ -125,6 +127,7 @@ export async function selectParticipantRespondableTargetIds(
   userId: string,
   transaction: TransactionQuery,
 ): Promise<string[]> {
+  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
   const rows = await collectKeysetPages<{ id: string }>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {
@@ -152,6 +155,7 @@ export async function selectNoticeTargetUrls(
   noticeId: string,
   targetIds: readonly string[] | null,
 ): Promise<string[]> {
+  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
   const rows = await collectKeysetPages<{ id: string; hosted_use_url: string }>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {

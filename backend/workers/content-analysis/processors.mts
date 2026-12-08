@@ -86,6 +86,7 @@ export async function processLanguageDetectionBackfill(
   }
   switch (jobName) {
     case 'backfill_posts': {
+      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
       await consume(
         streamPostsNeedingLanguageDetection(
           entityIds,
@@ -98,6 +99,7 @@ export async function processLanguageDetectionBackfill(
       break
     }
     case 'backfill_rss_feed_items': {
+      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
       await consume(
         streamRssFeedItemsNeedingLanguageDetection(
           entityIds,
@@ -110,6 +112,7 @@ export async function processLanguageDetectionBackfill(
       break
     }
     case 'backfill_crawls': {
+      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
       await consume(
         streamCrawlsNeedingLanguageDetection(
           entityIds,
@@ -122,6 +125,7 @@ export async function processLanguageDetectionBackfill(
       break
     }
     case 'backfill_communities': {
+      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
       await consume(
         streamCommunitiesNeedingLanguageDetection(
           entityIds,
@@ -134,6 +138,7 @@ export async function processLanguageDetectionBackfill(
       break
     }
     case 'backfill_users': {
+      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
       await consume(
         streamUsersNeedingLanguageDetection(
           entityIds,
@@ -146,6 +151,7 @@ export async function processLanguageDetectionBackfill(
       break
     }
     case 'backfill_topics': {
+      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
       await consume(
         streamTopicsNeedingLanguageDetection(
           entityIds,

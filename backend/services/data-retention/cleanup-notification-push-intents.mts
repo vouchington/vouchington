@@ -130,6 +130,7 @@ export async function cleanupTerminalNotificationPushIntents(
 ): Promise<TerminalNotificationPushIntentCleanupResult> {
   const retentionDays = normalizeRetentionDays(options.retentionDays, 90)
   const cutoffDate = getRetentionCutoffDate(retentionDays, options.now)
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
   return runBoundedBatches(options, async batchSize =>
     deleteTerminalNotificationPushIntentBatch(cutoffDate, batchSize, options),
   )

@@ -73,6 +73,7 @@ export async function savePaymentCleanupCursor(
 export async function cleanupTerminalStripeEventWork(
   options: PaymentOperationCleanupOptions,
 ): Promise<PaymentOperationCleanupResult> {
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed keyset pages per run; each page saves the cursor for the next
   return runPaymentCleanupPages(options, cleanupTerminalStripeEventWorkPage)
 }
 
@@ -112,6 +113,7 @@ async function cleanupTerminalStripeEventWorkPage(
 export async function cleanupAbandonedMembershipPurchaseIntents(
   options: PaymentOperationCleanupOptions,
 ): Promise<PaymentOperationCleanupResult> {
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed keyset pages per run; each page saves the cursor for the next
   return runPaymentCleanupPages(options, cleanupAbandonedMembershipPurchaseIntentsPage)
 }
 

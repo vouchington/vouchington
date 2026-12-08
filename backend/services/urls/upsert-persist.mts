@@ -36,6 +36,7 @@ export async function persistAssessedUrls(
     return withTransactionOptions(options, query =>
       persistInTransaction(userId, uniqueUrls, { ...options, query }, false),
     )
+  // no-mistakes-disable-next-line query-reached-per-item: retries one owned transaction at most getCanonicalRewriteAttempts times, only on a canonical write conflict
   return retryCanonicalWrite(async () => {
     await using query = await beginTransaction()
     const result = await persistInTransaction(userId, uniqueUrls, { ...options, query }, true)

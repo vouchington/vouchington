@@ -30,6 +30,7 @@ export async function cleanupActivityPubTerminalIdentityPages(
     await query.commit()
     return result
   }
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
   return runBoundedBatches(options, batchSize =>
     cleanupActivityPubTerminalIdentityPage(runInTransaction, kind, cutoff, batchSize),
   )

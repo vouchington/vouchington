@@ -78,6 +78,7 @@ export async function reviewCopyrightAppeal(
     action: CopyrightHumanReviewAction
     copyright_notice_appeal_recommendation_id: string | null
   }
+  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
   const existingRows = await collectKeysetPages<ExistingReviewRow>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {

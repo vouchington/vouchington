@@ -54,6 +54,7 @@ export async function processApplyPostPublicationEffects(
     if (isTopicMergeContinuation(data.continuation.kind))
       return processLiveTopicMergeContinuation(data, data.continuation, processPublicationKeys)
     if (isLiveRssContinuation(data.continuation.kind))
+      // no-mistakes-disable-next-line query-reached-per-item: one capped raw RSS page expands to at most three capture-sized chunks; separate bounded effects calls preserve the identity guard, including the live scope's extra topic
       return processLiveRssContinuation(data, data.continuation, processPublicationKeys)
     await processLivePublicationIdentityContinuation(data)
     return { affectedPosts: 0 }
