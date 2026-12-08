@@ -1,6 +1,16 @@
-import { afterAll, describe, expect, it, vi } from 'vitest'
-import { captureScenarioTwice } from './capture-passes.mts'
-import { registerScenarioContract } from './plan-expectations.mts'
+import { describe, expect, it, vi } from 'vitest'
+
+/**
+ * The plan-contract registry is module state, and the backend project shares modules across test
+ * files in a worker. A sibling file may already have registered these scenarios, so each test
+ * registers into fresh copies of the registry and of the capture code that reads it.
+ */
+async function freshCapture() {
+  vi.resetModules()
+  const { captureScenarioTwice } = await import('./capture-passes.mts')
+  const { registerScenarioContract } = await import('./plan-expectations.mts')
+  return { captureScenarioTwice, registerScenarioContract }
+}
 
 function captureInput(scenarioId: string) {
   return {
@@ -19,11 +29,8 @@ function captureInput(scenarioId: string) {
 }
 
 describe('EXPLAIN function-call capture', () => {
-  afterAll(() => {
-    vi.resetModules()
-  })
-
   it('counts a capped scenario in a serial replay while retaining the original plan', async () => {
+    const { captureScenarioTwice, registerScenarioContract } = await freshCapture()
     const scenarioId = 'post-search-new'
     registerScenarioContract(scenarioId, {
       expectations: [{ kind: 'maxFunctionCalls', function: 'fn_text_to_timestamptz', max: 3 }],
@@ -44,6 +51,7 @@ describe('EXPLAIN function-call capture', () => {
   })
 
   it('keeps uncapped function counts and plan on the caller settings', async () => {
+    const { captureScenarioTwice, registerScenarioContract } = await freshCapture()
     const scenarioId = 'post-metrics-batch'
     registerScenarioContract(scenarioId, { expectations: [] })
     const input = captureInput(scenarioId)
