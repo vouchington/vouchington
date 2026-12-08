@@ -19,15 +19,10 @@ const reAuthTokens = '/api/v1/auth/mfa/re-auth/email/tokens'
 
 type TestRequest = ReturnType<typeof createRequest>
 
-function randomTestIp(): string {
-  return `198.51.100.${randomInt(1, 255)}`
-}
-
-function postLogin(req: TestRequest, ip: string, emailAddress: string) {
-  return req
-    .post(loginTokens)
-    .set('x-forwarded-for', ip)
-    .send({ emailAddress, cf_turnstile_response: TEST_CAPTCHA_TOKEN })
+// Each createRequest() agent sends its own unique test IP, so these requests never share the
+// per-IP token limit with another file running at the same time.
+function postLogin(req: TestRequest, emailAddress: string) {
+  return req.post(loginTokens).send({ emailAddress, cf_turnstile_response: TEST_CAPTCHA_TOKEN })
 }
 
 function enableInterval(seconds = 60) {
@@ -46,15 +41,14 @@ describe('email code request spacing', () => {
   it('refuses a second login code for the same email inside the interval', async () => {
     enableInterval()
     const emailAddress = createUniqueTestEmail('interval')
-    const ip = randomTestIp()
     const enqueue = vi.spyOn(emails, 'add')
     const req = createRequest()
 
-    const first = await postLogin(req, ip, emailAddress).expect(200)
+    const first = await postLogin(req, emailAddress).expect(200)
     expect(first.body).toEqual({ email_address: emailAddress, resend_after_seconds: 60 })
     expect(enqueue).toHaveBeenCalledTimes(1)
 
-    const second = await postLogin(req, ip, emailAddress).expect(429)
+    const second = await postLogin(req, emailAddress).expect(429)
     expect(Number(second.headers['retry-after'])).toBeGreaterThan(0)
     expect(Number(second.headers['retry-after'])).toBeLessThanOrEqual(60)
     expect(enqueue).toHaveBeenCalledTimes(1)
@@ -63,13 +57,12 @@ describe('email code request spacing', () => {
   it('answers a refused request with a stable code and sends nothing', async () => {
     enableInterval()
     const emailAddress = createUniqueTestEmail('code')
-    const ip = randomTestIp()
     const enqueue = vi.spyOn(emails, 'add')
     const req = createRequest()
-    await postLogin(req, ip, emailAddress).expect(200)
+    await postLogin(req, emailAddress).expect(200)
     const sent = enqueue.mock.calls.length
 
-    const refused = await postLogin(req, ip, emailAddress).expect(429)
+    const refused = await postLogin(req, emailAddress).expect(429)
     expect(refused.body.code).toBe('email_code_recently_sent')
     expect(enqueue).toHaveBeenCalledTimes(sent)
   })
@@ -85,50 +78,46 @@ describe('email code request spacing', () => {
     await insertTestDomainBlacklist(blockDomain, 'test-email-blacklist')
     await addDomainsToEmailBloomFilter([blockDomain])
     const emailAddress = `user@${blockDomain}`
-    const ip = randomTestIp()
     const req = createRequest()
 
-    await postLogin(req, ip, emailAddress).expect(422)
-    await postLogin(req, ip, emailAddress).expect(422)
+    await postLogin(req, emailAddress).expect(422)
+    await postLogin(req, emailAddress).expect(422)
   })
 
   it('does not slow a different email', async () => {
     enableInterval()
-    const ip = randomTestIp()
     const req = createRequest()
-    await postLogin(req, ip, createUniqueTestEmail('first')).expect(200)
-    await postLogin(req, ip, createUniqueTestEmail('second')).expect(200)
+    await postLogin(req, createUniqueTestEmail('first')).expect(200)
+    await postLogin(req, createUniqueTestEmail('second')).expect(200)
   })
 
   it('turns spacing off when the interval is zero', async () => {
     enableInterval(0)
     const emailAddress = createUniqueTestEmail('off')
-    const ip = randomTestIp()
     const req = createRequest()
-    const first = await postLogin(req, ip, emailAddress).expect(200)
+    const first = await postLogin(req, emailAddress).expect(200)
     expect(first.body.resend_after_seconds).toBe(0)
-    await postLogin(req, ip, emailAddress).expect(200)
+    await postLogin(req, emailAddress).expect(200)
   })
 
   it('spaces re-authentication codes per session', async () => {
     enableInterval()
     const enqueue = vi.spyOn(emails, 'add')
     const [user, otherUser] = await Promise.all([createTestUser(), createTestUser()])
-    const ip = randomTestIp()
     const req = createRequest()
     await req.authenticateAs(user)
 
-    const first = await req.post(reAuthTokens).set('x-forwarded-for', ip).expect(200)
+    const first = await req.post(reAuthTokens).expect(200)
     expect(first.body.resend_after_seconds).toBe(60)
     const sentAfterFirst = enqueue.mock.calls.length
 
-    const second = await req.post(reAuthTokens).set('x-forwarded-for', ip).expect(429)
+    const second = await req.post(reAuthTokens).expect(429)
     expect(Number(second.headers['retry-after'])).toBeGreaterThan(0)
     expect(second.body.code).toBe('email_code_recently_sent')
     expect(enqueue).toHaveBeenCalledTimes(sentAfterFirst)
 
     const otherReq = createRequest()
     await otherReq.authenticateAs(otherUser)
-    await otherReq.post(reAuthTokens).set('x-forwarded-for', randomTestIp()).expect(200)
+    await otherReq.post(reAuthTokens).expect(200)
   })
 })

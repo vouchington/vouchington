@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-import { createRequest, request } from '@voucha/test-helpers/api/server'
+import { createRequest, nextTestRequestIp, request } from '@voucha/test-helpers/api/server'
 import { TEST_CAPTCHA_TOKEN } from '@voucha/test-helpers/captcha/test-captcha-token'
 import { installEmailDomainDnsMock } from '@voucha/test-helpers/email-domain-dns'
 import {
@@ -14,10 +14,6 @@ import { addDomainsToEmailBloomFilter } from '@services/urls-domains-blacklist'
 import { createDeviceAndSessionTokens } from '@services/jwt-session'
 import { routeRateLimitConfig } from '@services/route-rate-limits/config'
 import { v7 } from 'uuid'
-
-function testForwardedIp(index: number): string {
-  return `198.51.100.${index}`
-}
 
 describe('Email Address Authentication Routes', () => {
   installEmailDomainDnsMock()
@@ -60,7 +56,7 @@ describe('Email Address Authentication Routes', () => {
 
       const response = await createRequest()
         .post('/api/v1/auth/email-address/tokens')
-        .set('x-forwarded-for', testForwardedIp(31))
+        .set('x-forwarded-for', nextTestRequestIp())
         .send({
           emailAddress: `user@${blockDomain}`,
           cf_turnstile_response: TEST_CAPTCHA_TOKEN,
@@ -163,7 +159,7 @@ describe('Email Address Authentication Routes', () => {
     it('validates honeypot request fields before returning fake success', async () => {
       await createRequest()
         .post('/api/v1/auth/email-address/tokens')
-        .set('x-forwarded-for', testForwardedIp(43))
+        .set('x-forwarded-for', nextTestRequestIp())
         .send({
           emailAddress: createUniqueTestEmail('invalid-hp-token'),
           hp_website: 'http://spam.com',
@@ -177,7 +173,7 @@ describe('Email Address Authentication Routes', () => {
 
       await request
         .post('/api/v1/auth/email-address/tokens')
-        .set('x-forwarded-for', testForwardedIp(21))
+        .set('x-forwarded-for', nextTestRequestIp())
         .send({
           emailAddress: baseEmail,
           cf_turnstile_response: TEST_CAPTCHA_TOKEN,
@@ -188,7 +184,7 @@ describe('Email Address Authentication Routes', () => {
 
       await request
         .post('/api/v1/auth/email-address/tokens')
-        .set('x-forwarded-for', testForwardedIp(22))
+        .set('x-forwarded-for', nextTestRequestIp())
         .send({
           emailAddress: baseEmail.toUpperCase(),
           cf_turnstile_response: TEST_CAPTCHA_TOKEN,
@@ -199,7 +195,7 @@ describe('Email Address Authentication Routes', () => {
 
       await request
         .post('/api/v1/auth/email-address/tokens')
-        .set('x-forwarded-for', testForwardedIp(23))
+        .set('x-forwarded-for', nextTestRequestIp())
         .send({
           emailAddress: `  ${baseEmail}  `,
           cf_turnstile_response: TEST_CAPTCHA_TOKEN,
@@ -210,7 +206,7 @@ describe('Email Address Authentication Routes', () => {
 
       await request
         .post('/api/v1/auth/email-address/tokens')
-        .set('x-forwarded-for', testForwardedIp(24))
+        .set('x-forwarded-for', nextTestRequestIp())
         .send({
           emailAddress: baseEmail,
           cf_turnstile_response: TEST_CAPTCHA_TOKEN,
@@ -221,7 +217,7 @@ describe('Email Address Authentication Routes', () => {
 
       const limited = await request
         .post('/api/v1/auth/email-address/tokens')
-        .set('x-forwarded-for', testForwardedIp(25))
+        .set('x-forwarded-for', nextTestRequestIp())
         .send({
           emailAddress: baseEmail.toUpperCase(),
           cf_turnstile_response: TEST_CAPTCHA_TOKEN,
@@ -237,7 +233,7 @@ describe('Email Address Authentication Routes', () => {
       for (let i = 1; i <= 4; i += 1) {
         await request
           .post('/api/v1/auth/email-address/tokens')
-          .set('x-forwarded-for', testForwardedIp(i))
+          .set('x-forwarded-for', nextTestRequestIp())
           .send({
             emailAddress: createUniqueTestEmail(`device-${i}`),
             cf_turnstile_response: TEST_CAPTCHA_TOKEN,
@@ -249,7 +245,7 @@ describe('Email Address Authentication Routes', () => {
 
       const limited = await request
         .post('/api/v1/auth/email-address/tokens')
-        .set('x-forwarded-for', testForwardedIp(5))
+        .set('x-forwarded-for', nextTestRequestIp())
         .send({
           emailAddress: createUniqueTestEmail('device-5'),
           cf_turnstile_response: TEST_CAPTCHA_TOKEN,
@@ -270,7 +266,7 @@ describe('Email Address Authentication Routes', () => {
       for (let i = 0; i < 4; i += 1) {
         await request
           .post('/api/v1/auth/email-address/tokens')
-          .set('x-forwarded-for', testForwardedIp(i + 11))
+          .set('x-forwarded-for', nextTestRequestIp())
           .send({
             emailAddress: createUniqueTestEmail(`session-${i + 1}`),
             cf_turnstile_response: TEST_CAPTCHA_TOKEN,
@@ -282,7 +278,7 @@ describe('Email Address Authentication Routes', () => {
 
       const limited = await request
         .post('/api/v1/auth/email-address/tokens')
-        .set('x-forwarded-for', testForwardedIp(15))
+        .set('x-forwarded-for', nextTestRequestIp())
         .send({
           emailAddress: createUniqueTestEmail('session-5'),
           cf_turnstile_response: TEST_CAPTCHA_TOKEN,
