@@ -5,6 +5,7 @@ import { refreshMaterializedViewForTest } from './refresh-materialized-view-for-
 import { seedPlaywrightCoreData } from './playwright-seed-core.mts'
 import { seedPlaywrightPostData } from './playwright-seed-posts.mts'
 import { seedPlaywrightFeedData } from './playwright-seed-feeds.mts'
+import { seedPlaywrightPodcastData } from './playwright-seed-podcasts.mts'
 import { seedPlaywrightConversations } from './playwright-seed-conversations.mts'
 import { seedPlaywrightPublisherTypeTopics } from './playwright-seed-publisher-type-topics.mts'
 import { seedPlaywrightRssFeedCategoryData } from './playwright-seed-rss-categories.mts'
@@ -42,6 +43,7 @@ export async function seedPlaywrightTestData() {
       await seedPlaywrightPublisherTypeTopics(seedQuery)
       await seedPlaywrightPostData(seedQuery)
       await seedPlaywrightFeedData(seedQuery)
+      await seedPlaywrightPodcastData(seedQuery)
       /* v8 ignore next -- exercised by Playwright global setup, not Vitest coverage */
       await seedPlaywrightConversations(seedQuery)
       /* v8 ignore next -- exercised by Playwright global setup, not Vitest coverage */
