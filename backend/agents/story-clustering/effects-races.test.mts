@@ -165,9 +165,10 @@ describe('applying a story clustering decision after the world moved (real PG)',
   it('does not deadlock when completing a join and an admin assignment overlap on one item', async () => {
     const story = await insertTestStory()
     const { incoming, lease } = await persistedDecision(() => ({ storyId: story.id }), story.id)
+    const admin = await createTestUserDirect()
     const overlap = Promise.all([
       completeClassifierRun(adapter, lease),
-      adminAssignItemToStory((await createTestUserDirect()).id, story.id, incoming.itemId),
+      adminAssignItemToStory(admin.id, story.id, incoming.itemId),
     ])
 
     await expect(

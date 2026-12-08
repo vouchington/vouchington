@@ -59,8 +59,8 @@ export async function createGooglePlayDeferralFixtures(
     evidence: { purchase_token: rateLimitedToken },
   })
   await Promise.all([
-    (await memberships.getJob(pending.id))?.remove(),
-    (await memberships.getJob(rateLimited.id))?.remove(),
+    memberships.getJob(pending.id).then(job => job?.remove()),
+    memberships.getJob(rateLimited.id).then(job => job?.remove()),
   ])
   agent
     .get('https://oauth2.googleapis.com')

@@ -206,11 +206,12 @@ export WORKER_PORT=${PORTS.worker}
     await writeWorkerEnv(mismatched)
     await writeWebEnvLocal(mismatched, '9999', 'https')
 
+    const [okTmp, badTmp] = await Promise.all([makeIsolatedTmp(), makeIsolatedTmp()])
     const [okResult, badResult] = await Promise.all([
       run({
         gitToplevel: matching,
         isMainWorktree: true,
-        processTmpdir: await makeIsolatedTmp(),
+        processTmpdir: okTmp,
         script: `
           worktree_resource_validate_web_init "$(pwd -P)"
           printf '%s:%s' "$?" "$WORKTREE_RESOURCE_STATUS"
@@ -219,7 +220,7 @@ export WORKER_PORT=${PORTS.worker}
       run({
         gitToplevel: mismatched,
         isMainWorktree: true,
-        processTmpdir: await makeIsolatedTmp(),
+        processTmpdir: badTmp,
         script: `
           worktree_resource_validate_web_init "$(pwd -P)"
           printf '%s:%s' "$?" "$WORKTREE_RESOURCE_STATUS"
