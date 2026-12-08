@@ -39,6 +39,18 @@ export const allowedWorkspaceIgnoreDependencies = new Map<
     ],
   ],
   [
+    'backend/scripts',
+    [
+      {
+        // A peer of @vouchington/ai's peers, two levels below Knip's graph. Without the pin,
+        // @modelcontextprotocol/sdk's zod 4 wins and openai splits into two instances.
+        dependency: 'zod',
+        evidenceFiles: ['backend/scripts/package.json'],
+        evidencePattern: /"@vouchington\/ai":/,
+      },
+    ],
+  ],
+  [
     'ci',
     [
       {
