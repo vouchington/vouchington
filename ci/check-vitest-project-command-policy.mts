@@ -6,9 +6,8 @@ import { vitestProjectCommandPolicyViolations } from './vitest-project-command-p
 
 const requiredPaths = [
   '.github/ci-path-filters.yml',
+  '.github/main-deploy-path-filters.yml',
   '.github/workflows/AGENTS.md',
-  '.github/workflows/main-storybook.yml',
-  '.github/workflows/main-web.yml',
   '.github/workflows/storybook.yml',
   '.github/workflows/tests-portability.yml',
   'ci/run-vitest-project-group.mts',
