@@ -10,6 +10,13 @@ test.describe('Podcast Hub', () => {
   let categorySlug: string
   let episodeIds: string[]
 
+  // The anonymous /podcasts list is cached for 60s under a key shared with every spec that opens
+  // /podcasts, so another spec's earlier visit can hide this run's show. A per-run search term
+  // gives these assertions their own cache key; it matches the seeded show's title.
+  function podcastsSearchPath(): string {
+    return `/podcasts?q=${suffix}`
+  }
+
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
     suffix = randomSuffix()
@@ -27,7 +34,7 @@ test.describe('Podcast Hub', () => {
   })
 
   test('/podcasts shows the podcasts list with seeded show card', async ({ page }) => {
-    await navigateTo(page, '/podcasts')
+    await navigateTo(page, podcastsSearchPath())
 
     await expect(page.getByTestId('podcasts-list')).toBeVisible()
     await expect(page.getByTestId('podcast-show-card').first()).toBeVisible()
@@ -35,7 +42,7 @@ test.describe('Podcast Hub', () => {
   })
 
   test('/podcasts shows podcast show metadata for seeded show', async ({ page }) => {
-    await navigateTo(page, '/podcasts')
+    await navigateTo(page, podcastsSearchPath())
 
     // These selectors require cover_art_url and is_explicit to be set in the fixture
     await expect(page.getByTestId('podcast-show-cover-art').first()).toBeVisible()
@@ -45,7 +52,7 @@ test.describe('Podcast Hub', () => {
   })
 
   test('/podcasts/[category] filters by category and renders heading', async ({ page }) => {
-    // Uses a unique per-run slug to avoid Valkey null-cache poisoning (24-min TTL).
+    // Uses a unique per-run slug so the category list has its own anonymous cache key.
     await navigateTo(page, `/podcasts/${categorySlug}`)
 
     // displayName = 'Business <suffix>' — contains 'Business'
@@ -123,7 +130,7 @@ test.describe('Podcast Hub', () => {
   })
 
   test('podcast show title links to /latest tab', async ({ page }) => {
-    await navigateTo(page, '/podcasts')
+    await navigateTo(page, podcastsSearchPath())
 
     // podcast-show-title is an <a> — verify its href points to /latest (not /news)
     const titleLink = page.getByTestId('podcast-show-title').first()
