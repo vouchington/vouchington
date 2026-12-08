@@ -487,6 +487,11 @@
       "category": "skip-locked"
     },
     {
+      "key": "52ecc52da32159cccb22e75b63467fdb#1",
+      "file": "backend/services/copyright-notices/trusted-flaggers.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "53834e91ea3dbe20757ad844bb1ac596#1",
       "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
       "category": "for-update"
@@ -750,6 +755,11 @@
       "key": "7e9d1f140d4263b2aab75d1c0fe04cd6#1",
       "file": "backend/services/rss-feeds/hard-delete-source-page.mts",
       "category": "for-update"
+    },
+    {
+      "key": "7edfeedcbf4af8146e0235733cb691ae#1",
+      "file": "backend/services/data-retention/cleanup-histories-account-locks.mts",
+      "category": "for-share"
     },
     {
       "key": "8364aba9684e3ba48bc0d4a45cf1119a#1",
