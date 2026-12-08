@@ -33,19 +33,5 @@
     "../vitest.config.mts",
     "../backend/types/**/*.d.ts"
   ],
-  "exclude": [
-    "../node_modules",
-    "**/node_modules",
-    // Content-free redirect shim (see its own header comment): its sole purpose is to exist at
-    // this exact repo-root path so no-mistakes' static analyzer can resolve
-    // web-storybook-browser's setupFiles literal to a real file; Vitest never executes this copy.
-    // Its one-line `import '../web/.storybook/vitest.setup.ts'` pulls a real ESM/top-level-await
-    // Vite/browser runtime file into this program, which classifies it as CommonJS (no
-    // package.json `"type": "module"` scopes web/.storybook under nodenext) and reports false
-    // TS1295/TS1309 mode-mismatch errors. That file is genuinely typechecked under its actual
-    // bundler-mode runtime via web/tsconfig.json (0 errors) — excluding this redirect-only shim
-    // does not remove real coverage, and no-mistakes parses this file's source directly, so its
-    // traceability is unaffected by tsc exclusion.
-    "vitest.setup.storybook-browser-guard.mts"
-  ]
+  "exclude": ["../node_modules", "**/node_modules"]
 }

@@ -19,7 +19,6 @@ export const webAlias = {
   react: resolve(process.cwd(), 'web/node_modules/react'),
   'react-dom': resolve(process.cwd(), 'web/node_modules/react-dom'),
 }
-const stableProjectAnnotationsSetupFile = resolve(process.cwd(), 'web/.storybook/vitest.setup.ts')
 // '@vouchington/html-utils', '@vouchington/phone-validation', '@vouchington/utils', 'uuid', and
 // '@vouchington/session-jwt' are not direct web dependencies — they're pulled in transitively via
 // '@ts-shared/utils' and '@ts-shared/session-jwt'. Nested Vite specifiers tell optimizeDeps to resolve each bare import
@@ -42,45 +41,6 @@ const transformWorkspaceMts = {
 
 export const stripJsonImportAttributes = (code: string): string =>
   code.replace(/\s+(?:assert|with)\s*\{\s*type\s*:\s*(['"])json\1\s*\}/g, '')
-
-type SetupFileConfig = {
-  test?: {
-    setupFiles?: string | string[]
-  }
-}
-
-const isAddonProjectAnnotationsSetupFile = (setupFile: string): boolean => {
-  const normalized = setupFile.replace(/\\/g, '/')
-  return (
-    normalized.includes('/@storybook/addon-vitest/') &&
-    normalized.endsWith('/setup-file-with-project-annotations.js')
-  )
-}
-
-// Two invariants must always hold for the web-storybook-browser Vitest project:
-//
-// 1. Chromium must fetch web/.storybook/vitest.setup.ts (not the addon-generated
-//    setup-file-with-project-annotations.js) — replaceAddonProjectAnnotationsSetupFile
-//    enforces this by swapping the addon's generated path for our stable file.
-//
-// 2. web/.storybook/vitest.setup.ts must not contain the literal strings
-//    `setProjectAnnotations`, `Found a setup file`, or `Skipping automatic provisioning` —
-//    Storybook scans setup files for those strings and, when found, emits a
-//    duplicate-annotation warning (because our file already calls the API via a split
-//    template literal). See ci/storybook-setup-file-detector-guard.test.mts.
-const replaceAddonProjectAnnotationsSetupFile = (config: SetupFileConfig): void => {
-  const test = config.test
-  const setupFiles = test?.setupFiles
-  if (!test || !setupFiles) return
-
-  if (Array.isArray(setupFiles)) {
-    test.setupFiles = setupFiles.map(setupFile =>
-      isAddonProjectAnnotationsSetupFile(setupFile) ? stableProjectAnnotationsSetupFile : setupFile,
-    )
-  } else if (isAddonProjectAnnotationsSetupFile(setupFiles)) {
-    test.setupFiles = stableProjectAnnotationsSetupFile
-  }
-}
 
 export const storybookBrowserProject: TestProjectConfiguration = {
   extends: true as const,
@@ -110,13 +70,6 @@ export const storybookBrowserProject: TestProjectConfiguration = {
           enforce: 'post' as const,
           config: () => ({ base: '/', cacheDir: storybookBrowserCacheDir }),
           configResolved: applyStorybookBrowserOptimizeDeps,
-        },
-        {
-          name: `stable-storybook-project-annotations-setup`,
-          enforce: 'post' as const,
-          config(config) {
-            replaceAddonProjectAnnotationsSetupFile(config)
-          },
         },
         transformWorkspaceMts,
       ]
@@ -151,16 +104,10 @@ export const storybookBrowserProject: TestProjectConfiguration = {
     maxWorkers: parseStorybookBrowserMaxWorkers(),
     include: ['storybook/**/*.stories.{ts,tsx}'],
     exclude: ['**/node_modules/**', '**/.git/**', 'node_modules/**', '.next/**'],
-    // Must stay a literal relative path (no `resolve(process.cwd(), ...)`) so `no-mistakes` can
-    // trace this as a static `vitest-setup` dependency edge instead of falling back to selecting
-    // every test for any change reachable through the web-storybook-browser project
-    // graph. No-mistakes resolves this literal relative to the repo root
-    // (test-helpers/vitest.setup.storybook-browser-guard.mts); Vitest resolves the same literal
-    // relative to this project's own `root: 'web'` override
-    // (web/test-helpers/vitest.setup.storybook-browser-guard.mts). Both are redirect shims to the
-    // real implementation at web/.storybook/vitest.setup.ts — see those files' comments and
-    // docs/development/reference-explain-test-selection-and-vitest-ownership.md#traceable-vitest-setup-files.
-    setupFiles: ['./test-helpers/vitest.setup.storybook-browser-guard.mts'],
+    // No project-level setupFiles: @storybook/addon-vitest registers its own setup file, which
+    // applies .storybook/preview and the registered addons' previews. Calling
+    // setProjectAnnotations from a setup file here throws SB_ADDON_VITEST_0002 in Storybook 11.
+    // The root config's setupFiles (fake-timer guard) still apply through `extends: true`.
     // Share one module context so the virtual annotations module is fetched once
     // per browser session; isolated story files restored the setup-file flake.
     isolate: false,
