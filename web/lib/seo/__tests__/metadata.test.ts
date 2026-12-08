@@ -36,7 +36,7 @@ describe('seo metadata helpers', () => {
     expect(height).toBe(630)
     expect(decodeOgImageParams(url)).toEqual({
       ...GENERIC_OG_PARAMS,
-      rendererVersion: 'v3',
+      rendererVersion: 'v4',
     })
 
     expect(metadata.twitter).toMatchObject({ card: 'summary_large_image', images: [url] })
@@ -59,7 +59,7 @@ describe('seo metadata helpers', () => {
     expect(height).toBe(630)
     expect(decodeOgImageParams(url)).toEqual({
       ...GENERIC_OG_PARAMS,
-      rendererVersion: 'v3',
+      rendererVersion: 'v4',
     })
 
     expect(metadata.twitter).toMatchObject({ card: 'summary_large_image', images: [url] })
