@@ -23,7 +23,7 @@
     "@modules/on-error": "workspace:^",
     "@modules/openai-utils": "workspace:^",
     "@services/ai-usage": "workspace:^",
-    "@vouchington/ai": "^0.4.1",
+    "@vouchington/ai": "^0.5.0",
     "openai": "^7.66.0"
   },
   "devDependencies": {

@@ -293,7 +293,7 @@ describe('executeAutotaggerAgentRun failures (real PG)', () => {
     ).resolves.toBe('persisted')
 
     expect(callTurn).toHaveBeenCalledTimes(2)
-    expect(callTurn.mock.calls[0]![0].maxOutputTokens).toBe(3000)
+    expect(callTurn.mock.calls[0]![0].maxOutputTokens).toBe(8000)
     expect(JSON.stringify(callTurn.mock.calls[1]![0].messages.at(-1))).toContain('topics')
     expect(await runFacts(fixture.subject)).toMatchObject({ provider_attempts_started: 1 })
   })

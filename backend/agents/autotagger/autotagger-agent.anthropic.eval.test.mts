@@ -41,7 +41,7 @@ async function runFixture(fixture: ClassifierGoldenFixture): Promise<FixtureOutc
     input,
     tools,
     candidateIds,
-    bounds: { maxTurns: 6, maxToolCalls: 8, maxOutputTokens: 3000 },
+    bounds: { maxTurns: 6, maxToolCalls: 8, maxOutputTokens: 8000 },
     search: query =>
       Promise.resolve(
         candidates
