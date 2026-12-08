@@ -53,13 +53,12 @@ async function startTransaction(
 ): Promise<OwnedTransaction> {
   const owned = ownTransaction(transaction)
   if (isolationLevel !== 'serializable') return owned
-  try {
-    await owned(`/* preferTupleSerializableLocks */
-      SELECT set_config('enable_seqscan', 'off', true), set_config('plan_cache_mode', 'force_custom_plan', true)`)
-  } catch (err) {
-    await owned[Symbol.asyncDispose]()
-    throw err
-  }
+  // Releases the transaction if the settings fail; move() hands it to the caller once they apply.
+  await using release = new AsyncDisposableStack()
+  release.use(owned)
+  await owned(`/* preferTupleSerializableLocks */
+    SELECT set_config('enable_seqscan', 'off', true), set_config('plan_cache_mode', 'force_custom_plan', true)`)
+  release.move()
   return owned
 }
 
