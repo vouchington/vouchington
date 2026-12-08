@@ -5,9 +5,9 @@ import { insertReviewedCopyrightFormIntake } from '@voucha/test-helpers/data-sto
 import { readCopyrightStaffQueueCursorRows } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
 import {
   confirmCopyrightRestrictionReview,
-  insertUnreviewedCopyrightSubmission,
   readTestCopyrightAssessmentCreatedAt,
 } from '@voucha/test-helpers/data-stores/psql/copyright-review-target'
+import { insertUnreviewedCopyrightSubmission } from '@voucha/test-helpers/data-stores/psql/copyright-unreviewed-submission'
 import { createCopyrightNoticeSchemaFixture } from '@voucha/test-helpers/data-stores/psql/copyright-notice-schema'
 import { automatedAssessmentSql } from './automated-assessment-sql.mts'
 import { readCopyrightReviewTargetBreaches } from './index.mts'

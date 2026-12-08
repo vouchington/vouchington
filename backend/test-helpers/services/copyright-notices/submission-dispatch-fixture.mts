@@ -1,4 +1,4 @@
-import { insertUnreviewedCopyrightSubmission } from '../../data-stores/psql/copyright-review-target.mts'
+import { insertUnreviewedCopyrightSubmission } from '../../data-stores/psql/copyright-unreviewed-submission.mts'
 import { copyrightAppealRecommendations } from '../../../services/copyright-notices/appeal-recommendations.mts'
 import { appendCopyrightSubmissionGuidance } from '../../../services/copyright-notices/submission-guidance.mts'
 import { createSignedInCopyrightForm } from './screened-form.mts'
