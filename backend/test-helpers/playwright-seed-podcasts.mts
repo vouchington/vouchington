@@ -87,10 +87,10 @@ export async function seedPlaywrightPodcastData(query: TransactionQuery): Promis
   await query(
     `/* seedPlaywrightPodcastData */ INSERT INTO rss_feed_setting_changes (change_type, rss_feed_id, is_enabled, reason)
      SELECT changes.change_type, $1::uuid, TRUE, 'playwright seed current state'
-     FROM (VALUES ('enablement'), ('discoverability')) AS changes(change_type)
+     FROM (VALUES ('enablement'::rss_feed_setting_change_types), ('discoverability'::rss_feed_setting_change_types)) AS changes(change_type)
      WHERE NOT EXISTS (
        SELECT 1 FROM rss_feed_setting_changes existing
-       WHERE existing.rss_feed_id = $1::uuid AND existing.change_type::TEXT = changes.change_type
+       WHERE existing.rss_feed_id = $1::uuid AND existing.change_type = changes.change_type
      )`,
     [RSS_FEED_ID],
   )
@@ -130,7 +130,7 @@ export async function seedPlaywrightPodcastData(query: TransactionQuery): Promis
        media_type, enclosure_url, enclosure_media_type_id, duration_seconds
      )
      SELECT guid.id, $2::uuid, $3::jsonb, decode(repeat('00', 31) || 'b3', 'hex'),
-       'audio', $4::text, (SELECT id FROM media_types WHERE mime_type = 'audio/mpeg'), 1800
+       'audio'::rss_feed_item_media_types, $4::text, (SELECT id FROM media_types WHERE mime_type = 'audio/mpeg'), 1800
      FROM rss_feed_item_guids guid
      WHERE guid.url_hostname_id = $1::uuid AND guid.guid = 'guid-podcast-pw-1'
      ON CONFLICT (id) DO UPDATE SET
