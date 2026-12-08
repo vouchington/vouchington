@@ -39,26 +39,6 @@ export const allowedWorkspaceIgnoreDependencies = new Map<
     ],
   ],
   [
-    'backend/api',
-    [
-      {
-        dependency: '@services/classifier-runs',
-        evidenceFiles: ['backend/workers/ai-agents/processors/classifier-run-handler.mts'],
-        evidencePattern: /\bfrom '@services\/classifier-runs'/,
-      },
-      {
-        dependency: '@services/entity-listener-reconciliation',
-        evidenceFiles: ['backend/workers/entity-listeners/processors/reconciliation.mts'],
-        evidencePattern: /\bfrom '@services\/entity-listener-reconciliation'/,
-      },
-      {
-        dependency: '@services/post-classifier',
-        evidenceFiles: ['backend/workers/ai-agents/processors/classifier-run-post-classifier.mts'],
-        evidencePattern: /\bfrom '@services\/post-classifier'/,
-      },
-    ],
-  ],
-  [
     'ci',
     [
       {
@@ -84,6 +64,39 @@ export const allowedWorkspaceIgnoreDependencies = new Map<
     ],
   ],
 ])
+
+/**
+ * Evidence must show the ignoring workspace itself using the dependency: a file owned by that
+ * workspace (its nearest tracked package.json), or a repository-level file such as a workflow that
+ * runs the workspace's binary. A file in another workspace only proves that workspace uses it.
+ */
+export function foreignEvidenceFiles(
+  trackedFiles: readonly string[],
+  allowed: ReadonlyMap<string, readonly IgnoredDependencyEvidence[]>,
+): string[] {
+  const packageDirs = trackedFiles.flatMap(path =>
+    path.endsWith('/package.json') ? [path.slice(0, -'/package.json'.length)] : [],
+  )
+  const owner = (path: string) =>
+    packageDirs.reduce(
+      (deepest, dir) => (path.startsWith(`${dir}/`) && dir.length > deepest.length ? dir : deepest),
+      '.',
+    )
+  const violations: string[] = []
+  for (const [workspace, entries] of allowed) {
+    for (const { dependency, evidenceFiles } of entries) {
+      for (const path of evidenceFiles) {
+        const evidenceOwner = owner(path)
+        if (evidenceOwner !== workspace && evidenceOwner !== '.') {
+          violations.push(
+            `${workspace} ignores ${dependency} with evidence from ${evidenceOwner}: ${path}`,
+          )
+        }
+      }
+    }
+  }
+  return violations
+}
 
 export function ignoredDependencyImportPattern(dependency: string): RegExp {
   const dependencyPattern = RegExp.escape(dependency)

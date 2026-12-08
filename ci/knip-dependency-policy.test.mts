@@ -7,6 +7,7 @@ import { checkKnipDependencyPolicy } from './check-knip-dependency-policy.mts'
 
 import {
   allowedWorkspaceIgnoreDependencies,
+  foreignEvidenceFiles,
   ignoredDependencyImportPattern,
 } from './knip-dependency-policy.mts'
 
@@ -101,5 +102,38 @@ describe('Knip dependency policy predicates', () => {
     expect(pattern.test("import('@org/pkg.name/subpath')")).toBe(true)
     expect(pattern.test("import '@org/pkgXname'")).toBe(false)
     expect(pattern.test("import '@org/pkg.name-other'")).toBe(false)
+  })
+})
+
+describe('Knip ignore evidence ownership', () => {
+  const files = [
+    'package.json',
+    '.github/workflows/tests.yml',
+    'backend/api/package.json',
+    'backend/api/v1/route.mts',
+    'backend/workers/ai/package.json',
+    'backend/workers/ai/handler.mts',
+  ]
+  const ignore = (workspace: string, evidenceFile: string) =>
+    foreignEvidenceFiles(
+      files,
+      new Map([
+        [
+          workspace,
+          [{ dependency: '@services/x', evidenceFiles: [evidenceFile], evidencePattern: /x/ }],
+        ],
+      ]),
+    )
+
+  it('rejects evidence from another workspace', () => {
+    expect(ignore('backend/api', 'backend/workers/ai/handler.mts')).toEqual([
+      'backend/api ignores @services/x with evidence from backend/workers/ai: backend/workers/ai/handler.mts',
+    ])
+  })
+
+  it('accepts evidence from the ignoring workspace or a repository-level file', () => {
+    expect(ignore('backend/api', 'backend/api/v1/route.mts')).toEqual([])
+    expect(ignore('backend/api', '.github/workflows/tests.yml')).toEqual([])
+    expect(ignore('.', 'package.json')).toEqual([])
   })
 })
