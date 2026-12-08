@@ -1,0 +1,85 @@
+import { execFileSync } from 'node:child_process'
+
+import {
+  markerContext,
+  markerDescription,
+  type Area,
+  type GitHubReads,
+  type Run,
+} from './decide.mts'
+
+function gh(args: string[]): string {
+  return execFileSync('gh', args, {
+    encoding: 'utf8',
+    timeout: 60_000,
+    maxBuffer: 32 * 1024 * 1024,
+  })
+}
+
+function tsv(out: string): string[][] {
+  return out
+    .split('\n')
+    .filter(Boolean)
+    .map(line => line.split('\t'))
+}
+
+export function githubReads(repository: string): GitHubReads {
+  const runsCache = new Map<string, Run[]>()
+  const jobsCache = new Map<string, Map<string, string | null>>()
+  return {
+    runs(workflowFile) {
+      const cached = runsCache.get(workflowFile)
+      if (cached) return cached
+      const out = gh([
+        'api',
+        `repos/${repository}/actions/workflows/${workflowFile}/runs?branch=main&event=push&per_page=50`,
+        '--jq',
+        '.workflow_runs[] | [.id, .run_attempt, .head_sha, .status, .conclusion] | @tsv',
+      ])
+      const runs = tsv(out).map(([id, attempt, headSha, status, conclusion]) => ({
+        id: id ?? '',
+        attempt: attempt ?? '',
+        headSha: headSha ?? '',
+        status: status ?? '',
+        conclusion: conclusion || null,
+      }))
+      runsCache.set(workflowFile, runs)
+      return runs
+    },
+    jobs(runId) {
+      const cached = jobsCache.get(runId)
+      if (cached) return cached
+      const out = gh([
+        'api',
+        '--paginate',
+        `repos/${repository}/actions/runs/${runId}/jobs?filter=latest&per_page=100`,
+        '--jq',
+        '.jobs[] | [.name, .conclusion] | @tsv',
+      ])
+      const jobs = new Map<string, string | null>()
+      for (const [name, conclusion] of tsv(out)) jobs.set(name ?? '', conclusion || null)
+      jobsCache.set(runId, jobs)
+      return jobs
+    },
+    isAncestorOrSame(base, head) {
+      if (base === head) return true
+      const status = gh([
+        'api',
+        `repos/${repository}/compare/${base}...${head}`,
+        '--jq',
+        '.status',
+      ]).trim()
+      return status === 'ahead' || status === 'identical'
+    },
+    dispatched(area, run) {
+      const out = gh([
+        'api',
+        `repos/${repository}/commits/${run.headSha}/statuses?per_page=100`,
+        '--jq',
+        '.[] | select(.state == "success") | [.context, .description] | @tsv',
+      ])
+      const marker = `${markerContext(area)}\t${markerDescription(run)}`
+      return out.split('\n').includes(marker)
+    },
+  }
+}

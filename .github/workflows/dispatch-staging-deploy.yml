@@ -65,7 +65,7 @@ jobs:
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node ci/staging-deploy-gate/decide.mts
+        run: node ci/staging-deploy-gate/run.mts
 
   # Checkout-free: it holds the infra App secret, and nothing from this repository runs in it. The
   # matrix comes from the decide job and is validated again before use.
