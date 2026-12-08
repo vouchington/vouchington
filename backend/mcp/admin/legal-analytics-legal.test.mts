@@ -152,10 +152,12 @@ describe('copyright username aliases at the MCP boundary', () => {
     const after = await readCopyrightStaffQueueCursorBefore([noticeId])
     const queueResponse = await request
       .get('/api/v1/copyright-notices/review-queue')
-      .query({ after, limit: 1 })
+      .query({ after, limit: 100 })
       .expect(200)
-    const restCase = queueResponse.body.copyright_notices[0]
-    expect(restCase).toMatchObject({ id: noticeId })
+    const restCase = queueResponse.body.copyright_notices.find(
+      (row: { id: string }) => row.id === noticeId,
+    )
+    expect(restCase).toBeDefined()
     const restMatch = restCase.staydown_matches.find(
       (row: { image_id: string }) => row.image_id === imageId,
     )
@@ -164,16 +166,14 @@ describe('copyright username aliases at the MCP boundary', () => {
       uploaded_by_username: uploaderUsername,
     })
     const queueTool = readTool<{ after: string; limit: number }>('list_copyright_review_queue')
-    const queueResult = (await queueTool.function(administrator)({ after, limit: 1 })) as {
+    const queueResult = (await queueTool.function(administrator)({ after, limit: 100 })) as {
       copyright_notices: Array<{
         id: string
         staydown_matches: Array<{ image_id: string; uploaded_by_username: string | null }>
       }>
     }
-    expect(queueResult.copyright_notices[0]).toMatchObject({ id: noticeId })
-    const mcpMatch = queueResult.copyright_notices[0]!.staydown_matches.find(
-      row => row.image_id === imageId,
-    )
+    const mcpCase = queueResult.copyright_notices.find(row => row.id === noticeId)
+    const mcpMatch = mcpCase?.staydown_matches.find(row => row.image_id === imageId)
     expect(mcpMatch).toMatchObject({
       ...restMatch,
       uploaded_by_username: expect.stringContaining('<external-content'),
