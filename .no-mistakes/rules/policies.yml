@@ -2579,6 +2579,7 @@
           test-cloudflare-worker,
         ]
       .github/workflows/dispatch-completed-deploy.yml: [dispatch]
+      .github/workflows/dispatch-staging-deploy.yml: [decide, dispatch]
       .github/workflows/docs-publish.yml: [publish]
       .github/workflows/evals-backend.yml: [backend-evals, prepare-postgres]
       .github/workflows/explain-analyze.yml:
@@ -2606,16 +2607,22 @@
         [detect-image-publication, publish-web-images, web-deploy-intent]
       .github/workflows/main-tests.yml:
         [
+          backend-deploy-gate,
           backend-modules,
           backend-smoke,
           backend-unit,
+          cloudflare-worker,
+          cloudflare-worker-deploy-gate,
           explain-analyze,
+          lambdas,
+          lambdas-deploy-gate,
           plan,
           playwright,
           postgres-schema,
           prepare-postgres,
           storybook,
           web-api,
+          web-deploy-gate,
           web-integration,
           web-vitest,
         ]
@@ -2818,8 +2825,10 @@
         - '.github/workflows/main-tests.yml#backend-unit'
         - '.github/workflows/backend.yml#test-backend-unit'
       .github/workflows/tests-cloudflare-worker.yml:
+        - '.github/workflows/main-tests.yml#cloudflare-worker'
         - '.github/workflows/cloudflare-worker.yml#test-cloudflare-worker'
       .github/workflows/tests-lambdas.yml:
+        - '.github/workflows/main-tests.yml#lambdas'
         - '.github/workflows/lambdas.yml#test-lambdas'
       .github/workflows/tests-playwright-credentialed.yml:
         - '.github/workflows/nightly.yml#test-playwright-credentialed'
@@ -2892,6 +2901,8 @@
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha, event] }
       .github/workflows/dispatch-completed-deploy.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [event] }
+      .github/workflows/dispatch-staging-deploy.yml:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/docs-publish.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [run] }
       .github/workflows/forward-clock.yml:
@@ -2927,6 +2938,10 @@
       .github/workflows/main-tests.yml#explain-analyze:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-vitest:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
+      .github/workflows/main-tests.yml#cloudflare-worker:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
+      .github/workflows/main-tests.yml#lambdas:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-api:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }

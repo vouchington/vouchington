@@ -63,6 +63,39 @@ every file. An artifact is not evicted when the repository Actions cache fills u
 backend-unit cache entry was (#7325). The query-profile baseline check needs every shard's hits, so
 it runs wherever backend-unit runs in full.
 
+Four sentinel jobs, `backend-deploy-gate`, `web-deploy-gate`, `cloudflare-worker-deploy-gate` and
+`lambdas-deploy-gate`, each `needs` exactly one area's suites (backend: modules, unit, postgres-schema,
+smoke, explain-analyze; web: vitest, api, integration, Playwright; the Worker and Lambdas suites
+run here too). A sentinel succeeds only when every suite of its area passed and is skipped when one
+failed or was replaced while pending. Storybook gates nothing. A red suite therefore blocks only
+its own area's staging deploy.
+
+## Staging deploys wait for the area's tests
+
+[`dispatch-staging-deploy.yml`](../../.github/workflows/dispatch-staging-deploy.yml) sends the
+backend, web, Cloudflare Worker and Lambdas deploys to vouchington-infra once the area's suites
+passed on main (#7548). Infra deploys exactly the publish run it is sent and checks that run's own
+head commit, so the payload names the publish run, never the tested commit. Whichever of "tests
+passed on S" and "publish run finished" comes last triggers it, and it decides from the current
+state, so event order and a replaced pending suite run lose nothing
+([`ci/staging-deploy-gate/decide.mts`](../../ci/staging-deploy-gate/decide.mts)):
+
+1. S is the newest Main tests run whose area sentinel succeeded.
+2. The run to deploy is the newest publish run (`main-<area>.yml`) at or before S, by ancestry. A
+   successful backend or web run with no `*-deploy-intent` job changed no deployable input and is
+   stepped past. If the run is still running, failed or cancelled, nothing is sent and no older run
+   is used: the area waits for its publish to be green.
+3. A commit status `staging-deploy/<area>` on the published commit records the run and attempt that
+   was sent, written after the dispatch succeeds, so a later event does not send it again. Delivery
+   is at least once: a failed status write or two simultaneous events repeat a dispatch, which
+   infra treats as a redeploy of the same artifact (the manual redeploy path is the same).
+
+A burst therefore deploys the newest passing state rather than every commit, and an area whose
+suites stay red keeps its last deployed revision. The Worker and Lambdas artifacts expire after 7
+days, so an area red for longer needs a fresh publish run (any change to the area) before it can
+deploy. The docs, Storybook and article routes still dispatch from
+`dispatch-completed-deploy.yml`.
+
 [Nightly](../../.github/workflows/nightly.yml) keeps what a push run does not do: the static, Cloudflare
 Worker, Lambdas and tooling areas, the backend and web static checks, the credentialed suites and the
 paid live-provider checks. Those need secrets or are off the critical path, so they stay out of

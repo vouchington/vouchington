@@ -171,17 +171,26 @@ describe('secret-backed workflow context gates (permissions and security)', () =
   })
 
   it('keeps completed deployment dispatch checkout-free', () => {
-    const workflow = read('.github/workflows/dispatch-completed-deploy.yml')
-    const dispatch = jobSection(workflow, 'dispatch')
-    expect(dispatch).not.toContain('actions/checkout')
-    expect(dispatch).not.toContain('contents: read')
-    expect(dispatch).not.toContain('source .github/workflows/dispatch-completed-deploy/')
-    expect(dispatch).toContain('SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}')
-    expect(dispatch).toContain(
-      'gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?filter=all&per_page=100"',
-    )
-    expect(dispatch).toContain('source_workflow=main-backend')
-    expect(dispatch).toContain('SOURCE_REVISION: ${{ github.event.workflow_run.head_sha }}')
+    for (const file of ['dispatch-completed-deploy', 'dispatch-staging-deploy']) {
+      const workflow = read(`.github/workflows/${file}.yml`)
+      const dispatch = jobSection(workflow, 'dispatch')
+      expect(dispatch).not.toContain('actions/checkout')
+      expect(dispatch).not.toContain('contents: read')
+      expect(dispatch).not.toContain(`source .github/workflows/${file}/`)
+      expect(dispatch).toContain(
+        'gh api --method POST repos/vouchington/vouchington-infra/dispatches',
+      )
+    }
+    const completed = read('.github/workflows/dispatch-completed-deploy.yml')
+    expect(completed).toContain('SOURCE_REVISION: ${{ github.event.workflow_run.head_sha }}')
+    // The four gated areas dispatch only from dispatch-staging-deploy.yml.
+    for (const area of ['main-backend', 'main-web', 'main-cloudflare-worker', 'main-lambdas']) {
+      expect(completed).not.toContain(`source_workflow=${area}`)
+    }
+    const staging = read('.github/workflows/dispatch-staging-deploy.yml')
+    // The decision runs in a separate job; the job that holds the infra App secret reads only
+    // validated outputs of it.
+    expect(jobSection(staging, 'decide')).not.toContain('VOUCHINGTON_INFRA_APP')
   })
 
   it('keeps Storybook changes in their own path filter', () => {
