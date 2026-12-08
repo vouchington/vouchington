@@ -26,19 +26,15 @@ function step(job: Job | undefined, id: string): Step {
 
 describe.each(['backend', 'web'] as const)('%s image publisher', group => {
   const workflow = publisher(group)
-  const resolver = workflow.jobs?.['resolve-main-images']
   const build = workflow.jobs?.build
 
-  it('resolves merge-queue images only for a trusted main push', () => {
-    expect(resolver?.if).toContain('inputs.trusted_secret_context')
-    expect(resolver?.if).toContain("github.event_name == 'push'")
-    expect(resolver?.if).toContain("github.ref == 'refs/heads/main'")
+  it('has no main-push path: main never builds images', () => {
+    expect(Object.keys(workflow.jobs ?? {})).not.toContain('resolve-main-images')
+    expect(JSON.stringify(workflow)).not.toContain("github.event_name == 'push'")
   })
 
   it('never publishes from a pull request', () => {
-    expect(step(build, 'publish').if).toBe(
-      "${{ success() && (github.event_name == 'merge_group' || github.event_name == 'push') }}",
-    )
+    expect(step(build, 'publish').if).toBe("${{ success() && github.event_name == 'merge_group' }}")
   })
 })
 

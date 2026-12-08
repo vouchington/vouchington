@@ -395,6 +395,8 @@ build-backend:
   - '.hadolint.yaml'
 build-web:
   - '.github/ci-path-filters.yml'
+  # Playwright gates web deploys, so a Playwright-only commit needs a merge-group image to deploy.
+  - 'playwright/**'
   - '.github/actions/build-web-images/**'
   - '.github/workflows/publish-web-images.yml'
   - '.trivyignore.yaml'
@@ -566,7 +568,7 @@ runtime-web-integration:
   - '!web/**/*.stories.tsx'
   - '!cloudflare-worker/**/test-*.mts'
 runtime-build-web:
-  - '{.github/ci-path-filters.yml,.github/actions/build-web-images/**,.github/workflows/publish-web-images.yml,.trivyignore.yaml,ci/curl-to.sh,ci/resolve-published-images.sh,ci/prepare-trivy-db.sh,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,web/**,web/Dockerfile,ts-shared/**,backend/types/**,.dockerignore,.hadolint.yaml}'
+  - '{.github/ci-path-filters.yml,playwright/**,.github/actions/build-web-images/**,.github/workflows/publish-web-images.yml,.trivyignore.yaml,ci/curl-to.sh,ci/resolve-published-images.sh,ci/prepare-trivy-db.sh,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,web/**,web/Dockerfile,ts-shared/**,backend/types/**,.dockerignore,.hadolint.yaml}'
   - '!web/.dependency-cruiser.cjs'
   - '!**/*.md'
   - '!**/*.mdx'

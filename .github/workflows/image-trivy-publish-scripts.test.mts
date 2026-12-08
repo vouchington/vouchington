@@ -157,20 +157,13 @@ describe('image Trivy and publication shell programs', () => {
     REGISTRY_PASSWORD: 'token',
     REGISTRY_USERNAME: 'actor',
     ACTIVE_WORKER_IMAGES: 'worker-cpu worker-io',
-    MISSING_TARGETS: '["worker-io"]',
   }
 
-  it.each([
-    ['merge_group', ['api', 'worker-cpu', 'worker-io']],
-    ['push', ['worker-io']],
-  ])('publishes backend targets for %s', (eventName, targets) => {
+  it('publishes every backend target', () => {
+    const targets = ['api', 'worker-cpu', 'worker-io']
     const fixture = createFixture()
     fakeDocker(fixture)
-    executable(fixture.bin, 'jq', "printf 'worker-io\\n'")
-    const result = execute(runFile(backend, 'publish-images.sh'), fixture, {
-      ...publishEnv,
-      GITHUB_EVENT_NAME: eventName,
-    })
+    const result = execute(runFile(backend, 'publish-images.sh'), fixture, publishEnv)
 
     expect(result.status).toBe(0)
     const pushed = readFileSync(fixture.log, 'utf8')
@@ -186,10 +179,9 @@ describe('image Trivy and publication shell programs', () => {
   it('rejects an unexpected backend target after pushing it', () => {
     const fixture = createFixture()
     fakeDocker(fixture)
-    executable(fixture.bin, 'jq', "printf 'surprise\\n'")
     const result = execute(runFile(backend, 'publish-images.sh'), fixture, {
       ...publishEnv,
-      GITHUB_EVENT_NAME: 'push',
+      ACTIVE_WORKER_IMAGES: 'surprise',
     })
 
     expect(result.status).toBe(1)

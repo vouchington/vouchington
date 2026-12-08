@@ -63,6 +63,82 @@ every file. An artifact is not evicted when the repository Actions cache fills u
 backend-unit cache entry was (#7325). The query-profile baseline check needs every shard's hits, so
 it runs wherever backend-unit runs in full.
 
+Five sentinel jobs, `backend-deploy-gate`, `web-deploy-gate`, `cloudflare-worker-deploy-gate`,
+`lambdas-deploy-gate` and `storybook-deploy-gate`, each `needs` exactly one area's suites (backend:
+modules, unit, postgres-schema, smoke, explain-analyze; web: vitest, api, integration, Playwright;
+the Worker, Lambdas and Storybook suites run here too). A sentinel succeeds only when every suite
+of its area passed and is skipped when one failed or was replaced while pending. A red suite
+therefore blocks only its own area's deploy. Docs Publish and Sync Articles have no suite and gate
+on the whole run concluding `success`.
+
+## Deploys wait for the area's tests
+
+All deploys on main happen after tests pass (#7548). Each deploy route keeps its workflow name and
+file, so vouchington-infra still recognises it, but triggers on `workflow_run` of `Main tests`
+instead of `push`:
+
+```mermaid
+flowchart LR
+  push[push to main] --> tests[Main tests<br/>suites and deploy-gate sentinels]
+  tests -->|workflow_run completed| area["Main CI (area)<br/>gate, paths, build at tested SHA, intent"]
+  area -->|workflow_run completed| dispatch[Dispatch completed deploy]
+  dispatch -->|repository_dispatch| infra[vouchington-infra]
+```
+
+Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-lambdas.yml`,
+`main-storybook.yml`, `docs-publish.yml` and `sync-articles.yml`. Each run:
+
+1. **Trust.** Only a `push` run of Main tests on `main` from this repository counts.
+2. **Gate and ancestry** ([`deploy-gate/decide.sh`](../../.github/workflows/deploy-gate/decide.sh),
+   in the `gate` job, which builds nothing). The area's sentinel in that Main tests run must have
+   concluded `success` (newest attempt of the job); for Docs and Articles the whole run must have.
+   The last deployed commit is the `head_sha` of the run that uploaded the newest valid
+   `deploy-intent-<area>` artifact: unexpired, from `main`, and from a run of this same workflow
+   triggered by `workflow_run` whose latest attempt completed successfully (a run that uploaded
+   intent and then failed was never dispatched, so it is not a baseline). The artifact's JSON is never trusted for the SHA, and nothing is
+   read from staging or infra. The tested commit must be strictly `ahead` of it by the compare API.
+   A re-run or late completion of an older Main tests run is `behind`, `identical` or `diverged`,
+   so it builds nothing and cannot roll staging back. A run that declines still ends as
+   `success`, with the intent job skipped. With no valid artifact the ancestry baseline is the
+   newest earlier successful run of the same workflow and the paths count as changed; with no
+   earlier run at all the area builds.
+3. **Paths.** The area's paths must have changed between the last deployed commit and the tested
+   commit (`dorny/paths-filter` with an explicit base and ref). Backend and web use the
+   `runtime-build-*` filters of `ci-path-filters.yml`; the other routes use
+   [`main-deploy-path-filters.yml`](../../.github/main-deploy-path-filters.yml).
+4. **Build** at the tested SHA (`github.event.workflow_run.head_sha`, never the default branch
+   tip). Backend and web never build: infra verifies each image's attestation against the tested
+   commit, and only a merge group's image is signed for that commit. These two routes resolve the
+   merge group's attested image for the tested SHA (`ci/resolve-published-images.sh`); backend and
+   web deploy only merge-queue-attested images, and a commit without one is skipped and the run
+   still ends as `success`. Merge groups publish an image when the area's `build-*` filter
+   matches, so a commit that matches `runtime-build-*` has one unless that advisory publish or
+   attestation failed.
+5. **Intent.** `<area>-deploy-intent` (`backend`, `web`, `cloudflare-worker`, `lambdas`,
+   `storybook`, `docs`, `articles`) succeeds only when this run published a deployable build, and
+   first re-runs the ancestry check against the current baseline ("Re-run failed jobs" keeps the
+   earlier gate outputs, so a stale retry must not record intent; it fails with an `::error::`), then
+   uploads `deploy-intent-<area>` (`deploy-intent.json`, 90 days) as its last step; that artifact
+   is the next run's baseline.
+   [Dispatch completed deploy](../../.github/workflows/dispatch-completed-deploy.yml) sends
+   `source_revision` (the run's `head_sha`, which GitHub sets to the tested commit for a
+   `workflow_run`-triggered run), run id and attempt only when the run succeeded and its intent job
+   did.
+
+Web also seeds the `web-arm64-base-alpine` Docker layer cache in the default-branch scope
+(`seed-alpine-cache` in `main-web.yml`) whenever its runtime paths changed, whether or not an
+attested image exists for the commit. The job is `continue-on-error`: a failed seed never fails the
+deploy run. Pull-request and merge-group builds can read that scope, so
+they do not re-run the Alpine upgrade. The publish workflows (`publish-*-images.yml`) only run in
+pull requests and merge groups; main never builds images.
+
+Each route has a workflow-level concurrency group (`main-backend`, `main-web`, ...) with
+`cancel-in-progress: false`. The group is at workflow level so the ancestry compare starts only
+after the previous run of the route has finished and sees its result. GitHub keeps one pending run
+per group, so a burst of tested commits skips the intermediate ones and deploys the newest; that is
+intended. The Worker, Lambdas and Storybook artifacts expire after 7 days, so a route red for
+longer needs a fresh run (any change to the area) before it can deploy.
+
 [Nightly](../../.github/workflows/nightly.yml) keeps what a push run does not do: the static, Cloudflare
 Worker, Lambdas and tooling areas, the backend and web static checks, the credentialed suites and the
 paid live-provider checks. Those need secrets or are off the critical path, so they stay out of

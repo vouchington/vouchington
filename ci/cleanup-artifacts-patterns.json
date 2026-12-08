@@ -1,5 +1,6 @@
 {
   "keep": [
+    "deploy-intent-*",
     "image-resize-lambda-*",
     "cloudflare-worker-*",
     "articles-*",

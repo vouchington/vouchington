@@ -1,59 +1,16 @@
-import { readFileSync } from 'node:fs'
-
 import picomatch from 'picomatch'
-import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-import {
-  matchesWorkflowPaths,
-  primaryPathFilters,
-  runtimePathFilters,
-} from '../test-helpers/path-filter-test-fixtures.mts'
+import { runtimePathFilters } from '../test-helpers/path-filter-test-fixtures.mts'
 import { assertNoWorkflowViolations } from '../test-helpers/workflow-fixtures.mts'
-
-type MainBackendWorkflow = {
-  on?: { push?: { paths?: string[] } }
-}
-
-function mainBackendPushPaths(): string[] {
-  const workflow = load(
-    readFileSync('.github/workflows/main-backend.yml', 'utf8'),
-  ) as MainBackendWorkflow
-  return workflow.on?.push?.paths ?? []
-}
 
 function matchesRuntimeBuildBackend(path: string): boolean {
   const globs = runtimePathFilters['build-backend'] ?? []
   return globs.every(glob => picomatch.isMatch(path, glob, { dot: true }))
 }
 
-function expandTopLevelBrace(glob: string): string[] {
-  if (!glob.startsWith('{') || !glob.endsWith('}')) return [glob]
-  return glob.slice(1, -1).split(',')
-}
-
 describe('main-backend workflow', () => {
-  it('keeps on.push.paths aligned with runtime-build-backend plus the workflow file itself', () => {
-    const pushPaths = mainBackendPushPaths()
-    const pushPositives = pushPaths.filter(glob => !glob.startsWith('!'))
-    const pushNegatives = pushPaths.filter(glob => glob.startsWith('!'))
-
-    const runtimeGlobs = runtimePathFilters['build-backend'] ?? []
-    const runtimePositives = runtimeGlobs
-      .filter(glob => !glob.startsWith('!'))
-      .flatMap(expandTopLevelBrace)
-      .filter(glob => glob !== 'backend/Dockerfile')
-    const runtimeNegatives = runtimeGlobs.filter(glob => glob.startsWith('!'))
-
-    expect(pushPositives).toContain('.github/workflows/main-backend.yml')
-    expect(
-      new Set(pushPositives.filter(glob => glob !== '.github/workflows/main-backend.yml')),
-    ).toEqual(new Set(runtimePositives))
-    expect(pushNegatives).toEqual(runtimeNegatives)
-  })
-
-  it('triggers both main publication and runtime-build-backend for Dockerfile and Trivy script inputs', () => {
-    const pushPaths = mainBackendPushPaths()
+  it('treats Dockerfile and Trivy script inputs as deployable', () => {
     const requiredInputs = [
       'api-contracts/v1/request-contracts.json',
       'api-contracts/package.json',
@@ -64,19 +21,13 @@ describe('main-backend workflow', () => {
       'backend/test-helpers/package.json',
     ]
 
-    expect(primaryPathFilters.backend).toContain('ci/package.json')
-    assertNoWorkflowViolations(
-      requiredInputs.filter(input => !matchesWorkflowPaths(pushPaths, input)),
-      'main-backend.yml push.paths missed:',
-    )
     assertNoWorkflowViolations(
       requiredInputs.filter(input => !matchesRuntimeBuildBackend(input)),
       'runtime-build-backend missed:',
     )
   })
 
-  it('does not trigger on backend tests, docs, unrelated actions, or stale static-check inputs', () => {
-    const pushPaths = mainBackendPushPaths()
+  it('does not deploy for backend tests, docs, unrelated actions, or stale static-check inputs', () => {
     const nonPublishingInputs = [
       'backend/services/rss-xml/anonymous-read-caches.test.mts',
       'backend/workers/background-cpu/__tests__/handlers.dispatch.real-glide.mock.test.mts',
@@ -103,23 +54,17 @@ describe('main-backend workflow', () => {
     ]
 
     assertNoWorkflowViolations(
-      nonPublishingInputs.filter(input => matchesWorkflowPaths(pushPaths, input)),
-      'main-backend.yml push.paths unexpectedly matched:',
-    )
-    assertNoWorkflowViolations(
       nonPublishingInputs.filter(input => matchesRuntimeBuildBackend(input)),
       'runtime-build-backend unexpectedly matched:',
     )
   })
 
-  it('still triggers when a commit mixes excluded backend tests with runtime backend source', () => {
-    const pushPaths = mainBackendPushPaths()
+  it('still deploys when a commit mixes excluded backend tests with runtime backend source', () => {
     const mixed = [
       'backend/services/rss-xml/anonymous-read-caches.test.mts',
       'backend/services/rss-xml/anonymous-read-caches.mts',
     ]
 
-    expect(mixed.some(file => matchesWorkflowPaths(pushPaths, file))).toBe(true)
     expect(mixed.some(file => matchesRuntimeBuildBackend(file))).toBe(true)
   })
 })

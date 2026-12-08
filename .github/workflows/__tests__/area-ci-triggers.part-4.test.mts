@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest'
 type WorkflowJob = { if?: string }
 type Workflow = { jobs?: Record<string, WorkflowJob> }
 import {
-  matchesWorkflowPaths,
   primaryPathFilters as filters,
   runtimePathFilters as refinedFilters,
 } from '../../test-helpers/path-filter-test-fixtures.mts'
@@ -138,12 +137,6 @@ describe('Area CI Docker triggers', () => {
       'backend/scripts/build/compile-runtime-files.mts',
       'backend/scripts/build/compile-source-rewrites.mts',
     ]
-    const mainWorkflow = load(readFileSync('.github/workflows/main-backend.yml', 'utf8')) as {
-      on: { push: { paths: string[] } }
-    }
-    expect(helpers.filter(path => !matchesWorkflowPaths(mainWorkflow.on.push.paths, path))).toEqual(
-      [],
-    )
     expectPrimaryMatches('build-backend', helpers)
     expectPrimaryMatches('build-backend-infra', helpers)
     expect(

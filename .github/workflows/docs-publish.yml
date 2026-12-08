@@ -1,31 +1,169 @@
 name: Docs Publish
 
+# Deploys only after the area passed in Main tests, built at the tested commit, and only when the
+# tested commit strictly descends from the last deployed one (deploy-gate/decide.sh).
 on:
-  push:
+  workflow_run:
+    workflows: [Main tests]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'api-fixtures/v1/mcp.json'
-      - 'ci/render-docs-cli.mts'
-      - 'ci/render-docs-page.mts'
-      - 'ci/render-mcp-docs.mts'
-      - '.github/workflows/docs-publish.yml'
-      - '.github/workflows/docs-publish-build-and-validate.sh'
-      - '.github/actions/**'
-      - 'ci/build-infra/validate-shared-build-cache-mode.sh'
-      - 'ci/build-infra/validate-restored-web-targets.sh'
-      - 'ci/build-infra/build-web-targets.sh'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
 
-permissions:
-  contents: read
-
+# The group is workflow-level, so the gate job's ancestry compare starts only after any earlier run
+# of this area has fully finished and sees its result. GitHub keeps one pending run per group, so a
+# burst of tested commits skips the intermediate ones and deploys the newest. A run that has
+# started finishes. The compare's baseline is the head of the newest earlier successful run of this
+# workflow whose intent job succeeded; nothing is read from staging or infra. A run that decides
+# not to build still ends as success with the intent job skipped; it never cancels itself.
 concurrency:
-  group: docs-publish-${{ github.run_id }}
+  group: docs-publish
   cancel-in-progress: false
 
+permissions: {}
+
 jobs:
+  # Trust, tests gate and ancestry guard. Checks out the default branch tip (the script is trusted
+  # code from main) and builds nothing; the tested commit is built only by the jobs after it.
+  gate:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      proceed: ${{ steps.decide.outputs.proceed }}
+      base: ${{ steps.decide.outputs.base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - name: Check the tests gate and the last deployed commit
+        id: decide
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_JOB: ''
+          AREA: docs
+          SELF_RUN_ID: ${{ github.run_id }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          TESTS_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          TESTS_RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW_FILE: docs-publish.yml
+        run: bash .github/workflows/deploy-gate/decide.sh
+
+  detect-changes:
+    needs: gate
+    if: needs.gate.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ needs.gate.outputs.base == '' && 'true' || steps.paths.outputs.docs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha }}
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha }}
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      # With no earlier deployed run, the area counts as changed.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        timeout-minutes: 3
+        id: paths
+        if: needs.gate.outputs.base != ''
+        with:
+          base: ${{ needs.gate.outputs.base }}
+          ref: ${{ github.event.workflow_run.head_sha }}
+          filters: .github/main-deploy-path-filters.yml
+
+  docs-deploy-intent:
+    needs: [detect-changes, publish]
+    if: needs.detect-changes.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      # "Re-run failed jobs" keeps the earlier gate and detect outputs, so a retried publish could
+      # reach this point for a commit a newer run has already passed. Check the ancestry again
+      # against the current baseline before recording intent. The script is the default branch
+      # tip's; this job holds no secrets.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - name: Recheck that the tested commit is still the newest
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: recheck
+          AREA: docs
+          SELF_RUN_ID: ${{ github.run_id }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_FILE: docs-publish.yml
+        run: bash .github/workflows/deploy-gate/decide.sh
+      - name: Record the deployed commit
+        timeout-minutes: 1
+        env:
+          AREA: docs
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          RUN_ID: ${{ github.run_id }}
+          SOURCE_REVISION: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          printf '{"area":"%s","source_revision":"%s","workflow":"%s","run_id":"%s","run_attempt":"%s"}\n' \
+            "$AREA" "$SOURCE_REVISION" "docs-publish" "$RUN_ID" "$RUN_ATTEMPT" > deploy-intent.json
+      # The next run of this workflow reads the newest of these as its last deployed commit
+      # (deploy-gate/decide.sh); the artifact's own run supplies the SHA, never this file.
+      - name: Upload the deploy intent
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: deploy-intent-docs
+          path: deploy-intent.json
+          if-no-files-found: error
+          overwrite: true
+          # no-mistakes-disable-next-line github-actions-action-input-policy: The artifact is the next run's last-deployed baseline and must outlive a quiet week; it is one small file.
+          retention-days: 90
+
   publish:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 9
     permissions:
@@ -35,7 +173,7 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha }}
         id: checkout
         continue-on-error: true
         timeout-minutes: 1
@@ -44,7 +182,7 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3

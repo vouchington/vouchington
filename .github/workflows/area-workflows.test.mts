@@ -94,14 +94,17 @@ describe('area workflows', () => {
       group: groupOf('prepare-postgres'),
       'cancel-in-progress': false,
     })
+    const gates = Object.entries(mainTests.jobs ?? {}).filter(([id]) => id.endsWith('-deploy-gate'))
     const jobs = Object.entries(mainTests.jobs ?? {}).filter(
-      ([id]) => !['plan', 'prepare-postgres'].includes(id),
+      ([id]) => !['plan', 'prepare-postgres'].includes(id) && !id.endsWith('-deploy-gate'),
     )
     expect(jobs.map(([id]) => id).toSorted()).toEqual([
       'backend-modules',
       'backend-smoke',
       'backend-unit',
+      'cloudflare-worker',
       'explain-analyze',
+      'lambdas',
       'playwright',
       'postgres-schema',
       'storybook',
@@ -109,6 +112,23 @@ describe('area workflows', () => {
       'web-integration',
       'web-vitest',
     ])
+    // Each area's staging deploy waits for exactly that area's suites. Docs Publish and Sync Articles
+    // have no suite and gate on the whole run.
+    expect(Object.fromEntries(gates.map(([id, job]) => [id, needsOf(job).toSorted()]))).toEqual({
+      'backend-deploy-gate': [
+        'backend-modules',
+        'backend-smoke',
+        'backend-unit',
+        'explain-analyze',
+        'postgres-schema',
+      ],
+      'cloudflare-worker-deploy-gate': ['cloudflare-worker'],
+      'lambdas-deploy-gate': ['lambdas'],
+      'storybook-deploy-gate': ['storybook'],
+      'web-deploy-gate': ['playwright', 'web-api', 'web-integration', 'web-vitest'],
+    })
+    // A gate has no `if`: a failed, cancelled or skipped suite must leave it skipped.
+    for (const [, job] of gates) expect(job.if).toBeUndefined()
     for (const [id, job] of jobs) {
       expect([id, job.concurrency, job.secrets, job.with?.['publish_coverage'] ?? false]).toEqual([
         id,

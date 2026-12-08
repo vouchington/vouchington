@@ -22,7 +22,7 @@ jobs:
   dispatch:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.event == 'workflow_run' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch == github.event.repository.default_branch
     runs-on: ubuntu-slim
@@ -45,6 +45,11 @@ jobs:
           case "$SOURCE_WORKFLOW_PATH" in
             .github/workflows/main-backend.yml) intent_job=backend-deploy-intent ;;
             .github/workflows/main-web.yml) intent_job=web-deploy-intent ;;
+            .github/workflows/main-cloudflare-worker.yml) intent_job=cloudflare-worker-deploy-intent ;;
+            .github/workflows/main-lambdas.yml) intent_job=lambdas-deploy-intent ;;
+            .github/workflows/main-storybook.yml) intent_job=storybook-deploy-intent ;;
+            .github/workflows/docs-publish.yml) intent_job=docs-deploy-intent ;;
+            .github/workflows/sync-articles.yml) intent_job=articles-deploy-intent ;;
           esac
           if [ -n "$intent_job" ]; then
             intent_filter="[.jobs[] | select(.name == \"$intent_job\" and .conclusion == \"success\")] | length"

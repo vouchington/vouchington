@@ -139,11 +139,7 @@ export function vitestProjectCommandPolicyViolations(
     violations.push('Storybook browser coverage must be gated by publish_coverage')
   }
 
-  for (const path of [
-    '.github/ci-path-filters.yml',
-    '.github/workflows/main-web.yml',
-    '.github/workflows/main-storybook.yml',
-  ]) {
+  for (const path of ['.github/ci-path-filters.yml', '.github/main-deploy-path-filters.yml']) {
     const source = requireSource(path)
     if (source !== undefined && !source.includes(webProjectConfig)) {
       violations.push(`${path} must route web Vitest project config changes`)

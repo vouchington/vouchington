@@ -22,7 +22,7 @@ function createFixture() {
   for (const file of [files.log, files.summary, files.output]) writeFileSync(file, '')
   executable(bin, 'sleep', 'exit 0')
   executable(bin, 'timeout', 'shift\nexec "$@"')
-  executable(bin, 'jq', "printf 'worker-io\\n'")
+  executable(bin, 'jq', "printf 'api\\n'")
   return { root, bin, ...files }
 }
 
@@ -41,9 +41,7 @@ function runPublish(fixture: ReturnType<typeof createFixture>) {
       GHCR_NAMESPACE: 'ghcr.io/owner',
       REGISTRY_PASSWORD: 'token',
       REGISTRY_USERNAME: 'actor',
-      ACTIVE_WORKER_IMAGES: 'worker-cpu worker-io',
-      MISSING_TARGETS: '["worker-io"]',
-      GITHUB_EVENT_NAME: 'push',
+      ACTIVE_WORKER_IMAGES: '',
       GITHUB_STEP_SUMMARY: fixture.summary,
       GITHUB_OUTPUT: fixture.output,
       PUSH_LOG: fixture.log,
@@ -64,7 +62,7 @@ describe('backend publish-images.sh log quality and failure diagnostics', () => 
       'docker',
       [
         'if [ "$1" = push ]; then',
-        '  echo "The push refers to repository [ghcr.io/owner/worker-io]"',
+        '  echo "The push refers to repository [ghcr.io/owner/api]"',
         '  echo "a66f9bd90be7: Preparing"',
         '  echo "69738765b42b: Waiting"',
         '  echo "30884b21b6a1: Layer already exists"',
@@ -75,13 +73,13 @@ describe('backend publish-images.sh log quality and failure diagnostics', () => 
     const result = runPublish(fixture)
 
     expect(result.status).toBe(0)
-    expect(result.stdout).toContain(`✓ published ghcr.io/owner/worker-io:sha-1 (${digest})`)
+    expect(result.stdout).toContain(`✓ published ghcr.io/owner/api:sha-1 (${digest})`)
     expect(result.stdout).not.toContain('Preparing')
     expect(result.stdout).not.toContain('Waiting')
     expect(result.stdout).not.toContain('Layer already exists')
-    expect(readFileSync(fixture.output, 'utf8')).toBe(`worker_io_digest=${digest}\n`)
+    expect(readFileSync(fixture.output, 'utf8')).toBe(`api_digest=${digest}\n`)
     expect(readFileSync(fixture.summary, 'utf8')).toContain(
-      `- \`ghcr.io/owner/worker-io:sha-1\` — \`${digest}\``,
+      `- \`ghcr.io/owner/api:sha-1\` — \`${digest}\``,
     )
   })
 
@@ -104,10 +102,10 @@ describe('backend publish-images.sh log quality and failure diagnostics', () => 
     expect(result.stdout).toContain('a66f9bd90be7: Preparing')
     expect(result.stdout).toContain('69738765b42b: Waiting')
     expect(result.stdout).toContain(
-      '::warning::docker push attempt 1 of ghcr.io/owner/worker-io:sha-1 timed out after 75s (exit 124); retrying.',
+      '::warning::docker push attempt 1 of ghcr.io/owner/api:sha-1 timed out after 75s (exit 124); retrying.',
     )
     expect(result.stdout).toContain(
-      '::error::docker push of ghcr.io/owner/worker-io:sha-1 timed out after 75s (exit 124) after 3 attempts.',
+      '::error::docker push of ghcr.io/owner/api:sha-1 timed out after 75s (exit 124) after 3 attempts.',
     )
     expect(readFileSync(fixture.output, 'utf8')).toBe('')
   })
@@ -134,11 +132,11 @@ describe('backend publish-images.sh log quality and failure diagnostics', () => 
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('a66f9bd90be7: Retrying in 5 seconds')
     expect(result.stdout).toContain(
-      '::warning::docker push attempt 1 of ghcr.io/owner/worker-io:sha-1 failed (exit 1); retrying.',
+      '::warning::docker push attempt 1 of ghcr.io/owner/api:sha-1 failed (exit 1); retrying.',
     )
     expect(result.stdout).not.toContain('Layer already exists')
-    expect(result.stdout).toContain(`✓ published ghcr.io/owner/worker-io:sha-1 (${digest})`)
-    expect(readFileSync(fixture.output, 'utf8')).toBe(`worker_io_digest=${digest}\n`)
+    expect(result.stdout).toContain(`✓ published ghcr.io/owner/api:sha-1 (${digest})`)
+    expect(readFileSync(fixture.output, 'utf8')).toBe(`api_digest=${digest}\n`)
   })
 
   it('prints raw push output when an exit-0 push carries no digest', () => {
@@ -153,7 +151,7 @@ describe('backend publish-images.sh log quality and failure diagnostics', () => 
     expect(result.status).toBe(1)
     expect(result.stdout).toContain('unexpected push output without digest')
     expect(result.stdout).toContain(
-      '::error::ghcr.io/owner/worker-io:sha-1 was pushed but no digest could be read back.',
+      '::error::ghcr.io/owner/api:sha-1 was pushed but no digest could be read back.',
     )
   })
 })

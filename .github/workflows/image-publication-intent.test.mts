@@ -4,10 +4,7 @@ import picomatch from 'picomatch'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-import {
-  matchesWorkflowPaths,
-  runtimePathFilters,
-} from '../test-helpers/path-filter-test-fixtures.mts'
+import { runtimePathFilters } from '../test-helpers/path-filter-test-fixtures.mts'
 
 type Step = {
   id?: string
@@ -16,7 +13,6 @@ type Step = {
 }
 type Workflow = {
   jobs?: Record<string, { outputs?: Record<string, string>; steps?: Step[] }>
-  on?: { push?: { paths?: string[] } }
 }
 
 function matches(filterName: 'build-backend' | 'build-web', paths: string[]): boolean {
@@ -34,11 +30,6 @@ function detectionContract(path: string) {
     output: detect?.outputs?.publish,
     predicateQuantifier: step?.with?.['predicate-quantifier'],
   }
-}
-
-function mainTriggerMatches(group: 'backend' | 'web', path: string): boolean {
-  const main = load(readFileSync(`.github/workflows/main-${group}.yml`, 'utf8')) as Workflow
-  return matchesWorkflowPaths(main.on?.push?.paths ?? [], path)
 }
 
 describe('image publication intent', () => {
@@ -72,11 +63,9 @@ describe('image publication intent', () => {
     ['api-fixtures/package.json', true, false],
     ['.github/workflows/publish-backend-images.yml', true, false],
     ['.github/workflows/publish-web-images.yml', false, true],
-  ])('classifies %s identically for queue and main publication', (path, backend, web) => {
+  ])('classifies %s for queue and main publication', (path, backend, web) => {
     expect(matches('build-backend', [path])).toBe(backend)
     expect(matches('build-web', [path])).toBe(web)
-    expect(mainTriggerMatches('backend', path)).toBe(backend)
-    expect(!web || mainTriggerMatches('web', path)).toBe(true)
   })
 
   it('keeps cumulative queue changes without letting test-only entries request fallback', () => {

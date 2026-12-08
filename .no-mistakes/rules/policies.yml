@@ -2579,7 +2579,7 @@
           test-cloudflare-worker,
         ]
       .github/workflows/dispatch-completed-deploy.yml: [dispatch]
-      .github/workflows/docs-publish.yml: [publish]
+      .github/workflows/docs-publish.yml: [detect-changes, docs-deploy-intent, gate, publish]
       .github/workflows/evals-backend.yml: [backend-evals, prepare-postgres]
       .github/workflows/explain-analyze.yml:
         [
@@ -2598,24 +2598,40 @@
         [cancel-test-lambdas, changes, coverage, lambdas, static-lambdas, test-lambdas]
       .github/workflows/lint-links.yml: [lint-links]
       .github/workflows/main-backend.yml:
-        [backend-deploy-intent, detect-image-publication, publish-backend-images]
-      .github/workflows/main-cloudflare-worker.yml: [publish-cloudflare-worker]
-      .github/workflows/main-lambdas.yml: [publish-image-resize]
-      .github/workflows/main-storybook.yml: [publish-storybook]
+        [backend-deploy-intent, detect-image-publication, gate, resolve-published-images]
+      .github/workflows/main-cloudflare-worker.yml:
+        [cloudflare-worker-deploy-intent, detect-changes, gate, publish-cloudflare-worker]
+      .github/workflows/main-lambdas.yml:
+        [detect-changes, gate, lambdas-deploy-intent, publish-image-resize]
+      .github/workflows/main-storybook.yml:
+        [detect-changes, gate, publish-storybook, storybook-deploy-intent]
       .github/workflows/main-web.yml:
-        [detect-image-publication, publish-web-images, web-deploy-intent]
+        [
+          detect-image-publication,
+          gate,
+          resolve-published-images,
+          seed-alpine-cache,
+          web-deploy-intent,
+        ]
       .github/workflows/main-tests.yml:
         [
+          backend-deploy-gate,
           backend-modules,
           backend-smoke,
           backend-unit,
+          cloudflare-worker,
+          cloudflare-worker-deploy-gate,
           explain-analyze,
+          lambdas,
+          lambdas-deploy-gate,
           plan,
           playwright,
           postgres-schema,
           prepare-postgres,
           storybook,
+          storybook-deploy-gate,
           web-api,
+          web-deploy-gate,
           web-integration,
           web-vitest,
         ]
@@ -2636,12 +2652,12 @@
       .github/workflows/plan-completion.yml: [audit]
       .github/workflows/pnpm-dedupe.yml: [dedupe]
       .github/workflows/prepare-postgres.yml: [prepare-postgres]
-      .github/workflows/publish-backend-images.yml: [build, resolve-main-images]
-      .github/workflows/publish-web-images.yml: [build, resolve-main-images, seed-alpine-cache]
+      .github/workflows/publish-backend-images.yml: [build]
+      .github/workflows/publish-web-images.yml: [build]
       .github/workflows/static-code-analysis.yml: [no-mistakes, static-code-analysis, static-types]
       .github/workflows/static.yml: [cancel-static-code-analysis, static, static-code-analysis]
       .github/workflows/storybook.yml: [storybook]
-      .github/workflows/sync-articles.yml: [publish]
+      .github/workflows/sync-articles.yml: [articles-deploy-intent, detect-changes, gate, publish]
       .github/workflows/tests-backend-credentialed.yml:
         [backend-credentialed-tests, prepare-postgres]
       .github/workflows/tests-backend-live-providers.yml:
@@ -2741,11 +2757,15 @@
       - - '.github/workflows/main-backend.yml#detect-image-publication'
         - '.github/workflows/main-backend.yml#backend-deploy-intent'
       - - '.github/workflows/main-backend.yml#detect-image-publication'
-        - '.github/workflows/main-backend.yml#publish-backend-images'
+        - '.github/workflows/main-backend.yml#resolve-published-images'
+      - - '.github/workflows/main-backend.yml#resolve-published-images'
+        - '.github/workflows/main-backend.yml#backend-deploy-intent'
       - - '.github/workflows/main-web.yml#detect-image-publication'
         - '.github/workflows/main-web.yml#web-deploy-intent'
       - - '.github/workflows/main-web.yml#detect-image-publication'
-        - '.github/workflows/main-web.yml#publish-web-images'
+        - '.github/workflows/main-web.yml#resolve-published-images'
+      - - '.github/workflows/main-web.yml#resolve-published-images'
+        - '.github/workflows/main-web.yml#web-deploy-intent'
     exactCallerJobs:
       .github/workflows/backend.yml: []
       .github/workflows/web.yml: []
@@ -2794,9 +2814,7 @@
       .github/workflows/publish-backend-images.yml:
         - '.github/workflows/backend.yml#publish-backend-images'
         - '.github/workflows/backend.yml#validate-backend-images'
-        - '.github/workflows/main-backend.yml#publish-backend-images'
       .github/workflows/publish-web-images.yml:
-        - '.github/workflows/main-web.yml#publish-web-images'
         - '.github/workflows/web.yml#publish-web-images'
         - '.github/workflows/web.yml#validate-web-images'
       .github/workflows/static-code-analysis.yml:
@@ -2818,8 +2836,10 @@
         - '.github/workflows/main-tests.yml#backend-unit'
         - '.github/workflows/backend.yml#test-backend-unit'
       .github/workflows/tests-cloudflare-worker.yml:
+        - '.github/workflows/main-tests.yml#cloudflare-worker'
         - '.github/workflows/cloudflare-worker.yml#test-cloudflare-worker'
       .github/workflows/tests-lambdas.yml:
+        - '.github/workflows/main-tests.yml#lambdas'
         - '.github/workflows/lambdas.yml#test-lambdas'
       .github/workflows/tests-playwright-credentialed.yml:
         - '.github/workflows/nightly.yml#test-playwright-credentialed'
@@ -2893,7 +2913,7 @@
       .github/workflows/dispatch-completed-deploy.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [event] }
       .github/workflows/docs-publish.yml:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [run] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/forward-clock.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/ghcr-cleanup.yml:
@@ -2905,7 +2925,7 @@
       .github/workflows/lint-links.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha] }
       .github/workflows/main-backend.yml:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [run] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/main-cloudflare-worker.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/main-lambdas.yml:
@@ -2913,7 +2933,7 @@
       .github/workflows/main-storybook.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/main-web.yml:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [run] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/main-tests.yml#prepare-postgres:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#backend-modules:
@@ -2927,6 +2947,10 @@
       .github/workflows/main-tests.yml#explain-analyze:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-vitest:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
+      .github/workflows/main-tests.yml#cloudflare-worker:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
+      .github/workflows/main-tests.yml#lambdas:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-api:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
@@ -2945,7 +2969,7 @@
       .github/workflows/storybook.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [sha, input-resource] }
       .github/workflows/sync-articles.yml:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [run] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/test-plan-shadow.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [event] }
       .github/workflows/tooling.yml:

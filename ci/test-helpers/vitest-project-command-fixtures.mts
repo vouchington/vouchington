@@ -25,8 +25,7 @@ export function createVitestProjectCommandFixture(): Record<string, string> {
     '.github/ci-path-filters.yml': `web:\n  - 'test-helpers/vitest-config/web-projects.mts'\n`,
     '.github/workflows/AGENTS.md':
       'Run `pnpm exec vitest run --project github-actions` for workflow changes.\n',
-    '.github/workflows/main-web.yml': `paths:\n  - 'test-helpers/vitest-config/web-projects.mts'\n`,
-    '.github/workflows/main-storybook.yml': `paths:\n  - 'test-helpers/vitest-config/web-projects.mts'\n`,
+    '.github/main-deploy-path-filters.yml': `storybook:\n  - 'test-helpers/vitest-config/web-projects.mts'\n`,
     '.github/workflows/storybook.yml': `jobs:\n  browser:\n    steps:\n      - env:\n          STORYBOOK_BROWSER_COVERAGE: \${{ inputs.publish_coverage && '1' || '0' }}\n`,
     '.github/workflows/tests-tooling.yml': `jobs:\n  tooling:\n    steps:\n      - env:\n          ${coverageGate}\n        run: node ci/tooling-test-runner.mts --workflow-projects --bail=3\n`,
     '.github/workflows/tests-portability.yml': `jobs:\n  portability:\n    steps:\n      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@${'a'.repeat(40)}\n      - env:\n          ${coverageGate}\n        run: pnpm run test:portability -- --bail=3\n`,

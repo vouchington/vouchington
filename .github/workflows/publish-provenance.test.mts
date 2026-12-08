@@ -26,34 +26,30 @@ const cases = [
   {
     path: '.github/workflows/publish-backend-images.yml',
     script: '.github/actions/build-backend-images/publish-images.sh',
-    caller: '.github/workflows/main-backend.yml',
+    caller: '.github/workflows/backend.yml',
     subjects: ['api', 'worker-cpu', 'worker-io'],
     outputs: ['api_digest', 'worker_cpu_digest', 'worker_io_digest'],
   },
   {
     path: '.github/workflows/publish-web-images.yml',
     script: '.github/actions/build-web-images/publish-image.sh',
-    caller: '.github/workflows/main-web.yml',
+    caller: '.github/workflows/web.yml',
     subjects: ['web'],
     outputs: ['web_digest'],
   },
 ] as const
 
 describe.each(cases)('$path image provenance', config => {
-  const [source, workflow] = readWorkflow(config.path)
+  const [, workflow] = readWorkflow(config.path)
   const steps = workflow.jobs?.build?.steps ?? []
   const publishIndex = steps.findIndex(step => step.id === 'publish')
 
   it('inherits the caller envelope only in the publishing build job', () => {
     expect(workflow.permissions).toBeUndefined()
     expect(workflow.jobs?.build).not.toHaveProperty('permissions')
-    expect(workflow.jobs?.['resolve-main-images']?.permissions).toEqual({
-      contents: 'read',
-      packages: 'read',
-    })
   })
 
-  it('keeps the trusted main caller permissioned for attestations', () => {
+  it('keeps the merge-group caller permissioned for attestations', () => {
     const [, callerWorkflow] = readWorkflow(config.caller)
     const caller = Object.values(callerWorkflow.jobs ?? {}).find(
       job => job.permissions?.packages === 'write',
@@ -86,7 +82,7 @@ describe.each(cases)('$path image provenance', config => {
   })
 
   it('keeps the GHCR credential through attestation and logs out afterward', () => {
-    expect(source).toContain('docker login ghcr.io')
+    expect(readFileSync(config.script, 'utf8')).toContain('docker login ghcr.io')
     const logoutIndex = steps.findIndex(step => step.name === 'Log out of GHCR')
     expect(logoutIndex).toBeGreaterThan(publishIndex)
     for (const attestation of steps.filter(step => step.uses?.startsWith('actions/attest@'))) {
