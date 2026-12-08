@@ -83,11 +83,15 @@ describe('area workflows', () => {
   // The backend and web suites run in full on every push to main, never from a pull request or
   // merge group; nothing there uses secrets and every suite has its own queueing group.
   it('runs every full backend and web suite from main-tests on push to main', () => {
+    // Main keeps the plain group name; another branch's dispatch gets its own, so it never
+    // replaces a pending main run.
+    const groupOf = (id: string) =>
+      `\${{ github.ref == 'refs/heads/main' && 'main-tests-${id}' || format('main-tests-${id}-{0}', github.ref) }}`
     expect(Object.keys(mainTests.on ?? {}).toSorted()).toEqual(['push', 'workflow_dispatch'])
     expect(mainTests.on?.push).toEqual({ branches: ['main'] })
-    // Prepares queue in push order, so the database suites behind them do too.
+    // Prepares run one at a time, so the database suites behind them are released one run at a time.
     expect(mainTests.jobs?.['prepare-postgres']?.concurrency).toEqual({
-      group: 'main-tests-prepare-postgres',
+      group: groupOf('prepare-postgres'),
       'cancel-in-progress': false,
     })
     const jobs = Object.entries(mainTests.jobs ?? {}).filter(
@@ -108,7 +112,7 @@ describe('area workflows', () => {
     for (const [id, job] of jobs) {
       expect([id, job.concurrency, job.secrets, job.with?.['publish_coverage'] ?? false]).toEqual([
         id,
-        { group: `main-tests-${id}`, 'cancel-in-progress': false },
+        { group: groupOf(id), 'cancel-in-progress': false },
         undefined,
         false,
       ])

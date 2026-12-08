@@ -2915,27 +2915,27 @@
       .github/workflows/main-web.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [run] }
       .github/workflows/main-tests.yml#prepare-postgres:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#backend-modules:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#backend-unit:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#postgres-schema:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#backend-smoke:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#explain-analyze:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-vitest:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-api:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-integration:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#playwright:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#storybook:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/nightly.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/plan-completion.yml:

@@ -76,6 +76,9 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+        # The runner's own timeout would fail the step, and a planner problem must not fail the run:
+        # the assemble step records a fallback.
+        continue-on-error: true
         run: source .github/workflows/main-tests-compute-plans.sh
       - name: Assemble test-plan-main.json
         if: ${{ !cancelled() }}
@@ -98,13 +101,14 @@ jobs:
 
   # One prepared database per run; a suite that waits in its concurrency group still downloads this
   # run's artifact (`backend-postgres-<run id>`), because the suites read it by run id. Prepares
-  # run one at a time in push order, so the DB suites behind them queue in push order too: without
-  # this group an older push whose prepare finished last would replace a newer pending suite run,
-  # and the tip of a burst could go untested. A superseded commit's pending prepare is cancelled and
-  # its DB suites are skipped; the next run covers that range.
+  # run one at a time, so the DB suites behind them are released one run at a time: without this
+  # group, a prepare that takes longer would let an older run reach a suite's pending slot after a
+  # newer one and replace it. A run that arrives while another is pending replaces it (the group
+  # orders by arrival, not by commit), and that run's DB suites are skipped; the next run covers
+  # the range. A run from another branch uses its own groups, so it never displaces main's.
   prepare-postgres:
     concurrency:
-      group: main-tests-prepare-postgres
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-prepare-postgres' || format('main-tests-prepare-postgres-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/prepare-postgres.yml
     permissions:
@@ -113,7 +117,7 @@ jobs:
 
   backend-modules:
     concurrency:
-      group: main-tests-backend-modules
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-backend-modules' || format('main-tests-backend-modules-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/tests-backend-modules.yml
     with:
@@ -125,7 +129,7 @@ jobs:
   backend-unit:
     needs: [prepare-postgres]
     concurrency:
-      group: main-tests-backend-unit
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-backend-unit' || format('main-tests-backend-unit-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/tests-backend-unit.yml
     with:
@@ -138,7 +142,7 @@ jobs:
   postgres-schema:
     needs: [prepare-postgres]
     concurrency:
-      group: main-tests-postgres-schema
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-postgres-schema' || format('main-tests-postgres-schema-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/tests-postgres-schema.yml
     with:
@@ -153,7 +157,7 @@ jobs:
   backend-smoke:
     needs: [prepare-postgres]
     concurrency:
-      group: main-tests-backend-smoke
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-backend-smoke' || format('main-tests-backend-smoke-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/checks-backend-smoke.yml
     with:
@@ -166,7 +170,7 @@ jobs:
   explain-analyze:
     needs: [prepare-postgres]
     concurrency:
-      group: main-tests-explain-analyze
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-explain-analyze' || format('main-tests-explain-analyze-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/explain-analyze.yml
     with:
@@ -179,7 +183,7 @@ jobs:
 
   web-vitest:
     concurrency:
-      group: main-tests-web-vitest
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-web-vitest' || format('main-tests-web-vitest-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/tests-web.yml
     with:
@@ -190,7 +194,7 @@ jobs:
 
   web-api:
     concurrency:
-      group: main-tests-web-api
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-web-api' || format('main-tests-web-api-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/tests-web-api.yml
     with:
@@ -203,7 +207,7 @@ jobs:
   # each produce their own.
   web-integration:
     concurrency:
-      group: main-tests-web-integration
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-web-integration' || format('main-tests-web-integration-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/tests-web-integration.yml
     with:
@@ -215,7 +219,7 @@ jobs:
 
   playwright:
     concurrency:
-      group: main-tests-playwright
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-playwright' || format('main-tests-playwright-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/tests-playwright.yml
     with:
@@ -226,7 +230,7 @@ jobs:
 
   storybook:
     concurrency:
-      group: main-tests-storybook
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-storybook' || format('main-tests-storybook-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/storybook.yml
     with:
