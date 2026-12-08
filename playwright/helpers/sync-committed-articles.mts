@@ -10,7 +10,7 @@ import { createTestUser } from '../../backend/test-helpers/index.mts'
 const ARTICLES_DIR = join(import.meta.dirname, '..', '..', 'articles')
 
 /** Committed articles that Playwright specs open by their fixed slugs. */
-export const PLAYWRIGHT_COMMITTED_ARTICLE_FILES = [
+const PLAYWRIGHT_COMMITTED_ARTICLE_FILES = [
   'about.md',
   'terms-of-service.md',
   'privacy-policy.md',
