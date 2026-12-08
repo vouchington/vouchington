@@ -52,7 +52,13 @@ describe('deploy workflows', () => {
       for (const [id, job] of Object.entries(jobs))
         expect([id, id === 'gate' || needsOf(job).length > 0]).toEqual([id, true])
       // Nothing after the gate builds the default branch tip: each checkout names the tested SHA.
-      const afterGate = text.slice(text.indexOf('\n  detect-'))
+      // The intent job's checkout is the default branch tip, for the freshness script only.
+      const afterGateAll = text.slice(text.indexOf('\n  detect-'))
+      const intentStart = afterGateAll.indexOf(`\n  ${intent}:`)
+      const intentEnd = afterGateAll.slice(intentStart + 1).search(/\n {2}[a-z][a-z-]*:\n/u)
+      const afterGate =
+        afterGateAll.slice(0, intentStart) +
+        (intentEnd === -1 ? '' : afterGateAll.slice(intentStart + 1 + intentEnd))
       for (const checkout of afterGate.split('actions/checkout@').slice(1)) {
         expect(checkout.split('timeout-minutes')[0]).toContain(
           'ref: ${{ github.event.workflow_run.head_sha }}',

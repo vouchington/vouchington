@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 
@@ -16,6 +16,8 @@ type Artifact = {
   // What the artifact's run really was, read from the run itself.
   path?: string
   event?: string
+  status?: string
+  conclusion?: string
 }
 type Fixture = {
   gateJobs?: { name: string; run_attempt: number; conclusion: string }[]
@@ -50,6 +52,8 @@ function run(fixture: Fixture, env: Record<string, string> = {}) {
     write(`run-${artifact.run}.json`, {
       path: artifact.path ?? '.github/workflows/main-x.yml',
       event: artifact.event ?? 'workflow_run',
+      status: artifact.status ?? 'completed',
+      conclusion: artifact.conclusion ?? 'success',
     })
   }
   writeFileSync(
@@ -62,7 +66,7 @@ case "$url" in
   *"/actions/artifacts?name=deploy-intent-x-area&"*) file=artifacts.json ;;
   *"/actions/runs/"*) id=\${url##*/runs/}; file=run-$id.json ;;
   *"/workflows/main-x.yml/runs?branch=main&status=success"*) file=runs.json ;;
-  *"/compare/"*) file=compare.json ;;
+  *"/compare/"*) echo "$url" >> "${root}/compare.log"; file=compare.json ;;
   *) echo "unexpected: $url" >&2; exit 1 ;;
 esac
 jq -r "$filter" "${root}/$file"
@@ -88,12 +92,18 @@ jq -r "$filter" "${root}/$file"
       ...env,
     },
   })
+  if (env['MODE'] === 'recheck') return { status: result.status, stdout: result.stdout }
   if (result.status !== 0) throw new Error(result.stderr)
-  return Object.fromEntries(
-    readFileSync(output, 'utf8')
-      .trim()
-      .split('\n')
-      .map(line => line.split('=')),
+  const comparePath = join(root, 'compare.log')
+  const compared = existsSync(comparePath) ? readFileSync(comparePath, 'utf8').trim() : ''
+  return Object.assign(
+    Object.fromEntries(
+      readFileSync(output, 'utf8')
+        .trim()
+        .split('\n')
+        .map(line => line.split('=')),
+    ),
+    { compared },
   )
 }
 
@@ -121,9 +131,12 @@ describe('deploy gate decision', () => {
 
   it('uses the newest valid artifact run as the baseline and needs ahead of it', () => {
     const fixture = { ...passing, artifacts: [{ run: 80, sha: 'deployed' }] }
-    expect(run({ ...fixture, compare: 'ahead' })).toEqual({ proceed: 'true', base: 'deployed' })
+    expect(run({ ...fixture, compare: 'ahead' })).toMatchObject({
+      proceed: 'true',
+      base: 'deployed',
+    })
     for (const compare of ['identical', 'behind', 'diverged']) {
-      expect(run({ ...fixture, compare })).toEqual({ proceed: 'false', base: 'deployed' })
+      expect(run({ ...fixture, compare })).toMatchObject({ proceed: 'false', base: 'deployed' })
     }
   })
 
@@ -135,7 +148,42 @@ describe('deploy gate decision', () => {
       { run: 87, sha: 'push-event', event: 'push' },
       { run: 80, sha: 'deployed' },
     ]
-    expect(run({ ...passing, artifacts })).toEqual({ proceed: 'true', base: 'deployed' })
+    expect(run({ ...passing, artifacts })).toMatchObject({ proceed: 'true', base: 'deployed' })
+  })
+
+  it('skips artifacts whose run did not finish successfully', () => {
+    const artifacts = [
+      { run: 90, sha: 'failed-after-intent', conclusion: 'failure' },
+      { run: 89, sha: 'in-progress', status: 'in_progress', conclusion: 'null' },
+      { run: 80, sha: 'deployed' },
+    ]
+    expect(run({ ...passing, artifacts })).toMatchObject({ proceed: 'true', base: 'deployed' })
+    expect(run({ ...passing, artifacts: artifacts.slice(0, 2), earlierRuns: [] })).toMatchObject({
+      proceed: 'true',
+      base: '',
+    })
+  })
+
+  it('excludes only the current run from the fallback, so a re-run of an old run sees newer runs', () => {
+    const earlierRuns = [
+      { id: 200, head_sha: 'newer' },
+      { id: 100, head_sha: 'self' },
+    ]
+    const result = run({ ...passing, earlierRuns, compare: 'behind' })
+    expect(result).toMatchObject({ proceed: 'false', base: '' })
+    expect(result['compared']).toContain('compare/newer...tested')
+  })
+
+  it('rechecks freshness: only an ahead commit may record intent', () => {
+    const fixture = { artifacts: [{ run: 80, sha: 'deployed' }] }
+    const recheck = { MODE: 'recheck', GATE_JOB: '' }
+    expect(run({ ...fixture, compare: 'ahead' }, recheck)).toMatchObject({ status: 0 })
+    for (const compare of ['identical', 'behind', 'diverged']) {
+      const result = run({ ...fixture, compare }, recheck)
+      expect(result).toMatchObject({ status: 1 })
+      expect(result['stdout']).toContain('::error::')
+    }
+    expect(run({}, recheck)).toMatchObject({ status: 0 })
   })
 
   it('falls back to the newest earlier run for ancestry, with paths counted as changed', () => {
@@ -144,11 +192,11 @@ describe('deploy gate decision', () => {
       { id: 90, head_sha: 'earlier' },
     ]
     const fixture = { ...passing, artifacts: [{ run: 88, sha: 'x', event: 'push' }], earlierRuns }
-    expect(run(fixture)).toEqual({ proceed: 'true', base: '' })
-    expect(run({ ...fixture, compare: 'behind' })).toEqual({ proceed: 'false', base: '' })
+    expect(run(fixture)).toMatchObject({ proceed: 'true', base: '' })
+    expect(run({ ...fixture, compare: 'behind' })).toMatchObject({ proceed: 'false', base: '' })
   })
 
   it('builds when no earlier run of the workflow exists at all', () => {
-    expect(run(passing)).toEqual({ proceed: 'true', base: '' })
+    expect(run(passing)).toMatchObject({ proceed: 'true', base: '' })
   })
 })

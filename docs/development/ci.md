@@ -94,7 +94,8 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
    concluded `success` (newest attempt of the job); for Docs and Articles the whole run must have.
    The last deployed commit is the `head_sha` of the run that uploaded the newest valid
    `deploy-intent-<area>` artifact: unexpired, from `main`, and from a run of this same workflow
-   triggered by `workflow_run`. The artifact's JSON is never trusted for the SHA, and nothing is
+   triggered by `workflow_run` whose latest attempt completed successfully (a run that uploaded
+   intent and then failed was never dispatched, so it is not a baseline). The artifact's JSON is never trusted for the SHA, and nothing is
    read from staging or infra. The tested commit must be strictly `ahead` of it by the compare API.
    A re-run or late completion of an older Main tests run is `behind`, `identical` or `diverged`,
    so it builds nothing and cannot roll staging back. A run that declines still ends as
@@ -115,6 +116,8 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
    attestation failed.
 5. **Intent.** `<area>-deploy-intent` (`backend`, `web`, `cloudflare-worker`, `lambdas`,
    `storybook`, `docs`, `articles`) succeeds only when this run published a deployable build, and
+   first re-runs the ancestry check against the current baseline ("Re-run failed jobs" keeps the
+   earlier gate outputs, so a stale retry must not record intent; it fails with an `::error::`), then
    uploads `deploy-intent-<area>` (`deploy-intent.json`, 90 days) as its last step; that artifact
    is the next run's baseline.
    [Dispatch completed deploy](../../.github/workflows/dispatch-completed-deploy.yml) sends
@@ -124,7 +127,8 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
 
 Web also seeds the `web-arm64-base-alpine` Docker layer cache in the default-branch scope
 (`seed-alpine-cache` in `main-web.yml`) whenever its runtime paths changed, whether or not an
-attested image exists for the commit. Pull-request and merge-group builds can read that scope, so
+attested image exists for the commit. The job is `continue-on-error`: a failed seed never fails the
+deploy run. Pull-request and merge-group builds can read that scope, so
 they do not re-run the Alpine upgrade. The publish workflows (`publish-*-images.yml`) only run in
 pull requests and merge groups; main never builds images.
 

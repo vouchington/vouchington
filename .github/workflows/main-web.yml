@@ -113,6 +113,9 @@ jobs:
   seed-alpine-cache:
     needs: detect-image-publication
     if: needs.detect-image-publication.outputs.publish == 'true'
+    # Seeding is an optimization: a failed seed must not fail the deploy run, whose success is what
+    # the dispatcher and the next run's baseline read.
+    continue-on-error: true
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 8
     permissions:
@@ -208,10 +211,40 @@ jobs:
   web-deploy-intent:
     needs: [detect-image-publication, resolve-published-images]
     if: needs.resolve-published-images.outputs.missing_targets == '[]'
-    runs-on: ubuntu-slim
-    timeout-minutes: 2
-    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     steps:
+      # "Re-run failed jobs" keeps the earlier gate and detect outputs, so a retried publish could
+      # reach this point for a commit a newer run has already passed. Check the ancestry again
+      # against the current baseline before recording intent. The script is the default branch
+      # tip's; this job holds no secrets.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - name: Recheck that the tested commit is still the newest
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: recheck
+          AREA: web
+          SELF_RUN_ID: ${{ github.run_id }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_FILE: main-web.yml
+        run: bash .github/workflows/deploy-gate/decide.sh
       - name: Record the deployed commit
         timeout-minutes: 1
         env:
