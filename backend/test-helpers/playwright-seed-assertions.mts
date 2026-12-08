@@ -1,15 +1,14 @@
 import { query } from '@data-stores/psql/clients'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
+import { PLAYWRIGHT_PODCAST_SEED_ASSERTION } from './playwright-seed-podcasts.mts'
 
 interface SeedAssertion {
   name: string
   query: string
   values?: unknown[]
 }
-
 const WEB_SEARCH_CONTENT_SNIPPET_FIXTURE = 'web search content snippet fixture'
-
 const REQUIRED_SEED_DATA: SeedAssertion[] = [
   {
     name: 'test user',
@@ -123,6 +122,7 @@ const REQUIRED_SEED_DATA: SeedAssertion[] = [
       LIMIT 1
     `,
   },
+  PLAYWRIGHT_PODCAST_SEED_ASSERTION,
 ]
 
 export async function assertPlaywrightSeedData(): Promise<void> {

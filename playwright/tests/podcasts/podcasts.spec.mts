@@ -1,30 +1,15 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
-import { insertTestPodcastShow } from '../../helpers/insert-test-podcast.mts'
+import { test, expect } from '../../helpers/test.mts'
+import {
+  PLAYWRIGHT_PODCAST_CATEGORY_SLUG as categorySlug,
+  PLAYWRIGHT_PODCAST_EPISODE_ID as episodeId,
+  PLAYWRIGHT_PODCAST_TOPIC_SLUG as topicSlug,
+} from '../../../backend/test-helpers/playwright-seed-podcasts.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 
 test.describe('Podcast Hub', () => {
-  let suffix: string
-  let topicSlug: string
-  let categorySlug: string
-  let episodeIds: string[]
-
-  // The anonymous /podcasts list is cached for 60s under a key shared with every spec that opens
-  // /podcasts, so another spec's earlier visit can hide this run's show. A per-run search term
-  // gives these assertions their own cache key; it matches the seeded show's title.
-  function podcastsSearchPath(): string {
-    return `/podcasts?q=${suffix}`
-  }
-
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    suffix = randomSuffix()
-    const podcast = await insertTestPodcastShow(suffix)
-    topicSlug = podcast.topicSlug
-    categorySlug = podcast.categorySlug
-    episodeIds = podcast.episodeIds
-  })
+  // The podcast show is part of the global Playwright seed, so it exists before any spec opens
+  // /podcasts and before global setup clears the anonymous search caches.
 
   test('/podcasts renders the podcast hub heading', async ({ page }) => {
     await navigateTo(page, '/podcasts')
@@ -34,7 +19,7 @@ test.describe('Podcast Hub', () => {
   })
 
   test('/podcasts shows the podcasts list with seeded show card', async ({ page }) => {
-    await navigateTo(page, podcastsSearchPath())
+    await navigateTo(page, '/podcasts')
 
     await expect(page.getByTestId('podcasts-list')).toBeVisible()
     await expect(page.getByTestId('podcast-show-card').first()).toBeVisible()
@@ -42,7 +27,7 @@ test.describe('Podcast Hub', () => {
   })
 
   test('/podcasts shows podcast show metadata for seeded show', async ({ page }) => {
-    await navigateTo(page, podcastsSearchPath())
+    await navigateTo(page, '/podcasts')
 
     // These selectors require cover_art_url and is_explicit to be set in the fixture
     await expect(page.getByTestId('podcast-show-cover-art').first()).toBeVisible()
@@ -52,10 +37,9 @@ test.describe('Podcast Hub', () => {
   })
 
   test('/podcasts/[category] filters by category and renders heading', async ({ page }) => {
-    // Uses a unique per-run slug so the category list has its own anonymous cache key.
     await navigateTo(page, `/podcasts/${categorySlug}`)
 
-    // displayName = 'Business <suffix>' — contains 'Business'
+    // displayName for the seeded category contains 'Business'
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Business')
     await expect(page.getByTestId('podcasts-category-list')).toBeVisible()
   })
@@ -99,7 +83,7 @@ test.describe('Podcast Hub', () => {
     test.use({ storageState: AUTH_STATE })
 
     test.beforeEach(async ({ page }) => {
-      // The seeded episode enclosure URL is a fake hostname (podcast-<suffix>.example.com/episode-1.mp3)
+      // The seeded episode enclosure URL is a fake hostname (podcast-pw.example.com/episode-1.mp3)
       // that does not resolve. Intercept it so the audio element doesn't trigger a browser issue.
       await page.route(/\.example\.com\/.*\.mp3$/, route =>
         route.fulfill({ status: 200, contentType: 'audio/mpeg', body: '' }),
@@ -125,12 +109,12 @@ test.describe('Podcast Hub', () => {
       await expect(page.getByTestId('podcast-mini-player')).toBeVisible()
       await page.getByTestId('podcast-mini-player-title').click()
 
-      await expect(page).toHaveURL(new RegExp(`rss_item=${encodeURIComponent(episodeIds[0])}`))
+      await expect(page).toHaveURL(new RegExp(`rss_item=${encodeURIComponent(episodeId)}`))
     })
   })
 
   test('podcast show title links to /latest tab', async ({ page }) => {
-    await navigateTo(page, podcastsSearchPath())
+    await navigateTo(page, '/podcasts')
 
     // podcast-show-title is an <a> — verify its href points to /latest (not /news)
     const titleLink = page.getByTestId('podcast-show-title').first()
