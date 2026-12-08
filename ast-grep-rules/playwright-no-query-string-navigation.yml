@@ -15,12 +15,6 @@ files:
 ignores:
   - 'playwright/tests/admin/reports.spec.mts'
   - 'playwright/tests/admin/user-warnings.spec.mts'
-  - 'playwright/tests/reporting/report-post.spec.mts'
-  - 'playwright/tests/storybook/design-system.spec.mts'
-  - 'playwright/tests/storybook/foundation-test-ids.spec.mts'
-  - 'playwright/tests/storybook/pure-components.spec.mts'
-  - 'playwright/tests/topic-recommendations-admin.spec.mts'
-  - 'playwright/tests/topic-recommendations.spec.mts'
 rule:
   kind: call_expression
   any:

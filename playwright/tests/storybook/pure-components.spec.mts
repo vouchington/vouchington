@@ -12,6 +12,7 @@ async function requireCurrentStorybookBundle(page: Parameters<typeof navigateTo>
 }
 
 async function openStory(page: Parameters<typeof navigateTo>[0], id: string) {
+  // ast-grep-ignore: playwright-no-query-string-navigation -- Storybook selects isolated story canvases via /storybook/iframe.html?id=<id>&viewMode=story
   await navigateTo(page, `/storybook/iframe.html?id=${id}&viewMode=story`)
 }
 

@@ -2,6 +2,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
+import { selectNewSort } from '../../helpers/list-filters.mts'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 
@@ -31,7 +32,8 @@ test.describe('Report post — full flow', () => {
   test('signed-in non-owner can report a post via the kebab menu using vote_manipulation reason', async ({
     page,
   }) => {
-    await navigateTo(page, '/discussions?sort=new')
+    await navigateTo(page, '/discussions')
+    await selectNewSort(page)
 
     const seededCard = page
       .getByTestId('post-card-root')
@@ -64,7 +66,8 @@ test.describe('Report post — full flow', () => {
 test.describe('Report post — self-report guard', () => {
   test('post author does not see report button on their own post card', async ({ page }) => {
     await loginAsUser(page, targetUserId)
-    await navigateTo(page, '/discussions?sort=new')
+    await navigateTo(page, '/discussions')
+    await selectNewSort(page)
 
     const seededCard = page
       .getByTestId('post-card-root')

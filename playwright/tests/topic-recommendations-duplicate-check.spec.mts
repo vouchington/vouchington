@@ -47,31 +47,29 @@ test.describe('Topic Recommendation Duplicate Check', () => {
 
   test('shows blocking warning with upvote link when a pending recommendation exists for the same topic', async ({
     page,
-    browser,
   }) => {
     const stamp = randomSuffix()
     const topicTitle = `Duplicate Pending Rec ${stamp}`
     const topicSlug = `duplicate-pending-rec-${stamp}`
 
-    // Create a pending recommendation via the UI first, then switch users.
-    const context = await browser.newContext({ storageState: AUTH_STATE })
-    const setupPage = await context.newPage()
-    await navigateTo(setupPage, '/topic-recommendations/create')
-    await setupPage.getByTestId('topic-recommendation-form-topic-title').fill(topicTitle)
-    await setupPage.getByTestId('topic-recommendation-form-topic-slug').fill(topicSlug)
-    await setupPage
+    // Create a pending recommendation via the UI first, then return to the create form.
+    await navigateTo(page, '/topic-recommendations/create')
+    await page.getByTestId('topic-recommendation-form-topic-title').fill(topicTitle)
+    await page.getByTestId('topic-recommendation-form-topic-slug').fill(topicSlug)
+    await page
       .getByTestId('topic-recommendation-form-topic-markdown')
       .fill('First recommendation for this topic.')
-    await setupPage
+    await page
       .getByTestId('topic-recommendation-form-markdown')
       .fill('This topic deserves to be in the catalog.')
-    await expect(setupPage.getByTestId('topic-recommendation-form-submit')).toBeEnabled()
-    await setupPage.getByTestId('topic-recommendation-form-submit').click()
-    await expect(setupPage).toHaveURL(/\/topic-recommendations$/)
-    await context.close()
+    await expect(page.getByTestId('topic-recommendation-form-submit')).toBeEnabled()
+    await page.getByTestId('topic-recommendation-form-submit').click()
+    await expect(page).toHaveURL(/\/topic-recommendations$/)
 
-    // Now a second user opens the create form for the same topic.
-    await navigateTo(page, '/topic-recommendations/create')
+    // Open the create form again via the queue CTA for the same topic.
+    await page.getByTestId('new-topic-recommendation-link').click()
+    await expect(page).toHaveURL(/\/topic-recommendations\/create$/)
+    await expect(page.getByTestId('suggest-topic-heading')).toBeVisible()
     await page.getByTestId('topic-recommendation-form-topic-title').pressSequentially(topicTitle)
     await page.getByTestId('topic-recommendation-form-topic-slug').fill(topicSlug)
 
