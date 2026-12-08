@@ -1,5 +1,5 @@
-import { navigateTo } from '../../helpers/hydration.mts'
-import { expect, test } from '../../helpers/test.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
+import { expect, test, withMonitoredPage } from '../../helpers/test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
 import { submitPostReportViaDialog } from '../../helpers/report-post-dialog.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
@@ -78,7 +78,8 @@ test.describe('Site-wide moderation report loop', () => {
 
   test('site moderator removes and restores a reported Voucha Platform post from the cluster', async ({
     page,
-  }) => {
+    browser,
+  }, testInfo) => {
     const suffix = randomSuffix()
     const postSlug = `${POST_SLUG_PREFIX}${suffix}`
     try {
@@ -139,15 +140,14 @@ test.describe('Site-wide moderation report loop', () => {
         page.locator('[data-sonner-toast]').filter({ hasText: 'Post removed' }),
       ).toBeVisible()
 
-      await loginAsUser(page, reporter.id)
-      // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from site moderator to member persona to verify the removed post returns 404
-      await navigateTo(page, `/discussion/${postSlug}`)
-      await expect(page.getByTestId('status-page-title')).toContainText('Page not found')
+      await withMonitoredPage(browser, testInfo, async memberPage => {
+        await loginAsUser(memberPage, reporter.id)
+        await navigateTo(memberPage, `/discussion/${postSlug}`)
+        await expect(memberPage.getByTestId('status-page-title')).toContainText('Page not found')
+      })
 
       // 4. Site moderator restores the post from the cluster; member sees it live again.
-      await loginAsUser(page, moderator.id)
-      // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from member back to site moderator persona to restore the post from /reports
-      await navigateTo(page, '/reports')
+      await reloadPage(page)
       const clusterForRestore = page
         .getByTestId('report-cluster-row')
         .filter({ hasText: postTitle })
@@ -169,10 +169,11 @@ test.describe('Site-wide moderation report loop', () => {
         page.locator('[data-sonner-toast]').filter({ hasText: 'Post restored' }),
       ).toBeVisible()
 
-      await loginAsUser(page, reporter.id)
-      // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from site moderator to member persona to verify the restored post is live again
-      await navigateTo(page, `/discussion/${postSlug}`)
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(postTitle)
+      await withMonitoredPage(browser, testInfo, async memberPage => {
+        await loginAsUser(memberPage, reporter.id)
+        await navigateTo(memberPage, `/discussion/${postSlug}`)
+        await expect(memberPage.getByRole('heading', { level: 1 })).toContainText(postTitle)
+      })
     } finally {
       await reviewPendingTestModerationReportsByPostSlugPrefixes([postSlug])
     }

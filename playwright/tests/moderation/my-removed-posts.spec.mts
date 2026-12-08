@@ -1,5 +1,10 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import {
+  test,
+  expect,
+  protectPlaywrightHookTimeouts,
+  withMonitoredPage,
+} from '../../helpers/test.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
@@ -79,7 +84,8 @@ test.beforeAll(async () => {
 test.describe('My Removed Posts — /my/removed-posts page', () => {
   test('community moderator unpublishes a member post; author sees it on /my/removed-posts, opens appeal dialog, and follows community link', async ({
     page,
-  }) => {
+    browser,
+  }, testInfo) => {
     await loginAsUser(page, moderatorUserId)
     await navigateTo(page, `/discussion/${postSlug}`)
 
@@ -99,29 +105,32 @@ test.describe('My Removed Posts — /my/removed-posts page', () => {
     expect(unpublishResponse.ok()).toBe(true)
     await expect(page.getByTestId('post-unpublish-from-community-trigger')).not.toBeAttached()
 
-    await loginAsUser(page, authorUserId)
-    // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from community moderator to post author persona to verify removed post appears on /my/removed-posts
-    await navigateTo(page, '/my/removed-posts')
+    await withMonitoredPage(browser, testInfo, async authorPage => {
+      await loginAsUser(authorPage, authorUserId)
+      await navigateTo(authorPage, '/my/removed-posts')
 
-    await expect(page.getByTestId('my-removed-posts-page')).toBeVisible()
-    await expect(page.getByTestId('my-removed-posts-list')).toBeVisible()
-    await expect(page.getByTestId('my-removed-posts-load-more')).toBeHidden()
+      await expect(authorPage.getByTestId('my-removed-posts-page')).toBeVisible()
+      await expect(authorPage.getByTestId('my-removed-posts-list')).toBeVisible()
+      await expect(authorPage.getByTestId('my-removed-posts-load-more')).toBeHidden()
 
-    const removedItem = page.getByTestId('my-removed-post-item').filter({ hasText: postTitle })
-    await expect(removedItem).toBeVisible()
-    await expect(removedItem.getByTestId('my-removed-post-title')).toContainText(postTitle)
-    await expect(removedItem.getByTestId('my-removed-post-date')).toBeVisible()
+      const removedItem = authorPage
+        .getByTestId('my-removed-post-item')
+        .filter({ hasText: postTitle })
+      await expect(removedItem).toBeVisible()
+      await expect(removedItem.getByTestId('my-removed-post-title')).toContainText(postTitle)
+      await expect(removedItem.getByTestId('my-removed-post-date')).toBeVisible()
 
-    const appealTrigger = removedItem.getByTestId('appeal-dialog-trigger')
-    await expect(appealTrigger).toBeVisible()
-    await appealTrigger.click()
-    await expect(page.getByTestId('appeal-form')).toBeVisible()
+      const appealTrigger = removedItem.getByTestId('appeal-dialog-trigger')
+      await expect(appealTrigger).toBeVisible()
+      await appealTrigger.click()
+      await expect(authorPage.getByTestId('appeal-form')).toBeVisible()
 
-    await page.keyboard.press('Escape')
-    await expect(page.getByTestId('appeal-form')).toBeHidden()
+      await authorPage.keyboard.press('Escape')
+      await expect(authorPage.getByTestId('appeal-form')).toBeHidden()
 
-    await removedItem.getByRole('link', { name: communitySlug }).click()
-    await expect(page).toHaveURL(`/communities/${communitySlug}`)
+      await removedItem.getByRole('link', { name: communitySlug }).click()
+      await expect(authorPage).toHaveURL(`/communities/${communitySlug}`)
+    })
   })
 
   test('clean user navigates via Moderation settings menu to /my/removed-posts and sees empty state', async ({

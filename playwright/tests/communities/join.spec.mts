@@ -1,5 +1,5 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import {
@@ -99,7 +99,8 @@ test.describe('Community Join/Leave', () => {
 
   test('signed-in staff non-member applies to a private community and owner sees the application', async ({
     page,
-  }) => {
+    browser,
+  }, testInfo) => {
     const {
       suffix,
       slug: privateSlug,
@@ -131,11 +132,12 @@ test.describe('Community Join/Leave', () => {
     expect((await applyResponse).ok()).toBe(true)
     await expect(page).toHaveURL(`/communities/${privateSlug}`)
 
-    await loginAsUser(page, owner.id)
-    // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from applicant to community owner persona to verify the submitted application appears in the review queue
-    await navigateTo(page, `/communities/${privateSlug}/settings/applications`)
-    await expect(page.getByTestId('community-applications-heading')).toBeVisible()
-    await expect(page.getByText('Excited to join and contribute.')).toBeVisible()
+    await withMonitoredPage(browser, testInfo, async ownerPage => {
+      await loginAsUser(ownerPage, owner.id)
+      await navigateTo(ownerPage, `/communities/${privateSlug}/settings/applications`)
+      await expect(ownerPage.getByTestId('community-applications-heading')).toBeVisible()
+      await expect(ownerPage.getByText('Excited to join and contribute.')).toBeVisible()
+    })
   })
 
   test('pending applicant sees disabled pending controls across detail and apply pages', async ({
