@@ -52,6 +52,7 @@ export async function readCompleteClassifierDecisionIfExistsFromPrimary(
   assertClassifierBatchWithinRetention(batchId)
   const batch = await readBatchRow(write, batchId)
   if (!batch || batch.completed_at === null) return null
+  // no-mistakes-disable-next-line query-reached-per-item: reads one decision batch's calls and results in configured pages
   return assembleCompleteClassifierDecision(write, batch, candidateKind)
 }
 

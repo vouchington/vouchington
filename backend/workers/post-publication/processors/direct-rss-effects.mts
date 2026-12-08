@@ -84,7 +84,6 @@ async function applyExpandedRssKeys(
   for (let offset = 0; offset < keys.length; offset += limit)
     chunks.push(keys.slice(offset, offset + limit))
   if (chunks.length === 0) chunks.push([])
-  // no-mistakes-disable-next-line query-reached-per-item: one capped raw page expands to at most three capture-sized chunks; separate bounded effects calls preserve the identity guard, including the live scope's extra topic.
   await Promise.all(chunks.map(chunk => applyKeys(data, chunk, false)))
   const posts = new Set([
     ...(data.postId ? [data.postId] : []),

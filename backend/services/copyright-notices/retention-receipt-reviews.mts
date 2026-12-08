@@ -69,6 +69,7 @@ export async function retireCopyrightReceiptReviewPage(
     SELECT set_config('app.copyright_receipt_review_retirement', 'on', true)`)
   const ids = candidates.map(candidate => candidate.id)
   // Children first, in their own statement: the hold trigger must still see the final review facts.
+  // no-mistakes-disable-next-line query-reached-per-item: drainBatchedWrite runs one bounded batch statement of the configured size at a time until a short batch; each batch sees the previous batch's writes
   await drainBatchedWrite(batchSize, async limit => {
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightReceiptPreservationHolds */
       -- no-mistakes-bound postgres-bounded-statements rows<=5000: The limited subquery selects hold primary keys. The page validates the batch size before running any SQL.

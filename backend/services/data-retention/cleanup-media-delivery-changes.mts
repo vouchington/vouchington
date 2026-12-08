@@ -28,6 +28,7 @@ export async function cleanupOldMediaDeliveryChanges(
   if (options.lowerBoundDate && options.lowerBoundDate >= cutoff) {
     return { deleted: 0, hasMore: false, continuation: null }
   }
+  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed retention pages, capped by the AI retention page limits; each page persists the next position
   return runPersistedRetentionPages(options, batchSize =>
     deleteMediaDeliveryChangeSweepPage(getMinUuidv7ForDate(cutoff), cutoff, batchSize, options),
   )

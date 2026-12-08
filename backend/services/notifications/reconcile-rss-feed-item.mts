@@ -23,6 +23,7 @@ export async function reconcileNotificationsForRssFeedItem(
       nextVisibilityCursor: visibility.nextCursor,
     }
   }
+  // no-mistakes-disable-next-line query-reached-per-item: capped cursor batches up to one recipient page; each insert needs the previous batch's last user id
   const reconciled = await reconcileNotificationBatches(
     page => insertRssFeedItemNotificationBatch(item, page),
     options,

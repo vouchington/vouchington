@@ -94,6 +94,7 @@ export async function checkBookmarkBloomCandidatesByRelations(
   let scriptResults: unknown[]
   try {
     const scriptKeys = [filter.getKey(), ...readyKeys]
+    // no-mistakes-disable-next-line query-reached-per-item: sequential Lua chunks of one capped bookmark page bound Valkey request pressure
     scriptResults = await invokeBookmarkBloomCandidateChunks(chunks, chunk =>
       bloomValkeyClient.invokeScript(checkBloomCandidatesScript, {
         keys: scriptKeys,

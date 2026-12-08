@@ -81,6 +81,7 @@ async function prepareCaseTargetCharges(
   const targets = allocateReversalCaseTargets(
     reversalCase,
     reversalTargets,
+    // no-mistakes-disable-next-line query-reached-per-item: keyset pages over one reversal case's operations in the configured membership batch size
     await getReversalCaseTargetAllocations(reversalCase.id, write),
   )
   return {

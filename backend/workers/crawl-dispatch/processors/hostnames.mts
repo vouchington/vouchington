@@ -49,6 +49,7 @@ async function processCrawlCleanup(
   await job.updateData({ cutoffId })
   return processRetainedSweep(job, async () => {
     const limits = getCrawlCleanupLimits()
+    // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
     const result = await runBoundedBatches(
       { ...limits, batchSize: Math.min(batchSize ?? limits.batchSize, limits.batchSize) },
       async pageSize => {
