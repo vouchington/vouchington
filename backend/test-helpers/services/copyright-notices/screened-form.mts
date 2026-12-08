@@ -7,11 +7,7 @@ import {
 } from '../../index.mts'
 import { createCopyrightFormIntake } from '../../../services/copyright-notices/form-intakes.mts'
 
-import {
-  type CopyrightStaffQueueCursor,
-  listCopyrightStaffQueue,
-} from '../../../services/copyright-notices/read-models-staff.mts'
-import { readCopyrightStaffQueueCursorRows } from '../../data-stores/psql/copyright-notice-reads.mts'
+import { listCopyrightStaffQueue } from '../../../services/copyright-notices/read-models-staff.mts'
 import type { PrivateUser } from '../../../services/users/types.mts'
 import { testCopyrightFormGuidance } from './form-guidance.mts'
 
@@ -19,19 +15,9 @@ export async function isTestCopyrightStaffCaseQueued(
   noticeId: string,
   currentUser: Parameters<typeof listCopyrightStaffQueue>[0],
 ): Promise<boolean> {
-  const [key] = await readCopyrightStaffQueueCursorRows([noticeId])
-  if (!key) return false
-  let after: CopyrightStaffQueueCursor = {
-    tier: key.tier,
-    timestamp: key.waiting_since_before,
-    id: key.id,
-  }
-  for (;;) {
-    const page = await listCopyrightStaffQueue(currentUser, { limit: 100, after })
-    if (page.cases.some(item => item.id === noticeId)) return true
-    if (!page.hasNextPage || !page.endCursor) return false
-    after = page.endCursor
-  }
+  // Scoped to this notice: the shared queue holds other files' cases that this read must not hydrate.
+  const page = await listCopyrightStaffQueue(currentUser, { limit: 1, noticeIds: [noticeId] })
+  return page.cases.some(item => item.id === noticeId)
 }
 
 export async function createClearScreenedForm(

@@ -7,7 +7,7 @@ import {
   releaseCopyrightCasePreservationHold,
 } from '../../../services/copyright-notices/retention-review-closures.mts'
 import { readCopyrightNoticeTargetId } from '../../data-stores/psql/copyright-notice-reads.mts'
-import { insertUnreviewedCopyrightSubmission } from '../../data-stores/psql/copyright-review-target.mts'
+import { insertUnreviewedCopyrightSubmission } from '../../data-stores/psql/copyright-unreviewed-submission.mts'
 import { insertTestImage, insertTestPostImage } from '../../entities/images.mts'
 import { createTestUser } from '../../entities/users.mts'
 import { createCopyrightNoticeAggregate } from './create-notice-aggregate.mts'

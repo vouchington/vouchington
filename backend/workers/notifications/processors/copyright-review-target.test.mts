@@ -2,10 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { sentryCaptureMessageMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 import { createCopyrightNoticeSchemaFixture } from '@voucha/test-helpers/data-stores/psql/copyright-notice-schema'
-import {
-  insertUnreviewedCopyrightSubmission,
-  insertOpenCopyrightDeadline,
-} from '@voucha/test-helpers/data-stores/psql/copyright-review-target'
+import { insertOpenCopyrightDeadline } from '@voucha/test-helpers/data-stores/psql/copyright-review-target'
+import { insertUnreviewedCopyrightSubmission } from '@voucha/test-helpers/data-stores/psql/copyright-unreviewed-submission'
 import { createParsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import { copyrightConfig } from '@services/copyright-notices/config'
 import { processCheckCopyrightReviewTarget } from './copyright-review-target.mts'

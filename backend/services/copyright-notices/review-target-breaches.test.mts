@@ -4,8 +4,8 @@ import {
   cancelCopyrightDeadline,
   confirmCopyrightRestrictionReview,
   insertOpenCopyrightDeadline,
-  insertUnreviewedCopyrightSubmission,
 } from '@voucha/test-helpers/data-stores/psql/copyright-review-target'
+import { insertUnreviewedCopyrightSubmission } from '@voucha/test-helpers/data-stores/psql/copyright-unreviewed-submission'
 import { readCopyrightStaffQueueCursorRows } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
 import { readCopyrightReviewTargetBreaches } from './index.mts'
 

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { insertUnreviewedCopyrightSubmission } from './copyright-unreviewed-submission.mts'
 
 /** The generated creation instant of this submission's newest assessment, not assessed_at. */
 export async function readTestCopyrightAssessmentCreatedAt(submissionId: string): Promise<Date> {
@@ -10,22 +11,6 @@ export async function readTestCopyrightAssessmentCreatedAt(submissionId: string)
     ORDER BY id DESC LIMIT 1`)
   if (!rows[0]) throw new Error(`Copyright assessment not found for submission ${submissionId}`)
   return rows[0].created_at
-}
-
-export async function insertUnreviewedCopyrightSubmission(input: {
-  noticeId: string
-  kind: 'appeal' | 'counter_notice' | 'court_or_ccb_hold'
-  receivedAt: Date
-}): Promise<string> {
-  const { rows } = await write<{ id: string }>(sql`/* insertUnreviewedCopyrightSubmission */
-    INSERT INTO copyright_notice_submissions (
-      copyright_notice_id, kind, received_at, source_kind, body_ciphertext
-    ) VALUES (
-      ${input.noticeId}, ${input.kind}, ${input.receivedAt}, 'staff', ${`body-${randomUUID()}`}
-    ) RETURNING id`)
-  const submissionId = rows[0]?.id
-  if (!submissionId) throw new Error('Copyright submission was not inserted')
-  return submissionId
 }
 
 /** Records a moderator's `confirm` decision, so the restriction no longer waits for review. */

@@ -6,8 +6,8 @@ import {
   insertAssessedCopyrightLegalHold,
   insertCopyrightPagingTarget,
   insertOpenCopyrightDeadline,
-  insertUnreviewedCopyrightSubmission,
 } from '@voucha/test-helpers/data-stores/psql/copyright-review-target'
+import { insertUnreviewedCopyrightSubmission } from '@voucha/test-helpers/data-stores/psql/copyright-unreviewed-submission'
 import { readCopyrightReviewTargetBreaches } from './index.mts'
 import { createCopyrightDeliveryIntent } from './delivery-intents.mts'
 import {
