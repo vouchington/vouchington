@@ -65,6 +65,12 @@ describe('detect-changes path filters', () => {
     }
   })
 
+  it('builds a merge-group web image for a Playwright-only change, because Playwright gates web deploys', () => {
+    const buildWeb = loadDetectChangesFilters()['build-web']
+    expect(filterMatches(buildWeb, 'playwright/tests/feed.spec.ts')).toBe(true)
+    expect(filterMatches(buildWeb, 'playwright/helpers/login.mts')).toBe(true)
+  })
+
   it('routes catalog generator sources and their existing owners without all scripts', () => {
     const backend = loadDetectChangesFilters()['backend']
     for (const stem of ['generate-mcp-catalog', 'mcp-catalog-generation', 'mcp-result-fixtures']) {

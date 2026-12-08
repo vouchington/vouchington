@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest'
 type WorkflowJob = { if?: string }
 type Workflow = { jobs?: Record<string, WorkflowJob> }
 import {
-  matchesWorkflowPaths,
   primaryPathFilters as filters,
   runtimePathFilters as refinedFilters,
 } from '../../test-helpers/path-filter-test-fixtures.mts'
