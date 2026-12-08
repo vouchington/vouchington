@@ -15,14 +15,27 @@ export async function lockRefundAttributionAccounts(
 }
 
 /**
- * The delete keeps a whole chain when its flagger user or any change actor is held. Lock them all
- * and return the locked ids so the delete can defer a chain that gained an actor after this read,
- * or whose actors exceed the read's bound.
+ * The delete keeps a whole chain when its flagger user or any change actor is held. Lock the page's
+ * flagger rows first so an in-flight append finishes (and its actor is read) or waits for this
+ * purge, then lock the flagger users and change actors and return the locked ids. The actor read
+ * is bounded; the delete defers a chain whose actors exceed the bound, so it is kept, never purged
+ * under a hold.
  */
 export async function lockTrustedFlaggerChainAccounts(
   query: TransactionQuery,
   changeIds: string[],
 ): Promise<string[]> {
+  await query(
+    sql`/* lockTrustedFlaggerRows */
+      SELECT flagger.id FROM copyright_trusted_flaggers flagger
+      WHERE flagger.id IN (
+        SELECT page_row.copyright_trusted_flagger_id FROM copyright_trusted_flagger_changes page_row
+        WHERE page_row.id = ANY(${changeIds}::uuid[])
+      )
+      ORDER BY flagger.id
+      -- lock-reason: prevents: purging a chain prefix whose new actor's hold commits after this read of the actors; writer: recordCopyrightTrustedFlaggerChange (flagger row FOR NO KEY UPDATE).
+      FOR SHARE`,
+  )
   const { rows } = await query<{ account_ids: string[] | null }>(
     sql`/* readTrustedFlaggerChainAccounts */
       WITH page_flagger AS (

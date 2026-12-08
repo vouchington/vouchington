@@ -142,7 +142,7 @@ export async function mutatePage(
       return result.rowCount ?? 0
     }
     case 'copyright_trusted_flagger_changes': {
-      // A chain whose actors are not all locked (appended since the read) waits for the next pass.
+      // Flagger rows are locked first, so a chain's actor set is stable; a chain whose actors exceed the read's bound waits.
       const lockedAccountIds = await lockTrustedFlaggerChainAccounts(query, ids)
       const result = await query(
         `/* deleteOldTrustedFlaggerHistoryPage */

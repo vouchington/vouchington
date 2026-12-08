@@ -63,26 +63,24 @@ describe('staff-managed trusted flagger registry', () => {
   })
 
   it.each(['first', 'successor'] as const)(
-    'rejects a competing %s transition after both writers read the same predecessor',
+    'rejects a competing %s transition started while the first writer holds the flagger row',
     async kind => {
       const [administrator, linked] = await Promise.all([
         createTestUser({ administrator: true }),
         createTestUser(),
       ])
       const entry = await createTestCopyrightTrustedFlagger(administrator, linked.id)
-      const predecessor =
-        kind === 'successor'
-          ? await recordCopyrightTrustedFlaggerChange(administrator, entry.id, {
-              changeType: 'suspended',
-              reason: 'Initial suspension',
-            })
-          : null
-      const { results, predecessors } = await raceTestCopyrightTrustedFlaggerChanges(
+      if (kind === 'successor') {
+        await recordCopyrightTrustedFlaggerChange(administrator, entry.id, {
+          changeType: 'suspended',
+          reason: 'Initial suspension',
+        })
+      }
+      const results = await raceTestCopyrightTrustedFlaggerChanges(
         administrator,
         entry.id,
         kind === 'first' ? 'suspended' : 'reinstated',
       )
-      expect(predecessors).toEqual([predecessor?.id ?? null, predecessor?.id ?? null])
       expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
       expect(results.find(result => result.status === 'rejected')).toMatchObject({
         status: 'rejected',

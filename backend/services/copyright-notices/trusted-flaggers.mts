@@ -90,6 +90,8 @@ export async function recordCopyrightTrustedFlaggerChange(
     const { rows: flaggers } = await transaction<{ id: string }>(sql`
       /* recordCopyrightTrustedFlaggerChange:flagger */
       SELECT id FROM copyright_trusted_flaggers WHERE id = ${flaggerId}
+      -- lock-reason: prevents: appending a change by a new actor while the retention purge reads and locks the chain's actors; writer: cleanup-histories trusted flagger purge (flagger row FOR SHARE).
+      FOR NO KEY UPDATE
     `)
     assert(flaggers[0], 404, 'Trusted flagger not found')
     const { rows: latest } = await transaction<{
