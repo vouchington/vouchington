@@ -148,16 +148,14 @@ describe('backend uncredentialed Docker test workflow', () => {
     expect(upload?.with?.path).toBe(steps[runIndex]?.env?.['VITEST_JUNIT_OUTPUT_FILE'])
   })
 
-  it('does not restore or save a remote Vite transform cache', () => {
-    // A remote Vite cache round-trip once consumed a job's entire timeout budget.
-    // Only the shard timings directory (a few hundred KB of JSON) may travel through the cache.
-    const cachePaths = Object.values(stepsWorkflow.jobs ?? {}).flatMap(job =>
-      (job.steps ?? [])
-        .filter(step => step.uses?.startsWith('actions/cache/'))
-        .map(step => step.with?.['path']),
+  it('uses no Actions cache; shard timings travel as an artifact', () => {
+    // A remote Vite cache round-trip once consumed a job's entire timeout budget, and the
+    // repository cache evicts the timings entry (#7325). Timings are the `backend-unit-timings` artifact.
+    const caches = Object.values(stepsWorkflow.jobs ?? {}).flatMap(job =>
+      (job.steps ?? []).filter(step => step.uses?.startsWith('actions/cache')),
     )
-    expect(cachePaths.length).toBeGreaterThan(0)
-    expect(new Set(cachePaths)).toEqual(new Set(['backend-unit-timings']))
+    expect(caches).toEqual([])
+    expect(workflow).toContain('name: backend-unit-timings\n')
     expect(workflow).not.toContain('.cache/vite/vitest')
   })
 })

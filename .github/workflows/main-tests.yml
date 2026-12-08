@@ -1,0 +1,242 @@
+name: Main tests
+
+# Every full test suite on every push to main (#7522 step 3). Pull requests and merge groups keep
+# running the area workflows; this is the main-side net, so a flake or an unselected regression
+# shows up here within one suite's wall time. Each suite has its own concurrency group with
+# cancel-in-progress false: per suite one run executes and at most one waits, and a newer push
+# replaces the waiting run, so under a burst a suite's next run covers a range of commits. The
+# `plan` job runs for every push and records what each commit's plan selects (`test-plan-main`), so
+# planner misses can be measured later. Nothing here uses secrets; credentialed suites stay in
+# Nightly. See docs/development/ci.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  # One plan per push, in no concurrency group, so a burst still records every commit's plan.
+  # No suite waits for it: a planner failure is recorded as "run every file", never a red run.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      BEFORE_SHA: ${{ github.event.before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        timeout-minutes: 2
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+      - name: Resolve pnpm version
+        id: pnpm-version
+        timeout-minutes: 2
+        uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        timeout-minutes: 1
+        with:
+          node-version-file: 'false'
+          install: false
+          cache: false
+          version: ${{ steps.pnpm-version.outputs.version }}
+      - name: Resolve planner version
+        id: planner
+        timeout-minutes: 1
+        run: >-
+          echo "version=$(node -p "require('./package.json').devDependencies['no-mistakes'].replace(/^[^0-9]*/, '')")"
+          >> "$GITHUB_OUTPUT"
+      # The planner is a pinned registry package: cache its install by version so only a bump
+      # installs. The key is shared with test-plan-shadow.yml, which installs the same package.
+      - name: Restore planner install
+        timeout-minutes: 2
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/no-mistakes-${{ steps.planner.outputs.version }}
+          key: test-plan-shadow-no-mistakes-${{ runner.os }}-${{ runner.arch }}-${{ steps.planner.outputs.version }}
+      - name: Compute test plans
+        # Install, the compare lookup and fetch, and two plans of at most 150 s each.
+        timeout-minutes: 8
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The runner's own timeout would fail the step, and a planner problem must not fail the run:
+        # the assemble step records a fallback.
+        continue-on-error: true
+        run: source .github/workflows/main-tests-compute-plans.sh
+      - name: Assemble test-plan-main.json
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        env:
+          SHA: ${{ github.sha }}
+          PLANS_DIR: ${{ runner.temp }}/plans
+          OUT_FILE: ${{ runner.temp }}/test-plan-main/test-plan-main.json
+        run: node ci/test-plan-main/assemble.mts
+      - name: Upload test-plan-main
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: test-plan-main
+          path: ${{ runner.temp }}/test-plan-main/test-plan-main.json
+          retention-days: 7
+          if-no-files-found: error
+
+  # One prepared database per run; a suite that waits in its concurrency group still downloads this
+  # run's artifact (`backend-postgres-<run id>`), because the suites read it by run id. Prepares
+  # run one at a time, so the DB suites behind them are released one run at a time: without this
+  # group, a prepare that takes longer would let an older run reach a suite's pending slot after a
+  # newer one and replace it. A run that arrives while another is pending replaces it (the group
+  # orders by arrival, not by commit), and that run's DB suites are skipped; the next run covers
+  # the range. A run from another branch uses its own groups, so it never displaces main's.
+  prepare-postgres:
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-prepare-postgres' || format('main-tests-prepare-postgres-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/prepare-postgres.yml
+    permissions:
+      actions: read
+      contents: read
+
+  backend-modules:
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-backend-modules' || format('main-tests-backend-modules-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-backend-modules.yml
+    with:
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  backend-unit:
+    needs: [prepare-postgres]
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-backend-unit' || format('main-tests-backend-unit-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-backend-unit.yml
+    with:
+      prepared_database: true
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  postgres-schema:
+    needs: [prepare-postgres]
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-postgres-schema' || format('main-tests-postgres-schema-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-postgres-schema.yml
+    with:
+      prepared_database: true
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  # Native image validation stays off: main-backend.yml builds and publishes the images when their
+  # inputs change.
+  backend-smoke:
+    needs: [prepare-postgres]
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-backend-smoke' || format('main-tests-backend-smoke-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/checks-backend-smoke.yml
+    with:
+      prepared_database: true
+      validate_native_images: false
+    permissions:
+      actions: read
+      contents: read
+
+  explain-analyze:
+    needs: [prepare-postgres]
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-explain-analyze' || format('main-tests-explain-analyze-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/explain-analyze.yml
+    with:
+      prepared_database: true
+      publish_coverage: false
+      skip_explain: false
+    permissions:
+      actions: read
+      contents: read
+
+  web-vitest:
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-web-vitest' || format('main-tests-web-vitest-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-web.yml
+    with:
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  web-api:
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-web-api' || format('main-tests-web-api-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-web-api.yml
+    with:
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  # No static-web job builds the shared web build first, so the integration and Playwright suites
+  # each produce their own.
+  web-integration:
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-web-integration' || format('main-tests-web-integration-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-web-integration.yml
+    with:
+      shared_build_available: false
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read
+
+  playwright:
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-playwright' || format('main-tests-playwright-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/tests-playwright.yml
+    with:
+      shared_build_available: false
+    permissions:
+      actions: read
+      contents: read
+
+  storybook:
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-storybook' || format('main-tests-storybook-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/storybook.yml
+    with:
+      cancel_in_progress: false
+      checkout_ref: ${{ github.sha }}
+      publish_coverage: false
+    permissions:
+      actions: read
+      contents: read

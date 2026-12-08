@@ -121,10 +121,10 @@ describe('merge-group self-cancel', () => {
     expect(writers).toEqual([])
   })
 
-  it('lets nightly callers pass the cancel token ceiling to the area workflows', () => {
+  it('lets nightly callers pass the cancel token ceiling to the area workflows it still calls', () => {
     const nightly = read('.github/workflows/nightly.yml').jobs ?? {}
     // A caller job caps the called workflow's jobs statically, even for jobs that do not run.
-    for (const gate of areaGates)
+    for (const gate of areaGates.filter(id => !['backend', 'web'].includes(id)))
       expect([gate, nightly[gate]?.permissions?.actions]).toEqual([gate, 'write'])
   })
 

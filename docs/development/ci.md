@@ -38,6 +38,36 @@ before the `Main CI` success that releases deploys. A pushed but unattested imag
   and record the observation in the PR. Disabling an expensive feature such as TurboSnap or
   `onlyChanged` is a cost, coverage, and runtime tradeoff that the PR must state.
 
+## Main tests and Nightly
+
+[`main-tests.yml`](../../.github/workflows/main-tests.yml) runs every full backend and web suite on
+every push to `main`, so main is the net that catches a flake or a regression a pull request did not
+run. Each suite has its own concurrency group and never cancels a running suite: per suite one run
+executes and at most one waits, and a newer push replaces the waiting run. The cost is that under a
+burst a suite's next run covers several commits, so a red suite names a range, not one commit. The
+trade is deliberate: the wall time and throughput of a burst matter more than runner minutes, and
+one queue per suite keeps a slow suite from holding up the others. The shared database prepare has its own group too, so prepares run one at a time and the database suites are released one run at a time. A run that arrives while another is pending replaces it, in arrival order rather than commit order, and its database suites are skipped; the next run covers that range. The residual risk is two runs reaching the group within seconds in the wrong order, which leaves the newest commit untested by the database suites until a later push; GitHub offers no commit-ordered queue. Runs from other branches use their own groups, so a manual dispatch never displaces main. The run uses no secrets and
+publishes no coverage; native image validation stays with `main-backend.yml`.
+
+Every push also gets a `plan` job, in no concurrency group so a burst still records each commit. It
+runs `no-mistakes tests plan` for Vitest and Playwright from the push's `before` to its head and
+uploads the `test-plan-main` artifact (`test-plan-main.json`: the sha, the `before`, and per
+framework whether the planner fell back and the selected files). A planner error, a missing or
+all-zero `before`, and a `before` that is not an ancestor all record a fallback, meaning every file.
+The artifact lets a later check compare what the planner would have skipped with what failed, which
+is the evidence for gating pull requests on selection. No suite waits for the job.
+
+It also owns what only a full run can do. The backend-unit and Playwright shard timings are saved
+there as artifacts (`backend-unit-timings`, `playwright-timings`), because only a full run times
+every file. An artifact is not evicted when the repository Actions cache fills up, which the old
+backend-unit cache entry was (#7325). The query-profile baseline check needs every shard's hits, so
+it runs wherever backend-unit runs in full.
+
+[Nightly](../../.github/workflows/nightly.yml) keeps what a push run does not do: the static, Cloudflare
+Worker, Lambdas and tooling areas, the backend and web static checks, the credentialed suites and the
+paid live-provider checks. Those need secrets or are off the critical path, so they stay out of
+every push. Nightly also still runs the query-profile open-issues check, in its static run.
+
 ## Area workflows and test selection
 
 <a id="area-test-suites"></a>CI never selects individual test files. File-level selection was removed,

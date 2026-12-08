@@ -28,9 +28,12 @@ const ACTION_CACHE_PATHS: Readonly<Record<string, readonly (readonly string[])[]
   [`${WORKFLOW}explain-analyze.yml`]: [
     ['${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst'],
   ],
-  [`${WORKFLOW}tests-backend-unit.yml`]: [['backend-unit-timings']],
-  // The test-plan shadow caches one pinned, script-free no-mistakes install per version.
+  // The test-plan shadow and the Main tests plan job cache one pinned, script-free no-mistakes
+  // install per version.
   [`${WORKFLOW}test-plan-shadow.yml`]: [
+    ['${{ runner.temp }}/no-mistakes-${{ steps.planner.outputs.version }}'],
+  ],
+  [`${WORKFLOW}main-tests.yml`]: [
     ['${{ runner.temp }}/no-mistakes-${{ steps.planner.outputs.version }}'],
   ],
 }
