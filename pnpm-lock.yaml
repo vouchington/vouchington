@@ -3942,10 +3942,10 @@ importers:
         version: link:../types
       '@vouchington/ai':
         specifier: ^0.4.1
-        version: 0.4.1(@anthropic-ai/sdk@1.14.0(zod@3.25.76))(openai@7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@3.25.76))
+        version: 0.4.1(@anthropic-ai/sdk@1.14.0(zod@4.6.7))(openai@7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7))
       '@vouchington/mcp-server':
         specifier: ^0.2.1
-        version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@3.25.76))
+        version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.6.2
         version: 0.6.2
@@ -3977,8 +3977,8 @@ importers:
         specifier: ^0.16.0
         version: 0.16.0
       zod:
-        specifier: ^3.25.76
-        version: 3.25.76
+        specifier: ^4.6.6
+        version: 4.6.7
     devDependencies:
       '@services/content-provenance':
         specifier: workspace:^
@@ -13072,7 +13072,7 @@ importers:
         version: link:../types
       '@vouchington/ai':
         specifier: ^0.4.1
-        version: 0.4.1(@anthropic-ai/sdk@1.14.0(zod@3.25.76))(openai@7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@3.25.76))
+        version: 0.4.1(@anthropic-ai/sdk@1.14.0(zod@4.6.7))(openai@7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7))
       '@vouchington/aws':
         specifier: ^0.2.1
         version: 0.2.1(@aws-sdk/client-cloudwatch@3.1182.0)(@aws-sdk/client-firehose@3.1182.0)(@aws-sdk/client-iam@3.1182.0)(@aws-sdk/client-s3@3.1182.0)(@aws-sdk/client-ses@3.1182.0)(@aws-sdk/client-sqs@3.1182.0)(@smithy/node-http-handler@4.14.2)
@@ -13087,7 +13087,7 @@ importers:
         version: 0.3.1(react@19.3.1)
       '@vouchington/mcp-server':
         specifier: ^0.2.1
-        version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@3.25.76))
+        version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.6.2
         version: 0.6.2
@@ -13117,7 +13117,7 @@ importers:
         version: 0.109.133(vitest@5.1.2)
       openai:
         specifier: ^7.66.0
-        version: 7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@3.25.76)
+        version: 7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7)
       otpauth:
         specifier: ^9.6.0
         version: 9.6.0
@@ -13146,8 +13146,8 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@playwright/test@1.65.1)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1182.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.133(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
       zod:
-        specifier: ^3.25.76
-        version: 3.25.76
+        specifier: ^4.6.6
+        version: 4.6.7
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^3.1.0
@@ -25126,6 +25126,15 @@ snapshots:
     optionalDependencies:
       zod: 3.25.76
 
+  '@anthropic-ai/sdk@1.14.0(zod@4.6.7)':
+    dependencies:
+      '@opentelemetry/api': 1.9.1
+      json-schema-to-ts: 3.1.1
+      standardwebhooks: 1.1.1
+    optionalDependencies:
+      zod: 4.6.7
+    optional: true
+
   '@apple/app-store-server-library@3.1.0':
     dependencies:
       '@types/jsonwebtoken': 9.0.10
@@ -29872,6 +29881,13 @@ snapshots:
       '@anthropic-ai/sdk': 1.14.0(zod@3.25.76)
       openai: 7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@3.25.76)
 
+  '@vouchington/ai@0.4.1(@anthropic-ai/sdk@1.14.0(zod@4.6.7))(openai@7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7))':
+    dependencies:
+      ajv: 8.20.0
+    optionalDependencies:
+      '@anthropic-ai/sdk': 1.14.0(zod@4.6.7)
+      openai: 7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7)
+
   '@vouchington/api-client@0.3.1(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
@@ -32486,6 +32502,15 @@ snapshots:
       undici: 8.14.0
       ws: 8.23.0
       zod: 3.25.76
+
+  openai@7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7):
+    optionalDependencies:
+      '@aws-sdk/credential-provider-node': 3.972.100
+      '@smithy/signature-v4': 5.7.5
+      google-auth-library: 11.3.4(supports-color@10.2.2)
+      undici: 8.14.0
+      ws: 8.23.0
+      zod: 4.6.7
 
   optionator@0.9.4:
     dependencies:
