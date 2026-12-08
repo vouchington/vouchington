@@ -1,12 +1,6 @@
 import { execFileSync } from 'node:child_process'
 
-import {
-  markerContext,
-  markerDescription,
-  type Area,
-  type GitHubReads,
-  type Run,
-} from './decide.mts'
+import { markerContext, markerDescription, type GitHubReads, type Run } from './decide.mts'
 
 function gh(args: string[]): string {
   return execFileSync('gh', args, {
@@ -32,7 +26,15 @@ export function githubReads(repository: string): GitHubReads {
       if (cached) return cached
       const out = gh([
         'api',
-        `repos/${repository}/actions/workflows/${workflowFile}/runs?branch=main&event=push&per_page=50`,
+        '-X',
+        'GET',
+        `repos/${repository}/actions/workflows/${workflowFile}/runs`,
+        '-f',
+        'branch=main',
+        '-f',
+        'event=push',
+        '-F',
+        'per_page=50',
         '--jq',
         '.workflow_runs[] | [.id, .run_attempt, .head_sha, .status, .conclusion] | @tsv',
       ])
@@ -52,7 +54,13 @@ export function githubReads(repository: string): GitHubReads {
       const out = gh([
         'api',
         '--paginate',
-        `repos/${repository}/actions/runs/${runId}/jobs?filter=latest&per_page=100`,
+        '-X',
+        'GET',
+        `repos/${repository}/actions/runs/${runId}/jobs`,
+        '-f',
+        'filter=latest',
+        '-F',
+        'per_page=100',
         '--jq',
         '.jobs[] | [.name, .conclusion] | @tsv',
       ])
@@ -74,7 +82,11 @@ export function githubReads(repository: string): GitHubReads {
     dispatched(area, run) {
       const out = gh([
         'api',
-        `repos/${repository}/commits/${run.headSha}/statuses?per_page=100`,
+        '-X',
+        'GET',
+        `repos/${repository}/commits/${run.headSha}/statuses`,
+        '-F',
+        'per_page=100',
         '--jq',
         '.[] | select(.state == "success") | [.context, .description] | @tsv',
       ])
