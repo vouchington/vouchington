@@ -125,7 +125,7 @@ describe('buildGenericOgImageUrl / buildLandingOgImageUrl', () => {
     expect(params).toEqual({
       type: 'generic',
       ...GENERIC_PARAMS,
-      rendererVersion: 'v3',
+      rendererVersion: 'v4',
     })
   })
 
@@ -143,7 +143,7 @@ describe('buildGenericOgImageUrl / buildLandingOgImageUrl', () => {
       username: 'alice',
       topCategories: ['Travel', 'Tech'],
       dependencies: [],
-      rendererVersion: 'v3',
+      rendererVersion: 'v4',
     })
   })
 
