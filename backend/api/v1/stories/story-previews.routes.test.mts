@@ -63,14 +63,10 @@ describe('bounded story routes', () => {
     expect(previews.item_ids).toContain(peer.itemIds[0])
     expect(previews.item_ids).not.toContain(primary)
     expect(previews.item_ids).toHaveLength(3)
-    // The expansion lists the matched item, then the followed members by id (equal votes); the
-    // unfollowed peer appears only in the previews. Both sidecars are hydrated.
-    expect(response.body.story_expansions[fixture.story.id].item_ids).toEqual(
-      fixture.itemIds.slice(0, 4),
-    )
-    const hydrated: string[] = [
-      ...new Set<string>([...previews.item_ids, ...fixture.itemIds.slice(0, 4)]),
-    ]
+    // The expansion comes from the feed's own walk window, which the search term narrows to the
+    // matched item; the unfollowed peer appears only in the previews. Both sidecars are hydrated.
+    expect(response.body.story_expansions[fixture.story.id].item_ids).toEqual([primary])
+    const hydrated: string[] = [...new Set<string>([...previews.item_ids, primary])]
     expect(Object.keys(response.body.rss_feed_items).toSorted()).toEqual(hydrated.toSorted())
   })
 

@@ -1,15 +1,8 @@
-import { clampLimit } from '@services/pagination'
 import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '../types.mts'
 import { read } from '@data-stores/psql'
-import { getMinUuidv7ForDate } from '@modules/utils'
-import createHttpError from 'http-errors'
-import {
-  buildRssFeedItemFeedPageInfo,
-  getRssFeedItemFeedCursorScope,
-  parseRssFeedItemFeedCursor,
-} from './cursor.mts'
-import { getCutoffDateForTimeRange } from './query-utils.mts'
+import { buildRssFeedItemFeedPageInfo } from './cursor.mts'
+import { resolveRssFeedItemFeedPageOptions } from './get-ids/page-options.mts'
 import { buildRssFeedItemPageQuery } from './get-ids/build-page-query.mts'
 
 export async function getRssFeedItemFeedIds(
@@ -17,52 +10,9 @@ export async function getRssFeedItemFeedIds(
   options: RssFeedItemFeedOptions = {},
   asOf: Date = new Date(),
 ): Promise<RssFeedItemFeedResponse> {
-  const decisionInstant = new Date(asOf)
-  if (!Number.isFinite(decisionInstant.getTime()))
-    throw new RangeError('Invalid feed decision instant')
-  const { feed_type = 'any', limit, time_range = '1w' } = options
-  const communityId = options.community_id
-  const currentUserId = currentUser?.id
-  const currentUserIsAdministrator = currentUser?.roles.includes('administrator') ?? false
-  if (!currentUserId && !communityId) throw createHttpError(401, 'Authentication required')
-
-  const minScoreFollowRssFeeds = options.min_score_follow_rss_feeds ?? -5
-  const minScoreFollowTopics = options.min_score_follow_topics ?? 0
-  const safeLimit = clampLimit(limit)
-  const cursorScope = getRssFeedItemFeedCursorScope(currentUserId, {
-    ...options,
-    feed_type,
-    time_range,
-    min_score_follow_rss_feeds: minScoreFollowRssFeeds,
-    min_score_follow_topics: minScoreFollowTopics,
-    isAdministrator: currentUserIsAdministrator,
-  })
-  const { sort_at_lt, id_lt } = parseRssFeedItemFeedCursor(options.after, cursorScope)
-  const requestedCutoff = getCutoffDateForTimeRange(time_range, decisionInstant).cutoffDate
-  const sevenDayCutoff = new Date(decisionInstant.getTime() - 7 * 24 * 60 * 60 * 1000)
-  const cutoffDate =
-    requestedCutoff && requestedCutoff > sevenDayCutoff ? requestedCutoff : sevenDayCutoff
-  const itemCutoffId = getMinUuidv7ForDate(cutoffDate)
-  const includeDirectItems = feed_type !== 'follow_users'
-  const includeSharedItems =
-    !!currentUserId && !communityId && (feed_type === 'follow_users' || feed_type === 'any')
-
-  const query = buildRssFeedItemPageQuery({
-    communityId,
-    currentUserId,
-    currentUserIsAdministrator,
-    feedType: feed_type,
-    filters: options,
-    cutoffDate,
-    itemCutoffId,
-    cursorSortAt: sort_at_lt,
-    cursorId: id_lt,
-    safeLimit,
-    minScoreFollowRssFeeds,
-    minScoreFollowTopics,
-    includeDirectItems,
-    includeSharedItems,
-  })
+  const { pageOptions, cursorScope } = resolveRssFeedItemFeedPageOptions(currentUser, options, asOf)
+  const { safeLimit } = pageOptions
+  const query = buildRssFeedItemPageQuery(pageOptions)
   const { rows } = await read(`/* getRssFeedItemFeedIds */ WITH ${query.text}`, query.values)
   const hasNextPage = rows.length > safeLimit
   const pageRows = rows.slice(0, safeLimit)

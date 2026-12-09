@@ -124,30 +124,36 @@ describe('getFeedStoryExpansions', () => {
     }
   })
 
-  it('stops examining a story after the scan limit when its top members are not followed', async () => {
+  it('reads followed members only from the page window, never the whole story', async () => {
+    const { user, story, official, followed } = await createStory({ followed: 4 })
+    const request = [row(story.id, followed[0]!.id)]
+    const restore = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, {
+      feed_expansion_window_pages: 1,
+    })
+    try {
+      // A one-item window reads one feed item, so at most one member besides official and matched.
+      const narrow = await getFeedStoryExpansions(user, request, { ...feedOptions, limit: 1 })
+      expect(narrow[story.id]!.item_ids.length).toBeLessThanOrEqual(3)
+    } finally {
+      restore()
+    }
+    // The default window reaches all three other followed members, capped at K = 3.
+    const wide = await getFeedStoryExpansions(user, request, feedOptions)
+    expect(wide[story.id]!.item_ids).toHaveLength(5)
+    expect(wide[story.id]!.item_ids[0]).toBe(official.id)
+  })
+
+  it('ignores followed members the viewer does not see in the feed walk', async () => {
     const { user, story, followed, unfollowedTop } = await createStory({
       followed: 2,
       unfollowedTop: 3,
     })
     await Promise.all(unfollowedTop.map(item => setTestRssFeedItemVotes(item.id, 9)))
-    const restore = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, {
-      feed_expansion_scan_limit: 3,
-    })
-    try {
-      // The three unfollowed members fill the scan, so no followed member is reached.
-      const ids = (
-        await getFeedStoryExpansions(user, [row(story.id, followed[0]!.id)], feedOptions)
-      )[story.id]!.item_ids
-      expect(ids.slice(1)).toEqual([followed[0]!.id])
-    } finally {
-      restore()
-    }
-    const widened = await getFeedStoryExpansions(
-      user,
-      [row(story.id, followed[0]!.id)],
-      feedOptions,
-    )
-    expect(widened[story.id]!.item_ids).toContain(followed[1]!.id)
+    const ids = (await getFeedStoryExpansions(user, [row(story.id, followed[0]!.id)], feedOptions))[
+      story.id
+    ]!.item_ids
+    // Unfollowed members rank first but are not in the viewer's walk, so only followed ones show.
+    expect(ids.slice(1)).toEqual([followed[0]!.id, followed[1]!.id])
   })
 
   it('shows an official item from a non-discoverable source only when the viewer follows it', async () => {

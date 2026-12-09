@@ -1,17 +1,16 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
-import { storyMemberWalkSql } from '@modules/feed-query-builders/story-member-walk-sql'
 import { storyOfficialItemIdSql } from '@modules/feed-query-builders/story-official-item-sql'
 import { getStoryRelatedItemsConfig } from './story-related-items-config.mts'
-import type { BasicUser } from '@services/users/types'
+import type { PrivateUser } from '@services/users/types'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import type { RssFeedItemFeedType } from '@services/feeds/types'
+import type { RssFeedItemFeedOptions } from '@services/feeds/types'
+import { resolveRssFeedItemFeedPageOptions } from '@services/feeds/rss-feed-items/get-ids/page-options'
+import type { FeedPageQueryOptions } from '@services/feeds/rss-feed-items/get-ids/build-page-query'
+import { buildFeedStoryWindowCte } from '@services/feeds/rss-feed-items/get-ids/story-window'
 import { appendRssFeedItemEligibilityFilters } from '@services/feeds/rss-feed-items/get-ids/eligibility-filters'
-import {
-  appendFollowMembershipFilter,
-  buildFollowedSourceMatch,
-} from '@services/feeds/rss-feed-items/get-ids/follow-membership'
+import { buildFollowedSourceMatch } from '@services/feeds/rss-feed-items/get-ids/follow-membership'
 import { appendPersonalizedExclusionCTEs } from '@services/feeds/rss-feed-items/get-ids/personalized-exclusions'
 
 export type FeedStoryExpansionRow = {
@@ -20,12 +19,6 @@ export type FeedStoryExpansionRow = {
   delivery_type: 'direct' | 'share'
 }
 export type FeedStoryExpansions = Record<string, { item_ids: string[] }>
-export type FeedStoryExpansionOptions = {
-  feed_type?: RssFeedItemFeedType
-  community_id?: string
-  min_score_follow_rss_feeds?: number
-  min_score_follow_topics?: number
-}
 
 /**
  * For each story on a personalized feed page, the items to show under its matched item `X`:
@@ -34,17 +27,19 @@ export type FeedStoryExpansionOptions = {
  * - `X` is the feed's matched item, always present.
  * - `official` is `stories.official_rss_feed_item_id`, read by key. It is shown even when the
  *   viewer does not follow its source, but it must pass the viewer's mutes, hidden items and
- *   blocked or excluded hostnames. It is omitted when it equals `X`.
- * - The others are members from sources or topics the viewer follows, excluding `X` and the
- *   official item, with the same viewer eligibility, ordered `COALESCE(votes_score_sort, 0) DESC,
- *   id DESC`. Only the first `feed_expansion_scan_limit` members of that order are examined per
- *   story, so a story whose top-ranked members are mostly unfollowed cannot make the walk
- *   unbounded; `feed_expansion_limit` (K, may be 0) caps how many are kept.
+ *   blocked or excluded hostnames and have a discoverable source or one the viewer follows. It is
+ *   omitted when it equals `X`.
+ * - The others come from the feed's own walk window: the next `feed_expansion_window_pages` pages
+ *   of the viewer's eligible items from the page cursor, read with the page's own predicate. Each
+ *   placed story's members in that window, excluding `X` and the official item, are ranked
+ *   `COALESCE(votes_score_sort, 0) DESC, id DESC` and the first K (`feed_expansion_limit`, may be
+ *   0) are kept. The window is a fixed multiple of the page, never the whole story, so a followed
+ *   member outside it does not appear.
  */
 export async function getFeedStoryExpansions(
-  currentUser: BasicUser | null,
+  currentUser: PrivateUser | null,
   results: readonly FeedStoryExpansionRow[],
-  options: FeedStoryExpansionOptions,
+  options: RssFeedItemFeedOptions,
   queryOptions: QueryOptions = {},
 ): Promise<FeedStoryExpansions> {
   const matchedByStory = new Map<string, string>()
@@ -55,14 +50,15 @@ export async function getFeedStoryExpansions(
   }
   if (matchedByStory.size === 0) return {}
 
-  const { feed_expansion_limit, feed_expansion_scan_limit } = getStoryRelatedItemsConfig()
+  const { feed_expansion_limit, feed_expansion_window_pages } = getStoryRelatedItemsConfig()
+  const { pageOptions } = resolveRssFeedItemFeedPageOptions(currentUser, options)
   const query = buildFeedStoryExpansionQuery({
     currentUser,
-    options,
+    pageOptions,
     storyIds: [...matchedByStory.keys()],
     matchedItemIds: [...matchedByStory.values()],
     limit: feed_expansion_limit,
-    scanLimit: feed_expansion_scan_limit,
+    windowLimit: pageOptions.safeLimit * feed_expansion_window_pages,
   })
   const { rows } = await read<{ story_id: string; id: string }>(
     `/* getFeedStoryExpansions */ WITH ${query.text}`,
@@ -76,24 +72,24 @@ export async function getFeedStoryExpansions(
 
 function buildFeedStoryExpansionQuery({
   currentUser,
-  options,
+  pageOptions,
   storyIds,
   matchedItemIds,
   limit,
-  scanLimit,
+  windowLimit,
 }: {
-  currentUser: BasicUser | null
-  options: FeedStoryExpansionOptions
+  currentUser: PrivateUser | null
+  pageOptions: FeedPageQueryOptions
   storyIds: string[]
   matchedItemIds: string[]
   limit: number
-  scanLimit: number
+  windowLimit: number
 }): SQLStatement {
   const viewer = {
     currentUserId: currentUser?.id,
     currentUserIsAdministrator: currentUser?.roles.includes('administrator') ?? false,
   }
-  const eligibility = (alias: string, requireFollow: boolean): SQLStatement => {
+  const officialEligibility = (alias: string): SQLStatement => {
     const item = sql``.append(alias)
     const predicate = sql`(`
     appendRssFeedItemEligibilityFilters(predicate, {
@@ -109,19 +105,10 @@ function buildFeedStoryExpansionQuery({
       rssFeedItemUrlId: sql``.append(item).append(sql`.url_id`),
       rssFeedItemTable: item,
     })
-    if (requireFollow)
-      appendFollowMembershipFilter(
-        predicate,
-        sql``.append(item).append(sql`.id`),
-        sql``.append(item).append(sql`.votes_score_net`),
-        options.feed_type ?? 'any',
-        options.min_score_follow_rss_feeds ?? -5,
-        options.min_score_follow_topics ?? 0,
-      )
     return predicate.append(sql`)`)
   }
 
-  const query = appendPersonalizedExclusionCTEs(sql``, currentUser?.id, options.community_id)
+  const query = appendPersonalizedExclusionCTEs(sql``, currentUser?.id, pageOptions.communityId)
   query.append(sql`, requested AS (
     SELECT story_id, matched_item_id
     FROM UNNEST(${storyIds}::uuid[], ${matchedItemIds}::uuid[]) AS input(story_id, matched_item_id)
@@ -136,7 +123,7 @@ function buildFeedStoryExpansionQuery({
       // viewer's mutes, hides and blocks its source must be discoverable, as in search, unless the
       // viewer follows that source.
       memberEligibility: sql`(`
-        .append(eligibility('official_member', false))
+        .append(officialEligibility('official_member'))
         .append(sql` AND (`)
         .append(itemHasDiscoverableSourceSql('official_member.id'))
         .append(sql` OR `)
@@ -146,7 +133,9 @@ function buildFeedStoryExpansionQuery({
   )
   query.append(sql` AS official_item_id
     FROM requested
-  )
+  )`)
+  if (limit > 0) query.append(sql`, `).append(buildFeedStoryWindowCte(pageOptions, windowLimit))
+  query.append(sql`
   SELECT official.story_id, 0 AS kind_rank, 0::float8 AS rank_score, official.official_item_id AS id
   FROM official
   WHERE official.official_item_id IS NOT NULL
@@ -156,31 +145,19 @@ function buildFeedStoryExpansionQuery({
   if (limit > 0) {
     query.append(sql`
   UNION ALL
-  SELECT official.story_id, 2, other.rank_score, other.id
-  FROM official
-  CROSS JOIN LATERAL (
-    SELECT member.id, member.rank_score
-    FROM `)
-    query.append(
-      storyMemberWalkSql({
-        selectSql: `member_scan.id, member_scan.url_id, member_scan.votes_score_net,
-      member_scan.deleted_at, COALESCE(member_scan.votes_score_sort, 0) AS rank_score`,
-        storyIdSql: sql`official.story_id`,
-        memberAlias: 'member_scan',
-        memberEligibility: sql`member_scan.id <> official.matched_item_id
-      AND member_scan.id IS DISTINCT FROM official.official_item_id`,
-        limit: scanLimit,
-      }),
-    )
-    query.append(sql` member
-    WHERE `)
-    query.append(eligibility('member', true))
-    query.append(sql`
-    ORDER BY member.rank_score DESC, member.id DESC
-    LIMIT `)
+  SELECT ranked.story_id, 2, ranked.rank_score, ranked.id
+  FROM (
+    SELECT official.story_id, member.id, member.rank_score,
+      row_number() OVER (
+        PARTITION BY official.story_id ORDER BY member.rank_score DESC, member.id DESC
+      ) AS member_rank
+    FROM official
+    JOIN window_items member ON member.story_id = official.story_id
+    WHERE member.id <> official.matched_item_id
+      AND member.id IS DISTINCT FROM official.official_item_id
+  ) ranked
+  WHERE ranked.member_rank <= `)
     query.append(String(limit))
-    query.append(sql`
-  ) other`)
   }
   return query.append(sql`
   ORDER BY story_id, kind_rank, rank_score DESC, id DESC`)

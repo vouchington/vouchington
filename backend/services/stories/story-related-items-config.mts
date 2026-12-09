@@ -5,17 +5,17 @@ const STORY_RELATED_ITEMS_CONFIG_KEY = 'story-related-items-config'
 type StoryRelatedItemsConfig = {
   preview_limit: number
   feed_expansion_limit: number
-  feed_expansion_scan_limit: number
+  feed_expansion_window_pages: number
 }
 const DEFAULT_STORY_RELATED_ITEMS_CONFIG: StoryRelatedItemsConfig = {
   preview_limit: 3,
   feed_expansion_limit: 3,
-  feed_expansion_scan_limit: 50,
+  feed_expansion_window_pages: 3,
 }
 const FIELD_BOUNDS = {
   preview_limit: { min: 1, max: 3 },
   feed_expansion_limit: { min: 0, max: 10 },
-  feed_expansion_scan_limit: { min: 1, max: 200 },
+  feed_expansion_window_pages: { min: 1, max: 10 },
 } as const satisfies Record<keyof StoryRelatedItemsConfig, { min: number; max: number }>
 
 export const storyRelatedItemsConfig = new DynamicConfig({
@@ -23,7 +23,7 @@ export const storyRelatedItemsConfig = new DynamicConfig({
   fieldTypes: {
     preview_limit: 'number',
     feed_expansion_limit: 'number',
-    feed_expansion_scan_limit: 'number',
+    feed_expansion_window_pages: 'number',
   },
   defaultFields: DEFAULT_STORY_RELATED_ITEMS_CONFIG,
 })

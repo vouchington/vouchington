@@ -8,7 +8,7 @@ import {
 const defaultStoryRelatedItemsConfig = {
   preview_limit: 3,
   feed_expansion_limit: 3,
-  feed_expansion_scan_limit: 50,
+  feed_expansion_window_pages: 3,
 }
 
 describe('story related items config', () => {
@@ -36,16 +36,16 @@ describe('story related items config', () => {
     }
   })
 
-  it('allows a zero feed expansion limit and bounds the scan limit', () => {
+  it('allows a zero feed expansion limit and bounds the window pages', () => {
     const restore = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, {
       feed_expansion_limit: 0,
-      feed_expansion_scan_limit: 200,
+      feed_expansion_window_pages: 10,
     })
     try {
       expect(getStoryRelatedItemsConfig()).toEqual({
         ...defaultStoryRelatedItemsConfig,
         feed_expansion_limit: 0,
-        feed_expansion_scan_limit: 200,
+        feed_expansion_window_pages: 10,
       })
     } finally {
       restore()
@@ -53,8 +53,8 @@ describe('story related items config', () => {
     const invalidFields: Record<string, number>[] = [
       { feed_expansion_limit: -1 },
       { feed_expansion_limit: 11 },
-      { feed_expansion_scan_limit: 0 },
-      { feed_expansion_scan_limit: 201 },
+      { feed_expansion_window_pages: 0 },
+      { feed_expansion_window_pages: 11 },
     ]
     for (const invalid of invalidFields) {
       const restoreInvalid = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, invalid)
