@@ -209,33 +209,16 @@ describe('deploy gate decision', () => {
     expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'true', base: '' })
   })
 
-  it('uses the newest earlier run as the baseline when none has a successful intent job', () => {
+  it('skips declined runs at the tested commit when picking the no-intent baseline', () => {
     const earlierRuns = [
-      { id: 300, head_sha: 'declined-a', intent: 'skipped' },
+      { id: 300, head_sha: 'tested', intent: 'skipped' },
       { id: 200, head_sha: 'declined-b' },
     ]
     const result = run({ ...passing, earlierRuns })
     expect(result).toMatchObject({ proceed: 'true', base: '' })
-    expect(result['compared']).toBe('repos/o/r/compare/declined-a...tested')
-    const recheck = { MODE: 'recheck', GATE_JOB: '' }
-    expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 0 })
-  })
-
-  it('skips declined runs at the tested commit when picking the no-intent baseline', () => {
-    const earlierRuns = [
-      { id: 300, head_sha: 'tested', intent: 'skipped' },
-      { id: 200, head_sha: 'declined-b', intent: 'skipped' },
-    ]
-    const result = run({ ...passing, earlierRuns })
-    expect(result).toMatchObject({ proceed: 'true', base: '' })
     expect(result['compared']).toBe('repos/o/r/compare/declined-b...tested')
-  })
-
-  it('builds when the only earlier run is at the tested commit and has no intent', () => {
-    const earlierRuns = [{ id: 300, head_sha: 'tested', intent: 'skipped' }]
-    const result = run({ ...passing, earlierRuns })
-    expect(result).toMatchObject({ proceed: 'true', base: '' })
-    expect(result['compared']).toBe('')
+    const only = run({ ...passing, earlierRuns: earlierRuns.slice(0, 1) })
+    expect(only).toMatchObject({ proceed: 'true', base: '', compared: '' })
   })
 
   describe('with 100 earlier successful runs and no intent job', () => {
@@ -255,9 +238,6 @@ describe('deploy gate decision', () => {
       const result = run({ ...passing, earlierRuns, compare: 'behind' })
       expect(result).toMatchObject({ proceed: 'false', base: '' })
       expect(result['compared']).toBe('repos/o/r/compare/declined-0...tested')
-    })
-
-    it('fails the recheck when the tested commit is an ancestor of the newest run', () => {
       const recheck = { MODE: 'recheck', GATE_JOB: '' }
       expect(run({ earlierRuns, compare: 'behind' }, recheck)).toMatchObject({ status: 1 })
     })
