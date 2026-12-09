@@ -4,6 +4,7 @@ import { getStoryRelatedItemsConfig } from '@services/stories/story-related-item
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { read } from '@data-stores/psql'
 import { resolveRssFeedItemFeedPageOptions } from '@services/feeds/rss-feed-items/get-ids/page-options'
+import { encodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import { runAndCapture } from '../run-support.mts'
 import { getFeedStoryExpansions, getRssFeedItemFeedIds } from '../run-services.mts'
 import {
@@ -34,13 +35,18 @@ const CATEGORY_ROWS_PER_FEED_ROW = 2
 const FIXED_ROWS = 50
 /** Pages walked to find the one that places the story. */
 const MAX_PAGES_TO_STORY = 200
+/** Sorts after every real item id, so a cursor at a member's instant keeps that member. */
+const MAX_UUID = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
 
 /**
  * The scenarios prove the window's row bound, so their caps hold whether or not the window reaches
  * any followed sibling. The 1,000-member story shows the bound on a sparse stream: the viewer
  * follows 20 of its 200 sources, so how many rows the scan needs to reach K followed siblings
- * depends on the seed's density, and the run logs that number. The siblings story is seeded so
- * the viewer's stream holds its members back to back, so the window always reaches K of them.
+ * depends on the seed's density, and the run logs that number. The window starts at the page's
+ * request cursor, not at the placed row, so it also reads every item between the previous page's
+ * last row and the story. For the siblings story the scenario therefore requests the page that
+ * starts at its newest member, and the seed makes the members consecutive rows of the walk, so the
+ * window's first four rows are the matched item and K followed siblings on every seed.
  */
 export async function runRssFeedStoryExpansionScenario(): Promise<void> {
   await runExpansionScenario(
@@ -55,6 +61,25 @@ export async function runRssFeedStoryExpansionScenario(): Promise<void> {
     RSS_FEED_STORY_SIBLINGS_STORY_ID,
     true,
   )
+}
+
+/** The cursor of a page whose first row is the story's newest member. */
+async function cursorAtNewestMember(
+  storyId: string,
+  options: RssFeedItemFeedOptions,
+): Promise<string> {
+  const { rows } = await read<{ sort_at: string }>(
+    `/* rss-feed-item-feed-story-expansion-siblings.pageCursor */
+      SELECT to_char(published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS sort_at
+      FROM rss_feed_items
+      WHERE story_id = $1 AND deleted_at IS NULL
+      ORDER BY published_at DESC, id DESC
+      LIMIT 1`,
+    [storyId],
+  )
+  if (!rows[0]) throw new Error(`The story ${storyId} must have a member`)
+  const { cursorScope } = resolveRssFeedItemFeedPageOptions(viewer, options)
+  return encodeScopedPreciseTimestampCursor(rows[0].sort_at, MAX_UUID, cursorScope)
 }
 
 async function runExpansionScenario(
@@ -85,8 +110,15 @@ async function runExpansionScenario(
     ],
     crossPartition: { rss_feed_items: 'The window walks the week across id ranges.' },
   })
-  // Walk the viewer's pages to the one that places the story; its cursor starts the window.
-  let after: string | undefined
+  // Walk the viewer's pages to the one that places the story; its request cursor starts the
+  // window. The siblings scenario requests the page that starts at the story's newest member.
+  let after = expectSiblings
+    ? await cursorAtNewestMember(storyId, {
+        feed_type: 'follow_rss_feeds',
+        limit,
+        time_range: '1w',
+      })
+    : undefined
   let options: RssFeedItemFeedOptions = {}
   let placed: Awaited<ReturnType<typeof getRssFeedItemFeedIds>>['results'] = []
   for (let pageNumber = 0; pageNumber < MAX_PAGES_TO_STORY; pageNumber += 1) {

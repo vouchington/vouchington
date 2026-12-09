@@ -18,11 +18,14 @@ const TOPIC_PREFIX = seedUuid(0, '04').slice(0, -12)
 
 /**
  * Four members of one story on the first source (followed by the story-expansion viewer), published
- * seconds apart just after the cohort's newest item. The viewer's stream holds them back to back, so
- * the expansion's window reaches all three followed siblings in the first rows whatever the density
- * of the rest of the seed. They take the last URLs of the item URL pool, which the URL embed
- * capacity scenario (the first 60 pool URLs) does not read, so its "current item per URL" check
- * is undisturbed.
+ * one microsecond apart in the last millisecond before `postSeedTimestampMs(0) - 30 s`, just after
+ * the weekly cohort's newest item. Only an item published inside that three-microsecond span could
+ * sort between them in the feed's `published_at DESC, id DESC` walk, and the other seeds date
+ * items in whole minutes from the anchor or at millisecond precision (`Date.now()` offsets), so the
+ * four are consecutive rows of the walk however the rest of the seed falls. The scenario starts its
+ * page at a cursor at the newest member, so the window's first four rows are these. They take the
+ * last URLs of the item URL pool, which the URL embed capacity scenario (the first 60 pool URLs)
+ * does not read, so its "current item per URL" check is undisturbed.
  */
 export async function seedRssFeedStoryExpansionSiblings(query: TransactionQuery): Promise<void> {
   const anchor = new Date(postSeedTimestampMs(0)).toISOString()
@@ -50,7 +53,8 @@ export async function seedRssFeedStoryExpansionSiblings(query: TransactionQuery)
           'title', 'Story expansion sibling ' || series::text,
           'link', 'https://example.com/rss-story-sibling-' || series::text,
           'isoDate', to_char(
-            ($6::timestamptz - (30 + series) * INTERVAL '1 second') AT TIME ZONE 'UTC',
+            ($6::timestamptz - INTERVAL '30 seconds' - (1 + series) * INTERVAL '1 microsecond')
+              AT TIME ZONE 'UTC',
             'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
           )
         ),
