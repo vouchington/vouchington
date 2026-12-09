@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
 import {
   MODERATION_SIGNALS_BAN_EVASION_JOB,
+  MODERATION_SIGNALS_DOMAIN,
   MODERATION_SIGNALS_SPAM_DETECTION_JOB,
 } from '@queues/background/enqueues/moderation-signals-jobs'
-import { getBackgroundDomainDefinition } from '@queues/background/enqueues/registry'
 import {
   startBackgroundHarness,
   type BackgroundHarness,
@@ -68,7 +68,7 @@ describe('moderation-signals domain through real GlideMQ', () => {
       userId: randomUUID(),
     })
 
-    expect(getBackgroundDomainDefinition('moderation-signals').rateLimit).toBeUndefined()
+    expect(MODERATION_SIGNALS_DOMAIN.rateLimit).toBeUndefined()
     expect(spam.opts).toMatchObject({
       attempts: 3,
       priority: 10,

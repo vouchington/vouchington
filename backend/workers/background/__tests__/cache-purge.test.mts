@@ -1,8 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as cachePurge from '@services/entity-cache/purge'
 import { closeAndUnregisterGlideMQInstance } from '@data-stores/valkey-glide-mq'
-import { CACHE_PURGE_TAGS_JOB } from '@queues/background/enqueues/cache-purge-jobs'
-import { getBackgroundDomainDefinition } from '@queues/background/enqueues/registry'
+import {
+  CACHE_PURGE_DOMAIN,
+  CACHE_PURGE_TAGS_JOB,
+} from '@queues/background/enqueues/cache-purge-jobs'
 import { background } from '@queues/background/queues'
 import { BACKGROUND_HANDLERS } from '../processors/handlers.mts'
 import { createBackgroundWorker } from '../workers/create-worker.mts'
@@ -24,7 +26,7 @@ describe('cache-purge background domain', () => {
   })
 
   it('limits outbound purges to 4 per minute under Workers Cache Free-tier, across every worker', () => {
-    expect(getBackgroundDomainDefinition('cache-purge').rateLimit).toEqual({
+    expect(CACHE_PURGE_DOMAIN.rateLimit).toEqual({
       max: 4,
       duration: 60_000,
     })

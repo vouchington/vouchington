@@ -109,18 +109,11 @@ export const BACKGROUND_JOBS: readonly BackgroundJobDefinition[] = [
 ]
 
 const jobsByName = new Map(BACKGROUND_JOBS.map(job => [job.name, job]))
-const domainsById = new Map(BACKGROUND_DOMAIN_DEFINITIONS.map(domain => [domain.domain, domain]))
 
 assertRegistryInvariants(BACKGROUND_JOBS, BACKGROUND_DOMAIN_DEFINITIONS, BACKGROUND_DOMAINS)
 
 export function getBackgroundJob(name: string): BackgroundJobDefinition | undefined {
   return jobsByName.get(name)
-}
-
-export function getBackgroundDomainDefinition(
-  domain: BackgroundDomain,
-): BackgroundDomainDefinition {
-  return domainsById.get(domain)!
 }
 
 export function getBackgroundJobNames(domain: BackgroundDomain): string[] {
