@@ -1,105 +1,29 @@
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Queue, QueueEvents } from 'glide-mq'
-import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
-import { closeAndUnregisterGlideMQInstance } from '@data-stores/valkey-glide-mq'
-import { BACKGROUND_CPU_QUEUE_NAME, type BackgroundCpuDomain } from '@queues/background-cpu/config'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireBackgroundCpuJob } from '@queues/background-cpu/enqueues/registry'
-import {
-  acquireContentAnalysisTestReservation,
-  waitForQueueDomainTestResult,
-} from '@voucha/test-helpers/queue-domain-controls'
+import { waitForQueueDomainTestResult } from '@voucha/test-helpers/queue-domain-controls'
+import { useRealGlideRoutingWorker } from '@voucha/test-helpers/real-glide-routing-worker'
+import { BACKGROUND_CPU_QUEUE_NAME, type BackgroundCpuDomain } from '@queues/background-cpu/config'
 import { createBackgroundCpuWorker } from '../workers/create-worker.mts'
 import { BACKGROUND_CPU_HANDLERS } from '../processors/handlers.mts'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
 describe('background-cpu production routing through real GlideMQ', () => {
-  let ownedQueue: Queue | undefined
-  let ownedWorker: ReturnType<typeof createBackgroundCpuWorker> | undefined
-  let ownedEvents: QueueEvents | undefined
-  let reservation: ReturnType<typeof acquireContentAnalysisTestReservation> | undefined
-  let cleanup: () => Promise<void>
-  let mutations: Promise<unknown>[]
+  const { trackMutation, startWorker } = useRealGlideRoutingWorker<
+    BackgroundCpuDomain,
+    ReturnType<typeof createBackgroundCpuWorker>
+  >({
+    queueName: BACKGROUND_CPU_QUEUE_NAME,
+    defaultDomains: ['content-analysis'],
+    createWorker: options =>
+      createBackgroundCpuWorker({ ...options, handlers: BACKGROUND_CPU_HANDLERS }),
+  })
   let currentSignal: AbortSignal
-
   beforeEach(context => {
     currentSignal = context.signal
-    reservation = undefined
-    mutations = []
-    let closing: Promise<void> | undefined
-    cleanup = () =>
-      (closing ??= (async () => {
-        await using closingResources = new AsyncDisposableStack()
-        closingResources.defer(async () => {
-          try {
-            const lease = await reservation
-            await lease?.release()
-          } finally {
-            ownedWorker = undefined
-            ownedQueue = undefined
-            ownedEvents = undefined
-          }
-        })
-        closingResources.defer(async () => {
-          await ownedQueue?.close()
-        })
-        closingResources.defer(async () => {
-          await ownedQueue?.obliterate({ force: true })
-        })
-        closingResources.defer(async () => {
-          await ownedEvents?.close()
-        })
-        closingResources.defer(async () => {
-          if (ownedWorker) await closeAndUnregisterGlideMQInstance(ownedWorker)
-        })
-        await Promise.allSettled(mutations)
-      })())
-    context.onTestFinished(cleanup)
   })
-  afterEach(() => cleanup())
-
-  function trackMutation<T>(signal: AbortSignal, start: () => Promise<T>): Promise<T> {
-    signal.throwIfAborted()
-    const operation = start()
-    mutations.push(operation)
-    return operation
-  }
-
-  async function startWorker(
-    signal: AbortSignal,
-    domains: readonly BackgroundCpuDomain[] = ['content-analysis'],
-  ) {
-    signal.throwIfAborted()
-    const prefix = `${workerQueuePrefix}-background-cpu-routing-${randomUUID()}`
-    ownedQueue = new Queue(BACKGROUND_CPU_QUEUE_NAME, { connection: workerQueueConnection, prefix })
-    ownedEvents = new QueueEvents(BACKGROUND_CPU_QUEUE_NAME, {
-      connection: workerQueueConnection,
-      prefix,
-      lastEventId: '0',
-      blockTimeout: 100,
-    })
-    ownedWorker = createBackgroundCpuWorker({
-      handlers: BACKGROUND_CPU_HANDLERS,
-      domains,
-      prefix,
-      concurrency: 1,
-      blockTimeout: 100,
-      promotionInterval: 100,
-    })
-    ownedWorker.on('error', () => undefined)
-    await Promise.all([ownedWorker.waitUntilReady(), ownedEvents.waitUntilReady()])
-    signal.throwIfAborted()
-    return { queue: ownedQueue, events: ownedEvents, worker: ownedWorker }
-  }
-
-  async function reserveContentAnalysis(signal: AbortSignal) {
-    signal.throwIfAborted()
-    reservation = acquireContentAnalysisTestReservation('shared')
-    await reservation
-    signal.throwIfAborted()
-  }
 
   it.each([
     {
@@ -178,7 +102,6 @@ describe('background-cpu production routing through real GlideMQ', () => {
   })
 
   it('acknowledges a staydown job for an image that no longer exists', async ({ signal }) => {
-    await reserveContentAnalysis(signal)
     const { queue, events } = await startWorker(signal)
     const completed = waitForQueueDomainTestResult(once(events, 'completed', { signal }), signal)
     const definition = requireBackgroundCpuJob('content-analysis.staydown-hash')
@@ -197,7 +120,6 @@ describe('background-cpu production routing through real GlideMQ', () => {
   it('completes an exhausted language backfill without changing its retained cursor', async ({
     signal,
   }) => {
-    await reserveContentAnalysis(signal)
     const { queue, events } = await startWorker(signal)
     const completed = waitForQueueDomainTestResult(once(events, 'completed', { signal }), signal)
     const definition = requireBackgroundCpuJob('content-analysis.backfill_users')

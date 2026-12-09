@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
-import { CACHE_PURGE_TAGS_JOB } from '@queues/background/enqueues/cache-purge-jobs'
-import { getBackgroundDomainDefinition } from '@queues/background/enqueues/registry'
+import {
+  CACHE_PURGE_DOMAIN,
+  CACHE_PURGE_TAGS_JOB,
+} from '@queues/background/enqueues/cache-purge-jobs'
 import {
   startBackgroundHarness,
   type BackgroundHarness,
@@ -22,7 +24,7 @@ describe('cache-purge domain rate limit through real GlideMQ', () => {
   })
 
   it('starts no more purges than the Workers Cache window allows, across workers', async () => {
-    const rateLimit = getBackgroundDomainDefinition('cache-purge').rateLimit
+    const rateLimit = CACHE_PURGE_DOMAIN.rateLimit
     if (!rateLimit) throw new Error('cache-purge requires a rate limit')
     const startedIds: string[] = []
     const windowFull = Promise.withResolvers<void>()

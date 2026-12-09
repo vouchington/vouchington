@@ -1,10 +1,7 @@
 import { clampRateLimitDelayMs, UnrecoverableError } from '@vouchington/queue-errors'
-import { getPauseRecheckMs, type BackgroundCpuDomain } from '@queues/background-cpu/config'
-import {
-  getBackgroundCpuDomainDefinition,
-  getBackgroundCpuJob,
-} from '@queues/background-cpu/enqueues/registry'
-import type { BackgroundCpuHandler } from '@queues/background-cpu/types'
+import { getPauseRecheckMs } from '@queues/background-cpu/config'
+import { getBackgroundCpuJob } from '@queues/background-cpu/enqueues/registry'
+import type { BackgroundCpuHandler, BackgroundCpuJobDefinition } from '@queues/background-cpu/types'
 import {
   extendCpuProviderCooldownMs,
   getCpuProviderCooldownRemainingMs,
@@ -25,8 +22,8 @@ export function createBackgroundCpuProcessor(handlers: ReadonlyMap<string, Backg
   return async function processBackgroundCpuJob(job: Job): Promise<unknown> {
     const handler = handlers.get(job.name)
     if (!handler) return rejectUnservedJob(job)
-    const { domain } = handler.job
-    if (await isQueueDomainPaused(domain)) return deferJob(job, domain, getPauseRecheckMs())
+    if (await isQueueDomainPaused(handler.job.domain))
+      return deferJob(job, handler.job, getPauseRecheckMs())
     return runWithProviderCooldown(job, handler)
   }
 }
@@ -50,7 +47,7 @@ async function runWithProviderCooldown(job: Job, handler: BackgroundCpuHandler):
       job,
       clampRateLimitDelayMs((err as { delayMs?: number }).delayMs),
       groupKey,
-      handler.job.domain,
+      handler.job,
     )
   }
 }
@@ -59,9 +56,12 @@ async function runWithProviderCooldown(job: Job, handler: BackgroundCpuHandler):
  * A paused domain with a shared group parks that group; a domain with independent lanes delays
  * only the current job. The job rechecks the durable pause control when it activates again.
  */
-function deferJob(job: Job, domain: BackgroundCpuDomain, delayMs: number): Promise<never> {
-  const { deferral } = getBackgroundCpuDomainDefinition(domain)
-  if (deferral !== 'job' && job.groupKey === domain) {
+function deferJob(
+  job: Job,
+  definition: BackgroundCpuJobDefinition,
+  delayMs: number,
+): Promise<never> {
+  if (definition.deferral === 'group' && job.groupKey === definition.domain) {
     return job.rateLimitGroup(delayMs)
   }
   return job.moveToDelayed(Date.now() + delayMs)
@@ -72,13 +72,13 @@ async function deferProviderRateLimitedJob(
   job: Job,
   delayMs: number,
   groupKey: string | undefined,
-  domain: BackgroundCpuDomain,
+  definition: BackgroundCpuJobDefinition,
 ): Promise<never> {
   if (groupKey) {
     const remainingMs = await extendCpuProviderCooldownMs(groupKey, delayMs)
     return job.moveToDelayed(Date.now() + remainingMs)
   }
-  if (domain !== 'gemini-embeddings') return deferJob(job, domain, delayMs)
+  if (definition.domain !== 'gemini-embeddings') return deferJob(job, definition, delayMs)
   return job.moveToDelayed(Date.now() + delayMs)
 }
 

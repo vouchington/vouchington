@@ -3,4 +3,14 @@
 # expire within 30 days.
 # See: https://trivy.dev/docs/latest/configuration/filtering/#trivyignoreyaml
 
-vulnerabilities: []
+vulnerabilities:
+  # The fixed libc6 (2.41-12+deb13u6) is only in trixie-security; no distroless or Debian base image
+  # ships it yet. Remove this entry when the runtime-base pin carries deb13u6.
+  - id: CVE-2026-136270
+    purls:
+      - pkg:deb/debian/libc6@2.41-12%2Bdeb13u4
+    statement: >-
+      Not exploitable: the flaw needs control of the OUTPUT_CHARSET environment variable, and our
+      api and worker images set their environment only from the image and task definitions, never
+      from request input. Cleanup: https://github.com/vouchington/vouchington/issues/7626
+    expired_at: 2026-12-23

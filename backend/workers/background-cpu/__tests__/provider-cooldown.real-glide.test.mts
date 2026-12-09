@@ -11,10 +11,7 @@ import {
   startRealGlideBackgroundLifecycle,
   type RealGlideBackgroundHarness,
 } from '@voucha/test-helpers/real-glide-background-lifecycle'
-import {
-  acquireContentAnalysisTestReservation,
-  waitForQueueDomainTestResult,
-} from '@voucha/test-helpers/queue-domain-controls'
+import { waitForQueueDomainTestResult } from '@voucha/test-helpers/queue-domain-controls'
 import { acquireEmbeddingCreationCooldown } from '@voucha/test-helpers/embedding-creation-cooldown'
 import { createBackgroundCpuProcessor } from '../processors.mts'
 
@@ -26,7 +23,6 @@ const creationPost = requireBackgroundCpuJob('gemini-embeddings.create_posts')
 describe('background-cpu groups through real GlideMQ', () => {
   let harness: RealGlideBackgroundHarness<BackgroundCpuJobDefinition> | undefined
   let events: QueueEvents | undefined
-  let reservation: ReturnType<typeof acquireContentAnalysisTestReservation> | undefined
   let pendingWork: Promise<unknown> | undefined
   let cleanup: () => Promise<void>
 
@@ -35,10 +31,6 @@ describe('background-cpu groups through real GlideMQ', () => {
     cleanup = () =>
       (closing ??= (async () => {
         await using closingResources = new AsyncDisposableStack()
-        closingResources.defer(async () => {
-          const lease = await reservation
-          await lease?.release()
-        })
         closingResources.defer(async () => {
           const results = await Promise.allSettled([harness?.close(), events?.close()])
           const errors = results
@@ -50,9 +42,6 @@ describe('background-cpu groups through real GlideMQ', () => {
         await pendingWork?.catch(() => undefined)
       })())
     context.onTestFinished(cleanup)
-    reservation = acquireContentAnalysisTestReservation('shared')
-    await reservation
-    context.signal.throwIfAborted()
   })
   afterEach(() => cleanup())
 

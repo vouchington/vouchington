@@ -54,6 +54,8 @@ export type BackgroundCpuJobSpec = {
 export type BackgroundCpuJobDefinition<TData = unknown> = {
   readonly name: string
   readonly domain: BackgroundCpuDomain
+  /** The domain's deferral, carried here so the processor defers without a registry lookup. */
+  readonly deferral: 'group' | 'job'
   /** Defaults for every enqueue; the queue resolves ordering concurrency at admission. */
   readonly options: Readonly<JobOptions>
   readonly data?: TData

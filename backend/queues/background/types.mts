@@ -34,6 +34,8 @@ export type BackgroundJobSpec = {
 export type BackgroundJobDefinition<TData = unknown, TSensitive extends boolean = boolean> = {
   readonly name: string
   readonly domain: BackgroundDomain
+  /** The domain's deferral, carried here so the processor defers without a registry lookup. */
+  readonly deferral: 'group' | 'job'
   /** Defaults for every enqueue; the queue resolves ordering concurrency at admission. */
   readonly options: Readonly<JobOptions>
   readonly sensitive?: TSensitive
