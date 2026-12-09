@@ -27,6 +27,7 @@ describe('renderCommunityModerationSummaryEmail', () => {
       unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
       physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
       remainingCommunityCount: 0,
+      countCap: 100,
       communities: [
         {
           communityId: 'travel-hackers',
@@ -59,6 +60,42 @@ describe('renderCommunityModerationSummaryEmail', () => {
     expect(result.text).toContain('Pending reports: 3')
   })
 
+  it('caps counts at the cap the collection carried', async () => {
+    const community = {
+      communityId: 'small-cap',
+      name: 'Small Cap',
+      url: 'https://voucha.ai/communities/small-cap/settings/moderation',
+      pendingPostReviews: 3,
+      pendingApplications: 2,
+      pendingReports: 0,
+      escalatedItems: 0,
+      suspectedBanEvaders: 0,
+      newMembers: 0,
+      departedMembers: 0,
+      netMemberChange: 0,
+      totalActiveMembers: 1,
+      newDiscussionPosts: 0,
+      newReviewPosts: 0,
+      newDataPointPosts: 0,
+      topDiscussionTitle: null,
+      topDiscussionReplyCount: 0,
+      activeMemberCount: 1,
+      activeMemberRate: 1,
+    }
+    const result = await renderCommunityModerationSummaryEmail({
+      generatedForDate: 'July 9, 2026',
+      settingsUrl: 'https://voucha.ai/my/notification-settings',
+      unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
+      physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
+      remainingCommunityCount: 0,
+      countCap: 3,
+      communities: [community],
+    })
+
+    expect(result.text).toContain('Pending post reviews: 99+')
+    expect(result.text).toContain('Pending applications: 2')
+  })
+
   it('caps count display and shows member counts and remaining communities when rates are unavailable', async () => {
     const result = await renderCommunityModerationSummaryEmail({
       generatedForDate: 'July 9, 2026',
@@ -66,6 +103,7 @@ describe('renderCommunityModerationSummaryEmail', () => {
       unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
       physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
       remainingCommunityCount: 100,
+      countCap: 100,
       communities: [
         {
           communityId: 'busy',
@@ -106,6 +144,7 @@ describe('renderCommunityModerationSummaryEmail', () => {
       unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
       physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
       remainingCommunityCount: 1,
+      countCap: 100,
       communities: [],
     })
     expect(oneRemaining.text).toContain('And 1 more community')
@@ -117,6 +156,7 @@ describe('renderCommunityModerationSummaryEmail', () => {
       unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
       physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
       remainingCommunityCount: 99,
+      countCap: 100,
       communities: [],
     })
     expect(ninetyNineRemaining.text).toContain('And 99 more communities')
@@ -130,6 +170,7 @@ describe('renderCommunityModerationSummaryEmail', () => {
       unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
       physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
       remainingCommunityCount: 0,
+      countCap: 100,
       uiLocale: 'fr',
       communities: [
         {
@@ -200,6 +241,7 @@ describe('renderCommunityModerationSummaryEmail', () => {
         unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
         physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
         remainingCommunityCount: 0,
+        countCap: 100,
         uiLocale,
         communities: [
           {
@@ -246,6 +288,7 @@ describe('renderCommunityModerationSummaryEmail', () => {
         unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
         physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
         remainingCommunityCount: 0,
+        countCap: 100,
         communities: [],
         uiLocale,
       })

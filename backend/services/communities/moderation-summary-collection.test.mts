@@ -7,7 +7,9 @@ import {
   insertTestModerationSummaryCommunityCohort,
   insertTestModerationSummaryReviewCohort,
 } from '@voucha/test-helpers/moderation-summary-count-fixture'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { moderationSummaryWorkConfig } from './moderation-summary-work.mts'
 import {
   createTestUser,
   insertTestCommunity,
@@ -101,11 +103,15 @@ describe('bounded moderator digest collection', () => {
       topDiscussionReplyCount: 1,
     })
   })
-  it('caps independently counted work and activity at the 99+ boundary', async () => {
+  it('caps independently counted work and activity at the configured count cap', async () => {
+    const countCap = 3
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(moderationSummaryWorkConfig, { count_cap: countCap }),
+    )
     const user = await createTestUser()
     const community = await insertTestCommunity({ createdById: user.id })
     const excluded = await insertTestCommunity({ createdById: user.id })
-    await insertTestModerationSummaryReviewCohort(community.id, user.id)
+    await insertTestModerationSummaryReviewCohort(community.id, user.id, countCap + 1)
     const end = new Date()
     const start = new Date(end.getTime() - 86400000)
     await insertTestCommunityMember({ communityId: community.id, userId: user.id, role: 'owner' })
@@ -114,8 +120,8 @@ describe('bounded moderator digest collection', () => {
     expect(cards).toEqual([
       expect.objectContaining({
         communityId: community.id,
-        pendingPostReviews: 100,
-        newDiscussionPosts: 100,
+        pendingPostReviews: countCap,
+        newDiscussionPosts: countCap,
       }),
     ])
   })

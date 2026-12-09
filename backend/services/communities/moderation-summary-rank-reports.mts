@@ -17,10 +17,11 @@ import {
 export async function collectRankReportPostPage(
   scan: ModerationSummaryScan,
   size: number,
+  countCap: number,
   options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
   const { pending_reports: pending, escalated_items: escalated } = scan.metrics
-  if (pending === 100 && escalated === 100)
+  if (pending === countCap && escalated === countCap)
     return { state: startModerationSummarySource(scan), next: 'evaders' }
   const upperId = await readModerationSummarySourceUpper(scan, 'report-posts', options)
   const { rows } = await read<{
@@ -58,6 +59,7 @@ export async function collectRankReportPostPage(
 export async function collectRankReportPage(
   scan: ModerationSummaryScan,
   size: number,
+  countCap: number,
   options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
   const upperId = await readModerationSummaryChildUpper(scan, options)
@@ -80,14 +82,15 @@ export async function collectRankReportPage(
   let { pending_reports: pending, escalated_items: escalated } = scan.metrics
   for (const row of rows) {
     if (row.current_community_id !== scan.communityId) continue
-    pending = capModerationSummaryCount(pending)
-    if (row.escalated_at || row.latest_escalates) escalated = capModerationSummaryCount(escalated)
+    pending = capModerationSummaryCount(pending, countCap)
+    if (row.escalated_at || row.latest_escalates)
+      escalated = capModerationSummaryCount(escalated, countCap)
   }
   const metrics = { ...scan.metrics, pending_reports: pending, escalated_items: escalated }
   if (
     rows.length < size ||
     rows[0]?.current_community_id !== scan.communityId ||
-    (pending === 100 && escalated === 100)
+    (pending === countCap && escalated === countCap)
   )
     return {
       state: { ...scan, parentId: null, childUpperId: null, metrics },

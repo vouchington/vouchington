@@ -79,16 +79,16 @@ const runEvaders: StageRunner = async args => {
 const stageRunners: Record<ModerationSummaryStage, StageRunner> = {
   memberships: runModerationSummaryMemberships,
   reviews: scanStage('reviews', (scan, size, args) =>
-    collectRankReviewPage(scan, size, args.queryOptions),
+    collectRankReviewPage(scan, size, args.countCap, args.queryOptions),
   ),
   applications: scanStage('applications', (scan, size, args) =>
-    collectRankApplicationPage(scan, size, args.queryOptions),
+    collectRankApplicationPage(scan, size, args.countCap, args.queryOptions),
   ),
   reportPosts: scanStage('reportPosts', (scan, size, args) =>
-    collectRankReportPostPage(scan, size, args.queryOptions),
+    collectRankReportPostPage(scan, size, args.countCap, args.queryOptions),
   ),
   reports: scanStage('reports', (scan, size, args) =>
-    collectRankReportPage(scan, size, args.queryOptions),
+    collectRankReportPage(scan, size, args.countCap, args.queryOptions),
   ),
   evaders: runEvaders,
   members: scanStage('members', (scan, size, args) => {
@@ -100,15 +100,29 @@ const stageRunners: Record<ModerationSummaryStage, StageRunner> = {
       start,
       end,
       size,
+      args.countCap,
       args.queryOptions,
     )
   }),
   activityPosts: scanStage('activityPosts', (scan, size, args) => {
     const { startId, endId } = activityRange(args)
-    return collectModerationSummaryActivityPostPage(scan, startId, endId, size, args.queryOptions)
+    return collectModerationSummaryActivityPostPage(
+      scan,
+      startId,
+      endId,
+      size,
+      args.countCap,
+      args.queryOptions,
+    )
   }),
   replies: scanStage('replies', (scan, size, args) =>
-    collectModerationSummaryReplyPage(scan, activityRange(args).endId, size, args.queryOptions),
+    collectModerationSummaryReplyPage(
+      scan,
+      activityRange(args).endId,
+      size,
+      args.countCap,
+      args.queryOptions,
+    ),
   ),
   card: runModerationSummaryCard,
 }

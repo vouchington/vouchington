@@ -20,6 +20,7 @@ import { insertTestModerationReport } from '@voucha/test-helpers/entities/modera
 import {
   createModerationSummaryScan,
   createModerationSummaryCollection,
+  MODERATION_SUMMARY_COUNT_CAP_MAX,
 } from '@queues/background/enqueues/moderation-summary-state'
 import {
   collectRankReviewPage,
@@ -49,7 +50,11 @@ describe('moderation digest backlog boundaries', () => {
       postId: post,
       submittedById: user.id,
     })
-    const reviews = await collectRankReviewPage(createModerationSummaryScan(community.id), 1)
+    const reviews = await collectRankReviewPage(
+      createModerationSummaryScan(community.id),
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(reviews.state).toMatchObject({
       sourceUpperId: post,
       metrics: { pending_post_reviews: 1 },
@@ -67,7 +72,9 @@ describe('moderation digest backlog boundaries', () => {
       postId: later,
       submittedById: user.id,
     })
-    expect(await collectRankReviewPage(reviews.state, 1)).toMatchObject({
+    expect(
+      await collectRankReviewPage(reviews.state, 1, MODERATION_SUMMARY_COUNT_CAP_MAX),
+    ).toMatchObject({
       state: { metrics: { pending_post_reviews: 1 } },
       next: 'applications',
     })
@@ -76,6 +83,7 @@ describe('moderation digest backlog boundaries', () => {
     const applications = await collectRankApplicationPage(
       createModerationSummaryScan(community.id),
       25,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
     )
     expect(applications.state.metrics.pending_applications).toBe(1)
 
@@ -86,12 +94,16 @@ describe('moderation digest backlog boundaries', () => {
       communityId: community.id,
       createdAt: future,
     })
-    const parents = await collectRankReportPostPage(createModerationSummaryScan(community.id), 25)
+    const parents = await collectRankReportPostPage(
+      createModerationSummaryScan(community.id),
+      25,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(parents).toMatchObject({
       state: { parentId: post, sourceUpperId: later },
       next: 'reports',
     })
-    const reports = await collectRankReportPage(parents.state, 1)
+    const reports = await collectRankReportPage(parents.state, 1, MODERATION_SUMMARY_COUNT_CAP_MAX)
     expect(reports.state).toMatchObject({
       childUpperId: report,
       sourceUpperId: later,
@@ -159,6 +171,7 @@ describe('moderation digest backlog boundaries', () => {
     })
     const args = {
       userId: recipient.id,
+      countCap: MODERATION_SUMMARY_COUNT_CAP_MAX,
       windowStart: at(-86_400_000),
       windowEnd,
       eligibilityAt: windowEnd,
@@ -216,6 +229,7 @@ describe('moderation digest backlog boundaries', () => {
     })
     const first = await runModerationSummaryMemberships({
       userId: recipient.id,
+      countCap: MODERATION_SUMMARY_COUNT_CAP_MAX,
       windowStart: start,
       windowEnd: end,
       eligibilityAt: end,
@@ -236,12 +250,21 @@ describe('moderation digest backlog boundaries', () => {
       start,
       end,
       1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
     )
     expect(page.state).toMatchObject({
       sourceUpperId: member.id,
       metrics: { total_active_members: 1, new_members: 0 },
     })
-    const next = await collectModerationSummaryMemberPage(page.state, lower, upper, start, end, 1)
+    const next = await collectModerationSummaryMemberPage(
+      page.state,
+      lower,
+      upper,
+      start,
+      end,
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(next.state.metrics).toMatchObject({ total_active_members: 2, new_members: 0 })
   })
 })

@@ -1,3 +1,4 @@
+import { MODERATION_SUMMARY_COUNT_CAP_MAX } from '@queues/background/enqueues/moderation-summary-state'
 import { describe, expect, it } from 'vitest'
 import { createTestUser, claimCurrentModerationSummaryForTest } from '@voucha/test-helpers'
 import { createModerationSummaryCollection } from '@voucha/test-helpers/moderation-summary-collection'
@@ -11,6 +12,7 @@ const variables = (dispatchTimeZone: string) => ({
   unsubscribeUrl: 'https://example.test/unsubscribe',
   physicalAddress: 'Voucha, 123 Test St, Test City, CA 94000',
   remainingCommunityCount: 0,
+  countCap: MODERATION_SUMMARY_COUNT_CAP_MAX,
   communities: [],
   collection: createModerationSummaryCollection(),
 })

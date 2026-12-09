@@ -18,6 +18,7 @@ import { getMinUuidv7ForDate } from '@modules/utils'
 import {
   createModerationSummaryScan,
   MODERATION_SUMMARY_ZERO_ID,
+  MODERATION_SUMMARY_COUNT_CAP_MAX,
 } from '@queues/background/enqueues/moderation-summary-state'
 import { rejectApplication } from './applications/review.mts'
 import {
@@ -64,12 +65,20 @@ describe('moderator digest raw source pages', () => {
       submittedById: user.id,
     })
     await markTestPostDeletedBy(first, user.id)
-    const firstPage = await collectRankReviewPage(createModerationSummaryScan(community.id), 1)
+    const firstPage = await collectRankReviewPage(
+      createModerationSummaryScan(community.id),
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(firstPage).toMatchObject({
       state: { afterId: first, metrics: { pending_post_reviews: 0 } },
       next: null,
     })
-    const secondPage = await collectRankReviewPage(firstPage.state, 1)
+    const secondPage = await collectRankReviewPage(
+      firstPage.state,
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(secondPage.state).toMatchObject({
       afterId: second,
       metrics: { pending_post_reviews: 1 },
@@ -98,12 +107,22 @@ describe('moderator digest raw source pages', () => {
     await markTestPostDeletedBy(deletedReply, user.id)
     const replyUpper = getMinUuidv7ForDate(new Date(Date.now() + 1000))
     const replies = { ...createModerationSummaryScan(community.id), parentId: second }
-    const deletedPage = await collectModerationSummaryReplyPage(replies, replyUpper, 1)
+    const deletedPage = await collectModerationSummaryReplyPage(
+      replies,
+      replyUpper,
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(deletedPage).toMatchObject({
       state: { afterChildId: deletedReply, childCount: 0 },
       next: null,
     })
-    const livePage = await collectModerationSummaryReplyPage(deletedPage.state, replyUpper, 1)
+    const livePage = await collectModerationSummaryReplyPage(
+      deletedPage.state,
+      replyUpper,
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(livePage.state).toMatchObject({ afterChildId: liveReply, childCount: 1 })
   })
 
@@ -134,6 +153,7 @@ describe('moderator digest raw source pages', () => {
       start,
       end,
       25,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
     )
     expect(page.state.metrics).toMatchObject({
       new_members: 0,
@@ -165,18 +185,32 @@ describe('moderator digest raw source pages', () => {
       recommendedAction: 'escalate',
     })
     await markTestPostDeletedBy(postId, user.id)
-    const parents = await collectRankReportPostPage(createModerationSummaryScan(original.id), 1)
+    const parents = await collectRankReportPostPage(
+      createModerationSummaryScan(original.id),
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(parents).toMatchObject({ state: { parentId: postId }, next: 'reports' })
-    const counted = await collectRankReportPage(parents.state, 1)
+    const counted = await collectRankReportPage(parents.state, 1, MODERATION_SUMMARY_COUNT_CAP_MAX)
     expect(counted.state.metrics).toMatchObject({ pending_reports: 1, escalated_items: 1 })
     const retained = { ...createModerationSummaryScan(original.id), parentId: postId }
     await moveTestModerationSummaryPost(postId, moved.id)
-    expect(await collectRankReportPage(retained, 1)).toMatchObject({
+    expect(
+      await collectRankReportPage(retained, 1, MODERATION_SUMMARY_COUNT_CAP_MAX),
+    ).toMatchObject({
       state: { parentId: null, metrics: { pending_reports: 0, escalated_items: 0 } },
       next: 'reportPosts',
     })
-    const newParents = await collectRankReportPostPage(createModerationSummaryScan(moved.id), 1)
-    const newCounted = await collectRankReportPage(newParents.state, 1)
+    const newParents = await collectRankReportPostPage(
+      createModerationSummaryScan(moved.id),
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
+    const newCounted = await collectRankReportPage(
+      newParents.state,
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(newCounted.state.metrics).toMatchObject({ pending_reports: 1, escalated_items: 1 })
   })
 
@@ -209,7 +243,11 @@ describe('moderator digest raw source pages', () => {
       createdAt: new Date(now - 1000),
     })
 
-    const first = await collectRankApplicationPage(createModerationSummaryScan(target.id), 1)
+    const first = await collectRankApplicationPage(
+      createModerationSummaryScan(target.id),
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(first).toMatchObject({
       next: null,
       state: {
@@ -225,7 +263,11 @@ describe('moderator digest raw source pages', () => {
       createdAt: new Date(now),
     })
 
-    const second = await collectRankApplicationPage(first.state, 1)
+    const second = await collectRankApplicationPage(
+      first.state,
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(second).toMatchObject({
       next: null,
       state: {
@@ -235,7 +277,11 @@ describe('moderator digest raw source pages', () => {
       },
     })
 
-    const exhausted = await collectRankApplicationPage(second.state, 1)
+    const exhausted = await collectRankApplicationPage(
+      second.state,
+      1,
+      MODERATION_SUMMARY_COUNT_CAP_MAX,
+    )
     expect(exhausted).toMatchObject({
       next: 'reportPosts',
       state: {

@@ -6,23 +6,23 @@ import type { CommunityModerationSummaryEmailProps } from './types.mts'
 
 type Community = CommunityModerationSummaryEmailProps['communities'][number]
 
-function displayCount(count: number, t: EmailTranslator): string {
-  return count >= 100 ? t('countCapped') : String(count)
+function displayCount(count: number, cap: number, t: EmailTranslator): string {
+  return count >= cap ? t('countCapped') : String(count)
 }
 
-function displayMemberChange(community: Community, t: EmailTranslator): string {
+function displayMemberChange(community: Community, cap: number, t: EmailTranslator): string {
   if (community.netMemberChange === null) {
-    return `${t('newMembers')}: ${displayCount(community.newMembers, t)}, ${t('departedMembers')}: ${displayCount(community.departedMembers, t)}`
+    return `${t('newMembers')}: ${displayCount(community.newMembers, cap, t)}, ${t('departedMembers')}: ${displayCount(community.departedMembers, cap, t)}`
   }
-  if (community.netMemberChange >= 100) return `+${t('countCapped')}`
-  if (community.netMemberChange <= -100) return `-${t('countCapped')}`
+  if (community.netMemberChange >= cap) return `+${t('countCapped')}`
+  if (community.netMemberChange <= -cap) return `-${t('countCapped')}`
   return community.netMemberChange > 0
     ? `+${community.netMemberChange}`
     : String(community.netMemberChange)
 }
 
-function displayTopDiscussionReplies(count: number, t: EmailTranslator): string {
-  return count >= 100 ? t('topDiscussionRepliesCapped') : t('topDiscussionReplies', { count })
+function displayTopDiscussionReplies(count: number, cap: number, t: EmailTranslator): string {
+  return count >= cap ? t('topDiscussionRepliesCapped') : t('topDiscussionReplies', { count })
 }
 
 export function remainingCommunitiesCopy(count: number, t: EmailTranslator): string {
@@ -37,25 +37,26 @@ export function renderCommunityModerationSummaryText(
   locale: UiLocale,
 ): string {
   const dateVars = { date: props.generatedForDate }
+  const { countCap } = props
   const communitySummaries = props.communities.flatMap(community => [
     community.name,
-    `${t('pendingPostReviews')}: ${displayCount(community.pendingPostReviews, t)}`,
-    `${t('pendingApplications')}: ${displayCount(community.pendingApplications, t)}`,
-    `${t('pendingReports')}: ${displayCount(community.pendingReports, t)}`,
-    `${t('escalatedItems')}: ${displayCount(community.escalatedItems, t)}`,
-    `${t('suspectedBanEvaders')}: ${displayCount(community.suspectedBanEvaders, t)}`,
+    `${t('pendingPostReviews')}: ${displayCount(community.pendingPostReviews, countCap, t)}`,
+    `${t('pendingApplications')}: ${displayCount(community.pendingApplications, countCap, t)}`,
+    `${t('pendingReports')}: ${displayCount(community.pendingReports, countCap, t)}`,
+    `${t('escalatedItems')}: ${displayCount(community.escalatedItems, countCap, t)}`,
+    `${t('suspectedBanEvaders')}: ${displayCount(community.suspectedBanEvaders, countCap, t)}`,
     t('activityHeading'),
-    `${t('memberChange')}: ${displayMemberChange(community, t)}`,
-    `${t('totalActiveMembers')}: ${displayCount(community.totalActiveMembers, t)}`,
-    `${t('newDiscussions')}: ${displayCount(community.newDiscussionPosts, t)}`,
-    `${t('newReviews')}: ${displayCount(community.newReviewPosts, t)}`,
-    `${t('newDataPoints')}: ${displayCount(community.newDataPointPosts, t)}`,
+    `${t('memberChange')}: ${displayMemberChange(community, countCap, t)}`,
+    `${t('totalActiveMembers')}: ${displayCount(community.totalActiveMembers, countCap, t)}`,
+    `${t('newDiscussions')}: ${displayCount(community.newDiscussionPosts, countCap, t)}`,
+    `${t('newReviews')}: ${displayCount(community.newReviewPosts, countCap, t)}`,
+    `${t('newDataPoints')}: ${displayCount(community.newDataPointPosts, countCap, t)}`,
     ...(community.topDiscussionTitle !== null
       ? [
-          `${t('topDiscussion')}: ${community.topDiscussionTitle} (${displayTopDiscussionReplies(community.topDiscussionReplyCount, t)})`,
+          `${t('topDiscussion')}: ${community.topDiscussionTitle} (${displayTopDiscussionReplies(community.topDiscussionReplyCount, countCap, t)})`,
         ]
       : []),
-    `${t('activeMembers')}: ${community.activeMemberRate === null ? displayCount(community.activeMemberCount, t) : `${displayCount(community.activeMemberCount, t)} (${Math.round(community.activeMemberRate * 100)}%)`}`,
+    `${t('activeMembers')}: ${community.activeMemberRate === null ? displayCount(community.activeMemberCount, countCap, t) : `${displayCount(community.activeMemberCount, countCap, t)} (${Math.round(community.activeMemberRate * 100)}%)`}`,
     `${t('itemButton')}: ${community.url}`,
     '',
   ])

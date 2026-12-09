@@ -106,31 +106,6 @@ export async function insertUnknownSelectedRecipient(
   await query.commit()
 }
 
-export async function insertOversizedSelectedRecipientSet(
-  senderUserId: string,
-  postId: string,
-): Promise<void> {
-  await using query = await beginTransaction()
-  const { rows } = await query<{ id: string }>(
-    sql`/* insertOversizedSelectedRecipientSet */ INSERT INTO follower_distributions
-      (sender_user_id, action, audience, post_id)
-      VALUES (${senderUserId}, 'post_send', 'selected_followers', ${postId})
-      RETURNING id`,
-  )
-  const recipients = await query<{ id: string }>(sql`/* insertOversizedSelectedRecipientSet:users */
-    INSERT INTO users (id)
-    SELECT uuidv7() FROM generate_series(1, 101)
-    RETURNING id
-  `)
-  await query(
-    sql`/* insertOversizedSelectedRecipientSet:rows */ INSERT INTO follower_distribution_selected_recipients
-      (distribution_id, recipient_user_id)
-      SELECT ${rows[0]!.id}, recipient.id
-      FROM unnest(${recipients.rows.map(row => row.id)}::uuid[]) AS recipient(id)`,
-  )
-  await query.commit()
-}
-
 export async function insertChatMessageWithoutContent(
   conversationId: string,
   createdById: string,

@@ -37,6 +37,7 @@ const CommunityModerationSummaryEmail: PreviewableEmailComponent<
   physicalAddress,
   communities,
   remainingCommunityCount,
+  countCap,
   uiLocale,
 }) =>
   (() => {
@@ -64,6 +65,7 @@ const CommunityModerationSummaryEmail: PreviewableEmailComponent<
                   <CommunityModerationSummaryCard
                     key={community.communityId}
                     community={community}
+                    countCap={countCap}
                     t={t}
                   />
                 ))
@@ -156,6 +158,7 @@ CommunityModerationSummaryEmail.PreviewProps = {
     },
   ],
   remainingCommunityCount: 0,
+  countCap: 100,
 }
 
 async function renderCommunityModerationSummaryEmail(

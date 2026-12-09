@@ -13,6 +13,8 @@ export type ModerationSummaryCard = CommunityModerationSummaryEmailProps['commun
 /** What one stage job reads: the recipient window and the state the previous stage left. */
 export type ModerationSummaryStageArgs = {
   userId: string
+  /** The saturation count, fixed when the collection began. */
+  countCap: number
   windowStart: Date
   windowEnd: Date
   eligibilityAt: Date
@@ -31,9 +33,9 @@ export type ModerationSummaryStageResult = {
 /** One page of a stage: the next state, and the next job when this stage is finished. */
 export type PageStep<TState> = { state: TState; next: ModerationSummaryNext | null }
 
-/** Counts one more row, saturating at the 99+ display cap. */
-export function capModerationSummaryCount(count: number): number {
-  return Math.min(100, count + 1)
+/** Counts one more row, saturating at the display cap (99+ at the default 100). */
+export function capModerationSummaryCount(count: number, cap: number): number {
+  return Math.min(cap, count + 1)
 }
 
 /** The scan a later stage starts from: a fresh source cursor with the counters carried over. */

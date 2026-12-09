@@ -17,6 +17,7 @@ export async function collectModerationSummaryMemberPage(
   start: Date,
   end: Date,
   size: number,
+  countCap: number,
   options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
   const upperId = await readMemberUpper(scan, options)
@@ -37,16 +38,16 @@ export async function collectModerationSummaryMemberPage(
     ORDER BY member.community_id,member.id LIMIT ${size}`,
     options,
   )
+  const bump = (count: number) => capModerationSummaryCount(count, countCap)
   let { new_members, departed_members, total_active_members, active_member_count } = scan.metrics
   for (const row of rows) {
-    if (row.user_live && row.id >= startId && row.id < endId)
-      new_members = capModerationSummaryCount(new_members)
+    if (row.user_live && row.id >= startId && row.id < endId) new_members = bump(new_members)
     if (row.removed_at && new Date(row.removed_at) >= start && new Date(row.removed_at) < end)
-      departed_members = capModerationSummaryCount(departed_members)
+      departed_members = bump(departed_members)
     if (row.removed_at === null) {
-      if (row.user_live) total_active_members = capModerationSummaryCount(total_active_members)
+      if (row.user_live) total_active_members = bump(total_active_members)
       // Intentional: the baseline engagement count does not filter deleted users.
-      if (row.engaged) active_member_count = capModerationSummaryCount(active_member_count)
+      if (row.engaged) active_member_count = bump(active_member_count)
     }
   }
   const state = {
@@ -62,7 +63,9 @@ export async function collectModerationSummaryMemberPage(
     },
   }
   return rows.length < size ||
-    [new_members, departed_members, total_active_members, active_member_count].every(n => n === 100)
+    [new_members, departed_members, total_active_members, active_member_count].every(
+      n => n === countCap,
+    )
     ? { state: startModerationSummarySource(state), next: 'activityPosts' }
     : { state, next: null }
 }
@@ -86,6 +89,7 @@ export async function collectModerationSummaryActivityPostPage(
   startId: string,
   endId: string,
   size: number,
+  countCap: number,
   options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
   const lower =
@@ -112,18 +116,17 @@ export async function collectModerationSummaryActivityPostPage(
     options,
   )
   let { new_discussion_posts, new_review_posts, new_data_point_posts } = scan.metrics
+  const bump = (count: number) => capModerationSummaryCount(count, countCap)
   let bestDiscussion = scan.bestDiscussion
   let afterId = scan.afterId
   for (const row of rows) {
     afterId = row.id
     if (row.deleted_at !== null) continue
-    if (row.post_type === 'discussion')
-      new_discussion_posts = capModerationSummaryCount(new_discussion_posts)
-    if (row.post_type === 'review') new_review_posts = capModerationSummaryCount(new_review_posts)
-    if (row.post_type === 'data_point')
-      new_data_point_posts = capModerationSummaryCount(new_data_point_posts)
+    if (row.post_type === 'discussion') new_discussion_posts = bump(new_discussion_posts)
+    if (row.post_type === 'review') new_review_posts = bump(new_review_posts)
+    if (row.post_type === 'data_point') new_data_point_posts = bump(new_data_point_posts)
     // First ascending discussion with a saturated reply count wins every later tie.
-    if (row.post_type === 'discussion' && bestDiscussion?.replies !== 100) {
+    if (row.post_type === 'discussion' && bestDiscussion?.replies !== countCap) {
       if (!row.has_children) {
         bestDiscussion ??= { id: row.id, replies: 0 }
         continue
@@ -160,6 +163,7 @@ export async function collectModerationSummaryReplyPage(
   scan: ModerationSummaryScan,
   endId: string,
   size: number,
+  countCap: number,
   options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
   const { rows } = await read<{
@@ -174,9 +178,9 @@ export async function collectModerationSummaryReplyPage(
     options,
   )
   const liveReplies = rows.filter(row => row.post_type === 'comment' && row.deleted_at === null)
-  const childCount = Math.min(100, scan.childCount + liveReplies.length)
+  const childCount = Math.min(countCap, scan.childCount + liveReplies.length)
   const state = { ...scan, afterChildId: rows.at(-1)?.id ?? scan.afterChildId, childCount }
-  if (rows.length < size || childCount === 100) {
+  if (rows.length < size || childCount === countCap) {
     const best = scan.bestDiscussion
     const wins =
       !best ||

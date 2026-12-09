@@ -180,6 +180,7 @@ export async function runModerationSummaryCard(
             selected.discussionPostId,
             args.queryOptions,
           ),
+          args.countCap,
         ),
       ]
     : []

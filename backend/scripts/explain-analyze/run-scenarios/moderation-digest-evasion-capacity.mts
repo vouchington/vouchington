@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { beginTransaction } from '@data-stores/psql'
 import {
   createModerationSummaryCollection,
+  MODERATION_SUMMARY_COUNT_CAP_MAX,
   createModerationSummaryScan,
 } from '@queues/background/enqueues/moderation-summary-state'
 import { runModerationSummaryStage } from '@services/communities/moderation-summary-stages'
@@ -65,6 +66,7 @@ export async function runModerationDigestEvasionCapacity(): Promise<void> {
       ] as const) {
         const result = await runModerationSummaryStage('evaders', {
           userId: seedUser.id,
+          countCap: MODERATION_SUMMARY_COUNT_CAP_MAX,
           queryOptions: { query: transaction },
           windowStart: now,
           windowEnd: now,

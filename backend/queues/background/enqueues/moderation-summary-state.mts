@@ -16,6 +16,8 @@ export type ModerationSummaryMetrics = Record<
   (typeof MODERATION_SUMMARY_METRIC_KEYS)[number],
   number
 >
+/** The most a digest count can be capped at; the "99+" copy shows one below it. */
+export const MODERATION_SUMMARY_COUNT_CAP_MAX = 100
 export type ModerationSummaryBestDiscussion = { id: string; replies: number }
 /** One job name per collection stage: memberships, a rank scan per eligible community, then discussions. */
 export const MODERATION_SUMMARY_STAGES = [

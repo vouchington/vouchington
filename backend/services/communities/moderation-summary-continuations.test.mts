@@ -3,6 +3,7 @@ import {
   createModerationSummaryCollection,
   createModerationSummaryScan,
   MODERATION_SUMMARY_ZERO_ID,
+  MODERATION_SUMMARY_COUNT_CAP_MAX,
 } from '@queues/background/enqueues/moderation-summary-state'
 import { runModerationSummaryMemberships } from './moderation-summary-collection.mts'
 import { walkModerationSummaryPages } from './moderation-summary-pages.mts'
@@ -19,6 +20,7 @@ describe('moderator digest continuation boundaries', () => {
     }
     const result = await runModerationSummaryMemberships({
       userId: crypto.randomUUID(),
+      countCap: MODERATION_SUMMARY_COUNT_CAP_MAX,
       windowStart: new Date('2026-01-19T12:00:00Z'),
       windowEnd: end,
       eligibilityAt: end,
@@ -40,6 +42,7 @@ describe('moderator digest continuation boundaries', () => {
     await expect(
       runModerationSummaryStage('reviews', {
         userId: crypto.randomUUID(),
+        countCap: MODERATION_SUMMARY_COUNT_CAP_MAX,
         windowStart: end,
         windowEnd: end,
         eligibilityAt: end,
@@ -61,7 +64,7 @@ describe('moderator digest continuation boundaries', () => {
         escalated_items: 100,
       },
     }
-    const step = await collectRankReportPostPage(scan, 1)
+    const step = await collectRankReportPostPage(scan, 1, MODERATION_SUMMARY_COUNT_CAP_MAX)
     expect(step).toMatchObject({
       next: 'evaders',
       state: {

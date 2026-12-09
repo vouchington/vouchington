@@ -1,3 +1,4 @@
+import { MODERATION_SUMMARY_COUNT_CAP_MAX } from '@queues/background/enqueues/moderation-summary-state'
 import { removeEnqueuedJobs } from '@voucha/test-helpers/queue-jobs'
 import { describe, expect, it } from 'vitest'
 import {
@@ -64,6 +65,7 @@ describe('moderator summary continuation admission', () => {
         unsubscribeUrl: 'https://example.test/unsubscribe',
         physicalAddress: 'Voucha, 123 Test St, Test City, CA 94000',
         remainingCommunityCount: 0,
+        countCap: MODERATION_SUMMARY_COUNT_CAP_MAX,
         collection: createModerationSummaryCollection(),
         communities: [],
       },

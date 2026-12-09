@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import {
   createModerationSummaryCollection,
+  MODERATION_SUMMARY_COUNT_CAP_MAX,
   createModerationSummaryScan,
   MODERATION_SUMMARY_ZERO_ID,
 } from '@queues/background/enqueues/moderation-summary-state'
@@ -37,6 +38,7 @@ function args(transaction: TransactionQuery, fixture: Fixture): ModerationSummar
   return {
     ...window,
     userId: fixture.moderator,
+    countCap: MODERATION_SUMMARY_COUNT_CAP_MAX,
     queryOptions: { query: transaction },
     collection: {
       ...createModerationSummaryCollection(),
