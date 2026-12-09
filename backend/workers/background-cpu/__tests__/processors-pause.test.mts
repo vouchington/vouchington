@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { Job } from 'glide-mq'
+import { createRateLimitError } from '@vouchington/queue-errors'
+import { Worker, type Job } from 'glide-mq'
 import { afterAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
@@ -20,14 +21,18 @@ function newDomain(): BackgroundCpuDomain {
   return domain as BackgroundCpuDomain
 }
 
-function setUp(deferral: BackgroundCpuJobDefinition['deferral'], domain: BackgroundCpuDomain) {
+function setUp(
+  deferral: BackgroundCpuJobDefinition['deferral'],
+  domain: BackgroundCpuDomain,
+  handled: () => unknown = () => 'handled',
+) {
   const definition: BackgroundCpuJobDefinition = {
     name: `${domain}.work`,
     domain,
     deferral,
     options: {},
   }
-  const handle = vi.fn<(job: Job) => unknown>(() => 'handled')
+  const handle = vi.fn<(job: Job) => unknown>(handled)
   const moveToDelayed = vi.fn<(timestamp: number) => Promise<unknown>>(async () => 'delayed')
   const rateLimitGroup = vi.fn<(delayMs: number) => Promise<unknown>>(async () => 'group parked')
   const job = { name: definition.name, groupKey: domain, moveToDelayed, rateLimitGroup }
@@ -81,5 +86,15 @@ describe('background-cpu processor domain pause', () => {
     expect(handle).toHaveBeenCalledOnce()
     expect(moveToDelayed).not.toHaveBeenCalled()
     expect(rateLimitGroup).not.toHaveBeenCalled()
+  })
+
+  it('turns a provider rate limit into the same group deferral, without a provider lane', async () => {
+    const { run, rateLimitGroup, moveToDelayed } = setUp('group', newDomain(), () => {
+      throw createRateLimitError(5_000, undefined, { RateLimitError: Worker.RateLimitError })
+    })
+
+    await expect(run()).resolves.toBe('group parked')
+    expect(rateLimitGroup).toHaveBeenCalledExactlyOnceWith(5_000)
+    expect(moveToDelayed).not.toHaveBeenCalled()
   })
 })
