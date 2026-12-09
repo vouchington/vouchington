@@ -92,12 +92,13 @@ else
   done <<<"$earlier"
   # Earlier runs exist but none within the page recorded an intent. A quiet area (its intent job
   # runs only when its paths changed) can fall out of the newest 100 runs, and a decline never
-  # records an intent, so declining here would block the area forever. Treat the commit as never
-  # deployed and build, as in the no-earlier-run case.
+  # records an intent, so declining outright would block the area forever. The real last deploy is
+  # unknown, so use the newest earlier successful run's commit as the baseline: the tested commit
+  # must be strictly ahead of it, so a re-run of an old run cannot overwrite a newer deploy.
   if [ -z "$baseline" ]; then
-    echo "No earlier run in the newest 100 has a successful $AREA-deploy-intent job; treating $TESTED_SHA as never deployed."
-    [ "${MODE:-}" = recheck ] || emit true ''
-    exit 0
+    baseline=${earlier%%$'\n'*}
+    baseline=${baseline#* }
+    echo "No earlier run in the newest 100 has a successful $AREA-deploy-intent job; using the newest earlier run's commit $baseline as the baseline."
   fi
 fi
 

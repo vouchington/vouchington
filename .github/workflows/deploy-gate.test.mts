@@ -209,27 +209,41 @@ describe('deploy gate decision', () => {
     expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'true', base: '' })
   })
 
-  it('builds when earlier runs exist but none has a successful intent job', () => {
+  it('uses the newest earlier run as the baseline when none has a successful intent job', () => {
     const earlierRuns = [
       { id: 300, head_sha: 'declined-a', intent: 'skipped' },
       { id: 200, head_sha: 'declined-b' },
     ]
     const result = run({ ...passing, earlierRuns })
     expect(result).toMatchObject({ proceed: 'true', base: '' })
-    expect(result['compared']).toBe('')
+    expect(result['compared']).toBe('repos/o/r/compare/declined-a...tested')
     const recheck = { MODE: 'recheck', GATE_JOB: '' }
     expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 0 })
   })
 
-  it('builds when a full page of 100 earlier successful runs has no intent job', () => {
+  describe('with 100 earlier successful runs and no intent job', () => {
     const earlierRuns = Array.from({ length: 100 }, (_, i) => ({
       id: 1000 - i,
       head_sha: `declined-${i}`,
       intent: 'skipped',
     }))
-    const result = run({ ...passing, earlierRuns })
-    expect(result).toMatchObject({ proceed: 'true', base: '' })
-    expect(result['compared']).toBe('')
+
+    it('builds when the tested commit is ahead of the newest run', () => {
+      const result = run({ ...passing, earlierRuns, compare: 'ahead' })
+      expect(result).toMatchObject({ proceed: 'true', base: '' })
+      expect(result['compared']).toBe('repos/o/r/compare/declined-0...tested')
+    })
+
+    it('declines when the tested commit is an ancestor of the newest run', () => {
+      const result = run({ ...passing, earlierRuns, compare: 'behind' })
+      expect(result).toMatchObject({ proceed: 'false', base: '' })
+      expect(result['compared']).toBe('repos/o/r/compare/declined-0...tested')
+    })
+
+    it('fails the recheck when the tested commit is an ancestor of the newest run', () => {
+      const recheck = { MODE: 'recheck', GATE_JOB: '' }
+      expect(run({ earlierRuns, compare: 'behind' }, recheck)).toMatchObject({ status: 1 })
+    })
   })
 
   it('skips a same-commit run that declined on a failed gate, so a passing retry deploys', () => {
