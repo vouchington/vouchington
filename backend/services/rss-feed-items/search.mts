@@ -16,7 +16,7 @@ import {
 import type { PageInfo } from '@voucha/types/pagination'
 import { buildRssFeedItemFilters, appendWhereClauses } from './search-filters.mts'
 import { andStoryMemberEligibility } from '@modules/feed-query-builders/story-member-eligibility-sql'
-import { storyMemberWalkSql } from '@modules/feed-query-builders/story-member-walk-sql'
+import { storyMemberRankedAboveSql } from '@modules/feed-query-builders/story-member-ranked-above-sql'
 import { storyOfficialItemIdSql } from '@modules/feed-query-builders/story-official-item-sql'
 import { searchRssFeedItemsBySemantic } from './search-semantic.mts'
 import type { SearchRssFeedItemsOptions } from './search-types.mts'
@@ -57,6 +57,7 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
         rss_feed_items.id,
         rss_feed_items.published_at,
         rss_feed_items.story_id,
+        COALESCE(rss_feed_items.votes_score_sort, 0) AS story_rank_score,
         rss_feed_items.votes_score_net
       FROM rss_feed_items
   `)
@@ -73,31 +74,32 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
         SELECT `)
   // Search lists a story once, at its global winner among discoverable members: the official item,
   // then the most-voted member, then the highest id. Eligibility ignores the page cursor, so the
-  // winner never depends on the page.
+  // winner never depends on the page. Each row asks about itself only (is it the eligible official
+  // item, and when there is none, does an eligible member rank above it), reading just the members
+  // above it, so the work per row does not depend on how many rows the planner evaluates.
   const memberEligibility = andStoryMemberEligibility(
     buildRssFeedItemFilters({ ...options, after: undefined }),
   )
   const storyIdSql = sql`eligible_rss_feed_items.story_id`
-  query.append(`COALESCE(`)
   query.append(
     storyOfficialItemIdSql({ storyIdSql, memberAlias: 'rss_feed_items', memberEligibility }),
   )
-  query.append(`, `)
+  query.append(sql` AS official_id
+        WHERE eligible_rss_feed_items.story_id IS NOT NULL
+      ) official ON TRUE
+      WHERE eligible_rss_feed_items.story_id IS NULL
+        OR eligible_rss_feed_items.id = official.official_id
+        OR (official.official_id IS NULL AND NOT `)
   query.append(
-    storyMemberWalkSql({
-      selectSql: 'rss_feed_items.id',
+    storyMemberRankedAboveSql({
       storyIdSql,
+      itemScoreSql: sql`eligible_rss_feed_items.story_rank_score`,
+      itemIdSql: sql`eligible_rss_feed_items.id`,
       memberAlias: 'rss_feed_items',
       memberEligibility,
-      limit: 1,
     }),
   )
-  query.append(`)`)
-  query.append(sql` AS id
-        WHERE eligible_rss_feed_items.story_id IS NOT NULL
-      ) representative ON TRUE
-      WHERE eligible_rss_feed_items.story_id IS NULL
-        OR representative.id = eligible_rss_feed_items.id
+  query.append(sql`)
     ),
     limited_rss_feed_items AS (
       SELECT deduped_rss_feed_items.*
