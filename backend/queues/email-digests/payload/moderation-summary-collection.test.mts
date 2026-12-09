@@ -172,6 +172,10 @@ describe('moderation summary collection email payload', () => {
 
   it.each([
     ['remaining community count above its bound', { remainingCommunityCount: 101 }],
+    ['a count cap of zero', { countCap: 0 }],
+    ['a count cap above its maximum', { countCap: 101 }],
+    ['a fractional count cap', { countCap: 2.5 }],
+    ['a non-numeric count cap', { countCap: '3' }],
     [
       'a non-finite optional card metric',
       { communities: [{ ...moderationSummaryCommunityFixture, activeMemberRate: Number.NaN }] },

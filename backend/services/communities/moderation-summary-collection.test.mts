@@ -12,9 +12,11 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { moderationSummaryWorkConfig } from './moderation-summary-work.mts'
 import {
   createTestUser,
+  createTestUsersDirect,
   insertTestCommunity,
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
+import { insertTestModerationReportsForTarget } from '@voucha/test-helpers/entities/moderation-reports'
 import { insertTestPost } from '@voucha/test-helpers/entities/posts'
 import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
 import { rankModerationSummaryCommunities } from './moderation-summary-collection.mts'
@@ -123,6 +125,39 @@ describe('bounded moderator digest collection', () => {
         pendingPostReviews: countCap,
         newDiscussionPosts: countCap,
       }),
+    ])
+  })
+
+  it('saturates pending report counts at the configured count cap', async () => {
+    const countCap = 2
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(moderationSummaryWorkConfig, { count_cap: countCap }),
+    )
+    const user = await createTestUser()
+    const community = await insertTestCommunity({ createdById: user.id })
+    await insertTestCommunityMember({ communityId: community.id, userId: user.id, role: 'owner' })
+    const post = await insertTestPost({
+      createdById: user.id,
+      communityId: community.id,
+      title: 'Reported',
+      markdown: 'Reported',
+      slug: `digest-reported-${crypto.randomUUID()}`,
+    })
+    const reporters = await createTestUsersDirect(countCap + 1)
+    await insertTestModerationReportsForTarget({
+      reporterUserIds: reporters.map(reporter => reporter.id),
+      entityType: 'post',
+      entityId: post,
+    })
+    const end = new Date()
+    const cards = await collectTestModerationSummary(
+      user.id,
+      new Date(end.getTime() - 86400000),
+      end,
+      end,
+    )
+    expect(cards).toEqual([
+      expect.objectContaining({ communityId: community.id, pendingReports: countCap }),
     ])
   })
 
