@@ -45,7 +45,7 @@ export type AutotaggerAgentLoopInput = {
 }
 
 /** The least output a turn may be given: room to think, then call a tool. */
-export const MIN_TURN_OUTPUT_TOKENS = 1_000
+const MIN_TURN_OUTPUT_TOKENS = 1_000
 
 /** Sent after a turn that answered in text with no tool call. */
 const NO_TOOL_CALL_NUDGE = `You did not call a tool. Call ${SUBMIT_TOPICS_TOOL} now with the candidate ids that apply, or with an empty list if none do.`
