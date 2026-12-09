@@ -67,7 +67,8 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
         eligible_rss_feed_items.published_at,
         eligible_rss_feed_items.story_id
       FROM eligible_rss_feed_items
-      WHERE eligible_rss_feed_items.story_id IS NULL OR eligible_rss_feed_items.id = `)
+      LEFT JOIN LATERAL (
+        SELECT `)
   query.append(
     storyRepresentativeItemIdSql({
       storyIdSql: sql`eligible_rss_feed_items.story_id`,
@@ -82,7 +83,11 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
       },
     }),
   )
-  query.append(sql`
+  query.append(sql` AS id
+        WHERE eligible_rss_feed_items.story_id IS NOT NULL
+      ) representative ON TRUE
+      WHERE eligible_rss_feed_items.story_id IS NULL
+        OR representative.id = eligible_rss_feed_items.id
     ),
     limited_rss_feed_items AS (
       SELECT deduped_rss_feed_items.*
