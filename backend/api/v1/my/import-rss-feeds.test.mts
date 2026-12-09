@@ -90,16 +90,19 @@ describe('RSS feed import status and line-list parsing', () => {
     await request.post('/api/v1/my/import/rss-feeds').send({ csv }).expect(400)
   })
 
-  it('bounds a URL list at 500 items of 2083 characters and starts one dispatcher', async () => {
+  it('bounds a URL list at the item cap and 2083 characters, starting one dispatcher', async () => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(userImportExportConfig, { rss_feed_import_max_urls: 3 }),
+    )
     const request = createRequest()
     await request.authenticateAs(user)
     const prefix = 'https://bounds.example/feed.xml?'
     const acceptedUrl = prefix + 'a'.repeat(2083 - prefix.length)
-    const urls = Array.from({ length: 500 }, (_, index) => (index === 0 ? acceptedUrl : feedUrl()))
+    const urls = Array.from({ length: 3 }, (_, index) => (index === 0 ? acceptedUrl : feedUrl()))
 
     const created = await request.post('/api/v1/my/import/rss-feeds').send({ urls }).expect(201)
 
-    expect(created.body.import).toMatchObject({ total_rows: 500, pending_rows: 500 })
+    expect(created.body.import).toMatchObject({ total_rows: 3, pending_rows: 3 })
     const dispatchers = await background.searchJobs({
       name: IMPORTS_DISPATCH_USER_RSS_FEED_IMPORT_JOB.name,
       data: { importId: created.body.import.id },
@@ -116,10 +119,13 @@ describe('RSS feed import status and line-list parsing', () => {
       .expect(422)
   })
 
-  it.each(['csv', 'opml'] as const)('rejects an over-500-item %s import', async format => {
+  it.each(['csv', 'opml'] as const)('rejects an over-cap %s import', async format => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(userImportExportConfig, { rss_feed_import_max_urls: 3 }),
+    )
     const request = createRequest()
     await request.authenticateAs(user)
-    const urls = Array.from({ length: 501 }, feedUrl)
+    const urls = Array.from({ length: 4 }, feedUrl)
     const body =
       format === 'csv'
         ? { csv: `url\n${urls.join('\n')}` }

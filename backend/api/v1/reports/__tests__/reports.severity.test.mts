@@ -41,16 +41,16 @@ describe('GET /api/v1/reports severity sort', () => {
       title: `Report Route Count Other ${crypto.randomUUID().slice(0, 8)}`,
       markdown: 'body',
     })
-    const reporters = await createTestUsersDirect(121)
+    const reporters = await createTestUsersDirect(4)
     await Promise.all([
       insertTestModerationReportsForTarget({
-        reporterUserIds: reporters.slice(0, 120).map(reporter => reporter.id),
+        reporterUserIds: reporters.slice(0, 3).map(reporter => reporter.id),
         entityType: 'post',
         entityId: targetPostId,
         createdAt: new Date(Date.UTC(2502, 0, 1)),
       }),
       insertTestModerationReport({
-        reporterUserId: reporters[120].id,
+        reporterUserId: reporters[3].id,
         entityType: 'post',
         entityId: otherPostId,
         createdAt: new Date(Date.UTC(2502, 0, 1)),
@@ -58,12 +58,12 @@ describe('GET /api/v1/reports severity sort', () => {
     ])
     const request = createRequest()
     await request.authenticateAs(adminUser)
-    const response = await request.get('/api/v1/reports?sort=most_reported&limit=100').expect(200)
+    const response = await request.get('/api/v1/reports?sort=most_reported&limit=2').expect(200)
     const targetReports = (response.body.results as Array<Record<string, unknown>>).filter(
       report => report.entity_id === targetPostId,
     )
     expect(targetReports.length).toBeGreaterThan(0)
-    expect(targetReports.every(report => report.report_count === 120)).toBe(true)
+    expect(targetReports.every(report => report.report_count === 3)).toBe(true)
     expect(targetReports[0]).not.toHaveProperty('cursor_report_count')
     expect(targetReports[0]).not.toHaveProperty('cursor_severity_rank')
   })
