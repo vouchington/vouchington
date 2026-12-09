@@ -17,26 +17,25 @@ const viewer = {
 } as PrivateUser
 
 /**
- * Feed rows the window walk reads per eligible window item. The viewer follows 20 of the 200
- * sources, so few of the week's rows pass the follow filter; the seed reads 17 to 82 feed rows per
- * window item depending on where the cursor sits. It scales the walk with the window, which scales
- * with the page size.
+ * The window walk reads at most `feed_expansion_window_scan_limit` feed rows whatever the viewer's
+ * follow density, so every cap derives from that explicit bound, not from the seed. The page walk
+ * has no such bound (only the seven-day horizon and its kept page size).
  */
-const FEED_ROWS_READ_PER_WINDOW_ITEM = 100
+/** Feed row reads per scanned id: the index-only scan, then the primary-key fetch to test it. */
+const FEED_ROW_READS_PER_SCANNED_ID = 2
 /** Source rows read per feed row read for the follow, mute and discoverability checks. */
 const SOURCE_ROWS_PER_FEED_ROW = 6
 /** Category rows read per feed row read for the topic follow and mute checks. */
 const CATEGORY_ROWS_PER_FEED_ROW = 2
 /** Fixed rows for the official-item lookup and the page's own matched row. */
-const FIXED_ROWS = 20
+const FIXED_ROWS = 50
 /** Pages walked to find the one that places the story. */
 const MAX_PAGES_TO_STORY = 40
 
 /**
  * The viewer follows 20 of the 200 sources of the 1,000-member story. The expansion reads the
- * feed's own window of page size x window pages eligible items, never the story, so its rows read
- * follow the page size: a 25-item page and a 5-item page both fill K from followed siblings in
- * their window, and read in proportion to it.
+ * feed's own window, never the story, and never more than the scan limit of feed rows: a 25-item
+ * page and a 5-item page both fill K from followed siblings in their window.
  */
 export async function runRssFeedStoryExpansionScenario(): Promise<void> {
   await runExpansionScenario('rss-feed-item-feed-story-expansion', 25)
@@ -44,14 +43,14 @@ export async function runRssFeedStoryExpansionScenario(): Promise<void> {
 }
 
 async function runExpansionScenario(scenarioId: string, limit: number): Promise<void> {
-  const { feed_expansion_limit, feed_expansion_window_pages } = getStoryRelatedItemsConfig()
-  const feedRowsRead = limit * feed_expansion_window_pages * FEED_ROWS_READ_PER_WINDOW_ITEM
+  const { feed_expansion_limit, feed_expansion_window_scan_limit: feedRowsRead } =
+    getStoryRelatedItemsConfig()
   registerScenarioContract(scenarioId, {
     expectations: [
       {
         kind: 'maxProcessedRows',
         relation: 'rss_feed_items',
-        max: FIXED_ROWS + feedRowsRead,
+        max: FIXED_ROWS + feedRowsRead * FEED_ROW_READS_PER_SCANNED_ID,
       },
       {
         kind: 'maxProcessedRows',

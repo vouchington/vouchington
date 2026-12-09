@@ -128,11 +128,11 @@ describe('getFeedStoryExpansions', () => {
     const { user, story, official, followed } = await createStory({ followed: 4 })
     const request = [row(story.id, followed[0]!.id)]
     const restore = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, {
-      feed_expansion_window_pages: 1,
+      feed_expansion_window_scan_limit: 1,
     })
     try {
-      // A one-item window reads one feed item, so at most one member besides official and matched.
-      const narrow = await getFeedStoryExpansions(user, request, { ...feedOptions, limit: 1 })
+      // A scan limit of one reads one feed row, so at most one member besides official and matched.
+      const narrow = await getFeedStoryExpansions(user, request, feedOptions)
       expect(narrow[story.id]!.item_ids.length).toBeLessThanOrEqual(3)
     } finally {
       restore()

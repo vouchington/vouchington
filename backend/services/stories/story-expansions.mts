@@ -33,8 +33,9 @@ export type FeedStoryExpansions = Record<string, { item_ids: string[] }>
  *   of the viewer's eligible items from the page cursor, read with the page's own predicate. Each
  *   placed story's members in that window, excluding `X` and the official item, are ranked
  *   `COALESCE(votes_score_sort, 0) DESC, id DESC` and the first K (`feed_expansion_limit`, may be
- *   0) are kept. The window is a fixed multiple of the page, never the whole story, so a followed
- *   member outside it does not appear.
+ *   0) are kept. The window is a fixed multiple of the page, never the whole story, and reads at
+ *   most `feed_expansion_window_scan_limit` feed rows, so a followed member outside it does not
+ *   appear.
  */
 export async function getFeedStoryExpansions(
   currentUser: PrivateUser | null,
@@ -50,7 +51,8 @@ export async function getFeedStoryExpansions(
   }
   if (matchedByStory.size === 0) return {}
 
-  const { feed_expansion_limit, feed_expansion_window_pages } = getStoryRelatedItemsConfig()
+  const { feed_expansion_limit, feed_expansion_window_pages, feed_expansion_window_scan_limit } =
+    getStoryRelatedItemsConfig()
   const { pageOptions } = resolveRssFeedItemFeedPageOptions(currentUser, options)
   const query = buildFeedStoryExpansionQuery({
     currentUser,
@@ -59,6 +61,7 @@ export async function getFeedStoryExpansions(
     matchedItemIds: [...matchedByStory.values()],
     limit: feed_expansion_limit,
     windowLimit: pageOptions.safeLimit * feed_expansion_window_pages,
+    scanLimit: feed_expansion_window_scan_limit,
   })
   const { rows } = await read<{ story_id: string; id: string }>(
     `/* getFeedStoryExpansions */ WITH ${query.text}`,
@@ -77,6 +80,7 @@ function buildFeedStoryExpansionQuery({
   matchedItemIds,
   limit,
   windowLimit,
+  scanLimit,
 }: {
   currentUser: PrivateUser | null
   pageOptions: FeedPageQueryOptions
@@ -84,6 +88,7 @@ function buildFeedStoryExpansionQuery({
   matchedItemIds: string[]
   limit: number
   windowLimit: number
+  scanLimit: number
 }): SQLStatement {
   const viewer = {
     currentUserId: currentUser?.id,
@@ -134,7 +139,8 @@ function buildFeedStoryExpansionQuery({
   query.append(sql` AS official_item_id
     FROM requested
   )`)
-  if (limit > 0) query.append(sql`, `).append(buildFeedStoryWindowCte(pageOptions, windowLimit))
+  if (limit > 0)
+    query.append(sql`, `).append(buildFeedStoryWindowCte(pageOptions, windowLimit, scanLimit))
   query.append(sql`
   SELECT official.story_id, 0 AS kind_rank, 0::float8 AS rank_score, official.official_item_id AS id
   FROM official

@@ -28,5 +28,12 @@ export const storyRelatedItemsRegistryEntry = defineDynamicConfigNamespace({
       maxValue: 10,
       integer: true,
     },
+    feed_expansion_window_scan_limit: {
+      description:
+        'Maximum feed rows read, newest first from the page cursor, to find the followed members of personalized feed stories; a window cut short by this limit shows fewer members.',
+      minValue: 1,
+      maxValue: 5000,
+      integer: true,
+    },
   },
 })

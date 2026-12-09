@@ -9,6 +9,7 @@ const defaultStoryRelatedItemsConfig = {
   preview_limit: 3,
   feed_expansion_limit: 3,
   feed_expansion_window_pages: 1,
+  feed_expansion_window_scan_limit: 500,
 }
 
 describe('story related items config', () => {
@@ -40,12 +41,14 @@ describe('story related items config', () => {
     const restore = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, {
       feed_expansion_limit: 0,
       feed_expansion_window_pages: 10,
+      feed_expansion_window_scan_limit: 5000,
     })
     try {
       expect(getStoryRelatedItemsConfig()).toEqual({
         ...defaultStoryRelatedItemsConfig,
         feed_expansion_limit: 0,
         feed_expansion_window_pages: 10,
+        feed_expansion_window_scan_limit: 5000,
       })
     } finally {
       restore()
@@ -55,6 +58,8 @@ describe('story related items config', () => {
       { feed_expansion_limit: 11 },
       { feed_expansion_window_pages: 0 },
       { feed_expansion_window_pages: 11 },
+      { feed_expansion_window_scan_limit: 0 },
+      { feed_expansion_window_scan_limit: 5001 },
     ]
     for (const invalid of invalidFields) {
       const restoreInvalid = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, invalid)

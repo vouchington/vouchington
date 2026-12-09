@@ -67,20 +67,22 @@ Search and the personalized feed place a story differently, on purpose:
 
 **Story expansion on the personalized feed.** For each story on a returned page, the feed response adds `story_expansions[story_id].item_ids`: `[official, X, ...up to K other members the viewer follows]`, where `X` is the feed's matched item. `story_member_pages` is unchanged, so released clients keep reading the newest-members previews. The official item (`stories.official_rss_feed_item_id`, a key lookup) is shown even when the viewer does not follow its source, but it must pass the viewer's mutes, hidden items and blocked or excluded hostnames and have a discoverable source or one the viewer follows, and it is omitted when it equals `X`.
 
-**User:** the K followed members come from the feed's own walk window, not from a story-side walk. The window is the next `feed_expansion_window_pages` pages (page size times that multiple) of the viewer's eligible direct items from the page cursor, read with the page's own candidate predicate (follows, score minima, mutes, hides, blocks and the request's filters) and without the newer-sibling probe, so a story's older members that the page collapses into one row are read here. Each placed story's members in the window, excluding `X` and the official item, are ranked `COALESCE(votes_score_sort, 0) DESC, id DESC` and the first K are kept. Placement is unchanged and siblings never become their own rows. The window is a fixed bounded multiple of the page, never the whole story: **a followed member outside the window does not appear in the expansion**. `feed_expansion_limit` (K, 0 to 10, default 3; K = 0 shows only the official item and `X`) and `feed_expansion_window_pages` (1 to 10, default 1) come from the `story-related-items-config` dynamic config. The lookup is `getFeedStoryExpansions` in `backend/services/stories/story-expansions.mts`; the window is `buildFeedStoryWindowCte` in `backend/services/feeds/rss-feed-items/get-ids/story-window.mts`.
+**User:** the K followed members come from the feed's own walk window, not from a story-side walk. The window is the next `feed_expansion_window_pages` pages (page size times that multiple) of the viewer's eligible direct items from the page cursor, read with the page's own candidate predicate (follows, score minima, mutes, hides, blocks and the request's filters) and without the newer-sibling probe, so a story's older members that the page collapses into one row are read here. Each placed story's members in the window, excluding `X` and the official item, are ranked `COALESCE(votes_score_sort, 0) DESC, id DESC` and the first K are kept. Placement is unchanged and siblings never become their own rows. The window is a fixed bounded multiple of the page, never the whole story: **a followed member outside the window does not appear in the expansion**. `feed_expansion_limit` (K, 0 to 10, default 3; K = 0 shows only the official item and `X`) and `feed_expansion_window_pages` (1 to 10, default 1) and `feed_expansion_window_scan_limit` (1 to 5000, default 500) come from the `story-related-items-config` dynamic config. The lookup is `getFeedStoryExpansions` in `backend/services/stories/story-expansions.mts`; the window is `buildFeedStoryWindowCte` in `backend/services/feeds/rss-feed-items/get-ids/story-window.mts`.
 
-**Agent:** the window default is one page, chosen during the user's quiet hours and to be confirmed with the user; it is reversible through the dynamic config. The window is a second walk of the viewer's eligible stream, so its cost is the page size times the window pages times the follow sparsity (feed rows read per eligible row), on top of the page's own walk. On the explain seed (the 1,000-member story, a viewer who follows 20 of 200 sources, custom and generic plans identical) the expansion query reads this much, against 0 rows for K = 0 (only the official-item key lookup):
+**Agent:** the window default is one page, chosen during the user's quiet hours and to be confirmed with the user; it is reversible through the dynamic config.
 
-| Page | Window             | `rss_feed_items` rows |    time |
-| ---- | ------------------ | --------------------: | ------: |
-| 25   | none (K = 0)       |                     0 | 0.01 ms |
-| 25   | 1 page (25 items)  |                   435 |  6.0 ms |
-| 25   | 3 pages (75 items) |                 1,288 | 16.8 ms |
-| 5    | none (K = 0)       |                     0 | 0.01 ms |
-| 5    | 1 page (5 items)   |                   410 |  5.5 ms |
-| 5    | 3 pages (15 items) |                   430 |  5.8 ms |
+The page walk is bounded only by the seven-day horizon (`cutoffDate`, `itemCutoffId`) and by its page size of kept rows; it has no cap on rows read, so a viewer who follows one quiet source in a busy stream makes it read most of a week of rows. That is an existing property of the page walk and the window does not inherit it. The window is a second walk of the eligible stream with its own explicit bound, `feed_expansion_window_scan_limit` (1 to 5000, default 500): an index-only scan reads at most that many ids from `idx_rss_feed_items__published_at__id` in walk order, and only those rows are fetched and tested for eligibility, stopping early once `page size x window pages` eligible rows are found. A window cut short by the scan limit yields fewer siblings. The cost is therefore at most the scan limit in rows read, and less when the follows are dense: page size x window pages x follow sparsity, capped by the scan limit.
 
-Sparsity dominates: the seed reads 17 to 82 feed rows per eligible window item. Even a one-page window finds all K followed siblings on this seed.
+On the explain seed (the 1,000-member story, a viewer who follows 20 of 200 sources, window of one page, custom and generic plans identical) the expansion query reads this much, against 0 rows for K = 0 (only the official-item key lookup, no window query):
+
+| Page | Window            | `rss_feed_items` rows |    time |
+| ---- | ----------------- | --------------------: | ------: |
+| 25   | none (K = 0)      |                     0 | 0.01 ms |
+| 25   | 1 page (25 items) |                   896 |  6.9 ms |
+| 5    | none (K = 0)      |                     0 | 0.01 ms |
+| 5    | 1 page (5 items)  |                   824 |  6.5 ms |
+
+The `rss_feed_items` rows count each id twice (the index-only scan and the primary-key fetch), so 896 is about 435 feed rows read before the window filled; the seed reads 17 to 82 feed rows per eligible item. The scenario caps derive from the scan limit (2 reads per scanned id), not from the seed density.
 
 Semantic search retains its separate selection path.
 
