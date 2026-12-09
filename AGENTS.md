@@ -9,6 +9,11 @@
   copy with pending native claims; anything a released client cannot read yet must fall back to
   behavior it already handles ([parity matrix](docs/requirements/CLIENT-PARITY-MATRIX.md)).
 - Non-main databases and Valkey are disposable; main's shared database is guarded.
+- Tests and Playwright seeds create at most 100 rows of any one kind (items, story members,
+  followers); that covers pagination. To test a cap or boundary, lower the cap in the test with a
+  dynamic config override instead of seeding past it. Volume and plan-scale checks belong in EXPLAIN ANALYZE
+  scenarios (`backend/scripts/explain-analyze`), never in the shared test database, where large
+  fixtures slow unrelated tests.
 - Git: run each git command alone, with `git -C <worktree>`, never `cd <worktree> &&`. Rebase with
   `./dev/rebase-onto-main` (`--stack` for a stack); agy, which must ask before running it, runs
   `git fetch origin main` then `git rebase origin/main`. Recover with `git rebase --abort`, not
