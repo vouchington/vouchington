@@ -180,34 +180,8 @@ jobs:
           persist-credentials: false
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - name: Recheck that the tested commit is still the newest
-        timeout-minutes: 3
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MODE: recheck
-          AREA: backend
-          SELF_RUN_ID: ${{ github.run_id }}
-          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
-          WORKFLOW_FILE: main-backend.yml
-        run: bash .github/workflows/deploy-gate/decide.sh
-      - name: Record the deployed commit
-        timeout-minutes: 1
-        env:
-          AREA: backend
-          RUN_ATTEMPT: ${{ github.run_attempt }}
-          RUN_ID: ${{ github.run_id }}
-          SOURCE_REVISION: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          printf '{"area":"%s","source_revision":"%s","workflow":"%s","run_id":"%s","run_attempt":"%s"}\n' \
-            "$AREA" "$SOURCE_REVISION" "main-backend" "$RUN_ID" "$RUN_ATTEMPT" > deploy-intent.json
-      # The next run of this workflow reads the newest of these as its last deployed commit
-      # (deploy-gate/decide.sh); the artifact's own run supplies the SHA, never this file.
-      - name: Upload the deploy intent
-        timeout-minutes: 2
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: ./.github/actions/deploy-intent
+        timeout-minutes: 4
         with:
-          name: deploy-intent-backend
-          path: deploy-intent.json
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
+          area: backend
+          workflow: main-backend

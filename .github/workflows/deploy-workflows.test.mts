@@ -81,16 +81,23 @@ describe('deploy workflows', () => {
     '%s records its deployed commit as the next run baseline',
     (file, _n, _g, intent) => {
       const area = intent.replace(/-deploy-intent$/u, '')
-      const text = read(file)
-      expect(text).toContain(`AREA: ${area}\n`)
-      const steps = (load(text) as Workflow).jobs?.[intent]?.steps ?? []
-      const uploads = steps.filter(
-        step =>
-          step.with?.['name'] === `deploy-intent-${area}` &&
-          step.uses?.startsWith('actions/upload-artifact@'),
-      )
-      expect(uploads).toHaveLength(1)
-      expect(uploads[0]?.with?.['retention-days']).toBe(7)
+      const steps = (load(read(file)) as Workflow).jobs?.[intent]?.steps ?? []
+      const calls = steps.filter(step => step.uses === './.github/actions/deploy-intent')
+      expect(calls.map(step => step.with)).toEqual([{ area, workflow: file }])
     },
   )
+
+  it('the deploy-intent action uploads deploy-intent-<area> for 7 days', () => {
+    const action = load(readFileSync('.github/actions/deploy-intent/action.yml', 'utf8')) as {
+      runs?: { steps?: Step[] }
+    }
+    const uploads = (action.runs?.steps ?? []).filter(step =>
+      step.uses?.startsWith('actions/upload-artifact@'),
+    )
+    expect(uploads).toHaveLength(1)
+    expect(uploads[0]?.with).toMatchObject({
+      name: 'deploy-intent-${{ inputs.area }}',
+      'retention-days': 7,
+    })
+  })
 })

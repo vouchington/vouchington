@@ -8,13 +8,11 @@
 # The last deployed commit is the head_sha of the run that uploaded the newest valid
 # `deploy-intent-<area>` artifact. The artifact's JSON is never trusted for the SHA: the entry must
 # be unexpired, from main, and from a run of this very workflow triggered by workflow_run.
-# With no such artifact, the tested commit must be strictly ahead of each of the last five earlier
-# successful runs of this workflow (a declined run also ends in success, so the newest one alone can
-# carry an older SHA), and the paths still count as changed. A run at the tested commit itself is
-# skipped unless an attempt of its <area>-deploy-intent job succeeded, so a passing Main tests retry can deploy after
-# a run that declined on a failed gate. With no earlier run at all, build.
-# The baseline must come from a run that completed successfully: a run that uploaded its intent
-# artifact and then failed was never dispatched, so it cannot stand for "deployed".
+# With no such artifact, the baseline is the commit of the newest earlier successful run of this
+# workflow whose <area>-deploy-intent job succeeded on any attempt (a declined run also ends in
+# success, so the newest run alone can carry an older SHA), found within the newest 100 runs, and
+# the paths still count as changed. Earlier runs but none qualifying: decline (fail closed). With no
+# earlier run at all, build.
 # With MODE=recheck (the intent job, before it records intent) only the baseline lookup and the
 # compare run, and the script fails unless the tested commit is still strictly ahead. A retried
 # publish after a newer run has deployed therefore never records intent.
@@ -55,49 +53,49 @@ while read -r run_id run_sha; do
   fi
 done <<<"$artifacts"
 
-if [ -n "$deployed" ]; then
-  candidates="- $deployed"
-else
-  # A declined run also ends in success, so the newest successful run can carry an older SHA than
-  # the real last deploy. The tested commit must therefore be strictly ahead of each of the last
-  # five earlier successful runs (distinct SHAs, at most five compares), not only the newest.
-  candidates=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_FILE/runs?branch=main&status=success&per_page=6" \
-    --jq '[.workflow_runs[] | select(.id != (env.SELF_RUN_ID | tonumber))][:5][] | "\(.id) \(.head_sha)"')
-  if [ -z "$candidates" ]; then
-    echo "No earlier run of this workflow; treating $TESTED_SHA as never deployed."
-    [ "${MODE:-}" = recheck ] || emit true ''
-    exit 0
-  fi
-  echo "No deploy recorded; checking ancestry against the last earlier successful runs."
-fi
-
-# decline <status> <baseline> ends the script for a tested commit that is not strictly ahead.
+# decline <reason> ends the script for a tested commit that may not deploy.
 decline() {
   if [ "${MODE:-}" = recheck ]; then
-    echo "::error::$TESTED_SHA is $1 relative to $2; a newer commit was already processed, so this run records no deploy intent."
+    echo "::error::$1; a newer commit was already processed, so this run records no deploy intent."
     exit 1
   fi
-  echo "$TESTED_SHA is $1 relative to $2; not deploying."
+  echo "$1; not deploying."
   emit false "$deployed"
   exit 0
 }
 
-seen=' '
-while read -r run_id baseline; do
-  [ -n "$baseline" ] || continue
-  if [ "$baseline" = "$TESTED_SHA" ] && [ "$run_id" != - ]; then
-    # A run at this very commit that declined (its tests gate failed) also ends in success but
-    # deployed nothing; only one whose intent job succeeded makes the commit already deployed.
-    # Any attempt that succeeded counts, as in dispatch-completed-deploy.yml.
+# The baseline is one commit and the tested commit must be strictly ahead of it.
+if [ -n "$deployed" ]; then
+  baseline=$deployed
+else
+  # A declined run also ends in success and carries whatever SHA it was given, so the newest
+  # successful run is not the last deploy. Walk the successful runs newest-first (one page, at most
+  # 100) and take the first whose <area>-deploy-intent job succeeded on any attempt (as in
+  # dispatch-completed-deploy.yml): that run deployed, so its commit is the baseline.
+  earlier=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_FILE/runs?branch=main&status=success&per_page=100" \
+    --jq '.workflow_runs[] | select(.id != (env.SELF_RUN_ID | tonumber)) | "\(.id) \(.head_sha)"')
+  if [ -z "$earlier" ]; then
+    echo "No earlier run of this workflow; treating $TESTED_SHA as never deployed."
+    [ "${MODE:-}" = recheck ] || emit true ''
+    exit 0
+  fi
+  echo "No deploy recorded; looking for the newest earlier run whose deploy intent succeeded."
+  baseline=''
+  while read -r run_id run_sha; do
+    [ -n "$run_sha" ] || continue
     intent=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=all&per_page=100" \
       --jq '.jobs[] | select(.name == (env.AREA + "-deploy-intent") and .conclusion == "success") | "success"')
-    [ -n "$intent" ] || continue
-    decline identical "$baseline"
-  fi
-  case "$seen" in *" $baseline "*) continue ;; esac
-  seen="$seen$baseline "
-  status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$baseline...$TESTED_SHA" --jq .status)
-  [ "$status" = ahead ] || decline "$status" "$baseline"
-done <<<"$candidates"
+    if [ -n "$intent" ]; then
+      baseline=$run_sha
+      break
+    fi
+  done <<<"$earlier"
+  # Earlier runs exist but none within the page deployed: the real last deploy is unknown, so a
+  # commit older than it could pass. Fail closed.
+  [ -n "$baseline" ] || decline "No earlier run of this workflow has a successful $AREA-deploy-intent job in the newest 100; cannot tell whether $TESTED_SHA is newer than the last deploy"
+fi
+
+status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$baseline...$TESTED_SHA" --jq .status)
+[ "$status" = ahead ] || decline "$TESTED_SHA is $status relative to $baseline"
 [ "${MODE:-}" = recheck ] && exit 0
 emit true "$deployed"
