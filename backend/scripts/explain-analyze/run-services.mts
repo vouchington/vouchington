@@ -74,5 +74,6 @@ export { getIndividualRewardsProgramStatuses } from '@services/individuals-house
 export { getUserPostsCollection } from '@services/entity-fetch/profile-collections'
 export { listRemoteFollowerInboxPage } from '@services/remote-actors'
 export { getStoryPreviews } from '@services/stories/story-previews'
+export { getFeedStoryExpansions } from '@services/stories/story-expansions'
 export { getStoryMemberPagesBatch } from '@services/feeds/rss-feed-items/story-member-pages'
 export { hydrateStoryMemberPage } from '@services/stories/story-page-hydration'

@@ -5,12 +5,14 @@ import {
 } from '../seed-data/rss-feed-weekly-workload.mts'
 import { heavyFollowUser, runAndCapture } from '../run-support.mts'
 import { getRssFeedItemFeedIds } from '../run-services.mts'
+import { runRssFeedStoryExpansionScenario } from './rss-feed-story-expansion.mts'
 import {
   registerRssFeedPageScenario,
   runRssFeedFirstAndContinuationScenarios,
 } from './rss-feed-pages.mts'
 
 export async function runRssFeedWeeklyFilterScenarios(): Promise<void> {
+  await runRssFeedStoryExpansionScenario()
   await runRssFeedFirstAndContinuationScenarios(
     'rss-feed-item-feed-hashtag-topic-filter',
     heavyFollowUser,

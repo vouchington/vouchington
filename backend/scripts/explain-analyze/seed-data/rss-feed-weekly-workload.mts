@@ -17,6 +17,9 @@ export const RSS_FEED_WEEKLY_STORY_ITEM_COUNT = 1_000
 export const RSS_FEED_WEEKLY_STORY_ID = seedUuid(200_001, '17')
 export const RSS_FEED_WEEKLY_STORY_TOKEN = 'rssweekstory'
 export const RSS_FEED_WEEKLY_WORKLOAD_SOURCE_COUNT = 200
+/** Follows only the first sources, so most top-ranked members of the weekly story are not followed. */
+export const RSS_FEED_STORY_EXPANSION_USER_ID = seedUuid(19_993, '01')
+export const RSS_FEED_STORY_EXPANSION_FOLLOW_COUNT = 20
 export { RSS_FEED_WEEKLY_WORKLOAD_OUTSIDE_TOKEN }
 
 const URL_ID_PREFIX = seedUuid(FEED_URL_COUNT, '03').slice(0, -12)
@@ -36,6 +39,7 @@ export async function seedRssFeedWeeklyWorkload(): Promise<void> {
   await attachStoryMembers(transaction)
   await insertSources(transaction)
   await insertCategories(transaction)
+  await followFirstStorySources(transaction)
   await seedRssFeedWeeklyOutsideWindow(transaction)
   await transaction.commit()
 }
@@ -175,5 +179,16 @@ async function insertCategories(query: TransactionQuery): Promise<void> {
       RSS_FEED_WEEKLY_WORKLOAD_SOURCE_COUNT,
       RSS_FEED_WEEKLY_WORKLOAD_SOURCE_COUNT,
     ],
+  )
+}
+
+async function followFirstStorySources(query: TransactionQuery): Promise<void> {
+  await query(
+    `/* seedRssFeedWeeklyWorkload.followFirstStorySources */
+      INSERT INTO relation__user__follow__rss_feed (subject_id, object_id, created_by_id)
+      SELECT $1::uuid, ($2 || lpad(to_hex(series), 12, '0'))::uuid, $1::uuid
+      FROM generate_series(0, $3 - 1) AS series
+      ON CONFLICT DO NOTHING`,
+    [RSS_FEED_STORY_EXPANSION_USER_ID, RSS_FEED_PREFIX, RSS_FEED_STORY_EXPANSION_FOLLOW_COUNT],
   )
 }

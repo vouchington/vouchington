@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest'
+import {
+  createTestRssFeedItemWithUrl,
+  createTestRssFeedWithTiming,
+  createTestTopic,
+  createTestUser,
+  followRssFeed,
+  hideRssFeedItem,
+  insertTestStory,
+  muteRssFeed,
+  setTestItemStoryId,
+  setTestRssFeedItemVotes,
+} from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { storyRelatedItemsConfig } from './story-related-items-config.mts'
+import { getFeedStoryExpansions } from './story-expansions.mts'
+
+async function createStory(options: {
+  followed: number
+  unfollowedTop?: number
+  officialSource?: 'followed' | 'unfollowed'
+}) {
+  const user = await createTestUser()
+  const topic = await createTestTopic()
+  const followedFeed = await createTestRssFeedWithTiming(topic.id)
+  const otherFeed = await createTestRssFeedWithTiming((await createTestTopic()).id)
+  await followRssFeed(user, followedFeed)
+  const official = await createTestRssFeedItemWithUrl(
+    options.officialSource === 'followed' ? followedFeed : otherFeed,
+  )
+  const followed = []
+  for (let index = 0; index < options.followed; index += 1) {
+    followed.push(await createTestRssFeedItemWithUrl(followedFeed))
+  }
+  const unfollowedTop = []
+  for (let index = 0; index < (options.unfollowedTop ?? 0); index += 1) {
+    unfollowedTop.push(await createTestRssFeedItemWithUrl(otherFeed))
+  }
+  const story = await insertTestStory({ officialRssFeedItemId: official.id })
+  await Promise.all(
+    [official, ...followed, ...unfollowedTop].map(item => setTestItemStoryId(item.id, story.id)),
+  )
+  return { user, story, official, followed, unfollowedTop, followedFeed, otherFeed }
+}
+
+const feedOptions = { feed_type: 'follow_rss_feeds' } as const
+const row = (story_id: string, entity_id: string) => ({
+  story_id,
+  entity_id,
+  delivery_type: 'direct' as const,
+})
+
+describe('getFeedStoryExpansions', () => {
+  it('lists the official item, the matched item, then followed members by votes then id', async () => {
+    const { user, story, official, followed } = await createStory({ followed: 4 })
+    const [matched, low, high, tied] = followed as [
+      (typeof followed)[0],
+      (typeof followed)[0],
+      (typeof followed)[0],
+      (typeof followed)[0],
+    ]
+    await Promise.all([
+      setTestRssFeedItemVotes(low.id, 1),
+      setTestRssFeedItemVotes(high.id, 5),
+      setTestRssFeedItemVotes(tied.id, 1),
+    ])
+    const lowTie = [low.id, tied.id].toSorted().toReversed()
+
+    const expansions = await getFeedStoryExpansions(user, [row(story.id, matched.id)], feedOptions)
+
+    // K defaults to three; the official item is shown although its source is not followed.
+    expect(expansions[story.id]!.item_ids).toEqual([official.id, matched.id, high.id, ...lowTie])
+  })
+
+  it('omits the official item when it is the matched item and keeps K at zero to two items', async () => {
+    const { user, story, official, followed } = await createStory({
+      followed: 2,
+      officialSource: 'followed',
+    })
+    const restore = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, {
+      feed_expansion_limit: 0,
+    })
+    try {
+      expect(
+        (await getFeedStoryExpansions(user, [row(story.id, official.id)], feedOptions))[story.id]!
+          .item_ids,
+      ).toEqual([official.id])
+      expect(
+        (await getFeedStoryExpansions(user, [row(story.id, followed[0]!.id)], feedOptions))[
+          story.id
+        ]!.item_ids,
+      ).toEqual([official.id, followed[0]!.id])
+    } finally {
+      restore()
+    }
+  })
+
+  it('applies the limit and drops an official item or member the viewer mutes or hides', async () => {
+    const { user, story, official, followed, otherFeed } = await createStory({ followed: 4 })
+    const [matched, hidden, kept, extra] = followed as [
+      (typeof followed)[0],
+      (typeof followed)[0],
+      (typeof followed)[0],
+      (typeof followed)[0],
+    ]
+    await hideRssFeedItem(user, hidden)
+    await muteRssFeed(user, otherFeed)
+    const restore = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, {
+      feed_expansion_limit: 1,
+    })
+    try {
+      const ids = (await getFeedStoryExpansions(user, [row(story.id, matched.id)], feedOptions))[
+        story.id
+      ]!.item_ids
+      // The muted official source is omitted; the hidden member is skipped; one other remains.
+      expect(ids).not.toContain(official.id)
+      expect(ids).not.toContain(hidden.id)
+      expect(ids[0]).toBe(matched.id)
+      expect(ids).toHaveLength(2)
+      expect([kept.id, extra.id]).toContain(ids[1])
+    } finally {
+      restore()
+    }
+  })
+
+  it('stops examining a story after the scan limit when its top members are not followed', async () => {
+    const { user, story, followed, unfollowedTop } = await createStory({
+      followed: 2,
+      unfollowedTop: 3,
+    })
+    await Promise.all(unfollowedTop.map(item => setTestRssFeedItemVotes(item.id, 9)))
+    const restore = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, {
+      feed_expansion_scan_limit: 3,
+    })
+    try {
+      // The three unfollowed members fill the scan, so no followed member is reached.
+      const ids = (
+        await getFeedStoryExpansions(user, [row(story.id, followed[0]!.id)], feedOptions)
+      )[story.id]!.item_ids
+      expect(ids.slice(1)).toEqual([followed[0]!.id])
+    } finally {
+      restore()
+    }
+    const widened = await getFeedStoryExpansions(
+      user,
+      [row(story.id, followed[0]!.id)],
+      feedOptions,
+    )
+    expect(widened[story.id]!.item_ids).toContain(followed[1]!.id)
+  })
+
+  it('returns nothing for share deliveries and items without a story', async () => {
+    const { user, story, followed } = await createStory({ followed: 1 })
+    expect(
+      await getFeedStoryExpansions(
+        user,
+        [
+          { story_id: story.id, entity_id: followed[0]!.id, delivery_type: 'share' },
+          { story_id: null, entity_id: followed[0]!.id, delivery_type: 'direct' },
+        ],
+        feedOptions,
+      ),
+    ).toEqual({})
+  })
+})

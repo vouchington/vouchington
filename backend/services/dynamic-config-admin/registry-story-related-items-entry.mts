@@ -14,5 +14,19 @@ export const storyRelatedItemsRegistryEntry = defineDynamicConfigNamespace({
       maxValue: 3,
       integer: true,
     },
+    feed_expansion_limit: {
+      description:
+        'Maximum followed members shown beside the official item and matched item of each personalized feed story; 0 shows only those two.',
+      minValue: 0,
+      maxValue: 10,
+      integer: true,
+    },
+    feed_expansion_scan_limit: {
+      description:
+        'Maximum members of one story ranked and examined to fill a personalized feed story expansion.',
+      minValue: 1,
+      maxValue: 200,
+      integer: true,
+    },
   },
 })

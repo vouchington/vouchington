@@ -290,6 +290,14 @@ written by a moderator (owner or moderator) of its community, and `GET /api/v1/r
 field and keep working; web shows an "About community moderator" badge and filter, and native adoption
 is dependent client work (`pending: true`).
 
+## Personalized feed story expansion
+
+`GET /api/v1/feeds/rss_feed_items/:feed_type` adds `story_expansions`, keyed by story id, with
+`item_ids` of `[official item, matched item, ...up to K followed members]`; every id is also in
+`rss_feed_items`. The existing `story_member_pages` previews keep their shape, order and cursors, so
+released native clients ignore the extra field and keep working. Web types it; native adoption is
+dependent client work (`pending: true`).
+
 ## Saved list and community applicant labels
 
 List-item reads and add responses provide a nullable factual entity label alongside the ID, so web

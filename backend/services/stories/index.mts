@@ -1,6 +1,7 @@
 export * from './types.mts'
 export * from './get.mts'
 export * from './story-previews.mts'
+export * from './story-expansions.mts'
 export * from './get-post-stories.mts'
 export * from './create.mts'
 export * from './update.mts'

@@ -156,6 +156,8 @@ export type RssFeedItemsFeedResponseBody = PaginatedResponse<RssFeedItemSearchRe
 
   stories?: Record<string, Story>
   story_member_pages?: Record<string, StoryMemberPage>
+  /** Personalized feed only: per story, `[official, matched item, ...followed members]`. */
+  story_expansions?: Record<string, { item_ids: string[] }>
   story_post_ids?: Record<string, string>
   related_posts_by_url_id?: Record<string, string[]>
   posts?: Record<string, Post>
