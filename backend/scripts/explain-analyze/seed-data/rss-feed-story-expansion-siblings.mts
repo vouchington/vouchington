@@ -44,7 +44,7 @@ export async function seedRssFeedStoryExpansionSiblings(query: TransactionQuery)
     `/* seedRssFeedStoryExpansionSiblings.items */
       INSERT INTO rss_feed_items (id, url_id, story_id, data, gemini_embedding_2_content_sha256)
       SELECT ids.id,
-        ($2 || lpad(to_hex($3 + $4 - 1 - series), 12, '0'))::uuid,
+        ($2 || lpad(to_hex($3::integer + $4::integer - 1 - series), 12, '0'))::uuid,
         $5::uuid,
         jsonb_build_object(
           'title', 'Story expansion sibling ' || series::text,

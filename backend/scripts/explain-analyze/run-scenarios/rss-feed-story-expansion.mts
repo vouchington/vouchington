@@ -33,7 +33,7 @@ const CATEGORY_ROWS_PER_FEED_ROW = 2
 /** Fixed rows for the official-item lookup and the page's own matched row. */
 const FIXED_ROWS = 50
 /** Pages walked to find the one that places the story. */
-const MAX_PAGES_TO_STORY = 40
+const MAX_PAGES_TO_STORY = 200
 
 /**
  * The scenarios prove the window's row bound, so their caps hold whether or not the window reaches
