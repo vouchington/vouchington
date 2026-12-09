@@ -62,12 +62,6 @@ validating browser behavior. Do not start or restart individual web services man
 `./dev/servers` or the lifecycle commands in
 [`local-development index`](../../../docs/development/local-development/README.md).
 
-The Cloudflare Worker is the only supported browser entry point. Use HTTPS for full-site validation:
-
-```bash
-https://localhost:$WORKER_PORT
-```
-
 Use the available browser tool or a normal browser to open that URL. Do not use `open`/`xdg-open`
 from an agent shell unless the user approved GUI commands.
 
@@ -76,8 +70,7 @@ Poll these endpoints while services warm up:
 - Backend: `http://localhost:$PORT/infra/ping`
 - Lambdas: `http://localhost:$IMAGE_LAMBDA_PORT/health`
 - Next.js: `http://localhost:$NEXT_PORT`
-- Cloudflare Worker: `https://localhost:$WORKER_PORT` for browser validation, or the
-  `http://localhost:$WORKER_PORT` fallback printed by `./dev/servers` only while diagnosing missing certs
+- Cloudflare Worker: `https://localhost:$WORKER_PORT`
 
 ## Stop and Descriptor Hygiene
 

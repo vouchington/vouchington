@@ -1,6 +1,6 @@
 # PostgreSQL
 
-- Load skills: `vouchington-postgres`, `postgres-schema-design`, `postgres-locking`, `postgres-partitioning-uuid-v7`, `postgresql-rules`.
+- Load skills: `vouchington-postgres`.
 - Schema docs: [PostgreSQL index](../../../docs/development/postgresql/README.md).
 - Keep creators idempotent where possible. Hardcoded UUIDs are UUIDv7 (version nibble `7`).
 - Never add `DROP TABLE` migrations or online index-upgrade migrations. Cross-file FKs use
