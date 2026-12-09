@@ -8089,7 +8089,7 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 16,
+      "omittedPartitionLeaves": 14,
       "physicalPartition": {
         "defaultOnly": false,
         "key": "RANGE (id)"
