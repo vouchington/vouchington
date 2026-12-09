@@ -209,16 +209,27 @@ describe('deploy gate decision', () => {
     expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'true', base: '' })
   })
 
-  it('declines when earlier runs exist but none has a successful intent job', () => {
+  it('builds when earlier runs exist but none has a successful intent job', () => {
     const earlierRuns = [
       { id: 300, head_sha: 'declined-a', intent: 'skipped' },
       { id: 200, head_sha: 'declined-b' },
     ]
     const result = run({ ...passing, earlierRuns })
-    expect(result).toMatchObject({ proceed: 'false', base: '' })
+    expect(result).toMatchObject({ proceed: 'true', base: '' })
     expect(result['compared']).toBe('')
     const recheck = { MODE: 'recheck', GATE_JOB: '' }
-    expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 1 })
+    expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 0 })
+  })
+
+  it('builds when a full page of 100 earlier successful runs has no intent job', () => {
+    const earlierRuns = Array.from({ length: 100 }, (_, i) => ({
+      id: 1000 - i,
+      head_sha: `declined-${i}`,
+      intent: 'skipped',
+    }))
+    const result = run({ ...passing, earlierRuns })
+    expect(result).toMatchObject({ proceed: 'true', base: '' })
+    expect(result['compared']).toBe('')
   })
 
   it('skips a same-commit run that declined on a failed gate, so a passing retry deploys', () => {

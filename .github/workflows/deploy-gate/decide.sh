@@ -90,9 +90,15 @@ else
       break
     fi
   done <<<"$earlier"
-  # Earlier runs exist but none within the page deployed: the real last deploy is unknown, so a
-  # commit older than it could pass. Fail closed.
-  [ -n "$baseline" ] || decline "No earlier run of this workflow has a successful $AREA-deploy-intent job in the newest 100; cannot tell whether $TESTED_SHA is newer than the last deploy"
+  # Earlier runs exist but none within the page recorded an intent. A quiet area (its intent job
+  # runs only when its paths changed) can fall out of the newest 100 runs, and a decline never
+  # records an intent, so declining here would block the area forever. Treat the commit as never
+  # deployed and build, as in the no-earlier-run case.
+  if [ -z "$baseline" ]; then
+    echo "No earlier run in the newest 100 has a successful $AREA-deploy-intent job; treating $TESTED_SHA as never deployed."
+    [ "${MODE:-}" = recheck ] || emit true ''
+    exit 0
+  fi
 fi
 
 status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$baseline...$TESTED_SHA" --jq .status)

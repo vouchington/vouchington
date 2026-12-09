@@ -103,8 +103,9 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
    earlier successful run of the same workflow, within the newest 100, whose intent job succeeded on
    any attempt (a declined run also ends in `success` and deployed nothing, so a skipped intent
    disqualifies it), and the paths count as changed. The tested commit must be `ahead` of that one
-   commit. Earlier runs but none qualifying: the gate declines (fail closed); with no
-   earlier run at all the area builds.
+   commit. Earlier runs but none qualifying (a quiet area whose intent artifact expired and whose
+   intent jobs fell out of the newest 100 runs), or no earlier run at all: the commit counts as never
+   deployed and the area builds, because a decline records no intent and would block the area forever.
 3. **Paths.** The area's paths must have changed between the last deployed commit and the tested
    commit (`dorny/paths-filter` with an explicit base and ref). Backend and web use the
    `runtime-build-*` filters of `ci-path-filters.yml`; the other routes use
