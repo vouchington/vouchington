@@ -11,6 +11,7 @@ import {
   setTestItemStoryId,
   setTestRssFeedItemVotes,
 } from '@voucha/test-helpers'
+import { setTestRssFeedDiscoverable } from '@voucha/test-helpers/entities/rss-feeds-discovery'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { storyRelatedItemsConfig } from './story-related-items-config.mts'
 import { getFeedStoryExpansions } from './story-expansions.mts'
@@ -147,6 +148,20 @@ describe('getFeedStoryExpansions', () => {
       feedOptions,
     )
     expect(widened[story.id]!.item_ids).toContain(followed[1]!.id)
+  })
+
+  it('shows an official item from a non-discoverable source only when the viewer follows it', async () => {
+    const { user, story, official, followed, otherFeed } = await createStory({ followed: 1 })
+    await setTestRssFeedDiscoverable(otherFeed, false)
+    const request = [row(story.id, followed[0]!.id)]
+    expect((await getFeedStoryExpansions(user, request, feedOptions))[story.id]!.item_ids).toEqual([
+      followed[0]!.id,
+    ])
+    await followRssFeed(user, otherFeed)
+    expect((await getFeedStoryExpansions(user, request, feedOptions))[story.id]!.item_ids).toEqual([
+      official.id,
+      followed[0]!.id,
+    ])
   })
 
   it('returns nothing for share deliveries and items without a story', async () => {

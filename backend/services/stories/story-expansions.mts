@@ -1,5 +1,6 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
+import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
 import { storyMemberWalkSql } from '@modules/feed-query-builders/story-member-walk-sql'
 import { storyOfficialItemIdSql } from '@modules/feed-query-builders/story-official-item-sql'
 import { getStoryRelatedItemsConfig } from './story-related-items-config.mts'
@@ -7,7 +8,10 @@ import type { BasicUser } from '@services/users/types'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { RssFeedItemFeedType } from '@services/feeds/types'
 import { appendRssFeedItemEligibilityFilters } from '@services/feeds/rss-feed-items/get-ids/eligibility-filters'
-import { appendFollowMembershipFilter } from '@services/feeds/rss-feed-items/get-ids/follow-membership'
+import {
+  appendFollowMembershipFilter,
+  buildFollowedSourceMatch,
+} from '@services/feeds/rss-feed-items/get-ids/follow-membership'
 import { appendPersonalizedExclusionCTEs } from '@services/feeds/rss-feed-items/get-ids/personalized-exclusions'
 
 export type FeedStoryExpansionRow = {
@@ -128,7 +132,16 @@ function buildFeedStoryExpansionQuery({
     storyOfficialItemIdSql({
       storyIdSql: sql`requested.story_id`,
       memberAlias: 'official_member',
-      memberEligibility: eligibility('official_member', false),
+      // The official item may come from a source the viewer does not follow, so besides the
+      // viewer's mutes, hides and blocks its source must be discoverable, as in search, unless the
+      // viewer follows that source.
+      memberEligibility: sql`(`
+        .append(eligibility('official_member', false))
+        .append(sql` AND (`)
+        .append(itemHasDiscoverableSourceSql('official_member.id'))
+        .append(sql` OR `)
+        .append(buildFollowedSourceMatch(sql`official_member.id`))
+        .append(sql`))`),
     }),
   )
   query.append(sql` AS official_item_id

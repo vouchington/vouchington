@@ -50,12 +50,13 @@ describe('story related items config', () => {
     } finally {
       restore()
     }
-    for (const invalid of [
+    const invalidFields: Record<string, number>[] = [
       { feed_expansion_limit: -1 },
       { feed_expansion_limit: 11 },
       { feed_expansion_scan_limit: 0 },
       { feed_expansion_scan_limit: 201 },
-    ]) {
+    ]
+    for (const invalid of invalidFields) {
       const restoreInvalid = overrideDynamicConfigFieldsForTest(storyRelatedItemsConfig, invalid)
       try {
         expect(getStoryRelatedItemsConfig()).toEqual(defaultStoryRelatedItemsConfig)
