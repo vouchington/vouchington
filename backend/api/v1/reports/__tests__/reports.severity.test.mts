@@ -58,12 +58,27 @@ describe('GET /api/v1/reports severity sort', () => {
     ])
     const request = createRequest()
     await request.authenticateAs(adminUser)
-    const response = await request.get('/api/v1/reports?sort=most_reported&limit=2').expect(200)
-    const targetReports = (response.body.results as Array<Record<string, unknown>>).filter(
-      report => report.entity_id === targetPostId,
-    )
+    // The shared database holds other tests' reports, so walk the pages (each smaller than the
+    // target's 3 reports) until both of this test's posts appear instead of assuming a top page.
+    const seen: Array<Record<string, unknown>> = []
+    let after: string | undefined
+    for (let page = 0; page < 200; page++) {
+      const response = await request
+        .get('/api/v1/reports')
+        .query({ sort: 'most_reported', limit: 2, after })
+        .expect(200)
+      seen.push(...(response.body.results as Array<Record<string, unknown>>))
+      const found = (id: string) => seen.some(report => report.entity_id === id)
+      if (found(targetPostId) && found(otherPostId)) break
+      if (!response.body.page_info.has_next_page) break
+      after = response.body.page_info.end_cursor ?? undefined
+    }
+    const targetReports = seen.filter(report => report.entity_id === targetPostId)
+    const otherIndex = seen.findIndex(report => report.entity_id === otherPostId)
     expect(targetReports.length).toBeGreaterThan(0)
     expect(targetReports.every(report => report.report_count === 3)).toBe(true)
+    expect(otherIndex).toBeGreaterThanOrEqual(0)
+    expect(seen.findIndex(report => report.entity_id === targetPostId)).toBeLessThan(otherIndex)
     expect(targetReports[0]).not.toHaveProperty('cursor_report_count')
     expect(targetReports[0]).not.toHaveProperty('cursor_severity_rank')
   })
