@@ -221,6 +221,23 @@ describe('deploy gate decision', () => {
     expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 0 })
   })
 
+  it('skips declined runs at the tested commit when picking the no-intent baseline', () => {
+    const earlierRuns = [
+      { id: 300, head_sha: 'tested', intent: 'skipped' },
+      { id: 200, head_sha: 'declined-b', intent: 'skipped' },
+    ]
+    const result = run({ ...passing, earlierRuns })
+    expect(result).toMatchObject({ proceed: 'true', base: '' })
+    expect(result['compared']).toBe('repos/o/r/compare/declined-b...tested')
+  })
+
+  it('builds when the only earlier run is at the tested commit and has no intent', () => {
+    const earlierRuns = [{ id: 300, head_sha: 'tested', intent: 'skipped' }]
+    const result = run({ ...passing, earlierRuns })
+    expect(result).toMatchObject({ proceed: 'true', base: '' })
+    expect(result['compared']).toBe('')
+  })
+
   describe('with 100 earlier successful runs and no intent job', () => {
     const earlierRuns = Array.from({ length: 100 }, (_, i) => ({
       id: 1000 - i,

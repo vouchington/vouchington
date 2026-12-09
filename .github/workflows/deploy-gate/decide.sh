@@ -93,12 +93,23 @@ else
   # Earlier runs exist but none within the page recorded an intent. A quiet area (its intent job
   # runs only when its paths changed) can fall out of the newest 100 runs, and a decline never
   # records an intent, so declining outright would block the area forever. The real last deploy is
-  # unknown, so use the newest earlier successful run's commit as the baseline: the tested commit
-  # must be strictly ahead of it, so a re-run of an old run cannot overwrite a newer deploy.
+  # unknown, so use the newest earlier run at a different commit as the baseline: the tested commit
+  # must be strictly ahead of it, so a re-run of an old run cannot overwrite a newer deploy. A run
+  # at the tested commit itself is skipped: it declined (no intent), and comparing the commit to
+  # itself would decline every retry. With no other run left the commit counts as never deployed.
   if [ -z "$baseline" ]; then
-    baseline=${earlier%%$'\n'*}
-    baseline=${baseline#* }
-    echo "No earlier run in the newest 100 has a successful $AREA-deploy-intent job; using the newest earlier run's commit $baseline as the baseline."
+    while read -r _ run_sha; do
+      if [ -n "$run_sha" ] && [ "$run_sha" != "$TESTED_SHA" ]; then
+        baseline=$run_sha
+        break
+      fi
+    done <<<"$earlier"
+    if [ -z "$baseline" ]; then
+      echo "No earlier run in the newest 100 has a successful $AREA-deploy-intent job or a different commit; treating $TESTED_SHA as never deployed."
+      [ "${MODE:-}" = recheck ] || emit true ''
+      exit 0
+    fi
+    echo "No earlier run in the newest 100 has a successful $AREA-deploy-intent job; using the newest earlier run at another commit, $baseline, as the baseline."
   fi
 fi
 
