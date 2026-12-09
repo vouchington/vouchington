@@ -1,0 +1,35 @@
+import sql, { type SQLStatement } from 'sql-template-strings'
+import { assertSafeSqlAlias } from './story-sql-alias.mts'
+
+/**
+ * Scalar subquery: the id of the story's official item when it is live and passes
+ * `memberEligibility`, else NULL. A key lookup on `stories` and the item, never a story scan.
+ * `memberAlias` is the member table alias `memberEligibility` refers to; it must not be in scope
+ * in the caller.
+ */
+export function storyOfficialItemIdSql({
+  storyIdSql,
+  memberAlias,
+  memberEligibility,
+}: {
+  storyIdSql: SQLStatement
+  memberAlias: string
+  memberEligibility: SQLStatement
+}): SQLStatement {
+  assertSafeSqlAlias(memberAlias)
+  const query = sql`(SELECT `
+  query.append(`${memberAlias}.id
+    FROM stories story_official
+    JOIN rss_feed_items ${memberAlias}
+      ON ${memberAlias}.id = story_official.official_rss_feed_item_id
+      AND ${memberAlias}.story_id = story_official.id
+    WHERE story_official.id = `)
+  query.append(storyIdSql)
+  query.append(`
+      AND story_official.deleted_at IS NULL
+      AND ${memberAlias}.deleted_at IS NULL
+      AND `)
+  query.append(memberEligibility)
+  query.append(`)`)
+  return query
+}

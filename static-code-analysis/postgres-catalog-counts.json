@@ -4012,6 +4012,7 @@
     "rss_feed_items.idx_rss_feed_items__story_id__deleted_at__id",
     "rss_feed_items.idx_rss_feed_items__story_id__id__url_id",
     "rss_feed_items.idx_rss_feed_items__story_id__published_at__id",
+    "rss_feed_items.idx_rss_feed_items__story_id__votes_score_sort__id",
     "rss_feed_items.idx_rss_feed_items__updated_at_id_active",
     "rss_feed_items.idx_rss_feed_items__url_id__id",
     "rss_feed_items.idx_rss_feed_items__url_id__published_at",

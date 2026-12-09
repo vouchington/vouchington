@@ -15,6 +15,9 @@ import {
 } from './search-cursor.mts'
 import type { PageInfo } from '@voucha/types/pagination'
 import { buildRssFeedItemFilters, appendWhereClauses } from './search-filters.mts'
+import { andStoryMemberEligibility } from '@modules/feed-query-builders/story-member-eligibility-sql'
+import { storyMemberRankedAboveSql } from '@modules/feed-query-builders/story-member-ranked-above-sql'
+import { storyOfficialItemIdSql } from '@modules/feed-query-builders/story-official-item-sql'
 import { searchRssFeedItemsBySemantic } from './search-semantic.mts'
 import type { SearchRssFeedItemsOptions } from './search-types.mts'
 export type { SearchRssFeedItemsOptions } from './search-types.mts'
@@ -44,13 +47,13 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
   const { limit = 10 } = options
   const safeLimit = clampLimit(limit)
   const filters = buildRssFeedItemFilters(options)
-  const winnerFilters = buildRssFeedItemFilters({ ...options, after: undefined })
   const query = sql`/* searchRssFeedItems */
     WITH eligible_rss_feed_items AS NOT MATERIALIZED (
       SELECT
         rss_feed_items.id,
         rss_feed_items.published_at,
         rss_feed_items.story_id,
+        COALESCE(rss_feed_items.votes_score_sort, 0) AS story_rank_score,
         rss_feed_items.votes_score_net
       FROM rss_feed_items
   `
@@ -64,21 +67,35 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
         eligible_rss_feed_items.story_id
       FROM eligible_rss_feed_items
       LEFT JOIN LATERAL (
-        SELECT rss_feed_items.id
-        FROM rss_feed_items
-        LEFT JOIN stories winner_story
-          ON winner_story.id = rss_feed_items.story_id AND winner_story.deleted_at IS NULL
-        WHERE rss_feed_items.story_id = eligible_rss_feed_items.story_id
-  `)
-  winnerFilters.forEach(filter => query.append(sql` AND `).append(filter))
-  query.append(sql`
-        ORDER BY
-          CASE WHEN winner_story.official_rss_feed_item_id = rss_feed_items.id THEN 1 ELSE 0 END DESC,
-          COALESCE(rss_feed_items.votes_score_sort, 0) DESC,
-          rss_feed_items.id DESC
-        LIMIT 1
-      ) winner ON eligible_rss_feed_items.story_id IS NOT NULL
-      WHERE eligible_rss_feed_items.story_id IS NULL OR winner.id = eligible_rss_feed_items.id
+        SELECT `)
+  // Search lists a story once, at its global winner among discoverable members: the official item,
+  // then the most-voted member, then the highest id. Eligibility ignores the page cursor, so the
+  // winner never depends on the page. Each row asks about itself only (is it the eligible official
+  // item, and when there is none, does an eligible member rank above it), reading just the members
+  // above it, so the work per row does not depend on how many rows the planner evaluates.
+  const memberEligibility = andStoryMemberEligibility(
+    buildRssFeedItemFilters({ ...options, after: undefined }),
+  )
+  const storyIdSql = sql`eligible_rss_feed_items.story_id`
+  query.append(
+    storyOfficialItemIdSql({ storyIdSql, memberAlias: 'rss_feed_items', memberEligibility }),
+  )
+  query.append(sql` AS official_id
+        WHERE eligible_rss_feed_items.story_id IS NOT NULL
+      ) official ON TRUE
+      WHERE eligible_rss_feed_items.story_id IS NULL
+        OR eligible_rss_feed_items.id = official.official_id
+        OR (official.official_id IS NULL AND NOT `)
+  query.append(
+    storyMemberRankedAboveSql({
+      storyIdSql,
+      itemScoreSql: sql`eligible_rss_feed_items.story_rank_score`,
+      itemIdSql: sql`eligible_rss_feed_items.id`,
+      memberAlias: 'rss_feed_items',
+      memberEligibility,
+    }),
+  )
+  query.append(sql`)
     ),
     limited_rss_feed_items AS (
       SELECT deduped_rss_feed_items.*

@@ -3,6 +3,18 @@ import { registerScenarioContract } from '../plan-expectations.mts'
 import { searchRssFeedItems } from '../run-services.mts'
 import { runSemanticRssSearchScenario } from './semantic-rss-search.mts'
 import { runPreciseRssRecencyCursorScenario } from './precise-rss-cursor.mts'
+import {
+  RSS_FEED_WEEKLY_STORY_ID,
+  RSS_FEED_WEEKLY_STORY_ITEM_COUNT,
+} from '../seed-data/rss-feed-weekly-workload.mts'
+import { partitionIndexLeaves } from '../partition-index-leaves.mts'
+
+/**
+ * Rows read per member of the seeded 1,000-member story: its eligible-scan row, its representative
+ * lookup and slack. A walk of every member per member reads the story size squared.
+ */
+const STORY_ROWS_PER_MEMBER = 4
+const STORY_ROW_CAP = RSS_FEED_WEEKLY_STORY_ITEM_COUNT * STORY_ROWS_PER_MEMBER
 
 export async function runRssItemSearchScenarios(): Promise<void> {
   // RSS feed items search — by seeded feed id. The seed source rows intentionally share
@@ -64,7 +76,11 @@ export async function runRssItemSearchScenarios(): Promise<void> {
     'cursor',
   )
   registerScenarioContract('rss-feed-items-search-global-cursor', {
-    expectations: [{ kind: 'custom', name: 'paginationSpecial' }],
+    expectations: [
+      { kind: 'custom', name: 'paginationSpecial' },
+      { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: STORY_ROW_CAP },
+      { kind: 'maxProcessedRows', relation: 'rss_feed_item_sources', max: STORY_ROW_CAP },
+    ],
     crossPartition: { rss_feed_items: 'The global cursor pages RSS items across id ranges.' },
   })
   await runAndCapture(
@@ -75,6 +91,33 @@ export async function runRssItemSearchScenarios(): Promise<void> {
       if (after) await searchRssFeedItems({ limit: 10, after })
     },
     'global-cursor',
+  )
+  // Every member of the weekly story passes the filters, so each one resolves its representative.
+  // The story index walks stop at the first eligible member, so rows read stay linear in the story.
+  registerScenarioContract('rss-feed-items-search-story-representative', {
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: STORY_ROW_CAP },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'rss_feed_item_sources',
+        max: STORY_ROW_CAP,
+      },
+      {
+        kind: 'usesIndexes',
+        indexes: await partitionIndexLeaves('idx_rss_feed_items__story_id__votes_score_sort__id'),
+        anyOf: true,
+      },
+    ],
+    crossPartition: { rss_feed_items: 'The story filter reads one story across id ranges.' },
+  })
+  await runAndCapture(
+    'rss-feed-items-search-story-representative',
+    async () => {
+      const page = await searchRssFeedItems({ story_id: RSS_FEED_WEEKLY_STORY_ID, limit: 10 })
+      if (page.results.length !== 1 || page.results[0]?.story_id !== RSS_FEED_WEEKLY_STORY_ID)
+        throw new Error('The 1,000-member story must collapse to one representative')
+    },
+    'story-representative',
   )
   await runSemanticRssSearchScenario()
   await runPreciseRssRecencyCursorScenario()

@@ -942,4 +942,11 @@ CREATE INDEX IF NOT EXISTS idx_rss_feed_items__story_id__published_at__id
 ON rss_feed_items (story_id, published_at DESC, id DESC)
 WHERE story_id IS NOT NULL AND deleted_at IS NULL;
 
+-- Search lists a story at its winner: the official item, then its most-voted live member, then the
+-- highest id. This order lets each lookup stop at the first eligible member instead of reading
+-- every member of a large story, and lets a bounded preview walk stop after its limit.
+CREATE INDEX IF NOT EXISTS idx_rss_feed_items__story_id__votes_score_sort__id
+ON rss_feed_items (story_id, (COALESCE(votes_score_sort, 0)) DESC, id DESC)
+WHERE story_id IS NOT NULL AND deleted_at IS NULL;
+
 CREATE INDEX idx_rss_feed_items__enclosure_media_type_id ON rss_feed_items (enclosure_media_type_id);
