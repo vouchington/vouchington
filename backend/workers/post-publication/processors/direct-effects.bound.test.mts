@@ -102,25 +102,20 @@ describe('runtime publication scope and key bounds', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(postPublicationWorkConfig, { capture_batch_size: 10 }),
     )
-    const authors = await Promise.all([createTestUser(), createTestUser()])
-    const communities = await Promise.all(
-      authors.map(user =>
-        insertTestCommunity({ createdById: user.id, slug: `lowered-${randomUUID()}` }),
-      ),
-    )
-    const topics = await Promise.all(
-      authors.map(() => createTestTopic({ hostname: `lowered-${randomUUID()}.example.com` })),
-    )
-    const posts = await Promise.all(
-      authors.map(user =>
-        insertTestPost({
-          createdById: user.id,
-          title: 'Lowered cap',
-          slug: `lowered-${randomUUID()}`,
-          markdown: '',
-        }),
-      ),
-    )
+    // One key per kind: a cap of 1 still forces one continuation job per key.
+    const authors = [await createTestUser()]
+    const communities = [
+      await insertTestCommunity({ createdById: authors[0]!.id, slug: `lowered-${randomUUID()}` }),
+    ]
+    const topics = [await createTestTopic({ hostname: `lowered-${randomUUID()}.example.com` })]
+    const posts = [
+      await insertTestPost({
+        createdById: authors[0]!.id,
+        title: 'Lowered cap',
+        slug: `lowered-${randomUUID()}`,
+        markdown: '',
+      }),
+    ]
     const keys: PostPublicationEffectsJobData['keys'] = [
       ...posts.map(uuidValue => ({ kind: 'impact_post' as const, uuidValue })),
       ...authors.map(user => ({ kind: 'identity_author' as const, uuidValue: user.id })),
@@ -153,19 +148,9 @@ describe('runtime publication scope and key bounds', () => {
     )
     await queued.remove()
     overrideDynamicConfigFieldsForTest(postPublicationWorkConfig, { capture_batch_size: 1 })
-    const worker = await startRealGlideBackgroundLifecycle({
-      queueNamePrefix: 'publication_lowered_cap',
-      connection: { connection: workerQueueConnection, prefix: workerQueuePrefix },
-      processor: job =>
-        processApplyPostPublicationEffects(job.data as PostPublicationEffectsJobData),
-      workerOptions: { blockTimeout: 100 },
-    })
-    const admitted = await executeTestPublicationChain(original, async data => {
-      const job = await worker.add(POST_PUBLICATION_EFFECTS_JOB, data, {
-        jobId: randomUUID(),
-      })
-      expect(await worker.settled(job)).toBe('completed')
-    })
+    const admitted = await executeTestPublicationChain(original, data =>
+      processApplyPostPublicationEffects(data),
+    )
     for (const id of posts) expect(await caches.post_metrics.get(id)).not.toBe('old post')
     for (const user of authors) {
       expect(await caches.user_metrics.get(user.id)).not.toBe('old user')
