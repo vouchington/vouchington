@@ -24,7 +24,7 @@ describe('background handler map', () => {
   it('rejects a duplicate handler, a missing handler, and a handler with no registered job', () => {
     const duplicate = backgroundHandler(SES_INBOUND_PROCESS_JOB, () => undefined)
     const unregistered = backgroundHandler(
-      { name: 'ses-inbound.unregistered', domain: 'ses-inbound', options: {} },
+      { name: 'ses-inbound.unregistered', domain: 'ses-inbound', deferral: 'group', options: {} },
       () => undefined,
     )
 

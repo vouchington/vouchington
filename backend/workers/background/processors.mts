@@ -1,10 +1,7 @@
 import { clampRateLimitDelayMs, UnrecoverableError } from '@vouchington/queue-errors'
-import { getPauseRecheckMs, type BackgroundDomain } from '@queues/background/config'
-import {
-  getBackgroundDomainDefinition,
-  getBackgroundJob,
-} from '@queues/background/enqueues/registry'
-import type { BackgroundHandler } from '@queues/background/types'
+import { getPauseRecheckMs } from '@queues/background/config'
+import { getBackgroundJob } from '@queues/background/enqueues/registry'
+import type { BackgroundHandler, BackgroundJobDefinition } from '@queues/background/types'
 import { isQueueDomainPaused } from '@services/queue-domain-controls'
 import { Worker, type Job } from 'glide-mq'
 
@@ -21,13 +18,17 @@ export function createBackgroundProcessor(handlers: ReadonlyMap<string, Backgrou
   return async function processBackgroundJob(job: Job): Promise<unknown> {
     const handler = handlers.get(job.name)
     if (!handler) return rejectUnservedJob(job)
-    const { domain } = handler.job
-    if (await isQueueDomainPaused(domain)) return deferJob(job, domain, getPauseRecheckMs())
+    if (await isQueueDomainPaused(handler.job.domain))
+      return deferJob(job, handler.job, getPauseRecheckMs())
     try {
       return await handler.handle(job)
     } catch (err) {
       if (!(err instanceof Worker.RateLimitError)) throw err
-      return deferJob(job, domain, clampRateLimitDelayMs((err as { delayMs?: number }).delayMs))
+      return deferJob(
+        job,
+        handler.job,
+        clampRateLimitDelayMs((err as { delayMs?: number }).delayMs),
+      )
     }
   }
 }
@@ -38,9 +39,8 @@ export function createBackgroundProcessor(handlers: ReadonlyMap<string, Backgrou
  * including a domain group with job-scoped deferral, delays only this job, which re-checks on its
  * next activation.
  */
-function deferJob(job: Job, domain: BackgroundDomain, delayMs: number): Promise<never> {
-  const { deferral } = getBackgroundDomainDefinition(domain)
-  if (deferral !== 'job' && job.groupKey === domain) {
+function deferJob(job: Job, definition: BackgroundJobDefinition, delayMs: number): Promise<never> {
+  if (definition.deferral === 'group' && job.groupKey === definition.domain) {
     return job.rateLimitGroup(delayMs)
   }
   return job.moveToDelayed(Date.now() + delayMs)

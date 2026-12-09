@@ -56,6 +56,7 @@ export function defineBackgroundJob<TData = Record<string, never>>(
   return {
     name: `${domain.domain}.${name}`,
     domain: domain.domain,
+    deferral: domain.deferral ?? 'group',
     ...(sensitive ? { sensitive: true as const } : {}),
     options: {
       ...jobOptions,
