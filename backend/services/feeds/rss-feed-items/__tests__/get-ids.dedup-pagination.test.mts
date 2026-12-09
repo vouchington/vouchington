@@ -46,7 +46,7 @@ describe('getRssFeedItemFeedIds dedup pagination', () => {
     }
   })
 
-  it('chooses the newest followed story member regardless of score', async () => {
+  it('chooses the official followed story member regardless of newer members and score', async () => {
     const user = await createTestUser()
     const topic = await createTestTopic()
     const feedId = await createTestRssFeedWithTiming(topic.id)
@@ -64,11 +64,54 @@ describe('getRssFeedItemFeedIds dedup pagination', () => {
       setTestRssFeedItemVotes(items[2]!.id, 0),
     ])
     const page = await getRssFeedItemFeedIds(user, { feed_type: 'follow_rss_feeds', limit: 10 })
-    expect(page.results.map(row => row.entity_id)).toEqual([items[2]!.id])
+    expect(page.results.map(row => row.entity_id)).toEqual([items[0]!.id])
     expect(page.page_info.has_next_page).toBe(false)
   })
 
-  it('keeps a same-member share separate from its newest canonical direct delivery', async () => {
+  it('chooses the most-voted followed member when the official item is not eligible', async () => {
+    const user = await createTestUser()
+    const topic = await createTestTopic()
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    const outsideFeed = await createTestRssFeedWithTiming((await createTestTopic()).id)
+    await followRssFeed(user, feedId)
+    const official = await createTestRssFeedItemWithUrl(outsideFeed)
+    const items = await Promise.all(
+      [3_000, 2_000, 1_000].map(age =>
+        createTestRssFeedItemWithUrl(feedId, { createdAt: new Date(Date.now() - age) }),
+      ),
+    )
+    const story = await insertTestStory({ officialRssFeedItemId: official.id })
+    await Promise.all([
+      setTestItemStoryId(official.id, story.id),
+      ...items.map(item => setTestItemStoryId(item.id, story.id)),
+      setTestRssFeedItemVotes(items[0]!.id, 4),
+      setTestRssFeedItemVotes(items[1]!.id, 1),
+      setTestRssFeedItemVotes(items[2]!.id, 1),
+    ])
+    const page = await getRssFeedItemFeedIds(user, { feed_type: 'follow_rss_feeds', limit: 10 })
+    expect(page.results.map(row => row.entity_id)).toEqual([items[0]!.id])
+  })
+
+  it('breaks equal votes to the highest id when the official item is not eligible', async () => {
+    const user = await createTestUser()
+    const topic = await createTestTopic()
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    await followRssFeed(user, feedId)
+    const items = []
+    for (let index = 0; index < 3; index += 1) {
+      items.push(await createTestRssFeedItemWithUrl(feedId))
+    }
+    const story = await insertTestStory({})
+    await Promise.all([
+      ...items.map(item => setTestItemStoryId(item.id, story.id)),
+      ...items.map(item => setTestRssFeedItemVotes(item.id, 2)),
+    ])
+    const highestId = items.map(item => item.id).toSorted()[items.length - 1]!
+    const page = await getRssFeedItemFeedIds(user, { feed_type: 'follow_rss_feeds', limit: 10 })
+    expect(page.results.map(row => row.entity_id)).toEqual([highestId])
+  })
+
+  it('keeps a same-member share separate from the official canonical direct delivery', async () => {
     const user = await createTestUser()
     const sharer = await createTestUser()
     const topic = await createTestTopic()
@@ -90,7 +133,7 @@ describe('getRssFeedItemFeedIds dedup pagination', () => {
     const page = await getRssFeedItemFeedIds(user, { feed_type: 'any', limit: 10 })
     expect(page.results.map(row => [row.entity_id, row.delivery_type])).toEqual([
       [sibling.id, 'share'],
-      [sibling.id, 'direct'],
+      [official.id, 'direct'],
     ])
     expect(page.page_info.has_next_page).toBe(false)
   })
@@ -107,8 +150,7 @@ describe('getRssFeedItemFeedIds dedup pagination', () => {
     const itemC = await createTestRssFeedItemWithUrl(feedId, { createdAt: at(2) })
     const itemD = await createTestRssFeedItemWithUrl(feedId, { createdAt: at(3) })
     const itemE = await createTestRssFeedItemWithUrl(feedId, { createdAt: at(4) })
-    // The official pointer intentionally names an older member; the newest
-    // viewer-matching member remains the representative.
+    // The official member represents the story, so its newer siblings stay hidden.
     const story = await insertTestStory({ officialRssFeedItemId: itemD.id })
     await Promise.all([
       setTestItemStoryId(itemB.id, story.id),
@@ -120,7 +162,7 @@ describe('getRssFeedItemFeedIds dedup pagination', () => {
     ])
 
     const page1 = await getRssFeedItemFeedIds(user, { feed_type: 'follow_rss_feeds', limit: 2 })
-    expect(page1.results.map(result => result.entity_id)).toEqual([itemA.id, itemB.id])
+    expect(page1.results.map(result => result.entity_id)).toEqual([itemA.id, itemD.id])
     expect(page1.page_info.has_next_page).toBe(true)
     const page2 = await getRssFeedItemFeedIds(user, {
       feed_type: 'follow_rss_feeds',

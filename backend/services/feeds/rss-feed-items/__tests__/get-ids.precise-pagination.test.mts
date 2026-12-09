@@ -72,7 +72,7 @@ describe('RSS feed precise pagination', () => {
       }),
     )
     const tiedStoryItems = [items[0]!, items[1]!].toSorted((a, b) => a.id.localeCompare(b.id))
-    const canonicalStoryItem = tiedStoryItems[1]!
+    const canonicalStoryItem = tiedStoryItems[0]!
     const story = await insertTestStory({ officialRssFeedItemId: tiedStoryItems[0]!.id })
     await setTestItemStoryId(tiedStoryItems[0]!.id, story.id)
     await setTestItemStoryId(tiedStoryItems[1]!.id, story.id)

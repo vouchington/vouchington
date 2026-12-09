@@ -8089,7 +8089,7 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 14,
+      "omittedPartitionLeaves": 16,
       "physicalPartition": {
         "defaultOnly": false,
         "key": "RANGE (id)"
@@ -152428,10 +152428,10 @@
           "unique": false,
           "valid": true
         },
-        "idx_rss_feed_items__story_id__published_at__id": {
+        "idx_rss_feed_items__story_id__votes_score_sort__id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_rss_feed_items__story_id__published_at__id ON ONLY public.rss_feed_items USING btree (story_id, published_at DESC, id DESC) WHERE ((story_id IS NOT NULL) AND (deleted_at IS NULL))",
+          "definition": "CREATE INDEX idx_rss_feed_items__story_id__votes_score_sort__id ON ONLY public.rss_feed_items USING btree (story_id, COALESCE(votes_score_sort, (0)::double precision) DESC, id DESC) WHERE ((story_id IS NOT NULL) AND (deleted_at IS NULL))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -152446,11 +152446,11 @@
             },
             {
               "collation": null,
-              "column": "published_at",
+              "column": null,
               "descending": true,
-              "expression": "published_at",
+              "expression": "COALESCE(votes_score_sort, 0::double precision)",
               "nullsFirst": true,
-              "opclass": "pg_catalog.timestamptz_ops",
+              "opclass": "pg_catalog.float8_ops",
               "orderingSupported": true
             },
             {

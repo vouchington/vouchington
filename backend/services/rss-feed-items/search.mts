@@ -15,6 +15,7 @@ import {
 } from './search-cursor.mts'
 import type { PageInfo } from '@voucha/types/pagination'
 import { buildRssFeedItemFilters, appendWhereClauses } from './search-filters.mts'
+import { storyRepresentativeItemIdSql } from '@modules/feed-query-builders/story-representative-sql'
 import { searchRssFeedItemsBySemantic } from './search-semantic.mts'
 import type { SearchRssFeedItemsOptions } from './search-types.mts'
 export type { SearchRssFeedItemsOptions } from './search-types.mts'
@@ -44,7 +45,6 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
   const { limit = 10 } = options
   const safeLimit = clampLimit(limit)
   const filters = buildRssFeedItemFilters(options)
-  const winnerFilters = buildRssFeedItemFilters({ ...options, after: undefined })
   const query = sql`/* searchRssFeedItems */
     WITH eligible_rss_feed_items AS NOT MATERIALIZED (
       SELECT
@@ -63,22 +63,22 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
         eligible_rss_feed_items.published_at,
         eligible_rss_feed_items.story_id
       FROM eligible_rss_feed_items
-      LEFT JOIN LATERAL (
-        SELECT rss_feed_items.id
-        FROM rss_feed_items
-        LEFT JOIN stories winner_story
-          ON winner_story.id = rss_feed_items.story_id AND winner_story.deleted_at IS NULL
-        WHERE rss_feed_items.story_id = eligible_rss_feed_items.story_id
-  `)
-  winnerFilters.forEach(filter => query.append(sql` AND `).append(filter))
+      WHERE eligible_rss_feed_items.story_id IS NULL OR eligible_rss_feed_items.id = `)
+  query.append(
+    storyRepresentativeItemIdSql({
+      storyIdSql: sql`eligible_rss_feed_items.story_id`,
+      memberAlias: 'rss_feed_items',
+      memberEligibility: () => {
+        const eligibility = sql``
+        buildRssFeedItemFilters({ ...options, after: undefined }).forEach((filter, index) => {
+          if (index > 0) eligibility.append(sql` AND `)
+          eligibility.append(filter)
+        })
+        return eligibility
+      },
+    }),
+  )
   query.append(sql`
-        ORDER BY
-          CASE WHEN winner_story.official_rss_feed_item_id = rss_feed_items.id THEN 1 ELSE 0 END DESC,
-          COALESCE(rss_feed_items.votes_score_sort, 0) DESC,
-          rss_feed_items.id DESC
-        LIMIT 1
-      ) winner ON eligible_rss_feed_items.story_id IS NOT NULL
-      WHERE eligible_rss_feed_items.story_id IS NULL OR winner.id = eligible_rss_feed_items.id
     ),
     limited_rss_feed_items AS (
       SELECT deduped_rss_feed_items.*

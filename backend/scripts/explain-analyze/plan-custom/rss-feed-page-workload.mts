@@ -103,7 +103,7 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
       result.query_text,
     ) ||
     !/ORDER\s+BY\s+sort_at\s+DESC,\s*result_id\s+DESC\s+LIMIT\s+\$/i.test(result.query_text) ||
-    !/story_id\s+IS\s+NULL\s+OR\s+NOT\s+EXISTS/i.test(result.query_text) ||
+    !/story_id\s+IS\s+NULL\s+OR\s+feed_item\.id\s*=\s*COALESCE/i.test(result.query_text) ||
     /candidate_(?:feed|topic)|source_limit|max_windows_per_page/i.test(result.query_text)
   ) {
     throw new Error(
@@ -149,13 +149,13 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
           /^feed_story_member(?:_\d+)?$/.test(String(node['Alias'])) &&
           Number(node['Actual Loops'] ?? 0) > 0 &&
           typeof indexName === 'string' &&
-          (indexName === 'idx_rss_feed_items__story_id__published_at__id' ||
-            /story_id_published_at_id_idx$/.test(indexName))
+          (indexName === 'idx_rss_feed_items__story_id__votes_score_sort__id' ||
+            /story_id_coalesce_id_idx$/.test(indexName))
         )
       })
     )
       throw new Error(
-        `${result.name} must probe story winners through a story_id/published_at/id index`,
+        `${result.name} must probe story representatives through the story_id/votes_score_sort/id index`,
       )
     if (
       result.scenario_id.includes('follow-topics') &&

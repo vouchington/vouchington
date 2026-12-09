@@ -2,9 +2,12 @@ import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '@services/feeds/types'
 import { getRssFeedItemFeedIds } from '@services/feeds'
 import { runAndCapture } from '../run-support.mts'
-import { registerScenarioContract } from '../plan-expectations.mts'
+import { registerScenarioContract, type PlanExpectation } from '../plan-expectations.mts'
 import { RSS_FEED_ITEM_SEED_COUNT } from '../seed-data/common.mts'
-import { RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT } from '../seed-data/rss-feed-weekly-workload.mts'
+import {
+  RSS_FEED_WEEKLY_STORY_ITEM_COUNT,
+  RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT,
+} from '../seed-data/rss-feed-weekly-workload.mts'
 
 const RSS_FEED_SEEDED_ITEM_ROWS = RSS_FEED_ITEM_SEED_COUNT + RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT + 1
 
@@ -23,9 +26,31 @@ const feedPageExpectations = [
   },
 ] as const
 
-export function registerRssFeedPageScenario(scenarioId: string, allowEmptyResult = false): void {
+/**
+ * The text filter leaves only the seeded 1,000-member story. Each member resolves its representative
+ * through the story index, so rows read stay linear in the story: the member walk plus one lookup
+ * row each, with slack for the source probes.
+ */
+export const STORY_SKEW_EXPECTATIONS: readonly PlanExpectation[] = [
+  {
+    kind: 'maxProcessedRows',
+    relation: 'rss_feed_items',
+    max: RSS_FEED_WEEKLY_STORY_ITEM_COUNT * 3,
+  },
+  {
+    kind: 'maxProcessedRows',
+    relation: 'rss_feed_item_sources',
+    max: RSS_FEED_WEEKLY_STORY_ITEM_COUNT * 5,
+  },
+]
+
+export function registerRssFeedPageScenario(
+  scenarioId: string,
+  allowEmptyResult = false,
+  extraExpectations: readonly PlanExpectation[] = [],
+): void {
   registerScenarioContract(scenarioId, {
-    expectations: feedPageExpectations,
+    expectations: [...feedPageExpectations, ...extraExpectations],
     allowEmptyResult,
     crossPartition: {
       rss_feed_items: 'The personalized feed ranks source and topic matches within seven days.',
