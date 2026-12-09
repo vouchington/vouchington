@@ -6,6 +6,7 @@ import {
   postSeedTimestampMs,
   seedUuid,
 } from './common.mts'
+import { seedRssFeedStoryExpansionSiblings } from './rss-feed-story-expansion-siblings.mts'
 import {
   RSS_FEED_WEEKLY_WORKLOAD_OUTSIDE_TOKEN,
   seedRssFeedWeeklyOutsideWindow,
@@ -39,6 +40,7 @@ export async function seedRssFeedWeeklyWorkload(): Promise<void> {
   await attachStoryMembers(transaction)
   await insertSources(transaction)
   await insertCategories(transaction)
+  await seedRssFeedStoryExpansionSiblings(transaction)
   await followFirstStorySources(transaction)
   await seedRssFeedWeeklyOutsideWindow(transaction)
   await transaction.commit()

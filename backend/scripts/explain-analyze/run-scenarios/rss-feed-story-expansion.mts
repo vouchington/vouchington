@@ -2,12 +2,15 @@ import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions } from '@services/feeds/types'
 import { getStoryRelatedItemsConfig } from '@services/stories/story-related-items-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { read } from '@data-stores/psql'
+import { resolveRssFeedItemFeedPageOptions } from '@services/feeds/rss-feed-items/get-ids/page-options'
 import { runAndCapture } from '../run-support.mts'
 import { getFeedStoryExpansions, getRssFeedItemFeedIds } from '../run-services.mts'
 import {
   RSS_FEED_STORY_EXPANSION_USER_ID,
   RSS_FEED_WEEKLY_STORY_ID,
 } from '../seed-data/rss-feed-weekly-workload.mts'
+import { RSS_FEED_STORY_SIBLINGS_STORY_ID } from '../seed-data/rss-feed-story-expansion-siblings.mts'
 
 const viewer = {
   __entity_type: 'user' as const,
@@ -33,16 +36,33 @@ const FIXED_ROWS = 50
 const MAX_PAGES_TO_STORY = 40
 
 /**
- * The viewer follows 20 of the 200 sources of the 1,000-member story. The expansion reads the
- * feed's own window, never the story, and never more than the scan limit of feed rows: a 25-item
- * page and a 5-item page both fill K from followed siblings in their window.
+ * The scenarios prove the window's row bound, so their caps hold whether or not the window reaches
+ * any followed sibling. The 1,000-member story shows the bound on a sparse stream: the viewer
+ * follows 20 of its 200 sources, so how many rows the scan needs to reach K followed siblings
+ * depends on the seed's density, and the run logs that number. The siblings story is seeded so
+ * the viewer's stream holds its members back to back, so the window always reaches K of them.
  */
 export async function runRssFeedStoryExpansionScenario(): Promise<void> {
-  await runExpansionScenario('rss-feed-item-feed-story-expansion', 25)
-  await runExpansionScenario('rss-feed-item-feed-story-expansion-siblings', 5)
+  await runExpansionScenario(
+    'rss-feed-item-feed-story-expansion',
+    25,
+    RSS_FEED_WEEKLY_STORY_ID,
+    false,
+  )
+  await runExpansionScenario(
+    'rss-feed-item-feed-story-expansion-siblings',
+    5,
+    RSS_FEED_STORY_SIBLINGS_STORY_ID,
+    true,
+  )
 }
 
-async function runExpansionScenario(scenarioId: string, limit: number): Promise<void> {
+async function runExpansionScenario(
+  scenarioId: string,
+  limit: number,
+  storyId: string,
+  expectSiblings: boolean,
+): Promise<void> {
   const { feed_expansion_limit, feed_expansion_window_scan_limit: feedRowsRead } =
     getStoryRelatedItemsConfig()
   registerScenarioContract(scenarioId, {
@@ -72,24 +92,69 @@ async function runExpansionScenario(scenarioId: string, limit: number): Promise<
   for (let pageNumber = 0; pageNumber < MAX_PAGES_TO_STORY; pageNumber += 1) {
     options = { feed_type: 'follow_rss_feeds', limit, time_range: '1w', after }
     const page = await getRssFeedItemFeedIds(viewer, options)
-    if (page.results.some(result => result.story_id === RSS_FEED_WEEKLY_STORY_ID)) {
+    if (page.results.some(result => result.story_id === storyId)) {
       placed = page.results
       break
     }
     after = page.page_info.end_cursor ?? undefined
     if (!after) break
   }
+  if (placed.length === 0) throw new Error(`The story ${storyId} must be placed on a page`)
+  await logRowsToReachSiblings(scenarioId, options, placed, storyId, feed_expansion_limit)
   await runAndCapture(
     scenarioId,
     async () => {
       const expansions = await getFeedStoryExpansions(viewer, placed, options)
-      const itemIds = expansions[RSS_FEED_WEEKLY_STORY_ID]?.item_ids
-      if (!itemIds) throw new Error('The 1,000-member story must be placed on a page')
-      // The matched item, then K followed siblings from the window.
-      if (itemIds.length !== 1 + feed_expansion_limit)
+      const itemIds = expansions[storyId]?.item_ids
+      if (!itemIds) throw new Error('The story must expand with at least its matched item')
+      // The matched item, then K followed siblings when the seed puts them inside the window.
+      if (expectSiblings && itemIds.length !== 1 + feed_expansion_limit)
         throw new Error(`The window must hold ${feed_expansion_limit} followed siblings`)
     },
     undefined,
     'getFeedStoryExpansions',
+  )
+}
+
+/** Logs how many rows of the viewer's stream, from the page cursor, hold K followed siblings. */
+async function logRowsToReachSiblings(
+  scenarioId: string,
+  options: RssFeedItemFeedOptions,
+  placed: { story_id: string | null; entity_id: string }[],
+  storyId: string,
+  siblingCount: number,
+): Promise<void> {
+  if (siblingCount < 1) return
+  const matched = placed.find(result => result.story_id === storyId)!.entity_id
+  const { pageOptions } = resolveRssFeedItemFeedPageOptions(viewer, options)
+  const cursor = pageOptions.cursorSortAt && pageOptions.cursorId
+  const { rows } = await read<{ rn: string }>(
+    `/* ${scenarioId}.rowsToReachSiblings */
+      WITH walk AS (
+        SELECT i.id, i.story_id, row_number() OVER (ORDER BY i.published_at DESC, i.id DESC) AS rn
+        FROM rss_feed_items i
+        WHERE i.deleted_at IS NULL AND i.published_at >= $1 AND i.id >= $2::uuid
+          ${cursor ? 'AND (i.published_at, i.id) < ($7::timestamptz, $8::uuid)' : ''}
+      )
+      SELECT w.rn FROM walk w
+      WHERE w.story_id = $3 AND w.id <> $4
+        AND EXISTS (
+          SELECT 1 FROM rss_feed_item_sources s
+          JOIN relation__user__follow__rss_feed f
+            ON f.object_id = s.rss_feed_id AND f.subject_id = $5 AND f.deleted_at IS NULL
+          WHERE s.rss_feed_item_id = w.id)
+      ORDER BY w.rn OFFSET $6 LIMIT 1`,
+    [
+      pageOptions.cutoffDate,
+      pageOptions.itemCutoffId,
+      storyId,
+      matched,
+      viewer.id,
+      siblingCount - 1,
+      ...(cursor ? [pageOptions.cursorSortAt, pageOptions.cursorId] : []),
+    ],
+  )
+  console.log(
+    `${scenarioId}: rows of the stream to reach ${siblingCount} followed siblings of the placed story: ${rows[0]?.rn ?? `none in the ${pageOptions.cutoffDate.toISOString()} week`} (scan limit ${getStoryRelatedItemsConfig().feed_expansion_window_scan_limit})`,
   )
 }

@@ -73,6 +73,8 @@ Search and the personalized feed place a story differently, on purpose:
 
 The page walk is bounded only by the seven-day horizon (`cutoffDate`, `itemCutoffId`) and by its page size of kept rows; it has no cap on rows read, so a viewer who follows one quiet source in a busy stream makes it read most of a week of rows. That is an existing property of the page walk and the window does not inherit it. The window is a second walk of the eligible stream with its own explicit bound, `feed_expansion_window_scan_limit` (1 to 5000, default 500): an index-only scan reads at most that many ids from `idx_rss_feed_items__published_at__id` in walk order, and only those rows are fetched and tested for eligibility, stopping early once `page size x window pages` eligible rows are found. A window cut short by the scan limit yields fewer siblings. The cost is therefore at most the scan limit in rows read, and less when the follows are dense: page size x window pages x follow sparsity, capped by the scan limit.
 
+Sparse viewers get thinner expansions at the default 500: the 1,000-member story's viewer follows 20 of 200 sources, needs 429 stream rows to reach 3 followed siblings on the local seed, and reached none within 500 rows on CI's seed (the explain scenario logs the number each run).
+
 On the explain seed (the 1,000-member story, a viewer who follows 20 of 200 sources, window of one page, custom and generic plans identical) the expansion query reads this much, against 0 rows for K = 0 (only the official-item key lookup, no window query):
 
 | Page | Window            | `rss_feed_items` rows |    time |
