@@ -8,7 +8,7 @@ import {
 const defaultStoryRelatedItemsConfig = {
   preview_limit: 3,
   feed_expansion_limit: 3,
-  feed_expansion_window_pages: 3,
+  feed_expansion_window_pages: 1,
 }
 
 describe('story related items config', () => {

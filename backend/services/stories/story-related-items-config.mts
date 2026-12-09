@@ -10,7 +10,7 @@ type StoryRelatedItemsConfig = {
 const DEFAULT_STORY_RELATED_ITEMS_CONFIG: StoryRelatedItemsConfig = {
   preview_limit: 3,
   feed_expansion_limit: 3,
-  feed_expansion_window_pages: 3,
+  feed_expansion_window_pages: 1,
 }
 const FIELD_BOUNDS = {
   preview_limit: { min: 1, max: 3 },

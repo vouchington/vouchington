@@ -17,11 +17,12 @@ const viewer = {
 } as PrivateUser
 
 /**
- * Feed rows the window walk reads per eligible window item: the viewer follows 20 of the 200
- * sources, so about one row in ten passes the follow filter, plus slack for the planner's index and
- * heap counts. It scales the walk with the window, which scales with the page size.
+ * Feed rows the window walk reads per eligible window item. The viewer follows 20 of the 200
+ * sources, so few of the week's rows pass the follow filter; the seed reads 17 to 82 feed rows per
+ * window item depending on where the cursor sits. It scales the walk with the window, which scales
+ * with the page size.
  */
-const FEED_ROWS_READ_PER_WINDOW_ITEM = 40
+const FEED_ROWS_READ_PER_WINDOW_ITEM = 100
 /** Source rows read per feed row read for the follow, mute and discoverability checks. */
 const SOURCE_ROWS_PER_FEED_ROW = 6
 /** Category rows read per feed row read for the topic follow and mute checks. */
