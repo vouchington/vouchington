@@ -2876,7 +2876,6 @@
       .github/workflows/evals-backend.yml: 'parallel-safe idempotent manual evals'
       .github/workflows/explain-analyze.yml: 'parallel-safe idempotent manual tests'
       .github/workflows/initialize-smoke-test.yml: 'parallel-safe idempotent manual tests'
-      .github/workflows/label-pr.yml: 'idempotent PR labeling'
       .github/workflows/main-tests.yml: 'each suite job holds its own concurrency group; no workflow-level lock couples them'
       .github/workflows/publish-backend-images.yml: "runs under its area or main caller's concurrency"
       .github/workflows/publish-web-images.yml: "runs under its area or main caller's concurrency"
@@ -2916,6 +2915,8 @@
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/gitleaks.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha] }
+      .github/workflows/label-pr.yml:
+        { pending: coalesce-latest, cancellation: cancel-running, scope: [pull-request] }
       .github/workflows/lambdas.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha, event] }
       .github/workflows/lint-links.yml:
