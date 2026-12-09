@@ -65,6 +65,18 @@ export async function deleteCopyrightCaseFinalTail(
       LIMIT 1
     )`)
 
+  const deleteDecisionIdentityBatch = async (limit: number): Promise<number> => {
+    const { rowCount } = await query(sql`/* deleteCopyrightCaseFinalDecisionIdentity */
+      DELETE FROM copyright_territorial_decision_identities
+      WHERE id IN (
+        SELECT id FROM copyright_territorial_decision_identities
+        WHERE copyright_notice_id = ${noticeId}::uuid
+        ORDER BY id ASC
+        LIMIT ${limit}
+      )`)
+    return rowCount ?? 0
+  }
+
   // The final result remains on the case through every earlier page. Null the
   // current FK only inside the same transaction that removes its case root.
   // ast-grep-ignore: no-three-sequential-awaits -- set the notice permit before cutting current decision FK pointers; remove decision identities after that cut, then delete the notice root
@@ -83,18 +95,7 @@ export async function deleteCopyrightCaseFinalTail(
 
   await query(sql`/* scopeCopyrightCaseFinalDecisionIdentity */
     SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[5]}, true)`)
-  // no-mistakes-disable-next-line query-reached-per-item: drainBatchedWrite runs one bounded batch statement of the configured size at a time until a short batch; each batch sees the previous batch's writes
-  await drainBatchedWrite(getCopyrightSweepLimits().batchSize, async limit => {
-    const { rowCount } = await query(sql`/* deleteCopyrightCaseFinalDecisionIdentity */
-      DELETE FROM copyright_territorial_decision_identities
-      WHERE id IN (
-        SELECT id FROM copyright_territorial_decision_identities
-        WHERE copyright_notice_id = ${noticeId}::uuid
-        ORDER BY id ASC
-        LIMIT ${limit}
-      )`)
-    return rowCount ?? 0
-  })
+  await drainBatchedWrite(getCopyrightSweepLimits().batchSize, deleteDecisionIdentityBatch) // no-mistakes-disable-line query-reached-per-item: drainBatchedWrite runs one bounded batch statement of the configured size at a time until a short batch; each batch sees the previous batch's writes
 
   await query(sql`/* scopeCopyrightCaseFinalNotice */
     SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[6]}, true)`)
