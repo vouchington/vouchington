@@ -181,61 +181,92 @@ describe('deploy gate decision', () => {
 
   it('excludes only the current run from the fallback, so a re-run of an old run sees newer runs', () => {
     const earlierRuns = [
-      { id: 200, head_sha: 'newer' },
-      { id: 100, head_sha: 'self' },
+      { id: 200, head_sha: 'newer', intent: 'success' },
+      { id: 100, head_sha: 'self', intent: 'success' },
     ]
     const result = run({ ...passing, earlierRuns, compare: 'behind' })
     expect(result).toMatchObject({ proceed: 'false', base: '' })
     expect(result['compared']).toContain('compare/newer...tested')
   })
 
-  it('declines an old re-run that is ahead of a declined newest run but behind the real deploy', () => {
+  it('compares only the newest run whose intent succeeded, however many declined runs follow the deploy', () => {
+    const declined = [6, 5, 4, 3, 2, 1].map(n => ({
+      id: 300 + n,
+      head_sha: `declined-${n}`,
+      intent: n % 2 ? 'skipped' : undefined,
+    }))
     const earlierRuns = [
-      { id: 300, head_sha: 'declined-old' },
-      { id: 200, head_sha: 'real-deploy' },
-      { id: 150, head_sha: 'real-deploy' },
-      { id: 100, head_sha: 'self' },
+      ...declined,
+      { id: 200, head_sha: 'real-deploy', intent: 'success' },
+      { id: 150, head_sha: 'older-deploy', intent: 'success' },
     ]
-    const compareBy = { 'declined-old': 'ahead', 'real-deploy': 'behind' }
+    const compareBy = { 'real-deploy': 'behind' }
     const result = run({ ...passing, earlierRuns, compareBy })
     expect(result).toMatchObject({ proceed: 'false', base: '' })
-    expect(result['compared']).toContain('compare/real-deploy...tested')
+    expect(result['compared']).toBe('repos/o/r/compare/real-deploy...tested')
     const recheck = { MODE: 'recheck', GATE_JOB: '' }
     expect(run({ ...passing, earlierRuns, compareBy }, recheck)).toMatchObject({ status: 1 })
+    expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'true', base: '' })
   })
 
-  it('compares at most five distinct earlier runs and passes when all are behind the tested commit', () => {
-    const earlierRuns = ['a', 'b', 'b', 'c', 'd', 'e', 'f', 'g'].map((head_sha, i) => ({
-      id: 900 - i,
-      head_sha,
-    }))
+  it('skips declined runs at the tested commit when picking the no-intent baseline', () => {
+    const earlierRuns = [
+      { id: 300, head_sha: 'tested', intent: 'skipped' },
+      { id: 200, head_sha: 'declined-b' },
+    ]
     const result = run({ ...passing, earlierRuns })
     expect(result).toMatchObject({ proceed: 'true', base: '' })
-    expect(String(result['compared']).split('\n').filter(Boolean)).toHaveLength(4)
+    expect(result['compared']).toBe('repos/o/r/compare/declined-b...tested')
+    const only = run({ ...passing, earlierRuns: earlierRuns.slice(0, 1) })
+    expect(only).toMatchObject({ proceed: 'true', base: '', compared: '' })
+  })
+
+  describe('with 100 earlier successful runs and no intent job', () => {
+    const earlierRuns = Array.from({ length: 100 }, (_, i) => ({
+      id: 1000 - i,
+      head_sha: `declined-${i}`,
+      intent: 'skipped',
+    }))
+
+    it('builds when the tested commit is ahead of the newest run', () => {
+      const result = run({ ...passing, earlierRuns, compare: 'ahead' })
+      expect(result).toMatchObject({ proceed: 'true', base: '' })
+      expect(result['compared']).toBe('repos/o/r/compare/declined-0...tested')
+    })
+
+    it('declines when the tested commit is an ancestor of the newest run', () => {
+      const result = run({ ...passing, earlierRuns, compare: 'behind' })
+      expect(result).toMatchObject({ proceed: 'false', base: '' })
+      expect(result['compared']).toBe('repos/o/r/compare/declined-0...tested')
+      const recheck = { MODE: 'recheck', GATE_JOB: '' }
+      expect(run({ earlierRuns, compare: 'behind' }, recheck)).toMatchObject({ status: 1 })
+    })
   })
 
   it('skips a same-commit run that declined on a failed gate, so a passing retry deploys', () => {
-    const earlierRuns = [{ id: 300, head_sha: 'tested', intent: 'skipped' }]
-    expect(run({ ...passing, earlierRuns, compare: 'identical' })).toMatchObject({
-      proceed: 'true',
-      base: '',
-    })
+    const earlierRuns = [
+      { id: 300, head_sha: 'tested', intent: 'skipped' },
+      { id: 200, head_sha: 'deployed', intent: 'success' },
+    ]
+    expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'true', base: '' })
     const recheck = { MODE: 'recheck', GATE_JOB: '' }
-    expect(run({ earlierRuns, compare: 'identical' }, recheck)).toMatchObject({ status: 0 })
+    expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 0 })
   })
 
   it('declines a retry of a commit whose own run already recorded intent', () => {
     const earlierRuns = [{ id: 300, head_sha: 'tested', intent: 'success' }]
-    expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'false', base: '' })
+    const fixture = { earlierRuns, compare: 'identical' }
+    expect(run({ ...passing, ...fixture })).toMatchObject({ proceed: 'false', base: '' })
     const recheck = { MODE: 'recheck', GATE_JOB: '' }
-    expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 1 })
+    expect(run(fixture, recheck)).toMatchObject({ status: 1 })
   })
 
   it('counts a successful intent from any attempt as already deployed', () => {
     const earlierRuns = [{ id: 300, head_sha: 'tested', intent: ['success', 'failure'] }]
-    expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'false', base: '' })
+    const fixture = { earlierRuns, compare: 'identical' }
+    expect(run({ ...passing, ...fixture })).toMatchObject({ proceed: 'false', base: '' })
     const recheck = { MODE: 'recheck', GATE_JOB: '' }
-    expect(run({ earlierRuns }, recheck)).toMatchObject({ status: 1 })
+    expect(run(fixture, recheck)).toMatchObject({ status: 1 })
   })
 
   it('rechecks freshness: only an ahead commit may record intent', () => {
@@ -253,7 +284,7 @@ describe('deploy gate decision', () => {
   it('falls back to the newest earlier run for ancestry, with paths counted as changed', () => {
     const earlierRuns = [
       { id: 100, head_sha: 'self' },
-      { id: 90, head_sha: 'earlier' },
+      { id: 90, head_sha: 'earlier', intent: 'success' },
     ]
     const fixture = { ...passing, artifacts: [{ run: 88, sha: 'x', event: 'push' }], earlierRuns }
     expect(run(fixture)).toMatchObject({ proceed: 'true', base: '' })

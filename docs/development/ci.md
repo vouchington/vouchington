@@ -99,10 +99,16 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
    read from staging or infra. The tested commit must be strictly `ahead` of it by the compare API.
    A re-run or late completion of an older Main tests run is `behind`, `identical` or `diverged`,
    so it builds nothing and cannot roll staging back. A run that declines still ends as
-   `success`, with the intent job skipped. With no valid artifact the tested commit must be
-   `ahead` of each of the last five earlier successful runs of the same workflow (a declined run also
-   ends in `success`, so the newest one alone can carry an older commit), except that an earlier run at the tested commit itself is skipped unless an attempt of its intent job succeeded (a skipped intent has several causes, such as a failed tests gate or a missing attested image, and deployed nothing, so a passing retry may deploy) and the paths count as changed; with no
-   earlier run at all the area builds.
+   `success`, with the intent job skipped. With no valid artifact the baseline is the newest
+   earlier successful run of the same workflow, within the newest 100, whose intent job succeeded on
+   any attempt (a declined run also ends in `success` and deployed nothing, so a skipped intent
+   disqualifies it), and the paths count as changed. The tested commit must be `ahead` of that one
+   commit. Earlier runs but none qualifying (a quiet area whose intent artifact expired and whose
+   intent jobs fell out of the newest 100 runs): the baseline is the newest earlier successful run at a
+   different commit (a run at the tested commit itself declined, so it is skipped) and the tested
+   commit must still be `ahead` of it, so the area builds instead of being blocked forever (a decline
+   records no intent) without letting an old re-run overwrite a newer deploy. With no such run, or
+   no earlier run at all, the area builds.
 3. **Paths.** The area's paths must have changed between the last deployed commit and the tested
    commit (`dorny/paths-filter` with an explicit base and ref). Backend and web use the
    `runtime-build-*` filters of `ci-path-filters.yml`; the other routes use
@@ -119,7 +125,8 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
    `storybook`, `docs`, `articles`) succeeds only when this run published a deployable build, and
    first re-runs the ancestry check against the current baseline ("Re-run failed jobs" keeps the
    earlier gate outputs, so a stale retry must not record intent; it fails with an `::error::`), then
-   uploads `deploy-intent-<area>` (`deploy-intent.json`, 7 days) as its last step; that artifact
+   uploads `deploy-intent-<area>` (`deploy-intent.json`, 7 days) as its last step, all through the
+   [`deploy-intent` action](../../.github/actions/deploy-intent/action.yml); that artifact
    is the next run's baseline.
    [Dispatch completed deploy](../../.github/workflows/dispatch-completed-deploy.yml) sends
    `source_revision` (the run's `head_sha`, which GitHub sets to the tested commit for a
