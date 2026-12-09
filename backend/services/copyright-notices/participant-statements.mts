@@ -29,6 +29,7 @@ export async function selectCopyrightParticipantStatements(
     correspondence_id: string
     body_ciphertext: string
   }
+  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
   const rows = await collectKeysetPages<StatementRow>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {

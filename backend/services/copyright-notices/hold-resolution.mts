@@ -90,6 +90,7 @@ async function resolveCopyrightLegalHoldInTransaction(
     ON CONFLICT (copyright_restriction_id, expected_placement_revision, action) DO NOTHING
   `)
   // A fresh statement sees a competing insertion after the unique conflict has resolved.
+  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
   const restrictionRows = await collectKeysetPages<{ restriction_id: string; intent_id: string }>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {

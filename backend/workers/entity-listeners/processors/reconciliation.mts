@@ -74,6 +74,7 @@ export async function reconcileEntities(
       hasMore = result.hasMore
     },
   })
+  // no-mistakes-disable-next-line query-reached-per-item: one capped candidate run per job; each entity's side effects must commit before the checkpoint advances
   return reconcileEntityBatches(batches, reconcileEntity, {
     hasMore: () => hasMore,
     initialAfter: data.after,

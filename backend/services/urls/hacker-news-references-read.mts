@@ -53,6 +53,7 @@ export async function getHackerNewsTotalsByUrlIds(
   urlIds: readonly string[],
   options: QueryOptions = {},
 ): Promise<Map<string, HackerNewsCanonicalTotals>> {
+  // no-mistakes-disable-next-line query-reached-per-item: sequential url-id chunks of one route-clamped list page share one pool connection
   return new Map(await readInChunks(urlIds, ids => readTotals(ids, options)))
 }
 
@@ -94,6 +95,7 @@ export async function getHackerNewsItemsByUrlIds(
   options: QueryOptions = {},
 ): Promise<Map<string, HackerNewsUrlItems>> {
   const itemsByUrlId = new Map<string, HackerNewsUrlItems>()
+  // no-mistakes-disable-next-line query-reached-per-item: sequential url-id chunks of one route-clamped list page share one pool connection
   for (const row of await readInChunks(urlIds, ids => readItemRows(ids, options))) {
     const urlId = row.url_id as string
     const items = itemsByUrlId.get(urlId) ?? { stories: [], comments: [] }

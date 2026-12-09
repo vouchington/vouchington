@@ -20,6 +20,7 @@ export async function cleanupSecurityRecords(
   }
   // Rotate the first source daily: a small run cap cannot starve the later families.
   const start = Math.floor(now.getTime() / 86_400_000) % sources.length
+  // no-mistakes-disable-next-line query-reached-per-item: at most the run's page budget of committed pages, round-robin across the security sources
   return spendSecurityPageBudget(sources, start, limits.maxBatches, source =>
     cleanupSecuritySourcePage(source, limits.batchSize, now),
   )

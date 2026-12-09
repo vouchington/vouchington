@@ -78,6 +78,7 @@ export const processBatchPolling = async (
 
       // Process results in batches based on job type
       if (jobType === 'topics') {
+        // no-mistakes-disable-next-line query-reached-per-item: one batched embedding write per configured batch of Vertex result lines, not one write per result
         await processBatchResultsInBatches(
           streamBatchResults(source),
           updates => applyTopicBatchUpdates(updates),
@@ -86,6 +87,7 @@ export const processBatchPolling = async (
           manifest,
         )
       } else if (jobType === 'posts') {
+        // no-mistakes-disable-next-line query-reached-per-item: one batched embedding write per configured batch of Vertex result lines, not one write per result
         await processBatchResultsInBatches(
           streamBatchResults(source),
           updates => applyPostBatchUpdates(updates),
@@ -94,6 +96,7 @@ export const processBatchPolling = async (
           manifest,
         )
       } else if (jobType === 'rss_feed_items') {
+        // no-mistakes-disable-next-line query-reached-per-item: one batched embedding write per configured batch of Vertex result lines, not one write per result
         await processBatchResultsInBatches(
           streamBatchResults(source),
           updates => applyRssFeedItemBatchUpdates(updates),
@@ -102,6 +105,7 @@ export const processBatchPolling = async (
           manifest,
         )
       } else if (jobType === 'crawl_chunks') {
+        // no-mistakes-disable-next-line query-reached-per-item: one batched embedding write per configured batch of Vertex result lines, not one write per result
         await processBatchResultsInBatches(
           streamBatchResults(source),
           updates => processCrawlChunkBatchResults(updates),
@@ -110,6 +114,7 @@ export const processBatchPolling = async (
           manifest,
         )
       } else if (jobType === 'images') {
+        // no-mistakes-disable-next-line query-reached-per-item: one batched image embedding write per configured batch of Vertex result lines, not one write per result
         await processImageBatchResultsInBatches(
           streamBatchResults(source),
           updates => applyImageBatchUpdates(updates),
