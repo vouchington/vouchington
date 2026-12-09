@@ -18,7 +18,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@363be39a57dfa5801e05c6e0c549d622a376cf15 # v7
+    - uses: actions/setup-node@c51defed3c66206641406608e98ae1bd1e8d327f # v7
       with:
         node-version-file: '.nvmrc'
         package-manager-cache: false
@@ -117,7 +117,7 @@ runs:
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
       run: '"$GITHUB_ACTION_PATH/report-image-sizes.sh"'
 
-    - uses: actions/setup-node@363be39a57dfa5801e05c6e0c549d622a376cf15 # v7
+    - uses: actions/setup-node@c51defed3c66206641406608e98ae1bd1e8d327f # v7
       with:
         node-version-file: '.nvmrc'
         package-manager-cache: false
