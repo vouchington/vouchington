@@ -66,19 +66,14 @@ describe('renderCommunityModerationSummaryEmail', () => {
       name: 'Small Cap',
       url: 'https://voucha.ai/communities/small-cap/settings/moderation',
       pendingPostReviews: 3,
-      pendingApplications: 2,
-      pendingReports: 0,
-      escalatedItems: 0,
-      suspectedBanEvaders: 0,
-      newMembers: 0,
-      departedMembers: 0,
-      netMemberChange: 0,
+      ...{ pendingApplications: 2, pendingReports: 0, escalatedItems: 0, suspectedBanEvaders: 0 },
+      ...{ newMembers: 0, departedMembers: 0, netMemberChange: 0 },
       totalActiveMembers: 1,
       newDiscussionPosts: 0,
       newReviewPosts: 0,
       newDataPointPosts: 0,
-      topDiscussionTitle: null,
-      topDiscussionReplyCount: 0,
+      topDiscussionTitle: 'Thread',
+      topDiscussionReplyCount: 3,
       activeMemberCount: 1,
       activeMemberRate: 1,
     }
@@ -92,8 +87,10 @@ describe('renderCommunityModerationSummaryEmail', () => {
       communities: [community],
     })
 
-    expect(result.text).toContain('Pending post reviews: 99+')
-    expect(result.text).toContain('Pending applications: 2')
+    expect(result.text).toContain('Pending post reviews: 2+')
+    expect(result.text).toContain('2+ replies')
+    expect(result.html).toContain('2+')
+    expect(result.text).not.toContain('99+')
   })
 
   it('caps count display and shows member counts and remaining communities when rates are unavailable', async () => {

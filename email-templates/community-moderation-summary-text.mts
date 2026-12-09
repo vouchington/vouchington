@@ -7,27 +7,30 @@ import type { CommunityModerationSummaryEmailProps } from './types.mts'
 type Community = CommunityModerationSummaryEmailProps['communities'][number]
 
 function displayCount(count: number, cap: number, t: EmailTranslator): string {
-  return count >= cap ? t('countCapped') : String(count)
+  const limit = cap - 1
+  return count >= cap ? t('countCapped', { limit }) : String(count)
 }
 
 function displayMemberChange(community: Community, cap: number, t: EmailTranslator): string {
   if (community.netMemberChange === null) {
     return `${t('newMembers')}: ${displayCount(community.newMembers, cap, t)}, ${t('departedMembers')}: ${displayCount(community.departedMembers, cap, t)}`
   }
-  if (community.netMemberChange >= cap) return `+${t('countCapped')}`
-  if (community.netMemberChange <= -cap) return `-${t('countCapped')}`
+  if (community.netMemberChange >= cap) return `+${t('countCapped', { limit: cap - 1 })}`
+  if (community.netMemberChange <= -cap) return `-${t('countCapped', { limit: cap - 1 })}`
   return community.netMemberChange > 0
     ? `+${community.netMemberChange}`
     : String(community.netMemberChange)
 }
 
 function displayTopDiscussionReplies(count: number, cap: number, t: EmailTranslator): string {
-  return count >= cap ? t('topDiscussionRepliesCapped') : t('topDiscussionReplies', { count })
+  return count >= cap
+    ? t('topDiscussionRepliesCapped', { limit: cap - 1 })
+    : t('topDiscussionReplies', { count })
 }
 
 export function remainingCommunitiesCopy(count: number, t: EmailTranslator): string {
   return count >= 100
-    ? t('moreCommunitiesCapped', { count: t('countCapped') })
+    ? t('moreCommunitiesCapped', { count: t('countCapped', { limit: 99 }) })
     : t('moreCommunities', { count })
 }
 
