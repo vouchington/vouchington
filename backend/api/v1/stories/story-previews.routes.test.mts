@@ -68,9 +68,10 @@ describe('bounded story routes', () => {
     expect(response.body.story_expansions[fixture.story.id].item_ids).toEqual(
       fixture.itemIds.slice(0, 4),
     )
-    expect(Object.keys(response.body.rss_feed_items).toSorted()).toEqual(
-      [...new Set([...previews.item_ids, ...fixture.itemIds.slice(0, 4)])].toSorted(),
-    )
+    const hydrated: string[] = [
+      ...new Set<string>([...previews.item_ids, ...fixture.itemIds.slice(0, 4)]),
+    ]
+    expect(Object.keys(response.body.rss_feed_items).toSorted()).toEqual(hydrated.toSorted())
   })
 
   it('selects related previews outside community source membership', async () => {
