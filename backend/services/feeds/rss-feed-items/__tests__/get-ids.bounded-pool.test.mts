@@ -58,7 +58,7 @@ describe('personalized RSS feed source union and horizon', () => {
     expect(page.page_info.has_next_page).toBe(false)
   })
 
-  it('returns the story representative once across a page boundary and never emits another member', async () => {
+  it('returns the story representative once across a page boundary and never emits older members', async () => {
     const viewer = await createTestUser()
     const topic = await createTestTopic()
     const feedId = await createTestRssFeedWithTiming(topic.id)
@@ -66,15 +66,15 @@ describe('personalized RSS feed source union and horizon', () => {
     const now = Date.now()
     const at = (secondsAgo: number) => new Date(now - secondsAgo * 1000)
     const first = await createTestRssFeedItemWithUrl(feedId, { createdAt: at(1) })
-    const storyNewer = await createTestRssFeedItemWithUrl(feedId, { createdAt: at(2) })
-    const storyOfficial = await createTestRssFeedItemWithUrl(feedId, { createdAt: at(3) })
+    const storyNewest = await createTestRssFeedItemWithUrl(feedId, { createdAt: at(2) })
+    const storyOlder = await createTestRssFeedItemWithUrl(feedId, { createdAt: at(3) })
     const last = await createTestRssFeedItemWithUrl(feedId, { createdAt: at(4) })
     const story = await insertTestStory({
-      officialRssFeedItemId: storyOfficial.id,
+      officialRssFeedItemId: storyOlder.id,
     })
     await Promise.all([
-      setTestItemStoryId(storyNewer.id, story.id),
-      setTestItemStoryId(storyOfficial.id, story.id),
+      setTestItemStoryId(storyNewest.id, story.id),
+      setTestItemStoryId(storyOlder.id, story.id),
     ])
 
     const firstPage = await getRssFeedItemFeedIds(viewer, {
@@ -88,7 +88,7 @@ describe('personalized RSS feed source union and horizon', () => {
       limit: 1,
       after: firstPage.page_info.end_cursor!,
     })
-    expect(secondPage.results.map(row => row.entity_id)).toEqual([storyOfficial.id])
+    expect(secondPage.results.map(row => row.entity_id)).toEqual([storyNewest.id])
     expect(secondPage.page_info.has_next_page).toBe(true)
     const thirdPage = await getRssFeedItemFeedIds(viewer, {
       feed_type: 'follow_rss_feeds',
@@ -96,7 +96,7 @@ describe('personalized RSS feed source union and horizon', () => {
       after: secondPage.page_info.end_cursor!,
     })
     expect(thirdPage.results.map(row => row.entity_id)).toEqual([last.id])
-    expect(thirdPage.results.map(row => row.entity_id)).not.toContain(storyNewer.id)
+    expect(thirdPage.results.map(row => row.entity_id)).not.toContain(storyOlder.id)
     expect(thirdPage.page_info.has_next_page).toBe(false)
   })
 

@@ -97,7 +97,7 @@ describe('getRssFeedItemFeedIds eligibility regressions', () => {
     }
   })
 
-  it('chooses the official member when it meets a threshold, otherwise the best sibling', async () => {
+  it('chooses the newest story member that meets each applicable threshold', async () => {
     const user = await createTestUser()
     const topic = await createTestTopic()
     const feedId = await createTestRssFeedWithTiming(topic.id)
@@ -135,7 +135,7 @@ describe('getRssFeedItemFeedIds eligibility regressions', () => {
         feed_type: 'any' as const,
         min_score_follow_rss_feeds: meetingScore,
         min_score_follow_topics: 0,
-        winner: official.id,
+        winner: sibling.id,
       },
     ]
 
@@ -162,7 +162,7 @@ describe('getRssFeedItemFeedIds eligibility regressions', () => {
     }
   })
 
-  it('selects the in-window sibling only while the older official item is outside the cutoff', async () => {
+  it('selects the newest in-window sibling when the older official item is outside the cutoff', async () => {
     const user = await createTestUser()
     const topic = await createTestTopic()
     const feedId = await createTestRssFeedWithTiming(topic.id)
@@ -195,7 +195,7 @@ describe('getRssFeedItemFeedIds eligibility regressions', () => {
       time_range: 'all',
     })
     expect(unbounded.results.map(row => [row.entity_id, row.story_id, row.delivery_type])).toEqual([
-      [official.id, story.id, 'direct'],
+      [sibling.id, story.id, 'direct'],
     ])
     expect(unbounded.page_info.has_next_page).toBe(false)
   })

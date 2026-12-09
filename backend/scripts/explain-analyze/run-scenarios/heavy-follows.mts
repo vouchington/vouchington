@@ -8,7 +8,6 @@ import {
 } from '../seed-data/rss-feed-weekly-workload.mts'
 import {
   registerRssFeedPageScenario,
-  STORY_SKEW_EXPECTATIONS,
   runRssFeedFirstAndContinuationScenarios,
 } from './rss-feed-pages.mts'
 import { runRssFeedWeeklyFilterScenarios } from './rss-feed-weekly-filters.mts'
@@ -133,7 +132,7 @@ export async function runHeavyFollowScenarios() {
       }),
     'heavy-all',
   )
-  registerRssFeedPageScenario('rss-feed-item-feed-heavy-story-skew', false, STORY_SKEW_EXPECTATIONS)
+  registerRssFeedPageScenario('rss-feed-item-feed-heavy-story-skew')
   await runAndCapture('rss-feed-item-feed-heavy-story-skew', async () => {
     const page = await getRssFeedItemFeedIds(heavyFollowUser, {
       feed_type: 'all',

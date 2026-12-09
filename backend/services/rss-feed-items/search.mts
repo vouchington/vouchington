@@ -15,7 +15,9 @@ import {
 } from './search-cursor.mts'
 import type { PageInfo } from '@voucha/types/pagination'
 import { buildRssFeedItemFilters, appendWhereClauses } from './search-filters.mts'
-import { storyRepresentativeItemIdSql } from '@modules/feed-query-builders/story-representative-sql'
+import { andStoryMemberEligibility } from '@modules/feed-query-builders/story-member-eligibility-sql'
+import { storyMemberWalkSql } from '@modules/feed-query-builders/story-member-walk-sql'
+import { storyOfficialItemIdSql } from '@modules/feed-query-builders/story-official-item-sql'
 import { searchRssFeedItemsBySemantic } from './search-semantic.mts'
 import type { SearchRssFeedItemsOptions } from './search-types.mts'
 export type { SearchRssFeedItemsOptions } from './search-types.mts'
@@ -69,20 +71,28 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
       FROM eligible_rss_feed_items
       LEFT JOIN LATERAL (
         SELECT `)
+  // Search lists a story once, at its global winner among discoverable members: the official item,
+  // then the most-voted member, then the highest id. Eligibility ignores the page cursor, so the
+  // winner never depends on the page.
+  const memberEligibility = andStoryMemberEligibility(
+    buildRssFeedItemFilters({ ...options, after: undefined }),
+  )
+  const storyIdSql = sql`eligible_rss_feed_items.story_id`
+  query.append(`COALESCE(`)
   query.append(
-    storyRepresentativeItemIdSql({
-      storyIdSql: sql`eligible_rss_feed_items.story_id`,
+    storyOfficialItemIdSql({ storyIdSql, memberAlias: 'rss_feed_items', memberEligibility }),
+  )
+  query.append(`, `)
+  query.append(
+    storyMemberWalkSql({
+      selectSql: 'rss_feed_items.id',
+      storyIdSql,
       memberAlias: 'rss_feed_items',
-      memberEligibility: () => {
-        const eligibility = sql``
-        buildRssFeedItemFilters({ ...options, after: undefined }).forEach((filter, index) => {
-          if (index > 0) eligibility.append(sql` AND `)
-          eligibility.append(filter)
-        })
-        return eligibility
-      },
+      memberEligibility,
+      limit: 1,
     }),
   )
+  query.append(`)`)
   query.append(sql` AS id
         WHERE eligible_rss_feed_items.story_id IS NOT NULL
       ) representative ON TRUE

@@ -1,6 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedType } from '../../types.mts'
-import { storyRepresentativeItemIdSql } from '@modules/feed-query-builders/story-representative-sql'
 import { appendPersonalizedExclusionCTEs } from './personalized-exclusions.mts'
 import { appendRssFeedItemEligibilityFilters } from './eligibility-filters.mts'
 import { appendFollowMembershipFilter } from './follow-membership.mts'
@@ -41,24 +40,19 @@ export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions): SQLSta
       < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
   query.append(sql` AND `)
   appendCandidatePredicate(query, sql`feed_item`, options, true)
-  // A row shows only when it is its story's representative among the members this viewer can see.
-  // The probe ignores the delivery cursor, so a returned representative cannot reappear through an
-  // older member, and its bounded index walk does not grow with the story.
-  query.append(sql` AND (feed_item.story_id IS NULL OR feed_item.id = `)
-  query.append(
-    storyRepresentativeItemIdSql({
-      storyIdSql: sql`feed_item.story_id`,
-      memberAlias: 'feed_story_member',
-      memberEligibility: member => {
-        const alias = sql``.append(member)
-        const eligibility = sql``.append(alias).append(sql`.published_at >= ${cutoffDate} AND `)
-        eligibility.append(alias).append(sql`.id >= ${itemCutoffId}::uuid AND `)
-        appendCandidatePredicate(eligibility, alias, options, true)
-        return eligibility
-      },
-    }),
-  )
-  query.append(sql`)
+  // A newer eligible story member suppresses this row even when the newer
+  // member is above the delivery cursor. The story index serves this probe.
+  query.append(sql` AND (feed_item.story_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM rss_feed_items feed_story_member
+    WHERE feed_story_member.story_id = feed_item.story_id
+      AND (feed_story_member.published_at, feed_story_member.id)
+        > (feed_item.published_at, feed_item.id)
+      AND feed_story_member.published_at >= ${cutoffDate}
+      AND feed_story_member.id >= ${itemCutoffId}::uuid
+      AND `)
+  appendCandidatePredicate(query, sql`feed_story_member`, options, true)
+  query.append(sql`
+  ))
     ORDER BY feed_item.published_at DESC, feed_item.id DESC
     LIMIT ${safeLimit + 1}
   ), shared_deliveries AS (
