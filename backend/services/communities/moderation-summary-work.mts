@@ -1,6 +1,9 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
-import type { ModerationSummaryStage } from '@queues/background/enqueues/moderation-summary-state'
+import {
+  MODERATION_SUMMARY_COUNT_CAP_MAX,
+  type ModerationSummaryStage,
+} from '@queues/background/enqueues/moderation-summary-state'
 
 /** The stages that read a page of rows; each has its own page size and pages-per-run cap. */
 export type ModerationSummaryPagedStage = Exclude<ModerationSummaryStage, 'evaders' | 'card'>
@@ -26,6 +29,7 @@ const entries = <T,>(make: (stage: ModerationSummaryPagedStage) => [string, T][]
 
 export const MODERATION_SUMMARY_EVASION_RANK_MAX = 100
 const evasionRankField = 'suspected_ban_evaders_rank_cap'
+const countCapField = 'count_cap'
 
 export const moderationSummaryWorkMaxValues: Record<string, number> = {
   ...entries(stage => [
@@ -33,6 +37,7 @@ export const moderationSummaryWorkMaxValues: Record<string, number> = {
     [maxBatchesField(stage), 20],
   ]),
   [evasionRankField]: MODERATION_SUMMARY_EVASION_RANK_MAX,
+  [countCapField]: MODERATION_SUMMARY_COUNT_CAP_MAX,
 }
 export const moderationSummaryWorkDescriptions: Record<string, string> = {
   ...entries(stage => [
@@ -44,6 +49,8 @@ export const moderationSummaryWorkDescriptions: Record<string, string> = {
   ]),
   [evasionRankField]:
     'Maximum suspected ban evaders counted toward a community’s ranking in the moderator digest. The displayed count keeps its existing bound.',
+  [countCapField]:
+    'Count at which a moderator digest count saturates and shows as capped (99+ at the default 100). Read once when a digest collection starts.',
 }
 export const moderationSummaryWorkConfig = new DynamicConfig({
   key: 'moderation-summary-work-config',
@@ -53,6 +60,7 @@ export const moderationSummaryWorkConfig = new DynamicConfig({
       [maxBatchesField(stage), 'number'],
     ]),
     [evasionRankField]: 'number',
+    [countCapField]: 'number',
   },
   defaultFields: {
     ...entries(stage => [
@@ -60,6 +68,7 @@ export const moderationSummaryWorkConfig = new DynamicConfig({
       [maxBatchesField(stage), 1],
     ]),
     [evasionRankField]: MODERATION_SUMMARY_EVASION_RANK_MAX,
+    [countCapField]: MODERATION_SUMMARY_COUNT_CAP_MAX,
   },
 })
 
@@ -67,6 +76,14 @@ export function getModerationSummaryEvasionRankCap(): number {
   return getBoundedPositiveIntegerField(moderationSummaryWorkConfig, evasionRankField, {
     defaultValue: MODERATION_SUMMARY_EVASION_RANK_MAX,
     maxValue: MODERATION_SUMMARY_EVASION_RANK_MAX,
+  })
+}
+
+/** The count at which a digest count saturates; each collection reads it once and carries it. */
+export function getModerationSummaryCountCap(): number {
+  return getBoundedPositiveIntegerField(moderationSummaryWorkConfig, countCapField, {
+    defaultValue: MODERATION_SUMMARY_COUNT_CAP_MAX,
+    maxValue: MODERATION_SUMMARY_COUNT_CAP_MAX,
   })
 }
 

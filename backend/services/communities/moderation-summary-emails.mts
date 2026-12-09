@@ -9,6 +9,7 @@ import {
 import { createEmailUnsubscribeUrl } from '@services/users'
 import type { CommunityModerationSummaryEmailProps } from '@email-templates/core'
 import pMap from 'p-map'
+import { getModerationSummaryCountCap } from './moderation-summary-work.mts'
 import { getModerationSummaryRecipients } from './moderation-summary-recipients.mts'
 import {
   buildModerationSendKey,
@@ -58,6 +59,7 @@ async function dispatchModerationSummary(
       physicalAddress: getMarketingPostalAddress(),
       communities: [],
       remainingCommunityCount: 0,
+      countCap: getModerationSummaryCountCap(),
     } satisfies CommunityModerationSummaryEmailProps & { dispatchTimeZone: string }
     await enqueueSendCommunityModerationSummaryEmail(
       {

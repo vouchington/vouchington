@@ -1,5 +1,8 @@
 import { parseModerationSummaryCollection } from './moderation-summary-collection.mts'
-import type { ModerationSummaryNext } from '@queues/background/enqueues/moderation-summary-state'
+import {
+  MODERATION_SUMMARY_COUNT_CAP_MAX,
+  type ModerationSummaryNext,
+} from '@queues/background/enqueues/moderation-summary-state'
 import type {
   ProcessSendFollowNewsSourcesEmailVariables,
   ProcessSendFollowTopicsEmailVariables,
@@ -118,6 +121,13 @@ export function moderationVariables(
     record.remainingCommunityCount > 100
   )
     throw new JobPayloadError('Invalid remainingCommunityCount')
+  if (
+    typeof record.countCap !== 'number' ||
+    !Number.isSafeInteger(record.countCap) ||
+    record.countCap < 1 ||
+    record.countCap > MODERATION_SUMMARY_COUNT_CAP_MAX
+  )
+    throw new JobPayloadError('Invalid countCap')
   if (!Array.isArray(record.communities)) throw new JobPayloadError('communities must be an array')
   if (record.communities.length > 20)
     throw new JobPayloadError('communities must contain at most 20 cards')

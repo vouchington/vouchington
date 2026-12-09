@@ -79,6 +79,7 @@ const templateDefs = [
         userName: 'Alex',
         generatedForDate: 'July 9, 2026',
         remainingCommunityCount: 0,
+        countCap: 100,
         settingsUrl: 'https://voucha.ai/my/notification-settings',
         unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
         physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',

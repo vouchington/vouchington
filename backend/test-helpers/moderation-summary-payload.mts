@@ -80,10 +80,12 @@ export function createModerationSummaryJobPayload({
   collection = moderationSummaryCollectionFixture,
   communities = [moderationSummaryCommunityFixture],
   remainingCommunityCount = 0,
+  countCap = 100,
 }: {
   collection?: unknown
   communities?: unknown
   remainingCommunityCount?: unknown
+  countCap?: unknown
 } = {}) {
   return {
     input: {
@@ -100,6 +102,7 @@ export function createModerationSummaryJobPayload({
       physicalAddress: 'Voucha, 123 Test St, Test City, CA 94000',
       communities,
       remainingCommunityCount,
+      countCap,
       collection,
     },
   }

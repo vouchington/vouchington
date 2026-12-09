@@ -2,13 +2,14 @@ import { v7 as uuidv7 } from 'uuid'
 import { write } from '../data-stores/psql/index.mts'
 import sql from 'sql-template-strings'
 
-/** A small owned cohort that crosses the digest's 99+ count boundary. */
+/** An owned cohort of `count` posts, each with a pending review; one past the digest count cap crosses it. */
 export async function insertTestModerationSummaryReviewCohort(
   communityId: string,
   userId: string,
+  count: number,
 ): Promise<void> {
   const instant = Date.now() - 1000
-  const ids = Array.from({ length: 101 }, () => uuidv7({ msecs: instant }))
+  const ids = Array.from({ length: count }, () => uuidv7({ msecs: instant }))
   await write(sql`/* insertTestModerationSummaryReviewCohort */
     WITH created AS (
       INSERT INTO posts(id,post_type,title,markdown,created_by_id,community_id,broadcast,privacy,

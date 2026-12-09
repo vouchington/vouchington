@@ -80,6 +80,7 @@ describe('moderator digest replacement-chain delivery', () => {
       unsubscribeUrl: 'https://example.test/unsubscribe',
       physicalAddress: 'Voucha, 123 Test St, Test City, CA 94000',
       remainingCommunityCount: 0,
+      countCap: collected.countCap,
       communities: collected.communities,
       collection,
     }

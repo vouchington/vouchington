@@ -10,7 +10,6 @@ import {
   insertNotificationWithMissingPublicationPost,
   insertNotificationWithMissingPublicationRssItem,
   insertNotificationWithUserAsPublicationPost,
-  insertOversizedSelectedRecipientSet,
   insertSelectedDistributionWithoutRecipients,
   insertUnknownSelectedRecipient,
 } from '../../../test-helpers/data-stores/psql/messaging-distribution-relations.mts'
@@ -37,7 +36,7 @@ describe('messaging and distribution relation constraints', () => {
     const [postId] = await insertTestPostsForUser(sender.id, 1)
 
     await expect(insertSelectedDistributionWithoutRecipients(sender.id, postId!)).rejects.toThrow(
-      'selected_followers distributions require between 1 and 100 recipients',
+      'selected_followers distributions require at least 1 recipient',
     )
     await expect(
       insertAllFollowersDistributionWithRecipient(sender.id, postId!, recipient.id),
@@ -47,9 +46,6 @@ describe('messaging and distribution relation constraints', () => {
     ).rejects.toThrow('duplicate key value violates unique constraint')
     await expect(insertUnknownSelectedRecipient(sender.id, postId!)).rejects.toThrow(
       'fk_fd_selected_recipients__user',
-    )
-    await expect(insertOversizedSelectedRecipientSet(sender.id, postId!)).rejects.toThrow(
-      'selected_followers distributions require between 1 and 100 recipients',
     )
   })
 

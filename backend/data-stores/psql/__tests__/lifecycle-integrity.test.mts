@@ -99,10 +99,12 @@ describe('PostgreSQL lifecycle integrity', () => {
     await expect(rewriteTerminalRssImportBatch(user.id)).rejects.toMatchObject({ code: '23514' })
   })
 
-  it('bounds selected follower distribution recipients in the database', async () => {
+  it('requires a selected recipient and rejects selected rows on all-followers distributions', async () => {
     const definition = await getFollowerDistributionAudienceConstraint()
-    expect(definition).toContain('recipient_count > 100')
     expect(definition).toContain('recipient_count < 1')
+    expect(definition).toContain('recipient_count <> 0')
+    // The upper bound is the follower_distribution_recipients_max dynamic config, enforced in app code.
+    expect(definition).not.toContain('recipient_count > ')
   })
 
   it('binds moderation feedback source-specific targets', async () => {

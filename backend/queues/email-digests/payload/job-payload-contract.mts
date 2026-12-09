@@ -43,6 +43,7 @@ export const moderationVariableKeys = {
   communities: true,
   collection: true,
   remainingCommunityCount: true,
+  countCap: true,
 } as const satisfies Record<keyof ProcessSendCommunityModerationSummaryEmailVariables, true>
 
 export const topicItemVariableKeys = {

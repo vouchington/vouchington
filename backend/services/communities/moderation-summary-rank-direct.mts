@@ -12,6 +12,7 @@ import type { ModerationSummaryScan } from '@queues/background/enqueues/moderati
 export async function collectRankReviewPage(
   scan: ModerationSummaryScan,
   size: number,
+  countCap: number,
   options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
   const upperId = await readModerationSummarySourceUpper(scan, 'reviews', options)
@@ -35,8 +36,8 @@ export async function collectRankReviewPage(
   for (const row of rows) {
     afterId = row.post_id
     if (!row.is_live) continue
-    pending = capModerationSummaryCount(pending)
-    if (row.escalated_at) escalated = capModerationSummaryCount(escalated)
+    pending = capModerationSummaryCount(pending, countCap)
+    if (row.escalated_at) escalated = capModerationSummaryCount(escalated, countCap)
   }
   const state = {
     ...scan,
@@ -44,7 +45,7 @@ export async function collectRankReviewPage(
     sourceUpperId: upperId,
     metrics: { ...scan.metrics, pending_post_reviews: pending, escalated_items: escalated },
   }
-  return rows.length < size || (pending === 100 && escalated === 100)
+  return rows.length < size || (pending === countCap && escalated === countCap)
     ? { state: startModerationSummarySource(state), next: 'applications' }
     : { state, next: null }
 }
@@ -52,6 +53,7 @@ export async function collectRankReviewPage(
 export async function collectRankApplicationPage(
   scan: ModerationSummaryScan,
   size: number,
+  countCap: number,
   options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
   const upperId = await readModerationSummarySourceUpper(scan, 'applications', options)
@@ -72,14 +74,14 @@ export async function collectRankApplicationPage(
     options,
   )
   const pendingRows = rows.filter(row => !row.approved_at && !row.rejected_at).length
-  const pending = Math.min(100, scan.metrics.pending_applications + pendingRows)
+  const pending = Math.min(countCap, scan.metrics.pending_applications + pendingRows)
   const state = {
     ...scan,
     afterId: rows.at(-1)?.id ?? scan.afterId,
     sourceUpperId: upperId,
     metrics: { ...scan.metrics, pending_applications: pending },
   }
-  return rows.length < size || pending === 100
+  return rows.length < size || pending === countCap
     ? { state: startModerationSummarySource(state), next: 'reportPosts' }
     : { state, next: null }
 }

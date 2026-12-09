@@ -177,18 +177,13 @@ BEGIN
         USING ERRCODE = '23514';
     END IF;
 
-    IF audience_value = 'selected_followers' AND recipient_count > 100 THEN
-      RAISE EXCEPTION 'selected_followers distributions require between 1 and 100 recipients'
-        USING ERRCODE = '23514';
-    END IF;
-
     IF audience_value = 'selected_followers'
       AND recipient_count < 1
       AND NOT (
         TG_TABLE_NAME = 'follower_distribution_selected_recipients'
         AND TG_OP = 'DELETE'
       ) THEN
-      RAISE EXCEPTION 'selected_followers distributions require between 1 and 100 recipients'
+      RAISE EXCEPTION 'selected_followers distributions require at least 1 recipient'
         USING ERRCODE = '23514';
     END IF;
   END LOOP;
@@ -198,7 +193,7 @@ END;
 $$;
 
 COMMENT ON FUNCTION fn_reject_follower_distribution_recipient_bounds() IS
-  'Keeps selected-followers membership between 1 and 100 at acceptance and rejects selected rows on all-followers distributions. Recipient deletion may shrink the snapshot so user hard-deletion is not blocked.';
+  'Keeps selected-followers membership at least 1 at acceptance (the upper bound is the follower_distribution_recipients_max dynamic config, enforced when the distribution is created) and rejects selected rows on all-followers distributions. Recipient deletion may shrink the snapshot so user hard-deletion is not blocked.';
 
 CREATE CONSTRAINT TRIGGER trigger_fd_distributions_recipient_bounds
 AFTER INSERT OR UPDATE OF audience ON follower_distributions

@@ -110,6 +110,8 @@ export type CommunityModerationSummaryEmailProps = LocalizedEmailProps & {
   unsubscribeUrl: string
   physicalAddress: string
   remainingCommunityCount: number
+  /** Counts at or above this display as capped ("99+"); the collection saturates them here. */
+  countCap: number
   communities: {
     communityId: string
     name: string

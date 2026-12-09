@@ -29,6 +29,7 @@ export async function processModerationSummaryStage(
   if (!window) return null
   const result = await runModerationSummaryStage(stage, {
     userId: input.userId,
+    countCap: variables.countCap,
     windowStart: window.windowStart,
     windowEnd: window.windowEnd,
     eligibilityAt: window.queuedWindowEnd,

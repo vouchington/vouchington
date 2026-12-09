@@ -8,6 +8,7 @@ export function toCard(
   row: Record<string, string | number>,
   discussion: ModerationSummaryBestDiscussion | null,
   title: string | null,
+  countCap: number,
 ): Card {
   const n = (key: string) => Number(row[key])
   const active = n('active_member_count')
@@ -25,7 +26,7 @@ export function toCard(
     suspectedBanEvaders: n('suspected_ban_evaders'),
     newMembers: joined,
     departedMembers: left,
-    netMemberChange: joined < 100 && left < 100 ? joined - left : null,
+    netMemberChange: joined < countCap && left < countCap ? joined - left : null,
     totalActiveMembers: total,
     newDiscussionPosts: n('new_discussion_posts'),
     newReviewPosts: n('new_review_posts'),
@@ -33,7 +34,8 @@ export function toCard(
     topDiscussionTitle: title,
     topDiscussionReplyCount: title === null ? 0 : (discussion?.replies ?? 0),
     activeMemberCount: active,
-    activeMemberRate: active < 100 && total < 100 ? (total > 0 ? active / total : 0) : null,
+    activeMemberRate:
+      active < countCap && total < countCap ? (total > 0 ? active / total : 0) : null,
   }
 }
 

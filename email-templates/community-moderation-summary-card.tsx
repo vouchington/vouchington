@@ -5,23 +5,26 @@ import type { CommunityModerationSummaryEmailProps } from './types.mts'
 
 type Community = CommunityModerationSummaryEmailProps['communities'][number]
 
-function displayCount(count: number, t: EmailTranslator): string {
-  return count >= 100 ? t('countCapped') : String(count)
+function displayCount(count: number, cap: number, t: EmailTranslator): string {
+  const limit = cap - 1
+  return count >= cap ? t('countCapped', { limit }) : String(count)
 }
 
-function displayMemberChange(community: Community, t: EmailTranslator): string {
+function displayMemberChange(community: Community, cap: number, t: EmailTranslator): string {
   if (community.netMemberChange === null) {
-    return `${t('newMembers')}: ${displayCount(community.newMembers, t)}, ${t('departedMembers')}: ${displayCount(community.departedMembers, t)}`
+    return `${t('newMembers')}: ${displayCount(community.newMembers, cap, t)}, ${t('departedMembers')}: ${displayCount(community.departedMembers, cap, t)}`
   }
-  if (community.netMemberChange >= 100) return `+${t('countCapped')}`
-  if (community.netMemberChange <= -100) return `-${t('countCapped')}`
+  if (community.netMemberChange >= cap) return `+${t('countCapped', { limit: cap - 1 })}`
+  if (community.netMemberChange <= -cap) return `-${t('countCapped', { limit: cap - 1 })}`
   return community.netMemberChange > 0
     ? `+${community.netMemberChange}`
     : String(community.netMemberChange)
 }
 
-function displayTopDiscussionReplies(count: number, t: EmailTranslator): string {
-  return count >= 100 ? t('topDiscussionRepliesCapped') : t('topDiscussionReplies', { count })
+function displayTopDiscussionReplies(count: number, cap: number, t: EmailTranslator): string {
+  return count >= cap
+    ? t('topDiscussionRepliesCapped', { limit: cap - 1 })
+    : t('topDiscussionReplies', { count })
 }
 
 const card = {
@@ -60,9 +63,11 @@ const digestHeading = {
 
 export function CommunityModerationSummaryCard({
   community,
+  countCap,
   t,
 }: {
   community: Community
+  countCap: number
   t: EmailTranslator
 }) {
   return (
@@ -70,56 +75,56 @@ export function CommunityModerationSummaryCard({
       <Text style={cardHeading}>{community.name}</Text>
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('pendingPostReviews')}:`}</strong>{' '}
-        {displayCount(community.pendingPostReviews, t)}
+        {displayCount(community.pendingPostReviews, countCap, t)}
       </Text>
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('pendingApplications')}:`}</strong>{' '}
-        {displayCount(community.pendingApplications, t)}
+        {displayCount(community.pendingApplications, countCap, t)}
       </Text>
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('pendingReports')}:`}</strong>{' '}
-        {displayCount(community.pendingReports, t)}
+        {displayCount(community.pendingReports, countCap, t)}
       </Text>
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('escalatedItems')}:`}</strong>{' '}
-        {displayCount(community.escalatedItems, t)}
+        {displayCount(community.escalatedItems, countCap, t)}
       </Text>
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('suspectedBanEvaders')}:`}</strong>{' '}
-        {displayCount(community.suspectedBanEvaders, t)}
+        {displayCount(community.suspectedBanEvaders, countCap, t)}
       </Text>
       <Text style={digestHeading}>{t('activityHeading')}</Text>
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('memberChange')}:`}</strong>{' '}
-        {displayMemberChange(community, t)}
+        {displayMemberChange(community, countCap, t)}
       </Text>
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('totalActiveMembers')}:`}</strong>{' '}
-        {displayCount(community.totalActiveMembers, t)}
+        {displayCount(community.totalActiveMembers, countCap, t)}
       </Text>
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('newDiscussions')}:`}</strong>{' '}
-        {displayCount(community.newDiscussionPosts, t)}
+        {displayCount(community.newDiscussionPosts, countCap, t)}
       </Text>
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('newReviews')}:`}</strong>{' '}
-        {displayCount(community.newReviewPosts, t)}
+        {displayCount(community.newReviewPosts, countCap, t)}
       </Text>
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('newDataPoints')}:`}</strong>{' '}
-        {displayCount(community.newDataPointPosts, t)}
+        {displayCount(community.newDataPointPosts, countCap, t)}
       </Text>
       {community.topDiscussionTitle !== null ? (
         <Text style={statLine}>
           <strong style={statLabel}>{`${t('topDiscussion')}:`}</strong>{' '}
-          {`${community.topDiscussionTitle} (${displayTopDiscussionReplies(community.topDiscussionReplyCount, t)})`}
+          {`${community.topDiscussionTitle} (${displayTopDiscussionReplies(community.topDiscussionReplyCount, countCap, t)})`}
         </Text>
       ) : null}
       <Text style={statLine}>
         <strong style={statLabel}>{`${t('activeMembers')}:`}</strong>{' '}
         {community.activeMemberRate === null
-          ? displayCount(community.activeMemberCount, t)
-          : `${displayCount(community.activeMemberCount, t)} (${Math.round(community.activeMemberRate * 100)}%)`}
+          ? displayCount(community.activeMemberCount, countCap, t)
+          : `${displayCount(community.activeMemberCount, countCap, t)} (${Math.round(community.activeMemberRate * 100)}%)`}
       </Text>
       <Section style={styles.buttonContainer}>
         <Button

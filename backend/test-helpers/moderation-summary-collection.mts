@@ -5,6 +5,7 @@ import {
 import { processSendCommunityModerationSummaryEmail } from '../workers/email-digests/processors/community-moderation-summary.mts'
 import { getModerationActivityWindowStart } from '../services/communities/moderation-summary-schedule.mts'
 import { getModerationEmailCadence } from '../services/communities/moderation-summary-emails.mts'
+import { getModerationSummaryCountCap } from '../services/communities/moderation-summary-work.mts'
 import { runModerationSummaryStage } from '../services/communities/moderation-summary-stages.mts'
 import type { CommunityModerationSummaryEmailProps } from '../../email-templates/types.mts'
 
@@ -16,13 +17,15 @@ export async function collectTestModerationSummaryState(
   eligibilityAt: Date,
   limits?: { membershipPageSize: number; sourcePageSize: number },
 ) {
+  const countCap = getModerationSummaryCountCap()
   let collection = createModerationSummaryCollection()
   let communities: CommunityModerationSummaryEmailProps['communities'] = []
   let stage: ModerationSummaryNext = 'memberships'
   for (let step = 0; step < 1000; step++) {
-    if (stage === 'send') return { collection, communities }
+    if (stage === 'send') return { collection, communities, countCap }
     const result = await runModerationSummaryStage(stage, {
       userId,
+      countCap,
       windowStart: start,
       windowEnd: end,
       eligibilityAt,
@@ -68,6 +71,7 @@ export function moderationSummaryVariableDefaults() {
     unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
     physicalAddress: 'Voucha, 123 Test St, Test City, CA 94000',
     remainingCommunityCount: 0,
+    countCap: getModerationSummaryCountCap(),
     collection: createModerationSummaryCollection(),
   }
 }
