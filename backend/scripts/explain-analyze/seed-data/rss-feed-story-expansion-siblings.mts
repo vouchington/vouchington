@@ -20,7 +20,9 @@ const TOPIC_PREFIX = seedUuid(0, '04').slice(0, -12)
  * Four members of one story on the first source (followed by the story-expansion viewer), published
  * seconds apart just after the cohort's newest item. The viewer's stream holds them back to back, so
  * the expansion's window reaches all three followed siblings in the first rows whatever the density
- * of the rest of the seed.
+ * of the rest of the seed. They take the last URLs of the item URL pool, which the URL embed
+ * capacity scenario (the first 60 pool URLs) does not read, so its "current item per URL" check
+ * is undisturbed.
  */
 export async function seedRssFeedStoryExpansionSiblings(query: TransactionQuery): Promise<void> {
   const anchor = new Date(postSeedTimestampMs(0)).toISOString()
@@ -42,7 +44,7 @@ export async function seedRssFeedStoryExpansionSiblings(query: TransactionQuery)
     `/* seedRssFeedStoryExpansionSiblings.items */
       INSERT INTO rss_feed_items (id, url_id, story_id, data, gemini_embedding_2_content_sha256)
       SELECT ids.id,
-        ($2 || lpad(to_hex($3 + series % $4), 12, '0'))::uuid,
+        ($2 || lpad(to_hex($3 + $4 - 1 - series), 12, '0'))::uuid,
         $5::uuid,
         jsonb_build_object(
           'title', 'Story expansion sibling ' || series::text,
