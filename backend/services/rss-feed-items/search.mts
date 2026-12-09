@@ -45,15 +45,19 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
   const { limit = 10 } = options
   const safeLimit = clampLimit(limit)
   const filters = buildRssFeedItemFilters(options)
+  // A story filter leaves at most that story's members. Materializing them makes the planner read
+  // them through the story index and sort at most the story size; left inlined, it can walk the
+  // whole published_at index and filter, because it underestimates how few rows the dedupe keeps.
+  const eligibleMaterialization = options.story_id ? 'MATERIALIZED' : 'NOT MATERIALIZED'
   const query = sql`/* searchRssFeedItems */
-    WITH eligible_rss_feed_items AS NOT MATERIALIZED (
+    WITH eligible_rss_feed_items AS `.append(eligibleMaterialization).append(sql` (
       SELECT
         rss_feed_items.id,
         rss_feed_items.published_at,
         rss_feed_items.story_id,
         rss_feed_items.votes_score_net
       FROM rss_feed_items
-  `
+  `)
   appendWhereClauses(query, filters)
   query.append(sql`
     ),

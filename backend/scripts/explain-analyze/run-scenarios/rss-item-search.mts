@@ -8,7 +8,6 @@ import {
   RSS_FEED_WEEKLY_STORY_ITEM_COUNT,
 } from '../seed-data/rss-feed-weekly-workload.mts'
 import { partitionIndexLeaves } from '../partition-index-leaves.mts'
-import { SEEDED_ROWS_BY_RELATION } from '../plan-seeded-rows.mts'
 
 /**
  * Rows read per member of the seeded 1,000-member story: its eligible-scan row, its representative
@@ -101,7 +100,7 @@ export async function runRssItemSearchScenarios(): Promise<void> {
       {
         kind: 'maxProcessedRows',
         relation: 'rss_feed_item_sources',
-        max: SEEDED_ROWS_BY_RELATION.rss_feed_item_sources! * 2,
+        max: STORY_ROW_CAP,
       },
       {
         kind: 'usesIndexes',
