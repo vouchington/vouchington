@@ -6,10 +6,7 @@ import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-co
 import { closeAndUnregisterGlideMQInstance } from '@data-stores/valkey-glide-mq'
 import { BACKGROUND_CPU_QUEUE_NAME, type BackgroundCpuDomain } from '@queues/background-cpu/config'
 import { requireBackgroundCpuJob } from '@queues/background-cpu/enqueues/registry'
-import {
-  acquireContentAnalysisTestReservation,
-  waitForQueueDomainTestResult,
-} from '@voucha/test-helpers/queue-domain-controls'
+import { waitForQueueDomainTestResult } from '@voucha/test-helpers/queue-domain-controls'
 import { createBackgroundCpuWorker } from '../workers/create-worker.mts'
 import { BACKGROUND_CPU_HANDLERS } from '../processors/handlers.mts'
 
@@ -19,28 +16,21 @@ describe('background-cpu production routing through real GlideMQ', () => {
   let ownedQueue: Queue | undefined
   let ownedWorker: ReturnType<typeof createBackgroundCpuWorker> | undefined
   let ownedEvents: QueueEvents | undefined
-  let reservation: ReturnType<typeof acquireContentAnalysisTestReservation> | undefined
   let cleanup: () => Promise<void>
   let mutations: Promise<unknown>[]
   let currentSignal: AbortSignal
 
   beforeEach(context => {
     currentSignal = context.signal
-    reservation = undefined
     mutations = []
     let closing: Promise<void> | undefined
     cleanup = () =>
       (closing ??= (async () => {
         await using closingResources = new AsyncDisposableStack()
-        closingResources.defer(async () => {
-          try {
-            const lease = await reservation
-            await lease?.release()
-          } finally {
-            ownedWorker = undefined
-            ownedQueue = undefined
-            ownedEvents = undefined
-          }
+        closingResources.defer(() => {
+          ownedWorker = undefined
+          ownedQueue = undefined
+          ownedEvents = undefined
         })
         closingResources.defer(async () => {
           await ownedQueue?.close()
@@ -92,13 +82,6 @@ describe('background-cpu production routing through real GlideMQ', () => {
     await Promise.all([ownedWorker.waitUntilReady(), ownedEvents.waitUntilReady()])
     signal.throwIfAborted()
     return { queue: ownedQueue, events: ownedEvents, worker: ownedWorker }
-  }
-
-  async function reserveContentAnalysis(signal: AbortSignal) {
-    signal.throwIfAborted()
-    reservation = acquireContentAnalysisTestReservation('shared')
-    await reservation
-    signal.throwIfAborted()
   }
 
   it.each([
@@ -178,7 +161,6 @@ describe('background-cpu production routing through real GlideMQ', () => {
   })
 
   it('acknowledges a staydown job for an image that no longer exists', async ({ signal }) => {
-    await reserveContentAnalysis(signal)
     const { queue, events } = await startWorker(signal)
     const completed = waitForQueueDomainTestResult(once(events, 'completed', { signal }), signal)
     const definition = requireBackgroundCpuJob('content-analysis.staydown-hash')
@@ -197,7 +179,6 @@ describe('background-cpu production routing through real GlideMQ', () => {
   it('completes an exhausted language backfill without changing its retained cursor', async ({
     signal,
   }) => {
-    await reserveContentAnalysis(signal)
     const { queue, events } = await startWorker(signal)
     const completed = waitForQueueDomainTestResult(once(events, 'completed', { signal }), signal)
     const definition = requireBackgroundCpuJob('content-analysis.backfill_users')

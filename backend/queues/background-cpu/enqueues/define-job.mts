@@ -39,6 +39,7 @@ export function defineBackgroundCpuJob<TData = unknown>(
   return {
     name: `${domain.domain}.${name}`,
     domain: domain.domain,
+    deferral: domain.deferral ?? 'group',
     options: {
       ...jobOptions,
       ordering: { ...ordering, concurrency: getBackgroundCpuOrderingConcurrency(ordering.key) },

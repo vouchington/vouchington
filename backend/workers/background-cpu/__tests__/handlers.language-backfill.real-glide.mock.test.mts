@@ -13,10 +13,7 @@ import {
 } from '@voucha/test-helpers/language-backfill-window'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { getLanguageDetectionResultForTest } from '@voucha/test-helpers/sql-language-detection-state'
-import {
-  acquireContentAnalysisTestReservation,
-  waitForQueueDomainTestResult,
-} from '@voucha/test-helpers/queue-domain-controls'
+import { waitForQueueDomainTestResult } from '@voucha/test-helpers/queue-domain-controls'
 import { createBackgroundCpuWorker } from '../workers/create-worker.mts'
 import { BACKGROUND_CPU_HANDLERS } from '../processors/handlers.mts'
 
@@ -26,7 +23,6 @@ describe('real CPU language backfill retained progress', () => {
   let queue: Queue | undefined
   let events: QueueEvents | undefined
   let worker: ReturnType<typeof createBackgroundCpuWorker> | undefined
-  let reservation: ReturnType<typeof acquireContentAnalysisTestReservation> | undefined
   let restoreConfig: (() => void) | undefined
   let mutations: Promise<unknown>[]
   let cleanup: () => Promise<void>
@@ -37,16 +33,12 @@ describe('real CPU language backfill retained progress', () => {
     queue = undefined
     events = undefined
     worker = undefined
-    reservation = undefined
     restoreConfig = undefined
     mutations = []
     let closing: Promise<void> | undefined
     cleanup = () =>
       (closing ??= (async () => {
         await using resources = new AsyncDisposableStack()
-        resources.defer(async () => {
-          await (await reservation)?.release()
-        })
         resources.defer(() => restoreConfig?.())
         resources.defer(async () => {
           await queue?.close()
@@ -77,8 +69,6 @@ describe('real CPU language backfill retained progress', () => {
   it.each(languageBackfillTables)('persists two-page queued %s progress', async table => {
     const signal = currentSignal
     signal.throwIfAborted()
-    reservation = acquireContentAnalysisTestReservation('shared')
-    await waitForQueueDomainTestResult(reservation, signal)
     await languageDetectionWorkConfig.waitForInitialization()
     signal.throwIfAborted()
     restoreConfig = overrideDynamicConfigFieldsForTest(languageDetectionWorkConfig, {

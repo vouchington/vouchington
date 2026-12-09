@@ -4,10 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { Queue, QueueEvents } from 'glide-mq'
 import { closeAndUnregisterGlideMQInstance } from '@data-stores/valkey-glide-mq'
 import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
-import {
-  acquireContentAnalysisTestReservation,
-  waitForQueueDomainTestResult,
-} from '@voucha/test-helpers/queue-domain-controls'
 import { BACKGROUND_CPU_QUEUE_NAME } from '@queues/background-cpu/config'
 import { requireBackgroundCpuJob } from '@queues/background-cpu/enqueues/registry'
 import { imageUploadsQueue } from '@queues/image-uploads/queues'
@@ -30,21 +26,14 @@ vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => i
 
 describe('background CPU abandoned upload cleanup', () => {
   it('cleans abandoned uploads through a real retained CPU job without touching outside its window', async context => {
-    let reservation: ReturnType<typeof acquireContentAnalysisTestReservation> | undefined
     let closeQueueResources: (() => Promise<void>) | undefined
     const mutations: Promise<unknown>[] = []
     let finished: Promise<void> | undefined
     const close = () =>
       (finished ??= (async () => {
-        try {
-          await closeQueueResources?.()
-        } finally {
-          await (await reservation)?.release()
-        }
+        await closeQueueResources?.()
       })())
     context.onTestFinished(close)
-    reservation = acquireContentAnalysisTestReservation('shared')
-    await waitForQueueDomainTestResult(reservation, context.signal)
     context.signal.throwIfAborted()
     const user = await createTestUser()
     const now = new Date()

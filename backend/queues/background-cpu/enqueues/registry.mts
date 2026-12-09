@@ -154,9 +154,6 @@ export const BACKGROUND_CPU_JOBS: readonly BackgroundCpuJobDefinition[] = [
 ]
 
 const jobsByName = new Map(BACKGROUND_CPU_JOBS.map(job => [job.name, job]))
-const domainsById = new Map(
-  BACKGROUND_CPU_DOMAIN_DEFINITIONS.map(domain => [domain.domain, domain]),
-)
 assertRegistryInvariants(
   BACKGROUND_CPU_JOBS,
   BACKGROUND_CPU_DOMAIN_DEFINITIONS,
@@ -171,12 +168,6 @@ export function requireBackgroundCpuJob(name: string): BackgroundCpuJobDefinitio
   const job = getBackgroundCpuJob(name)
   if (!job) throw new Error(`Unregistered background-cpu job: ${name}`)
   return job
-}
-
-export function getBackgroundCpuDomainDefinition(
-  domain: BackgroundCpuDomain,
-): BackgroundCpuDomainDefinition {
-  return domainsById.get(domain)!
 }
 
 export function getBackgroundCpuJobNames(domain: BackgroundCpuDomain): string[] {
