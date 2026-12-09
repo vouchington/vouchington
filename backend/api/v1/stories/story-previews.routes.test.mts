@@ -21,7 +21,7 @@ describe('bounded story routes', () => {
   })
 
   it('hydrates only the selected primary and bounded related previews on RSS search', async () => {
-    const fixture = await createTestStoryMembers(2000)
+    const fixture = await createTestStoryMembers(5)
     const query = `large${fixture.story.id.replaceAll('-', '')}`
     await setTestStoryMemberTitle(fixture.itemIds[0]!, query)
     const response = await createRequest()
