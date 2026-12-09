@@ -65,7 +65,7 @@
     "@voucha/api-fixtures": "workspace:^",
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/ai": "^0.4.1",
+    "@vouchington/ai": "^0.5.0",
     "@vouchington/aws": "^0.2.1",
     "@vouchington/http-transport": "^0.2.1",
     "@vouchington/localization": "^0.3.1",

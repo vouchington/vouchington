@@ -30,7 +30,7 @@
     "@ts-shared/money": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/ai": "^0.4.1",
+    "@vouchington/ai": "^0.5.0",
     "@vouchington/postgres": "^0.6.2",
     "@vouchington/utils": "^0.14.0",
     "p-map": "^7.1.1",

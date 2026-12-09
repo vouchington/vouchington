@@ -64,7 +64,7 @@
     "@services/users": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/ai": "^0.4.1",
+    "@vouchington/ai": "^0.5.0",
     "@vouchington/queue-errors": "^0.2.1",
     "@vouchington/utils": "^0.14.0",
     "glide-mq": "^0.20.0",
