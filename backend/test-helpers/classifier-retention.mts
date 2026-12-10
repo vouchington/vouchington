@@ -62,13 +62,14 @@ export async function countClassifierRows(
   table: 'classifier_runs' | 'classifier_run_identities' | 'classifier_run_requests',
   ids: readonly string[],
 ): Promise<number> {
-  const safeTable = assertWhitelistedSqlIdentifier(
+  assertWhitelistedSqlIdentifier(
     table,
     new Set(['classifier_runs', 'classifier_run_identities', 'classifier_run_requests']),
     'Classifier retention fixture table',
   )
+  // Append the validated parameter directly so the analyzer can read its literal union.
   const statement = sql`/* countClassifierRetentionRows */ SELECT count(*)::int AS count FROM `
-    .append(safeTable)
+    .append(table)
     .append(sql` WHERE id = ANY(${[...ids]}::uuid[])`)
   const { rows } = await write<{ count: number }>(statement)
   return rows[0]?.count ?? 0
