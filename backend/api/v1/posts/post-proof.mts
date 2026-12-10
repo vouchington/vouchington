@@ -87,7 +87,7 @@ app.route('/api/v1/posts/:postId/proof/hold').post(async (ctx: Context) => {
   )
   assertNotSuspended(user)
   const postId = validateUUIDParam(ctx, 'postId')
-  const body = await parseJsonBody(ctx, '1kb')
+  const body = await parseJsonBody<Record<string, never>>(ctx, '1kb')
   validateRequestContract(ctx, 'POST:/api/v1/posts/:postId/proof/hold', { path: ctx.params, body })
   await placePostProofLegalHold(user, postId)
   ctx.setStatus(204)

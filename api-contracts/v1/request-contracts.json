@@ -53628,6 +53628,7 @@
       },
       "body": {
         "additionalProperties": false,
+        "properties": {},
         "type": "object"
       }
     },

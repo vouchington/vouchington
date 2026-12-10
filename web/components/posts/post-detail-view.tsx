@@ -35,6 +35,7 @@ export interface PostDetailViewProps {
   isCommunityMod?: boolean
   isPostPinned?: boolean
   linkEmbed?: PostResponseBody['link_embed']
+  hideProofControls?: boolean
 }
 
 const DEFAULT_POST_DETAIL_LABELS: NonNullable<PostDetailViewProps['labels']> = {
@@ -67,6 +68,7 @@ export function PostDetailView({
   isCommunityMod,
   isPostPinned,
   linkEmbed,
+  hideProofControls = false,
   currentUserId = null,
   labels = DEFAULT_POST_DETAIL_LABELS,
 }: PostDetailViewProps) {
@@ -105,7 +107,8 @@ export function PostDetailView({
           isCommunityMod={isCommunityMod}
           linkEmbed={linkEmbed}
         />
-        {post.post_type !== 'comment' &&
+        {!hideProofControls &&
+          post.post_type !== 'comment' &&
           post.post_type !== 'topic_recommendation' &&
           (isOwner || isAdmin) && (
             <PostProofControls

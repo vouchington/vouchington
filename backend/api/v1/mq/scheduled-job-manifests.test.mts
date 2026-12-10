@@ -102,6 +102,7 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/copyright-case-purge-admission',
   'background/copyright-review-target-page',
   'background/notification-push-intent-recovery',
+  'background/post-proof-expiry',
   'background/reconcile-image-quarantines',
   'background/reconcile-post-moderation',
   'background/oauthAuthorizationExchangeDispatcher',

@@ -16,6 +16,7 @@ export interface PostDetailProps {
   isCommunityMod?: boolean
   isPostPinned?: boolean
   linkEmbed?: PostResponseBody['link_embed']
+  hideProofControls?: boolean
 }
 
 interface PostDetailViewer {
@@ -43,6 +44,7 @@ export function PostDetailWithViewer({
   isCommunityMod,
   isPostPinned,
   linkEmbed,
+  hideProofControls,
   currentUser,
   t,
 }: PostDetailWithViewerProps) {
@@ -85,6 +87,7 @@ export function PostDetailWithViewer({
       isCommunityMod={isCommunityMod}
       isPostPinned={isPostPinned}
       linkEmbed={linkEmbed}
+      hideProofControls={hideProofControls}
     />
   )
 }
