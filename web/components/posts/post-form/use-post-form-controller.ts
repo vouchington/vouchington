@@ -78,16 +78,8 @@ export function usePostFormController({
   >({})
   const reviewExperienceAudience = isAnonymous ? 'anonymous' : 'named'
   const reviewExperiences = reviewExperienceSelections[reviewExperienceAudience]
-  const selectedReviewExperiences =
-    reviewExperiences ??
-    (isAnonymous === post?.is_anonymous ? initialReviewExperiences : undefined) ??
-    []
-  function handleReviewExperiencesChange(experiences: ReviewLinkedExperience[]) {
-    setReviewExperienceSelections(selections => ({
-      ...selections,
-      [reviewExperienceAudience]: experiences,
-    }))
-  }
+  const initialSelection = isAnonymous === post?.is_anonymous ? initialReviewExperiences : undefined
+  const selectedReviewExperiences = reviewExperiences ?? initialSelection ?? []
   const [language, setLanguage] = useState<string | null>(post?.declared_language ?? null)
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [saveToProfile, setSaveToProfile] = useState(false)
@@ -184,7 +176,11 @@ export function usePostFormController({
       !contentLocked &&
       (!isEdit || initialReviewExperiences !== undefined),
     selectedReviewExperiences,
-    handleReviewExperiencesChange,
+    handleReviewExperiencesChange: (experiences: ReviewLinkedExperience[]) =>
+      setReviewExperienceSelections(selections => ({
+        ...selections,
+        [reviewExperienceAudience]: experiences,
+      })),
     saveToProfile,
     selectedCommunitySlug,
     setBroadcast,
