@@ -3911,9 +3911,7 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     },
     "schedulerId": "cleanup-partitions-daily",
     "template": {
-      "data": {
-        "scheduledAiUsageRebuild": true,
-      },
+      "data": {},
       "name": "cleanupPartitions",
       "opts": {
         "attempts": 3,
