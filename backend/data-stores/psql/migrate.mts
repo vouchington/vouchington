@@ -22,7 +22,7 @@ import { runViewSources } from './migration-runner/views.mts'
 import { initSqlAst } from 'vouchington-tooling/sql-ast'
 import { psql, withTransactionOptions, write } from './setup.mts'
 import type { PoolClient } from './types.mts'
-import { buildUserViewsSql } from './views/2025-01-01-view-users.mts'
+import { buildGeneratedViewSources } from './views/generated-view-sources.mts'
 
 export { assertNoPendingClassifierWork } from './migration-runner/classifier-partition-pending-work.mts'
 
@@ -68,9 +68,7 @@ export async function runViews(options: RunViewsOptions = {}) {
 function applyViews(options: PlatformRunViewsOptions): Promise<void> {
   return runViewSources(
     options,
-    options.folder === DEFAULT_VIEWS_FOLDER
-      ? [{ name: '2025-01-01-view-users.mts', sql: buildUserViewsSql() }]
-      : [],
+    options.folder === DEFAULT_VIEWS_FOLDER ? buildGeneratedViewSources() : [],
   )
 }
 
