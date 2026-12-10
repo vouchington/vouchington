@@ -14,34 +14,46 @@ const kinds = {
     relation: 'copyright_notice_email_intake_recommendation_runs',
     subjectColumn: 'copyright_notice_email_intake_receipt_id',
     resultColumn: 'copyright_notice_email_intake_recommendation_id',
-    seedResult: `/* seedCopyrightStuckEmailResult */
+    seedResult: (transaction: TransactionQuery, values: string[]) =>
+      transaction(
+        `/* seedCopyrightStuckEmailResult */
       INSERT INTO copyright_notice_email_intake_recommendation_identities
         (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
       VALUES ($1::uuid, $2::uuid, sha256(convert_to('explain', 'UTF8')), 'explain-v1')`,
+        values,
+      ),
     offset: 70_000_000,
   },
   appeal: {
     relation: 'copyright_notice_appeal_recommendation_runs',
     subjectColumn: 'copyright_notice_submission_id',
     resultColumn: 'copyright_notice_appeal_recommendation_id',
-    seedResult: `/* seedCopyrightStuckAppealResult */
+    seedResult: (transaction: TransactionQuery, values: string[]) =>
+      transaction(
+        `/* seedCopyrightStuckAppealResult */
       INSERT INTO copyright_notice_appeal_recommendations
         (id, copyright_notice_submission_id, input_sha256, prompt_version, model,
           recommendation, rationale_ciphertext)
       VALUES ($1::uuid, $2::uuid, sha256(convert_to('explain', 'UTF8')), 'explain-v1',
         'explain-model', 'uncertain', 'v1:explain-result')`,
+        values,
+      ),
     offset: 80_000_000,
   },
   guidance: {
     relation: 'copyright_notice_submission_guidance_runs',
     subjectColumn: 'copyright_notice_submission_id',
     resultColumn: 'copyright_notice_submission_guidance_id',
-    seedResult: `/* seedCopyrightStuckGuidanceResult */
+    seedResult: (transaction: TransactionQuery, values: string[]) =>
+      transaction(
+        `/* seedCopyrightStuckGuidanceResult */
       INSERT INTO copyright_notice_submission_guidance
         (id, copyright_notice_submission_id, input_sha256, prompt_version, model,
           guidance_ciphertext)
       VALUES ($1::uuid, $2::uuid, sha256(convert_to('explain', 'UTF8')), 'explain-v1',
         'explain-model', 'v1:explain-result')`,
+        values,
+      ),
     offset: 90_000_000,
   },
 } as const
@@ -125,7 +137,7 @@ export async function seedCopyrightStuckRuns(
       [subjectIds, noticeId, kind === 'appeal' ? 'appeal' : 'counter_notice'],
     )
   }
-  await transaction(seedResult, [resultId, subjectIds[0]])
+  await seedResult(transaction, [resultId, subjectIds[0]])
   await transaction(
     `/* seedCopyrightStuckRuns */
      INSERT INTO ${relation} (id, ${subjectColumn}, expired_at, completed_at, ${resultColumn})
