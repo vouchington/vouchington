@@ -105,8 +105,6 @@ export function resolveVitestMaxWorkers(): number | string {
   return budget
 }
 
-
-
 export const parseStorybookBrowserMaxWorkers = (): number | string => {
   if (process.env.VITEST_STORYBOOK_BROWSER_MAX_WORKERS != null) {
     return parseWorkerCount(

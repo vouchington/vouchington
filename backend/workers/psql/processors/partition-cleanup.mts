@@ -31,14 +31,12 @@ export async function processMonthlyPartitionCleanup(
   if (partitionResult.hasMore) {
     if (!jobId || !partitionResult.nextCursor)
       throw new Error('Partition cleanup continuation needs a job ID and cursor')
-    await enqueueCleanupPartitionsContinuation(
-      {
-        rootJobId: continuation?.rootJobId ?? createHash('sha256').update(jobId).digest('hex'),
-        step: (continuation?.step ?? 0) + 1,
-        referenceDate: partitionReferenceDate.toISOString(),
-        after: partitionResult.nextCursor,
-      },
-    )
+    await enqueueCleanupPartitionsContinuation({
+      rootJobId: continuation?.rootJobId ?? createHash('sha256').update(jobId).digest('hex'),
+      step: (continuation?.step ?? 0) + 1,
+      referenceDate: partitionReferenceDate.toISOString(),
+      after: partitionResult.nextCursor,
+    })
   }
   return partitionResult
 }

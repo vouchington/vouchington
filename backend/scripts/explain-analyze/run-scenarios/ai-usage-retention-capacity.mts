@@ -84,12 +84,22 @@ export async function runAiUsageRetentionCapacityScenario() {
     await runAndCapture(
       scenario,
       async () => {
-        const result = await runDataRetentionCleanup({ batchSize: BATCH_SIZE, maxBatches: 1 }, {
-          families: ['histories'],
-          histories: { kinds: ['ai_usage_records'], now, lowerBoundDate: july, upperBoundDate: recent },
-        })
+        const result = await runDataRetentionCleanup(
+          { batchSize: BATCH_SIZE, maxBatches: 1 },
+          {
+            families: ['histories'],
+            histories: {
+              kinds: ['ai_usage_records'],
+              now,
+              lowerBoundDate: july,
+              upperBoundDate: recent,
+            },
+          },
+        )
         assert.deepEqual(result.histories.ai_usage_records, {
-          scanned: BATCH_SIZE, changed: BATCH_SIZE - 1, hasMore: true,
+          scanned: BATCH_SIZE,
+          changed: BATCH_SIZE - 1,
+          hasMore: true,
         })
         const { rows: remaining } = await write<{ id: string }>(sql`
           /* inspectAiUsageRetentionCapacity:remaining */

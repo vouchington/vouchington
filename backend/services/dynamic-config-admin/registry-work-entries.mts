@@ -25,8 +25,7 @@ export const workDynamicConfigRegistryEntries = [
   defineDynamicConfigNamespace({
     namespace: 'psql-partition-cleanup-config',
     label: 'Partition cleanup',
-    description:
-      'Caps each monthly partition retirement pass and cross-worker concurrency.',
+    description: 'Caps each monthly partition retirement pass and cross-worker concurrency.',
     config: partitionCleanupConfig,
     access: { update_roles: ['developer'] },
     fields: {
@@ -42,7 +41,6 @@ export const workDynamicConfigRegistryEntries = [
         maxValue: 1,
         integer: true,
       },
-
     },
   }),
   defineDynamicConfigNamespace({

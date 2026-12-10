@@ -74,7 +74,12 @@ export async function retireMonthlyPartitionCandidate(
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {
     await using transaction = await begin()
-    const reason = await guardAndRetireMonthlyPartition(transaction, candidate, policy, referenceDate)
+    const reason = await guardAndRetireMonthlyPartition(
+      transaction,
+      candidate,
+      policy,
+      referenceDate,
+    )
     if (reason) {
       return { ...base, outcome: 'refused', reason }
     }

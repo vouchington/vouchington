@@ -27,27 +27,42 @@ describe('AI usage row retention', () => {
     const community = await insertTestCommunity({ createdById: user.id })
     const [expired, protectedUsage, current] = await Promise.all([
       insertTestAiUsageRecord({
-        id: uuidv7({ msecs: older.getTime() }), communityId: community.id, costMicrounits: 11,
+        id: uuidv7({ msecs: older.getTime() }),
+        communityId: community.id,
+        costMicrounits: 11,
       }),
       insertTestAiUsageRecord({
-        id: uuidv7({ msecs: older.getTime() }), communityId: community.id, costMicrounits: 17,
+        id: uuidv7({ msecs: older.getTime() }),
+        communityId: community.id,
+        costMicrounits: 17,
       }),
       insertTestAiUsageRecord({
-        id: uuidv7({ msecs: cutoff.getTime() }), communityId: community.id, costMicrounits: 21,
+        id: uuidv7({ msecs: cutoff.getTime() }),
+        communityId: community.id,
+        costMicrounits: 21,
       }),
     ])
     ids.push(expired, protectedUsage, current)
     const oldKey = await insertTestAiUsageResponseKey(uuidv7({ msecs: older.getTime() }), expired)
-    const freshKey = await insertTestAiUsageResponseKey(uuidv7({ msecs: now.getTime() }), protectedUsage)
+    const freshKey = await insertTestAiUsageResponseKey(
+      uuidv7({ msecs: now.getTime() }),
+      protectedUsage,
+    )
     const month = `${year}-01-01`
     const before = await readTestAiUsageRollups(community.id, month)
-    const run = (at: Date) => runDataRetentionCleanup({ batchSize: 1, maxBatches: 3 }, {
-      families: ['histories'],
-      histories: {
-        kinds: [kind], now: at, lowerBoundDate: older,
-        upperBoundDate: new Date(cutoff.getTime() + 1),
-      },
-    })
+    const run = (at: Date) =>
+      runDataRetentionCleanup(
+        { batchSize: 1, maxBatches: 3 },
+        {
+          families: ['histories'],
+          histories: {
+            kinds: [kind],
+            now: at,
+            lowerBoundDate: older,
+            upperBoundDate: new Date(cutoff.getTime() + 1),
+          },
+        },
+      )
 
     expect((await run(now)).histories[kind].changed).toBe(1)
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([protectedUsage, current])

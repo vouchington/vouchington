@@ -36,10 +36,7 @@ export async function getPartitionStatus(): Promise<PartitionStatus> {
   }
 }
 
-async function resolveDropRefusals(
-  rows: readonly PartitionStatusRow[],
-  referenceDate: Date,
-) {
+async function resolveDropRefusals(rows: readonly PartitionStatusRow[], referenceDate: Date) {
   const classifierTables = new Set(CLASSIFIER_RESULT_PARTITION_TABLES)
   const requestTables = new Set<string>(USER_DATA_REQUEST_PARTITION_TABLES)
   const candidates = rows.map(row => {

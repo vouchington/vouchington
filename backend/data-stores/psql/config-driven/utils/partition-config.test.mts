@@ -24,9 +24,7 @@ describe('partition drop policy coverage', () => {
       expect(PARTITION_DROP_POLICIES[table]).toHaveProperty('minimumRetentionDays')
     }
     for (const config of ALL_MONTHLY_PARTITION_TABLES) {
-      expect(PARTITION_DROP_POLICIES[config.table]?.minimumRetentionDays).toBe(
-        config.retentionDays,
-      )
+      expect(PARTITION_DROP_POLICIES[config.table]?.minimumRetentionDays).toBe(config.retentionDays)
     }
   })
 })

@@ -4,7 +4,11 @@ import {
   REFERRAL_ATTRIBUTION_RETENTION_DAYS,
   REPORTING_SOURCE_RETENTION_DAYS,
 } from './operational-history-retention-windows.mts'
-import { getAiUsageRawRetentionDays, getMcpCallAuditRetentionDays, getCopyrightTrustedFlaggerChangeRetentionDays } from './config.mts'
+import {
+  getAiUsageRawRetentionDays,
+  getMcpCallAuditRetentionDays,
+  getCopyrightTrustedFlaggerChangeRetentionDays,
+} from './config.mts'
 import type { HistoryKind } from './cleanup-histories-candidates.mts'
 import { getReviewDisputeHistoryRetentionMonths } from './review-dispute-history-config.mts'
 
@@ -28,7 +32,10 @@ export function historyCutoffFor(kind: HistoryKind, now: Date): Date {
       ai_usage_records: getRetentionCutoffDate(getAiUsageRawRetentionDays(), now),
       mcp_call_audit_events: getRetentionCutoffDate(getMcpCallAuditRetentionDays(), now),
       reporting_source_day_events: getRetentionCutoffDate(REPORTING_SOURCE_RETENTION_DAYS, now),
-      session_referral_attributions: getRetentionCutoffDate(REFERRAL_ATTRIBUTION_RETENTION_DAYS, now),
+      session_referral_attributions: getRetentionCutoffDate(
+        REFERRAL_ATTRIBUTION_RETENTION_DAYS,
+        now,
+      ),
       membership_changes: fiscalCutoff,
       review_dispute_lifecycle_changes: shiftUtcCalendarMonths(
         now,
