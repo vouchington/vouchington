@@ -4,12 +4,13 @@ import type { PrivateUser } from '@services/users/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
-import { selectSubmissionTargetIds } from './bounded-reads.mts'
+import { collectKeysetPages, selectSubmissionTargetIds } from './bounded-reads.mts'
 import { enqueueBulkApplyCopyrightActions } from '@queues/notifications/enqueues'
 import { recordCopyrightAppealReviewEffects } from './submission-review-appeal-effects.mts'
 import { assertBoundedRationale } from './submission-review-email-outcome.mts'
 import { enqueueCopyrightStaydownHashes } from './staydown-registration.mts'
 import type { CopyrightHumanReviewAction } from './types.mts'
+import { getCopyrightSweepLimits } from './work-limits.mts'
 
 type AppealDecision = { restrictionId: string; action: CopyrightHumanReviewAction }
 
@@ -77,15 +78,22 @@ export async function reviewCopyrightAppeal(
     action: CopyrightHumanReviewAction
     copyright_notice_appeal_recommendation_id: string | null
   }
-  // One extra review is enough to reject a replay that covers fewer restrictions.
-  const { rows: existingRows } = await transaction<ExistingReviewRow>(sql`
-    /* reviewCopyrightAppeal:existing */
-    SELECT id, copyright_restriction_id, action, copyright_notice_appeal_recommendation_id
-    FROM copyright_notice_appeal_reviews
-    WHERE copyright_notice_submission_id = ${input.submissionId}
-    ORDER BY id ASC
-    LIMIT ${input.decisions.length + 1}
-  `)
+  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+  const existingRows = await collectKeysetPages<ExistingReviewRow>(
+    getCopyrightSweepLimits().batchSize,
+    async (after, limit) => {
+      const afterId = after?.id ?? null
+      const { rows } = await transaction<ExistingReviewRow>(sql`/* reviewCopyrightAppeal:existing */
+        SELECT id, copyright_restriction_id, action, copyright_notice_appeal_recommendation_id
+        FROM copyright_notice_appeal_reviews
+        WHERE copyright_notice_submission_id = ${input.submissionId}
+          AND (${afterId}::uuid IS NULL OR id > ${afterId}::uuid)
+        ORDER BY id ASC
+        LIMIT ${limit}
+      `)
+      return rows
+    },
+  )
   if (existingRows.length > 0) {
     const expected = new Map(
       input.decisions.map(decision => [decision.restrictionId, decision.action]),
