@@ -12,7 +12,7 @@ import {
 import assert from 'http-assert'
 import createHttpError from 'http-errors'
 import { createPostRevision } from '@services/post-revisions'
-import { dismissPendingReportsForDeletedEntity } from '@services/moderation-reports/dismiss-deleted'
+import { dismissPendingReportsForDeletedEntity } from '@services/moderation-reports/resolve'
 import { dismissPendingDisputesForDeletedReview } from '@services/review-disputes/resolve'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { recordPostPublicationChange } from '@services/post-publication'
