@@ -1,10 +1,11 @@
+import sql from 'sql-template-strings'
 import { write, type QueryOptions } from '@data-stores/psql'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
 import { sharedDbIdsScope } from '@vouchington/postgres/query-telemetry'
 import type { PrivateUser } from '@services/users/types'
 import { assertNotSuspended } from '@services/users'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
-import { buildCopyrightStaffEmailIntakeQueueQuery } from './read-models-staff-email-intakes-sql.mts'
+import { buildCopyrightStaffEmailIntakeQueueTail } from './read-models-staff-email-intakes-sql.mts'
 import {
   getCopyrightEmailThreadGraphMaxRows,
   getCopyrightStaffEmailQueueInspectedRowCap,
@@ -52,28 +53,36 @@ export async function searchCopyrightStaffEmailIntakes(
   if (options.intakeIds?.length === 0) return { intakes: [], hasNextPage: false, endCursor: null }
   const maxGraphRows = await getCopyrightEmailThreadGraphMaxRows()
   const inspectedRowCap = getCopyrightStaffEmailQueueInspectedRowCap()
-  const { query, afterParameterOffset } = buildCopyrightStaffEmailIntakeQueueQuery({
+  const { tail, afterParameterOffset } = buildCopyrightStaffEmailIntakeQueueTail({
     ...options,
     maxGraphRows,
     inspectedRowCap,
   })
   const identity = Symbol('searchCopyrightStaffEmailIntakes')
   const scope = sharedDbIdsScope(options.intakeIds)
-  // Diagnose the values of the actual query before allocating a transaction. The same query is
-  // executed below; completion describes the rows it returned.
+  // The SELECT head has no binds. Capture the tail values used by the query before writing.
   observeSharedDbScope('searchCopyrightStaffEmailIntakes', scope, {
     phase: 'start',
     identity,
     actorId: currentUser.id,
     after: options.after
       ? {
-          timestamp: query.values[afterParameterOffset],
-          id: query.values[afterParameterOffset + 1],
+          timestamp: tail.values[afterParameterOffset],
+          id: tail.values[afterParameterOffset + 1],
         }
       : undefined,
     limit: options.limit,
-    sqlLimit: query.values.at(-1),
+    sqlLimit: tail.values.at(-1),
   })
+  const query = sql`/* searchCopyrightStaffEmailIntakes */
+    SELECT intake.id, queued.received_at, COALESCE(parse.status::text, 'unparsed') AS parse_status,
+      intake.current_recommendation_identity_id AS recommendation_id,
+      link.link_kind, link.copyright_notice_id AS linked_notice_id,
+      reply.state AS reply_state, COALESCE(reply.bounced_at, reply.failed_at, reply.updated_at) AS reply_since,
+      to_char(
+        queued.received_at AT TIME ZONE 'UTC',
+        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+      ) AS cursor_received_at, `.append(tail)
   const { rows } = await write<{
     id: string
     received_at: Date
