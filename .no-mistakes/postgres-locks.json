@@ -6226,12 +6226,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/rss-feed-items/categories.mts",
-      "key": "679b8b7f0f893048fa9fbc9ff9588c13#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/rss-feed-items/category-projection-result.mts",
       "key": "0fd992acae82cda3a36420f1237a24e6#1",
       "reason": "executor SQL could not be resolved",
@@ -6425,6 +6419,7 @@
     },
     {
       "file": "backend/services/stories/story-expansions.mts",
+      "key": "85ba83f1a9a1ef8190fba903100bdf81#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
