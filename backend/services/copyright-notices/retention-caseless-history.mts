@@ -15,7 +15,8 @@ async function retireRepeatInfringerReviewPage(limit: number): Promise<void> {
   const { rows } = await query<{ id: string; account_user_id: string }>(sql`
     /* selectExpiredCopyrightRepeatReviews */
     SELECT id, account_user_id FROM copyright_repeat_infringer_reviews
-    WHERE outcome_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC'
+    WHERE id < fn_min_uuidv7(CURRENT_TIMESTAMP)
+      AND outcome_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC'
       AND fn_copyright_repeat_review_retirement_eligible(id, account_user_id, outcome_at)
     ORDER BY outcome_at, id LIMIT ${limit}`)
   if (rows.length === 0) return
