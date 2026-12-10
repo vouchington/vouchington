@@ -1,7 +1,8 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { beginTransaction, createTestUser } from '@voucha/test-helpers'
+import { beginTransaction } from '@data-stores/psql'
+import { createTestUser } from '@voucha/test-helpers'
 import {
   insertTestAccountCopyrightRationale,
   readTestCopyrightDecisionRationales,
@@ -45,8 +46,6 @@ import {
 } from '@voucha/test-helpers/entities/oauth-retention-microsecond-page'
 import {
   countTestOAuthGrantChildArtifacts,
-  deleteTestOAuthClientWithPredicate,
-  deleteTestOAuthGrantWithPredicate,
   drainTestOAuthAuthorizationRequestsForClient,
   insertTestRevokedOAuthGrantWithYoungArtifacts,
   lockTestNeverGrantedOAuthClient,
@@ -60,7 +59,12 @@ import {
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { cleanupSecurityRecords } from './cleanup-security-records.mts'
 import { cleanupSecuritySourcePageInTransaction } from './security-record-page.mts'
-import { SOURCES, sourcePlan } from './security-record-plans.mts'
+import {
+  DELETE_OAUTH_CLIENTS_PREDICATE,
+  DELETE_OAUTH_GRANTS_PREDICATE,
+  SOURCES,
+  sourcePlan,
+} from './security-record-plans.mts'
 import { persistGithubFriendPage } from '../oauth-github/friends-persistence.mts'
 
 describe('security record cleanup', () => {
@@ -164,16 +168,15 @@ describe('security record cleanup', () => {
     const client = await lockTestNeverGrantedOAuthClient(query, pending.client.client_id, cutoffId)
     expect(client?.never_granted).toBe(true)
     expect(client?.aged).toBe(true)
-    expect(
-      await deleteTestOAuthClientWithPredicate(query, client!.id, cutoffId, plan.deletePredicate!),
-    ).toBe(0)
+    const deleteClientStatement = `/* testNeverGrantedClientWithRequests:delete */ DELETE FROM oauth_clients target
+     WHERE target.id = $1::uuid AND target.id < $2::uuid
+       AND ${DELETE_OAUTH_CLIENTS_PREDICATE}`
+    expect((await query(deleteClientStatement, [client!.id, cutoffId])).rowCount).toBe(0)
     expect((await getTestOAuthRetentionRowCounts(pending.client.client_id)).requests).toBe(3)
     // The existing OAuth artifact worker retires expired requests in capped pages. Once that
     // child family is drained, the same otherwise eligible client may be removed.
     expect(await drainTestOAuthAuthorizationRequestsForClient(query, client!.id)).toBe(3)
-    expect(
-      await deleteTestOAuthClientWithPredicate(query, client!.id, cutoffId, plan.deletePredicate!),
-    ).toBe(1)
+    expect((await query(deleteClientStatement, [client!.id, cutoffId])).rowCount).toBe(1)
   })
 
   it('keeps noncase rationale ciphertext when a hold commits before erasure commits', async () => {
@@ -233,8 +236,12 @@ describe('security record cleanup', () => {
       futureExpiry,
     })
     await lockTestOAuthGrantForUpdate(query, grantId)
-    const plan = sourcePlan('oauth_grants', now)
-    expect(await deleteTestOAuthGrantWithPredicate(query, grantId, plan.deletePredicate!)).toBe(0)
+    const deleted = await query(
+      `/* testRevokedGrantWithChildren:delete */ DELETE FROM oauth_grants target
+     WHERE target.id = $1::uuid AND ${DELETE_OAUTH_GRANTS_PREDICATE}`,
+      [grantId],
+    )
+    expect(deleted.rowCount).toBe(0)
     expect(await countTestOAuthGrantChildArtifacts(query, grantId, familyId)).toBe(4)
     // The transaction intentionally rolls back its synthetic young artifacts.
   })

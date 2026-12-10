@@ -18,21 +18,6 @@ export async function lockTestNeverGrantedOAuthClient(
   return rows[0]
 }
 
-export async function deleteTestOAuthClientWithPredicate(
-  query: TransactionQuery,
-  clientRowId: string,
-  cutoffId: string,
-  deletePredicate: string,
-): Promise<number | null> {
-  const result = await query(
-    `/* testNeverGrantedClientWithRequests:delete */ DELETE FROM oauth_clients target
-     WHERE target.id = $1::uuid AND target.id < $2::uuid
-       AND ${deletePredicate}`,
-    [clientRowId, cutoffId],
-  )
-  return result.rowCount
-}
-
 export async function drainTestOAuthAuthorizationRequestsForClient(
   query: TransactionQuery,
   clientRowId: string,
@@ -102,19 +87,6 @@ export async function lockTestOAuthGrantForUpdate(
     '/* testRevokedGrantWithChildren:lock */ SELECT id FROM oauth_grants WHERE id = $1::uuid FOR UPDATE',
     [grantId],
   )
-}
-
-export async function deleteTestOAuthGrantWithPredicate(
-  query: TransactionQuery,
-  grantId: string,
-  deletePredicate: string,
-): Promise<number | null> {
-  const result = await query(
-    `/* testRevokedGrantWithChildren:delete */ DELETE FROM oauth_grants target
-     WHERE target.id = $1::uuid AND ${deletePredicate}`,
-    [grantId],
-  )
-  return result.rowCount
 }
 
 export async function countTestOAuthGrantChildArtifacts(
