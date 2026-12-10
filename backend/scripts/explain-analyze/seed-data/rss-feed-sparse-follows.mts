@@ -10,7 +10,9 @@ import { RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT } from './rss-feed-weekly-workload.
 
 const viewerIndex = 2_451
 export const RSS_FEED_SPARSE_VIEWER_ID = seedUuid(viewerIndex, '01')
-export const RSS_FEED_SPARSE_MATCH_COUNT = 7
+export const RSS_FEED_SPARSE_SHARED_MATCH_COUNT = 6
+const firstMatch = RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT - 500
+export const RSS_FEED_SPARSE_VOTED_ITEM_GUID = `seed-week-dense-item-${firstMatch + RSS_FEED_SPARSE_SHARED_MATCH_COUNT}`
 
 const sourceId = seedUuid(RSS_FEED_SEED_COUNT + 1, '08')
 const feedTopicId = seedUuid(TOPIC_SEED_COUNT - 1, '04')
@@ -47,10 +49,9 @@ export async function seedRssFeedSparseFollows(): Promise<void> {
     [RSS_FEED_SPARSE_VIEWER_ID, sourceId, seedUuid(viewerIndex, '08')],
   )
 
-  // Give both follows the same seven older items so "any" also exercises overlapping matches.
-  const firstMatch = RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT - 500
+  // Give both follows six of the same older items to exercise overlapping matches.
   const guids = Array.from(
-    { length: RSS_FEED_SPARSE_MATCH_COUNT },
+    { length: RSS_FEED_SPARSE_SHARED_MATCH_COUNT },
     (_, index) => `seed-week-dense-item-${firstMatch + index}`,
   )
   await transaction(
@@ -78,6 +79,16 @@ export async function seedRssFeedSparseFollows(): Promise<void> {
      WHERE source.rss_feed_id = $1
      ON CONFLICT DO NOTHING`,
     [sourceId, followedTopicId, categoryText],
+  )
+  // This item's only match is a positively voted relation to the followed topic.
+  await transaction(
+    `/* seedRssFeedSparseFollows.votedTopic */
+     INSERT INTO relation__rss_feed_item__category__topic
+       (subject_id, object_id, created_by_id, votes_score_up)
+     SELECT id, $2, $3, 1
+     FROM rss_feed_item_guids WHERE guid = $1
+     ON CONFLICT DO NOTHING`,
+    [RSS_FEED_SPARSE_VOTED_ITEM_GUID, followedTopicId, RSS_FEED_SPARSE_VIEWER_ID],
   )
   await transaction.commit()
 }
