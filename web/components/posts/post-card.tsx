@@ -150,8 +150,8 @@ export function PostCard({
           ) : null}
           {post.experience_series_preview && (!isRejected || isStaff) && (
             <ExperienceSeriesLinks
-              label={t('experience.series.latest')}
-              untitled={t('experience.series.untitled')}
+              label={t('shared.experienceSeries.latest')}
+              untitled={t('shared.experienceSeries.untitled')}
               members={post.experience_series_preview}
               currentPostId={post.id}
             />

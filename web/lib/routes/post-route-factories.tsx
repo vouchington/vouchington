@@ -168,19 +168,19 @@ export function createPostDetailPage(postType: PostType, slug: string) {
               }}
               data-pw='experience-add-follow-up'
             >
-              {t('experience.series.addFollowUp')}
+              {t('shared.experienceSeries.addFollowUp')}
             </Link>
           )}
           {post.experience_series_neighbors && (
             <div className='grid gap-4 sm:grid-cols-2'>
               <ExperienceSeriesLinks
-                label={t('experience.series.previous')}
-                untitled={t('experience.series.untitled')}
+                label={t('shared.experienceSeries.previous')}
+                untitled={t('shared.experienceSeries.untitled')}
                 members={post.experience_series_neighbors.previous}
               />
               <ExperienceSeriesLinks
-                label={t('experience.series.next')}
-                untitled={t('experience.series.untitled')}
+                label={t('shared.experienceSeries.next')}
+                untitled={t('shared.experienceSeries.untitled')}
                 members={post.experience_series_neighbors.next}
               />
             </div>

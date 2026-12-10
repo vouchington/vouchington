@@ -59,7 +59,7 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
           data-pw='new-experience-heading'
         >
           {followUp
-            ? t('experience.series.addFollowUp')
+            ? t('shared.experienceSeries.addFollowUp')
             : t('extracted.create.page.newExperience_e87814dd')}
         </h1>
         {isOfficial ? (
