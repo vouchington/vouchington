@@ -1,46 +1,26 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
-import {
-  acquireTestPostgresAdvisoryLock,
-  type TestPostgresAdvisoryLock,
-} from '@voucha/test-helpers/postgres-advisory-lock'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { readStaffActionHistory } from '@voucha/test-helpers/staff-action-history'
-import { expectStaffOperationHistory } from '@voucha/test-helpers/staff-operation-history'
 import { SES_INBOUND_PROCESS_JOB } from '@queues/background/enqueues/ses-inbound-jobs'
 import { background } from '@queues/background/queues'
 import { backgroundQueueConfig } from '@queues/background/config'
-import { getQueueDomainControl, resumeQueueDomain } from '@services/queue-domain-controls'
 import type { PrivateUser } from '@services/users/types'
 
-// Paused only for the length of one test: the real-glide pause test uses the other domain.
+// The pause row is global, so no test here pauses a registered domain: a worker in another test
+// would defer its jobs. Pausing and auditing are covered on a made-up domain in
+// services/queue-monitoring/domain-pause.test.mts.
 const DOMAIN = 'ses-inbound'
 const BASE = '/api/v1/mq/queues/background/domains'
 
 describe('background queue domain routes', () => {
   let admin: PrivateUser
   let regularUser: PrivateUser
-  let reservation: TestPostgresAdvisoryLock | undefined
 
   beforeAll(async () => {
-    // The domain control is global even when each process owns unique jobs and administrators.
-    reservation = await acquireTestPostgresAdvisoryLock({
-      namespace: 1_129_333_328,
-      key: 2,
-      timeout: '2s',
-    })
     admin = await createTestUser({ administrator: true })
     regularUser = await createTestUser({ administrator: false })
-  })
-
-  afterAll(async () => {
-    try {
-      if (reservation) await resumeQueueDomain(DOMAIN)
-    } finally {
-      await reservation?.release()
-    }
   })
 
   it.each([
@@ -137,50 +117,6 @@ describe('background queue domain routes', () => {
     await request.post('/api/v1/mq/queues/background/retry-failed').expect(400)
   })
 
-  it('pauses with a reason, resumes, audits one operation per change, and ignores a repeat', async () => {
-    const actor = await createTestUser({ administrator: true })
-    const request = createRequest()
-    await request.authenticateAs(actor)
-    try {
-      await request
-        .post(`${BASE}/${DOMAIN}/pause`)
-        .send({ reason: 'investigating upstream' })
-        .expect(200, { success: true })
-      await request.post(`${BASE}/${DOMAIN}/pause`).expect(200, { success: true })
-
-      await expect(getQueueDomainControl(DOMAIN)).resolves.toMatchObject({
-        paused: true,
-        pausedBy: actor.id,
-        reason: 'investigating upstream',
-      })
-      const listed = await request.get(BASE).expect(200)
-      expect(
-        (listed.body.domains as { domain: string; paused: boolean; reason: string }[]).find(
-          entry => entry.domain === DOMAIN,
-        ),
-      ).toMatchObject({ paused: true, reason: 'investigating upstream' })
-
-      await request.post(`${BASE}/${DOMAIN}/resume`).expect(200, { success: true })
-      await request.post(`${BASE}/${DOMAIN}/resume`).expect(200, { success: true })
-      await expect(getQueueDomainControl(DOMAIN)).resolves.toMatchObject({ paused: false })
-
-      const history = await readStaffActionHistory(actor.id)
-      for (const type of ['queue_pause', 'queue_resume']) {
-        expect(
-          history.filter(row => row.action_type === type && row.metadata.phase === 'requested'),
-        ).toHaveLength(1)
-        await expectStaffOperationHistory(actor.id, type)
-      }
-      expect(history.find(row => row.action_type === 'queue_pause')).toMatchObject({
-        queue_name: 'background',
-        reason: 'investigating upstream',
-        metadata: { domain: DOMAIN },
-      })
-    } finally {
-      await resumeQueueDomain(DOMAIN)
-    }
-  })
-
   it('retries only the failed jobs of the named domain', async () => {
     const request = createRequest()
     await request.authenticateAs(admin)
@@ -199,6 +135,5 @@ describe('background queue domain routes', () => {
       .post(`${BASE}/${DOMAIN}/pause`)
       .send({ reason: 'x'.repeat(501) })
       .expect(422)
-    await expect(getQueueDomainControl(DOMAIN)).resolves.toMatchObject({ paused: false })
   })
 })
