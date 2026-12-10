@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { ExplainResult } from '@vouchington/explain-plan'
+import { assertRequiredPlanShape } from './plan-gates.mts'
+import { registerScenarioContract } from './plan-expectations.mts'
 import { findStaleSampleBaseline, findUncoveredOverflows } from './statistics-sample-baseline.mts'
 import {
   findSampleOverflows,
+  gatedRelationReads,
   MissingStatisticsError,
   type RelationRead,
   type RelationStatistics,
@@ -17,6 +20,88 @@ const stats = (reltuples: number, statusTarget: number): RelationStatistics => (
   relation: 'copyright_notices',
   reltuples,
   columnTargets: { status: statusTarget, id: -1 },
+})
+
+function capturedGuidPlan(scenario: string, node: Record<string, unknown>): ExplainResult {
+  return {
+    name: 'upsertRssFeedItems',
+    scenario_id: scenario,
+    query_text: 'SELECT id FROM rss_feed_item_guids',
+    plan: { Plan: { 'Node Type': 'Result', 'Actual Rows': 1, 'Actual Loops': 1, Plans: [node] } },
+    execution_time_ms: 1,
+    planning_time_ms: 1,
+    timestamp: '2026-01-01T00:00:00.000Z',
+  }
+}
+
+describe('bounded index reads', () => {
+  it('exempts only the relation with a verified bounded index read', () => {
+    const scenario = 'rss-ingest-existing-items-at-cap'
+    const relation = 'rss_feed_item_guids'
+    const index = 'rss_feed_item_guids_url_hostname_id_guid_id_key'
+    registerScenarioContract(scenario, {
+      expectations: [
+        { kind: 'maxProcessedRows', relation, max: 1 },
+        { kind: 'boundedIndexRead', relation, index },
+        { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: 1 },
+      ],
+    })
+    const guidScan = {
+      'Node Type': 'Index Only Scan',
+      'Relation Name': relation,
+      'Index Name': index,
+      'Index Cond': '((url_hostname_id = $1) AND (guid = $2))',
+    }
+    const result = capturedGuidPlan(scenario, {
+      'Node Type': 'Nested Loop',
+      Plans: [guidScan, { 'Node Type': 'Index Scan', 'Relation Name': 'rss_feed_items' }],
+    })
+    expect(gatedRelationReads(result).map(entry => entry.table)).toEqual(['rss_feed_items'])
+    guidScan['Index Name'] = 'another_index'
+    expect(() => gatedRelationReads(result)).toThrow(index)
+  })
+
+  it('requires the bounded index and still caps all rows from the relation', () => {
+    const scenario = 'rss-item-feed-hydration-at-cap'
+    const relation = 'rss_feed_item_guids'
+    const index = 'rss_feed_item_guids_pkey'
+    registerScenarioContract(scenario, {
+      expectations: [
+        { kind: 'maxProcessedRows', relation, max: 3 },
+        { kind: 'boundedIndexRead', relation, index },
+      ],
+    })
+    const scan = {
+      'Node Type': 'Index Only Scan',
+      'Relation Name': relation,
+      'Index Name': index,
+      'Index Cond': '(id = requested.id)',
+      'Actual Rows': 1,
+      'Actual Loops': 2,
+    }
+    const otherScan = { ...scan, 'Index Name': 'another_index' }
+    const assertPlan = (...nodes: Record<string, unknown>[]) =>
+      assertRequiredPlanShape(capturedGuidPlan(scenario, { 'Node Type': 'Append', Plans: nodes }))
+
+    expect(() => assertPlan(scan)).not.toThrow()
+    expect(() => assertPlan({ ...scan, 'Index Cond': undefined })).toThrow(index)
+    expect(() => assertPlan(scan, { ...otherScan, 'Actual Loops': 1 })).toThrow(index)
+    expect(() => assertPlan(scan, otherScan)).toThrow('processed 4 rows')
+  })
+
+  it('requires a relation-wide cap alongside a bounded index check', () => {
+    expect(() =>
+      registerScenarioContract('rss-ingest-identities-at-cap', {
+        expectations: [
+          {
+            kind: 'boundedIndexRead',
+            relation: 'rss_feed_item_guids',
+            index: 'rss_feed_item_guids_pkey',
+          },
+        ],
+      }),
+    ).toThrow('maxProcessedRows')
+  })
 })
 
 describe('findSampleOverflows', () => {

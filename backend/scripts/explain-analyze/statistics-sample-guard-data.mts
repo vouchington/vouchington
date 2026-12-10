@@ -28,7 +28,6 @@ export const OVERSIZED_GATED_TABLES: Readonly<Record<string, number>> = {
   relation__user__proxy_follow__community: 41000,
   remote_actors: 100000,
   rss_feed_item_categories: 58000,
-  rss_feed_item_guids: 37000,
   rss_feed_item_sources: 80000,
   rss_feed_items: 92000,
   topic_aliases: 105000,

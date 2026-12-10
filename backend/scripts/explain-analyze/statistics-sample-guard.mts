@@ -2,6 +2,7 @@ import { collectPlanNodes, type ExplainResult } from '@vouchington/explain-plan'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import { getScenarioContract } from './plan-expectations.mts'
+import { assertBoundedIndexRead } from './plan-max-processed-rows.mts'
 import { baseRelationName } from './plan-nodes.mts'
 import { OVERSIZED_GATED_TABLES } from './statistics-sample-guard-data.mts'
 import {
@@ -46,18 +47,26 @@ export interface RelationStatistics {
  * The relations a scenario's own row gates name (`maxProcessedRows` and `noSeqScan`), read from the
  * contract, then matched to the plan nodes that scanned them, so there is no hand-kept list. A
  * partitioned parent resolves to the leaves the plan scanned, whose statistics the planner used.
+ * A relation leaves the sample check only after its additional index check passes.
  */
 export function gatedRelationReads(result: ExplainResult): RelationRead[] {
+  const { expectations } = getScenarioContract(result.scenario_id ?? '')
   const gated = new Set(
-    getScenarioContract(result.scenario_id ?? '').expectations.flatMap(expectation =>
+    expectations.flatMap(expectation =>
       expectation.kind === 'maxProcessedRows' || expectation.kind === 'noSeqScan'
         ? [expectation.relation]
         : [],
     ),
   )
   if (gated.size === 0) return []
+  const nodes = collectPlanNodes(result.plan)
+  for (const expectation of expectations) {
+    if (expectation.kind !== 'boundedIndexRead') continue
+    assertBoundedIndexRead(result, nodes, expectation)
+    gated.delete(expectation.relation)
+  }
   const reads = new Map<string, { table: string; conditions: string[] }>()
-  for (const node of collectPlanNodes(result.plan)) {
+  for (const node of nodes) {
     const relation = node['Relation Name']
     const table = baseRelationName(node)
     if (typeof relation !== 'string' || !gated.has(table)) continue

@@ -13,6 +13,8 @@ export type PlanExpectation =
       maxByPlanCacheMode?: Readonly<Partial<Record<ExplainPlanCacheMode, number>>>
     }
   | { kind: 'maxBitmapIndexRows'; max: number; captureIndex?: number }
+  /** Satisfies the sample guard only alongside a relation-wide maxProcessedRows cap. */
+  | { kind: 'boundedIndexRead'; relation: string; index: string }
   | ({
       kind: 'maxInputRows'
       max: number
@@ -122,8 +124,16 @@ export function assertPlanRegistry(
 }
 
 function assertExpectationKinds(id: string, contract: ScenarioPlanContract): void {
+  const relationCaps = new Set(
+    contract.expectations.flatMap(expectation =>
+      expectation.kind === 'maxProcessedRows' && expectation.captureIndex === undefined
+        ? [expectation.relation]
+        : [],
+    ),
+  )
   const kinds = new Set([
     'maxProcessedRows',
+    'boundedIndexRead',
     'maxBitmapIndexRows',
     'maxInputRows',
     'usesIndexes',
@@ -138,6 +148,13 @@ function assertExpectationKinds(id: string, contract: ScenarioPlanContract): voi
   for (const expectation of contract.expectations)
     if (!kinds.has(expectation.kind))
       throw new Error(`Unknown plan expectation kind: ${expectation.kind} in ${id}`)
+    else if (
+      expectation.kind === 'boundedIndexRead' &&
+      (!expectation.index.trim() || !relationCaps.has(expectation.relation))
+    )
+      throw new Error(
+        `${id} needs a named index and an unscoped maxProcessedRows cap for ${expectation.relation}`,
+      )
     else if (expectation.kind === 'custom' && !isKnownCustomPlanCheck(expectation.name))
       throw new Error(`Unknown custom plan check: ${expectation.name} in ${id}`)
     else if (
