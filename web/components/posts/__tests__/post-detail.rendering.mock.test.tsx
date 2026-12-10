@@ -43,6 +43,15 @@ describe('PostDetail rendering', () => {
     )
     expect(screen.queryByText('Proof controls')).not.toBeInTheDocument()
   })
+  it('shows the public badge after proof verification', () => {
+    render(
+      <PostDetail
+        post={{ ...basePost, proof_verified: true }}
+        html=''
+      />,
+    )
+    expect(screen.getByText('Proof verified')).toBeInTheDocument()
+  })
   it('renders a fallback h1 for untitled posts', () => {
     const { rerender } = render(
       <PostDetail

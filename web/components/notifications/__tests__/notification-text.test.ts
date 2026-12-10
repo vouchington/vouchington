@@ -83,6 +83,10 @@ describe('renderNotificationText', () => {
     expect(render('review_actioned_note').body).toContain('contextual note')
     expect(render('community_ban').title).toBe('You have been banned from a community')
     expect(render('post_removed').title).toBe('Your post has been removed')
+    expect(render('post_proof_requested')).toEqual({
+      title: 'Proof requested for your post',
+      body: 'Open your post to see the deadline and submit proof.',
+    })
   })
 
   it('shows moderator text by owner id, with the warning default when it is missing', () => {
