@@ -22,7 +22,7 @@ type IntentAttempt = { conclusion: string; completed_at: string }
 type Fixture = {
   gateJobs?: { name: string; run_attempt: number; conclusion: string }[]
   artifacts?: Artifact[]
-  earlierRuns?: { id: number; head_sha: string; intent?: IntentAttempt[] }[]
+  earlierRuns?: { id: number; head_sha: string; updated_at?: string; intent?: IntentAttempt[] }[]
   compare?: string
   // Per-baseline compare statuses, keyed by the baseline SHA; others use `compare`.
   compareBy?: Record<string, string>
@@ -37,6 +37,8 @@ export function run(fixture: Fixture, env: Record<string, string> = {}) {
   mkdirSync(bin)
   const write = (name: string, value: unknown) =>
     writeFileSync(join(root, name), JSON.stringify(value))
+  const jobsPath = join(root, 'jobs.log')
+  writeFileSync(jobsPath, '')
   write('gate.json', { jobs: fixture.gateJobs ?? [] })
   write('compare.json', { status: fixture.compare ?? 'ahead' })
   for (const [base, status] of Object.entries(fixture.compareBy ?? {}))
@@ -50,7 +52,13 @@ export function run(fixture: Fixture, env: Record<string, string> = {}) {
           ...attempt,
         })),
       })
-  write('runs.json', { workflow_runs: fixture.earlierRuns ?? [] })
+  write('runs.json', {
+    workflow_runs: (fixture.earlierRuns ?? []).map(({ id, head_sha, updated_at }) => ({
+      id,
+      head_sha,
+      updated_at: updated_at ?? '2026-11-20T10:10:00Z',
+    })),
+  })
   write('artifacts.json', {
     artifacts: (fixture.artifacts ?? []).map(artifact => ({
       expired: artifact.expired ?? false,
@@ -76,7 +84,8 @@ url=$2; [ "$1" = api ] && [ "$2" = --paginate ] && url=$3
 for a in "$@"; do if [ "$prev" = --jq ]; then filter=$a; fi; prev=$a; done
 case "$url" in
   *"/runs/7/jobs?filter=all"*) file=gate.json ;;
-  *"/runs/"*"/jobs?filter=all"*) id=\${url##*/runs/}; id=\${id%%/*}; file=jobs-$id.json; [ -f "${root}/$file" ] || file=gate.json ;;
+  *"/runs/"*"/jobs?filter=all"*) id=\${url##*/runs/}; id=\${id%%/*}
+    echo "$id" >> "${jobsPath}"; file=jobs-$id.json; [ -f "${root}/$file" ] || file=gate.json ;;
   *"/actions/artifacts?name=deploy-intent-x-area&"*) file=artifacts.json ;;
   *"/actions/runs/"*) id=\${url##*/runs/}; file=run-$id.json ;;
   *"/workflows/main-x.yml/runs?branch=main&status=success"*) file=runs.json ;;
@@ -116,6 +125,7 @@ jq -r "$filter" "${root}/$file"
     proceed: /^proceed=(.*)$/m.exec(outputs)?.[1],
     base: /^base=(.*)$/m.exec(outputs)?.[1],
     compared,
+    intentRuns: readFileSync(jobsPath, 'utf8').split('\n').filter(Boolean),
   }
 }
 

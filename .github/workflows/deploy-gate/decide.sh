@@ -67,10 +67,11 @@ decline() {
 if [ -n "$deployed" ]; then
   baseline=$deployed
 else
-  # Reruns keep their original position in the run list. Check the entire page (at most 100 runs)
-  # and every attempt of the intent job so a later deployment from an older run can win.
+  # Reruns keep their original position in the run list. The completed run's update time bounds
+  # its job completion times from above, so visit runs in update order and stop once no remaining
+  # run can match the best intent completion. Use the actual job timestamps to pick the winner.
   earlier=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_FILE/runs?branch=main&status=success&per_page=100" \
-    --jq '.workflow_runs[] | select(.id != (env.SELF_RUN_ID | tonumber)) | "\(.id) \(.head_sha)"')
+    --jq '.workflow_runs[] | select(.id != (env.SELF_RUN_ID | tonumber)) | "\(.updated_at | fromdateiso8601) \(.id) \(.head_sha)"')
   if [ -z "$earlier" ]; then
     echo "No earlier run of this workflow; treating $TESTED_SHA as never deployed."
     [ "${MODE:-}" = recheck ] || emit true ''
@@ -79,8 +80,9 @@ else
   echo "No deploy intent artifact found; looking for the last successful deploy intent completion."
   baseline=''
   latest_intent_completion=0
-  while read -r run_id run_sha; do
-    [ -n "$run_sha" ] || continue
+  by_update_time=$(sort -s -k1,1nr <<<"$earlier")
+  while read -r updated_at run_id run_sha; do
+    [ "$updated_at" -ge "$latest_intent_completion" ] || break
     intent_completions=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=all&per_page=100" \
       --jq '.jobs[] | select(.name == (env.AREA + "-deploy-intent") and .conclusion == "success") | .completed_at | fromdateiso8601')
     while read -r completed_at; do
@@ -89,7 +91,7 @@ else
         baseline=$run_sha
       fi
     done <<<"$intent_completions"
-  done <<<"$earlier"
+  done <<<"$by_update_time"
   # Earlier runs exist but none within the page recorded an intent. A quiet area (its intent job
   # runs only when its paths changed) can fall out of the newest 100 runs, and a decline never
   # records an intent, so declining outright would block the area forever. The real last deploy is
@@ -98,7 +100,7 @@ else
   # at the tested commit itself is skipped: it declined (no intent), and comparing the commit to
   # itself would decline every retry. With no other run left the commit counts as never deployed.
   if [ -z "$baseline" ]; then
-    while read -r _ run_sha; do
+    while read -r _ _ run_sha; do
       if [ -n "$run_sha" ] && [ "$run_sha" != "$TESTED_SHA" ]; then
         baseline=$run_sha
         break

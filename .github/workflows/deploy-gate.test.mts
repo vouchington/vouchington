@@ -102,14 +102,18 @@ describe('deploy gate decision', () => {
         {
           id: 300,
           head_sha: 'commit-a',
+          updated_at: '2026-11-20T10:04:00Z',
           intent: [
             intentAttempt('success', '2026-11-20T10:01:00Z'),
             intentAttempt('failure', '2026-11-20T10:03:00Z'),
+            intentAttempt('skipped', '2026-11-20T10:04:00Z'),
           ],
         },
+        { id: 250, head_sha: 'declined', updated_at: '2026-11-20T10:00:30Z' },
         {
           id: 200,
           head_sha: 'commit-c',
+          updated_at: '2026-11-20T10:02:00Z',
           intent: [
             intentAttempt('failure', '2026-11-20T10:00:00Z'),
             intentAttempt('success', '2026-11-20T10:02:00Z'),
@@ -123,6 +127,7 @@ describe('deploy gate decision', () => {
       proceed: 'false',
       base: '',
       compared: 'repos/o/r/compare/commit-c...commit-b',
+      intentRuns: ['300', '200'],
     })
     expect(run(fixture, { ...env, MODE: 'recheck' })).toMatchObject({ status: 1 })
   })
@@ -143,6 +148,7 @@ describe('deploy gate decision', () => {
     const earlierRuns = Array.from({ length: 3 }, (_, i) => ({
       id: 1000 - i,
       head_sha: `declined-${i}`,
+      updated_at: `2026-11-20T10:0${i}:00Z`,
       intent: [intentAttempt('skipped')],
     }))
 
