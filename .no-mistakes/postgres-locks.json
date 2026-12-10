@@ -1062,6 +1062,11 @@
       "category": "for-update"
     },
     {
+      "key": "bc21b7ec6aff28bb05165c5e42bb8eb5#1",
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "category": "for-update"
+    },
+    {
       "key": "bd92abf52bcf449d84b99559cbf4fe87#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"
@@ -1294,11 +1299,6 @@
     {
       "key": "e102e1c89a477be1a1c7ac2bae1afb1e#1",
       "file": "backend/services/copyright-notices/case-write-lock.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "e18065390008df035ac32b51722b8c0c#1",
-      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
       "category": "for-update"
     },
     {
@@ -2376,12 +2376,6 @@
     {
       "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
       "key": "81fea20793fb939275c9dcfb5b49c988#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
-      "key": "b0dff7515acc9e67846bab1982e791ec#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

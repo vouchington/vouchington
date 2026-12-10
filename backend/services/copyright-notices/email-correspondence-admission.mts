@@ -1,4 +1,3 @@
-import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import {
   enqueueBulkApplyCopyrightActions,
   enqueueBulkApplyMediaDeliveryRegistryRecords,
@@ -93,7 +92,6 @@ export async function admitCopyrightEmailCorrespondence(input: {
     WHERE id = ${intakeId} AND link_kind = 'thread'
   `)
   assertEmailReviewSource(owners[0], recommendationId, missingCorrespondence)
-  await lockCopyrightCaseForWrite(owners[0].copyright_notice_id, transaction)
   // lock-reason: take the case before the intake, as the recommendation writer does.
   // The correspondence foreign key would otherwise wait on the case while holding the intake.
   const { rows: notices } = await transaction<{ jurisdiction: string }>(sql`
@@ -113,6 +111,7 @@ export async function admitCopyrightEmailCorrespondence(input: {
     FROM copyright_notice_email_intakes intake
     LEFT JOIN copyright_notice_storage_objects object ON object.id = intake.raw_storage_object_id
     WHERE intake.id = ${intakeId} AND intake.link_kind = 'thread' AND intake.erased_at IS NULL AND intake.parse_status = 'succeeded'
+      AND intake.copyright_notice_id = ${owners[0].copyright_notice_id}
     FOR UPDATE OF intake
   `)
   const pending = rows[0]
