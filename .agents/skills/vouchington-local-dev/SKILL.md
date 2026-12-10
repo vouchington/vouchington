@@ -54,19 +54,14 @@ herdr talks to its socket, which the agent sandbox blocks ("Operation not permit
 `./dev/servers` and every `herdr` command outside the sandbox. The launcher records its tabs in
 `.local/dev-servers/herdr.json`.
 
-Source `.env`, then open the Cloudflare Worker URL printed by `./dev/servers`. For browser-grade
+Source `.env`, then open the Cloudflare Worker URL printed by `./dev/servers`; the Worker is the
+only browser entry point, so never open the Next.js port in a browser. For browser-grade
 validation, that URL must be `https://localhost:$WORKER_PORT`. If it prints
 `http://localhost:$WORKER_PORT`, mkcert certs are missing; use that HTTP URL only as a process
 liveness fallback, then run the local setup script or regenerate `dev/certs/localhost*.pem` before
 validating browser behavior. Do not start or restart individual web services manually; recover with
 `./dev/servers` or the lifecycle commands in
 [`local-development index`](../../../docs/development/local-development/README.md).
-
-The Cloudflare Worker is the only supported browser entry point. Use HTTPS for full-site validation:
-
-```bash
-https://localhost:$WORKER_PORT
-```
 
 Use the available browser tool or a normal browser to open that URL. Do not use `open`/`xdg-open`
 from an agent shell unless the user approved GUI commands.
@@ -76,8 +71,7 @@ Poll these endpoints while services warm up:
 - Backend: `http://localhost:$PORT/infra/ping`
 - Lambdas: `http://localhost:$IMAGE_LAMBDA_PORT/health`
 - Next.js: `http://localhost:$NEXT_PORT`
-- Cloudflare Worker: `https://localhost:$WORKER_PORT` for browser validation, or the
-  `http://localhost:$WORKER_PORT` fallback printed by `./dev/servers` only while diagnosing missing certs
+- Cloudflare Worker: `https://localhost:$WORKER_PORT`
 
 ## Stop and Descriptor Hygiene
 

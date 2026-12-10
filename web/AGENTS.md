@@ -11,8 +11,6 @@
   the URL-stripped, kind-free `getTopicDisplayTitle`. Identity/input surfaces (autocomplete keys,
   settings defaults, merge confirmation) keep raw names.
 
-Generic React rules: load `react-app-structure`; identifiers and URLs: `http-api-design`.
-
 ## Rendering and routing
 
 - Database lists server-render page one and support cursor continuation.
