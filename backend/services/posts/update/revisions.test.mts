@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import sql from 'sql-template-strings'
-import { read } from '@data-stores/psql'
 import { createTestUser } from '@voucha/test-helpers'
 import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
+import { getPostUpdateRevisionChangesForTest } from '@voucha/test-helpers/entities/post-revisions'
 import type { Post, UpdatePostChanges } from '../types.mts'
 import { createUpdatePostRevision } from './revisions.mts'
 
@@ -18,15 +17,8 @@ describe('createUpdatePostRevision experience template changes', () => {
     const change = { experience_template_key: 'bank_account' } as UpdatePostChanges
 
     await createUpdatePostRevision(post, change, user.id, {})
-    const { rows } = await read<{ changes: Record<string, unknown> }>(
-      sql`/* readExperienceRevisionForTest */ SELECT changes FROM post_revisions
-        WHERE post_id = ${postId} AND revision_type = 'update'`,
-    )
-
-    expect(rows).toHaveLength(1)
-    expect(rows[0]?.changes).toEqual({
-      experience_template_key: { before: 'credit_card', after: 'bank_account' },
-    })
+    const expected = [{ experience_template_key: { before: 'credit_card', after: 'bank_account' } }]
+    expect(await getPostUpdateRevisionChangesForTest(postId)).toEqual(expected)
 
     await createUpdatePostRevision(
       { ...post, experience_template_key: 'bank_account' },
@@ -34,10 +26,6 @@ describe('createUpdatePostRevision experience template changes', () => {
       user.id,
       {},
     )
-    const { rows: unchangedRows } = await read<{ count: string }>(
-      sql`/* countExperienceRevisionsForTest */ SELECT count(*)::text AS count
-        FROM post_revisions WHERE post_id = ${postId} AND revision_type = 'update'`,
-    )
-    expect(unchangedRows[0]?.count).toBe('1')
+    expect(await getPostUpdateRevisionChangesForTest(postId)).toEqual(expected)
   })
 })

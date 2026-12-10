@@ -4,6 +4,19 @@ import type { createPostRevision } from '../../services/post-revisions/index.mts
 
 type PostRevision = Awaited<ReturnType<typeof createPostRevision>>
 
+export async function getPostUpdateRevisionChangesForTest(
+  postId: string,
+): Promise<PostRevision['changes'][]> {
+  const { rows } = await write<Pick<PostRevision, 'changes'>>(sql`
+    /* getPostUpdateRevisionChangesForTest */
+    SELECT changes FROM post_revisions
+    WHERE post_id = ${postId} AND revision_type = 'update'
+    ORDER BY id
+    LIMIT 2
+  `)
+  return rows.map(row => row.changes)
+}
+
 export async function readTestPostRevisionChild(revisionId: string): Promise<string | null> {
   const { rows } = await write<{ partition: string }>(sql`
     /* readTestPostRevisionChild */
