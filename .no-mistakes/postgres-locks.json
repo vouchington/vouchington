@@ -4468,12 +4468,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/individuals-households/household-invitations/decision.mts",
-      "key": "5e11893c437bd0a4aeccee09e67b58db#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/individuals-households/household-invitations/invitations.mts",
       "key": "67216817cfc2149100042891e2c64da2#1",
       "reason": "executor SQL could not be resolved",
@@ -4499,20 +4493,8 @@
     },
     {
       "file": "backend/services/individuals-households/households/household-lists.mts",
-      "key": "4530350b7168ada6ac46f556d9d25e5a#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/individuals-households/households/household-lists.mts",
       "key": "ad02681a79e6f94084a6ca808ab6c16a#1",
       "reason": "SQL could not be parsed completely",
-      "count": 1
-    },
-    {
-      "file": "backend/services/individuals-households/households/households.mts",
-      "key": "ec8719ece226c1a759b3ae2eadade4d2#1",
-      "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
@@ -6425,6 +6407,7 @@
     },
     {
       "file": "backend/services/stories/story-expansions.mts",
+      "key": "85ba83f1a9a1ef8190fba903100bdf81#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
