@@ -44,9 +44,20 @@ export async function rejectCopyrightEmailCorrespondence(input: {
     input.recommendationId,
     'Matched copyright email correspondence not found',
   )
-  // Rejection writes link, review and event rows whose triggers write the case generation; own
-  // that row first, in the same order as admission, then lock only the link it updates.
+  // Rejection writes the case generation through its review and lifecycle triggers.
   await lockCopyrightActionGenerationForWrite(owners[0].copyright_notice_id, transaction)
+  // lock-reason: take the case before the intake, as the recommendation writer does.
+  // The correspondence foreign key would otherwise wait on the case while holding the intake.
+  const { rows: notices } = await transaction(sql`
+    /* rejectCopyrightEmailCorrespondence:lockNotice */
+    SELECT id FROM copyright_notices
+    WHERE id = ${owners[0].copyright_notice_id} AND evidence_erased_at IS NULL FOR UPDATE
+  `)
+  assertEmailReviewSource(
+    notices[0],
+    input.recommendationId,
+    'Matched copyright email correspondence not found',
+  )
   const { rows } = await transaction<{
     notice_id: string
     amazon_ses_message_id: string

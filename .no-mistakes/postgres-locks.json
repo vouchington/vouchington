@@ -927,6 +927,11 @@
       "category": "for-update"
     },
     {
+      "key": "9dc1cd98a9b8db9a8f50874a4b23c13c#1",
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "category": "for-update"
+    },
+    {
       "key": "9f38aa1620b01cfd65c07b2d975e63ff#1",
       "file": "backend/services/data-retention/cleanup-import-batches.mts",
       "category": "skip-locked"
@@ -1440,6 +1445,11 @@
       "key": "fa16aecffdb62cd3add229e3e64ad694#1",
       "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "fa7b8c90c65ccca1cfd2d4b2abfcf3b4#1",
+      "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
+      "category": "for-update"
     },
     {
       "key": "fad62ceff5a6bd4da64b7e9192938269#1",
