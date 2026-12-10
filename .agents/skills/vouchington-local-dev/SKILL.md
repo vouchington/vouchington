@@ -54,7 +54,8 @@ herdr talks to its socket, which the agent sandbox blocks ("Operation not permit
 `./dev/servers` and every `herdr` command outside the sandbox. The launcher records its tabs in
 `.local/dev-servers/herdr.json`.
 
-Source `.env`, then open the Cloudflare Worker URL printed by `./dev/servers`. For browser-grade
+Source `.env`, then open the Cloudflare Worker URL printed by `./dev/servers`; the Worker is the
+only browser entry point, so never open the Next.js port in a browser. For browser-grade
 validation, that URL must be `https://localhost:$WORKER_PORT`. If it prints
 `http://localhost:$WORKER_PORT`, mkcert certs are missing; use that HTTP URL only as a process
 liveness fallback, then run the local setup script or regenerate `dev/certs/localhost*.pem` before
