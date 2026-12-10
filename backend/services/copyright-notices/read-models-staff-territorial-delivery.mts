@@ -15,8 +15,7 @@ function aggregateSql(
       WHERE intent.copyright_notice_id = ${noticeId}
         AND intent.recipient_role::text = ${role}
         AND intent.delivery_kind = ${copyrightDecisionDeliveryKinds[role === 'poster' ? 0 : 1]}::copyright_notice_delivery_kinds
-        -- no-mistakes-disable-next-line postgres-generated-column-predicates: No SQL UUIDv7 timestamp-to-bound helper exists; the territorial decision time is the delivery cutoff.
-        AND (intent.created_at >= ${decidedAt}::timestamptz OR intent.sent_at >= ${decidedAt}::timestamptz)`
+        AND (intent.id >= fn_min_uuidv7(${decidedAt}::timestamptz) OR intent.sent_at >= ${decidedAt}::timestamptz)`
 }
 
 type TerritorialDelivery = { informed_at: Date | null; state: TerritorialDeliveryState | null }

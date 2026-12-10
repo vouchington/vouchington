@@ -19,8 +19,8 @@ export async function recordCopyrightTrustedFlaggerMatch(
           change.previous_copyright_trusted_flagger_change_id
         FROM copyright_trusted_flagger_changes change
         WHERE change.copyright_trusted_flagger_id = flagger.id
-          -- no-mistakes-disable-next-line postgres-generated-column-predicates: UUIDv7 has no timestamp-to-bound helper; notice receipt time is the legal event cutoff.
-          AND change.created_at <= notice.received_at
+          -- Include the entire UUIDv7 millisecond containing the receipt time.
+          AND change.id < fn_min_uuidv7(notice.received_at + interval '1 millisecond')
       )
       SELECT change.change_type FROM eligible_changes change
       WHERE NOT EXISTS (
@@ -31,8 +31,7 @@ export async function recordCopyrightTrustedFlaggerMatch(
     ) latest_change ON true
     WHERE notice.id = ${noticeId} AND notice.jurisdiction = 'eu_dsa'
       AND notice.claimant_user_id IS NOT NULL
-      -- no-mistakes-disable-next-line postgres-generated-column-predicates: UUIDv7 has no timestamp-to-bound helper; notice receipt time is the legal event cutoff.
-      AND flagger.created_at <= notice.received_at
+      AND flagger.id < fn_min_uuidv7(notice.received_at + interval '1 millisecond')
       AND flagger.awarded_on <= (notice.received_at AT TIME ZONE 'UTC')::date
       AND (latest_change.change_type IS NULL OR latest_change.change_type = 'reinstated')
     ORDER BY CASE WHEN flagger.area_of_expertise = 'intellectual_property' THEN 0 ELSE 1 END,
