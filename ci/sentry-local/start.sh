@@ -21,7 +21,11 @@ printf '%s  %s\n' "$checksum" "$state/sentry.gz" | sha256sum --check
 gzip --decompress "$state/sentry.gz"
 chmod +x "$state/sentry"
 
-port=$(python3 node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py 1)
+# Playwright reserves the receiver's port alongside the app ports. Backend shards allocate here.
+port=${SENTRY_LOCAL_PORT:-}
+if [ -z "$port" ]; then
+  port=$(python3 node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py 1)
+fi
 SENTRY_CONFIG_DIR="$state" nohup "$state/sentry" local serve \
   --host 127.0.0.1 --port "$port" --filter error --format json \
   > "$state/events.ndjson" 2> "$state/receiver.log" < /dev/null &
