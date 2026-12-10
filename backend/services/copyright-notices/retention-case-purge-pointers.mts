@@ -24,6 +24,11 @@ export const COPYRIGHT_CASE_POINTER_CUTS = [
   ],
   ['copyright_territorial_redress_requests', ['current_staff_decision_identity_id']],
   ['copyright_notice_email_intakes', ['current_recommendation_identity_id']],
+  [
+    'copyright_notices',
+    ['current_territorial_decision_identity_id', 'territorial_authorizing_assessment_identity_id'],
+  ],
+  ['copyright_notice_submission_assessments', ['supersedes_assessment_id']],
 ] as const
 export const COPYRIGHT_CASE_POINTER_PHASE_COUNT = COPYRIGHT_CASE_POINTER_CUTS.length
 
@@ -97,6 +102,34 @@ export async function cutCopyrightCasePointerPage(
     ) SELECT count(*)::integer AS cut FROM changed`)
     const cut = rows[0]?.cut ?? 0
     return { nextPhaseIndex: cut < limit ? 3 : 2, cut, nextAfterId: null }
+  }
+
+  if (table === 'copyright_notices') {
+    await query(sql`/* cutCopyrightCaseCurrentTerritorialDecision */
+      UPDATE copyright_notices SET
+        current_territorial_decision_identity_id = NULL,
+        territorial_authorizing_assessment_identity_id = NULL,
+        territorial_decision_outcome = NULL,
+        territorial_decided_at = NULL,
+        territorial_decided_by_id = NULL,
+        territorial_rationale_ciphertext = NULL,
+        territorial_public_explanation_ciphertext = NULL
+      WHERE id = ${noticeId}::uuid`)
+    return { nextPhaseIndex: phaseIndex + 1, cut: 0, nextAfterId: null }
+  }
+  if (table === 'copyright_notice_submission_assessments') {
+    const { rowCount } = await query(sql`/* cutCopyrightCaseAssessmentPredecessors */
+      WITH page AS MATERIALIZED (
+        SELECT id FROM copyright_notice_submission_assessments
+        WHERE copyright_notice_id = ${noticeId}::uuid
+          AND supersedes_assessment_id IS NOT NULL
+        ORDER BY id LIMIT ${limit}
+      )
+      UPDATE copyright_notice_submission_assessments assessment
+      SET supersedes_assessment_id = NULL
+      FROM page WHERE assessment.id = page.id`)
+    const cut = rowCount ?? 0
+    return { nextPhaseIndex: cut < limit ? phaseIndex + 1 : phaseIndex, cut, nextAfterId: null }
   }
 
   const cursor = afterId ? sql` AND link.id > ${afterId}::uuid` : sql``

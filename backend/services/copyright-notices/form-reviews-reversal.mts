@@ -53,7 +53,7 @@ export async function reverseAutomatedCopyrightRestrictionsInTransaction(
       WHERE restriction.id IN (
         SELECT candidate.id
         FROM copyright_restrictions candidate
-        JOIN copyright_notice_submission_assessment_identities authority
+        JOIN copyright_notice_submission_assessments authority
           ON authority.id = candidate.authorizing_assessment_id
         JOIN copyright_notice_targets target ON target.id = candidate.copyright_notice_target_id
         WHERE authority.copyright_notice_submission_id = ${submissionId}

@@ -111,23 +111,14 @@ export async function recoverMissingDecisionAssessments(
           AND submission.current_assessment_identity_id IS NOT NULL
       )
       ORDER BY submission_id LIMIT ${limit}
-    ), identities AS (
-      INSERT INTO copyright_notice_submission_assessment_identities (
-        copyright_notice_id, copyright_notice_submission_id
-      )
-      SELECT submission.copyright_notice_id, candidate.submission_id
-      FROM candidates candidate
-      JOIN copyright_notice_submissions submission ON submission.id = candidate.submission_id
-      RETURNING id, copyright_notice_submission_id
     ), inserted AS (
       INSERT INTO copyright_notice_submission_assessments (
-        id, copyright_notice_submission_id, assessed_at, assessed_by_id,
+        copyright_notice_submission_id, assessed_at, assessed_by_id,
         is_substantially_compliant, copyright_notice_form_screening_id
       )
-      SELECT identity.id, candidate.submission_id, CURRENT_TIMESTAMP,
+      SELECT candidate.submission_id, CURRENT_TIMESTAMP,
         candidate.assessed_by_id, true, candidate.screening_id
       FROM candidates candidate
-      JOIN identities identity ON identity.copyright_notice_submission_id = candidate.submission_id
       RETURNING id, copyright_notice_submission_id, assessed_by_id,
         assessed_at, copyright_notice_form_screening_id
     ), current_results AS (
@@ -142,7 +133,7 @@ export async function recoverMissingDecisionAssessments(
     )
     INSERT INTO copyright_notice_lifecycle_changes (
       copyright_notice_id, change_type, changed_by_id,
-      copyright_notice_submission_assessment_identity_id, recovery_source
+      copyright_notice_submission_assessment_id, recovery_source
     )
     SELECT current_results.copyright_notice_id, 'submission_assessed', current_results.assessed_by_id,
       current_results.id, 'durable_decision'

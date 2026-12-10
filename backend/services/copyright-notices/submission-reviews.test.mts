@@ -258,12 +258,12 @@ describe('copyright submission moderator reviews', () => {
     expect(aggregate?.deadlines).toEqual([
       expect.objectContaining({
         id: result.deadlineId,
-        qualifying_counter_notice_assessment_identity_id: result.assessmentId,
+        qualifying_counter_notice_assessment_id: result.assessmentId,
       }),
     ])
     expect(aggregate?.counterNoticeReviews).toEqual([
       expect.objectContaining({
-        copyright_notice_submission_assessment_identity_id: result.assessmentId,
+        copyright_notice_submission_assessment_id: result.assessmentId,
         is_accepted: true,
       }),
     ])

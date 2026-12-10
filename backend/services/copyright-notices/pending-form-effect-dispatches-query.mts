@@ -85,7 +85,7 @@ export function buildPendingCopyrightFormEffectDispatchesQuery(
                   )
                   AND NOT EXISTS (
                     SELECT 1 FROM copyright_restrictions restriction
-                    JOIN copyright_notice_submission_assessment_identities authority
+                    JOIN copyright_notice_submission_assessments authority
                       ON authority.id = restriction.authorizing_assessment_id
                     WHERE restriction.copyright_notice_target_id = target.id
                       AND authority.copyright_notice_submission_id = submission.id

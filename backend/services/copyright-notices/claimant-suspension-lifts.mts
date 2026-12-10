@@ -43,7 +43,7 @@ export function searchSuspendedClaimantAutomaticRestrictionNoticeIds(
           WHERE restriction.copyright_notice_target_id = target.id AND `)
       .append(pendingAutomaticRestriction)
       .append(` AND EXISTS (
-            SELECT 1 FROM copyright_notice_submission_assessment_identities assessment WHERE `)
+            SELECT 1 FROM copyright_notice_submission_assessments assessment WHERE `)
       .append(assessmentBelongsToNotice)
       .append(' OFFSET 0) OFFSET 0) OFFSET 0)'),
     statement => read(statement, { query: options.query }),
@@ -76,7 +76,7 @@ export async function liftSuspendedClaimantAutomaticRestrictions(
       .append(`
       JOIN copyright_notice_targets target ON target.copyright_notice_id = notice.id
       JOIN copyright_restrictions restriction ON restriction.copyright_notice_target_id = target.id
-      JOIN copyright_notice_submission_assessment_identities assessment ON `)
+      JOIN copyright_notice_submission_assessments assessment ON `)
       .append(assessmentBelongsToNotice)
       .append(' WHERE ')
       .append(pendingAutomaticRestriction)

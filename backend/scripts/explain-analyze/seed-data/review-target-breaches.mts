@@ -20,13 +20,6 @@ export async function seedReviewTargetBreaches(noticeId: string): Promise<string
     [submissionId, noticeId, encryptSecret('{}', copyrightSubmissionPurpose(submissionId))],
   )
   await write(
-    `/* seedExplainReviewTargetBreaches:assessmentIdentity */
-    INSERT INTO copyright_notice_submission_assessment_identities
-      (id, copyright_notice_id, copyright_notice_submission_id)
-    VALUES ($1::uuid, $2::uuid, $3::uuid) ON CONFLICT (id) DO NOTHING`,
-    [assessmentId, noticeId, submissionId],
-  )
-  await write(
     `/* seedExplainReviewTargetBreaches:assessment */
     INSERT INTO copyright_notice_submission_assessments
       (id, copyright_notice_submission_id, assessed_at, assessed_by_id,
@@ -38,7 +31,7 @@ export async function seedReviewTargetBreaches(noticeId: string): Promise<string
   await write(
     `/* seedExplainReviewTargetBreaches:deadline */
     INSERT INTO copyright_notice_deadlines
-      (id, copyright_notice_id, qualifying_counter_notice_assessment_identity_id,
+      (id, copyright_notice_id, qualifying_counter_notice_assessment_id,
        earliest_restoration_at, escalation_at, restoration_deadline_at)
     VALUES ($1::uuid, $2::uuid, $3::uuid,
       NOW() - INTERVAL '3 hours', NOW() - INTERVAL '2 hours',

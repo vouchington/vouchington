@@ -246,30 +246,6 @@ CREATE TRIGGER trigger_update_copyright_artifacts_scope
   EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_submissions', 'copyright_notice_submission_id');
 COMMENT ON COLUMN copyright_notice_evidence_artifacts.copyright_notice_id IS 'Parent notice scope used by concrete composite foreign keys; populated from the owning parent on insertion.';
 
-CREATE TABLE copyright_notice_submission_assessment_identities (
-  id uuid PRIMARY KEY DEFAULT uuidv7(),
-  copyright_notice_id uuid NOT NULL,
-  copyright_notice_submission_id uuid NOT NULL,
-  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  CONSTRAINT uq_copyright_notice_submission_assessment_identities__notice_id UNIQUE (copyright_notice_id, id),
-  CONSTRAINT uq_copyright_assessment_identities__submission_identity UNIQUE (copyright_notice_submission_id, id),
-  CONSTRAINT fk_copyright_assessment_identities__submission
-    FOREIGN KEY (copyright_notice_submission_id, copyright_notice_id)
-    REFERENCES copyright_notice_submissions(id, copyright_notice_id) ON DELETE RESTRICT
-);
-ALTER TABLE copyright_notice_submissions
-  ADD CONSTRAINT fk_copyright_notice_submissions__current_assessment_identity
-  FOREIGN KEY (id, current_assessment_identity_id)
-  REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_submission_id, id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_notice_submissions VALIDATE CONSTRAINT fk_copyright_notice_submissions__current_assessment_identity;
-ALTER TABLE copyright_notices
-  ADD CONSTRAINT fk_copyright_notices__territorial_assessment_identity
-  FOREIGN KEY (id, territorial_authorizing_assessment_identity_id)
-  REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_notices VALIDATE CONSTRAINT fk_copyright_notices__territorial_assessment_identity;
-
 CREATE TABLE copyright_notice_submission_assessments (
   copyright_notice_id uuid NOT NULL,
   id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -281,40 +257,52 @@ CREATE TABLE copyright_notice_submission_assessments (
   is_substantially_compliant boolean NOT NULL,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
 
-  CONSTRAINT fk_copyright_assessments__notice_identity
-    FOREIGN KEY (copyright_notice_id, id)
-    REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id) ON DELETE RESTRICT,
-  CONSTRAINT fk_copyright_assessments__identity
-    FOREIGN KEY (copyright_notice_submission_id, id)
-    REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_submission_id, id) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_assessments__submission
+    FOREIGN KEY (copyright_notice_submission_id, copyright_notice_id)
+    REFERENCES copyright_notice_submissions(id, copyright_notice_id) ON DELETE RESTRICT,
   CONSTRAINT uq_copyright_notice_submission_assessments__notice_id__id UNIQUE (copyright_notice_id, id),
   CONSTRAINT uq_copyright_notice_submission_assessments__submission_id__id UNIQUE (copyright_notice_submission_id, id),
   CONSTRAINT fk_copyright_assessments__supersedes_submission
     FOREIGN KEY (copyright_notice_submission_id, supersedes_assessment_id)
-    REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_submission_id, id) ON DELETE RESTRICT
+    REFERENCES copyright_notice_submission_assessments(copyright_notice_submission_id, id) ON DELETE RESTRICT
 ) PARTITION BY RANGE (id);
+
+CREATE TABLE copyright_notice_submission_assessments_default PARTITION OF copyright_notice_submission_assessments DEFAULT;
 CREATE TRIGGER trigger_update_copyright_assessments_scope
   BEFORE INSERT ON copyright_notice_submission_assessments FOR EACH ROW
   EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_submissions', 'copyright_notice_submission_id');
 COMMENT ON COLUMN copyright_notice_submission_assessments.copyright_notice_id IS 'Parent notice scope used by concrete composite foreign keys; populated from the owning parent on insertion.';
 
+ALTER TABLE copyright_notice_submissions
+  ADD CONSTRAINT fk_copyright_notice_submissions__current_assessment_identity
+  FOREIGN KEY (id, current_assessment_identity_id)
+  REFERENCES copyright_notice_submission_assessments(copyright_notice_submission_id, id)
+  ON DELETE RESTRICT NOT VALID;
+ALTER TABLE copyright_notice_submissions VALIDATE CONSTRAINT fk_copyright_notice_submissions__current_assessment_identity;
+ALTER TABLE copyright_notices
+  ADD CONSTRAINT fk_copyright_notices__territorial_assessment_identity
+  FOREIGN KEY (id, territorial_authorizing_assessment_identity_id)
+  REFERENCES copyright_notice_submission_assessments(copyright_notice_id, id)
+  ON DELETE RESTRICT NOT VALID;
+ALTER TABLE copyright_notices VALIDATE CONSTRAINT fk_copyright_notices__territorial_assessment_identity;
+
 CREATE TABLE copyright_notice_counter_notice_assessment_targets (
   copyright_notice_id uuid NOT NULL,
-  copyright_notice_submission_assessment_identity_id uuid NOT NULL,
+  copyright_notice_submission_assessment_id uuid NOT NULL,
   copyright_notice_target_id uuid NOT NULL,
   created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-  PRIMARY KEY (copyright_notice_submission_assessment_identity_id, copyright_notice_target_id),
+  PRIMARY KEY (copyright_notice_submission_assessment_id, copyright_notice_target_id),
   CONSTRAINT fk_copyright_counter_targets__parent_notice
-    FOREIGN KEY (copyright_notice_id, copyright_notice_submission_assessment_identity_id)
-    REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id) ON DELETE RESTRICT,
+    FOREIGN KEY (copyright_notice_id, copyright_notice_submission_assessment_id)
+    REFERENCES copyright_notice_submission_assessments(copyright_notice_id, id) ON DELETE RESTRICT,
   CONSTRAINT fk_copyright_counter_targets__target_notice
     FOREIGN KEY (copyright_notice_id, copyright_notice_target_id)
     REFERENCES copyright_notice_targets(copyright_notice_id, id) ON DELETE RESTRICT
 );
 CREATE TRIGGER trigger_update_copyright_counter_targets_scope
   BEFORE INSERT ON copyright_notice_counter_notice_assessment_targets FOR EACH ROW
-  EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_submission_assessment_identities', 'copyright_notice_submission_assessment_identity_id');
+  EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_submission_assessments', 'copyright_notice_submission_assessment_id');
 COMMENT ON COLUMN copyright_notice_counter_notice_assessment_targets.copyright_notice_id IS 'Parent notice scope used by concrete composite foreign keys; populated from the owning parent on insertion.';
 
 CREATE TABLE copyright_notice_legal_hold_assessments (
@@ -392,7 +380,7 @@ COMMENT ON COLUMN copyright_notice_legal_hold_resolutions.copyright_notice_id IS
 CREATE TABLE copyright_notice_deadlines (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   copyright_notice_id uuid NOT NULL REFERENCES copyright_notices(id) ON DELETE RESTRICT,
-  qualifying_counter_notice_assessment_identity_id uuid NOT NULL CONSTRAINT uq_copyr_notice_deadli__qualifying_counter_notice_assessment_id UNIQUE CONSTRAINT fk_copyrig_notice_deadlin__qualifying_counter_notice_assessment REFERENCES copyright_notice_submission_assessment_identities(id) ON DELETE RESTRICT,
+  qualifying_counter_notice_assessment_id uuid NOT NULL CONSTRAINT uq_copyr_notice_deadli__qualifying_counter_notice_assessment_id UNIQUE CONSTRAINT fk_copyrig_notice_deadlin__qualifying_counter_notice_assessment REFERENCES copyright_notice_submission_assessments(id) ON DELETE RESTRICT,
   earliest_restoration_at timestamptz NOT NULL,
   escalation_at timestamptz NOT NULL,
   restoration_deadline_at timestamptz NOT NULL,
@@ -448,7 +436,7 @@ CREATE TABLE copyright_notice_lifecycle_changes (
   change_type copyright_notice_lifecycle_change_types NOT NULL,
   changed_by_id uuid REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   copyright_notice_submission_id uuid,
-  copyright_notice_submission_assessment_identity_id uuid,
+  copyright_notice_submission_assessment_id uuid,
   copyright_notice_evidence_artifact_id uuid,
   copyright_notice_correspondence_id uuid,
   copyright_notice_legal_hold_assessment_id uuid,
@@ -482,7 +470,7 @@ CREATE TABLE copyright_notice_lifecycle_changes (
   ),
   CONSTRAINT copyright_lifecycle_event_source_shape CHECK (
     num_nonnulls(
-      copyright_notice_submission_id, copyright_notice_submission_assessment_identity_id,
+      copyright_notice_submission_id, copyright_notice_submission_assessment_id,
       copyright_notice_evidence_artifact_id, copyright_notice_correspondence_id,
       copyright_notice_legal_hold_assessment_id, copyright_notice_legal_hold_resolution_id,
       copyright_notice_deadline_id, copyright_restriction_id, copyright_notice_action_intent_id,
@@ -494,7 +482,7 @@ CREATE TABLE copyright_notice_lifecycle_changes (
       WHEN change_type IN ('supplement_received', 'appeal_received', 'counter_notice_received',
         'withdrawal_received', 'court_or_ccb_hold_received', 'appeal_reviewed', 'counter_notice_reviewed')
         THEN copyright_notice_submission_id IS NOT NULL
-      WHEN change_type = 'submission_assessed' THEN copyright_notice_submission_assessment_identity_id IS NOT NULL
+      WHEN change_type = 'submission_assessed' THEN copyright_notice_submission_assessment_id IS NOT NULL
       WHEN change_type = 'evidence_artifact_recorded' THEN copyright_notice_evidence_artifact_id IS NOT NULL
       WHEN change_type IN ('outbound_correspondence_created', 'agent_correspondence_approved',
         'email_correspondence_admitted') THEN copyright_notice_correspondence_id IS NOT NULL
@@ -526,8 +514,8 @@ CREATE TABLE copyright_notice_lifecycle_changes (
     FOREIGN KEY (copyright_notice_id, copyright_notice_deadline_id)
     REFERENCES copyright_notice_deadlines(copyright_notice_id, id) ON DELETE RESTRICT,
   CONSTRAINT fk_copyright_lifecycle_events__assessment_notice
-    FOREIGN KEY (copyright_notice_id, copyright_notice_submission_assessment_identity_id)
-    REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id) ON DELETE RESTRICT,
+    FOREIGN KEY (copyright_notice_id, copyright_notice_submission_assessment_id)
+    REFERENCES copyright_notice_submission_assessments(copyright_notice_id, id) ON DELETE RESTRICT,
   CONSTRAINT fk_copyright_lifecycle_events__artifact_notice
     FOREIGN KEY (copyright_notice_id, copyright_notice_evidence_artifact_id)
     REFERENCES copyright_notice_evidence_artifacts(copyright_notice_id, id) ON DELETE RESTRICT,
@@ -542,6 +530,8 @@ CREATE TABLE copyright_notice_lifecycle_changes (
     REFERENCES copyright_restrictions(copyright_notice_id, id) ON DELETE RESTRICT,
   UNIQUE (copyright_notice_id, id)
 ) PARTITION BY RANGE (id);
+
+CREATE TABLE copyright_notice_lifecycle_changes_default PARTITION OF copyright_notice_lifecycle_changes DEFAULT;
 
 CREATE TABLE copyright_notice_action_work_items (
   copyright_notice_id uuid NOT NULL,
@@ -674,7 +664,7 @@ CREATE INDEX idx_copyright_notice_submissions__guest_capability ON copyright_not
 CREATE UNIQUE INDEX idx_copyright_notice_submissions__one_guest_court_hold ON copyright_notice_submissions(copyright_notice_guest_capability_id) WHERE kind = 'court_or_ccb_hold' AND copyright_notice_guest_capability_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_submission_assessments__submission ON copyright_notice_submission_assessments(copyright_notice_submission_id, id DESC);
 CREATE INDEX idx_copyright_notice_submission_assessments__assessed_by ON copyright_notice_submission_assessments(assessed_by_id) WHERE assessed_by_id IS NOT NULL;
-CREATE INDEX idx_copyright_notice_counter_notice_assessment_targets__target ON copyright_notice_counter_notice_assessment_targets(copyright_notice_target_id, copyright_notice_submission_assessment_identity_id);
+CREATE INDEX idx_copyright_notice_counter_notice_assessment_targets__target ON copyright_notice_counter_notice_assessment_targets(copyright_notice_target_id, copyright_notice_submission_assessment_id);
 CREATE INDEX idx_copyright_notice_counter_notice_assessment_targets__notice ON copyright_notice_counter_notice_assessment_targets(copyright_notice_id);
 CREATE INDEX idx_copyright_notice_legal_hold_assessments__submission ON copyright_notice_legal_hold_assessments(copyright_notice_submission_id, id DESC);
 CREATE INDEX idx_copyright_notice_legal_hold_assessments__assessed_by ON copyright_notice_legal_hold_assessments(assessed_by_id, id DESC);
@@ -692,7 +682,7 @@ CREATE INDEX idx_copyright_notice_correspondence_messages__drafted_by ON copyrig
 CREATE INDEX idx_copyright_notice_correspondence_messages__approved_by ON copyright_notice_correspondence_messages(approved_by_id) WHERE approved_by_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_lifecycle_changes__notice ON copyright_notice_lifecycle_changes(copyright_notice_id, id DESC);
 CREATE INDEX idx_copyright_notice_lifecycle_changes__submission ON copyright_notice_lifecycle_changes(copyright_notice_submission_id) WHERE copyright_notice_submission_id IS NOT NULL;
-CREATE INDEX idx_copyright_notice_lifecycle_changes__assessment ON copyright_notice_lifecycle_changes(copyright_notice_submission_assessment_identity_id) WHERE copyright_notice_submission_assessment_identity_id IS NOT NULL;
+CREATE INDEX idx_copyright_notice_lifecycle_changes__assessment ON copyright_notice_lifecycle_changes(copyright_notice_submission_assessment_id) WHERE copyright_notice_submission_assessment_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_lifecycle_changes__artifact ON copyright_notice_lifecycle_changes(copyright_notice_evidence_artifact_id) WHERE copyright_notice_evidence_artifact_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_lifecycle_changes__correspondence ON copyright_notice_lifecycle_changes(copyright_notice_correspondence_id) WHERE copyright_notice_correspondence_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_lifecycle_changes__hold_assessment ON copyright_notice_lifecycle_changes(copyright_notice_legal_hold_assessment_id) WHERE copyright_notice_legal_hold_assessment_id IS NOT NULL;
@@ -718,6 +708,11 @@ BEGIN
   SELECT relname INTO logical_table_name FROM pg_class
     WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);
   IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;
+  IF TG_OP = 'DELETE' AND logical_table_name = 'copyright_notice_lifecycle_changes'
+    AND current_setting('app.copyright_caseless_lifecycle_retirement', true) = 'on'
+    AND OLD.copyright_notice_id IS NULL
+    AND fn_copyright_caseless_lifecycle_retirement_eligible(OLD.id, OLD.copyright_notice_delivery_work_item_id)
+  THEN RETURN OLD; END IF;
   IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN
     IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;
   END IF;
@@ -832,7 +827,15 @@ DECLARE
 BEGIN
   SELECT relname INTO logical_table_name FROM pg_class
     WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);
+  IF TG_OP = 'UPDATE' AND logical_table_name = 'copyright_notice_submission_assessments'
+    AND fn_copyright_case_purge_pointer_cut_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW))
+  THEN RETURN NEW; END IF;
   IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;
+  IF TG_OP = 'DELETE' AND logical_table_name = 'copyright_notice_email_intake_reviews' THEN
+    IF current_setting('app.copyright_receipt_review_retirement', true) = 'on'
+      AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)
+    THEN RETURN OLD; END IF;
+  END IF;
   IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN
     IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;
   END IF;
@@ -887,7 +890,7 @@ BEGIN
     FROM copyright_notice_submission_assessments assessment
     JOIN copyright_notice_submissions submission
       ON submission.id = assessment.copyright_notice_submission_id
-    WHERE assessment.id = NEW.copyright_notice_submission_assessment_identity_id
+    WHERE assessment.id = NEW.copyright_notice_submission_assessment_id
       AND submission.kind = 'counter_notice'
   ) THEN
     RAISE EXCEPTION 'counter-notice assessments may cover only targets in the same case' USING ERRCODE = 'check_violation';
@@ -1075,7 +1078,7 @@ BEGIN
       NEW.human_review_action = 'reverse'
       AND NEW.is_authorizing_assessment_automated
       AND EXISTS (
-        SELECT 1 FROM copyright_notice_submission_assessment_identities assessment
+        SELECT 1 FROM copyright_notice_submission_assessments assessment
         JOIN copyright_notice_submissions submission
           ON submission.id = assessment.copyright_notice_submission_id
         JOIN copyright_notice_form_intakes intake
@@ -1148,13 +1151,13 @@ BEGIN
   END IF;
   IF ROW(
     OLD.copyright_notice_id,
-    OLD.qualifying_counter_notice_assessment_identity_id,
+    OLD.qualifying_counter_notice_assessment_id,
     OLD.earliest_restoration_at,
     OLD.escalation_at,
     OLD.restoration_deadline_at
   ) IS DISTINCT FROM ROW(
     NEW.copyright_notice_id,
-    NEW.qualifying_counter_notice_assessment_identity_id,
+    NEW.qualifying_counter_notice_assessment_id,
     NEW.earliest_restoration_at,
     NEW.escalation_at,
     NEW.restoration_deadline_at
@@ -1247,7 +1250,7 @@ COMMENT ON COLUMN copyright_notices.territorial_decided_at IS 'Time staff reache
 COMMENT ON COLUMN copyright_notices.territorial_decided_by_id IS 'Retained staff identity for the current EU or UK decision.';
 COMMENT ON COLUMN copyright_notices.territorial_rationale_ciphertext IS 'Encrypted current EU or UK decision rationale retained with the case.';
 COMMENT ON COLUMN copyright_notices.territorial_public_explanation_ciphertext IS 'Encrypted public explanation of the current EU or UK decision retained with the case.';
-COMMENT ON COLUMN copyright_notices.last_lifecycle_activity_at IS 'Latest legal lifecycle activity retained as a case clock after detailed event history expires.';
+COMMENT ON COLUMN copyright_notices.last_lifecycle_activity_at IS 'Latest legal lifecycle activity used by the case purge clock.';
 COMMENT ON COLUMN copyright_notices.evidence_erased_at IS 'Time case evidence and private fields were erased after their separate retention period; final case deletion remains governed by the legal clock.';
 COMMENT ON TABLE copyright_notice_party_identities IS 'Case participants retained through root deletion so late account holds are fenced; the same purge job deletes them before their identity owner.';
 COMMENT ON COLUMN copyright_notice_party_identities.copyright_notice_id IS 'Case whose hold participant identity is retained.';
@@ -1301,7 +1304,7 @@ COMMENT ON COLUMN copyright_notice_submission_assessments.assessed_by_id IS 'Sta
 COMMENT ON COLUMN copyright_notice_submission_assessments.is_substantially_compliant IS 'Whether this exact submission contains the required elements for its legal procedure.';
 
 COMMENT ON TABLE copyright_notice_counter_notice_assessment_targets IS 'Exact hosted targets covered by a substantially compliant statutory counter-notice assessment.';
-COMMENT ON COLUMN copyright_notice_counter_notice_assessment_targets.copyright_notice_submission_assessment_identity_id IS 'Counter-notice compliance assessment whose scope is recorded.';
+COMMENT ON COLUMN copyright_notice_counter_notice_assessment_targets.copyright_notice_submission_assessment_id IS 'Counter-notice compliance assessment whose scope is recorded.';
 COMMENT ON COLUMN copyright_notice_counter_notice_assessment_targets.copyright_notice_target_id IS 'Exact hosted target the counter-notice asks to restore.';
 
 COMMENT ON TABLE copyright_notice_legal_hold_assessments IS 'Append-only staff assessment of whether a received court or CCB filing qualifies to block restoration under 17 USC 512(g) or 1507(d).';
@@ -1328,7 +1331,7 @@ COMMENT ON COLUMN copyright_notice_legal_hold_resolutions.rationale_ciphertext I
 
 COMMENT ON TABLE copyright_notice_deadlines IS 'Durable US counter-notice restoration window derived from an immutable substantially compliant counter-notice receipt.';
 COMMENT ON COLUMN copyright_notice_deadlines.copyright_notice_id IS 'Legal case governed by this restoration deadline.';
-COMMENT ON COLUMN copyright_notice_deadlines.qualifying_counter_notice_assessment_identity_id IS 'Compliance assessment whose referenced submission receipt starts the statutory clock.';
+COMMENT ON COLUMN copyright_notice_deadlines.qualifying_counter_notice_assessment_id IS 'Compliance assessment whose referenced submission receipt starts the statutory clock.';
 COMMENT ON COLUMN copyright_notice_deadlines.earliest_restoration_at IS 'Start of US federal business day ten in America/New_York.';
 COMMENT ON COLUMN copyright_notice_deadlines.escalation_at IS 'Start of US federal business day fourteen, when unresolved restoration requires urgent escalation.';
 COMMENT ON COLUMN copyright_notice_deadlines.restoration_deadline_at IS 'Exclusive end of US federal business day fourteen in America/New_York.';
@@ -1355,14 +1358,14 @@ COMMENT ON COLUMN copyright_notice_evidence_artifacts.media_type_id IS 'Untruste
 COMMENT ON COLUMN copyright_notice_evidence_artifacts.byte_size IS 'Preserved artifact byte length for bounds and integrity checks.';
 
 COMMENT ON TABLE copyright_notice_lifecycle_changes IS 'Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.
-Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers an account party to the case (claimant, submitter, repeat-infringer incident account, or post author of a target placement).
-Retention owner: cleanupPartitions (monthly partition retirement), copyright history';
+Retention window: case-owned rows remain until case purge. Standalone rows retire after six calendar years and applicable preservation holds.
+Retention owner: copyright case purge and caseless history retirement';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_id IS 'Legal case whose transition or correspondence event was recorded; NULL only for a replayed email-intake reply, which belongs to no case.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.change_type IS 'Versioned legal workflow event name.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.changed_by_id IS 'Retained user or staff actor identity for the event; NULL only for events that do not require an actor.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_action_intent_id IS 'Concrete action intent source; its restriction is derived through the required restriction FK.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_submission_id IS 'Submission whose receipt or review this event records.';
-COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_submission_assessment_identity_id IS 'Assessment that this event records.';
+COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_submission_assessment_id IS 'Assessment that this event records.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_evidence_artifact_id IS 'Evidence artifact recorded by this event.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_correspondence_id IS 'Correspondence message this event records.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_legal_hold_assessment_id IS 'Legal-hold assessment recorded by this event.';
@@ -1424,11 +1427,9 @@ CREATE INDEX idx_copyright_notice_evidence_artifacts__storage_object_id
   ON copyright_notice_evidence_artifacts (storage_object_id, id)
   WHERE storage_object_id IS NOT NULL;
 
-COMMENT ON TABLE copyright_notice_submission_assessment_identities IS 'Minimal stable assessment ids and owner scope that survive detailed assessment history retirement without conferring authorization.';
-COMMENT ON COLUMN copyright_notice_submission_assessment_identities.id IS 'Published UUIDv7 assessment identity; detailed assessments use this id while they exist.';
-COMMENT ON COLUMN copyright_notice_submission_assessment_identities.copyright_notice_id IS 'Owning case scope for durable exact-authority references.';
-COMMENT ON COLUMN copyright_notice_submission_assessment_identities.copyright_notice_submission_id IS 'Owning submission for the published assessment identity.';
-COMMENT ON COLUMN copyright_notice_submission_assessment_identities.created_at IS 'Identity creation time derived from its UUIDv7 id.';
+COMMENT ON COLUMN copyright_notice_submission_assessments.copyright_notice_id IS 'Owning case scope for durable exact-authority references.';
+COMMENT ON COLUMN copyright_notice_submission_assessments.copyright_notice_submission_id IS 'Owning submission for the published assessment identity.';
+COMMENT ON COLUMN copyright_notice_submission_assessments.created_at IS 'Identity creation time derived from its UUIDv7 id.';
 COMMENT ON COLUMN copyright_notices.current_territorial_decision_identity_id IS 'Current EU or UK published decision identity; result and authority are stored on this case.';
 COMMENT ON COLUMN copyright_notices.territorial_authorizing_assessment_identity_id IS 'Exact retained assessment identity that authorized the current territorial restriction, if any.';
 COMMENT ON COLUMN copyright_notices.territorial_decision_outcome IS 'Current final territorial result independent of detailed decision history.';
@@ -1465,3 +1466,6 @@ CREATE INDEX idx_copyright_notice_lifecycle_changes__case_activity
   WHERE change_type <> 'media_delivery_registry_replayed';
 
 COMMENT ON COLUMN copyright_notices.last_legal_activity_at IS 'Latest substantive legal decision or terminal case activity; retention starts here, and each deciding transaction advances it.';
+
+CREATE INDEX idx_copyright_notice_lifecycle_changes__caseless
+  ON copyright_notice_lifecycle_changes(id) WHERE copyright_notice_id IS NULL;

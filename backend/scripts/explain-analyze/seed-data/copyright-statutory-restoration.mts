@@ -9,7 +9,7 @@ const caseCount = 1200
 // deadline by id, which a primary-key walk would have to read before reaching the first open one.
 const backlogCount = 4000
 const analyze = `/* analyzeCopyrightStatutoryRestoration */ ANALYZE
-  copyright_notices, copyright_notice_submissions, copyright_notice_submission_assessment_identities,
+  copyright_notices, copyright_notice_submissions, copyright_notice_submission_assessments,
   copyright_notice_counter_notice_assessment_targets, copyright_notice_targets, copyright_restrictions,
   copyright_notice_deadlines, copyright_notice_action_work_items`
 
@@ -86,7 +86,7 @@ export async function seedCopyrightStatutoryRestoration(tx: TransactionQuery) {
   await tx(
     `/* seedCopyrightStatutoryRestoration:assessmentTargets */
       INSERT INTO copyright_notice_counter_notice_assessment_targets
-        (copyright_notice_submission_assessment_identity_id, copyright_notice_target_id)
+        (copyright_notice_submission_assessment_id, copyright_notice_target_id)
       SELECT assessment, target FROM unnest($1::uuid[], $2::uuid[]) AS fixture(assessment, target)`,
     [targets.map(row => row.assessment), targets.map(row => row.target)],
   )
@@ -107,7 +107,7 @@ export async function seedCopyrightStatutoryRestoration(tx: TransactionQuery) {
   )
   await tx(
     `/* seedCopyrightStatutoryRestoration:deadlines */ INSERT INTO copyright_notice_deadlines
-      (id, copyright_notice_id, qualifying_counter_notice_assessment_identity_id,
+      (id, copyright_notice_id, qualifying_counter_notice_assessment_id,
        earliest_restoration_at, escalation_at, restoration_deadline_at, resolved_at, cancelled_at)
       SELECT id, notice, assessment, earliest, earliest + INTERVAL '2 days',
         earliest + INTERVAL '4 days', CASE WHEN kind IN (4, 5) THEN $5::timestamptz END, CASE WHEN kind = 6 THEN $5::timestamptz END
@@ -158,7 +158,6 @@ export async function seedCopyrightStatutoryRestoration(tx: TransactionQuery) {
     seededRows: {
       copyright_notices: cases.length,
       copyright_notice_submissions: cases.length * 2,
-      copyright_notice_submission_assessment_identities: cases.length,
       copyright_notice_deadlines: deadlines.length,
       copyright_notice_counter_notice_assessment_targets: targets.length,
       copyright_notice_targets: targets.length,

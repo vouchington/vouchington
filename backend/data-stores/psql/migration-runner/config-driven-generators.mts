@@ -135,11 +135,6 @@ const generators: Record<string, () => Promise<() => string>> = {
       await import('../config-driven/0743-00-01-copyright-rationale-retention.mts')
     return generate
   },
-  '0737-00-01-copyright-history-partitions.mts': async () => {
-    const { default: generate } =
-      await import('../config-driven/0737-00-01-copyright-history-partitions.mts')
-    return generate
-  },
 }
 
 export async function readCanonicalConfigDrivenGenerator(file: string): Promise<string> {

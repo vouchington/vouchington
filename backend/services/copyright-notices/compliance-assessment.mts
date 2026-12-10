@@ -109,20 +109,12 @@ export async function appendCopyrightSubmissionAssessmentInTransaction(
     409,
     'Assessment must extend the current assessment tip',
   )
-  const { rows: identityRows } = await transaction<{ id: string }>(sql`
-    /* appendCopyrightSubmissionAssessment:identity */
-    INSERT INTO copyright_notice_submission_assessment_identities
-      (copyright_notice_id, copyright_notice_submission_id)
-    VALUES (${submissionRows[0].copyright_notice_id}, ${input.submissionId})
-    RETURNING id
-  `)
-  const assessmentId = identityRows[0]!.id
   const { rows } = await transaction(sql`/* appendCopyrightSubmissionAssessment */
     INSERT INTO copyright_notice_submission_assessments (
-      id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant,
+      copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant,
       supersedes_assessment_id, copyright_notice_form_screening_id
     ) VALUES (
-      ${assessmentId}, ${input.submissionId}, ${input.assessedAt}, ${input.currentUser?.id ?? null}, ${input.substantiallyCompliant},
+      ${input.submissionId}, ${input.assessedAt}, ${input.currentUser?.id ?? null}, ${input.substantiallyCompliant},
       ${input.supersedesAssessmentId ?? null}, ${input.copyrightFormScreeningId ?? null}
     )
     RETURNING id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant,
@@ -162,7 +154,7 @@ export async function appendCopyrightSubmissionAssessmentInTransaction(
     const { rows: scopedTargets } = await transaction<{ id: string }>(
       sql`/* appendCopyrightSubmissionAssessment:scopeCounterNoticeTargets */
       INSERT INTO copyright_notice_counter_notice_assessment_targets (
-        copyright_notice_submission_assessment_identity_id, copyright_notice_target_id
+        copyright_notice_submission_assessment_id, copyright_notice_target_id
       )
       SELECT ${assessment.id}, target.id
       FROM copyright_notice_targets target
@@ -181,9 +173,9 @@ export async function appendCopyrightSubmissionAssessmentInTransaction(
     await transaction(sql`/* appendCopyrightSubmissionAssessment:cancelDeadline */
       UPDATE copyright_notice_deadlines
       SET cancelled_at = ${input.assessedAt}
-      WHERE qualifying_counter_notice_assessment_identity_id IN (
+      WHERE qualifying_counter_notice_assessment_id IN (
         SELECT id
-        FROM copyright_notice_submission_assessment_identities
+        FROM copyright_notice_submission_assessments
         WHERE copyright_notice_submission_id = ${input.submissionId}
       )
         AND resolved_at IS NULL AND cancelled_at IS NULL
@@ -191,7 +183,7 @@ export async function appendCopyrightSubmissionAssessmentInTransaction(
   }
   await transaction(sql`/* appendCopyrightSubmissionAssessment:event */
     INSERT INTO copyright_notice_lifecycle_changes (copyright_notice_id, change_type, changed_by_id,
-      copyright_notice_submission_assessment_identity_id)
+      copyright_notice_submission_assessment_id)
     VALUES (${submissionRows[0].copyright_notice_id}, 'submission_assessed', ${input.currentUser?.id ?? null}, ${assessment.id})
   `)
   return assessment

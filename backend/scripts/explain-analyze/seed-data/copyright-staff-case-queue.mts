@@ -52,10 +52,10 @@ export async function seedCopyrightStaffCaseQueue() {
     (
       await query(
         `/* seedCopyrightStaffCaseQueue:assessmentIdentities */
-    INSERT INTO copyright_notice_submission_assessment_identities
-      (id, copyright_notice_id, copyright_notice_submission_id)
-    SELECT id, id, id FROM unnest($1::uuid[]) fixture(id)`,
-        [ids],
+    INSERT INTO copyright_notice_submission_assessments
+      (id, copyright_notice_id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant)
+    SELECT id, id, id, CURRENT_TIMESTAMP, $2::uuid, true FROM unnest($1::uuid[]) fixture(id)`,
+        [ids, seedUser.id],
       )
     ).rowCount,
     ids.length,
@@ -65,7 +65,7 @@ export async function seedCopyrightStaffCaseQueue() {
       await query(
         `/* seedCopyrightStaffCaseQueue:deadlines */
     INSERT INTO copyright_notice_deadlines
-      (id, copyright_notice_id, qualifying_counter_notice_assessment_identity_id,
+      (id, copyright_notice_id, qualifying_counter_notice_assessment_id,
        earliest_restoration_at, escalation_at, restoration_deadline_at, resolved_at)
     SELECT id, id, id, '2000-01-01T00:00:00Z',
       CASE WHEN ordinal <= $2::int OR ordinal % 2 = 0 THEN $3::timestamptz ELSE '2000-01-04T00:00:00Z' END,
@@ -83,7 +83,7 @@ export async function seedCopyrightStaffCaseQueue() {
       await query(
         `/* seedCopyrightStaffCaseQueue:counterReviews */
     INSERT INTO copyright_notice_counter_notice_reviews
-      (copyright_notice_submission_id, copyright_notice_submission_assessment_identity_id,
+      (copyright_notice_submission_id, copyright_notice_submission_assessment_id,
        copyright_notice_deadline_id, reviewed_at, reviewed_by_id, is_accepted, rationale_ciphertext)
     SELECT id, id, id, '2000-01-01T01:00:00Z', $2::uuid, TRUE, 'synthetic-rationale'
     FROM unnest($1::uuid[]) fixture(id)`,
@@ -145,8 +145,8 @@ async function cleanup(ids: readonly string[]) {
         DELETE FROM copyright_notice_counter_notice_reviews WHERE copyright_notice_submission_id = owned_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_deadlines', true);
         DELETE FROM copyright_notice_deadlines WHERE id = owned_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submission_assessment_identities', true);
-        DELETE FROM copyright_notice_submission_assessment_identities WHERE id = owned_id;
+        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submission_assessments', true);
+        DELETE FROM copyright_notice_submission_assessments WHERE id = owned_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submissions', true);
         DELETE FROM copyright_notice_submissions WHERE copyright_notice_id = owned_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notices', true);

@@ -86,13 +86,11 @@ export async function getTestCopyrightRepeatInfringerReview(reviewId: string) {
     created_at: Date
     updated_at: Date
   }>(sql`/* getTestCopyrightRepeatInfringerReview */
-    SELECT identity.id, identity.created_at AS opened_at,
-      review.outcome, review.outcome_at, identity.created_at,
-      COALESCE(review.outcome_at, identity.created_at) AS updated_at
-    FROM copyright_repeat_infringer_review_identities identity
-    LEFT JOIN copyright_repeat_infringer_reviews review
-      ON review.copyright_repeat_infringer_review_identity_id = identity.id
-    WHERE identity.id = ${reviewId}
+    SELECT review.id, review.created_at AS opened_at,
+      review.outcome, review.outcome_at, review.created_at,
+      COALESCE(review.outcome_at, review.created_at) AS updated_at
+    FROM copyright_repeat_infringer_reviews review
+    WHERE review.id = ${reviewId}
   `)
   return rows[0] ?? null
 }
@@ -114,7 +112,7 @@ export async function readTestRepeatInfringerReviewIdentityIds(
   const { rows } = await write<{ id: string }>(
     sql`/* readTestRepeatInfringerReviewIdentityIds */
     SELECT id
-    FROM copyright_repeat_infringer_review_identities
+    FROM copyright_repeat_infringer_reviews
     WHERE account_user_id = ${accountId}
     ORDER BY id
   `,

@@ -104,7 +104,7 @@ describe('territorial decision history purge', () => {
   const setPageSize = useCopyrightCasePurgePageSize()
 
   // no-mistakes-timeout-reason: a real case purge is a few hundred bounded pages, each run under the shared purge lock behind every parallel purge test
-  it('deletes monthly decision and redress history only for the permitted case and table', async () => {
+  it('deletes decision and redress history only for the permitted case and table', async () => {
     await setPageSize(20)
     const scene = await createTestEuParticipantCase('no_action')
     const noticeId = scene.receipt.notice_id
@@ -118,8 +118,8 @@ describe('territorial decision history purge', () => {
     const [decision] = await readTerritorialDecisionPredecessors(noticeId)
     if (!decision) throw new Error('Missing territorial decision history')
     const partitions = await readTerritorialPurgeDecisionPartitions(decision.id, redress.id)
-    expect(partitions.decision).toMatch(/^copyright_territorial_decisions__p_\d{4}_\d{2}$/)
-    expect(partitions.redress).toMatch(/^copyright_territorial_redress_decisions__p_\d{4}_\d{2}$/)
+    expect(partitions.decision).toBe('copyright_territorial_decisions_default')
+    expect(partitions.redress).toBe('copyright_territorial_redress_decisions_default')
 
     const targets = [
       [

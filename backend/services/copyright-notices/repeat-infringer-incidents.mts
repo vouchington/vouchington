@@ -129,7 +129,7 @@ export async function syncCopyrightRepeatInfringerIncidents(
       WHERE copyright_repeat_infringer_account_states.current_open_review_identity_id IS NULL
       RETURNING account_user_id, current_open_review_identity_id
     ), identities AS (
-      INSERT INTO copyright_repeat_infringer_review_identities (id, account_user_id)
+      INSERT INTO copyright_repeat_infringer_reviews (id, account_user_id)
       SELECT current_open_review_identity_id, account_user_id FROM opened ORDER BY account_user_id
       RETURNING id
     ) SELECT count(*) FROM identities

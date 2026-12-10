@@ -3,7 +3,6 @@
 import {
   ALL_MONTHLY_PARTITION_TABLES,
   CLASSIFIER_RESULT_PARTITION_TABLES,
-  COPYRIGHT_HISTORY_PARTITION_TABLES,
   POST_PARTITION_TABLES,
   USER_DATA_REQUEST_PARTITION_TABLES,
   USER_KEY_PARTITION_TABLES,
@@ -29,7 +28,6 @@ export type PartitionDropPolicy = {
   /** Review dispute evidence is also protected by a party's hold or a proceeding on the post. */
   reviewDisputeHistory?: true
   /** History row is preserved by a legal hold on a copyright case party or review account. */
-  copyrightHistory?: true
   /** Referenced tables whose FK teardown locks precede the history parent lock. */
   retirementReferenceTables?: readonly string[]
   /** Inbound FKs cleared before the detach, without a lock; the schema test requires coverage. */
@@ -69,14 +67,6 @@ const MONTHLY_POLICIES: PolicyEntry[] = ALL_MONTHLY_PARTITION_TABLES.map(config 
     ...(config.table === 'crawl_chunks' && {
       inFlightPredicates: ['gemini_embedding_2_embedding_created_at IS NULL'],
     }),
-  },
-])
-
-const COPYRIGHT_HISTORY_POLICIES: PolicyEntry[] = COPYRIGHT_HISTORY_PARTITION_TABLES.map(config => [
-  config.table,
-  {
-    minimumRetentionDays: null,
-    legalBasis: 'docs/requirements/moderation/COPYRIGHT-NOTICES.md#evidence-retention',
   },
 ])
 
@@ -121,7 +111,6 @@ const TRANSITION_HISTORY_POLICIES: PolicyEntry[] = Object.entries(
 export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Object.fromEntries([
   ...NULL_MINIMUM_POLICIES,
   ...MONTHLY_POLICIES,
-  ...COPYRIGHT_HISTORY_POLICIES,
   ...CLASSIFIER_RESULT_POLICIES,
   ...USER_DATA_REQUEST_PARTITION_TABLES.map((table): PolicyEntry => [
     table,

@@ -33,10 +33,10 @@ export function searchDueStatutoryCopyrightRestorationDeadlineIds(
         AND deadline.resolved_at IS NULL AND deadline.cancelled_at IS NULL
         AND (
           SELECT true
-          FROM copyright_notice_submission_assessment_identities assessment`
+          FROM copyright_notice_submission_assessments assessment`
   appendRestorableTargetJoins(query)
   query.append(sql`
-          WHERE assessment.id = deadline.qualifying_counter_notice_assessment_identity_id`)
+          WHERE assessment.id = deadline.qualifying_counter_notice_assessment_id`)
   appendRestorableTargetPredicates(query)
   query.append(sql`
           LIMIT 1
@@ -118,8 +118,8 @@ function appendDueStatutoryRestorationCandidates(query: SQLStatement, now: Date)
   query.append(sql`
     FROM copyright_notice_deadlines deadline
     JOIN copyright_notices notice ON notice.id = deadline.copyright_notice_id
-    JOIN copyright_notice_submission_assessment_identities assessment
-      ON assessment.id = deadline.qualifying_counter_notice_assessment_identity_id`)
+    JOIN copyright_notice_submission_assessments assessment
+      ON assessment.id = deadline.qualifying_counter_notice_assessment_id`)
   appendRestorableTargetJoins(query)
   query.append(sql`
     WHERE deadline.earliest_restoration_at <= ${now}
@@ -134,7 +134,7 @@ function appendRestorableTargetJoins(query: SQLStatement): void {
       AND submission.current_assessment_identity_id = assessment.id
       AND submission.current_assessment_is_substantially_compliant
     JOIN copyright_notice_counter_notice_assessment_targets assessment_target
-      ON assessment_target.copyright_notice_submission_assessment_identity_id = assessment.id
+      ON assessment_target.copyright_notice_submission_assessment_id = assessment.id
     JOIN copyright_notice_targets target ON target.id = assessment_target.copyright_notice_target_id
     JOIN copyright_restrictions restriction ON restriction.copyright_notice_target_id = target.id`)
 }

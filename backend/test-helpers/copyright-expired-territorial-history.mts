@@ -29,9 +29,9 @@ export async function createTestExpiredTerritorialDecisionHistory(
     const submissionId = submissions[0]!.id
     const { rows: assessments } = await transaction<{ id: string }>(sql`
       /* expiredTerritorialHistoryAssessmentIdentity */
-      INSERT INTO copyright_notice_submission_assessment_identities
-        (copyright_notice_id, copyright_notice_submission_id)
-      VALUES (${noticeId}, ${submissionId}) RETURNING id`)
+      INSERT INTO copyright_notice_submission_assessments
+        (copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant)
+      VALUES (${submissionId}, ${receivedAt}, ${actorId}, true) RETURNING id`)
     assessmentId = assessments[0]!.id
     await transaction(sql`/* expiredTerritorialHistoryAssessmentOwner */
       UPDATE copyright_notice_submissions SET
@@ -42,9 +42,12 @@ export async function createTestExpiredTerritorialDecisionHistory(
   }
   const decisionId = uuidv7()
   await transaction(sql`/* expiredTerritorialHistoryDecisionIdentity */
-    INSERT INTO copyright_territorial_decision_identities
-      (id, copyright_notice_id, jurisdiction)
-    VALUES (${decisionId}, ${noticeId}, 'eu_dsa')`)
+    INSERT INTO copyright_territorial_decisions
+      (id, copyright_notice_id, jurisdiction, decided_at, decided_by_id, outcome,
+        copyright_notice_submission_assessment_id, automation_disclosure,
+        rationale_ciphertext, public_explanation_ciphertext)
+    VALUES (${decisionId}, ${noticeId}, 'eu_dsa', ${receivedAt}, ${actorId}, ${outcome},
+      ${assessmentId}, 'human', 'rationale', 'explanation')`)
   await transaction(sql`/* expiredTerritorialHistoryDecisionOwner */
     UPDATE copyright_notices SET
       current_territorial_decision_identity_id = ${decisionId},
@@ -78,9 +81,9 @@ export async function decideTestExpiredTerritorialRedress(
     WHERE id = ${requestId} FOR UPDATE`)
   const actorId = requests[0]!.submitted_by_id
   await transaction(sql`/* decideExpiredTerritorialRedressIdentity */
-    INSERT INTO copyright_territorial_redress_decision_identities
-      (id, copyright_territorial_redress_request_id)
-    VALUES (${decisionId}, ${requestId})`)
+    INSERT INTO copyright_territorial_redress_decisions
+      (id, copyright_territorial_redress_request_id, decided_by_id, staff_disposition, rationale_ciphertext)
+    VALUES (${decisionId}, ${requestId}, ${actorId}, ${disposition}, 'reason')`)
   await transaction(sql`/* decideExpiredTerritorialRedressOwner */
     UPDATE copyright_territorial_redress_requests SET
       current_staff_decision_identity_id = ${decisionId},

@@ -1491,11 +1491,15 @@
       "returnsSet": false
     },
     "fn_copyright_case_purge_pointer_cut_permitted(table_name text, old_row jsonb, new_row jsonb)": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_case_purge_pointer_cut_permitted(table_name text, old_row jsonb, new_row jsonb)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE\nAS $function$\nDECLARE\n  allowed text[];\n  column_name text;\n  notice_id text := current_setting('app.copyright_case_purge_notice_id', true);\nBEGIN\n  IF fn_copyright_case_purge_permitted(table_name) IS NOT TRUE\n    OR COALESCE(old_row ->> CASE WHEN table_name = 'copyright_notices' THEN 'id'\n      ELSE 'copyright_notice_id' END, '') <> notice_id THEN RETURN false; END IF;\n  allowed := CASE table_name\n    WHEN 'copyright_notices' THEN ARRAY[\n      'current_territorial_decision_identity_id', 'territorial_authorizing_assessment_identity_id',\n      'territorial_decision_outcome', 'territorial_decided_at', 'territorial_decided_by_id',\n      'territorial_rationale_ciphertext', 'territorial_public_explanation_ciphertext']\n    WHEN 'copyright_notice_submissions' THEN ARRAY[\n      'copyright_notice_guest_capability_id', 'current_assessment_identity_id',\n      'current_assessment_is_substantially_compliant', 'current_assessed_at',\n      'current_assessed_by_id', 'current_assessment_form_screening_id']\n    WHEN 'copyright_territorial_redress_requests' THEN ARRAY[\n      'staff_disposition', 'current_staff_decision_identity_id', 'decided_at',\n      'decided_by_id', 'rationale_ciphertext']\n    WHEN 'copyright_territorial_decisions' THEN ARRAY['supersedes_decision_id']\n    ELSE NULL\n  END;\n  IF allowed IS NULL OR (old_row - allowed) IS DISTINCT FROM (new_row - allowed) THEN\n    RETURN false;\n  END IF;\n  FOREACH column_name IN ARRAY allowed LOOP\n    IF new_row ->> column_name IS NOT NULL THEN RETURN false; END IF;\n  END LOOP;\n  RETURN true;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_case_purge_pointer_cut_permitted(table_name text, old_row jsonb, new_row jsonb)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE\nAS $function$\nDECLARE\n  allowed text[];\n  column_name text;\n  notice_id text := current_setting('app.copyright_case_purge_notice_id', true);\nBEGIN\n  IF fn_copyright_case_purge_permitted(table_name) IS NOT TRUE\n    OR COALESCE(old_row ->> CASE WHEN table_name = 'copyright_notices' THEN 'id'\n      ELSE 'copyright_notice_id' END, '') <> notice_id THEN RETURN false; END IF;\n  allowed := CASE table_name\n    WHEN 'copyright_notices' THEN ARRAY[\n      'current_territorial_decision_identity_id', 'territorial_authorizing_assessment_identity_id',\n      'territorial_decision_outcome', 'territorial_decided_at', 'territorial_decided_by_id',\n      'territorial_rationale_ciphertext', 'territorial_public_explanation_ciphertext']\n    WHEN 'copyright_notice_submissions' THEN ARRAY[\n      'copyright_notice_guest_capability_id', 'current_assessment_identity_id',\n      'current_assessment_is_substantially_compliant', 'current_assessed_at',\n      'current_assessed_by_id', 'current_assessment_form_screening_id']\n    WHEN 'copyright_territorial_redress_requests' THEN ARRAY[\n      'staff_disposition', 'current_staff_decision_identity_id', 'decided_at',\n      'decided_by_id', 'rationale_ciphertext']\n    WHEN 'copyright_territorial_decisions' THEN ARRAY['supersedes_decision_id']\n    WHEN 'copyright_notice_submission_assessments' THEN ARRAY['supersedes_assessment_id']\n    ELSE NULL\n  END;\n  IF allowed IS NULL OR (old_row - allowed) IS DISTINCT FROM (new_row - allowed) THEN\n    RETURN false;\n  END IF;\n  FOREACH column_name IN ARRAY allowed LOOP\n    IF new_row ->> column_name IS NOT NULL THEN RETURN false; END IF;\n  END LOOP;\n  RETURN true;\nEND;\n$function$\n",
+      "returnsSet": false
+    },
+    "fn_copyright_caseless_lifecycle_retirement_eligible(event_id uuid, delivery_id uuid)": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_caseless_lifecycle_retirement_eligible(event_id uuid, delivery_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE\nAS $function$\nBEGIN\n  RETURN event_id < fn_min_uuidv7((CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC')\n    AND EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery\n      JOIN copyright_notice_email_intakes intake ON intake.id = delivery.copyright_notice_email_intake_id\n      WHERE delivery.id = delivery_id AND delivery.copyright_notice_id IS NULL\n        AND intake.copyright_notice_id IS NULL AND intake.erased_at IS NOT NULL\n        AND delivery.state NOT IN ('pending', 'claimed')\n        AND NOT EXISTS (SELECT 1 FROM copyright_email_receipt_preservation_holds held\n          WHERE held.copyright_notice_email_intake_id = intake.id\n            AND (held.released_at IS NULL OR held.released_at >\n              (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC')));\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_copyright_decision_rationale_retention_eligible(rationale copyright_decision_rationales, cutoff_at timestamp with time zone)": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_decision_rationale_retention_eligible(rationale copyright_decision_rationales, cutoff_at timestamp with time zone)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  WITH retention_bound AS (\n    SELECT LEAST(cutoff_at,\n      ((transaction_timestamp() AT TIME ZONE 'UTC') - INTERVAL '6 years') AT TIME ZONE 'UTC'\n    ) AS eligible_before_at\n  ), preserved_cases AS NOT MATERIALIZED (\n    \n      SELECT party.copyright_notice_id AS notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notice_party_identities party ON party.account_user_id = hold.account_user_id\n      JOIN copyright_notices notice ON notice.id = party.copyright_notice_id\n      UNION ALL\n      SELECT notice.id AS notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notices notice ON notice.claimant_user_id = hold.account_user_id\n      UNION ALL\n      SELECT submission.copyright_notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notice_submissions submission\n        ON submission.submitted_by_id = hold.account_user_id\n      UNION ALL\n      SELECT incident.copyright_notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_repeat_infringer_incidents incident\n        ON incident.account_user_id = hold.account_user_id\n      UNION ALL\n      SELECT target.copyright_notice_id, hold.released_at\n      FROM copyright_notice_targets target\n      CROSS JOIN LATERAL (\n    SELECT post.created_by_id AS user_id, 'post_author'::text AS basis\n    FROM image_placements post_binding\n    JOIN posts post ON post.id = post_binding.post_id\n    WHERE post_binding.placement_id = target.placement_id\n      AND TRUE\n    UNION ALL\n    SELECT CASE WHEN FALSE THEN surface.user_id\n      ELSE target.surface_owner_user_id END AS user_id,\n      'profile_owner'::text AS basis\n    FROM image_surface_placements surface\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind = 'user-profile-image'\n      AND TRUE\n    UNION ALL\n    SELECT CASE WHEN FALSE THEN link.user_id\n      ELSE target.surface_owner_user_id END AS user_id,\n      'profile_owner'::text AS basis\n    FROM image_surface_placements surface\n    LEFT JOIN user_profile_links link ON link.id = surface.user_profile_link_id\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind = 'user-profile-link-image'\n      AND TRUE\n    UNION ALL\n    SELECT activation.bound_by_id AS user_id, 'activation_binder'::text AS basis\n    FROM image_surface_placements surface\n    JOIN LATERAL (\n      SELECT recorded.bound_by_id, recorded.is_bound_by_administrator\n      FROM image_surface_placement_activations recorded\n      WHERE recorded.placement_id = surface.placement_id\n        AND recorded.placement_revision = target.surface_activation_revision\n    ) activation ON true\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind IN ('community-profile-image', 'community-banner-image')\n      AND TRUE AND (TRUE OR activation.is_bound_by_administrator = FALSE)\n    UNION ALL\n    SELECT member.user_id, 'community_owner'::text AS basis\n    FROM image_surface_placements surface\n    JOIN community_members member ON member.community_id = surface.community_id\n      AND member.role = 'owner' AND member.removed_at IS NULL\n    LEFT JOIN LATERAL (\n      SELECT recorded.bound_by_id\n      FROM image_surface_placement_activations recorded\n      WHERE recorded.placement_id = surface.placement_id\n        AND recorded.placement_revision = target.surface_activation_revision\n    ) activation ON true\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind IN ('community-profile-image', 'community-banner-image')\n      AND FALSE AND member.user_id IS DISTINCT FROM activation.bound_by_id\n  ) party\n      JOIN user_legal_preservation_holds hold ON hold.account_user_id = party.user_id\n    \n  )\n  SELECT uuid_extract_timestamp(rationale.id) < retention_bound.eligible_before_at AND (\n    (rationale.copyright_notice_id IS NOT NULL AND EXISTS (\n      SELECT 1 FROM copyright_notices notice WHERE notice.id = rationale.copyright_notice_id\n        AND notice.jurisdiction IN ('eu_dsa', 'uk') AND NOT EXISTS (\n          SELECT 1 FROM preserved_cases held\n          WHERE held.notice_id = notice.id AND held.released_at IS NULL)\n    ))\n    OR (rationale.copyright_notice_email_intake_id IS NOT NULL AND (\n      (EXISTS (SELECT 1 FROM copyright_notice_email_intakes link\n          JOIN copyright_notices notice ON notice.id = link.copyright_notice_id\n          WHERE link.id = rationale.copyright_notice_email_intake_id\n            AND notice.jurisdiction IN ('eu_dsa', 'uk'))\n        AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes link\n          JOIN copyright_notices notice ON notice.id = link.copyright_notice_id\n          WHERE link.id = rationale.copyright_notice_email_intake_id\n            AND (notice.jurisdiction = 'us_dmca'\n              OR EXISTS (SELECT 1 FROM preserved_cases held\n              WHERE held.notice_id = notice.id AND held.released_at IS NULL))))\n      OR (NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes link\n          WHERE link.id = rationale.copyright_notice_email_intake_id AND link.copyright_notice_id IS NOT NULL)\n        AND EXISTS (SELECT 1 FROM copyright_notice_email_intakes receipt\n          WHERE receipt.id = rationale.copyright_notice_email_intake_id\n            AND receipt.review_decision = 'rejected'\n            AND receipt.reviewed_at < retention_bound.eligible_before_at)\n        AND NOT EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery\n          WHERE delivery.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_id\n            AND (delivery.state IN ('pending', 'claimed') OR delivery.updated_at >= retention_bound.eligible_before_at)))\n    ))\n    OR (rationale.copyright_repeat_infringer_review_identity_id IS NOT NULL\n      AND EXISTS (SELECT 1 FROM copyright_repeat_infringer_review_identities review\n        WHERE review.id = rationale.copyright_repeat_infringer_review_identity_id\n          AND NOT EXISTS (SELECT 1 FROM user_legal_preservation_holds held\n            WHERE held.account_user_id = review.account_user_id AND held.released_at IS NULL)))\n    OR (rationale.account_user_id IS NOT NULL\n      AND NOT EXISTS (SELECT 1 FROM user_legal_preservation_holds held\n        WHERE held.account_user_id = rationale.account_user_id\n          AND (held.released_at IS NULL OR held.released_at >= retention_bound.eligible_before_at)))\n  ) FROM retention_bound\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_decision_rationale_retention_eligible(rationale copyright_decision_rationales, cutoff_at timestamp with time zone)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  WITH retention_bound AS (\n    SELECT LEAST(cutoff_at,\n      ((transaction_timestamp() AT TIME ZONE 'UTC') - INTERVAL '6 years') AT TIME ZONE 'UTC'\n    ) AS eligible_before_at\n  ), preserved_cases AS NOT MATERIALIZED (\n    \n      SELECT party.copyright_notice_id AS notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notice_party_identities party ON party.account_user_id = hold.account_user_id\n      JOIN copyright_notices notice ON notice.id = party.copyright_notice_id\n      UNION ALL\n      SELECT notice.id AS notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notices notice ON notice.claimant_user_id = hold.account_user_id\n      UNION ALL\n      SELECT submission.copyright_notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notice_submissions submission\n        ON submission.submitted_by_id = hold.account_user_id\n      UNION ALL\n      SELECT incident.copyright_notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_repeat_infringer_incidents incident\n        ON incident.account_user_id = hold.account_user_id\n      UNION ALL\n      SELECT target.copyright_notice_id, hold.released_at\n      FROM copyright_notice_targets target\n      CROSS JOIN LATERAL (\n    SELECT post.created_by_id AS user_id, 'post_author'::text AS basis\n    FROM image_placements post_binding\n    JOIN posts post ON post.id = post_binding.post_id\n    WHERE post_binding.placement_id = target.placement_id\n      AND TRUE\n    UNION ALL\n    SELECT CASE WHEN FALSE THEN surface.user_id\n      ELSE target.surface_owner_user_id END AS user_id,\n      'profile_owner'::text AS basis\n    FROM image_surface_placements surface\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind = 'user-profile-image'\n      AND TRUE\n    UNION ALL\n    SELECT CASE WHEN FALSE THEN link.user_id\n      ELSE target.surface_owner_user_id END AS user_id,\n      'profile_owner'::text AS basis\n    FROM image_surface_placements surface\n    LEFT JOIN user_profile_links link ON link.id = surface.user_profile_link_id\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind = 'user-profile-link-image'\n      AND TRUE\n    UNION ALL\n    SELECT activation.bound_by_id AS user_id, 'activation_binder'::text AS basis\n    FROM image_surface_placements surface\n    JOIN LATERAL (\n      SELECT recorded.bound_by_id, recorded.is_bound_by_administrator\n      FROM image_surface_placement_activations recorded\n      WHERE recorded.placement_id = surface.placement_id\n        AND recorded.placement_revision = target.surface_activation_revision\n    ) activation ON true\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind IN ('community-profile-image', 'community-banner-image')\n      AND TRUE AND (TRUE OR activation.is_bound_by_administrator = FALSE)\n    UNION ALL\n    SELECT member.user_id, 'community_owner'::text AS basis\n    FROM image_surface_placements surface\n    JOIN community_members member ON member.community_id = surface.community_id\n      AND member.role = 'owner' AND member.removed_at IS NULL\n    LEFT JOIN LATERAL (\n      SELECT recorded.bound_by_id\n      FROM image_surface_placement_activations recorded\n      WHERE recorded.placement_id = surface.placement_id\n        AND recorded.placement_revision = target.surface_activation_revision\n    ) activation ON true\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind IN ('community-profile-image', 'community-banner-image')\n      AND FALSE AND member.user_id IS DISTINCT FROM activation.bound_by_id\n  ) party\n      JOIN user_legal_preservation_holds hold ON hold.account_user_id = party.user_id\n    \n  )\n  SELECT uuid_extract_timestamp(rationale.id) < retention_bound.eligible_before_at AND (\n    (rationale.copyright_notice_id IS NOT NULL AND EXISTS (\n      SELECT 1 FROM copyright_notices notice WHERE notice.id = rationale.copyright_notice_id\n        AND notice.jurisdiction IN ('eu_dsa', 'uk') AND NOT EXISTS (\n          SELECT 1 FROM preserved_cases held\n          WHERE held.notice_id = notice.id AND held.released_at IS NULL)\n    ))\n    OR (rationale.copyright_notice_email_intake_id IS NOT NULL AND (\n      (EXISTS (SELECT 1 FROM copyright_notice_email_intakes link\n          JOIN copyright_notices notice ON notice.id = link.copyright_notice_id\n          WHERE link.id = rationale.copyright_notice_email_intake_id\n            AND notice.jurisdiction IN ('eu_dsa', 'uk'))\n        AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes link\n          JOIN copyright_notices notice ON notice.id = link.copyright_notice_id\n          WHERE link.id = rationale.copyright_notice_email_intake_id\n            AND (notice.jurisdiction = 'us_dmca'\n              OR EXISTS (SELECT 1 FROM preserved_cases held\n              WHERE held.notice_id = notice.id AND held.released_at IS NULL))))\n      OR (NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes link\n          WHERE link.id = rationale.copyright_notice_email_intake_id AND link.copyright_notice_id IS NOT NULL)\n        AND EXISTS (SELECT 1 FROM copyright_notice_email_intakes receipt\n          WHERE receipt.id = rationale.copyright_notice_email_intake_id\n            AND receipt.review_decision = 'rejected'\n            AND receipt.reviewed_at < retention_bound.eligible_before_at)\n        AND NOT EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery\n          WHERE delivery.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_id\n            AND (delivery.state IN ('pending', 'claimed') OR delivery.updated_at >= retention_bound.eligible_before_at)))\n    ))\n    OR (rationale.copyright_repeat_infringer_review_id IS NOT NULL\n      AND EXISTS (SELECT 1 FROM copyright_repeat_infringer_reviews review\n        WHERE review.id = rationale.copyright_repeat_infringer_review_id\n          AND NOT EXISTS (SELECT 1 FROM user_legal_preservation_holds held\n            WHERE held.account_user_id = review.account_user_id AND held.released_at IS NULL)))\n    OR (rationale.account_user_id IS NOT NULL\n      AND NOT EXISTS (SELECT 1 FROM user_legal_preservation_holds held\n        WHERE held.account_user_id = rationale.account_user_id\n          AND (held.released_at IS NULL OR held.released_at >= retention_bound.eligible_before_at)))\n  ) FROM retention_bound\n$function$\n",
       "returnsSet": false
     },
     "fn_copyright_receipt_review_retirement_allowed(old_row copyright_notice_email_intakes, new_row copyright_notice_email_intakes)": {
@@ -1504,6 +1508,10 @@
     },
     "fn_copyright_receipt_review_retirement_eligible(receipt_id uuid)": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_receipt_review_retirement_eligible(receipt_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE\nAS $function$\nBEGIN\n  RETURN EXISTS (SELECT 1 FROM copyright_notice_email_intakes receipt\n    WHERE receipt.id = receipt_id AND receipt.review_decision IS NOT NULL\n      AND receipt.reviewed_at IS NOT NULL\n      AND receipt.erased_at IS NOT NULL\n      AND NOT EXISTS (SELECT 1 FROM copyright_email_receipt_preservation_holds hold\n        WHERE hold.copyright_notice_email_intake_id = receipt.id AND hold.released_at IS NULL)\n      AND GREATEST(receipt.created_at, receipt.reviewed_at,\n        (SELECT max(hold.released_at) FROM copyright_email_receipt_preservation_holds hold\n         WHERE hold.copyright_notice_email_intake_id = receipt.id),\n        (SELECT max(GREATEST(delivery.created_at, delivery.sent_at, delivery.bounced_at))\n         FROM copyright_notice_delivery_work_items delivery\n         WHERE delivery.copyright_notice_email_intake_id = receipt.id))\n        <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC'\n      AND receipt.raw_storage_object_id IS NULL\n      AND receipt.copyright_notice_id IS NULL\n      AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_reviews review\n        WHERE review.copyright_notice_email_intake_id = receipt.id\n          AND review.promoted_copyright_notice_id IS NOT NULL)\n      AND NOT EXISTS (SELECT 1 FROM copyright_notice_correspondence_messages correspondence\n        WHERE correspondence.copyright_notice_email_intake_id = receipt.id)\n      AND NOT EXISTS (SELECT 1 FROM copyright_decision_rationales rationale\n        WHERE rationale.copyright_notice_email_intake_id = receipt.id)\n      AND NOT EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery\n        WHERE delivery.copyright_notice_email_intake_id = receipt.id\n          AND delivery.state IN ('pending', 'claimed')));\nEND;\n$function$\n",
+      "returnsSet": false
+    },
+    "fn_copyright_repeat_review_retirement_eligible(review_id uuid, account_id uuid, decided_at timestamp with time zone)": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_repeat_review_retirement_eligible(review_id uuid, account_id uuid, decided_at timestamp with time zone)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE\nAS $function$\nBEGIN\n  RETURN decided_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC'\n    AND NOT EXISTS (SELECT 1 FROM user_legal_preservation_holds held\n      WHERE held.account_user_id = account_id AND held.released_at IS NULL)\n    AND NOT EXISTS (SELECT 1 FROM copyright_repeat_infringer_account_states state\n      WHERE state.account_user_id = account_id AND review_id IN (\n        state.current_open_review_identity_id,\n        state.current_decided_review_identity_id,\n        state.effective_termination_review_identity_id))\n    AND NOT EXISTS (SELECT 1 FROM copyright_decision_rationales rationale\n      WHERE rationale.copyright_repeat_infringer_review_id = review_id);\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_copyright_retention_erasable_columns(table_name text)": {
@@ -1588,6 +1596,10 @@
     },
     "fn_field_changes(before_fields jsonb, after_fields jsonb)": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_field_changes(before_fields jsonb, after_fields jsonb)\n RETURNS jsonb\n LANGUAGE sql\n IMMUTABLE\nAS $function$\n  SELECT COALESCE(jsonb_object_agg(field, jsonb_build_object(\n    'before', before_fields -> field, 'after', after_fields -> field)), '{}'::jsonb)\n  FROM (SELECT jsonb_object_keys(before_fields || after_fields) AS field) fields\n  WHERE before_fields -> field IS DISTINCT FROM after_fields -> field\n$function$\n",
+      "returnsSet": false
+    },
+    "fn_guard_copyright_repeat_infringer_review()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_guard_copyright_repeat_infringer_review()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE'\n    AND current_setting('app.copyright_repeat_review_retirement', true) = 'on'\n    AND fn_copyright_repeat_review_retirement_eligible(OLD.id, OLD.account_user_id, OLD.outcome_at)\n  THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND OLD.outcome IS NULL AND NEW.outcome IS NOT NULL\n    AND (to_jsonb(OLD) - ARRAY['outcome', 'outcome_at', 'outcome_by_id', 'rationale_ciphertext', 'updated_at', 'created_at'])\n      IS NOT DISTINCT FROM\n        (to_jsonb(NEW) - ARRAY['outcome', 'outcome_at', 'outcome_by_id', 'rationale_ciphertext', 'updated_at', 'created_at'])\n  THEN RETURN NEW; END IF;\n  RAISE EXCEPTION 'completed copyright repeat-infringer review history is immutable' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_lock_active_user_for_mutation(target_user_id uuid, for_update boolean)": {
@@ -1875,11 +1887,11 @@
       "returnsSet": false
     },
     "fn_reject_copyright_counter_notice_assessment_target_scope()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_counter_notice_assessment_target_scope()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM copyright_notice_submission_assessments assessment\n    JOIN copyright_notice_submissions submission\n      ON submission.id = assessment.copyright_notice_submission_id\n    WHERE assessment.id = NEW.copyright_notice_submission_assessment_identity_id\n      AND submission.kind = 'counter_notice'\n  ) THEN\n    RAISE EXCEPTION 'counter-notice assessments may cover only targets in the same case' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_counter_notice_assessment_target_scope()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM copyright_notice_submission_assessments assessment\n    JOIN copyright_notice_submissions submission\n      ON submission.id = assessment.copyright_notice_submission_id\n    WHERE assessment.id = NEW.copyright_notice_submission_assessment_id\n      AND submission.kind = 'counter_notice'\n  ) THEN\n    RAISE EXCEPTION 'counter-notice assessments may cover only targets in the same case' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_deadline()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_deadline()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright deadlines are durable statutory records' USING ERRCODE = 'check_violation';\n  END IF;\n  IF ROW(\n    OLD.copyright_notice_id,\n    OLD.qualifying_counter_notice_assessment_identity_id,\n    OLD.earliest_restoration_at,\n    OLD.escalation_at,\n    OLD.restoration_deadline_at\n  ) IS DISTINCT FROM ROW(\n    NEW.copyright_notice_id,\n    NEW.qualifying_counter_notice_assessment_identity_id,\n    NEW.earliest_restoration_at,\n    NEW.escalation_at,\n    NEW.restoration_deadline_at\n  ) THEN\n    RAISE EXCEPTION 'copyright deadline origin and schedule are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (OLD.resolved_at IS NOT NULL OR OLD.cancelled_at IS NOT NULL)\n    AND ROW(OLD.resolved_at, OLD.cancelled_at) IS DISTINCT FROM ROW(NEW.resolved_at, NEW.cancelled_at) THEN\n    RAISE EXCEPTION 'copyright deadline terminal outcome is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_deadline()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright deadlines are durable statutory records' USING ERRCODE = 'check_violation';\n  END IF;\n  IF ROW(\n    OLD.copyright_notice_id,\n    OLD.qualifying_counter_notice_assessment_id,\n    OLD.earliest_restoration_at,\n    OLD.escalation_at,\n    OLD.restoration_deadline_at\n  ) IS DISTINCT FROM ROW(\n    NEW.copyright_notice_id,\n    NEW.qualifying_counter_notice_assessment_id,\n    NEW.earliest_restoration_at,\n    NEW.escalation_at,\n    NEW.restoration_deadline_at\n  ) THEN\n    RAISE EXCEPTION 'copyright deadline origin and schedule are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (OLD.resolved_at IS NOT NULL OR OLD.cancelled_at IS NOT NULL)\n    AND ROW(OLD.resolved_at, OLD.cancelled_at) IS DISTINCT FROM ROW(NEW.resolved_at, NEW.cancelled_at) THEN\n    RAISE EXCEPTION 'copyright deadline terminal outcome is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_decision_rationale_mutation()": {
@@ -1911,7 +1923,7 @@
       "returnsSet": false
     },
     "fn_reject_copyright_immutable_with_actor_erasure()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_immutable_with_actor_erasure()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  logical_table_name text;\n  actor_column text;\n  old_actor jsonb;\n  new_actor jsonb;\nBEGIN\n  SELECT relname INTO logical_table_name FROM pg_class\n    WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright legal records are retained' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (to_jsonb(OLD) - TG_ARGV) IS DISTINCT FROM (to_jsonb(NEW) - TG_ARGV) THEN\n    RAISE EXCEPTION 'copyright legal records are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  FOREACH actor_column IN ARRAY TG_ARGV LOOP\n    old_actor := to_jsonb(OLD) -> actor_column;\n    new_actor := to_jsonb(NEW) -> actor_column;\n    IF old_actor IS DISTINCT FROM new_actor\n      AND (old_actor = 'null'::jsonb OR new_actor <> 'null'::jsonb) THEN\n      RAISE EXCEPTION 'copyright legal record actors may only be erased' USING ERRCODE = 'check_violation';\n    END IF;\n  END LOOP;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_immutable_with_actor_erasure()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  logical_table_name text;\n  actor_column text;\n  old_actor jsonb;\n  new_actor jsonb;\nBEGIN\n  SELECT relname INTO logical_table_name FROM pg_class\n    WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);\n  IF TG_OP = 'UPDATE' AND logical_table_name = 'copyright_notice_submission_assessments'\n    AND fn_copyright_case_purge_pointer_cut_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW))\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' AND logical_table_name = 'copyright_notice_email_intake_reviews' THEN\n    IF current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n      AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)\n    THEN RETURN OLD; END IF;\n  END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright legal records are retained' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (to_jsonb(OLD) - TG_ARGV) IS DISTINCT FROM (to_jsonb(NEW) - TG_ARGV) THEN\n    RAISE EXCEPTION 'copyright legal records are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  FOREACH actor_column IN ARRAY TG_ARGV LOOP\n    old_actor := to_jsonb(OLD) -> actor_column;\n    new_actor := to_jsonb(NEW) -> actor_column;\n    IF old_actor IS DISTINCT FROM new_actor\n      AND (old_actor = 'null'::jsonb OR new_actor <> 'null'::jsonb) THEN\n      RAISE EXCEPTION 'copyright legal record actors may only be erased' USING ERRCODE = 'check_violation';\n    END IF;\n  END LOOP;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_lifecycle_event_source_notice()": {
@@ -1927,7 +1939,7 @@
       "returnsSet": false
     },
     "fn_reject_copyright_notice_immutable_evidence()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_notice_immutable_evidence()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE logical_table_name text;\nBEGIN\n  SELECT relname INTO logical_table_name FROM pg_class\n    WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright legal receipt and evidence records are immutable' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_notice_immutable_evidence()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE logical_table_name text;\nBEGIN\n  SELECT relname INTO logical_table_name FROM pg_class\n    WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' AND logical_table_name = 'copyright_notice_lifecycle_changes'\n    AND current_setting('app.copyright_caseless_lifecycle_retirement', true) = 'on'\n    AND OLD.copyright_notice_id IS NULL\n    AND fn_copyright_caseless_lifecycle_retirement_eligible(OLD.id, OLD.copyright_notice_delivery_work_item_id)\n  THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright legal receipt and evidence records are immutable' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_notice_lifecycle()": {
@@ -1947,11 +1959,11 @@
       "returnsSet": false
     },
     "fn_reject_copyright_restriction_assessment_scope()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_restriction_assessment_scope()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'UPDATE' AND ROW(NEW.authorizing_assessment_id, NEW.copyright_notice_submission_id)\n    IS DISTINCT FROM ROW(OLD.authorizing_assessment_id, OLD.copyright_notice_submission_id) THEN\n    RAISE EXCEPTION 'copyright restriction authorizing source is immutable'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  IF NEW.copyright_notice_submission_id IS NOT NULL THEN\n    IF NOT EXISTS (\n      SELECT 1 FROM copyright_notice_submissions submission\n      JOIN copyright_notice_targets target ON target.copyright_notice_id = submission.copyright_notice_id\n      JOIN copyright_notices notice ON notice.id = submission.copyright_notice_id\n      WHERE notice.jurisdiction = 'us_dmca' AND submission.id = NEW.copyright_notice_submission_id\n        AND submission.kind = 'court_or_ccb_hold'\n        AND target.id = NEW.copyright_notice_target_id\n    ) THEN\n      RAISE EXCEPTION 'copyright filing restriction requires a court or CCB submission in the same case'\n        USING ERRCODE = 'check_violation';\n    END IF;\n    RETURN NEW;\n  END IF;\n  IF NOT EXISTS (\n    SELECT 1\n    FROM copyright_notice_submission_assessment_identities assessment\n    JOIN copyright_notice_submissions submission\n      ON submission.id = assessment.copyright_notice_submission_id\n    WHERE assessment.id = NEW.authorizing_assessment_id\n      AND assessment.copyright_notice_id = (\n        SELECT target.copyright_notice_id FROM copyright_notice_targets target\n        WHERE target.id = NEW.copyright_notice_target_id\n      )\n      AND submission.current_assessment_identity_id = assessment.id\n      AND submission.current_assessment_is_substantially_compliant\n      AND submission.kind = 'notice'\n      AND (\n        submission.source_kind <> 'guest_form'\n        OR EXISTS (\n          SELECT 1\n          FROM copyright_notice_form_intakes intake\n          JOIN copyright_notice_form_intake_reviews review\n            ON review.copyright_notice_form_intake_id = intake.id\n          WHERE intake.copyright_notice_submission_id = submission.id\n            AND review.is_accepted\n        )\n      )\n  ) THEN\n    RAISE EXCEPTION 'copyright restriction requires a current compliant notice assessment in the same case'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_restriction_assessment_scope()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'UPDATE' AND ROW(NEW.authorizing_assessment_id, NEW.copyright_notice_submission_id)\n    IS DISTINCT FROM ROW(OLD.authorizing_assessment_id, OLD.copyright_notice_submission_id) THEN\n    RAISE EXCEPTION 'copyright restriction authorizing source is immutable'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  IF NEW.copyright_notice_submission_id IS NOT NULL THEN\n    IF NOT EXISTS (\n      SELECT 1 FROM copyright_notice_submissions submission\n      JOIN copyright_notice_targets target ON target.copyright_notice_id = submission.copyright_notice_id\n      JOIN copyright_notices notice ON notice.id = submission.copyright_notice_id\n      WHERE notice.jurisdiction = 'us_dmca' AND submission.id = NEW.copyright_notice_submission_id\n        AND submission.kind = 'court_or_ccb_hold'\n        AND target.id = NEW.copyright_notice_target_id\n    ) THEN\n      RAISE EXCEPTION 'copyright filing restriction requires a court or CCB submission in the same case'\n        USING ERRCODE = 'check_violation';\n    END IF;\n    RETURN NEW;\n  END IF;\n  IF NOT EXISTS (\n    SELECT 1\n    FROM copyright_notice_submission_assessments assessment\n    JOIN copyright_notice_submissions submission\n      ON submission.id = assessment.copyright_notice_submission_id\n    WHERE assessment.id = NEW.authorizing_assessment_id\n      AND assessment.copyright_notice_id = (\n        SELECT target.copyright_notice_id FROM copyright_notice_targets target\n        WHERE target.id = NEW.copyright_notice_target_id\n      )\n      AND submission.current_assessment_identity_id = assessment.id\n      AND submission.current_assessment_is_substantially_compliant\n      AND submission.kind = 'notice'\n      AND (\n        submission.source_kind <> 'guest_form'\n        OR EXISTS (\n          SELECT 1\n          FROM copyright_notice_form_intakes intake\n          JOIN copyright_notice_form_intake_reviews review\n            ON review.copyright_notice_form_intake_id = intake.id\n          WHERE intake.copyright_notice_submission_id = submission.id\n            AND review.is_accepted\n        )\n      )\n  ) THEN\n    RAISE EXCEPTION 'copyright restriction requires a current compliant notice assessment in the same case'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_restriction_lifecycle()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_restriction_lifecycle()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright restrictions are retained legal records' USING ERRCODE = 'check_violation';\n  END IF;\n  IF ROW(OLD.copyright_notice_target_id, OLD.imposed_at, OLD.is_authorizing_assessment_automated)\n    IS DISTINCT FROM ROW(NEW.copyright_notice_target_id, NEW.imposed_at, NEW.is_authorizing_assessment_automated)\n    OR (OLD.imposed_by_id IS DISTINCT FROM NEW.imposed_by_id AND NEW.imposed_by_id IS NOT NULL) THEN\n    RAISE EXCEPTION 'copyright restriction origin is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.lifted_at IS NOT NULL\n    AND (OLD.lifted_at IS DISTINCT FROM NEW.lifted_at\n      OR (OLD.lifted_by_id IS DISTINCT FROM NEW.lifted_by_id AND NEW.lifted_by_id IS NOT NULL)) THEN\n    RAISE EXCEPTION 'copyright restriction lift is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.administrator_lift_decided_at IS NOT NULL\n    AND ROW(OLD.administrator_lift_decided_at, OLD.administrator_lift_decided_by_id,\n      OLD.administrator_lift_rationale_ciphertext)\n      IS DISTINCT FROM ROW(NEW.administrator_lift_decided_at, NEW.administrator_lift_decided_by_id,\n        NEW.administrator_lift_rationale_ciphertext)\n    AND NOT fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RAISE EXCEPTION 'copyright administrator lift decision is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.administrator_lift_decided_at IS NULL\n    AND NEW.administrator_lift_decided_at IS NOT NULL\n    AND NEW.administrator_lift_rationale_ciphertext IS NULL THEN\n    RAISE EXCEPTION 'administrator lift decision requires rationale' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.human_reviewed_at IS NOT NULL\n    AND (ROW(OLD.human_reviewed_at, OLD.human_review_action)\n      IS DISTINCT FROM ROW(NEW.human_reviewed_at, NEW.human_review_action)\n      OR (OLD.human_reviewed_by_id IS DISTINCT FROM NEW.human_reviewed_by_id\n        AND NEW.human_reviewed_by_id IS NOT NULL)) THEN\n    RAISE EXCEPTION 'copyright restriction human review is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.human_reviewed_at IS NULL\n    AND NEW.human_reviewed_at IS NOT NULL\n    AND NEW.human_reviewed_by_id IS NULL\n    AND NOT (\n      NEW.human_review_action = 'reverse'\n      AND NEW.is_authorizing_assessment_automated\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_submission_assessment_identities assessment\n        JOIN copyright_notice_submissions submission\n          ON submission.id = assessment.copyright_notice_submission_id\n        JOIN copyright_notice_form_intakes intake\n          ON intake.copyright_notice_submission_id = submission.id\n        JOIN copyright_notice_form_intake_reviews review\n          ON review.copyright_notice_form_intake_id = intake.id\n        WHERE assessment.id = NEW.authorizing_assessment_id\n          AND assessment.copyright_notice_id = NEW.copyright_notice_id\n          AND NOT review.is_accepted AND review.reviewed_by_id IS NULL\n      )\n    ) THEN\n    RAISE EXCEPTION 'copyright restriction human review requires an identified actor' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_restriction_lifecycle()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright restrictions are retained legal records' USING ERRCODE = 'check_violation';\n  END IF;\n  IF ROW(OLD.copyright_notice_target_id, OLD.imposed_at, OLD.is_authorizing_assessment_automated)\n    IS DISTINCT FROM ROW(NEW.copyright_notice_target_id, NEW.imposed_at, NEW.is_authorizing_assessment_automated)\n    OR (OLD.imposed_by_id IS DISTINCT FROM NEW.imposed_by_id AND NEW.imposed_by_id IS NOT NULL) THEN\n    RAISE EXCEPTION 'copyright restriction origin is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.lifted_at IS NOT NULL\n    AND (OLD.lifted_at IS DISTINCT FROM NEW.lifted_at\n      OR (OLD.lifted_by_id IS DISTINCT FROM NEW.lifted_by_id AND NEW.lifted_by_id IS NOT NULL)) THEN\n    RAISE EXCEPTION 'copyright restriction lift is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.administrator_lift_decided_at IS NOT NULL\n    AND ROW(OLD.administrator_lift_decided_at, OLD.administrator_lift_decided_by_id,\n      OLD.administrator_lift_rationale_ciphertext)\n      IS DISTINCT FROM ROW(NEW.administrator_lift_decided_at, NEW.administrator_lift_decided_by_id,\n        NEW.administrator_lift_rationale_ciphertext)\n    AND NOT fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RAISE EXCEPTION 'copyright administrator lift decision is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.administrator_lift_decided_at IS NULL\n    AND NEW.administrator_lift_decided_at IS NOT NULL\n    AND NEW.administrator_lift_rationale_ciphertext IS NULL THEN\n    RAISE EXCEPTION 'administrator lift decision requires rationale' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.human_reviewed_at IS NOT NULL\n    AND (ROW(OLD.human_reviewed_at, OLD.human_review_action)\n      IS DISTINCT FROM ROW(NEW.human_reviewed_at, NEW.human_review_action)\n      OR (OLD.human_reviewed_by_id IS DISTINCT FROM NEW.human_reviewed_by_id\n        AND NEW.human_reviewed_by_id IS NOT NULL)) THEN\n    RAISE EXCEPTION 'copyright restriction human review is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.human_reviewed_at IS NULL\n    AND NEW.human_reviewed_at IS NOT NULL\n    AND NEW.human_reviewed_by_id IS NULL\n    AND NOT (\n      NEW.human_review_action = 'reverse'\n      AND NEW.is_authorizing_assessment_automated\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_submission_assessments assessment\n        JOIN copyright_notice_submissions submission\n          ON submission.id = assessment.copyright_notice_submission_id\n        JOIN copyright_notice_form_intakes intake\n          ON intake.copyright_notice_submission_id = submission.id\n        JOIN copyright_notice_form_intake_reviews review\n          ON review.copyright_notice_form_intake_id = intake.id\n        WHERE assessment.id = NEW.authorizing_assessment_id\n          AND assessment.copyright_notice_id = NEW.copyright_notice_id\n          AND NOT review.is_accepted AND review.reviewed_by_id IS NULL\n      )\n    ) THEN\n    RAISE EXCEPTION 'copyright restriction human review requires an identified actor' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_territorial_acknowledgment_attempt()": {
@@ -1991,7 +2003,7 @@
       "returnsSet": false
     },
     "fn_reject_invalid_copyright_territorial_decision()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_invalid_copyright_territorial_decision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.outcome = 'restrict' AND NOT EXISTS (\n    SELECT 1 FROM copyright_notice_submission_assessment_identities assessment\n    JOIN copyright_notice_submissions submission\n      ON submission.id = assessment.copyright_notice_submission_id\n    WHERE assessment.id = NEW.copyright_notice_submission_assessment_identity_id\n      AND submission.copyright_notice_id = NEW.copyright_notice_id\n      AND submission.kind = 'notice'\n      AND submission.current_assessment_identity_id = assessment.id\n      AND submission.current_assessment_is_substantially_compliant\n      AND submission.current_assessed_by_id IS NOT NULL\n  ) THEN\n    RAISE EXCEPTION 'territorial restriction requires a current compliant human notice assessment in the same case'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  IF NEW.supersedes_decision_id IS NOT NULL AND NOT EXISTS (\n    SELECT 1 FROM copyright_territorial_decision_identities predecessor\n    JOIN copyright_notices notice\n      ON notice.id = predecessor.copyright_notice_id\n    JOIN copyright_territorial_redress_requests request\n      ON request.copyright_territorial_decision_id = predecessor.id\n    WHERE predecessor.id = NEW.supersedes_decision_id\n      AND predecessor.copyright_notice_id = NEW.copyright_notice_id\n      AND predecessor.jurisdiction = NEW.jurisdiction\n      AND notice.current_territorial_decision_identity_id = predecessor.id\n      AND notice.territorial_decision_outcome = 'no_action'\n      AND request.staff_disposition = 'revoke'\n  ) THEN\n    RAISE EXCEPTION 'territorial successor requires a revoked no_action decision'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_invalid_copyright_territorial_decision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.outcome = 'restrict' AND NOT EXISTS (\n    SELECT 1 FROM copyright_notice_submission_assessments assessment\n    JOIN copyright_notice_submissions submission\n      ON submission.id = assessment.copyright_notice_submission_id\n    WHERE assessment.id = NEW.copyright_notice_submission_assessment_id\n      AND submission.copyright_notice_id = NEW.copyright_notice_id\n      AND submission.kind = 'notice'\n      AND submission.current_assessment_identity_id = assessment.id\n      AND submission.current_assessment_is_substantially_compliant\n      AND submission.current_assessed_by_id IS NOT NULL\n  ) THEN\n    RAISE EXCEPTION 'territorial restriction requires a current compliant human notice assessment in the same case'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  IF NEW.supersedes_decision_id IS NOT NULL AND NOT EXISTS (\n    SELECT 1 FROM copyright_territorial_decisions predecessor\n    JOIN copyright_notices notice\n      ON notice.id = predecessor.copyright_notice_id\n    JOIN copyright_territorial_redress_requests request\n      ON request.copyright_territorial_decision_id = predecessor.id\n    WHERE predecessor.id = NEW.supersedes_decision_id\n      AND predecessor.copyright_notice_id = NEW.copyright_notice_id\n      AND predecessor.jurisdiction = NEW.jurisdiction\n      AND notice.current_territorial_decision_identity_id = predecessor.id\n      AND notice.territorial_decision_outcome = 'no_action'\n      AND request.staff_disposition = 'revoke'\n  ) THEN\n    RAISE EXCEPTION 'territorial successor requires a revoked no_action decision'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_invalid_membership_operation_work_lease()": {
@@ -29171,7 +29183,7 @@
     "copyright_claimant_misuse_events": {
       "checkConstraints": {
         "copyright_claimant_misuse_event_shape": {
-          "definition": "CHECK ((((outcome = 'notice_withdrawn'::copyright_claimant_misuse_event_outcomes) AND (copyright_notice_submission_id IS NOT NULL) AND (copyright_notice_submission_assessment_identity_id IS NULL) AND (copyright_restriction_id IS NULL)) OR ((outcome = 'notice_rejected'::copyright_claimant_misuse_event_outcomes) AND (copyright_notice_submission_id IS NULL) AND (copyright_notice_submission_assessment_identity_id IS NOT NULL) AND (copyright_restriction_id IS NULL)) OR ((outcome = ANY (ARRAY['restriction_reversed_by_counter_notice'::copyright_claimant_misuse_event_outcomes, 'restriction_reversed_by_appeal'::copyright_claimant_misuse_event_outcomes])) AND (copyright_notice_submission_id IS NULL) AND (copyright_notice_submission_assessment_identity_id IS NULL) AND (copyright_restriction_id IS NOT NULL))))",
+          "definition": "CHECK ((((outcome = 'notice_withdrawn'::copyright_claimant_misuse_event_outcomes) AND (copyright_notice_submission_id IS NOT NULL) AND (copyright_notice_submission_assessment_id IS NULL) AND (copyright_restriction_id IS NULL)) OR ((outcome = 'notice_rejected'::copyright_claimant_misuse_event_outcomes) AND (copyright_notice_submission_id IS NULL) AND (copyright_notice_submission_assessment_id IS NOT NULL) AND (copyright_restriction_id IS NULL)) OR ((outcome = ANY (ARRAY['restriction_reversed_by_counter_notice'::copyright_claimant_misuse_event_outcomes, 'restriction_reversed_by_appeal'::copyright_claimant_misuse_event_outcomes])) AND (copyright_notice_submission_id IS NULL) AND (copyright_notice_submission_assessment_id IS NULL) AND (copyright_restriction_id IS NOT NULL))))",
           "validated": true
         },
         "copyright_claimant_misuse_events_outcome_check": {
@@ -29191,7 +29203,7 @@
           "nullable": false,
           "ordinalPosition": 2
         },
-        "copyright_notice_submission_assessment_identity_id": {
+        "copyright_notice_submission_assessment_id": {
           "collation": null,
           "comment": "Staff assessment that found the notice not substantially compliant. Set only for notice_rejected, and at most one event per assessment.",
           "dataType": "uuid",
@@ -29292,13 +29304,13 @@
           "validated": true
         },
         "fk_copyrig_claimant_misuse_events__notice_submission_assessment": {
-          "columns": ["copyright_notice_submission_assessment_identity_id"],
+          "columns": ["copyright_notice_submission_assessment_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_submission_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_submission_assessment_id) REFERENCES copyright_notice_submission_assessments(id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         },
         "fk_copyright_claimant_misuse_events__notice_submission": {
@@ -29431,15 +29443,15 @@
         "uq_copyri_claima_misuse_events__notice_submission_assessment_id": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyri_claima_misuse_events__notice_submission_assessment_id ON public.copyright_claimant_misuse_events USING btree (copyright_notice_submission_assessment_identity_id)",
+          "definition": "CREATE UNIQUE INDEX uq_copyri_claima_misuse_events__notice_submission_assessment_id ON public.copyright_claimant_misuse_events USING btree (copyright_notice_submission_assessment_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
             {
               "collation": null,
-              "column": "copyright_notice_submission_assessment_identity_id",
+              "column": "copyright_notice_submission_assessment_id",
               "descending": false,
-              "expression": "copyright_notice_submission_assessment_identity_id",
+              "expression": "copyright_notice_submission_assessment_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
@@ -29498,7 +29510,7 @@
           "columns": ["copyright_restriction_id"]
         },
         "uq_copyri_claima_misuse_events__notice_submission_assessment_id": {
-          "columns": ["copyright_notice_submission_assessment_identity_id"]
+          "columns": ["copyright_notice_submission_assessment_id"]
         },
         "uq_copyright_claimant_misuse_events__notice_submission_id": {
           "columns": ["copyright_notice_submission_id"]
@@ -29642,7 +29654,7 @@
     "copyright_decision_rationales": {
       "checkConstraints": {
         "copyright_decision_rationales_check": {
-          "definition": "CHECK ((num_nonnulls(copyright_notice_id, copyright_notice_email_intake_id, copyright_repeat_infringer_review_identity_id, account_user_id) = 1))",
+          "definition": "CHECK ((num_nonnulls(copyright_notice_id, copyright_notice_email_intake_id, copyright_repeat_infringer_review_id, account_user_id) = 1))",
           "validated": true
         },
         "copyright_decision_rationales_rationale_ciphertext_check": {
@@ -29688,7 +29700,7 @@
           "nullable": true,
           "ordinalPosition": 2
         },
-        "copyright_repeat_infringer_review_identity_id": {
+        "copyright_repeat_infringer_review_id": {
           "collation": null,
           "comment": "Account-level repeat-infringer review when no single copyright case owns the decision.",
           "dataType": "uuid",
@@ -29788,13 +29800,13 @@
           "validated": true
         },
         "copyright_decision_rationales_copyright_repeat_infringer_r_fkey": {
-          "columns": ["copyright_repeat_infringer_review_identity_id"],
+          "columns": ["copyright_repeat_infringer_review_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_repeat_infringer_review_identity_id) REFERENCES copyright_repeat_infringer_review_identities(id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_repeat_infringer_review_id) REFERENCES copyright_repeat_infringer_reviews(id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
-          "referencedTable": "copyright_repeat_infringer_review_identities",
+          "referencedTable": "copyright_repeat_infringer_reviews",
           "validated": true
         },
         "copyright_decision_rationales_recorded_by_id_fkey": {
@@ -29984,15 +29996,15 @@
         "idx_copyright_decision_rationales__repeat_review": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_decision_rationales__repeat_review ON public.copyright_decision_rationales USING btree (copyright_repeat_infringer_review_identity_id, id) WHERE (copyright_repeat_infringer_review_identity_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_copyright_decision_rationales__repeat_review ON public.copyright_decision_rationales USING btree (copyright_repeat_infringer_review_id, id) WHERE (copyright_repeat_infringer_review_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
             {
               "collation": null,
-              "column": "copyright_repeat_infringer_review_identity_id",
+              "column": "copyright_repeat_infringer_review_id",
               "descending": false,
-              "expression": "copyright_repeat_infringer_review_identity_id",
+              "expression": "copyright_repeat_infringer_review_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
@@ -30008,7 +30020,7 @@
             }
           ],
           "live": true,
-          "predicate": "(copyright_repeat_infringer_review_identity_id IS NOT NULL)",
+          "predicate": "(copyright_repeat_infringer_review_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -31270,11 +31282,11 @@
         "fk_copyright_eu_dispute_settlement_referrals__decision": {
           "columns": ["copyright_notice_id", "copyright_territorial_decision_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, copyright_territorial_decision_id) REFERENCES copyright_territorial_decision_identities(copyright_notice_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_id, copyright_territorial_decision_id) REFERENCES copyright_territorial_decisions(copyright_notice_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
-          "referencedTable": "copyright_territorial_decision_identities",
+          "referencedTable": "copyright_territorial_decisions",
           "validated": true
         },
         "fk_copyright_eu_dispute_settlement_referrals__notice": {
@@ -34518,7 +34530,7 @@
           "nullable": false,
           "ordinalPosition": 1
         },
-        "copyright_notice_submission_assessment_identity_id": {
+        "copyright_notice_submission_assessment_id": {
           "collation": null,
           "comment": "Counter-notice compliance assessment whose scope is recorded.",
           "dataType": "uuid",
@@ -34555,13 +34567,13 @@
       "comment": "Exact hosted targets covered by a substantially compliant statutory counter-notice assessment.",
       "foreignKeys": {
         "fk_copyright_counter_targets__parent_notice": {
-          "columns": ["copyright_notice_id", "copyright_notice_submission_assessment_identity_id"],
+          "columns": ["copyright_notice_id", "copyright_notice_submission_assessment_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_submission_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_submission_assessment_id) REFERENCES copyright_notice_submission_assessments(copyright_notice_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         },
         "fk_copyright_counter_targets__target_notice": {
@@ -34580,15 +34592,15 @@
         "copyright_notice_counter_notice_assessment_targets_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_counter_notice_assessment_targets_pkey ON public.copyright_notice_counter_notice_assessment_targets USING btree (copyright_notice_submission_assessment_identity_id, copyright_notice_target_id)",
+          "definition": "CREATE UNIQUE INDEX copyright_notice_counter_notice_assessment_targets_pkey ON public.copyright_notice_counter_notice_assessment_targets USING btree (copyright_notice_submission_assessment_id, copyright_notice_target_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
             {
               "collation": null,
-              "column": "copyright_notice_submission_assessment_identity_id",
+              "column": "copyright_notice_submission_assessment_id",
               "descending": false,
-              "expression": "copyright_notice_submission_assessment_identity_id",
+              "expression": "copyright_notice_submission_assessment_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
@@ -34637,7 +34649,7 @@
         "idx_copyright_notice_counter_notice_assessment_targets__target": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_counter_notice_assessment_targets__target ON public.copyright_notice_counter_notice_assessment_targets USING btree (copyright_notice_target_id, copyright_notice_submission_assessment_identity_id)",
+          "definition": "CREATE INDEX idx_copyright_notice_counter_notice_assessment_targets__target ON public.copyright_notice_counter_notice_assessment_targets USING btree (copyright_notice_target_id, copyright_notice_submission_assessment_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -34652,9 +34664,9 @@
             },
             {
               "collation": null,
-              "column": "copyright_notice_submission_assessment_identity_id",
+              "column": "copyright_notice_submission_assessment_id",
               "descending": false,
-              "expression": "copyright_notice_submission_assessment_identity_id",
+              "expression": "copyright_notice_submission_assessment_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
@@ -34670,11 +34682,8 @@
       },
       "physicalPartition": null,
       "primaryKey": {
-        "columns": [
-          "copyright_notice_submission_assessment_identity_id",
-          "copyright_notice_target_id"
-        ],
-        "definition": "PRIMARY KEY (copyright_notice_submission_assessment_identity_id, copyright_notice_target_id)"
+        "columns": ["copyright_notice_submission_assessment_id", "copyright_notice_target_id"],
+        "definition": "PRIMARY KEY (copyright_notice_submission_assessment_id, copyright_notice_target_id)"
       },
       "relationKind": "table",
       "rowSecurity": {
@@ -34690,7 +34699,7 @@
           "definition": "CREATE TRIGGER trigger_copyright_notice_counter_assessment_targets_scope BEFORE INSERT ON public.copyright_notice_counter_notice_assessment_targets FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_counter_notice_assessment_target_scope()"
         },
         "trigger_update_copyright_counter_targets_scope": {
-          "definition": "CREATE TRIGGER trigger_update_copyright_counter_targets_scope BEFORE INSERT ON public.copyright_notice_counter_notice_assessment_targets FOR EACH ROW EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_submission_assessment_identities', 'copyright_notice_submission_assessment_identity_id')"
+          "definition": "CREATE TRIGGER trigger_update_copyright_counter_targets_scope BEFORE INSERT ON public.copyright_notice_counter_notice_assessment_targets FOR EACH ROW EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_submission_assessments', 'copyright_notice_submission_assessment_id')"
         }
       },
       "uniqueConstraints": {}
@@ -34718,7 +34727,7 @@
           "nullable": true,
           "ordinalPosition": 4
         },
-        "copyright_notice_submission_assessment_identity_id": {
+        "copyright_notice_submission_assessment_id": {
           "collation": null,
           "comment": "Human compliance assessment created by the review.",
           "dataType": "uuid",
@@ -34820,13 +34829,13 @@
           "validated": true
         },
         "fk_copyrig_notice_counter_notice_reviews__submission_assessment": {
-          "columns": ["copyright_notice_submission_assessment_identity_id"],
+          "columns": ["copyright_notice_submission_assessment_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_submission_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_submission_assessment_id) REFERENCES copyright_notice_submission_assessments(id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         },
         "fk_copyright_notice_counter_notice_reviews__deadline": {
@@ -34903,15 +34912,15 @@
         "uq_copyri_notice_counte_notice_review__submission_assessment_id": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyri_notice_counte_notice_review__submission_assessment_id ON public.copyright_notice_counter_notice_reviews USING btree (copyright_notice_submission_assessment_identity_id)",
+          "definition": "CREATE UNIQUE INDEX uq_copyri_notice_counte_notice_review__submission_assessment_id ON public.copyright_notice_counter_notice_reviews USING btree (copyright_notice_submission_assessment_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
             {
               "collation": null,
-              "column": "copyright_notice_submission_assessment_identity_id",
+              "column": "copyright_notice_submission_assessment_id",
               "descending": false,
-              "expression": "copyright_notice_submission_assessment_identity_id",
+              "expression": "copyright_notice_submission_assessment_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
@@ -34994,7 +35003,7 @@
       },
       "uniqueConstraints": {
         "uq_copyri_notice_counte_notice_review__submission_assessment_id": {
-          "columns": ["copyright_notice_submission_assessment_identity_id"]
+          "columns": ["copyright_notice_submission_assessment_id"]
         },
         "uq_copyright_notice_counter_notice_reviews__deadline_id": {
           "columns": ["copyright_notice_deadline_id"]
@@ -35086,7 +35095,7 @@
           "nullable": false,
           "ordinalPosition": 1
         },
-        "qualifying_counter_notice_assessment_identity_id": {
+        "qualifying_counter_notice_assessment_id": {
           "collation": null,
           "comment": "Compliance assessment whose referenced submission receipt starts the statutory clock.",
           "dataType": "uuid",
@@ -35144,13 +35153,13 @@
           "validated": true
         },
         "fk_copyrig_notice_deadlin__qualifying_counter_notice_assessment": {
-          "columns": ["qualifying_counter_notice_assessment_identity_id"],
+          "columns": ["qualifying_counter_notice_assessment_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (qualifying_counter_notice_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (qualifying_counter_notice_assessment_id) REFERENCES copyright_notice_submission_assessments(id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         }
       },
@@ -35348,15 +35357,15 @@
         "uq_copyr_notice_deadli__qualifying_counter_notice_assessment_id": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyr_notice_deadli__qualifying_counter_notice_assessment_id ON public.copyright_notice_deadlines USING btree (qualifying_counter_notice_assessment_identity_id)",
+          "definition": "CREATE UNIQUE INDEX uq_copyr_notice_deadli__qualifying_counter_notice_assessment_id ON public.copyright_notice_deadlines USING btree (qualifying_counter_notice_assessment_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
             {
               "collation": null,
-              "column": "qualifying_counter_notice_assessment_identity_id",
+              "column": "qualifying_counter_notice_assessment_id",
               "descending": false,
-              "expression": "qualifying_counter_notice_assessment_identity_id",
+              "expression": "qualifying_counter_notice_assessment_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
@@ -35394,7 +35403,7 @@
           "columns": ["copyright_notice_id", "id"]
         },
         "uq_copyr_notice_deadli__qualifying_counter_notice_assessment_id": {
-          "columns": ["qualifying_counter_notice_assessment_identity_id"]
+          "columns": ["qualifying_counter_notice_assessment_id"]
         }
       }
     },
@@ -36936,9 +36945,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 15,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -37511,7 +37520,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers an account party to the case (claimant, submitter, repeat-infringer incident account, or post author of a target placement).\nRetention owner: cleanupPartitions (monthly partition retirement), copyright history",
+      "comment": "Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.\nRetention window: case-owned rows remain until case purge. Standalone rows retire after six calendar years and applicable preservation holds.\nRetention owner: copyright case purge and caseless history retirement",
       "foreignKeys": {
         "copyright_notice_email_intake_reviews_reviewed_by_id_fkey": {
           "columns": ["reviewed_by_id"],
@@ -37707,9 +37716,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 15,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -41557,7 +41566,7 @@
           "validated": true
         },
         "copyright_lifecycle_event_source_shape": {
-          "definition": "CHECK (((num_nonnulls(copyright_notice_submission_id, copyright_notice_submission_assessment_identity_id, copyright_notice_evidence_artifact_id, copyright_notice_correspondence_id, copyright_notice_legal_hold_assessment_id, copyright_notice_legal_hold_resolution_id, copyright_notice_deadline_id, copyright_restriction_id, copyright_notice_action_intent_id, copyright_notice_email_intake_id, copyright_notice_delivery_work_item_id, media_delivery_registry_record_id, copyright_notice_guest_capability_id) =\nCASE\n    WHEN (change_type = 'notice_received'::copyright_notice_lifecycle_change_types) THEN 0\n    ELSE 1\nEND) AND\nCASE\n    WHEN (change_type = 'notice_received'::copyright_notice_lifecycle_change_types) THEN true\n    WHEN (change_type = ANY (ARRAY['supplement_received'::copyright_notice_lifecycle_change_types, 'appeal_received'::copyright_notice_lifecycle_change_types, 'counter_notice_received'::copyright_notice_lifecycle_change_types, 'withdrawal_received'::copyright_notice_lifecycle_change_types, 'court_or_ccb_hold_received'::copyright_notice_lifecycle_change_types, 'appeal_reviewed'::copyright_notice_lifecycle_change_types, 'counter_notice_reviewed'::copyright_notice_lifecycle_change_types])) THEN (copyright_notice_submission_id IS NOT NULL)\n    WHEN (change_type = 'submission_assessed'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_submission_assessment_identity_id IS NOT NULL)\n    WHEN (change_type = 'evidence_artifact_recorded'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_evidence_artifact_id IS NOT NULL)\n    WHEN (change_type = ANY (ARRAY['outbound_correspondence_created'::copyright_notice_lifecycle_change_types, 'agent_correspondence_approved'::copyright_notice_lifecycle_change_types, 'email_correspondence_admitted'::copyright_notice_lifecycle_change_types])) THEN (copyright_notice_correspondence_id IS NOT NULL)\n    WHEN (change_type = 'legal_hold_assessed'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_legal_hold_assessment_id IS NOT NULL)\n    WHEN (change_type = 'legal_hold_resolved'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_legal_hold_resolution_id IS NOT NULL)\n    WHEN (change_type = 'counter_notice_deadline_started'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_deadline_id IS NOT NULL)\n    WHEN (change_type = ANY (ARRAY['provisional_restriction_imposed'::copyright_notice_lifecycle_change_types, 'mandatory_human_review_completed'::copyright_notice_lifecycle_change_types, 'restriction_lifted_by_administrator'::copyright_notice_lifecycle_change_types])) THEN (copyright_restriction_id IS NOT NULL)\n    WHEN (change_type = ANY (ARRAY['restoration_intent_created'::copyright_notice_lifecycle_change_types, 'reversal_restoration_intent_created'::copyright_notice_lifecycle_change_types, 'copyright_action_replayed'::copyright_notice_lifecycle_change_types, 'restoration_unavailable'::copyright_notice_lifecycle_change_types, 'restriction_lifted_placement_retained'::copyright_notice_lifecycle_change_types, 'restoration_authorized_pending_delivery'::copyright_notice_lifecycle_change_types, 'placement_withheld'::copyright_notice_lifecycle_change_types, 'placement_restored'::copyright_notice_lifecycle_change_types])) THEN (copyright_notice_action_intent_id IS NOT NULL)\n    WHEN (change_type = ANY (ARRAY['email_correspondence_rejected'::copyright_notice_lifecycle_change_types, 'email_intake_manually_associated'::copyright_notice_lifecycle_change_types])) THEN (copyright_notice_email_intake_id IS NOT NULL)\n    WHEN (change_type = 'delivery_intent_replayed'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_delivery_work_item_id IS NOT NULL)\n    WHEN (change_type = 'media_delivery_registry_replayed'::copyright_notice_lifecycle_change_types) THEN (media_delivery_registry_record_id IS NOT NULL)\n    WHEN (change_type = ANY (ARRAY['guest_capability_issued'::copyright_notice_lifecycle_change_types, 'guest_capability_revoked'::copyright_notice_lifecycle_change_types, 'guest_capability_revoked_by_withdrawal'::copyright_notice_lifecycle_change_types])) THEN (copyright_notice_guest_capability_id IS NOT NULL)\n    ELSE false\nEND))",
+          "definition": "CHECK (((num_nonnulls(copyright_notice_submission_id, copyright_notice_submission_assessment_id, copyright_notice_evidence_artifact_id, copyright_notice_correspondence_id, copyright_notice_legal_hold_assessment_id, copyright_notice_legal_hold_resolution_id, copyright_notice_deadline_id, copyright_restriction_id, copyright_notice_action_intent_id, copyright_notice_email_intake_id, copyright_notice_delivery_work_item_id, media_delivery_registry_record_id, copyright_notice_guest_capability_id) =\nCASE\n    WHEN (change_type = 'notice_received'::copyright_notice_lifecycle_change_types) THEN 0\n    ELSE 1\nEND) AND\nCASE\n    WHEN (change_type = 'notice_received'::copyright_notice_lifecycle_change_types) THEN true\n    WHEN (change_type = ANY (ARRAY['supplement_received'::copyright_notice_lifecycle_change_types, 'appeal_received'::copyright_notice_lifecycle_change_types, 'counter_notice_received'::copyright_notice_lifecycle_change_types, 'withdrawal_received'::copyright_notice_lifecycle_change_types, 'court_or_ccb_hold_received'::copyright_notice_lifecycle_change_types, 'appeal_reviewed'::copyright_notice_lifecycle_change_types, 'counter_notice_reviewed'::copyright_notice_lifecycle_change_types])) THEN (copyright_notice_submission_id IS NOT NULL)\n    WHEN (change_type = 'submission_assessed'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_submission_assessment_id IS NOT NULL)\n    WHEN (change_type = 'evidence_artifact_recorded'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_evidence_artifact_id IS NOT NULL)\n    WHEN (change_type = ANY (ARRAY['outbound_correspondence_created'::copyright_notice_lifecycle_change_types, 'agent_correspondence_approved'::copyright_notice_lifecycle_change_types, 'email_correspondence_admitted'::copyright_notice_lifecycle_change_types])) THEN (copyright_notice_correspondence_id IS NOT NULL)\n    WHEN (change_type = 'legal_hold_assessed'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_legal_hold_assessment_id IS NOT NULL)\n    WHEN (change_type = 'legal_hold_resolved'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_legal_hold_resolution_id IS NOT NULL)\n    WHEN (change_type = 'counter_notice_deadline_started'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_deadline_id IS NOT NULL)\n    WHEN (change_type = ANY (ARRAY['provisional_restriction_imposed'::copyright_notice_lifecycle_change_types, 'mandatory_human_review_completed'::copyright_notice_lifecycle_change_types, 'restriction_lifted_by_administrator'::copyright_notice_lifecycle_change_types])) THEN (copyright_restriction_id IS NOT NULL)\n    WHEN (change_type = ANY (ARRAY['restoration_intent_created'::copyright_notice_lifecycle_change_types, 'reversal_restoration_intent_created'::copyright_notice_lifecycle_change_types, 'copyright_action_replayed'::copyright_notice_lifecycle_change_types, 'restoration_unavailable'::copyright_notice_lifecycle_change_types, 'restriction_lifted_placement_retained'::copyright_notice_lifecycle_change_types, 'restoration_authorized_pending_delivery'::copyright_notice_lifecycle_change_types, 'placement_withheld'::copyright_notice_lifecycle_change_types, 'placement_restored'::copyright_notice_lifecycle_change_types])) THEN (copyright_notice_action_intent_id IS NOT NULL)\n    WHEN (change_type = ANY (ARRAY['email_correspondence_rejected'::copyright_notice_lifecycle_change_types, 'email_intake_manually_associated'::copyright_notice_lifecycle_change_types])) THEN (copyright_notice_email_intake_id IS NOT NULL)\n    WHEN (change_type = 'delivery_intent_replayed'::copyright_notice_lifecycle_change_types) THEN (copyright_notice_delivery_work_item_id IS NOT NULL)\n    WHEN (change_type = 'media_delivery_registry_replayed'::copyright_notice_lifecycle_change_types) THEN (media_delivery_registry_record_id IS NOT NULL)\n    WHEN (change_type = ANY (ARRAY['guest_capability_issued'::copyright_notice_lifecycle_change_types, 'guest_capability_revoked'::copyright_notice_lifecycle_change_types, 'guest_capability_revoked_by_withdrawal'::copyright_notice_lifecycle_change_types])) THEN (copyright_notice_guest_capability_id IS NOT NULL)\n    ELSE false\nEND))",
           "validated": true
         },
         "copyright_notice_lifecycle_changes_check": {
@@ -41738,7 +41747,7 @@
           "nullable": true,
           "ordinalPosition": 10
         },
-        "copyright_notice_submission_assessment_identity_id": {
+        "copyright_notice_submission_assessment_id": {
           "collation": null,
           "comment": "Assessment that this event records.",
           "dataType": "uuid",
@@ -41860,7 +41869,7 @@
           "ordinalPosition": 19
         }
       },
-      "comment": "Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers an account party to the case (claimant, submitter, repeat-infringer incident account, or post author of a target placement).\nRetention owner: cleanupPartitions (monthly partition retirement), copyright history",
+      "comment": "Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.\nRetention window: case-owned rows remain until case purge. Standalone rows retire after six calendar years and applicable preservation holds.\nRetention owner: copyright case purge and caseless history retirement",
       "foreignKeys": {
         "copyright_lifecycle_event_action_intent_fk": {
           "columns": ["copyright_notice_id", "copyright_notice_action_intent_id"],
@@ -41943,13 +41952,13 @@
           "validated": true
         },
         "fk_copyright_lifecycle_events__assessment_notice": {
-          "columns": ["copyright_notice_id", "copyright_notice_submission_assessment_identity_id"],
+          "columns": ["copyright_notice_id", "copyright_notice_submission_assessment_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_submission_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_submission_assessment_id) REFERENCES copyright_notice_submission_assessments(copyright_notice_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         },
         "fk_copyright_lifecycle_events__correspondence_notice": {
@@ -42157,22 +42166,22 @@
         "idx_copyright_notice_lifecycle_changes__assessment": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_lifecycle_changes__assessment ON ONLY public.copyright_notice_lifecycle_changes USING btree (copyright_notice_submission_assessment_identity_id) WHERE (copyright_notice_submission_assessment_identity_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_copyright_notice_lifecycle_changes__assessment ON ONLY public.copyright_notice_lifecycle_changes USING btree (copyright_notice_submission_assessment_id) WHERE (copyright_notice_submission_assessment_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
             {
               "collation": null,
-              "column": "copyright_notice_submission_assessment_identity_id",
+              "column": "copyright_notice_submission_assessment_id",
               "descending": false,
-              "expression": "copyright_notice_submission_assessment_identity_id",
+              "expression": "copyright_notice_submission_assessment_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
             }
           ],
           "live": true,
-          "predicate": "(copyright_notice_submission_assessment_identity_id IS NOT NULL)",
+          "predicate": "(copyright_notice_submission_assessment_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -42206,6 +42215,30 @@
           ],
           "live": true,
           "predicate": "(change_type <> 'media_delivery_registry_replayed'::copyright_notice_lifecycle_change_types)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_copyright_notice_lifecycle_changes__caseless": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_lifecycle_changes__caseless ON ONLY public.copyright_notice_lifecycle_changes USING btree (id) WHERE (copyright_notice_id IS NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(copyright_notice_id IS NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -42494,9 +42527,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 15,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -42532,7 +42565,7 @@
     "copyright_notice_operational_retention_cursors": {
       "checkConstraints": {},
       "columns": {
-        "cursor_blocker_assessment_identity_id": {
+        "cursor_blocker_assessment_id": {
           "collation": null,
           "comment": "Concrete submission assessment whose nested blocker children are being paged.",
           "dataType": "uuid",
@@ -42690,13 +42723,13 @@
       "comment": "One bounded keyset position per copyright operational history sweep.",
       "foreignKeys": {
         "copyright_notice_operational__cursor_blocker_assessment_id_fkey": {
-          "columns": ["cursor_blocker_assessment_identity_id"],
+          "columns": ["cursor_blocker_assessment_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (cursor_blocker_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(id) ON DELETE SET NULL",
+          "definition": "FOREIGN KEY (cursor_blocker_assessment_id) REFERENCES copyright_notice_submission_assessments(id) ON DELETE SET NULL",
           "onDelete": "SET NULL",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         }
       },
@@ -42729,22 +42762,22 @@
         "idx_cpyrght_ntc_oprtnl_rtntn_crsrs__assessment": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_cpyrght_ntc_oprtnl_rtntn_crsrs__assessment ON public.copyright_notice_operational_retention_cursors USING btree (cursor_blocker_assessment_identity_id) WHERE (cursor_blocker_assessment_identity_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_cpyrght_ntc_oprtnl_rtntn_crsrs__assessment ON public.copyright_notice_operational_retention_cursors USING btree (cursor_blocker_assessment_id) WHERE (cursor_blocker_assessment_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
             {
               "collation": null,
-              "column": "cursor_blocker_assessment_identity_id",
+              "column": "cursor_blocker_assessment_id",
               "descending": false,
-              "expression": "cursor_blocker_assessment_identity_id",
+              "expression": "cursor_blocker_assessment_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
             }
           ],
           "live": true,
-          "predicate": "(cursor_blocker_assessment_identity_id IS NOT NULL)",
+          "predicate": "(cursor_blocker_assessment_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -43103,181 +43136,6 @@
         }
       }
     },
-    "copyright_notice_submission_assessment_identities": {
-      "checkConstraints": {},
-      "columns": {
-        "copyright_notice_id": {
-          "collation": null,
-          "comment": "Owning case scope for durable exact-authority references.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "copyright_notice_submission_id": {
-          "collation": null,
-          "comment": "Owning submission for the published assessment identity.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 3
-        },
-        "created_at": {
-          "collation": null,
-          "comment": "Identity creation time derived from its UUIDv7 id.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": "virtual",
-          "generatedExpression": "uuid_extract_timestamp(id)",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 4
-        },
-        "id": {
-          "collation": null,
-          "comment": "Published UUIDv7 assessment identity; detailed assessments use this id while they exist.",
-          "dataType": "uuid",
-          "defaultExpression": "uuidv7()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        }
-      },
-      "comment": "Minimal stable assessment ids and owner scope that survive detailed assessment history retirement without conferring authorization.",
-      "foreignKeys": {
-        "fk_copyright_assessment_identities__submission": {
-          "columns": ["copyright_notice_submission_id", "copyright_notice_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_submission_id, copyright_notice_id) REFERENCES copyright_notice_submissions(id, copyright_notice_id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id", "copyright_notice_id"],
-          "referencedTable": "copyright_notice_submissions",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_submission_assessment_identities_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_submission_assessment_identities_pkey ON public.copyright_notice_submission_assessment_identities USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "uq_copyright_assessment_identities__submission_identity": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_assessment_identities__submission_identity ON public.copyright_notice_submission_assessment_identities USING btree (copyright_notice_submission_id, id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_submission_id",
-              "descending": false,
-              "expression": "copyright_notice_submission_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "uq_copyright_notice_submission_assessment_identities__notice_id": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_notice_submission_assessment_identities__notice_id ON public.copyright_notice_submission_assessment_identities USING btree (copyright_notice_id, id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_id",
-              "descending": false,
-              "expression": "copyright_notice_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {},
-      "uniqueConstraints": {
-        "uq_copyright_assessment_identities__submission_identity": {
-          "columns": ["copyright_notice_submission_id", "id"]
-        },
-        "uq_copyright_notice_submission_assessment_identities__notice_id": {
-          "columns": ["copyright_notice_id", "id"]
-        }
-      }
-    },
     "copyright_notice_submission_assessments": {
       "checkConstraints": {},
       "columns": {
@@ -43316,7 +43174,7 @@
         },
         "copyright_notice_id": {
           "collation": null,
-          "comment": "Parent notice scope used by concrete composite foreign keys; populated from the owning parent on insertion.",
+          "comment": "Owning case scope for durable exact-authority references.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
@@ -43327,7 +43185,7 @@
         },
         "copyright_notice_submission_id": {
           "collation": null,
-          "comment": "Immutable submission evaluated by this assessment.",
+          "comment": "Owning submission for the published assessment identity.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
@@ -43338,7 +43196,7 @@
         },
         "created_at": {
           "collation": null,
-          "comment": null,
+          "comment": "Identity creation time derived from its UUIDv7 id.",
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
           "generated": "virtual",
@@ -43403,34 +43261,24 @@
           "referencedTable": "copyright_notice_form_screenings",
           "validated": true
         },
-        "fk_copyright_assessments__identity": {
-          "columns": ["copyright_notice_submission_id", "id"],
+        "fk_copyright_assessments__submission": {
+          "columns": ["copyright_notice_submission_id", "copyright_notice_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_submission_id, id) REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_submission_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_submission_id, copyright_notice_id) REFERENCES copyright_notice_submissions(id, copyright_notice_id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
-          "referencedColumns": ["copyright_notice_submission_id", "id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
-          "validated": true
-        },
-        "fk_copyright_assessments__notice_identity": {
-          "columns": ["copyright_notice_id", "id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, id) REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["copyright_notice_id", "id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedColumns": ["id", "copyright_notice_id"],
+          "referencedTable": "copyright_notice_submissions",
           "validated": true
         },
         "fk_copyright_assessments__supersedes_submission": {
           "columns": ["copyright_notice_submission_id", "supersedes_assessment_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_submission_id, supersedes_assessment_id) REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_submission_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_submission_id, supersedes_assessment_id) REFERENCES copyright_notice_submission_assessments(copyright_notice_submission_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_submission_id", "id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         }
       },
@@ -43608,9 +43456,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 15,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -44676,11 +44524,11 @@
         "fk_copyright_notice_submissions__current_assessment_identity": {
           "columns": ["id", "current_assessment_identity_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (id, current_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_submission_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (id, current_assessment_identity_id) REFERENCES copyright_notice_submission_assessments(copyright_notice_submission_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_submission_id", "id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         },
         "fk_copyright_notice_submissions__current_form_screening": {
@@ -46171,21 +46019,21 @@
         "fk_copyright_notices__current_territorial_decision_identity": {
           "columns": ["id", "current_territorial_decision_identity_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (id, current_territorial_decision_identity_id) REFERENCES copyright_territorial_decision_identities(copyright_notice_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (id, current_territorial_decision_identity_id) REFERENCES copyright_territorial_decisions(copyright_notice_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
-          "referencedTable": "copyright_territorial_decision_identities",
+          "referencedTable": "copyright_territorial_decisions",
           "validated": true
         },
         "fk_copyright_notices__territorial_assessment_identity": {
           "columns": ["id", "territorial_authorizing_assessment_identity_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (id, territorial_authorizing_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (id, territorial_authorizing_assessment_identity_id) REFERENCES copyright_notice_submission_assessments(copyright_notice_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         }
       },
@@ -46500,7 +46348,7 @@
         },
         "current_outcome": {
           "collation": null,
-          "comment": "Latest completed review result, retained after detailed history expires.",
+          "comment": "Latest completed review result. The current decision reference retains its review.",
           "dataType": "copyright_repeat_infringer_review_outcomes",
           "defaultExpression": null,
           "generated": null,
@@ -46633,31 +46481,31 @@
         "fk_copyright_repeat_infringer_account_states__decided_review": {
           "columns": ["account_user_id", "current_decided_review_identity_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (account_user_id, current_decided_review_identity_id) REFERENCES copyright_repeat_infringer_review_identities(account_user_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (account_user_id, current_decided_review_identity_id) REFERENCES copyright_repeat_infringer_reviews(account_user_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["account_user_id", "id"],
-          "referencedTable": "copyright_repeat_infringer_review_identities",
+          "referencedTable": "copyright_repeat_infringer_reviews",
           "validated": true
         },
         "fk_copyright_repeat_infringer_account_states__open_review": {
           "columns": ["account_user_id", "current_open_review_identity_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (account_user_id, current_open_review_identity_id) REFERENCES copyright_repeat_infringer_review_identities(account_user_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (account_user_id, current_open_review_identity_id) REFERENCES copyright_repeat_infringer_reviews(account_user_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["account_user_id", "id"],
-          "referencedTable": "copyright_repeat_infringer_review_identities",
+          "referencedTable": "copyright_repeat_infringer_reviews",
           "validated": true
         },
         "fk_copyright_repeat_infringer_account_states__termination": {
           "columns": ["account_user_id", "effective_termination_review_identity_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (account_user_id, effective_termination_review_identity_id) REFERENCES copyright_repeat_infringer_review_identities(account_user_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (account_user_id, effective_termination_review_identity_id) REFERENCES copyright_repeat_infringer_reviews(account_user_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["account_user_id", "id"],
-          "referencedTable": "copyright_repeat_infringer_review_identities",
+          "referencedTable": "copyright_repeat_infringer_reviews",
           "validated": true
         }
       },
@@ -46947,9 +46795,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 15,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -47521,8 +47369,21 @@
         }
       }
     },
-    "copyright_repeat_infringer_review_identities": {
-      "checkConstraints": {},
+    "copyright_repeat_infringer_reviews": {
+      "checkConstraints": {
+        "chk_copyright_repeat_infringer_reviews__outcome": {
+          "definition": "CHECK ((((outcome IS NULL) AND (outcome_at IS NULL) AND (outcome_by_id IS NULL) AND (rationale_ciphertext IS NULL)) OR ((outcome IS NOT NULL) AND (outcome_at IS NOT NULL) AND (rationale_ciphertext IS NOT NULL))))",
+          "validated": true
+        },
+        "copyright_repeat_infringer_reviews_outcome_check": {
+          "definition": "CHECK ((outcome = ANY (ARRAY['warning'::copyright_repeat_infringer_review_outcomes, 'no_action'::copyright_repeat_infringer_review_outcomes, 'restrict'::copyright_repeat_infringer_review_outcomes, 'terminate'::copyright_repeat_infringer_review_outcomes, 'reinstatement'::copyright_repeat_infringer_review_outcomes])))",
+          "validated": true
+        },
+        "copyright_repeat_infringer_reviews_rationale_ciphertext_check": {
+          "definition": "CHECK (((char_length(rationale_ciphertext) >= 1) AND (char_length(rationale_ciphertext) <= 65536)))",
+          "validated": true
+        }
+      },
       "columns": {
         "account_user_id": {
           "collation": null,
@@ -47544,159 +47405,11 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 3
+          "ordinalPosition": 8
         },
         "id": {
           "collation": null,
           "comment": "Published UUIDv7 review identity.",
-          "dataType": "uuid",
-          "defaultExpression": "uuidv7()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        }
-      },
-      "comment": "Minimal published review ids that survive pending review and detailed history retirement without authorizing account action.",
-      "foreignKeys": {
-        "copyright_repeat_infringer_review_identiti_account_user_id_fkey": {
-          "columns": ["account_user_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (account_user_id) REFERENCES retained_user_identities(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "retained_user_identities",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_repeat_infringer_review_identities_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_repeat_infringer_review_identities_pkey ON public.copyright_repeat_infringer_review_identities USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "uq_copyright_repeat_infringer_review_identities__account_id": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_repeat_infringer_review_identities__account_id ON public.copyright_repeat_infringer_review_identities USING btree (account_user_id, id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "account_user_id",
-              "descending": false,
-              "expression": "account_user_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {},
-      "uniqueConstraints": {
-        "uq_copyright_repeat_infringer_review_identities__account_id": {
-          "columns": ["account_user_id", "id"]
-        }
-      }
-    },
-    "copyright_repeat_infringer_reviews": {
-      "checkConstraints": {
-        "copyright_repeat_infringer_reviews_outcome_check": {
-          "definition": "CHECK ((outcome = ANY (ARRAY['warning'::copyright_repeat_infringer_review_outcomes, 'no_action'::copyright_repeat_infringer_review_outcomes, 'restrict'::copyright_repeat_infringer_review_outcomes, 'terminate'::copyright_repeat_infringer_review_outcomes, 'reinstatement'::copyright_repeat_infringer_review_outcomes])))",
-          "validated": true
-        },
-        "copyright_repeat_infringer_reviews_rationale_ciphertext_check": {
-          "definition": "CHECK (((char_length(rationale_ciphertext) >= 1) AND (char_length(rationale_ciphertext) <= 65536)))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "account_user_id": {
-          "collation": null,
-          "comment": "Retained account identity whose second operative incident opened this review.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "copyright_repeat_infringer_review_identity_id": {
-          "collation": null,
-          "comment": "Published review identity distinct from this completed history event id.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 3
-        },
-        "created_at": {
-          "collation": null,
-          "comment": null,
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": "virtual",
-          "generatedExpression": "uuid_extract_timestamp(id)",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 9
-        },
-        "id": {
-          "collation": null,
-          "comment": null,
           "dataType": "uuid",
           "defaultExpression": "uuidv7()",
           "generated": null,
@@ -47709,12 +47422,12 @@
           "collation": null,
           "comment": "Time the second operative incident opened the review.",
           "dataType": "timestamp with time zone",
-          "defaultExpression": null,
+          "defaultExpression": "CURRENT_TIMESTAMP",
           "generated": null,
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
+          "ordinalPosition": 3
         },
         "outcome": {
           "collation": null,
@@ -47724,8 +47437,8 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
-          "ordinalPosition": 5
+          "nullable": true,
+          "ordinalPosition": 4
         },
         "outcome_at": {
           "collation": null,
@@ -47735,8 +47448,8 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
-          "ordinalPosition": 6
+          "nullable": true,
+          "ordinalPosition": 5
         },
         "outcome_by_id": {
           "collation": null,
@@ -47747,7 +47460,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 6
         },
         "rationale_ciphertext": {
           "collation": null,
@@ -47757,8 +47470,8 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
-          "ordinalPosition": 8
+          "nullable": true,
+          "ordinalPosition": 7
         },
         "updated_at": {
           "collation": null,
@@ -47769,10 +47482,10 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         }
       },
-      "comment": "Required staff review opened when an account reaches two operative incidents. Opening a review does not suspend the account.",
+      "comment": "Required staff review opened when an account reaches two operative incidents. Opening it does not suspend the account. Completed reviews retire after six years when no current decision, audit rationale, or account hold references them.",
       "foreignKeys": {
         "copyright_repeat_infringer_reviews_account_user_id_fkey": {
           "columns": ["account_user_id"],
@@ -47792,16 +47505,6 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "retained_user_identities",
-          "validated": true
-        },
-        "fk_copyright_repeat_infringer_reviews__identity": {
-          "columns": ["account_user_id", "copyright_repeat_infringer_review_identity_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (account_user_id, copyright_repeat_infringer_review_identity_id) REFERENCES copyright_repeat_infringer_review_identities(account_user_id, id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["account_user_id", "id"],
-          "referencedTable": "copyright_repeat_infringer_review_identities",
           "validated": true
         }
       },
@@ -47878,11 +47581,77 @@
           "ready": true,
           "unique": false,
           "valid": true
+        },
+        "idx_copyright_repeat_infringer_reviews__retirement": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_repeat_infringer_reviews__retirement ON ONLY public.copyright_repeat_infringer_reviews USING btree (outcome_at, id) WHERE (outcome_at IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "outcome_at",
+              "descending": false,
+              "expression": "outcome_at",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.timestamptz_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(outcome_at IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "uq_copyright_repeat_infringer_reviews__account_id": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX uq_copyright_repeat_infringer_reviews__account_id ON ONLY public.copyright_repeat_infringer_reviews USING btree (account_user_id, id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "account_user_id",
+              "descending": false,
+              "expression": "account_user_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
         }
       },
-      "omittedPartitionLeaves": 15,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -47897,13 +47666,17 @@
       },
       "triggers": {
         "trigger_copyright_repeat_infringer_reviews_guard": {
-          "definition": "CREATE TRIGGER trigger_copyright_repeat_infringer_reviews_guard BEFORE DELETE OR UPDATE ON public.copyright_repeat_infringer_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_always('completed copyright repeat-infringer review history is immutable')"
+          "definition": "CREATE TRIGGER trigger_copyright_repeat_infringer_reviews_guard BEFORE DELETE OR UPDATE ON public.copyright_repeat_infringer_reviews FOR EACH ROW EXECUTE FUNCTION fn_guard_copyright_repeat_infringer_review()"
         },
         "trigger_copyright_repeat_infringer_reviews_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_repeat_infringer_reviews_updated_at BEFORE UPDATE ON public.copyright_repeat_infringer_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
         }
       },
-      "uniqueConstraints": {}
+      "uniqueConstraints": {
+        "uq_copyright_repeat_infringer_reviews__account_id": {
+          "columns": ["account_user_id", "id"]
+        }
+      }
     },
     "copyright_restriction_administrator_lifts": {
       "checkConstraints": {
@@ -48087,9 +47860,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 15,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -48388,11 +48161,11 @@
         "fk_copyright_restrictions__authorizing_assessment": {
           "columns": ["copyright_notice_id", "authorizing_assessment_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, authorizing_assessment_id) REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_id, authorizing_assessment_id) REFERENCES copyright_notice_submission_assessments(copyright_notice_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         },
         "fk_copyright_restrictions__filing_submission_notice": {
@@ -49299,199 +49072,10 @@
         }
       }
     },
-    "copyright_territorial_decision_identities": {
-      "checkConstraints": {
-        "copyright_territorial_decision_identities_jurisdiction_check": {
-          "definition": "CHECK ((jurisdiction = ANY (ARRAY['eu_dsa'::copyright_jurisdictions, 'uk'::copyright_jurisdictions])))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "copyright_notice_id": {
-          "collation": null,
-          "comment": "Owning EU or UK case.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "created_at": {
-          "collation": null,
-          "comment": "Decision identity creation time derived from its UUIDv7 id.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": "virtual",
-          "generatedExpression": "uuid_extract_timestamp(id)",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 4
-        },
-        "id": {
-          "collation": null,
-          "comment": "Published UUIDv7 territorial decision identity.",
-          "dataType": "uuid",
-          "defaultExpression": "uuidv7()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "jurisdiction": {
-          "collation": null,
-          "comment": "Jurisdiction of the owning case.",
-          "dataType": "copyright_jurisdictions",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 3
-        }
-      },
-      "comment": "Minimal published decision identities scoped to a case; the case owns its current result and detailed decision history expires.",
-      "foreignKeys": {
-        "fk_copyright_territorial_decision_identities__notice": {
-          "columns": ["copyright_notice_id", "jurisdiction"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, jurisdiction) REFERENCES copyright_notices(id, jurisdiction) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id", "jurisdiction"],
-          "referencedTable": "copyright_notices",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_territorial_decision_identities_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_territorial_decision_identities_pkey ON public.copyright_territorial_decision_identities USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "uq_copyright_territorial_decision_identities__notice_id": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_territorial_decision_identities__notice_id ON public.copyright_territorial_decision_identities USING btree (copyright_notice_id, id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_id",
-              "descending": false,
-              "expression": "copyright_notice_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "uq_copyright_territorial_identities__notice_jurisdiction_id": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_territorial_identities__notice_jurisdiction_id ON public.copyright_territorial_decision_identities USING btree (copyright_notice_id, jurisdiction, id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_id",
-              "descending": false,
-              "expression": "copyright_notice_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "jurisdiction",
-              "descending": false,
-              "expression": "jurisdiction",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.enum_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {},
-      "uniqueConstraints": {
-        "uq_copyright_territorial_decision_identities__notice_id": {
-          "columns": ["copyright_notice_id", "id"]
-        },
-        "uq_copyright_territorial_identities__notice_jurisdiction_id": {
-          "columns": ["copyright_notice_id", "jurisdiction", "id"]
-        }
-      }
-    },
     "copyright_territorial_decisions": {
       "checkConstraints": {
         "chk_copyright_territorial_decisions__assessment": {
-          "definition": "CHECK (((outcome = 'restrict'::copyright_territorial_decision_outcomes) = (copyright_notice_submission_assessment_identity_id IS NOT NULL)))",
+          "definition": "CHECK (((outcome = 'restrict'::copyright_territorial_decision_outcomes) = (copyright_notice_submission_assessment_id IS NOT NULL)))",
           "validated": true
         },
         "chk_copyright_territorial_decisions__human": {
@@ -49533,7 +49117,7 @@
         },
         "copyright_notice_id": {
           "collation": null,
-          "comment": "Notice this decision explains. At most one original and one permitted successor per notice.",
+          "comment": "Owning EU or UK case.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
@@ -49542,7 +49126,7 @@
           "nullable": false,
           "ordinalPosition": 2
         },
-        "copyright_notice_submission_assessment_identity_id": {
+        "copyright_notice_submission_assessment_id": {
           "collation": null,
           "comment": "Required compliant human assessment for a restrict decision; absent for no_action.",
           "dataType": "uuid",
@@ -49555,7 +49139,7 @@
         },
         "created_at": {
           "collation": null,
-          "comment": null,
+          "comment": "Decision identity creation time derived from its UUIDv7 id.",
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
           "generated": "virtual",
@@ -49588,7 +49172,7 @@
         },
         "id": {
           "collation": null,
-          "comment": null,
+          "comment": "Published UUIDv7 territorial decision identity.",
           "dataType": "uuid",
           "defaultExpression": "uuidv7()",
           "generated": null,
@@ -49599,7 +49183,7 @@
         },
         "jurisdiction": {
           "collation": null,
-          "comment": "Jurisdiction of the notice: eu_dsa or uk. Must equal the notice jurisdiction.",
+          "comment": "Jurisdiction of the owning case.",
           "dataType": "copyright_jurisdictions",
           "defaultExpression": null,
           "generated": null,
@@ -49656,13 +49240,13 @@
       "comment": "Human decision on an EU or UK notice. A revoked no_action can be superseded once by a restrict decision; the live decision is the row without a successor.",
       "foreignKeys": {
         "fk_copyright_territorial_decisions__assessment": {
-          "columns": ["copyright_notice_submission_assessment_identity_id"],
+          "columns": ["copyright_notice_submission_assessment_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_submission_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_submission_assessment_id) REFERENCES copyright_notice_submission_assessments(id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         },
         "fk_copyright_territorial_decisions__decided_by": {
@@ -49673,16 +49257,6 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "retained_user_identities",
-          "validated": true
-        },
-        "fk_copyright_territorial_decisions__identity": {
-          "columns": ["copyright_notice_id", "jurisdiction", "id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, jurisdiction, id) REFERENCES copyright_territorial_decision_identities(copyright_notice_id, jurisdiction, id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["copyright_notice_id", "jurisdiction", "id"],
-          "referencedTable": "copyright_territorial_decision_identities",
           "validated": true
         },
         "fk_copyright_territorial_decisions__notice": {
@@ -49698,11 +49272,11 @@
         "fk_copyright_territorial_decisions__predecessor": {
           "columns": ["copyright_notice_id", "supersedes_decision_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, supersedes_decision_id) REFERENCES copyright_territorial_decision_identities(copyright_notice_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_id, supersedes_decision_id) REFERENCES copyright_territorial_decisions(copyright_notice_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
-          "referencedTable": "copyright_territorial_decision_identities",
+          "referencedTable": "copyright_territorial_decisions",
           "validated": true
         }
       },
@@ -49735,15 +49309,15 @@
         "idx_copyright_territorial_decisions__assessment": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_territorial_decisions__assessment ON ONLY public.copyright_territorial_decisions USING btree (copyright_notice_submission_assessment_identity_id, id) WHERE (copyright_notice_submission_assessment_identity_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_copyright_territorial_decisions__assessment ON ONLY public.copyright_territorial_decisions USING btree (copyright_notice_submission_assessment_id, id) WHERE (copyright_notice_submission_assessment_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
             {
               "collation": null,
-              "column": "copyright_notice_submission_assessment_identity_id",
+              "column": "copyright_notice_submission_assessment_id",
               "descending": false,
-              "expression": "copyright_notice_submission_assessment_identity_id",
+              "expression": "copyright_notice_submission_assessment_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
@@ -49759,7 +49333,7 @@
             }
           ],
           "live": true,
-          "predicate": "(copyright_notice_submission_assessment_identity_id IS NOT NULL)",
+          "predicate": "(copyright_notice_submission_assessment_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -49856,9 +49430,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 15,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -50953,8 +50527,17 @@
       },
       "uniqueConstraints": {}
     },
-    "copyright_territorial_redress_decision_identities": {
-      "checkConstraints": {},
+    "copyright_territorial_redress_decisions": {
+      "checkConstraints": {
+        "chk_copyright_territorial_redress_decisions__disposition": {
+          "definition": "CHECK ((staff_disposition = ANY (ARRAY['maintain'::copyright_territorial_redress_decision_staff_dispositions, 'revoke'::copyright_territorial_redress_decision_staff_dispositions])))",
+          "validated": true
+        },
+        "chk_copyright_territorial_redress_decisions__rationale": {
+          "definition": "CHECK (((char_length(rationale_ciphertext) >= 1) AND (char_length(rationale_ciphertext) <= 1048576)))",
+          "validated": true
+        }
+      },
       "columns": {
         "copyright_territorial_redress_request_id": {
           "collation": null,
@@ -50970,170 +50553,6 @@
         "created_at": {
           "collation": null,
           "comment": "Identity creation time derived from its UUIDv7 id.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": "virtual",
-          "generatedExpression": "uuid_extract_timestamp(id)",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 3
-        },
-        "id": {
-          "collation": null,
-          "comment": "Published UUIDv7 staff redress decision identity.",
-          "dataType": "uuid",
-          "defaultExpression": "uuidv7()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        }
-      },
-      "comment": "At most one minimal published staff decision identity per retained redress request.",
-      "foreignKeys": {
-        "copyright_territorial_redress_copyright_territorial_redres_fkey": {
-          "columns": ["copyright_territorial_redress_request_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_territorial_redress_request_id) REFERENCES copyright_territorial_redress_requests(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_territorial_redress_requests",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_territorial_redress_copyright_territorial_redress_key": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_territorial_redress_copyright_territorial_redress_key ON public.copyright_territorial_redress_decision_identities USING btree (copyright_territorial_redress_request_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_territorial_redress_request_id",
-              "descending": false,
-              "expression": "copyright_territorial_redress_request_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "copyright_territorial_redress_decision_identities_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_territorial_redress_decision_identities_pkey ON public.copyright_territorial_redress_decision_identities USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "uq_copyright_redress_decision_identities__request_id": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_redress_decision_identities__request_id ON public.copyright_territorial_redress_decision_identities USING btree (copyright_territorial_redress_request_id, id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_territorial_redress_request_id",
-              "descending": false,
-              "expression": "copyright_territorial_redress_request_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {},
-      "uniqueConstraints": {
-        "copyright_territorial_redress_copyright_territorial_redress_key": {
-          "columns": ["copyright_territorial_redress_request_id"]
-        },
-        "uq_copyright_redress_decision_identities__request_id": {
-          "columns": ["copyright_territorial_redress_request_id", "id"]
-        }
-      }
-    },
-    "copyright_territorial_redress_decisions": {
-      "checkConstraints": {
-        "chk_copyright_territorial_redress_decisions__disposition": {
-          "definition": "CHECK ((staff_disposition = ANY (ARRAY['maintain'::copyright_territorial_redress_decision_staff_dispositions, 'revoke'::copyright_territorial_redress_decision_staff_dispositions])))",
-          "validated": true
-        },
-        "chk_copyright_territorial_redress_decisions__rationale": {
-          "definition": "CHECK (((char_length(rationale_ciphertext) >= 1) AND (char_length(rationale_ciphertext) <= 1048576)))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "copyright_territorial_redress_request_id": {
-          "collation": null,
-          "comment": "Redress request this decision closes. One decision per request.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "created_at": {
-          "collation": null,
-          "comment": null,
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
           "generated": "virtual",
@@ -51166,7 +50585,7 @@
         },
         "id": {
           "collation": null,
-          "comment": null,
+          "comment": "Published UUIDv7 staff redress decision identity.",
           "dataType": "uuid",
           "defaultExpression": "uuidv7()",
           "generated": null,
@@ -51208,16 +50627,6 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "retained_user_identities",
-          "validated": true
-        },
-        "fk_copyright_territorial_redress_decisions__identity": {
-          "columns": ["copyright_territorial_redress_request_id", "id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_territorial_redress_request_id, id) REFERENCES copyright_territorial_redress_decision_identities(copyright_territorial_redress_request_id, id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["copyright_territorial_redress_request_id", "id"],
-          "referencedTable": "copyright_territorial_redress_decision_identities",
           "validated": true
         },
         "fk_copyright_territorial_redress_decisions__request": {
@@ -51313,11 +50722,44 @@
           "ready": true,
           "unique": false,
           "valid": true
+        },
+        "uq_copyright_redress_decisions__request_id": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX uq_copyright_redress_decisions__request_id ON ONLY public.copyright_territorial_redress_decisions USING btree (copyright_territorial_redress_request_id, id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "copyright_territorial_redress_request_id",
+              "descending": false,
+              "expression": "copyright_territorial_redress_request_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
         }
       },
-      "omittedPartitionLeaves": 15,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -51335,7 +50777,11 @@
           "definition": "CREATE TRIGGER trigger_copyright_territorial_redress_decisions_immutable BEFORE DELETE OR UPDATE ON public.copyright_territorial_redress_decisions FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
         }
       },
-      "uniqueConstraints": {}
+      "uniqueConstraints": {
+        "uq_copyright_redress_decisions__request_id": {
+          "columns": ["copyright_territorial_redress_request_id", "id"]
+        }
+      }
     },
     "copyright_territorial_redress_requests": {
       "checkConstraints": {
@@ -51378,7 +50824,7 @@
         },
         "challenged_decision_outcome": {
           "collation": null,
-          "comment": "Outcome of the challenged decision at filing, retained after detailed decision history expires.",
+          "comment": "Outcome of the challenged decision at filing.",
           "dataType": "copyright_territorial_decision_outcomes",
           "defaultExpression": null,
           "generated": null,
@@ -51532,7 +50978,7 @@
         },
         "staff_disposition": {
           "collation": null,
-          "comment": "Final staff redress result independent of detailed review history.",
+          "comment": "Final staff redress result.",
           "dataType": "copyright_territorial_redress_decision_staff_dispositions",
           "defaultExpression": null,
           "generated": null,
@@ -51568,31 +51014,31 @@
         "fk_copyright_redress_requests__current_decision_identity": {
           "columns": ["id", "current_staff_decision_identity_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (id, current_staff_decision_identity_id) REFERENCES copyright_territorial_redress_decision_identities(copyright_territorial_redress_request_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (id, current_staff_decision_identity_id) REFERENCES copyright_territorial_redress_decisions(copyright_territorial_redress_request_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_territorial_redress_request_id", "id"],
-          "referencedTable": "copyright_territorial_redress_decision_identities",
+          "referencedTable": "copyright_territorial_redress_decisions",
           "validated": true
         },
         "fk_copyright_territorial_redress_requests__assessment": {
           "columns": ["copyright_notice_id", "authorizing_assessment_identity_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, authorizing_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_id, authorizing_assessment_identity_id) REFERENCES copyright_notice_submission_assessments(copyright_notice_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
-          "referencedTable": "copyright_notice_submission_assessment_identities",
+          "referencedTable": "copyright_notice_submission_assessments",
           "validated": true
         },
         "fk_copyright_territorial_redress_requests__decision": {
           "columns": ["copyright_notice_id", "copyright_territorial_decision_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, copyright_territorial_decision_id) REFERENCES copyright_territorial_decision_identities(copyright_notice_id, id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_id, copyright_territorial_decision_id) REFERENCES copyright_territorial_decisions(copyright_notice_id, id) ON DELETE RESTRICT",
           "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
-          "referencedTable": "copyright_territorial_decision_identities",
+          "referencedTable": "copyright_territorial_decisions",
           "validated": true
         },
         "fk_copyright_territorial_redress_requests__notice": {

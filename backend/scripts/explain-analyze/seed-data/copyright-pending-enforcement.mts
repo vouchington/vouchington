@@ -166,7 +166,6 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
       copyright_notice_form_intakes: count,
       copyright_notice_form_screenings: automaticCount,
       copyright_notice_form_screening_executions: automaticCount,
-      copyright_notice_submission_assessment_identities: count,
       copyright_notice_submission_assessments: count,
       copyright_notice_delivery_work_items: automaticCount,
       copyright_notice_delivery_recipients: automaticCount,

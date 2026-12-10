@@ -77,10 +77,7 @@ export async function guardAndRetireMonthlyPartition(
   )
   if (table === AI_USAGE_RECORDS) await assertAiUsageRetirementBounds(transaction, partition)
   // Review-dispute retirement already locks retained identities, which every new account hold references.
-  if (
-    policy?.copyrightHistory ||
-    (policy?.legalHoldAccountColumn && !policy.reviewDisputeHistory)
-  ) {
+  if (policy?.legalHoldAccountColumn && !policy.reviewDisputeHistory) {
     // Refuse immediately if a hold writer is active while we own the history locks.
     await transaction(
       '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',
