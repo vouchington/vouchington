@@ -1,6 +1,7 @@
 export { stageImagePlacementDeliveryRecord } from './delivery-registry-staging.mts'
 export {
   prepublishImagePlacementDenial,
+  prepublishImagePlacementDenialBatch,
   publishStagedMediaDeliveryRecord,
 } from './delivery-registry-publish.mts'
 export { repairFailedImageDeliveryMutation } from './delivery-registry-recovery.mts'

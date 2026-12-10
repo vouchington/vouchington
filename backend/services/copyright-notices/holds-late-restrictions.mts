@@ -6,8 +6,10 @@ import {
   withholdImagePlacementsForCopyright,
   type CopyrightImagePlacement,
 } from '@services/images/placements'
-import { lockImageDeliveryMutation } from '@services/media-delivery-safety'
-import { prepublishImagePlacementDenialBatch } from '@services/media-delivery-safety/delivery-registry-publish'
+import {
+  lockImageDeliveryMutation,
+  prepublishImagePlacementDenialBatch,
+} from '@services/media-delivery-safety'
 import { assertMediaDeliveryLegalEnforcementEnabled } from '@modules/aws'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 
