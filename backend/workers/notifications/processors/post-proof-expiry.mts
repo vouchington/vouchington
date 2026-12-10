@@ -1,5 +1,5 @@
 import { readProofExpiryCandidates } from '@services/posts/proof-expiry-candidates'
-import { expirePostProofRequest } from '@services/posts/delete'
+import { expirePostProofRequest } from '@services/posts/proof-expiry'
 import { enqueuePostProofExpiry } from '@queues/notifications/enqueues/post-proof-expiry'
 import type { PostProofExpiryData } from '@queues/background/enqueues/notifications-domain'
 import { getNotificationsWorkLimit } from '@services/notifications/work-limits'

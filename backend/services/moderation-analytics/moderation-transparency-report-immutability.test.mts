@@ -32,6 +32,13 @@ describe('moderation transparency report immutability', () => {
     await expect(updateTestModerationReportOriginalReason(ids[0]!, 'harassment')).rejects.toThrow(
       'moderation_reports rows are append-only',
     )
+    await insertTestModerationReportsForTarget({
+      reporterUserIds: [reporters[0]!.id],
+      entityType: 'post',
+      entityId: postId,
+      reason: 'proof',
+      createdAt: new Date(occurredAt.getTime() + 1),
+    })
     await releaseModerationTransparencyRange(...releaseTestDayRange(occurredAt))
     await expect(
       getTestReleasedModerationTransparencyRollupCount({

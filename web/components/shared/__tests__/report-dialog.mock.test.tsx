@@ -34,6 +34,8 @@ vi.mock(
 )
 
 import { ReportDialog } from '../report-dialog'
+import { ReportInlineButton } from '../report-menu-item'
+import { markReportSubmitted } from '../report-state'
 
 describe('ReportDialog', () => {
   const defaultProps = {
@@ -72,6 +74,51 @@ describe('ReportDialog', () => {
     )
     expect(screen.getByRole('radio', { name: 'Ask for proof' })).toBeInTheDocument()
   })
+
+  it.each([
+    ['Ask for proof', 'proof', 'Illegal content', 'illegal_content'],
+    ['Illegal content', 'illegal_content', 'Ask for proof', 'proof'],
+  ])(
+    'allows reporting %s first and %s in the same session',
+    async (first, firstReason, second, secondReason) => {
+      mockSubmitReport.mockResolvedValue({ report: { id: 'report', status: 'pending' } })
+      render(
+        <AuthContext
+          value={{
+            currentUser: { id: 'member', roles: [], account_type: null, canFlagPostForProof: true },
+            isAuthenticated: true,
+          }}
+        >
+          <ReportInlineButton
+            entityType='post'
+            entityId='post-1'
+            isAuthenticated
+          />
+        </AuthContext>,
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: 'Report' }))
+      fireEvent.click(screen.getByRole('radio', { name: first }))
+      fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+      expect(await screen.findByText(/report submitted/i)).toBeInTheDocument()
+
+      fireEvent.keyDown(document, { key: 'Escape' })
+      fireEvent.click(screen.getByRole('button', { name: 'Report' }))
+      expect(screen.queryByRole('radio', { name: first })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('radio', { name: second }))
+      fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+      expect(await screen.findByText(/report submitted/i)).toBeInTheDocument()
+
+      expect(mockSubmitReport).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ reason: firstReason }),
+      )
+      expect(mockSubmitReport).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ reason: secondReason }),
+      )
+    },
+  )
 
   it('submit button is disabled until a reason is selected', () => {
     render(<ReportDialog {...defaultProps} />)
@@ -166,9 +213,7 @@ describe('ReportDialog', () => {
   it('updates success state when another report control submits the same entity', async () => {
     render(<ReportDialog {...defaultProps} />)
     act(() => {
-      window.dispatchEvent(
-        new CustomEvent('voucha:report-submitted', { detail: { key: 'report:post:post-1' } }),
-      )
+      markReportSubmitted('post', 'post-1', false)
     })
 
     expect(screen.getByText(/report submitted/i)).toBeInTheDocument()

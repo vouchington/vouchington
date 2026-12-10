@@ -90036,7 +90036,7 @@
           "validated": true
         },
         "moderation_reports_check3": {
-          "definition": "CHECK (((proof_deadline_at IS NULL) OR ((post_id IS NOT NULL) AND ((reason)::text = 'proof'::text))))",
+          "definition": "CHECK (((proof_deadline_at IS NULL) OR ((post_id IS NOT NULL) AND (reason = 'proof'::moderation_report_reasons))))",
           "validated": true
         },
         "moderation_reports_check4": {
@@ -90479,7 +90479,7 @@
         "idx_moderation_reports__active_post_unique": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX idx_moderation_reports__active_post_unique ON public.moderation_reports USING btree (post_id, reporter_user_id) WHERE ((reviewed_at IS NULL) AND (post_id IS NOT NULL))",
+          "definition": "CREATE UNIQUE INDEX idx_moderation_reports__active_post_unique ON public.moderation_reports USING btree (post_id, reporter_user_id, ((reason = 'proof'::moderation_report_reasons))) WHERE ((reviewed_at IS NULL) AND (post_id IS NOT NULL))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -90499,6 +90499,15 @@
               "expression": "reporter_user_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": null,
+              "descending": false,
+              "expression": "(reason = 'proof'::moderation_report_reasons)",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.bool_ops",
               "orderingSupported": true
             }
           ],

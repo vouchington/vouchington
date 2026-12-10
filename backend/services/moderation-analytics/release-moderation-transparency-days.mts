@@ -26,7 +26,8 @@ export async function releaseModerationTransparencyRange(start: Date, end: Date)
     FROM (
       SELECT uuid_extract_timestamp(id) AS occurred_at, NULL::uuid AS community_id,
         'reports'::moderation_transparency_metrics AS metric,
-        original_reason::text::moderation_transparency_categories AS category
+        (CASE WHEN original_reason = 'proof' THEN 'other' ELSE original_reason::text END)
+          ::moderation_transparency_categories AS category
       FROM moderation_reports
       WHERE id >= ${lowerId}::uuid AND id < ${upperId}::uuid
         AND moderation_transparency_community_id IS NULL

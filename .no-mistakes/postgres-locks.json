@@ -5895,11 +5895,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/posts/delete.mts",
-      "reason": "Transaction executor passed to existing post-row locking, publication, or notification helper",
-      "count": 1
-    },
-    {
       "file": "backend/services/posts/get-visible-collection-rows.mts",
       "key": "8a93666d04699ec5301cd6252b9fbe38#1",
       "reason": "executor SQL could not be resolved",
@@ -5945,6 +5940,11 @@
       "file": "backend/services/posts/prepare-post-with-community-reviews.mts",
       "key": "d99951f4c889deb0046c8beb586c6768#1",
       "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/proof-expiry.mts",
+      "reason": "Transaction executor passed to the existing post-row lock before deadline removal",
       "count": 1
     },
     {

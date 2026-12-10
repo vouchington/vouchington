@@ -1,17 +1,17 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { resolveModerationReport } from '@services/moderation-reports/resolve'
 import { createPostRemovedNotification } from '@services/notifications/create-post-removed-notification'
+import { setPostClearanceStatus } from '@services/post-clearance/set-status'
+import { recordModeratorAction } from '@services/moderator-actions'
+import { getModerationSystemUserId } from '@services/users/system-users'
 import { isHttpError } from 'http-errors'
 import { lockPostForProof } from './proof-access.mts'
 
-/** Settle the unanswered report and notify its author within the post deletion transaction. */
-export async function prepareExpiredPostProofRemoval(
-  query: TransactionQuery,
-  postId: string,
-  reportId: string,
-  systemUserId: string,
-): Promise<boolean> {
+/** Resolve the unanswered flag and commit an appealable moderation removal together. */
+export async function expirePostProofRequest(postId: string, reportId: string): Promise<boolean> {
+  const systemUserId = await getModerationSystemUserId()
   try {
+    await using query = await beginTransaction()
     const post = await lockPostForProof(query, postId)
     if (post.legal_hold) return false
     const { rows } = await query<{ id: string }>(
@@ -26,13 +26,41 @@ export async function prepareExpiredPostProofRemoval(
     if (!rows[0]) return false
     await resolveModerationReport(
       reportId,
-      { trainingEvidence: 'staff_or_user', status: 'actioned', resolvedById: systemUserId },
+      {
+        trainingEvidence: 'staff_or_user',
+        status: post.rejected_at ? 'reviewed' : 'actioned',
+        resolvedById: systemUserId,
+      },
       { query },
     )
-    if (post.created_by_id) {
-      await createPostRemovedNotification(post.created_by_id, postId, query)
+    // Keep an independent earlier decision and its appeal intact.
+    if (!post.rejected_at) {
+      const change = await setPostClearanceStatus(
+        postId,
+        'rejected',
+        systemUserId,
+        { query },
+        {},
+        {
+          reasonCode: 'proof_deadline_expired',
+        },
+      )
+      await recordModeratorAction(
+        systemUserId,
+        {
+          actionType: 'remove',
+          communityId: change?.community_id ?? null,
+          postId,
+          reportId,
+        },
+        { query },
+      )
+      if (post.created_by_id) {
+        await createPostRemovedNotification(post.created_by_id, postId, query)
+      }
     }
-    return true
+    await query.commit()
+    return !post.rejected_at
   } catch (err) {
     if (isHttpError(err) && (err.status === 404 || err.status === 409)) return false
     throw err

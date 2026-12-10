@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -11,35 +11,8 @@ import {
 import type { ReportableEntityType } from '@/lib/api/client/reports'
 import { EntityActionIcons } from './entity-action-icons'
 import { ReportDialog } from './report-dialog'
-import { getReportStorageKey, getReportSubmittedKey, REPORT_SUBMITTED_EVENT } from './report-state'
+import { useAvailableReportReasons } from './report-state'
 import { useTranslations } from '@/lib/i18n/use-translations'
-
-function getReported(entityType: ReportableEntityType, entityId: string) {
-  try {
-    return sessionStorage.getItem(getReportStorageKey(entityType, entityId)) === 'submitted'
-  } catch {
-    return false
-  }
-}
-
-function useReported(entityType: ReportableEntityType, entityId: string) {
-  // useSyncExternalStore: subscribe returns a cleanup, getSnapshot reads client
-  // state, getServerSnapshot returns false (sessionStorage unavailable on SSR).
-  return useSyncExternalStore(
-    onStoreChange => {
-      const key = getReportStorageKey(entityType, entityId)
-      const onReportSubmitted = (event: Event) => {
-        if (getReportSubmittedKey(event) === key) onStoreChange()
-      }
-      window.addEventListener(REPORT_SUBMITTED_EVENT, onReportSubmitted)
-      return () => {
-        window.removeEventListener(REPORT_SUBMITTED_EVENT, onReportSubmitted)
-      }
-    },
-    () => getReported(entityType, entityId),
-    () => false,
-  )
-}
 
 interface ItemProps {
   entityType: ReportableEntityType
@@ -49,7 +22,8 @@ interface ItemProps {
 export function ReportMenuItem({ entityType, entityId }: ItemProps) {
   const t = useTranslations()
   const [open, setOpen] = useState(false)
-  const reported = useReported(entityType, entityId)
+  const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(entityType, entityId)
+  const reported = !canFlagForProof && !canReportOrdinary
   /* c8 ignore next -- icon alias is covered by Vitest; selected browser coverage does not visit report menu */
   const ReportIcon = EntityActionIcons.report
 
@@ -104,7 +78,8 @@ function ReportInlineButtonContent({
 }: Omit<InlineProps, 'isAuthenticated'>) {
   const t = useTranslations()
   const [open, setOpen] = useState(false)
-  const reported = useReported(entityType, entityId)
+  const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(entityType, entityId)
+  const reported = !canFlagForProof && !canReportOrdinary
   /* c8 ignore next -- icon alias is covered by Vitest; selected browser coverage does not visit report inline action */
   const ReportIcon = EntityActionIcons.report
   const resolvedLabel = label ?? t('extracted.shared.reportMenuItem.report_b6ce788d')

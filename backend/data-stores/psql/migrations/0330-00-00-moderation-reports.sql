@@ -4,7 +4,7 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 DO $$ BEGIN
-  CREATE TYPE moderation_report_reasons AS ENUM ('spam', 'harassment', 'misinformation', 'illegal_content', 'other', 'vote_manipulation');
+  CREATE TYPE moderation_report_reasons AS ENUM ('spam', 'harassment', 'misinformation', 'illegal_content', 'other', 'vote_manipulation', 'proof');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS moderation_reports (
   CHECK (num_nonnulls(post_id, reported_user_id, hostname_id, rss_feed_item_id) = 1),
   CHECK ((reviewed_at IS NULL AND resolution_action IS NULL) OR (reviewed_at IS NOT NULL AND resolution_action IS NOT NULL)),
   CHECK (escalated_at IS NOT NULL OR escalated_by_id IS NULL),
-  CHECK (proof_deadline_at IS NULL OR (post_id IS NOT NULL AND reason::text = 'proof')),
+  CHECK (proof_deadline_at IS NULL OR (post_id IS NOT NULL AND reason = 'proof')),
   CHECK (proof_received_at IS NULL OR (proof_deadline_at IS NOT NULL AND proof_received_at <= proof_deadline_at))
 );
 
@@ -61,13 +61,13 @@ CREATE INDEX IF NOT EXISTS idx_moderation_reports__proof_request_deadline
 CREATE INDEX IF NOT EXISTS idx_moderation_reports__escalated_by_id
   ON moderation_reports (escalated_by_id) WHERE escalated_by_id IS NOT NULL;
 
--- Per-entity dedup: one pending report per reporter per target.
+-- Per-entity dedup: one pending report per reporter per target, plus one pending proof flag.
 -- User reports without an operational community stay global. User reports owned by a
 -- community, including ban-evasion system reports, are one pending row per community.
 -- A cleared community_id keeps its transparency snapshot and leaves both unique indexes.
 -- Post-first also serves pending-report existence probes for a community post.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_moderation_reports__active_post_unique
-  ON moderation_reports (post_id, reporter_user_id)
+  ON moderation_reports (post_id, reporter_user_id, (reason = 'proof'))
   WHERE reviewed_at IS NULL AND post_id IS NOT NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_moderation_reports__active_user_unique

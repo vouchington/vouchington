@@ -44,10 +44,11 @@ export async function lockPostForProof(query: TransactionQuery, postId: string) 
   const { rows } = await query<{
     created_by_id: string | null
     post_type: PostType
+    rejected_at: Date | null
     legal_hold: boolean
   }>(
     sql`/* loadPostForProof */
-      SELECT post.created_by_id, post.post_type, EXISTS (
+      SELECT post.created_by_id, post.post_type, post.rejected_at, EXISTS (
         SELECT 1 FROM post_proof_legal_holds hold
         WHERE hold.post_id = post.id AND hold.released_at IS NULL
       ) AS legal_hold

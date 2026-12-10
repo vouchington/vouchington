@@ -14,6 +14,7 @@ interface ReportDialogFormProps {
   entityType: ReportableEntityType
   reason: ReportReason | null
   canFlagForProof?: boolean
+  canReportOrdinary?: boolean
   onSelectReason: (reason: ReportReason) => void
   note: string
   onNoteChange: (value: string) => void
@@ -29,6 +30,7 @@ export function ReportDialogForm({
   reason,
   onSelectReason,
   canFlagForProof,
+  canReportOrdinary,
   note,
   onNoteChange,
   turnstile,
@@ -47,6 +49,7 @@ export function ReportDialogForm({
         entityType={entityType}
         reason={reason}
         canFlagForProof={canFlagForProof}
+        canReportOrdinary={canReportOrdinary}
         onSelect={onSelectReason}
       />
 

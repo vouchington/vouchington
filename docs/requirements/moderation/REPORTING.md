@@ -28,8 +28,11 @@ See also:
 Verified members on an active paid plan can flag a post for proof. Site moderators can request
 proof from the author with a deadline. The report stays pending while proof is requested, and the
 author receives a notification linking to the post. A recurring job removes posts with unanswered
-requests through normal post deletion. An open hold defers that removal. An upload submitted by
-the deadline satisfies the deadline even if the author later removes the file.
+requests through the existing appealable moderation flow. An open hold defers that removal. An
+upload submitted by the deadline satisfies it even if the author later removes the file.
+
+A member can file an ordinary moderation report and a proof flag for the same post. Staff can act
+on each report independently. Public transparency totals count proof flags under Other.
 
 Authors can also attach proof when creating a review or data point. The upload asks authors to
 cover account numbers and other personal details. Uploaded files live in encrypted private

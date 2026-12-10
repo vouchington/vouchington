@@ -38,7 +38,7 @@ export async function listCommunityPendingModerationReports(options: {
   limit?: number
   sort?: ModerationReportSort
   escalated?: boolean
-  /** Drops reports about this user's own content (the community moderator viewing the queue). */
+  /** Community moderator viewing the queue. Excludes their own content and site-staff proof flags. */
   excludeAuthorUserId?: string | null
   afterCursor?: ModerationReportCursor
 }): Promise<{
@@ -154,6 +154,7 @@ async function fetchPostCommentReports(
         WHERE mr.post_id = community_post.id
           AND mr.reviewed_at IS NULL
           AND mr.resolution_action IS NULL
+          AND (${excludeAuthorUserId == null} OR mr.reason::text <> 'proof')
         ORDER BY mr.id DESC
       ) report
       WHERE community_post.community_id = ${communityId}
