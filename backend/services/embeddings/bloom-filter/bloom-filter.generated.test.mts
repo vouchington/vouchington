@@ -1,24 +1,69 @@
-import { it, expect, afterEach, beforeEach, describe } from 'vitest'
-import {
-  addEmbeddingHashesToBloomFilter,
-  embeddingBloomFilter,
-  EMBEDDING_BLOOM_READY_KEY,
-} from './bloom-filter.mts'
-import { bloomValkeyClient } from '@data-stores/valkey'
+import { it, expect, describe, vi } from 'vitest'
+import { createBloomFilterAdder } from './bloom-filter.mts'
+import type { RebuildBloomFilterData } from '@queues/bloom-filters/types'
+import { randomUUID } from 'node:crypto'
+import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
 
 describe('bloom-filter.generated (gemini embeddings)', () => {
-  beforeEach(async () => {
-    await embeddingBloomFilter.deleteWithAdditionalKeys([EMBEDDING_BLOOM_READY_KEY])
+  it('createBloomFilterAdder swallows the error and unlinks only its own ready marker when the bloom key is corrupted', async () => {
+    // Corrupt a uniquely named filter's live key with a string — BF.MADD throws WRONGTYPE. The
+    // adder is built from this filter's own keys, so the shared production filter and its ready
+    // marker are never touched: parallel tests add embeddings to that filter.
+    const filter = new ValkeyBloomFilter({
+      name: `test-corrupted-${randomUUID()}`,
+      capacity: 100,
+      errorRate: 0.01,
+      expansionRate: 2,
+      client: bloomValkeyClient,
+    })
+    const readyKey = `${filter.getKey()}:ready`
+    const enqueueRebuild = vi.fn<(data: RebuildBloomFilterData) => Promise<undefined>>(
+      async () => undefined,
+    )
+    const add = createBloomFilterAdder({
+      filter,
+      readyKey,
+      enqueueRebuild,
+      rebuildData: { filter: 'embedding' },
+    })
+    await bloomValkeyClient.set(filter.getKey(), 'corrupted')
+    await bloomValkeyClient.set(readyKey, '1')
+    try {
+      // Should resolve without throwing — error recovery is internal
+      await expect(add(['abc123'])).resolves.toBeUndefined()
+      expect(await bloomValkeyClient.exists([readyKey])).toBe(0)
+      expect(enqueueRebuild).toHaveBeenCalledWith({ filter: 'embedding' })
+    } finally {
+      await bloomValkeyClient.unlink([filter.getKey(), readyKey])
+    }
   })
 
-  afterEach(async () => {
-    await embeddingBloomFilter.deleteWithAdditionalKeys([EMBEDDING_BLOOM_READY_KEY])
-  })
-
-  it('addEmbeddingHashesToBloomFilter swallows error and unlinks ready marker when bloom key is corrupted', async () => {
-    // Corrupt the live Valkey key (bloom-filter:<name>) with a string — BF.MADD throws WRONGTYPE
-    await bloomValkeyClient.set('bloom-filter:gemini-embedding-2', 'corrupted')
-    // Should resolve without throwing — error recovery is internal
-    await expect(addEmbeddingHashesToBloomFilter(['abc123'])).resolves.toBeUndefined()
+  it('createBloomFilterAdder swallows a failing rebuild enqueue after unlinking its marker', async () => {
+    const filter = new ValkeyBloomFilter({
+      name: `test-corrupted-${randomUUID()}`,
+      capacity: 100,
+      errorRate: 0.01,
+      expansionRate: 2,
+      client: bloomValkeyClient,
+    })
+    const readyKey = `${filter.getKey()}:ready`
+    const enqueueRebuild = vi.fn<(data: RebuildBloomFilterData) => Promise<undefined>>(async () => {
+      throw new Error('enqueue failed')
+    })
+    const add = createBloomFilterAdder({
+      filter,
+      readyKey,
+      enqueueRebuild,
+      rebuildData: { filter: 'embedding' },
+    })
+    await bloomValkeyClient.set(filter.getKey(), 'corrupted')
+    await bloomValkeyClient.set(readyKey, '1')
+    try {
+      await expect(add(['abc123'])).resolves.toBeUndefined()
+      expect(await bloomValkeyClient.exists([readyKey])).toBe(0)
+      expect(enqueueRebuild).toHaveBeenCalledWith({ filter: 'embedding' })
+    } finally {
+      await bloomValkeyClient.unlink([filter.getKey(), readyKey])
+    }
   })
 })

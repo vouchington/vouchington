@@ -1,5 +1,6 @@
 import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
 import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
+import type { RebuildBloomFilterData } from '@queues/bloom-filters/types'
 import onError from '@modules/on-error'
 
 export const EMBEDDING_BLOOM_READY_KEY = 'bloom-filter:gemini-embedding-2:ready'
@@ -25,22 +26,46 @@ export const embeddingBloomFilter = new ValkeyBloomFilter({
   client: bloomValkeyClient,
 })
 
-async function invalidateReadyMarkerAndEnqueueRebuild(): Promise<void> {
-  try {
-    const removed = await bloomValkeyClient.unlink([EMBEDDING_BLOOM_READY_KEY])
-    if (removed > 0) {
-      await enqueueRebuildBloomFilter({ filter: 'embedding' })
+/**
+ * Adds hashes to a bloom filter. If the add fails, the error is reported, the filter's own ready
+ * marker is unlinked and, when the marker existed, a rebuild is enqueued. The filter, its ready
+ * marker and the rebuild are passed together so an instance never touches another filter's keys.
+ */
+export function createBloomFilterAdder({
+  filter,
+  readyKey,
+  enqueueRebuild,
+  rebuildData,
+}: {
+  filter: ValkeyBloomFilter
+  readyKey: string
+  enqueueRebuild: (data: RebuildBloomFilterData) => Promise<unknown>
+  rebuildData: RebuildBloomFilterData
+}): (hexHashes: string[]) => Promise<void> {
+  async function invalidateReadyMarkerAndEnqueueRebuild(): Promise<void> {
+    try {
+      const removed = await bloomValkeyClient.unlink([readyKey])
+      if (removed > 0) {
+        await enqueueRebuild(rebuildData)
+      }
+    } catch (err) {
+      onError(err instanceof Error ? err : new Error(String(err)))
     }
-  } catch (err) {
-    onError(err instanceof Error ? err : new Error(String(err)))
+  }
+
+  return async function addHashes(hexHashes: string[]): Promise<void> {
+    try {
+      await filter.addOrThrow(hexHashes)
+    } catch (err) {
+      onError(err instanceof Error ? err : new Error(String(err)))
+      await invalidateReadyMarkerAndEnqueueRebuild()
+    }
   }
 }
 
-export async function addEmbeddingHashesToBloomFilter(hexHashes: string[]): Promise<void> {
-  try {
-    await embeddingBloomFilter.addOrThrow(hexHashes)
-  } catch (err) {
-    onError(err instanceof Error ? err : new Error(String(err)))
-    await invalidateReadyMarkerAndEnqueueRebuild()
-  }
-}
+export const addEmbeddingHashesToBloomFilter = createBloomFilterAdder({
+  filter: embeddingBloomFilter,
+  readyKey: EMBEDDING_BLOOM_READY_KEY,
+  enqueueRebuild: enqueueRebuildBloomFilter,
+  rebuildData: { filter: 'embedding' },
+})
