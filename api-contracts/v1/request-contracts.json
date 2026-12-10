@@ -29989,6 +29989,21 @@
         "is_anonymous": {
           "type": "boolean"
         },
+        "experience_referral_topics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "referral_program_id": { "type": ["string", "null"] },
+              "referral_program_slug": { "type": ["string", "null"] },
+              "slug": { "type": "string" },
+              "topic_type": { "type": "string" }
+            },
+            "required": ["id", "referral_program_id", "slug", "topic_type"]
+          }
+        },
         "lingua_rs_detected_language": {
           "anyOf": [
             {
@@ -36054,6 +36069,20 @@
               "$ref": "#/components/schemas/Record_string_PostElection"
             }
           ]
+        },
+        "post_experience_facts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "occurred_on": { "type": ["string", "null"], "format": "date" },
+              "occurred_precision": { "enum": ["day", "month", null] },
+              "outcome": { "type": ["string", "null"] },
+              "outcome_text": { "type": ["string", "null"] }
+            },
+            "required": ["occurred_on", "occurred_precision", "outcome", "outcome_text"]
+          }
         },
         "post_hacker_news_references": {
           "anyOf": [

@@ -10,11 +10,13 @@ import type { TopicTypes, TopicMetrics } from '@/types/topics'
 export function getDefaultTopicSubpage(
   metrics: Partial<TopicMetrics> | undefined,
   topic: { topic_type: TopicTypes; referral_program_id: string | null },
+  hasVisibleExperiences?: boolean,
 ): string {
   const counts = metrics?.count
-  if ((counts?.experiences ?? 0) > 0 || (metrics?.viewer_count?.experiences ?? 0) > 0) {
-    return 'experiences'
-  }
+  const hasExperienceCount =
+    (counts?.experiences ?? 0) > 0 || (metrics?.viewer_count?.experiences ?? 0) > 0
+  if (hasVisibleExperiences ?? hasExperienceCount) return 'experiences'
+  if (topic.topic_type === 'rss_feed') return 'latest'
   const totalPosts = (counts?.discussions ?? 0) + (counts?.reviews ?? 0)
   const totalViewerPosts =
     (metrics?.viewer_count?.discussions ?? 0) + (metrics?.viewer_count?.reviews ?? 0)
@@ -24,6 +26,5 @@ export function getDefaultTopicSubpage(
     return 'referral-links'
   if ((counts?.latest ?? 0) > 0) return 'latest'
   if ((counts?.news ?? 0) > 0) return 'news'
-  if (topic.topic_type === 'rss_feed') return 'latest'
   return 'posts'
 }

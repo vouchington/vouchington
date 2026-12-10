@@ -1,7 +1,7 @@
 /** Topic subpage route factories. Each closes over a hardcoded topicType/slug. */
 
 import type { Metadata } from 'next'
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { TopicExperiencesPage } from '@/components/topics/topic-experiences-page'
@@ -16,30 +16,11 @@ import {
   createTopicSectionMetadata,
   createTopicSectionStructuredData,
 } from '@/lib/seo/topic-pages'
-import { getDefaultTopicSubpage } from '@/lib/topic-default-subpage'
-
-interface RootPageProps {
-  params: Promise<{ id: string }>
-}
+export { createTopicRootPage } from './topic-root-page'
 
 interface SubPageProps {
   params: Promise<{ id: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
-}
-
-export function createTopicRootPage(slug: string) {
-  // The root page always redirects so its metadata is never served; the direct
-  // assignment satisfies both the lint rules and this no-op metadata requirement.
-
-  async function TopicRootPage({ params }: RootPageProps) {
-    const { id } = await params
-    const topicData = await getTopic(id)
-    if (!topicData) notFound()
-    const defaultSubpage = getDefaultTopicSubpage(topicData.topic_metrics, topicData.topic)
-    redirect(`/${slug}/${topicData.topic.slug}/${defaultSubpage}`)
-  }
-
-  return { generateMetadata: createNoIndexMetadata, default: TopicRootPage }
 }
 
 export function createTopicPostsPage(slug: string) {

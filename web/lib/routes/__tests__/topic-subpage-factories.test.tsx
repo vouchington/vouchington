@@ -12,7 +12,7 @@ import { createTopicLayout } from '../topic-layout-factory'
 
 import { createTopicRootPage, createTopicPostsPage } from '../topic-subpage-factories'
 
-import { getTopic } from '@/lib/api/server'
+import { getPosts, getTopic } from '@/lib/api/server'
 
 const baseTopic = {
   __entity_type: 'topic' as const,
@@ -80,6 +80,45 @@ describe('topic factory functions', () => {
         'notFound',
       )
     })
+
+    it.each([
+      { endCursor: null, destination: 'posts' },
+      { endCursor: 'next-reports', destination: 'experiences' },
+    ])(
+      'chooses $destination when the first visible report page is empty',
+      async ({ endCursor, destination }) => {
+        const metrics = {
+          count: { experiences: 1, discussions: 1 },
+          viewer_count: { experiences: 1, discussions: 1 },
+        }
+        vi.mocked(getTopic).mockResolvedValue({ ...baseTopicData, topic_metrics: metrics } as never)
+        mockGetDefaultTopicSubpage.mockReturnValue('posts').mockReturnValueOnce('experiences')
+        vi.mocked(getPosts).mockResolvedValueOnce({
+          results: [],
+          page_info: {
+            has_next_page: endCursor !== null,
+            end_cursor: endCursor,
+            start_cursor: null,
+          },
+          posts: {},
+          posts_metrics: {},
+          markdown_to_html: {},
+        })
+
+        await expect(RootPage({ params: Promise.resolve({ id: 'topic-1' }) })).rejects.toThrow(
+          'redirect',
+        )
+        expect(getPosts).toHaveBeenCalledWith({
+          searchParams: {
+            experience_topic: 'topic-1',
+            post_types: 'experience',
+            sort: 'new',
+            limit: 25,
+          },
+        })
+        expect(mockRedirect).toHaveBeenCalledWith(`/topic/test-topic/${destination}`)
+      },
+    )
   })
 
   describe('createTopicPostsPage', () => {

@@ -150,6 +150,16 @@ describe('getDefaultTopicSubpage', () => {
     expect(getDefaultTopicSubpage(undefined, rssFeedTopic)).toBe('latest')
   })
 
+  it('prefers Latest to discussions on an RSS source with no visible experiences', () => {
+    const rssFeedTopic = { topic_type: 'rss_feed' as TopicTypes, referral_program_id: null }
+    const metrics = makeMetrics({ discussions: 1, experiences: 1, latest: 5 })
+    expect(getDefaultTopicSubpage(metrics, rssFeedTopic)).toBe('experiences')
+    expect(getDefaultTopicSubpage(metrics, rssFeedTopic, false)).toBe('latest')
+    expect(getDefaultTopicSubpage(makeMetrics({ discussions: 1, latest: 5 }), rssFeedTopic)).toBe(
+      'latest',
+    )
+  })
+
   it('uses viewer_count to trigger posts tab when public count is 0', () => {
     const metricsWithViewer: TopicMetrics = {
       ...makeMetrics({}),
