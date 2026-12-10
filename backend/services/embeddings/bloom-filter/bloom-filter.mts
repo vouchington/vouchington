@@ -25,25 +25,43 @@ export const embeddingBloomFilter = new ValkeyBloomFilter({
   client: bloomValkeyClient,
 })
 
-async function invalidateReadyMarkerAndEnqueueRebuild(): Promise<void> {
-  try {
-    const removed = await bloomValkeyClient.unlink([EMBEDDING_BLOOM_READY_KEY])
-    if (removed > 0) {
-      await enqueueRebuildBloomFilter({ filter: 'embedding' })
+/**
+ * Adds hashes to a bloom filter. If the add fails, the error is reported, the filter's own ready
+ * marker is unlinked and, when the marker existed, a rebuild is enqueued. The filter, its ready
+ * marker and the rebuild are passed together so an instance never touches another filter's keys.
+ */
+export function createBloomFilterAdder({
+  filter,
+  readyKey,
+  enqueueRebuild,
+}: {
+  filter: ValkeyBloomFilter
+  readyKey: string
+  enqueueRebuild: () => Promise<unknown>
+}): (hexHashes: string[]) => Promise<void> {
+  async function invalidateReadyMarkerAndEnqueueRebuild(): Promise<void> {
+    try {
+      const removed = await bloomValkeyClient.unlink([readyKey])
+      if (removed > 0) {
+        await enqueueRebuild()
+      }
+    } catch (err) {
+      onError(err instanceof Error ? err : new Error(String(err)))
     }
-  } catch (err) {
-    onError(err instanceof Error ? err : new Error(String(err)))
+  }
+
+  return async function addHashes(hexHashes: string[]): Promise<void> {
+    try {
+      await filter.addOrThrow(hexHashes)
+    } catch (err) {
+      onError(err instanceof Error ? err : new Error(String(err)))
+      await invalidateReadyMarkerAndEnqueueRebuild()
+    }
   }
 }
 
-export async function addEmbeddingHashesToBloomFilter(
-  hexHashes: string[],
-  filter: ValkeyBloomFilter = embeddingBloomFilter,
-): Promise<void> {
-  try {
-    await filter.addOrThrow(hexHashes)
-  } catch (err) {
-    onError(err instanceof Error ? err : new Error(String(err)))
-    await invalidateReadyMarkerAndEnqueueRebuild()
-  }
-}
+export const addEmbeddingHashesToBloomFilter = createBloomFilterAdder({
+  filter: embeddingBloomFilter,
+  readyKey: EMBEDDING_BLOOM_READY_KEY,
+  enqueueRebuild: () => enqueueRebuildBloomFilter({ filter: 'embedding' }),
+})
