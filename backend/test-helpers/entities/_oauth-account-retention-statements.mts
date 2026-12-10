@@ -11,7 +11,7 @@ export function setOAuthAccountRetentionTimeStatement(provider: OAuthProvider): 
     case 'x':
       return `/* setOAuthAccountRetentionTime */ UPDATE x_accounts SET id = $1, unlinked_at = $3 WHERE x_user_id = $2`
     case 'linkedin':
-      return `/* setOAuthAccountRetentionTime */ UPDATE linkedin_accounts SET created_at = $1, unlinked_at = $3 WHERE linkedin_user_id = $2`
+      return `/* setOAuthAccountRetentionTime */ UPDATE linkedin_accounts SET id = $1, unlinked_at = $3 WHERE linkedin_user_id = $2`
     case 'microsoft':
       return `/* setOAuthAccountRetentionTime */ UPDATE microsoft_accounts SET id = $1, unlinked_at = $3 WHERE microsoft_user_id = $2`
     case 'github':

@@ -1,6 +1,5 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { v7 } from 'uuid'
-import { insertTestLinkedInOAuthAccount } from '@voucha/test-helpers/entities/linkedin-oauth-accounts'
 import {
   backdateOAuthAccountUnlinkedAt,
   createRandomString,
@@ -32,16 +31,14 @@ describe('orphaned OAuth account cleanup', () => {
       })
     })
 
-    const activeAccount = await insertTestLinkedInOAuthAccount(
+    await insertTestOAuthAccount('linkedin', activeAccountId)
+    await insertTestOAuthAccount('linkedin', unrelatedAccountId)
+    const retainedAccountId = await setOAuthAccountRetentionTime(
+      'linkedin',
       activeAccountId,
-      v7({ msecs: window.firstEligibleDate.getTime() }),
+      window.firstEligibleDate,
     )
-    await insertTestLinkedInOAuthAccount(
-      unrelatedAccountId,
-      v7({ msecs: window.secondEligibleDate.getTime() }),
-    )
-    await backdateOAuthAccountUnlinkedAt('linkedin', activeAccountId, window.firstEligibleDate)
-    await backdateOAuthAccountUnlinkedAt('linkedin', unrelatedAccountId, window.secondEligibleDate)
+    await setOAuthAccountRetentionTime('linkedin', unrelatedAccountId, window.secondEligibleDate)
     const now = new Date()
     await insertTestOAuthAuthorization({
       id: authorizationId,
@@ -69,7 +66,7 @@ describe('orphaned OAuth account cleanup', () => {
       false,
     )
     await expect(getTestOAuthAuthorization(authorizationId)).resolves.toMatchObject({
-      linkedin_account_id: activeAccount.account_id,
+      linkedin_account_id: retainedAccountId,
     })
   }, 30_000)
 

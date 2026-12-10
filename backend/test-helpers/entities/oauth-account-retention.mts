@@ -13,12 +13,14 @@ export async function setOAuthAccountRetentionTime(
   provider: OAuthProvider,
   providerUserId: string,
   unlinkedAt: Date,
-): Promise<string | null> {
-  const config = getOAuthTableConfig(provider)
+): Promise<string> {
   // Orphan fixtures use an old ID and unlink time so the indexed cleanup window is isolated.
-  const accountId = config.accountIdColumn === 'id' ? uuidv7({ msecs: unlinkedAt.getTime() }) : null
-  const value = accountId ?? unlinkedAt
-  await write(setOAuthAccountRetentionTimeStatement(provider), [value, providerUserId, unlinkedAt])
+  const accountId = uuidv7({ msecs: unlinkedAt.getTime() })
+  await write(setOAuthAccountRetentionTimeStatement(provider), [
+    accountId,
+    providerUserId,
+    unlinkedAt,
+  ])
   return accountId
 }
 
