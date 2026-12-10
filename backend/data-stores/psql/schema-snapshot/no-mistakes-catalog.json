@@ -37520,7 +37520,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.\nRetention window: case-owned rows remain until case purge. Standalone rows retire after six calendar years and applicable preservation holds.\nRetention owner: copyright case purge and caseless history retirement",
+      "comment": "Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.\nRetention window: case-owned rows remain until case purge. Standalone rows retire after six calendar years and applicable preservation holds.\nRetention owner: copyright case purge and standalone receipt review retirement",
       "foreignKeys": {
         "copyright_notice_email_intake_reviews_reviewed_by_id_fkey": {
           "columns": ["reviewed_by_id"],

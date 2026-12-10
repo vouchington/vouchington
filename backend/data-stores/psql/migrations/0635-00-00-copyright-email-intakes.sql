@@ -376,7 +376,7 @@ COMMENT ON TABLE copyright_notice_email_intakes IS 'One row per designated-agent
 COMMENT ON COLUMN copyright_notice_email_intakes.raw_storage_object_id IS 'Registry identity of the immutable original RFC 5322 object; cleared only by retention erasure after the object is no longer shared.';
 COMMENT ON TABLE copyright_notice_email_intake_reviews IS 'Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.
 Retention window: case-owned rows remain until case purge. Standalone rows retire after six calendar years and applicable preservation holds.
-Retention owner: copyright case purge and caseless history retirement';
+Retention owner: copyright case purge and standalone receipt review retirement';
 COMMENT ON COLUMN copyright_notice_email_intakes.amazon_ses_message_id IS 'Stable SES delivery identifier used for replay-safe admission.';
 COMMENT ON COLUMN copyright_notice_email_intakes.received_at IS 'Timestamp assigned by the inbound email delivery.';
 COMMENT ON COLUMN copyright_notice_email_intakes.raw_sha256 IS 'SHA-256 digest of the preserved original RFC 5322 message.';

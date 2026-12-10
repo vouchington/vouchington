@@ -554,7 +554,7 @@ COMMENT ON COLUMN copyright_territorial_redress_requests.received_at IS
 COMMENT ON TABLE copyright_territorial_redress_decisions IS
   'Staff disposition of one EU or UK redress request. The system does not choose the rationale.';
 COMMENT ON COLUMN copyright_territorial_redress_decisions.copyright_territorial_redress_request_id IS
-  'Redress request this decision closes. One decision per request.';
+  'Redress request this decision closes. The staff write publishes one current decision through the request row in the same transaction.';
 COMMENT ON COLUMN copyright_territorial_redress_decisions.decided_at IS
   'When staff recorded the redress decision.';
 COMMENT ON COLUMN copyright_territorial_redress_decisions.decided_by_id IS
