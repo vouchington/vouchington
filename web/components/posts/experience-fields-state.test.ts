@@ -113,7 +113,6 @@ describe('experience field state', () => {
     ).toEqual({
       currency: 'jpy',
       credit_score_range: '700-749',
-      stated_income_range: null,
       account_type: 'checking',
     })
   })

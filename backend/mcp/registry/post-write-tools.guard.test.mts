@@ -55,7 +55,7 @@ describe('post MCP write guards — real services', () => {
     [{ post_type: 'article' }, 'Only administrators'],
     [{ post_type: 'blog_post' }, 'Only administrators'],
     [{ post_type: 'review', markdown: 'Short' }, 'Review'],
-    [{ post_type: 'experience' }, 'experience_template_key'],
+    [{ post_type: 'experience' }, 'structured_data'],
     [{ post_type: 'link' }, 'url or url_id'],
     [{ post_type: 'comment' }, 'parent_post_id'],
     [{ slug: 'custom' }, 'Only admins'],

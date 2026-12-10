@@ -99,6 +99,7 @@ const cardTopic = {
     id: 'topic-1',
     name: 'Chase Sapphire Preferred',
     topic_type: 'card',
+    experience_template_key: 'credit_card',
     slug: 'chase-sapphire-preferred',
   },
 }
@@ -108,6 +109,7 @@ const bankTopic = {
     id: 'topic-2',
     name: 'Chase Total Checking',
     topic_type: 'bank_account',
+    experience_template_key: 'bank_account',
     slug: 'chase-total-checking',
   },
 }
@@ -122,7 +124,7 @@ describe('EditPostPage — experience topic hydration', () => {
     mockHeaders.mockResolvedValue({ get: () => null })
   })
 
-  it('passes initialExperienceTopic with credit_card vertical when topic_type is card', async () => {
+  it('passes initialExperienceTopic with the credit_card template when the card has that facet', async () => {
     mockGetPost.mockResolvedValue(makeExperiencePost())
     mockGetTopic.mockResolvedValue(cardTopic)
 
@@ -139,7 +141,7 @@ describe('EditPostPage — experience topic hydration', () => {
     })
   })
 
-  it('passes initialExperienceTopic with bank_account vertical when topic_type is bank_account', async () => {
+  it('passes initialExperienceTopic with the bank_account template when the account has that facet', async () => {
     mockGetPost.mockResolvedValue(
       makeExperiencePost({ structured_data: { topic_ids: ['topic-2'], result: 'approved' } }),
     )

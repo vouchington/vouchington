@@ -78,16 +78,6 @@ export async function insertTestExperience(
   `,
     options,
   )
-  if (data.topicId) {
-    await write(
-      sql`/* insertTestExperienceTopic */
-      INSERT INTO post_experience_topics (post_id, topic_id, order_index)
-      VALUES (${postId}, ${data.topicId}, 0)
-      ON CONFLICT (post_id, topic_id) DO NOTHING
-    `,
-      options,
-    )
-  }
   return postId
 }
 
@@ -115,7 +105,7 @@ export async function insertTestExperienceDetails(
 ): Promise<void> {
   const {
     result,
-    topic_ids: _topicIds,
+    topic_ids,
     vertical: _vertical,
     schema_version: _schemaVersion,
     credit_score_range,
@@ -132,6 +122,10 @@ export async function insertTestExperienceDetails(
       VALUES (${postId}, ${templateKey}, ${result ?? 'approved'}, ${application_date ?? null},
         ${application_date == null ? null : 'day'}, ${JSON.stringify(details)}::jsonb)
       RETURNING post_id
+    ), tags AS (
+      INSERT INTO post_experience_topics (post_id, topic_id, order_index)
+      SELECT inserted.post_id, tag.topic_id, tag.ordinality - 1
+      FROM inserted CROSS JOIN UNNEST(${topic_ids ?? []}::uuid[]) WITH ORDINALITY AS tag(topic_id, ordinality)
     ), score AS (
       INSERT INTO financial_experiences (post_id, credit_score_range)
       SELECT post_id, ${credit_score_range ?? null}::experience_credit_score_ranges FROM inserted

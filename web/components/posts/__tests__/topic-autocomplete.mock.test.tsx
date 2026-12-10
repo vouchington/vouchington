@@ -198,7 +198,11 @@ describe('TopicAutocomplete', () => {
     )
 
     fireEvent.click(screen.getByText('Chase Sapphire Reserve'))
-    expect(onTopicSelect).toHaveBeenCalledWith('topic-1', 'Chase Sapphire Reserve')
+    expect(onTopicSelect).toHaveBeenCalledWith(
+      'topic-1',
+      'Chase Sapphire Reserve',
+      expect.objectContaining({ id: 'topic-1' }),
+    )
   })
 
   it('clears the stored id when text is edited and clearOnTextEdit + a value are set', () => {

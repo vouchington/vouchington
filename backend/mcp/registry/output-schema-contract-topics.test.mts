@@ -119,7 +119,7 @@ describe('MCP output schema contract for topic reads — real DB', () => {
 
     expect(result).toMatchObject({
       success: true,
-      topic_a: { topic_id: cardA, total_count: 3 },
+      topic_a: { topic_id: cardA, total_count: 2 },
       topic_b: { topic_id: cardB, total_count: 1 },
     })
   })
