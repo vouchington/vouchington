@@ -62,6 +62,8 @@ Membership changes and review-dispute changes retire through bounded monthly row
 uniqueness, with a cutoff seven years after the end of the change's UTC calendar year.
 Review-dispute changes start with one DEFAULT partition. The configured 36-month default,
 legal holds, and the six-month complaint-access window after disposition govern expiry.
+Both sweeps use the existing account fence to order each batch against hold placement before
+checking for open holds in the delete.
 
 Whole-range age retirement is unsuitable for
 [`moderation_appeal_resolution_runs`](https://github.com/vouchington/vouchington/pull/5884) and

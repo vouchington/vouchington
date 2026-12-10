@@ -1,4 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
+import { lockRetentionPreservationAccounts } from '@data-stores/psql/retention-preservation-lock'
+import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils'
 
 export async function deleteExpiredMembershipChanges(
@@ -6,6 +8,10 @@ export async function deleteExpiredMembershipChanges(
   ids: string[],
   cutoff: Date,
 ): Promise<number> {
+  await lockRetentionPreservationAccounts(
+    query,
+    sql`SELECT change.user_id FROM membership_changes AS change WHERE change.id = ANY(${ids}::uuid[])`,
+  )
   const result = await query(
     `/* deleteExpiredMembershipChanges */
      DELETE FROM membership_changes AS change
@@ -31,6 +37,16 @@ export async function deleteExpiredReviewDisputeChanges(
   cutoff: Date,
   now: Date,
 ): Promise<number> {
+  await lockRetentionPreservationAccounts(
+    query,
+    sql`SELECT account.id
+      FROM review_dispute_lifecycle_changes AS change
+      JOIN review_disputes AS dispute ON dispute.id = change.review_dispute_id
+      CROSS JOIN LATERAL unnest(ARRAY[
+        change.changed_by_id, dispute.disputant_user_id, dispute.post_author_user_id
+      ]) AS account(id)
+      WHERE change.id = ANY(${ids}::uuid[])`,
+  )
   const result = await query(
     `/* deleteExpiredReviewDisputeChanges */
      DELETE FROM review_dispute_lifecycle_changes AS change

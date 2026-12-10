@@ -10,7 +10,7 @@ import { insertTestRefundSourceBoundaryChange } from '@voucha/test-helpers/entit
 import { resolveTestRetentionDispute } from '@voucha/test-helpers/entities/moderation-retention'
 import { insertTestReviewDispute } from '@voucha/test-helpers/entities/review-disputes'
 import { readTestReviewDisputeHistory } from '@voucha/test-helpers/entities/review-dispute-history-retention'
-import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
+import { runRetentionWithPendingHoldForTest } from '@voucha/test-helpers/preservation-hold-retention-race'
 import {
   positionHistoryCursorForTest,
   readRemainingHistoryIds,
@@ -31,7 +31,6 @@ describe('monthly audit history retention', () => {
     const member = await createTestMembership({ user_id: (await createTestUser()).id })
     const held = await createTestMembership({ user_id: (await createTestUser()).id })
     const placer = await createTestUser({ administrator: true })
-    await createTestPreservationHold(held.user_id, placer.id, 'retention test')
     const [expired, current, preserved] = await Promise.all([
       insertTestRefundSourceBoundaryChange({
         userId: member.user_id,
@@ -50,17 +49,24 @@ describe('monthly audit history retention', () => {
       }),
     ])
     ids.push(expired.targetId, current.targetId, preserved.targetId)
-    await runDataRetentionCleanup(
-      { batchSize: 1, maxBatches: 3 },
-      {
-        families: ['histories'],
-        histories: {
-          kinds: [kind],
-          now: new Date(Date.UTC(year + 7, 0, 1)),
-          lowerBoundDate: old,
-          upperBoundDate: new Date(boundary.getTime() + 1),
-        },
-      },
+    await runRetentionWithPendingHoldForTest(
+      placer,
+      held.user_id,
+      'deleteExpiredMembershipChanges',
+      preserved.targetId,
+      () =>
+        runDataRetentionCleanup(
+          { batchSize: 1, maxBatches: 3 },
+          {
+            families: ['histories'],
+            histories: {
+              kinds: [kind],
+              now: new Date(Date.UTC(year + 7, 0, 1)),
+              lowerBoundDate: old,
+              upperBoundDate: new Date(boundary.getTime() + 1),
+            },
+          },
+        ),
     )
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([preserved.targetId, current.targetId])
   })
@@ -70,7 +76,7 @@ describe('monthly audit history retention', () => {
     const ids = await reserveHistoryRetentionFixtureIds(kind)
     const prior = await snapshotHistoryCursorForTest(kind)
     onTestFinished(() => restoreHistoryCursorForTest(kind, prior))
-    const now = new Date()
+    const now = new Date(Date.UTC(7450, 0, 1))
     const year = now.getUTCFullYear() - 7
     const boundary = new Date(Date.UTC(year, 0, 1))
     const olderBoundary = new Date(Date.UTC(year - 1, 0, 1))
@@ -82,7 +88,7 @@ describe('monthly audit history retention', () => {
       at: eventDate,
     })
     ids.push(change.targetId)
-    await positionHistoryCursorForTest(kind, olderBoundary, olderBoundary)
+    await positionHistoryCursorForTest(kind, olderBoundary, olderBoundary, '7449-12-01')
     const run = () =>
       runDataRetentionCleanup(
         { batchSize: 1, maxBatches: 1 },
@@ -105,6 +111,9 @@ describe('monthly audit history retention', () => {
   it('keeps recent changes, open disputes, recent dispositions and held post authors', async () => {
     const kind = 'review_dispute_lifecycle_changes'
     const ids = await reserveHistoryRetentionFixtureIds(kind)
+    const prior = await snapshotHistoryCursorForTest(kind)
+    onTestFinished(() => restoreHistoryCursorForTest(kind, prior))
+
     const year = randomInt(3000, 9000)
     const now = new Date(Date.UTC(year, 6, 15))
     const cutoff = new Date(Date.UTC(year - 3, 6, 15))
@@ -113,7 +122,6 @@ describe('monthly audit history retention', () => {
     const heldAuthor = await createTestUser()
     const claimant = await createTestUser()
     const placer = await createTestUser({ administrator: true })
-    await createTestPreservationHold(heldAuthor.id, placer.id, 'retention test')
 
     async function dispute(authorId: string, at: Date, resolvedAt?: Date): Promise<string> {
       const suffix = randomUUID()
@@ -151,20 +159,35 @@ describe('monthly audit history retention', () => {
       dispute(author.id, old, new Date(Date.UTC(year, 2, 15))),
       dispute(heldAuthor.id, old, old),
     ])
-    await runDataRetentionCleanup(
-      { batchSize: 2, maxBatches: 4 },
-      {
-        families: ['histories'],
-        histories: {
-          kinds: [kind],
-          now,
-          lowerBoundDate: old,
-          upperBoundDate: new Date(cutoff.getTime() + 1),
+    const run = (reference: Date) =>
+      runDataRetentionCleanup(
+        { batchSize: 2, maxBatches: 4 },
+        {
+          families: ['histories'],
+          histories: {
+            kinds: [kind],
+            now: reference,
+            lowerBoundDate: old,
+            upperBoundDate: new Date(cutoff.getTime() + 1),
+            persistentCursorForTest: true,
+          },
         },
-      },
+      )
+    await positionHistoryCursorForTest(kind, new Date(old.getTime() - 1))
+    await runRetentionWithPendingHoldForTest(
+      placer,
+      heldAuthor.id,
+      'deleteExpiredReviewDisputeChanges',
+      held,
+      () => run(now),
     )
     const remaining = await readRemainingHistoryIds(kind, ids)
     expect(remaining).toEqual([current, open, recent, held].toSorted())
     expect(remaining).not.toContain(expired)
+
+    expect((await run(new Date(Date.UTC(year, 6, 16)))).histories[kind].changed).toBe(0)
+    expect(await readRemainingHistoryIds(kind, ids)).toContain(current)
+    expect((await run(new Date(Date.UTC(year, 7, 1)))).histories[kind].changed).toBe(1)
+    expect(await readRemainingHistoryIds(kind, ids)).not.toContain(current)
   })
 })

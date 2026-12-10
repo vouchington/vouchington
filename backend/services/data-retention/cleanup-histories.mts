@@ -92,8 +92,9 @@ async function cleanupHistoryPage(
   let sweepCutoffId = getMinUuidv7ForDate(cutoff.date)
   if (upperBoundId && upperBoundId < sweepCutoffId) sweepCutoffId = upperBoundId
   const monthly = kind === 'membership_changes' || kind === 'review_dispute_lifecycle_changes'
+  const referenceMonth = monthly ? `${cutoff.now.toISOString().slice(0, 7)}-01` : null
+  let sweepMonth = referenceMonth
   if (persistent) {
-    const { now } = cutoff
     await transaction(
       `/* ensureHistoryRetentionCursor */
        INSERT INTO history_retention_cursors (cleanup_name)
@@ -104,10 +105,12 @@ async function cleanupHistoryPage(
       cursor_id: string | null
       sweep_cutoff_id: string | null
       is_sweep_complete: boolean
-      updated_at: Date
+      sweep_reference_month: string | null
     }>(
       `/* readHistoryRetentionCursor */
-       SELECT cursor_id, sweep_cutoff_id, is_sweep_complete, updated_at FROM history_retention_cursors
+       SELECT cursor_id, sweep_cutoff_id, is_sweep_complete,
+         sweep_reference_month::text AS sweep_reference_month
+       FROM history_retention_cursors
        WHERE cleanup_name = $1::history_retention_cleanup_names`,
       [kind],
     )
@@ -115,12 +118,14 @@ async function cleanupHistoryPage(
     cursorId = rows[0].cursor_id
     const sweepComplete = rows[0].is_sweep_complete
     if (
+      referenceMonth !== null &&
       sweepComplete &&
-      monthly &&
-      rows[0].sweep_cutoff_id === sweepCutoffId &&
-      rows[0].updated_at >= new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+      rows[0].sweep_reference_month === referenceMonth
     ) {
       return { scanned: 0, changed: 0, hasMore: false, cursorId: null }
+    }
+    if (!sweepComplete && rows[0].sweep_reference_month) {
+      sweepMonth = rows[0].sweep_reference_month
     }
     const priorCutoffId = rows[0].sweep_cutoff_id
     if (priorCutoffId && (!sweepComplete || (!monthly && priorCutoffId > sweepCutoffId))) {
@@ -167,9 +172,10 @@ async function cleanupHistoryPage(
     const { rowCount } = await transaction(
       `/* checkpointHistoryRetentionCursor */
        UPDATE history_retention_cursors
-       SET cursor_id = $2::uuid, sweep_cutoff_id = $3::uuid, is_sweep_complete = $4::boolean
+       SET cursor_id = $2::uuid, sweep_cutoff_id = $3::uuid, is_sweep_complete = $4::boolean,
+         sweep_reference_month = $5::date
        WHERE cleanup_name = $1::history_retention_cleanup_names`,
-      [kind, nextCursorId, monthly || monotonic || hasMore ? sweepCutoffId : null, !hasMore],
+      [kind, nextCursorId, monotonic || hasMore ? sweepCutoffId : null, !hasMore, sweepMonth],
     )
     if (rowCount !== 1) throw new Error(`${kind} history retention checkpoint was not saved`)
   }

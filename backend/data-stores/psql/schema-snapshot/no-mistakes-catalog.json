@@ -63667,7 +63667,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
         },
         "sweep_cutoff_id": {
           "collation": null,
@@ -63680,6 +63680,17 @@
           "nullable": true,
           "ordinalPosition": 3
         },
+        "sweep_reference_month": {
+          "collation": null,
+          "comment": "UTC month in which the active or last completed monthly retention pass began.",
+          "dataType": "date",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 4
+        },
         "updated_at": {
           "collation": null,
           "comment": "Time the pass checkpoint last changed.",
@@ -63689,7 +63700,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 5
+          "ordinalPosition": 6
         }
       },
       "comment": "Durable UUIDv7 progress for bounded history retention passes.",
