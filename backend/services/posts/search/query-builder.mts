@@ -19,6 +19,16 @@ export function buildPostSearchQuery(
   currentUser?: BasicUser,
   requestedOptions: PostSearchOptions = {},
 ): SQLStatement {
+  const { body, inspectedTail } = buildPostSearchQueryBody(currentUser, requestedOptions)
+  return inspectedTail
+    ? sql`/* buildTopicWalkTailQuery */\n  `.append(body)
+    : sql`/* buildPostSearchQuery */\n  `.append(body)
+}
+
+export function buildPostSearchQueryBody(
+  currentUser?: BasicUser,
+  requestedOptions: PostSearchOptions = {},
+): { body: SQLStatement; inspectedTail: boolean } {
   const decisionInstant = requestedOptions.time_range_as_of ?? new Date()
   const { omitLimit = false, omitOrderBy = false, semanticSearchEmbedding } = requestedOptions
   const hasTextSearch = hasTextSearchFn(requestedOptions)
@@ -40,9 +50,7 @@ export function buildPostSearchQuery(
         : sort === 'following_new' && currentUser
           ? sql`CASE WHEN viewer_following.object_id IS NULL THEN 0 ELSE 1 END`
           : null
-  const query = sql``.append(
-    `/* ${capped && requestedOptions.inspectedTail ? 'buildTopicWalkTailQuery' : 'buildPostSearchQuery'} */\n  `,
-  )
+  const query = sql``
 
   const ctes = buildPostSearchCtes({
     ...requestedOptions,
@@ -118,7 +126,7 @@ export function buildPostSearchQuery(
     })
   }
 
-  return query
+  return { body: query, inspectedTail: Boolean(capped && requestedOptions.inspectedTail) }
 }
 
 function appendCommunityCandidatePage(
