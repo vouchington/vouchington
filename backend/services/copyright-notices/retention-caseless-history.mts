@@ -20,6 +20,7 @@ async function retireRepeatInfringerReviewPage(limit: number): Promise<void> {
     ORDER BY outcome_at, id LIMIT ${limit}`)
   if (rows.length === 0) return
   // lock-reason: prevent account preservation from racing review retirement; writer: account hold placement.
+  // ast-grep-ignore: no-three-sequential-awaits -- Lock the accounts, then enable and perform the guarded delete on the same transaction client.
   await query(sql`/* lockCopyrightReviewRetirementAccounts */
     SELECT id FROM users
     WHERE id = ANY(${rows.map(row => row.account_user_id)}::uuid[])
@@ -50,6 +51,7 @@ async function retireCaselessLifecyclePage(limit: number): Promise<void> {
     ORDER BY change.id LIMIT ${limit}`)
   if (rows.length === 0) return
   // lock-reason: prevent an intake hold or association from racing caseless history retirement.
+  // ast-grep-ignore: no-three-sequential-awaits -- Lock the intakes, then enable and perform the guarded delete on the same transaction client.
   await query(sql`/* lockCaselessCopyrightLifecycleIntakes */
     SELECT id FROM copyright_notice_email_intakes
     WHERE id = ANY(${rows.map(row => row.intake_id)}::uuid[])
