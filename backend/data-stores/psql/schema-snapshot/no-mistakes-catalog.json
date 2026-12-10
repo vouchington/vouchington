@@ -8090,7 +8090,7 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 16,
+      "omittedPartitionLeaves": 14,
       "physicalPartition": {
         "defaultOnly": false,
         "key": "RANGE (id)"
@@ -63680,7 +63680,7 @@
           "nullable": true,
           "ordinalPosition": 3
         },
-        "sweep_reference_month": {
+        "sweep_reference_month_on": {
           "collation": null,
           "comment": "UTC month in which the active or last completed monthly retention pass began.",
           "dataType": "date",

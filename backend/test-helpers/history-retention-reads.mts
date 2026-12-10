@@ -33,18 +33,18 @@ export async function positionHistoryCursorForTest(
   const cursorId = getMinUuidv7ForDate(before)
   const sweepCutoffId = activeCutoff ? getMinUuidv7ForDate(activeCutoff) : null
   await write(sql`/* positionHistoryCursorForTest */
-    INSERT INTO history_retention_cursors (cleanup_name, cursor_id, sweep_cutoff_id, sweep_reference_month)
+    INSERT INTO history_retention_cursors (cleanup_name, cursor_id, sweep_cutoff_id, sweep_reference_month_on)
     VALUES (${kind}::history_retention_cleanup_names, ${cursorId}::uuid, ${sweepCutoffId}::uuid, ${activeMonth ?? null}::date)
     ON CONFLICT (cleanup_name) DO UPDATE
       SET cursor_id = EXCLUDED.cursor_id, sweep_cutoff_id = EXCLUDED.sweep_cutoff_id,
-        sweep_reference_month = EXCLUDED.sweep_reference_month, is_sweep_complete = FALSE`)
+        sweep_reference_month_on = EXCLUDED.sweep_reference_month_on, is_sweep_complete = FALSE`)
 }
 
 type HistoryCursorSnapshot = {
   cursor_id: string | null
   sweep_cutoff_id: string | null
   is_sweep_complete: boolean
-  sweep_reference_month: string | null
+  sweep_reference_month_on: string | null
 } | null
 
 export async function snapshotHistoryCursorForTest(
@@ -54,7 +54,7 @@ export async function snapshotHistoryCursorForTest(
     NonNullable<HistoryCursorSnapshot>
   >(sql`/* snapshotHistoryCursorForTest */
     SELECT cursor_id, sweep_cutoff_id, is_sweep_complete,
-      sweep_reference_month::text AS sweep_reference_month FROM history_retention_cursors
+      sweep_reference_month_on::text AS sweep_reference_month_on FROM history_retention_cursors
     WHERE cleanup_name = ${kind}::history_retention_cleanup_names`)
   return rows[0] ?? null
 }
@@ -69,12 +69,12 @@ export async function restoreHistoryCursorForTest(
     return
   }
   await write(sql`/* restoreHistoryCursorForTest */
-    INSERT INTO history_retention_cursors (cleanup_name, cursor_id, sweep_cutoff_id, is_sweep_complete, sweep_reference_month)
+    INSERT INTO history_retention_cursors (cleanup_name, cursor_id, sweep_cutoff_id, is_sweep_complete, sweep_reference_month_on)
     VALUES (${kind}::history_retention_cleanup_names, ${prior.cursor_id}::uuid,
-      ${prior.sweep_cutoff_id}::uuid, ${prior.is_sweep_complete}, ${prior.sweep_reference_month}::date)
+      ${prior.sweep_cutoff_id}::uuid, ${prior.is_sweep_complete}, ${prior.sweep_reference_month_on}::date)
     ON CONFLICT (cleanup_name) DO UPDATE SET cursor_id = EXCLUDED.cursor_id,
       sweep_cutoff_id = EXCLUDED.sweep_cutoff_id, is_sweep_complete = EXCLUDED.is_sweep_complete,
-      sweep_reference_month = EXCLUDED.sweep_reference_month`)
+      sweep_reference_month_on = EXCLUDED.sweep_reference_month_on`)
 }
 
 export async function readRemainingHistoryIds(kind: HistoryKind, ids: string[]): Promise<string[]> {

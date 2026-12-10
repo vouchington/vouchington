@@ -105,11 +105,11 @@ async function cleanupHistoryPage(
       cursor_id: string | null
       sweep_cutoff_id: string | null
       is_sweep_complete: boolean
-      sweep_reference_month: string | null
+      sweep_reference_month_on: string | null
     }>(
       `/* readHistoryRetentionCursor */
        SELECT cursor_id, sweep_cutoff_id, is_sweep_complete,
-         sweep_reference_month::text AS sweep_reference_month
+         sweep_reference_month_on::text AS sweep_reference_month_on
        FROM history_retention_cursors
        WHERE cleanup_name = $1::history_retention_cleanup_names`,
       [kind],
@@ -120,12 +120,12 @@ async function cleanupHistoryPage(
     if (
       referenceMonth !== null &&
       sweepComplete &&
-      rows[0].sweep_reference_month === referenceMonth
+      rows[0].sweep_reference_month_on === referenceMonth
     ) {
       return { scanned: 0, changed: 0, hasMore: false, cursorId: null }
     }
-    if (!sweepComplete && rows[0].sweep_reference_month) {
-      sweepMonth = rows[0].sweep_reference_month
+    if (!sweepComplete && rows[0].sweep_reference_month_on) {
+      sweepMonth = rows[0].sweep_reference_month_on
     }
     const priorCutoffId = rows[0].sweep_cutoff_id
     if (priorCutoffId && (!sweepComplete || (!monthly && priorCutoffId > sweepCutoffId))) {
@@ -173,7 +173,7 @@ async function cleanupHistoryPage(
       `/* checkpointHistoryRetentionCursor */
        UPDATE history_retention_cursors
        SET cursor_id = $2::uuid, sweep_cutoff_id = $3::uuid, is_sweep_complete = $4::boolean,
-         sweep_reference_month = $5::date
+         sweep_reference_month_on = $5::date
        WHERE cleanup_name = $1::history_retention_cleanup_names`,
       [kind, nextCursorId, monotonic || hasMore ? sweepCutoffId : null, !hasMore, sweepMonth],
     )
