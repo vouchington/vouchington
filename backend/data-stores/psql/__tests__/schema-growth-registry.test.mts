@@ -1,10 +1,6 @@
 import { onGracefulShutdown } from '@data-stores/graceful-shutdown'
 import { afterAll, describe, expect, it } from 'vitest'
-import {
-  PARTITION_POLICIES,
-  PARTITION_SPLIT_THRESHOLDS,
-  UNBOUNDED_UNPARTITIONED_TABLES,
-} from '../schema-growth-registry.mts'
+import { PARTITION_POLICIES, UNBOUNDED_UNPARTITIONED_TABLES } from '../schema-growth-registry.mts'
 import { getSchemaGrowthRegistryCatalog } from '../../../test-helpers/data-stores/psql/schema-growth-registry-catalog.mts'
 import { STATIC_IDENTITY_EXCEPTIONS } from '../../../test-helpers/schema-growth-bounded-policies.mts'
 import {
@@ -48,10 +44,10 @@ describe('PostgreSQL schema growth registry', () => {
   })
 
   it('records split thresholds for every partitioned table', () => {
-    expect([...PARTITION_SPLIT_THRESHOLDS.keys()].toSorted()).toEqual(
+    expect([...PARTITION_POLICIES.splitThresholds.keys()].toSorted()).toEqual(
       [...PARTITION_POLICIES.keys()].toSorted(),
     )
-    for (const thresholds of PARTITION_SPLIT_THRESHOLDS.values()) {
+    for (const thresholds of PARTITION_POLICIES.splitThresholds.values()) {
       expect(thresholds).toEqual({ minimumSplitRows: 10_000_000, highWaterRows: 100_000_000 })
     }
   })

@@ -12,7 +12,7 @@ type PartitionSplitThresholds = {
   readonly highWaterRows: number
 }
 
-export const DEFAULT_PARTITION_SPLIT_THRESHOLDS: PartitionSplitThresholds = {
+const defaultSplitThresholds: PartitionSplitThresholds = {
   minimumSplitRows: 10_000_000,
   highWaterRows: 100_000_000,
 }
@@ -126,11 +126,15 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
   ),
 ]
 
-export const PARTITION_POLICIES = new Map(PARTITION_POLICY_ENTRIES)
-export const UNBOUNDED_UNPARTITIONED_TABLES = buildUnboundedUnpartitionedTables(
-  new Set(PARTITION_POLICIES.keys()),
+const splitThresholds: ReadonlyMap<string, PartitionSplitThresholds> = new Map(
+  PARTITION_POLICY_ENTRIES.map(([table]) => [table, defaultSplitThresholds]),
 )
 
-export const PARTITION_SPLIT_THRESHOLDS: ReadonlyMap<string, PartitionSplitThresholds> = new Map(
-  [...PARTITION_POLICIES.keys()].map(table => [table, DEFAULT_PARTITION_SPLIT_THRESHOLDS]),
+// The snapshot builder serializes the map entries as partition declarations.
+export const PARTITION_POLICIES = Object.assign(new Map(PARTITION_POLICY_ENTRIES), {
+  defaultSplitThresholds,
+  splitThresholds,
+})
+export const UNBOUNDED_UNPARTITIONED_TABLES = buildUnboundedUnpartitionedTables(
+  new Set(PARTITION_POLICIES.keys()),
 )
