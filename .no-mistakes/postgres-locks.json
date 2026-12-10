@@ -412,11 +412,6 @@
       "category": "for-update"
     },
     {
-      "key": "475c6d74b5b933870a923392aaf0667f#1",
-      "file": "backend/services/copyright-notices/submission-guidance.mts",
-      "category": "for-update"
-    },
-    {
       "key": "49586884fbb5f7c17528c4089d2d425c#1",
       "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
       "category": "skip-locked"
@@ -617,6 +612,11 @@
       "category": "skip-locked"
     },
     {
+      "key": "6a568e76533e5610e2b23bafc1ed72a9#1",
+      "file": "backend/services/copyright-notices/submission-guidance.mts",
+      "category": "for-share"
+    },
+    {
       "key": "6a88bd6b3b1f5b0ad0ca8be6ef6ccb45#1",
       "file": "backend/services/topics/merge-reference-conflict-pages.mts",
       "category": "for-update"
@@ -680,6 +680,11 @@
       "key": "73579fa065df9dbfed7d21506d72f853#1",
       "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
       "category": "for-update"
+    },
+    {
+      "key": "737fff339867bc19f95cbdd809063b8d#1",
+      "file": "backend/services/copyright-notices/appeal-recommendations.mts",
+      "category": "for-share"
     },
     {
       "key": "740c86fd85a4bcb4680a18a8dd064318#1",
@@ -1044,11 +1049,6 @@
     {
       "key": "b7a671abd1dc31ca1cfd1990762d3872#1",
       "file": "backend/services/bluesky-accounts/native-user-state.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "b81095b227578ce2a2fe2a11a7e5954b#1",
-      "file": "backend/services/copyright-notices/appeal-recommendations.mts",
       "category": "for-update"
     },
     {
