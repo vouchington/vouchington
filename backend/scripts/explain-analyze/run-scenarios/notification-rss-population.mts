@@ -10,6 +10,8 @@ const rssRecipientBatchQuery = 'insertRssFeedItemNotificationBatch'
 const rssFeedSubscriptions = 'relation__user__subscribe__rss_feed'
 const rssTopicSubscriptions = 'relation__user__subscribe_rss_feed_items__topic'
 const rssFeedReverseIndex = 'idx_relation__user__subscribe__rss_feed__reverse_index'
+// Allow one scan each for restoration and duplicate checks, plus writes by selected keys.
+const notificationWriteBudget = (batchSize: number) => s.count * 2 + batchSize * 3
 
 export async function runRssNotificationPopulationScenarios(
   subscriberIds: readonly string[],
@@ -43,6 +45,11 @@ export async function runRssNotificationPopulationScenarios(
       { kind: 'maxProcessedRows', relation: 'rss_feed_item_sources', max: 4 },
       { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: 20 },
       { kind: 'maxProcessedRows', relation: 'users', max: 5 },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'notifications',
+        max: notificationWriteBudget(batchSize),
+      },
     ],
   })
   await runAndCapture(
@@ -119,6 +126,11 @@ async function captureHistoricalRssRecipientPopulation(
           captureIndex,
         })),
       ),
+      {
+        kind: 'maxProcessedRows',
+        relation: 'notifications',
+        max: notificationWriteBudget(batchSize),
+      },
     ],
   })
   await runAndCapture(

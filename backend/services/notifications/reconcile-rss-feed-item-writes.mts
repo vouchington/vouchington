@@ -60,20 +60,15 @@ export async function insertRssFeedItemNotificationBatch(
       ORDER BY user_id
       LIMIT $3
     ),
-    restoration_targets AS (
-      SELECT target.user_id, target.id
-      FROM recipients
-      CROSS JOIN LATERAL (
-        SELECT notification.user_id, notification.id
-        FROM notifications notification
-        WHERE notification.rss_feed_item_id = $1
-          AND notification.user_id = recipients.user_id
-          AND notification.delivery_type = 'subscription'
-          AND notification.deleted_at IS NOT NULL
-          AND notification.delete_reason = 'system_pruned'
-        ORDER BY notification.id DESC
-        LIMIT 1
-      ) target
+    restoration_targets AS MATERIALIZED (
+      SELECT DISTINCT ON (user_id) user_id, id
+      FROM notifications
+      WHERE rss_feed_item_id = $1
+        AND user_id = ANY(ARRAY(SELECT user_id FROM recipients))
+        AND delivery_type = 'subscription'
+        AND deleted_at IS NOT NULL
+        AND delete_reason = 'system_pruned'
+      ORDER BY user_id, id DESC
       LIMIT $3
     ),
     restored AS (
@@ -82,13 +77,24 @@ export async function insertRssFeedItemNotificationBatch(
           delete_reason = NULL,
           target_path = $4
       FROM restoration_targets target
-      WHERE notification.user_id = target.user_id
-        AND notification.id = target.id
-        AND notification.rss_feed_item_id = $1
+      -- The primary key drives the update. Recheck the live target and pruning state on that row.
+      WHERE notification.user_id = ANY(ARRAY[target.user_id])
+        AND notification.id = ANY(ARRAY[target.id])
+        AND notification.rss_feed_item_id IS NOT DISTINCT FROM $1::uuid
         AND notification.delivery_type = 'subscription'
         AND notification.deleted_at IS NOT NULL
         AND notification.delete_reason = 'system_pruned'
       RETURNING notification.user_id, notification.id
+    ),
+    existing_notifications AS MATERIALIZED (
+      SELECT DISTINCT user_id
+      FROM notifications
+      WHERE rss_feed_item_id = $1
+        AND user_id = ANY($2::uuid[])
+        AND delivery_type = 'subscription'
+        AND (deleted_at IS NULL OR delete_reason = 'user_deleted')
+      ORDER BY user_id
+      LIMIT $3
     ),
     created AS (
       INSERT INTO notifications (
@@ -106,20 +112,9 @@ export async function insertRssFeedItemNotificationBatch(
         $4
       FROM recipients
       WHERE NOT EXISTS (
-        SELECT 1
-        FROM notifications
-        WHERE rss_feed_item_id = $1
-          AND user_id = recipients.user_id
-          AND delivery_type = 'subscription'
-          AND deleted_at IS NULL
-      )
-        AND NOT EXISTS (
           SELECT 1
-          FROM notifications
-          WHERE rss_feed_item_id = $1
-            AND user_id = recipients.user_id
-            AND delivery_type = 'subscription'
-            AND delete_reason = 'user_deleted'
+          FROM existing_notifications
+          WHERE existing_notifications.user_id = recipients.user_id
         )
         AND NOT EXISTS (
           SELECT 1
