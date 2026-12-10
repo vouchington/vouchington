@@ -66,7 +66,7 @@ export async function seedCopyrightDecisionRecovery(transaction: TransactionQuer
     `/* seedRec:formIntakes */ INSERT INTO copyright_notice_form_intakes
       (id, copyright_notice_id, copyright_notice_submission_id, requester_user_id, requester_identity_sha256,
         idempotency_key, request_sha256, has_good_faith_belief, has_accuracy_authority_under_penalty_of_perjury, electronic_signature_ciphertext)
-      SELECT id, notice_id, sub_id, CURRENT_TIMESTAMP, $4::uuid, true, $4::uuid, sha256(uuid_send(id)), id, sha256(uuid_send(id)), true, true, 'v1:sig'
+      SELECT id, notice_id, sub_id, $4::uuid, sha256(uuid_send(id)), id, sha256(uuid_send(id)), true, true, 'v1:sig'
       FROM unnest($1::uuid[], $2::uuid[], $3::uuid[]) AS t(id, notice_id, sub_id)`,
     [formIntakes, formNotices, formSubs, seedUser.id],
   )

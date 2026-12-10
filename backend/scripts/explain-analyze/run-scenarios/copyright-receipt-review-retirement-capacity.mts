@@ -28,11 +28,12 @@ const seedEpoch = Date.UTC(2000, 0, 1)
 const candidateBefore = new Date('2001-01-01T00:00:00Z')
 const pageQuery = 'pageCopyrightReceiptReviewRetirement'
 const deleteQuery = 'deleteExpiredCopyrightReceiptPreservationHolds'
+const deleteReviewQuery = 'deleteExpiredStandaloneCopyrightEmailReviews'
 const eraseReviewedQuery = 'deleteRetiredCopyrightReviewedRecommendations'
 const retireQuery = 'retireCopyrightReceiptReviewPage'
 const authorizeQuery = 'enableCopyrightReceiptReviewRetirement'
 const eligibilityFunction = 'fn_copyright_receipt_review_retirement_eligible'
-const queryNames = [pageQuery, deleteQuery, eraseReviewedQuery, retireQuery]
+const queryNames = [pageQuery, deleteQuery, deleteReviewQuery, eraseReviewedQuery, retireQuery]
 
 function sweepOnePage() {
   return sweepCopyrightReceiptReviews({ batchSize: pageSize, maxBatches: 1, now: candidateBefore })
@@ -102,17 +103,17 @@ async function capturePage(
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_email_intakes',
-        captureIndex: 3,
+        captureIndex: 4,
         max: 2 * pageSize,
       },
       {
         kind: 'maxProcessedRows',
         relation: reviewedRecommendationRelation,
-        captureIndex: 2,
+        captureIndex: 3,
         max: 500, // Each capture passes 250 eligible copies and filters out 250 ineligible copies.
       },
       // The recommendation delete checks every copy and its trigger rechecks eligible copies.
-      ...[0, 2 * expiredHoldsPerPage, page.length + retired.length, 2 * pageSize].map(
+      ...[0, 2 * expiredHoldsPerPage, 0, page.length + retired.length, 2 * pageSize].map(
         (max, captureIndex) => ({
           kind: 'maxFunctionCalls' as const,
           function: eligibilityFunction,
@@ -120,15 +121,12 @@ async function capturePage(
           max,
         }),
       ),
-      {
-        kind: 'maxInputRows',
+      ...queryNames.map((_, captureIndex) => ({
+        kind: 'maxInputRows' as const,
         nodeType: 'Sort',
-        captureIndex: 0,
-        max: isContinuation ? remainingDue : 0,
-      },
-      { kind: 'maxInputRows', nodeType: 'Sort', captureIndex: 1, max: 0 },
-      { kind: 'maxInputRows', nodeType: 'Sort', captureIndex: 2, max: 0 },
-      { kind: 'maxInputRows', nodeType: 'Sort', captureIndex: 3, max: 0 },
+        captureIndex,
+        max: captureIndex === 0 && isContinuation ? remainingDue : 0,
+      })),
     ],
   })
   await runAndCapture(
@@ -146,7 +144,7 @@ async function capturePage(
     queryNames,
     {
       localSettings: { 'app.copyright_receipt_review_retirement': 'on' },
-      exactCapturedNames: [pageQuery, authorizeQuery, deleteQuery, eraseReviewedQuery, retireQuery],
+      exactCapturedNames: [pageQuery, authorizeQuery, ...queryNames.slice(1)],
       useWallClock: true,
     },
   )
