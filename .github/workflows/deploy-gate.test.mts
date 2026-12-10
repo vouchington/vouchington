@@ -1,126 +1,6 @@
-import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
-
 import { afterEach, describe, expect, it } from 'vitest'
 
-const script = '.github/workflows/deploy-gate/decide.sh'
-const roots: string[] = []
-
-type Artifact = {
-  run: number
-  sha: string
-  expired?: boolean
-  branch?: string
-  // What the artifact's run really was, read from the run itself.
-  path?: string
-  event?: string
-  status?: string
-  conclusion?: string
-}
-type Fixture = {
-  gateJobs?: { name: string; run_attempt: number; conclusion: string }[]
-  artifacts?: Artifact[]
-  earlierRuns?: { id: number; head_sha: string; intent?: string | string[] }[]
-  compare?: string
-  // Per-baseline compare statuses, keyed by the baseline SHA; others use `compare`.
-  compareBy?: Record<string, string>
-}
-
-// A fake `gh` that answers each endpoint from a JSON file and applies the script's own --jq filter
-// with the real jq, so the filters are exercised too.
-function run(fixture: Fixture, env: Record<string, string> = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'deploy-gate-'))
-  roots.push(root)
-  const bin = join(root, 'bin')
-  mkdirSync(bin)
-  const write = (name: string, value: unknown) =>
-    writeFileSync(join(root, name), JSON.stringify(value))
-  write('gate.json', { jobs: fixture.gateJobs ?? [] })
-  write('compare.json', { status: fixture.compare ?? 'ahead' })
-  for (const [base, status] of Object.entries(fixture.compareBy ?? {}))
-    write(`compare-${base}.json`, { status })
-  for (const earlier of fixture.earlierRuns ?? [])
-    if (earlier.intent)
-      write(`jobs-${earlier.id}.json`, {
-        jobs: [earlier.intent].flat().map((conclusion, index) => ({
-          name: 'x-area-deploy-intent',
-          run_attempt: index + 1,
-          conclusion,
-        })),
-      })
-  write('runs.json', { workflow_runs: fixture.earlierRuns ?? [] })
-  write('artifacts.json', {
-    artifacts: (fixture.artifacts ?? []).map(artifact => ({
-      expired: artifact.expired ?? false,
-      workflow_run: {
-        id: artifact.run,
-        head_sha: artifact.sha,
-        head_branch: artifact.branch ?? 'main',
-      },
-    })),
-  })
-  for (const artifact of fixture.artifacts ?? []) {
-    write(`run-${artifact.run}.json`, {
-      path: artifact.path ?? '.github/workflows/main-x.yml',
-      event: artifact.event ?? 'workflow_run',
-      status: artifact.status ?? 'completed',
-      conclusion: artifact.conclusion ?? 'success',
-    })
-  }
-  writeFileSync(
-    join(bin, 'gh'),
-    `#!/usr/bin/env bash
-url=$2; [ "$1" = api ] && [ "$2" = --paginate ] && url=$3
-for a in "$@"; do if [ "$prev" = --jq ]; then filter=$a; fi; prev=$a; done
-case "$url" in
-  *"/runs/7/jobs?filter=all"*) file=gate.json ;;
-  *"/runs/"*"/jobs?filter=all"*) id=\${url##*/runs/}; id=\${id%%/*}; file=jobs-$id.json; [ -f "${root}/$file" ] || file=gate.json ;;
-  *"/actions/artifacts?name=deploy-intent-x-area&"*) file=artifacts.json ;;
-  *"/actions/runs/"*) id=\${url##*/runs/}; file=run-$id.json ;;
-  *"/workflows/main-x.yml/runs?branch=main&status=success"*) file=runs.json ;;
-  *"/compare/"*) echo "$url" >> "${root}/compare.log"; base=\${url##*/compare/}; base=\${base%%...*}
-    file=compare.json; [ -f "${root}/compare-$base.json" ] && file=compare-$base.json ;;
-  *) echo "unexpected: $url" >&2; exit 1 ;;
-esac
-jq -r "$filter" "${root}/$file"
-`,
-    { mode: 0o755 },
-  )
-  const output = join(root, 'output')
-  writeFileSync(output, '')
-  const result = spawnSync('/bin/bash', ['--noprofile', '--norc', script], {
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      PATH: `${bin}${delimiter}${process.env['PATH'] ?? ''}`,
-      GITHUB_REPOSITORY: 'o/r',
-      GITHUB_OUTPUT: output,
-      GATE_JOB: 'x-deploy-gate',
-      AREA: 'x-area',
-      SELF_RUN_ID: '100',
-      TESTED_SHA: 'tested',
-      TESTS_CONCLUSION: 'success',
-      TESTS_RUN_ID: '7',
-      WORKFLOW_FILE: 'main-x.yml',
-      ...env,
-    },
-  })
-  if (env['MODE'] === 'recheck') return { status: result.status, stdout: result.stdout }
-  if (result.status !== 0) throw new Error(result.stderr)
-  const comparePath = join(root, 'compare.log')
-  const compared = existsSync(comparePath) ? readFileSync(comparePath, 'utf8').trim() : ''
-  return Object.assign(
-    Object.fromEntries(
-      readFileSync(output, 'utf8')
-        .trim()
-        .split('\n')
-        .map(line => line.split('=')),
-    ),
-    { compared },
-  )
-}
+import { cleanFixtures, run } from './deploy-gate/test-fixture.mts'
 
 const gated = (conclusion: string, attempt = 1) => ({
   name: 'x-deploy-gate',
@@ -128,11 +8,13 @@ const gated = (conclusion: string, attempt = 1) => ({
   conclusion,
 })
 const passing = { gateJobs: [gated('success')] }
+const intentAttempt = (conclusion: string, completed_at = '2026-11-20T10:00:00Z') => ({
+  conclusion,
+  completed_at,
+})
 
 describe('deploy gate decision', () => {
-  afterEach(() => {
-    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
-  })
+  afterEach(cleanFixtures)
 
   it('skips when the newest attempt of the gate job did not succeed', () => {
     expect(run({ gateJobs: [gated('success', 1), gated('skipped', 2)] }).proceed).toBe('false')
@@ -181,24 +63,28 @@ describe('deploy gate decision', () => {
 
   it('excludes only the current run from the fallback, so a re-run of an old run sees newer runs', () => {
     const earlierRuns = [
-      { id: 200, head_sha: 'newer', intent: 'success' },
-      { id: 100, head_sha: 'self', intent: 'success' },
+      { id: 200, head_sha: 'newer', intent: [intentAttempt('success')] },
+      { id: 100, head_sha: 'self', intent: [intentAttempt('success')] },
     ]
     const result = run({ ...passing, earlierRuns, compare: 'behind' })
     expect(result).toMatchObject({ proceed: 'false', base: '' })
     expect(result['compared']).toContain('compare/newer...tested')
   })
 
-  it('compares only the newest run whose intent succeeded, however many declined runs follow the deploy', () => {
+  it('compares against the last successful intent despite newer declined runs', () => {
     const declined = [6, 5, 4, 3, 2, 1].map(n => ({
       id: 300 + n,
       head_sha: `declined-${n}`,
-      intent: n % 2 ? 'skipped' : undefined,
+      intent: n % 2 ? [intentAttempt('skipped')] : undefined,
     }))
     const earlierRuns = [
       ...declined,
-      { id: 200, head_sha: 'real-deploy', intent: 'success' },
-      { id: 150, head_sha: 'older-deploy', intent: 'success' },
+      { id: 200, head_sha: 'real-deploy', intent: [intentAttempt('success')] },
+      {
+        id: 150,
+        head_sha: 'older-deploy',
+        intent: [intentAttempt('success', '2026-11-20T09:00:00Z')],
+      },
     ]
     const compareBy = { 'real-deploy': 'behind' }
     const result = run({ ...passing, earlierRuns, compareBy })
@@ -209,9 +95,49 @@ describe('deploy gate decision', () => {
     expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'true', base: '' })
   })
 
+  it('blocks rollback when an older run recorded the last successful intent on a rerun', () => {
+    const fixture = {
+      ...passing,
+      earlierRuns: [
+        {
+          id: 300,
+          head_sha: 'commit-a',
+          updated_at: '2026-11-20T10:04:00Z',
+          intent: [
+            intentAttempt('success', '2026-11-20T10:01:00Z'),
+            intentAttempt('failure', '2026-11-20T10:03:00Z'),
+            intentAttempt('skipped', '2026-11-20T10:04:00Z'),
+          ],
+        },
+        { id: 250, head_sha: 'declined', updated_at: '2026-11-20T10:00:30Z' },
+        {
+          id: 200,
+          head_sha: 'commit-c',
+          updated_at: '2026-11-20T10:02:00Z',
+          intent: [
+            intentAttempt('failure', '2026-11-20T10:00:00Z'),
+            intentAttempt('success', '2026-11-20T10:02:00Z'),
+          ],
+        },
+      ],
+      compareBy: { 'commit-a': 'ahead', 'commit-c': 'behind' },
+    }
+    const env = { TESTED_SHA: 'commit-b' }
+    expect(run(fixture, env)).toMatchObject({
+      proceed: 'false',
+      base: '',
+      compared: 'repos/o/r/compare/commit-c...commit-b',
+      intentRuns: ['300', '200'],
+    })
+    expect(run(fixture, { ...env, MODE: 'recheck' })).toMatchObject({
+      status: 1,
+      compared: 'repos/o/r/compare/commit-c...commit-b',
+    })
+  })
+
   it('skips declined runs at the tested commit when picking the no-intent baseline', () => {
     const earlierRuns = [
-      { id: 300, head_sha: 'tested', intent: 'skipped' },
+      { id: 300, head_sha: 'tested', intent: [intentAttempt('skipped')] },
       { id: 200, head_sha: 'declined-b' },
     ]
     const result = run({ ...passing, earlierRuns })
@@ -221,11 +147,12 @@ describe('deploy gate decision', () => {
     expect(only).toMatchObject({ proceed: 'true', base: '', compared: '' })
   })
 
-  describe('with 100 earlier successful runs and no intent job', () => {
-    const earlierRuns = Array.from({ length: 100 }, (_, i) => ({
+  describe('with no successful intent in the fallback page', () => {
+    const earlierRuns = Array.from({ length: 3 }, (_, i) => ({
       id: 1000 - i,
       head_sha: `declined-${i}`,
-      intent: 'skipped',
+      updated_at: `2026-11-20T10:0${i}:00Z`,
+      intent: [intentAttempt('skipped')],
     }))
 
     it('builds when the tested commit is ahead of the newest run', () => {
@@ -245,8 +172,8 @@ describe('deploy gate decision', () => {
 
   it('skips a same-commit run that declined on a failed gate, so a passing retry deploys', () => {
     const earlierRuns = [
-      { id: 300, head_sha: 'tested', intent: 'skipped' },
-      { id: 200, head_sha: 'deployed', intent: 'success' },
+      { id: 300, head_sha: 'tested', intent: [intentAttempt('skipped')] },
+      { id: 200, head_sha: 'deployed', intent: [intentAttempt('success')] },
     ]
     expect(run({ ...passing, earlierRuns })).toMatchObject({ proceed: 'true', base: '' })
     const recheck = { MODE: 'recheck', GATE_JOB: '' }
@@ -254,7 +181,7 @@ describe('deploy gate decision', () => {
   })
 
   it('declines a retry of a commit whose own run already recorded intent', () => {
-    const earlierRuns = [{ id: 300, head_sha: 'tested', intent: 'success' }]
+    const earlierRuns = [{ id: 300, head_sha: 'tested', intent: [intentAttempt('success')] }]
     const fixture = { earlierRuns, compare: 'identical' }
     expect(run({ ...passing, ...fixture })).toMatchObject({ proceed: 'false', base: '' })
     const recheck = { MODE: 'recheck', GATE_JOB: '' }
@@ -262,7 +189,9 @@ describe('deploy gate decision', () => {
   })
 
   it('counts a successful intent from any attempt as already deployed', () => {
-    const earlierRuns = [{ id: 300, head_sha: 'tested', intent: ['success', 'failure'] }]
+    const earlierRuns = [
+      { id: 300, head_sha: 'tested', intent: [intentAttempt('success'), intentAttempt('failure')] },
+    ]
     const fixture = { earlierRuns, compare: 'identical' }
     expect(run({ ...passing, ...fixture })).toMatchObject({ proceed: 'false', base: '' })
     const recheck = { MODE: 'recheck', GATE_JOB: '' }
@@ -284,7 +213,7 @@ describe('deploy gate decision', () => {
   it('falls back to the newest earlier run for ancestry, with paths counted as changed', () => {
     const earlierRuns = [
       { id: 100, head_sha: 'self' },
-      { id: 90, head_sha: 'earlier', intent: 'success' },
+      { id: 90, head_sha: 'earlier', intent: [intentAttempt('success')] },
     ]
     const fixture = { ...passing, artifacts: [{ run: 88, sha: 'x', event: 'push' }], earlierRuns }
     expect(run(fixture)).toMatchObject({ proceed: 'true', base: '' })
