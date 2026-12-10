@@ -9,9 +9,62 @@ import {
   type SchemaIdPolicy,
 } from '../../../test-helpers/schema-growth-test-policies.mts'
 
+// Remove each allowance in the PR that converts the table.
+const temporaryMonthlyAllowances = {
+  7480: [
+    'copyright_notice_email_correspondence_reviews',
+    'copyright_notice_email_intake_recommendations',
+    'copyright_notice_email_intake_reviews',
+    'copyright_notice_lifecycle_changes',
+    'copyright_notice_submission_assessments',
+    'copyright_repeat_infringer_dispositions',
+    'copyright_repeat_infringer_reviews',
+    'copyright_restriction_administrator_lifts',
+    'copyright_territorial_decisions',
+    'copyright_territorial_redress_decisions',
+  ],
+  7498: ['membership_changes', 'review_dispute_lifecycle_changes'],
+  7499: [
+    'community_post_review_changes',
+    'post_clearance_changes',
+    'post_revisions',
+    'topic_revisions',
+  ],
+  7500: [
+    'ai_usage_records',
+    'mcp_call_audit_events',
+    'reporting_source_day_events',
+    'session_referral_attributions',
+  ],
+}
+
 describe('PostgreSQL schema growth registry', () => {
   afterAll(async () => {
     await onGracefulShutdown('SIGTERM')
+  })
+
+  it('records split thresholds for every partitioned table', () => {
+    expect([...PARTITION_POLICIES.splitThresholds.keys()].toSorted()).toEqual(
+      [...PARTITION_POLICIES.keys()].toSorted(),
+    )
+    for (const thresholds of PARTITION_POLICIES.splitThresholds.values()) {
+      expect(thresholds).toEqual({ minimumSplitRows: 10_000_000, highWaterRows: 100_000_000 })
+    }
+  })
+
+  it('allows monthly partitions only for crawl tables and tracked conversions', () => {
+    const monthlyTables = [...PARTITION_POLICIES]
+      .filter(([, policy]) => policy.children === 'monthly')
+      .map(([table]) => table)
+
+    expect(monthlyTables.toSorted()).toEqual(
+      [
+        'crawls',
+        'crawl_chunks',
+        'rss_feed_crawls',
+        ...Object.values(temporaryMonthlyAllowances).flat(),
+      ].toSorted(),
+    )
   })
 
   it('classifies every logical table and matches its partition strategy', async () => {

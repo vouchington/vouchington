@@ -7,6 +7,16 @@ import { buildUnboundedUnpartitionedTables } from './schema-growth-classificatio
 
 export type PartitionAccessClass = 'target-scoped' | 'retention-window' | 'intentional-fanout'
 
+type PartitionSplitThresholds = {
+  readonly minimumSplitRows: number
+  readonly highWaterRows: number
+}
+
+const defaultSplitThresholds: PartitionSplitThresholds = {
+  minimumSplitRows: 10_000_000,
+  highWaterRows: 100_000_000,
+}
+
 type PartitionPolicy = {
   strategy: 'RANGE'
   key: string
@@ -116,7 +126,15 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
   ),
 ]
 
-export const PARTITION_POLICIES = new Map(PARTITION_POLICY_ENTRIES)
+const splitThresholds: ReadonlyMap<string, PartitionSplitThresholds> = new Map(
+  PARTITION_POLICY_ENTRIES.map(([table]) => [table, defaultSplitThresholds]),
+)
+
+// The snapshot builder serializes the map entries as partition declarations.
+export const PARTITION_POLICIES = Object.assign(new Map(PARTITION_POLICY_ENTRIES), {
+  defaultSplitThresholds,
+  splitThresholds,
+})
 export const UNBOUNDED_UNPARTITIONED_TABLES = buildUnboundedUnpartitionedTables(
   new Set(PARTITION_POLICIES.keys()),
 )
