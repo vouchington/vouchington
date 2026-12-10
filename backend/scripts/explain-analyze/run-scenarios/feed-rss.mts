@@ -10,10 +10,11 @@ import { runRssFeedSparseFollowScenarios } from './rss-feed-sparse-follows.mts'
 import { getPostIds, getRssFeedItemFeedIds, searchRssFeedItems } from '../run-services.mts'
 
 export async function runFeedRssScenarios(): Promise<void> {
-  // Settle heap visibility and index page density after the top-URL write fixture.
+  // Restore visibility after the top-URL writes and normalize the keyed lookup indexes.
   await write('/* prepareRssFeedPageUrlLookups */ REINDEX INDEX urls_pkey')
+  await write('/* prepareRssFeedPageTopicLookups */ REINDEX INDEX topics_pkey')
   await write(
-    '/* vacuumRssFeedPageWorkload */ VACUUM (FREEZE, TRUNCATE OFF) rss_feed_items_default',
+    '/* vacuumRssFeedPageWorkload */ VACUUM (FREEZE, TRUNCATE OFF) rss_feed_items_default, rss_feed_item_sources',
   )
   await write(
     '/* prepareRssFeedPageWorkload */ REINDEX INDEX rss_feed_items_default_published_at_id_idx',

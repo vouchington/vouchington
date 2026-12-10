@@ -4,11 +4,12 @@ import { buildItemTopicPredicateMatch } from './item-membership.mts'
 import { buildActiveFollowedRssFeed, buildActiveFollowedTopic } from './viewer-membership.mts'
 
 export function buildFollowedSourceMatch(itemId: SQLStatement): SQLStatement {
-  const query = sql`COALESCE((SELECT BOOL_OR(`
-  query.append(buildActiveFollowedRssFeed(sql`source.rss_feed_id`))
-  query.append(sql`) FROM rss_feed_item_sources source WHERE source.rss_feed_item_id = `)
-  query.append(itemId).append(sql`), FALSE)`)
-  return query
+  return sql`COALESCE((SELECT TRUE FROM rss_feed_item_sources source
+    WHERE source.rss_feed_item_id = `
+    .append(itemId)
+    .append(sql` AND `)
+    .append(buildActiveFollowedRssFeed(sql`source.rss_feed_id`))
+    .append(sql` LIMIT 1), FALSE)`)
 }
 
 export function buildFollowedTopicMatch(itemId: SQLStatement): SQLStatement {

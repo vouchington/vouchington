@@ -8,7 +8,6 @@ import {
   RSS_FEED_WEEKLY_WORKLOAD_OUTSIDE_TOKEN,
 } from '../seed-data/rss-feed-weekly-workload.mts'
 import { heavyFollowUser } from '../run-support.mts'
-import { runRssFeedStoryExpansionScenario } from './rss-feed-story-expansion.mts'
 import {
   registerRssFeedPageScenario,
   runRssFeedFirstAndContinuationScenarios,
@@ -16,7 +15,6 @@ import {
 } from './rss-feed-pages.mts'
 
 export async function runRssFeedWeeklyFilterScenarios(): Promise<void> {
-  await runRssFeedStoryExpansionScenario()
   registerRssFeedPageScenario('rss-feed-item-feed-heavy-story-skew')
   await runSparseRssFeedScenario(
     'rss-feed-item-feed-heavy-story-skew',

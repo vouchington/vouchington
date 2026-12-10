@@ -1,6 +1,6 @@
 import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '../types.mts'
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import { buildRssFeedItemFeedPageInfo } from './cursor.mts'
 import { resolveRssFeedItemFeedPageOptions } from './get-ids/page-options.mts'
@@ -10,6 +10,7 @@ export async function getRssFeedItemFeedIds(
   currentUser: PrivateUser | null,
   options: RssFeedItemFeedOptions = {},
   asOf: Date = new Date(),
+  queryOptions: QueryOptions = {},
 ): Promise<RssFeedItemFeedResponse> {
   const { pageOptions, cursorScope } = resolveRssFeedItemFeedPageOptions(currentUser, options, asOf)
   const { safeLimit } = pageOptions
@@ -20,6 +21,7 @@ export async function getRssFeedItemFeedIds(
   const { rows } = await read<RssFeedItemPageRow>(
     `/* getRssFeedItemFeedIds */ WITH ${query.text}`,
     query.values,
+    queryOptions,
   )
   const matches = rows.filter(row => row.matches_filters)
   const pageRows = matches.slice(0, safeLimit)

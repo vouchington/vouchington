@@ -6,6 +6,7 @@ import {
   runRssFeedFirstAndContinuationScenarios,
 } from './rss-feed-pages.mts'
 import { runRssFeedWeeklyFilterScenarios } from './rss-feed-weekly-filters.mts'
+import { runRssFeedStoryExpansionScenario } from './rss-feed-story-expansion.mts'
 import { runRssFeedWeeklyProxyScenario } from './rss-feed-weekly-proxy.mts'
 
 export async function runHeavyFollowScenarios() {
@@ -129,6 +130,8 @@ export async function runHeavyFollowScenarios() {
   )
   await runRssFeedWeeklyFilterScenarios()
   await runRssFeedWeeklyProxyScenario()
+  // Rolled-back fixture rows can clear all-visible bits on pages the feed walks.
+  await runRssFeedStoryExpansionScenario()
 
   registerScenarioContract('post-search-heavy-follows', {
     expectations: [],

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { encodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import {
   createTestRssFeedItemWithUrl,
   createTestRssFeedWithTiming,
@@ -15,6 +16,7 @@ import {
 } from '@services/follower-distributions'
 import { rssFeedItemsWorkConfig } from '@services/rss-feed-items/work-limits'
 import { getRssFeedItemFeedIds } from '../get-ids.mts'
+import { resolveRssFeedItemFeedPageOptions } from '../get-ids/page-options.mts'
 
 describe('RSS feed inspected-row continuation', () => {
   it('continues from an empty window through interleaved direct and share deliveries', async () => {
@@ -25,9 +27,11 @@ describe('RSS feed inspected-row continuation', () => {
     await followRssFeed(viewer, followed)
     await followUser(viewer, sharer)
 
-    // Isolate the capped walk from other tests' deliveries in the shared database.
-    const asOf = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000)
-    const at = (secondsAgo: number) => new Date(asOf.getTime() - secondsAgo * 1000)
+    // The horizon and starting cursor bracket a six-millisecond window in the shared database.
+    const dayMs = 24 * 60 * 60 * 1000
+    const newest = new Date(Date.now() + 10 * dayMs)
+    const asOf = new Date(newest.getTime() + dayMs - 6)
+    const at = (millisecondsAgo: number) => new Date(newest.getTime() - millisecondsAgo)
     const [, , direct, shared] = await Promise.all([
       createTestRssFeedItemWithUrl(unfollowed, { createdAt: at(1) }),
       createTestRssFeedItemWithUrl(unfollowed, { createdAt: at(2) }),
@@ -44,7 +48,16 @@ describe('RSS feed inspected-row continuation', () => {
       sortAt: at(3),
     })
 
-    const options = { feed_type: 'any', limit: 5, time_range: '1d' } as const
+    const filters = { feed_type: 'any', limit: 5, time_range: '1d' } as const
+    const { cursorScope } = resolveRssFeedItemFeedPageOptions(viewer, filters, asOf)
+    const options = {
+      ...filters,
+      after: encodeScopedPreciseTimestampCursor(
+        newest.toISOString().replace('Z', '000Z'),
+        direct.id,
+        cursorScope,
+      ),
+    }
     const wholePage = await getRssFeedItemFeedIds(viewer, options, asOf)
     expect(wholePage.results.map(row => [row.entity_id, row.delivery_type])).toEqual([
       [shared.id, 'share'],
