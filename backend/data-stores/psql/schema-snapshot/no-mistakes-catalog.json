@@ -8594,7 +8594,7 @@
               "expression": "recipients",
               "nullsFirst": false,
               "opclass": "pg_catalog.jsonb_ops",
-              "orderingSupported": true
+              "orderingSupported": false
             }
           ],
           "live": true,
@@ -18578,7 +18578,7 @@
               "expression": "search_vector",
               "nullsFirst": false,
               "opclass": "pg_catalog.tsvector_ops",
-              "orderingSupported": true
+              "orderingSupported": false
             }
           ],
           "live": true,
@@ -56836,7 +56836,7 @@
               "expression": "search_vector",
               "nullsFirst": false,
               "opclass": "pg_catalog.tsvector_ops",
-              "orderingSupported": true
+              "orderingSupported": false
             }
           ],
           "live": true,
@@ -112122,7 +112122,7 @@
               "expression": "search_vector",
               "nullsFirst": false,
               "opclass": "pg_catalog.tsvector_ops",
-              "orderingSupported": true
+              "orderingSupported": false
             }
           ],
           "live": true,
@@ -152343,7 +152343,7 @@
               "expression": "search_vector",
               "nullsFirst": false,
               "opclass": "pg_catalog.tsvector_ops",
-              "orderingSupported": true
+              "orderingSupported": false
             }
           ],
           "live": true,
@@ -153561,7 +153561,7 @@
               "expression": "search_vector",
               "nullsFirst": false,
               "opclass": "pg_catalog.tsvector_ops",
-              "orderingSupported": true
+              "orderingSupported": false
             }
           ],
           "live": true,
@@ -157633,7 +157633,7 @@
               "expression": "search_vector",
               "nullsFirst": false,
               "opclass": "pg_catalog.tsvector_ops",
-              "orderingSupported": true
+              "orderingSupported": false
             }
           ],
           "live": true,
