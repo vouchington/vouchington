@@ -52,6 +52,7 @@ if (!cfWorkerSecret) {
 }
 
 const app = createVouchaApiApp()
+const contributionRetryCodes = new Set([CONTRIBUTION_QUOTA_EXCEEDED, POSTING_COOLDOWN])
 
 export default app
 
@@ -114,16 +115,11 @@ app.errorHandler((ctx, error: unknown) => {
   ctx.setStatus(status)
   if (isBotChallengeRequiredError(error)) {
     ctx.json({ ...body, action: error.action })
-  } else if (status === 429 && body.code === POSTING_COOLDOWN) {
+  } else if (status === 429 && contributionRetryCodes.has(body.code ?? '')) {
     ctx.json({
       ...body,
       ...(retryAfterSeconds !== undefined ? { retry_after_seconds: retryAfterSeconds } : {}),
-    })
-  } else if (status === 429 && body.code === CONTRIBUTION_QUOTA_EXCEEDED) {
-    ctx.json({
-      ...body,
-      ...(retryAfterSeconds !== undefined ? { retry_after_seconds: retryAfterSeconds } : {}),
-      ...(ctx.currentUser
+      ...(body.code === CONTRIBUTION_QUOTA_EXCEEDED && ctx.currentUser
         ? {
             can_upgrade: canUpgradeContributionLimit(
               ctx.currentUser,
