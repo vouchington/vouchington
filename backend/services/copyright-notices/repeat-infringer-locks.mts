@@ -7,15 +7,21 @@ const lockedReviewAccounts = new WeakMap<TransactionQuery, { noticeId: string; i
 function copyrightRepeatInfringerReviewAccountsSql(noticeId: string, afterId: string | null) {
   const statement = sql`
     WITH parties AS (
-      SELECT party.user_id AS account_user_id
+      (SELECT DISTINCT party.user_id AS account_user_id
       FROM copyright_notice_targets target
       CROSS JOIN LATERAL `
   statement.append(copyrightPlacementPartiesSql('strike'))
   statement.append(sql` party
       WHERE target.copyright_notice_id = ${noticeId}
+        AND (${afterId}::uuid IS NULL OR party.user_id > ${afterId}::uuid)
+      ORDER BY account_user_id LIMIT 100)
       UNION
-      SELECT account_user_id FROM copyright_repeat_infringer_incidents
-      WHERE copyright_notice_id = ${noticeId}
+      (SELECT incident.account_user_id FROM copyright_repeat_infringer_incidents incident
+      JOIN users live_account ON live_account.id = incident.account_user_id
+        AND live_account.deleted_at IS NULL
+      WHERE incident.copyright_notice_id = ${noticeId}
+        AND (${afterId}::uuid IS NULL OR incident.account_user_id > ${afterId}::uuid)
+      ORDER BY incident.account_user_id LIMIT 100)
     )
     SELECT account.id AS account_user_id FROM parties
     JOIN users account ON account.id = parties.account_user_id AND account.deleted_at IS NULL
