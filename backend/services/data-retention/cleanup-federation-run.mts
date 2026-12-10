@@ -17,7 +17,7 @@ export async function cleanupSweepWithQuery(
   let continuationPosition: FederationRetentionPage['continuationPosition'] = null
   for (let batch = 0; batch < options.maxBatches; batch += 1) {
     // Oldest eligible terminal rows remain index-selectable on the next scheduled run.
-    // no-mistakes-disable-next-line query-reached-per-item: capped oldest terminal page
+    // no-mistakes-disable-next-line query-reached-per-item: The next UUID-ordered candidate page sees the preceding parent deletion. The extra candidate is reserved for continuation.
     const candidates = await listRetentionCandidates(query, cutoff, options.batchSize + 1)
     const page = candidates.slice(0, options.batchSize)
     if (page.length === 0) {
@@ -25,7 +25,7 @@ export async function cleanupSweepWithQuery(
       continuationPosition = null
       break
     }
-    // no-mistakes-disable-next-line query-reached-per-item: capped terminal parent page
+    // no-mistakes-disable-next-line query-reached-per-item: One set-based DELETE rechecks terminal state and caps the parent rows. Cascades remove recipient and delivery rows outside that limit.
     deleted += await deleteRetentionCandidates(query, cutoff, page, options.batchSize)
     hasMore = candidates.length > options.batchSize
     continuationPosition = hasMore ? page.at(-1)! : null

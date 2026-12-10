@@ -73,7 +73,7 @@ export async function savePaymentCleanupCursor(
 export async function cleanupTerminalStripeEventWork(
   options: PaymentOperationCleanupOptions,
 ): Promise<PaymentOperationCleanupResult> {
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed keyset pages per run; each page saves the cursor for the next
+  // no-mistakes-disable-next-line query-reached-per-item: Each Stripe event work page commits its keyset checkpoint with the deletion before the next page reads it.
   return runPaymentCleanupPages(options, cleanupTerminalStripeEventWorkPage)
 }
 
@@ -113,7 +113,7 @@ async function cleanupTerminalStripeEventWorkPage(
 export async function cleanupAbandonedMembershipPurchaseIntents(
   options: PaymentOperationCleanupOptions,
 ): Promise<PaymentOperationCleanupResult> {
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches committed keyset pages per run; each page saves the cursor for the next
+  // no-mistakes-disable-next-line query-reached-per-item: Each purchase-intent page commits deletion with its own checkpoint so the next page advances over the oldest candidates.
   return runPaymentCleanupPages(options, cleanupAbandonedMembershipPurchaseIntentsPage)
 }
 

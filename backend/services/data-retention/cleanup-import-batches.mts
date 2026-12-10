@@ -33,7 +33,7 @@ export async function cleanupCompletedImportBatches(
     normalizeRetentionDays(options.retentionDays, 90),
     options.now,
   )
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches pages of at most batchSize rows, both capped by the retention page ceiling; a page reporting no more rows ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: Each transaction commits one capped child page or retires an empty parent. The next page reads the committed phase and cursor.
   return runPersistedRetentionPages(
     options,
     batchSize => deleteCompletedImportPage(family, cutoff, batchSize, options.lowerBoundDate),

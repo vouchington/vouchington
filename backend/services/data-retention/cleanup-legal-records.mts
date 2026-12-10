@@ -42,7 +42,7 @@ export async function cleanupLegalRecords(
       let hasMore = false
       // oxlint-disable no-await-in-loop -- each finite page commits before the next oldest expired page is selected.
       for (let batch = 0; batch < maxBatches; batch++) {
-        // no-mistakes-disable-next-line query-reached-per-item: each call selects at most batchSize indexed expired IDs; maxBatches caps the run.
+        // no-mistakes-disable-next-line query-reached-per-item: Each transaction deletes one expiry page and releases the proof or grant locks, or applies the hold-delete settings just for that page.
         const page = await cleanupLegalRecordPage(family, batchSize, now, recordIds)
         scanned += page.scanned
         deleted += page.deleted

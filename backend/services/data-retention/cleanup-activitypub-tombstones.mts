@@ -30,7 +30,7 @@ export async function cleanupActivityPubTerminalIdentityPages(
     await query.commit()
     return result
   }
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: Like pages commit payload deletion before deleting identities so retention never holds a payload lock while waiting for its identity.
   return runBoundedBatches(options, batchSize =>
     cleanupActivityPubTerminalIdentityPage(runInTransaction, kind, cutoff, batchSize),
   )

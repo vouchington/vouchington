@@ -28,7 +28,7 @@ export async function cleanupOldMediaDeliveryChanges(
   if (options.lowerBoundDate && options.lowerBoundDate >= cutoff) {
     return { deleted: 0, hasMore: false, continuation: null }
   }
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches pages of at most batchSize rows, both capped by the retention page ceiling; a page reporting no more rows ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: Each page commits deletion with its UUID checkpoint. The next page reads that checkpoint within the fixed sweep window.
   return runPersistedRetentionPages(options, batchSize =>
     deleteMediaDeliveryChangeSweepPage(getMinUuidv7ForDate(cutoff), cutoff, batchSize, options),
   )
