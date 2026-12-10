@@ -177,7 +177,7 @@ export type CreatePostUpdates = TopicRecommendationInputFields & {
   community_id?: string
   images?: Array<{ image_id: string; order_index: number; caption?: string }>
   archive?: boolean // true = archive, false = unarchive
-  experience_template_key?: string
+  experience_template_key?: string | null
   structured_data?: unknown
   declared_language?: string | null
   categories?: Array<{ type: 'topic'; topic_id: string } | { type: 'hashtag'; hashtag: string }>

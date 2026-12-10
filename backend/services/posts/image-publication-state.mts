@@ -26,7 +26,7 @@ export async function getLockedPostImagePublicationState(
   const { rows } = await query<PostImagePublicationState>(sql`/* setPostImages:publicationState */
     SELECT post.title,
       post.markdown,
-      post.structured_data,
+      fn_experience_post_data(post.id) AS structured_data,
       post.ai_summary_markdown,
       post.llm_moderation_content_sha256,
       post.clearance_version,

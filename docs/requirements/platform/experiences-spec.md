@@ -1,5 +1,23 @@
 # Experiences Specification
 
+## Template selection and storage
+
+The primary topic selects one built-in template for credit cards, bank accounts, airline and
+loyalty programs, universities, employers, citizenship and visas, or property management.
+Authors can tag more topics on the same experience. A topic without a template accepts a short
+outcome and a story. Free-form outcomes are neutral.
+
+Each template defines its attempts, outcomes, and optional fields. A day is the default
+precision. Authors can select a month if they do not remember the day. A month is stored as the
+first day with month precision. Topic summaries exclude pending outcomes.
+
+The `experiences` table owns one report per post. It stores the template, attempt, outcome,
+reported date and precision, and subject in columns. An outcome can be free-form text.
+Score brackets, credit limits, and bank offer requirements have typed fields in subtype tables.
+The `details` JSONB column holds only display data, validated with the selected template's JSON
+Schema. Search and insights read typed columns. The post projection builds the public response
+from the report and its tags.
+
 Experiences are structured, typed records that users submit alongside posts. Unlike free-text
 reviews they follow a schema per vertical, which enables aggregation, comparison, and trend
 analysis. Schemas and validation live in `ts-shared/experiences` and

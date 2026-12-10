@@ -115,9 +115,6 @@ describe('experience field state', () => {
       credit_score_range: '700-749',
       stated_income_range: null,
       account_type: 'checking',
-      topic_name: undefined,
-      vertical: 'bank_account',
-      schema_version: 1,
     })
   })
 })

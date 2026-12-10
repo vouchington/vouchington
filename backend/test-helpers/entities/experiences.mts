@@ -43,8 +43,6 @@ export async function insertTestExperience(
       title,
       markdown,
       created_by_id,
-      experience_template_key,
-      structured_data,
       gemini_embedding_2_content_sha256,
       llm_moderation_content_sha256,
       created_via
@@ -55,8 +53,6 @@ export async function insertTestExperience(
       ${data.title},
       '',
       ${data.createdById},
-      ${vertical},
-      ${JSON.stringify(structuredData)},
       ${sha256},
       ${sha256},
       'system'
@@ -66,6 +62,7 @@ export async function insertTestExperience(
     options,
   )
   const postId = postRows[0].id
+  await insertTestExperienceDetails(postId, vertical, structuredData, options)
   await setTestPostClearanceStatus(
     postId,
     'approved',
@@ -108,4 +105,46 @@ export async function getPostExperienceTopicIds(postId: string): Promise<string[
   `,
   )
   return rows.map(r => r.topic_id)
+}
+
+export async function insertTestExperienceDetails(
+  postId: string,
+  templateKey: string | null,
+  input: unknown,
+  options: { query?: TransactionQuery } = {},
+): Promise<void> {
+  const {
+    result,
+    topic_ids: _topicIds,
+    vertical: _vertical,
+    schema_version: _schemaVersion,
+    credit_score_range,
+    credit_limit,
+    bonus_requirements,
+    application_date,
+    ...details
+  } = (input ?? {}) as Record<string, unknown>
+  const credit = credit_limit as Money | undefined
+  await write(
+    sql`/* insertTestExperienceDetails */
+    WITH inserted AS (
+      INSERT INTO experiences (post_id, template_key, outcome, occurred_on, occurred_precision, details)
+      VALUES (${postId}, ${templateKey}, ${result ?? 'approved'}, ${application_date ?? null},
+        ${application_date == null ? null : 'day'}, ${JSON.stringify(details)}::jsonb)
+      RETURNING post_id
+    ), score AS (
+      INSERT INTO financial_experiences (post_id, credit_score_range)
+      SELECT post_id, ${credit_score_range ?? null}::text FROM inserted
+      WHERE ${credit_score_range ?? null}::text IS NOT NULL
+    ), card AS (
+      INSERT INTO credit_card_experiences (post_id, credit_limit_minor_units, credit_limit_currency_code)
+      SELECT post_id, ${credit?.amount ?? null}::bigint, ${credit?.currency ?? null}::currency_codes
+      FROM inserted WHERE ${credit?.amount ?? null}::bigint IS NOT NULL
+    )
+    INSERT INTO bank_account_experiences (post_id, bonus_requirements)
+    SELECT post_id, ${bonus_requirements ?? null}::text FROM inserted
+    WHERE ${bonus_requirements ?? null}::text IS NOT NULL
+  `,
+    options,
+  )
 }

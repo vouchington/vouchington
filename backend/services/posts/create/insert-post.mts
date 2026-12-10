@@ -1,3 +1,4 @@
+import { persistExperience } from '@services/experiences/persist'
 import type { QueryOptions } from '@data-stores/psql/types'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import type { PrivateUser } from '@services/users/types'
@@ -47,8 +48,6 @@ export async function insertPost({
       | 'broadcast'
       | 'privacy'
       | 'is_anonymous'
-      | 'structured_data'
-      | 'experience_template_key'
       | 'declared_language'
       | 'deleted_at'
       | 'archived_at'
@@ -61,25 +60,37 @@ export async function insertPost({
         post_type, title, markdown, created_by_id, parent_post_id, root_post_id, community_id,
         broadcast, privacy, is_anonymous, gemini_embedding_2_content_sha256,
         llm_moderation_content_sha256,
-        experience_template_key, structured_data, declared_language, url_id, creation_source_url_id,
+        declared_language, url_id, creation_source_url_id,
         created_via, created_via_oauth_client_id
       )
       VALUES (
         ${defaults.postType}, ${updates.title || ''}, ${updates.markdown || ''}, ${creator.id},
         ${scope.parentId}, ${scope.rootId}, ${scope.communityId}, ${defaults.broadcast},
         ${defaults.privacy}, ${defaults.isAnonymous}, ${embeddingContentSha},
-        ${moderationContentSha}, ${updates.experience_template_key ?? null},
-        ${updates.structured_data != null ? JSON.stringify(updates.structured_data) : null},
+        ${moderationContentSha},
         ${normalizeContentLanguageTag(updates.declared_language ?? null)},
         ${defaults.postType === 'link' ? (updates.url_id ?? null) : null}, ${sourceUrlId ?? null},
         ${provenance.createdVia}, ${provenance.oauthClientId}
       )
-      RETURNING id, title, markdown, ai_summary_markdown, broadcast, privacy, is_anonymous, structured_data,
-        experience_template_key, declared_language, deleted_at, archived_at, community_id, root_post_id
+      RETURNING id, title, markdown, ai_summary_markdown, broadcast, privacy, is_anonymous,
+        declared_language, deleted_at, archived_at, community_id, root_post_id
     `,
     options,
   )
-  const post = rows[0]
+  const post = {
+    ...rows[0],
+    structured_data: updates.structured_data ?? null,
+    experience_template_key: updates.experience_template_key ?? null,
+  }
+  if (defaults.postType === 'experience') {
+    await persistExperience(
+      post.id,
+      updates.experience_template_key,
+      updates.structured_data,
+      creator.individual_id ?? null,
+      options,
+    )
+  }
   if (isAdminCreator) {
     await setPostClearanceStatus(
       post.id,

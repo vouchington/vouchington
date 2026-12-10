@@ -45,7 +45,16 @@ export function nativeExperiencePostResponse<T>(post: T): T {
   if (!isRecord(post)) return post
   const wire: WireRecord = post
   const { experience_template_key, ...compatible } = wire
-  if (compatible.post_type === 'experience') compatible.post_type = LEGACY_POST_TYPE
+  if (compatible.post_type === 'experience') {
+    const details = compatible.structured_data
+    const legacyTemplate =
+      experience_template_key === 'bank_account' || experience_template_key === 'credit_card'
+    if (isRecord(details) && (!legacyTemplate || details.attempt != null)) {
+      const { structured_data: _structuredData, ...discussion } = compatible
+      return { ...discussion, post_type: 'discussion' } as T
+    }
+    compatible.post_type = LEGACY_POST_TYPE
+  }
   if (Object.hasOwn(post, 'experience_template_key')) {
     compatible.data_point_vertical = experience_template_key
   }

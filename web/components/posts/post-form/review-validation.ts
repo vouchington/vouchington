@@ -8,8 +8,6 @@ import {
 } from '@ts-shared/utils/validation-core'
 
 export function validatePostForm({
-  experienceTemplateKey,
-  isEdit,
   isSubmitting,
   isUploading,
   markdown,
@@ -17,8 +15,6 @@ export function validatePostForm({
   reviewContentValid,
   reviewTopics,
 }: {
-  experienceTemplateKey: string | null
-  isEdit: boolean
   isSubmitting: boolean
   isUploading: boolean
   markdown: string
@@ -40,11 +36,6 @@ export function validatePostForm({
   }
 
   if (postType === 'review' && !validateReviewTopics(reviewTopics)) return false
-
-  if (postType === 'experience' && !isEdit && !experienceTemplateKey) {
-    toast.error('Please select an experience category (credit card or bank account).')
-    return false
-  }
 
   return true
 }

@@ -1,3 +1,4 @@
+import { insertTestExperienceDetails } from './experiences.mts'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@voucha/types/entities/post'
 import type { TopicTypes } from '@voucha/types/entities/topic'
@@ -137,14 +138,11 @@ export async function createTestPost(options: CreateTestPostOptions = {}) {
   })
 
   if (options.experience_template_key !== undefined || options.structured_data !== undefined) {
-    await write(sql`/* createTestPost */
-      UPDATE posts
-      SET experience_template_key = ${options.experience_template_key ?? null},
-        structured_data = ${
-          options.structured_data === undefined ? null : JSON.stringify(options.structured_data)
-        }::jsonb
-      WHERE id = ${postId}
-    `)
+    await insertTestExperienceDetails(
+      postId,
+      options.experience_template_key ?? 'credit_card',
+      options.structured_data,
+    )
   }
 
   const { rows } = await read<Post>(

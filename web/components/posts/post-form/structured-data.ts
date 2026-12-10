@@ -1,21 +1,17 @@
-import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields'
+import type { StructuredDataState } from '../experience-fields'
 
 export function getPostStructuredData(input: {
   structuredData: StructuredDataState
-  experienceTemplateKey: ExperienceTemplateKey | null
+  experienceTemplateKey: string | null
 }) {
-  const schemaStructuredData =
-    input.experienceTemplateKey === 'bank_account'
-      ? Object.fromEntries(
-          Object.entries(input.structuredData).filter(
-            ([key]) => key !== 'total_credit_limit_all_cards',
-          ),
-        )
-      : input.structuredData
-  return {
-    ...schemaStructuredData,
-    topic_name: undefined,
-    vertical: input.experienceTemplateKey,
-    schema_version: 1,
-  }
+  const {
+    topic_name: _topicName,
+    topic_names: _topicNames,
+    vertical: _vertical,
+    schema_version: _schemaVersion,
+    ...fields
+  } = input.structuredData
+  if (input.experienceTemplateKey !== 'bank_account') return fields
+  const { total_credit_limit_all_cards: _profileOnly, ...submitted } = fields
+  return submitted
 }

@@ -238,9 +238,11 @@ describe('query-builder (basic)', () => {
       experience_topic_ids: ['019e0000-ee00-7000-8000-000000000001'],
     })
     expect(known.sql).toContain("posts.post_type = 'experience'")
-    expect(known.sql).toContain("posts.experience_template_key = 'bank_account'")
-    expect(known.sql).toContain("posts.structured_data->>'result' = 'pending'")
-    expect(known.sql).toContain("posts.structured_data->>'credit_score_range' = '300-579'")
+    expect(known.sql).toContain(
+      "experience_template_filter.template_key = 'bank_account'::experience_template_keys",
+    )
+    expect(known.sql).toContain("experience_outcome_filter.outcome = 'pending'")
+    expect(known.sql).toContain("financial_experience_filter.credit_score_range = '300-579'")
     expect(known.sql).toContain('posts.community_id IS NULL')
     expect(known.sql).toContain("'019e0000-ee00-7000-8000-000000000001'::uuid")
     expect(known.values).not.toContain('019e0000-ee00-7000-8000-000000000001')
@@ -267,14 +269,14 @@ describe('query-builder (basic)', () => {
         post_types: ['experience'],
         experience_result: result,
       })
-      expect(query.sql).toContain(`posts.structured_data->>'result' = '${result}'`)
+      expect(query.sql).toContain(`experience_outcome_filter.outcome = '${result}'`)
     }
     for (const range of ['580-669', '670-739', '740-799', '800-850']) {
       const query = buildPostSearchQuery(undefined, {
         post_types: ['experience'],
         experience_credit_score_range: range,
       })
-      expect(query.sql).toContain(`posts.structured_data->>'credit_score_range' = '${range}'`)
+      expect(query.sql).toContain(`financial_experience_filter.credit_score_range = '${range}'`)
     }
     const open = buildPostSearchQuery(undefined, {
       post_types: ['experience'],

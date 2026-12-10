@@ -1,6 +1,6 @@
 import { searchParamsMaxValues } from '@services/search-params/config'
 import type { PagedSearchArgs } from './paged-search.mts'
-import { CREDIT_CARD_RESULTS, CREDIT_SCORE_RANGES } from '@ts-shared/experiences'
+import { EXPERIENCE_OUTCOME_KEYS, CREDIT_SCORE_RANGES } from '@ts-shared/experiences'
 import type { PostSearchSort } from '@services/posts/search/types'
 import { topicReferenceSchema, userReferenceSchema } from './entity-reference-schema.mts'
 import { VALID_SEARCH_POST_TYPES, type SearchPostType } from '@ts-shared/feed-capabilities'
@@ -53,7 +53,7 @@ export function postSearchFilterSchemaProperties() {
     },
     experience_topic: topicReferenceSchema,
     experience_template_key: { type: 'string' },
-    experience_result: { type: 'string', enum: CREDIT_CARD_RESULTS.map(option => option.value) },
+    experience_result: { type: 'string', enum: EXPERIENCE_OUTCOME_KEYS },
     experience_credit_score_range: {
       type: 'string',
       enum: CREDIT_SCORE_RANGES.map(option => option.value),

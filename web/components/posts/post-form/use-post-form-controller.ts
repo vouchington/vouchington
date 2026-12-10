@@ -133,6 +133,7 @@ export function usePostFormController({
     communityOptions,
     communitySlug,
     contentLocked,
+    clearExperienceFieldErrors: () => setExperienceFieldErrors({}),
     experienceFieldErrors,
     experienceTemplateKey,
     discussions,

@@ -9,6 +9,7 @@ export const INSIGHTS_PROPERTIES: Record<string, JsonSchema> = {
   approved_count: countSchema,
   denied_count: countSchema,
   pending_count: countSchema,
+  outcome_counts: { type: 'object', additionalProperties: countSchema },
   approval_rate: nullable({ type: 'number', minimum: 0, maximum: 1 }),
   median_credit_limits: { type: 'array', items: componentSchema('Money') },
   credit_score_distribution: { type: 'object', additionalProperties: countSchema },

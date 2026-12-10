@@ -98,8 +98,7 @@ async function updateExistingPost(
       !input.contentLocked &&
       (input.discussionCategoriesChanged ?? true) && { categories }),
     ...(input.postType === 'experience' &&
-      !input.contentLocked &&
-      input.experienceTemplateKey && {
+      !input.contentLocked && {
         experience_template_key: input.experienceTemplateKey,
         structured_data: getPostStructuredData(input),
       }),
@@ -138,11 +137,10 @@ async function createNewPost(
     ...(input.postType !== 'comment' && { broadcast: input.broadcast, privacy: input.privacy }),
     is_anonymous: input.isAnonymous,
     ...(uploadedImages.length > 0 && { images: uploadedImages }),
-    ...(input.postType === 'experience' &&
-      input.experienceTemplateKey && {
-        experience_template_key: input.experienceTemplateKey,
-        structured_data: getPostStructuredData(input),
-      }),
+    ...(input.postType === 'experience' && {
+      experience_template_key: input.experienceTemplateKey,
+      structured_data: getPostStructuredData(input),
+    }),
     hp_website: input.hpWebsite,
     hp_phone: input.hpPhone,
     cf_turnstile_response: input.cfTurnstileResponse,

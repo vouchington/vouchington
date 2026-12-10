@@ -154,8 +154,11 @@ CREATE OR REPLACE VIEW view_posts AS
     ), '[]'::json) AS images,
 
     posts.community_id,
-    posts.experience_template_key,
-    posts.structured_data,
+    CASE WHEN posts.post_type = 'experience'
+      THEN (SELECT e.template_key::text FROM experiences e WHERE e.post_id = posts.id)
+      END AS experience_template_key,
+    CASE WHEN posts.post_type = 'experience' THEN fn_experience_post_data(posts.id)
+      END AS structured_data,
     posts.created_by_id,
     posts.updated_by_id,
     posts.deleted_at,

@@ -1,6 +1,6 @@
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
-import { assertValidStructuredData } from '@services/experiences'
+import { validateExperienceSubmission } from '@services/experiences/validate-submission'
 import { getTopicsByAnyBatch } from '@services/topics/get-batch'
 import { getPostContentLimitsConfig } from '@services/post-content-limits'
 import { currentUserCanUpdatePost, assertPostContentEditable } from '../authorization.mts'
@@ -166,22 +166,20 @@ async function assertValidExperienceUpdate(
     'experience_template_key and structured_data must be updated together',
   )
   const { experience_topic_ids_max_items } = getPostContentLimitsConfig()
-  assertValidStructuredData(changes.experience_template_key!, changes.structured_data, {
-    topicIdsMaxItems: experience_topic_ids_max_items,
-  })
-
-  const topicIds = (changes.structured_data as { topic_ids: string[] }).topic_ids
-  const expectedTopicType =
-    changes.experience_template_key === 'credit_card' ? 'card' : 'bank_account'
+  const topicIds = validateExperienceSubmission(
+    changes.experience_template_key,
+    changes.structured_data,
+    experience_topic_ids_max_items,
+  )
   const topics = await getTopicsByAnyBatch(topicIds, options)
   for (const [i, topic] of topics.entries()) {
     assert(topic, 422, `Topic not found: ${topicIds[i]}`)
-    assert(
-      topic.topic_type === expectedTopicType,
-      422,
-      `Topic must be of type '${expectedTopicType}' for ${changes.experience_template_key} experiences`,
-    )
   }
+  assert(
+    (topics[0]?.experience_template_key ?? null) === changes.experience_template_key,
+    422,
+    'The primary topic determines the experience template',
+  )
 
   // experience edits replace the entire topic_ids set rather than adding incrementally, so the
   // limit check must validate the final total against the cap. Passing subjectId=null skips the

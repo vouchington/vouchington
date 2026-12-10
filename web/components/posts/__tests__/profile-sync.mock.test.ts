@@ -190,8 +190,6 @@ describe('updateProfileFromStructuredData', () => {
     expect(postStructuredData).toMatchObject({
       currency: 'jpy',
       stated_income_range: null,
-      vertical: 'bank_account',
-      schema_version: 1,
     })
     expect(postStructuredData).not.toHaveProperty('total_credit_limit_all_cards')
   })
@@ -209,7 +207,6 @@ describe('updateProfileFromStructuredData', () => {
     ).toMatchObject({
       stated_income_range: null,
       total_credit_limit_all_cards: null,
-      vertical: 'credit_card',
     })
   })
 })

@@ -10,6 +10,7 @@ export type CreateTopicUpdates = {
   slug: string
   markdown?: string
   topic_type?: TopicTypes
+  experience_template_key?: string | null
   /** Exclude this topic's pages from search-engine indexing. */
   is_noindexed?: boolean
   /** When false, reviews cannot be created for this topic and review UI is hidden. */

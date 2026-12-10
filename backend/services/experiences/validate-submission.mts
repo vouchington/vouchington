@@ -1,0 +1,82 @@
+import assert from 'http-assert'
+import {
+  EXPERIENCE_TEMPLATES,
+  experienceFieldSchema,
+  type BuiltInExperienceTemplateKey,
+} from '@ts-shared/experiences'
+import { ajv, assertValidStructuredData, structuredDataSchemaError } from './validate.mts'
+
+const experienceSubmissionProperties = {
+  topic_ids: {
+    type: 'array',
+    minItems: 1,
+    uniqueItems: true,
+    items: { type: 'string', format: 'uuid' },
+  },
+  application_date: { type: 'string', format: 'date' },
+  occurred_precision: { type: 'string', enum: ['day', 'month'] },
+}
+
+const templateValidators = new Map(
+  Object.values(EXPERIENCE_TEMPLATES).map(template => [
+    template.id,
+    ajv.compile({
+      ...template.detailsSchema,
+      required: ['topic_ids', 'attempt', 'result', 'application_date'],
+      properties: {
+        ...template.detailsSchema.properties,
+        ...Object.fromEntries(
+          template.typedFields.map(field => [field.id, experienceFieldSchema(field)]),
+        ),
+        ...experienceSubmissionProperties,
+        attempt: { type: 'string' },
+        result: { type: 'string' },
+        currency: { type: 'string' },
+      },
+    }),
+  ]),
+)
+
+const freeFormValidator = ajv.compile({
+  type: 'object',
+  additionalProperties: false,
+  required: ['topic_ids', 'outcome_text', 'application_date'],
+  properties: {
+    ...experienceSubmissionProperties,
+    outcome_text: { type: 'string', minLength: 1, maxLength: 140, pattern: '\\S' },
+  },
+})
+
+export function validateExperienceSubmission(
+  templateKey: string | null | undefined,
+  value: unknown,
+  topicIdsMaxItems: number,
+): string[] {
+  assert(
+    value !== null && typeof value === 'object' && !Array.isArray(value),
+    422,
+    'structured_data must be an object',
+  )
+  const data = value as Record<string, unknown>
+  if (data.schema_version === 1 && data.attempt === undefined && templateKey) {
+    return assertValidStructuredData(templateKey, data, { topicIdsMaxItems }).topic_ids
+  }
+  const validate = templateKey ? templateValidators.get(templateKey) : freeFormValidator
+  assert(validate, 422, 'Invalid experience_template_key')
+  if (!validate(data)) throw structuredDataSchemaError(validate.errors)
+  const topicIds = data.topic_ids as string[]
+  assert(topicIds.length <= topicIdsMaxItems, 422, 'Too many experience topics')
+  if (data.occurred_precision === 'month') {
+    assert((data.application_date as string).endsWith('-01'), 422, 'A month must use its first day')
+  }
+  if (templateKey) {
+    const template = EXPERIENCE_TEMPLATES[templateKey as BuiltInExperienceTemplateKey]
+    const attempt = template.attempts.find(item => item.id === data.attempt)
+    assert(
+      attempt?.outcomes.some(outcome => outcome.id === data.result),
+      422,
+      'Outcome is invalid for this attempt',
+    )
+  }
+  return topicIds
+}

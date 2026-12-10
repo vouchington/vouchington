@@ -16,9 +16,13 @@ import sql, { type SQLStatement } from 'sql-template-strings'
 const POST_HAS_MODERATION_TEXT = `(
       post.title <> ''
       OR post.markdown <> ''
-      OR (
-        jsonb_typeof(post.structured_data -> 'bonus_requirements') = 'string'
-        AND post.structured_data ->> 'bonus_requirements' <> ''
+      OR EXISTS (
+        SELECT 1 FROM experiences report
+        WHERE report.post_id = post.id AND report.outcome_text <> ''
+      )
+      OR EXISTS (
+        SELECT 1 FROM bank_account_experiences bank
+        WHERE bank.post_id = post.id AND bank.bonus_requirements <> ''
       )
       OR EXISTS (
         SELECT 1 FROM post_images image WHERE image.post_id = post.id AND image.caption <> ''

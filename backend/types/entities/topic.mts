@@ -95,6 +95,7 @@ type TopicBasic = {
   topic_type: TopicTypes
   is_noindexed: boolean
   should_allow_reviews: boolean
+  experience_template_key?: string | null
   created_at: Date
   hostname_id: string | null
   hostname?: PublicViewHostname | null

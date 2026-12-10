@@ -47,12 +47,12 @@ export function PostForm(props: PostFormProps) {
         <PostTypeFields
           contentLocked={form.contentLocked}
           experienceFieldErrors={form.experienceFieldErrors}
+          clearExperienceFieldErrors={form.clearExperienceFieldErrors}
           experienceTemplateKey={form.experienceTemplateKey}
           discussions={form.discussions}
           postType={form.postType}
           reviews={form.reviews}
           saveToProfile={form.saveToProfile}
-          setExperienceFieldErrors={form.setExperienceFieldErrors}
           setExperienceTemplateKey={form.setExperienceTemplateKey}
           setSaveToProfile={form.setSaveToProfile}
           setStructuredData={form.setStructuredData}

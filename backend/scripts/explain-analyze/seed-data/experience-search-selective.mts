@@ -31,12 +31,23 @@ export async function seedSelectiveExperienceMatches(
     `/* seedSelectiveExperienceMatches:posts */ INSERT INTO posts (
        id, created_via, post_type, title, created_by_id, approved_at,
        gemini_embedding_2_content_sha256, llm_moderation_content_sha256,
-       experience_template_key, structured_data, votes_score_up)
+       votes_score_up)
      SELECT id, 'system', 'experience', 'Selective experience', $2, CURRENT_TIMESTAMP,
        decode(repeat('ab', 32), 'hex'), decode(repeat('ab', 32), 'hex'),
-       'bank_account', '{"result":"pending","credit_score_range":"800-850"}'::jsonb, 1
+       1
      FROM UNNEST($1::uuid[]) AS seed(id)`,
     [postIds, createdById],
+  )
+  await transaction(
+    `/* seedSelectiveExperienceMatches:details */
+     WITH inserted AS (
+       INSERT INTO experiences (post_id, template_key, outcome)
+       SELECT id, 'bank_account', 'pending' FROM UNNEST($1::uuid[]) AS seed(id)
+       RETURNING post_id
+     )
+     INSERT INTO financial_experiences (post_id, credit_score_range)
+     SELECT post_id, '800-850' FROM inserted`,
+    [postIds],
   )
   await transaction(
     `/* seedSelectiveExperienceMatches:links */ INSERT INTO post_experience_topics (post_id, topic_id)

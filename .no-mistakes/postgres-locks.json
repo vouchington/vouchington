@@ -257,6 +257,11 @@
       "category": "for-update"
     },
     {
+      "key": "293c40eccd7f6fa78ee66be80f148e48#1",
+      "file": "backend/services/posts/image-publication-state.mts",
+      "category": "for-update"
+    },
+    {
       "key": "298e6438a2af4c9569c3c2baceb9389d#1",
       "file": "backend/services/stories/refresh-story-post.mts",
       "category": "for-update"
@@ -822,11 +827,6 @@
       "category": "for-update"
     },
     {
-      "key": "8bdd17d3af27e3d98187b61309ba10de#1",
-      "file": "backend/services/communities/publications/moderation-run.mts",
-      "category": "for-update"
-    },
-    {
       "key": "8c749a72f1d558f4b3c425738908b538#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "skip-locked"
@@ -1122,6 +1122,11 @@
       "category": "for-update"
     },
     {
+      "key": "c05893391e8b772b6e86dd02f1dd1cfc#1",
+      "file": "backend/services/communities/publications/moderation-run.mts",
+      "category": "for-update"
+    },
+    {
       "key": "c0f1432bcf54bf87c4a1d90d32ee90b0#1",
       "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
       "category": "for-update"
@@ -1139,11 +1144,6 @@
     {
       "key": "c2d0e1444875f965a2639ce1dfc0dc00#1",
       "file": "backend/services/memberships/pause-collection/dispatch.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "c32ff1008c54ab45b3bace8915654723#1",
-      "file": "backend/services/posts/image-publication-state.mts",
       "category": "for-update"
     },
     {

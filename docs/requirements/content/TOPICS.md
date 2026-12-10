@@ -26,6 +26,11 @@ The taxonomy has two explicit axes:
 - **Additive facets, extension tables.** Spending category and retailer are roles any topic can
   carry regardless of type. They are not mutually exclusive with each other or with the primary kind.
 
+An experience template is an additive facet. Authorized topic administrators can assign a built-in
+template when creating or editing a topic. The facet does not change its routing or primary kind.
+The first tagged topic selects the template. Other topics are tags and can use any primary kind
+or template. Topics without a facet accept free-form experiences.
+
 The frontend topic picker's type filter is a UX affordance, not a validation contract. Backend
 validation is the enforcement.
 

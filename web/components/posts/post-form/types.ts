@@ -1,3 +1,4 @@
+import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
 import type { FinancialProfile } from '@/types/my'
 
@@ -13,7 +14,7 @@ export interface PostFormProps {
   userFinancialProfile?: FinancialProfile | null
   isAdmin?: boolean
   initialReviewTopic?: { id: string; name: string }
-  initialExperienceTopic?: { id: string; name: string; vertical: 'credit_card' | 'bank_account' }
+  initialExperienceTopic?: { id: string; name: string; vertical: ExperienceTemplateKey | null }
   initialDiscussionCategories?: Array<{ id: string; name: string; hashtag?: string }>
   communityId?: string
   communitySlug?: string

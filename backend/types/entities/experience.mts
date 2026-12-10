@@ -1,6 +1,13 @@
 import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
 
-export type ExperienceTemplateKey = 'credit_card' | 'bank_account'
+export type ExperienceTemplateKey =
+  | 'credit_card'
+  | 'bank_account'
+  | 'airline_loyalty'
+  | 'university'
+  | 'employer'
+  | 'citizenship_visa'
+  | 'property_management'
 
 // Credit score brackets
 type CreditScoreRange = '300-579' | '580-669' | '670-739' | '740-799' | '800-850'

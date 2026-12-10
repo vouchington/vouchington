@@ -26,26 +26,16 @@ test.describe('Experience create — credit card submit', () => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/experiences/create')
 
-    // Select credit-card vertical
-    await page.getByTestId('experience-template-key-trigger').press(' ')
-    await page.getByTestId('experience-template-key-option-credit-card').click()
-
-    // Credit score range is required by the CC schema
-    await page.getByTestId('experience-credit-score-trigger').click()
-    await page.getByRole('listbox').getByRole('option', { name: '740–799 (Very Good)' }).click()
-    await expect(page.getByRole('listbox')).toBeHidden()
-
-    // Fill the card topic autocomplete with the seeded card
-    const autocompleteInput = page.getByTestId('topic-autocomplete-input')
-    await autocompleteInput.click()
-    await autocompleteInput.pressSequentially(SEEDED_CARD_SEARCH)
-    await expect(page.getByTestId('topic-autocomplete-item').first()).toBeVisible()
-    await page.getByTestId('topic-autocomplete-item').first().click()
-
-    // Select result: Approved
-    await page.getByTestId('credit-card-result-trigger').click()
-    await page.getByRole('listbox').getByRole('option', { name: 'Approved' }).click()
-    await expect(page.getByRole('listbox')).toBeHidden()
+    const topicInput = page.getByLabel('Primary topic')
+    await topicInput.pressSequentially(SEEDED_CARD_SEARCH)
+    await page
+      .getByTestId('topic-autocomplete-item')
+      .filter({ hasText: 'Chase Sapphire Preferred' })
+      .first()
+      .click()
+    await page.getByLabel('Attempt').selectOption('apply')
+    await page.getByLabel('Outcome', { exact: true }).selectOption('approved')
+    await page.getByLabel('Date', { exact: true }).fill('2026-11-08')
 
     // Content is required by the form validator (markdown must be non-empty)
     await page

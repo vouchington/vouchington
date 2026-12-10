@@ -18680,7 +18680,14 @@
           "type": "string"
         },
         "experience_template_key": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "declared_language": {
           "anyOf": [
@@ -19166,6 +19173,16 @@
     "CreateTopicUpdates": {
       "additionalProperties": false,
       "properties": {
+        "experience_template_key": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
         "hero_image_id": {
           "anyOf": [
             {
@@ -27369,7 +27386,14 @@
           "type": "string"
         },
         "experience_template_key": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "declared_language": {
           "anyOf": [
@@ -28890,6 +28914,16 @@
     "Partial_CreateTopicUpdates": {
       "additionalProperties": false,
       "properties": {
+        "experience_template_key": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
         "hero_image_id": {
           "anyOf": [
             {
@@ -49310,7 +49344,14 @@
             "type": "string"
           },
           "experience_template_key": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
           },
           "declared_language": {
             "anyOf": [
@@ -50476,7 +50517,14 @@
             "type": "string"
           },
           "experience_template_key": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
           },
           "declared_language": {
             "anyOf": [
@@ -52232,7 +52280,14 @@
             "type": "string"
           },
           "experience_template_key": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
           },
           "declared_language": {
             "anyOf": [

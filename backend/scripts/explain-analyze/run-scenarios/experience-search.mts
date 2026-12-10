@@ -1,4 +1,4 @@
-import { beginTransaction, read, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import {
   seedSelectiveExperienceMatches,
   SELECTIVE_IN_WINDOW_COUNT,
@@ -30,32 +30,13 @@ const CREDIT_MATCH_STRIDE = 15
 const CREDIT_IN_WINDOW = SEARCH_WINDOW_MINUTES / CREDIT_MATCH_STRIDE
 const CREDIT_POST_MAX = Math.max(CREDIT_IN_WINDOW * 2, (PAGE_LIMIT + 1) * JOIN_SLACK)
 
-const VERTICAL_INDEXES = [
-  'posts__default_experience_template_key_id_idx',
-  'idx_posts__experience_template_key',
-] as const
-
-const RESULT_HOT_INDEX = 'idx_posts__experience_result__positive__id'
-const CREDIT_HOT_INDEX = 'idx_posts__experience_credit_score_range__positive__id'
+const VERTICAL_INDEXES = ['idx_experiences__template_key__post_id'] as const
+const RESULT_INDEXES = ['idx_experiences__outcome__post_id'] as const
+const CREDIT_INDEXES = ['idx_financial_experiences__credit_score_range__post_id'] as const
 
 type ExperienceSort = 'new' | 'best' | 'hot'
 
-async function filterIndexLeaves(indexName: string): Promise<readonly string[]> {
-  const { rows } = await read<{ index_name: string }>(
-    `/* experienceFilterIndexLeaves */
-     SELECT index_class.relname AS index_name
-     FROM pg_partition_tree($1::regclass) tree
-     JOIN pg_class index_class ON index_class.oid = tree.relid
-     WHERE tree.isleaf`,
-    [indexName],
-  )
-  if (rows.length === 0) throw new Error(`${indexName} has no partition leaves`)
-  return rows.map(row => row.index_name)
-}
-
 export async function runExperienceSearchScenarios(): Promise<void> {
-  const resultHotIndexes = await filterIndexLeaves(RESULT_HOT_INDEX)
-  const creditHotIndexes = await filterIndexLeaves(CREDIT_HOT_INDEX)
   await using transaction = await beginTransaction()
   await seedSelectiveExperienceMatches(seedUser.id, transaction)
   await capture(
@@ -84,7 +65,7 @@ export async function runExperienceSearchScenarios(): Promise<void> {
     'hot',
     { experience_result: 'pending' },
     SELECTIVE_POST_MAX,
-    resultHotIndexes,
+    RESULT_INDEXES,
   )
   await capture(
     transaction,
@@ -92,7 +73,7 @@ export async function runExperienceSearchScenarios(): Promise<void> {
     'new',
     { experience_credit_score_range: '300-579' },
     SELECTIVE_POST_MAX,
-    await filterIndexLeaves('idx_posts__structured_data__credit_score_range__id'),
+    CREDIT_INDEXES,
   )
   await capture(
     transaction,
@@ -107,7 +88,7 @@ export async function runExperienceSearchScenarios(): Promise<void> {
     'hot',
     { experience_credit_score_range: '300-579' },
     CREDIT_POST_MAX,
-    creditHotIndexes,
+    CREDIT_INDEXES,
   )
   await capture(transaction, 'search-experiences-topic-new', 'new', {
     experience_topic_ids: [SELECTIVE_TOPIC_ID],
