@@ -6,9 +6,9 @@
 # github.base_ref: every layer reports the stack base there, so an upper layer would be
 # judged on all the lower layers' files too.
 if [ "$EVENT_NAME" = "merge_group" ]; then
-  CHANGED=$(git diff --name-only --no-renames "$MERGE_QUEUE_BASE_SHA" "$MERGE_QUEUE_HEAD_SHA")
+  CHANGED=$(git diff --name-only "$MERGE_QUEUE_BASE_SHA" "$MERGE_QUEUE_HEAD_SHA" --no-renames)
 else
-  CHANGED=$(git diff --name-only --no-renames HEAD^1..HEAD)
+  CHANGED=$(git diff --name-only HEAD^1..HEAD --no-renames)
 fi
 # Top-level articles are loaded by the EXPLAIN seed and exercise the backend.
 SEED_ARTICLE_DOCS=$(echo "$CHANGED" | grep -E '^articles/[^/]+\.md$' || true)
