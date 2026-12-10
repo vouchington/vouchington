@@ -4,10 +4,11 @@ import sql from 'sql-template-strings'
 import {
   getImagePlacementsForCopyright,
   withholdImagePlacementsForCopyright,
+  type CopyrightImagePlacement,
 } from '@services/images/placements'
 import {
   lockImageDeliveryMutation,
-  prepublishImagePlacementDenial,
+  prepublishImagePlacementDenialBatch,
 } from '@services/media-delivery-safety'
 import { assertMediaDeliveryLegalEnforcementEnabled } from '@modules/aws'
 import { getCopyrightSweepLimits } from './work-limits.mts'
@@ -109,31 +110,12 @@ export async function activateLateCopyrightLegalHoldRestrictions(
   // Targets of one notice can share a placement at different revisions; fence each placement once.
   const toWithhold = [
     ...new Map(
-      live.flatMap(entry =>
-        entry.placement.withheld ? [] : [[entry.placement.placementId, entry] as const],
+      live.flatMap(({ placement }) =>
+        placement.withheld ? [] : [[placement.placementId, placement] as const],
       ),
     ).values(),
   ]
-  for (const { placement } of toWithhold) {
-    // oxlint-disable no-await-in-loop -- each edge denial is a conditional single-item DynamoDB write acknowledged under its own lease, in sorted placement order.
-    // no-mistakes-disable-next-line query-reached-per-item: each edge denial is a conditional single-item DynamoDB write acknowledged under its own projection lease before PostgreSQL withholds the placement; the edge has no conditional batch write.
-    await prepublishImagePlacementDenial(
-      {
-        placementId: placement.placementId,
-        revision: placement.revision,
-        imageId: placement.imageId,
-      },
-      { query: transaction, placementLocked: true },
-    )
-    // oxlint-enable no-await-in-loop
-  }
-  await withholdImagePlacementsForCopyright(
-    toWithhold.map(({ restriction, placement }) => ({
-      placementId: restriction.placement_id,
-      expectedRevision: placement.revision,
-    })),
-    { query: transaction },
-  )
+  await publishAndApplyLateHoldDenials(toWithhold, transaction)
   const intents = await insertCopyrightActionIntents(
     transaction,
     live.map(({ restriction, placement }) => ({
@@ -143,4 +125,25 @@ export async function activateLateCopyrightLegalHoldRestrictions(
     })),
   )
   return intents.map(intent => intent.id)
+}
+
+async function publishAndApplyLateHoldDenials(
+  placements: readonly CopyrightImagePlacement[],
+  transaction: TransactionQuery,
+): Promise<void> {
+  await prepublishImagePlacementDenialBatch(
+    placements.map(placement => ({
+      placementId: placement.placementId,
+      revision: placement.revision,
+      imageId: placement.imageId,
+    })),
+    { query: transaction, placementLocked: true },
+  )
+  await withholdImagePlacementsForCopyright(
+    placements.map(placement => ({
+      placementId: placement.placementId,
+      expectedRevision: placement.revision,
+    })),
+    { query: transaction },
+  )
 }

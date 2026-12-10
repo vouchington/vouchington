@@ -108,7 +108,7 @@ export async function recordTerritorialCopyrightRedressDecision(
   const deliveries: CopyrightStatementDeliveryInput[] = []
   let staydownImageIds: string[] = []
   if (disposition === 'revoke') {
-    // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+    // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last active restriction ID so revocation covers the whole redress scope.
     const restrictions = await collectKeysetPages<{ id: string }>(
       getCopyrightSweepLimits().batchSize,
       async (after, limit) => {

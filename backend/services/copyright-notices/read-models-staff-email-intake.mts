@@ -151,7 +151,7 @@ async function getCopyrightEmailLinkedNotice(noticeId: string): Promise<{
   targets: Array<{ id: string; placement_key: string }>
 } | null> {
   await using transaction = await beginTransaction()
-  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last target ID so staff see the full target scope of the linked notice.
   const rows = await collectKeysetPages<{ id: string; placement_key: string }>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {

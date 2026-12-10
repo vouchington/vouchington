@@ -53,7 +53,7 @@ export async function createCounterNoticeForwardingInTransaction(
     goodFaithMisidentificationUnderPenaltyOfPerjury: boolean
     electronicSignature: string
   }
-  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last scoped target ID so forwarding includes every target covered by the assessment.
   const targets = await collectKeysetPages<{ id: string; hosted_use_url: string }>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {

@@ -50,7 +50,7 @@ export async function fillCopyrightStaydownEntryHash(input: {
   perceptualHash: string
 }): Promise<boolean> {
   if (!(await isCopyrightStaydownMatchingEnabled())) return false
-  // no-mistakes-disable-next-line query-reached-per-item: drainBatchedWrite runs one bounded batch statement of the configured size at a time until a short batch; each batch sees the previous batch's writes
+  // no-mistakes-disable-next-line query-reached-per-item: each capped update fills missing hashes and removes those entries from the next batch selection.
   const updated = await drainBatchedWrite(getCopyrightSweepLimits().batchSize, async limit => {
     const { rowCount } = await write(sql`/* fillCopyrightStaydownEntryHash */
       UPDATE copyright_staydown_entries

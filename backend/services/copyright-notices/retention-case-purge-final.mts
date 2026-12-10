@@ -95,7 +95,7 @@ export async function deleteCopyrightCaseFinalTail(
 
   await query(sql`/* scopeCopyrightCaseFinalDecisionIdentity */
     SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[5]}, true)`)
-  await drainBatchedWrite(getCopyrightSweepLimits().batchSize, deleteDecisionIdentityBatch) // no-mistakes-disable-line query-reached-per-item: drainBatchedWrite runs one bounded batch statement of the configured size at a time until a short batch; each batch sees the previous batch's writes
+  await drainBatchedWrite(getCopyrightSweepLimits().batchSize, deleteDecisionIdentityBatch) // no-mistakes-disable-line query-reached-per-item: each capped delete shrinks the decision identity set; the notice delete must wait until that set is empty.
 
   await query(sql`/* scopeCopyrightCaseFinalNotice */
     SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[6]}, true)`)

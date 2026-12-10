@@ -15,7 +15,7 @@ export async function imposeCopyrightCourtFilingRestrictions(
   query: TransactionQuery,
 ): Promise<string[]> {
   const pageSize = getCopyrightSweepLimits().batchSize
-  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last distinct placement ID so the full filing scope can be locked in placement order.
   const placements = await collectKeysetPages<{ id: string }>(pageSize, async (after, limit) => {
     const afterId = after?.id ?? null
     const { rows } = await query<{ id: string }>(sql`
@@ -73,7 +73,7 @@ export async function imposeCopyrightCourtFilingRestrictions(
       if (withheld[0]) previousRevision.set(placement.id, withheld[0].prior_revision)
     }),
   )
-  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last active restriction ID so withholding intents cover the whole filing.
   const rows = await collectKeysetPages<{ id: string; placement_id: string; revision: number }>(
     pageSize,
     async (after, limit) => {
@@ -111,7 +111,7 @@ export async function insertCopyrightCourtFilingRestoreIntents(
   noticeId: string,
   query: TransactionQuery,
 ): Promise<string[]> {
-  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last active filing restriction ID so restore intents cover every eligible target.
   const rows = await collectKeysetPages<{ id: string; revision: number }>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {

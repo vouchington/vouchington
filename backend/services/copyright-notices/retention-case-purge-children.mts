@@ -59,7 +59,7 @@ async function runCopyrightCaseChildPage(
     const selected = edge[4].map(identifier).join(', ')
     const where = equality(edge[1], 1).join(' AND ')
     const order = edge[5].map(identifier).join(', ')
-    // no-mistakes-disable-next-line query-reached-per-item: path depth is a fixed schema-derived maximum of five, and each ancestor lookup is indexed LIMIT 1.
+    // no-mistakes-disable-next-line query-reached-per-item: each indexed LIMIT 1 lookup supplies the parent key for the next level, up to the schema-defined depth of five.
     const { rows } = await query<Record<string, string | number>>( // oxlint-disable-line no-await-in-loop -- each indexed ancestor key supplies the next bounded path lookup.
       `/* selectCopyrightCasePurgeAncestor */ SELECT ${selected} FROM ${identifier(edge[0])} child
        WHERE ${where}${after.clause} ORDER BY ${order} LIMIT 1`,

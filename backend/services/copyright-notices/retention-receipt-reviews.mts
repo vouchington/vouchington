@@ -22,7 +22,7 @@ export async function sweepCopyrightReceiptReviews(options: {
   const before = options.now ?? new Date()
   for (let batch = 0; batch < options.maxBatches; batch += 1) {
     // oxlint-disable-next-line no-await-in-loop -- each raw page commits before the next bounded tick.
-    const page = await sweepReceiptReviewPage(options.batchSize, before) // no-mistakes-disable-line query-reached-per-item: one bounded transactional page commits before the next capped page.
+    const page = await sweepReceiptReviewPage(options.batchSize, before) // no-mistakes-disable-line query-reached-per-item: each capped receipt review page commits its retirements and deferrals before the next page selects eligible receipts.
     scanned += page.scanned
     retired += page.retired
     hasMore = page.scanned === options.batchSize
@@ -69,7 +69,7 @@ export async function retireCopyrightReceiptReviewPage(
     SELECT set_config('app.copyright_receipt_review_retirement', 'on', true)`)
   const ids = candidates.map(candidate => candidate.id)
   // Children first, in their own statement: the hold trigger must still see the final review facts.
-  // no-mistakes-disable-next-line query-reached-per-item: drainBatchedWrite runs one bounded batch statement of the configured size at a time until a short batch; each batch sees the previous batch's writes
+  // no-mistakes-disable-next-line query-reached-per-item: each capped delete drains child holds while their final review facts still exist for the hold trigger.
   await drainBatchedWrite(batchSize, async limit => {
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightReceiptPreservationHolds */
       -- no-mistakes-bound postgres-bounded-statements rows<=5000: The limited subquery selects hold primary keys. The page validates the batch size before running any SQL.
