@@ -66,6 +66,8 @@ describe('copyright case purge schema closure', () => {
     ]
     const firstDelete = new Map<string, number>()
     order.forEach((table, index) => {
+      // Case purge clears the intake in place to preserve its permanent replay identity.
+      if (table === 'copyright_notice_email_intakes') return
       if (!firstDelete.has(table)) firstDelete.set(table, index)
     })
     const owned = reachablePurgeTables(foreignKeys, [
@@ -78,6 +80,12 @@ describe('copyright case purge schema closure', () => {
     ]
     const failures: string[] = []
     for (const table of owned) {
+      // The intake and its standalone holds are not deleted by this case purge.
+      if (
+        table === 'copyright_notice_email_intakes' ||
+        table === 'copyright_email_receipt_preservation_holds'
+      )
+        continue
       if (!firstDelete.has(table)) failures.push(`${table}: RESTRICT descendant has no purge phase`)
     }
     for (const fk of foreignKeys) {
