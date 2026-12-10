@@ -4,6 +4,7 @@ import {
   hasTestPostProof,
 } from '@voucha/test-helpers/entities/post-proof'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { withPostgresQueryFailureForTest } from '@voucha/test-helpers/postgres-query-failure'
 import { deliverModerationAppealForTest } from '@voucha/test-helpers/services/moderation-appeals/resolution.fixtures'
 import {
   createTestMembership,
@@ -24,14 +25,14 @@ import { getModerationSystemUserId } from '@services/users/system-users'
 
 const examplePdf = Buffer.from('%PDF-1.7\n% example evidence\n%%EOF\n')
 
-async function createProofPost() {
+async function createProofPost(postType: 'discussion' | 'story' | 'blog_post' = 'discussion') {
   const author = await createTestUser()
   const postId = await insertTestPost({
     createdById: author.id,
     slug: `post-proof-${crypto.randomUUID()}`,
-    postType: 'discussion',
+    postType,
     title: 'Post evidence test',
-    markdown: 'Post evidence stays private.',
+    markdown: postType === 'story' ? '' : 'Post evidence stays private.',
   })
   const authorRequest = createRequest()
   await authorRequest.authenticateAs(author)
@@ -95,6 +96,10 @@ describe('post proof', () => {
     expect(critical.report.id).not.toBe(report.id)
     await authorRequest
       .post(proofPath)
+      .send({ contentBase64: Buffer.from('plain text').toString('base64') })
+      .expect(422)
+    await authorRequest
+      .post(proofPath)
       .send({ contentBase64: examplePdf.toString('base64') })
       .expect(204)
 
@@ -141,6 +146,30 @@ describe('post proof', () => {
     await adminRequest.delete(`${proofPath}/hold`).expect(204)
     await authorRequest.delete(`/api/v1/posts/${postId}`).expect(204)
     await expect(hasTestPostProof(postId)).resolves.toBe(false)
+    await expect(expirePostProofRequest(postId, crypto.randomUUID())).resolves.toBe(false)
+  })
+
+  it.each([
+    ['story', 'story'],
+    ['blog_post', 'blog-post'],
+  ] as const)('links proof requests for %s to their post page', async (postType, route) => {
+    const { postId, author } = await createProofPost(postType)
+    const admin = await createTestUser({ administrator: true })
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    const report = await createProofFlag(postId)
+    await request
+      .post(`/api/v1/reports/${report.id}/proof-request`)
+      .send({ deadline: new Date(Date.now() + 60_000).toISOString() })
+      .expect(204)
+
+    const page = await listNotifications(author.id, { readOnly: false })
+    expect(Object.values(page.notifications)).toContainEqual(
+      expect.objectContaining({
+        kind: 'post_proof_requested',
+        target_path: `/${route}/${postId}`,
+      }),
+    )
   })
 
   it('uses the existing appealable removal path after an unanswered proof request expires', async () => {
@@ -176,6 +205,13 @@ describe('post proof', () => {
       .post(`/api/v1/appeals/${initialAppeal.body.appeal.id}/resolution`)
       .send({ action: 'accept' })
       .expect(200)
+    const failure = await withPostgresQueryFailureForTest('/* setPostClearanceStatus */', () =>
+      expirePostProofRequest(postId, report.id).catch((err: unknown) => err),
+    )
+    expect(failure.result).toBe(failure.error)
+    await expect(getModerationReportById(report.id, { primary: true })).resolves.toMatchObject({
+      status: 'pending',
+    })
     await expect(expirePostProofRequest(postId, report.id)).resolves.toBe(true)
     await expect(getPostByAny(postId, { readOnly: false })).resolves.toMatchObject({
       clearance_status: 'rejected',
