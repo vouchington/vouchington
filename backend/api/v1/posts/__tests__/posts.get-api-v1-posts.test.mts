@@ -46,16 +46,15 @@ describe('posts', () => {
       })
 
       it('should return a list of posts', async () => {
-        await insertTestPost({
+        const postId = await insertTestPost({
           title: 'Test Post',
           slug: uniqueSlug('test-post'),
           createdById: user!.id,
           markdown: 'Test content',
         })
-        const request = createRequest()
-        const response = await request.get('/api/v1/posts').expect(200)
-
-        expect(response.body).toHaveProperty('posts')
+        const path = `/api/v1/posts?post_types=discussion&creator=${user.id}`
+        const response = await createRequest().get(path).expect(200)
+        expect(response.body.posts).toHaveProperty(postId)
         expect(response.body).toHaveProperty('posts_metrics')
         expect(response.body).toHaveProperty('results')
         expect(response.body).toHaveProperty('page_info')

@@ -25,6 +25,7 @@ import { buildLinkEmbedsSidecar } from '../../../post-link-embeds.mts'
 import { resolvePostsWire } from '../../../native-experience-response.mts'
 import app from '../../../app.mts'
 import { apiQuery } from '../../../api-query-contract.mts'
+import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import {
   getPostElectionSidecars,
@@ -55,6 +56,7 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
       hasCaller: currentUser !== undefined,
     }))
   ) {
+    if (!currentUser && !isNative) setPublicCacheHeaders(ctx)
     const output: PostsResponseInput = {
       results: [],
       page_info: {

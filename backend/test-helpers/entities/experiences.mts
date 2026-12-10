@@ -14,6 +14,7 @@ export async function insertTestExperience(
     slug: string
     createdById: string
     createdAt?: Date
+    subjectIndividualId?: string | null
     vertical?: 'credit_card' | 'bank_account'
     topicId?: string
     result?: 'approved' | 'denied' | 'pending'
@@ -62,7 +63,10 @@ export async function insertTestExperience(
     options,
   )
   const postId = postRows[0].id
-  await insertTestExperienceDetails(postId, vertical, structuredData, options)
+  await insertTestExperienceDetails(postId, vertical, structuredData, {
+    ...options,
+    subjectIndividualId: data.subjectIndividualId,
+  })
   await setTestPostClearanceStatus(
     postId,
     'approved',
@@ -101,7 +105,7 @@ export async function insertTestExperienceDetails(
   postId: string,
   templateKey: string | null,
   input: unknown,
-  options: { query?: TransactionQuery } = {},
+  options: { query?: TransactionQuery; subjectIndividualId?: string | null } = {},
 ): Promise<void> {
   const {
     result,
@@ -117,13 +121,18 @@ export async function insertTestExperienceDetails(
     ...details
   } = (input ?? {}) as Record<string, unknown>
   const credit = credit_limit as Money | undefined
+  const { subjectIndividualId = null } = options
   await write(
     sql`/* insertTestExperienceDetails */
     WITH inserted AS (
-      INSERT INTO experiences (post_id, template_key, outcome, outcome_text, occurred_on, occurred_precision, details)
+      INSERT INTO experiences (
+        post_id, template_key, outcome, outcome_text, occurred_on, occurred_precision,
+        subject_individual_id, details
+      )
       VALUES (${postId}, ${templateKey}, ${result ?? (templateKey === null ? null : 'approved')},
         ${outcome_text ?? null}, ${application_date ?? null},
-        ${application_date == null ? null : (occurred_precision ?? 'day')}, ${JSON.stringify(details)}::jsonb)
+        ${application_date == null ? null : (occurred_precision ?? 'day')}, ${subjectIndividualId},
+        ${JSON.stringify(details)}::jsonb)
       RETURNING post_id
     ), tags AS (
       INSERT INTO post_experience_topics (post_id, topic_id, order_index)

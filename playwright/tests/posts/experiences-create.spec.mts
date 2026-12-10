@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
@@ -6,6 +7,7 @@ import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
 } from '../../../backend/test-helpers/index.mts'
+import { insertTestExperience } from '../../../backend/test-helpers/entities/experiences.mts'
 
 // Chase Sapphire Preferred — seeded card topic always available in the autocomplete
 const SEEDED_CARD_SEARCH = 'Chase'
@@ -20,9 +22,7 @@ test.beforeAll(async () => {
 })
 
 test.describe('Experience create — credit card submit', () => {
-  test('an aged contributor can submit a credit card experience and add a follow-up from its detail page', async ({
-    page,
-  }) => {
+  test('an aged contributor can submit a credit card experience', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await page.setViewportSize({ width: 390, height: 844 })
     await navigateTo(page, '/experiences/create')
@@ -52,12 +52,30 @@ test.describe('Experience create — credit card submit', () => {
     // Redirect to the new experience detail page
     await expect(page).toHaveURL(/\/experience\//)
     await expect(page.getByTestId('post-detail-heading')).toBeVisible()
+  })
 
+  test('an aged contributor can add a follow-up to an earlier credit card experience', async ({
+    page,
+  }) => {
+    const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    const anchorId = await insertTestExperience({
+      title: 'My earlier card application',
+      slug: `earlier-card-application-${randomUUID()}`,
+      createdById: author.id,
+      subjectIndividualId: author.individual_id,
+      createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      result: 'approved',
+    })
+    await loginAsUser(page, author.id)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await navigateTo(page, `/experience/${anchorId}`)
     await page.getByTestId('experience-add-follow-up').click()
     await expect(page).toHaveURL(/\/experiences\/create\?follow_up_to=/)
     await expect(page.getByRole('heading', { name: 'Add a follow-up' })).toBeVisible()
     await expect(page.getByRole('main')).toHaveCount(1)
-    await topicInput.pressSequentially(SEEDED_CARD_SEARCH)
+    await page
+      .getByRole('combobox', { name: 'Primary topic', exact: true })
+      .pressSequentially(SEEDED_CARD_SEARCH)
     await page
       .getByTestId('topic-autocomplete-item')
       .filter({ hasText: 'Chase Sapphire Preferred' })
@@ -76,7 +94,7 @@ test.describe('Experience create — credit card submit', () => {
     await expect(
       page
         .getByRole('region', { name: 'Earlier experiences' })
-        .getByRole('link', { name: 'My card application' }),
+        .getByRole('link', { name: 'My earlier card application' }),
     ).toBeVisible()
   })
 })

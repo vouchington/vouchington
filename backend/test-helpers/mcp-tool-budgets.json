@@ -285,8 +285,8 @@
       },
       "create_post": {
         "measured": {
-          "list": 3713,
-          "core": 2630
+          "list": 3785,
+          "core": 2702
         },
         "max": {
           "list": 4000,
