@@ -15,7 +15,7 @@ Schema and migration rules live in [`backend/data-stores/psql/AGENTS.md`](../../
 - Newly owned transactions use `await using` from `@vouchington/postgres`; `withTransactionOptions` only joins a client already in a transaction.
 - Advisory locks are prohibited. See [Lock scope](../../../docs/development/postgresql/reference-transactions.md#lock-scope) for the local privacy fence and lock annotations.
 - A membership-grant cap counts committed grants. Return a conflict only when an activation or effective-membership uniqueness invariant rejects a write.
-- The aggregate root for privacy, legal, and irreversible-side-effect races is `users`.
+- Use `users` as the default aggregate root for privacy, legal, and irreversible-side-effect races. For copyright legal races, use the `copyright_notices` row for a case and the `copyright_notice_email_intakes` row for an email that has yet to be linked to a case.
 - A writer-side reconciliation on an identity-backed lookup table uses `MERGE` or a conditional write.
 
 ## Query shape
