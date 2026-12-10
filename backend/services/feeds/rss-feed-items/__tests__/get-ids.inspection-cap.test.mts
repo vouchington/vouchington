@@ -94,6 +94,24 @@ describe('RSS feed inspected-row continuation', () => {
       expect(last.page_info).toMatchObject({ has_next_page: false, end_cursor: null })
       expect(first.page_info.end_cursor).not.toBe(secondPage.page_info.end_cursor)
 
+      // With a page size of one, the direct delivery is both the lookahead and the cap row.
+      const singleItemPage = await getRssFeedItemFeedIds(
+        viewer,
+        { ...options, limit: 1, after: first.page_info.end_cursor! },
+        asOf,
+      )
+      expect(singleItemPage.results).toEqual(wholePage.results.slice(0, 1))
+      expect(singleItemPage.page_info).toMatchObject({
+        has_next_page: true,
+        end_cursor: expect.any(String),
+      })
+      const lookaheadPage = await getRssFeedItemFeedIds(
+        viewer,
+        { ...options, limit: 1, after: singleItemPage.page_info.end_cursor! },
+        asOf,
+      )
+      expect(lookaheadPage.results).toEqual(wholePage.results.slice(1, 2))
+
       const unknownHashtag = { ...filters, has_unknown_hashtag: true }
       const { cursorScope: unknownHashtagScope } = resolveRssFeedItemFeedPageOptions(
         viewer,

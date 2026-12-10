@@ -12,8 +12,6 @@ import {
 } from './page-deliveries.mts'
 import { rssFeedItemsWorkMaxValues } from '@services/rss-feed-items/work-limits'
 
-export type { FeedPageQueryOptions } from './page-deliveries.mts'
-
 export type RssFeedItemPageRow = {
   result_id: string
   entity_id: string

@@ -5,7 +5,7 @@ import createHttpError from 'http-errors'
 import type { RssFeedItemFeedOptions } from '../../types.mts'
 import { getRssFeedItemFeedCursorScope, parseRssFeedItemFeedCursor } from '../cursor.mts'
 import { getCutoffDateForTimeRange } from '../query-utils.mts'
-import type { FeedPageQueryOptions } from './build-page-query.mts'
+import type { FeedPageQueryOptions } from './page-deliveries.mts'
 
 /**
  * Resolves the viewer, cutoffs, cursor and page size of one personalized feed page, once, so the

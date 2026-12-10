@@ -1,5 +1,6 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { appendCandidatePredicate, type FeedPageQueryOptions } from './build-page-query.mts'
+import { appendCandidatePredicate } from './build-page-query.mts'
+import type { FeedPageQueryOptions } from './page-deliveries.mts'
 
 /**
  * The CTE `window_items`: the viewer's next `windowLimit` eligible direct feed items from the
