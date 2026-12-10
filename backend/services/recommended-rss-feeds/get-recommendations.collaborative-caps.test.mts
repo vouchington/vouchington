@@ -21,7 +21,10 @@ describe('collaborative RSS recommendation caps', () => {
     await follow(neighbor.id, secondSeed)
     await follow(neighbor.id, recommendation)
 
-    const { results } = await getRecommendedRssFeeds(viewer.id, { source: 'collaborative' })
+    const { results } = await getRecommendedRssFeeds(viewer.id, {
+      limit: 10,
+      source: 'collaborative',
+    })
     expect(results).toEqual([
       { id: recommendation, recommendation_score: 4, recommendation_reasons: ['collaborative'] },
     ])
