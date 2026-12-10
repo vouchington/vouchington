@@ -1,5 +1,5 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
-import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
@@ -47,8 +47,8 @@ async function seedPrivateCommunityWithApplication(options: { prefix: string; me
 test.describe('Community Application Review', () => {
   test('owner reviews details and approves a pending application; applicant sees joined state', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     const { owner, applicant, slug, communityName } = await seedPrivateCommunityWithApplication({
       prefix: 'apply-approve',
       message: 'Looking forward to participating.',
@@ -72,7 +72,7 @@ test.describe('Community Application Review', () => {
     expect((await approveResponse).ok()).toBe(true)
     await expect(page.getByText('Approved', { exact: true })).toBeVisible()
 
-    await withMonitoredPage(browser, testInfo, async applicantPage => {
+    await withMonitoredPage(async applicantPage => {
       await loginAsUser(applicantPage, applicant.id)
       await navigateTo(applicantPage, '/communities')
       const main = applicantPage.getByRole('main')

@@ -1,10 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import {
-  test,
-  expect,
-  protectPlaywrightHookTimeouts,
-  withMonitoredPage,
-} from '../../helpers/test.mts'
+import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
@@ -20,8 +15,8 @@ test.beforeAll(() => {
 test.describe('My Bans — /my/bans page', () => {
   test('owner bans a member with reason and 7-day duration; banned member sees ban on /my/bans, files an appeal, and verifies it on /my/appeals', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     const suffix = randomSuffix()
 
     const owner = requireTestValue(
@@ -74,7 +69,7 @@ test.describe('My Bans — /my/bans page', () => {
     const banResponse = await banResponsePromise
     expect(banResponse.ok()).toBe(true)
 
-    await withMonitoredPage(browser, testInfo, async memberPage => {
+    await withMonitoredPage(async memberPage => {
       await loginAsUser(memberPage, member.id)
       await navigateTo(memberPage, '/my/bans')
 
@@ -127,8 +122,8 @@ test.describe('My Bans — /my/bans page', () => {
 
   test('owner bans a member without a reason; banned member sees "no reason" placeholder on /my/bans and clicks community link', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     const suffix = randomSuffix()
 
     const owner = requireTestValue(
@@ -173,7 +168,7 @@ test.describe('My Bans — /my/bans page', () => {
     const banResponse = await banResponsePromise
     expect(banResponse.ok()).toBe(true)
 
-    await withMonitoredPage(browser, testInfo, async memberPage => {
+    await withMonitoredPage(async memberPage => {
       await loginAsUser(memberPage, member.id)
       await navigateTo(memberPage, '/my/bans')
 

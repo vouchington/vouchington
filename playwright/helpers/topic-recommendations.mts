@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page, type TestInfo, withMonitoredPage } from './test.mts'
+import { expect, type Page, type WithMonitoredPage } from './test.mts'
 import { apiRequest } from './api-request.mts'
 import { loginAsAdmin } from './auth.mts'
 import { waitForBelowFoldHydration } from './hydration.mts'
@@ -12,7 +12,7 @@ export async function searchRecommendations(page: Page, query: string): Promise<
   await page.getByTestId('list-filters-search-submit').click()
 }
 
-export async function seedTopicRecommendations(browser: Browser, testInfo: TestInfo) {
+export async function seedTopicRecommendations(withMonitoredPage: WithMonitoredPage) {
   let topicSlug = ''
   let topicTitle = ''
   let approvedRecId = ''
@@ -36,7 +36,7 @@ export async function seedTopicRecommendations(browser: Browser, testInfo: TestI
 
   // Create recommendations as the test user (who is also admin), then approve/reject in same session.
   // page.request uses the project baseURL and the dt/st session cookies, so no page load is needed.
-  await withMonitoredPage(browser, testInfo, async page => {
+  await withMonitoredPage(async page => {
     await loginAsAdmin(page)
 
     const post = async (path: string, data: object, label: string) => {

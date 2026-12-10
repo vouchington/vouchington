@@ -1,10 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import {
-  test,
-  expect,
-  withMonitoredPage,
-  protectPlaywrightHookTimeouts,
-} from '../../helpers/test.mts'
+import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsTestUser } from '../../helpers/auth.mts'
@@ -30,13 +25,13 @@ const createCommunityFixture = () => {
 test.describe('Explore Communities Page', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test.beforeAll(async ({ browser }, testInfo) => {
+  test.beforeAll(async ({ withMonitoredPage }) => {
     protectPlaywrightHookTimeouts(test.info())
     const fixture = createCommunityFixture()
     COMMUNITY_NAME = fixture.name
     COMMUNITY_SLUG = fixture.slug
 
-    await withMonitoredPage(browser, testInfo, async page => {
+    await withMonitoredPage(async page => {
       await loginAsTestUser(page)
       const res = await apiRequest(page, 'POST', '/api/v1/communities', {
         name: COMMUNITY_NAME,

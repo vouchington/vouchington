@@ -1,10 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import {
-  test,
-  expect,
-  withMonitoredPage,
-  protectPlaywrightHookTimeouts,
-} from '../../helpers/test.mts'
+import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
@@ -35,13 +30,13 @@ const createCommunityFixture = () => {
 }
 
 test.describe('Community Settings', () => {
-  test.beforeAll(async ({ browser }, testInfo) => {
+  test.beforeAll(async ({ withMonitoredPage }) => {
     protectPlaywrightHookTimeouts(test.info())
     const fixture = createCommunityFixture()
     COMMUNITY_NAME = fixture.name
     COMMUNITY_SLUG = fixture.slug
 
-    await withMonitoredPage(browser, testInfo, async page => {
+    await withMonitoredPage(async page => {
       await loginAsAdmin(page)
       const res = await apiRequest(page, 'POST', '/api/v1/communities', {
         name: COMMUNITY_NAME,

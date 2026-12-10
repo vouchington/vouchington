@@ -31,11 +31,17 @@ interface ClientIpFixtures {
   clientIp: string
 }
 
-interface UiErrorFixtures {
+interface UiErrorOptions {
   allowErrorPage: string | undefined
   allowErrorToasts: string | undefined
   expectedServerErrors: ExpectedServerError[]
+}
+
+export type WithMonitoredPage = <T>(callback: (page: Page) => Promise<T>) => Promise<T>
+
+interface UiErrorFixtures extends UiErrorOptions {
   uiErrors: void
+  withMonitoredPage: WithMonitoredPage
 }
 
 const monitorBrowserErrors = createBrowserErrorsFixture({
@@ -51,13 +57,19 @@ export async function browserErrorsFixture(
   await monitorBrowserErrors({ context }, run, testInfo)
 }
 
-export async function uiErrorsFixture(
+function assertNoUiErrors(failures: string[]) {
+  if (failures.length > 0) {
+    throw new Error(`Unexpected app errors during the test:\n${failures.join('\n')}`)
+  }
+}
+
+async function uiErrorsFixture(
   {
     context,
     allowErrorPage,
     allowErrorToasts,
     expectedServerErrors,
-  }: Pick<UiErrorFixtures, 'allowErrorPage' | 'allowErrorToasts' | 'expectedServerErrors'> & {
+  }: UiErrorOptions & {
     context: BrowserContext
   },
   run: () => Promise<void>,
@@ -70,9 +82,44 @@ export async function uiErrorsFixture(
   })
   await run()
   const failures = monitor.failures()
-  if (failures.length > 0 && testInfo.status === 'passed') {
-    throw new Error(`Unexpected app errors during the test:\n${failures.join('\n')}`)
-  }
+  if (testInfo.status === 'passed') assertNoUiErrors(failures)
+}
+
+export async function withMonitoredPageFixture(
+  {
+    browser,
+    allowErrorPage,
+    allowErrorToasts,
+    expectedServerErrors,
+  }: UiErrorOptions & {
+    browser: Browser
+  },
+  run: (withMonitoredPage: WithMonitoredPage) => Promise<void>,
+  testInfo: TestInfo,
+) {
+  await run(<T,>(callback: (page: Page) => Promise<T>) =>
+    withBrowserIssueMonitoring(
+      browser,
+      testInfo,
+      async page => {
+        const monitor = await monitorUiErrors(page.context(), {
+          allowErrorPage,
+          allowErrorToasts,
+          expectedServerErrors,
+        })
+        let result: T
+        let failures: string[]
+        try {
+          result = await callback(page)
+        } finally {
+          failures = monitor.failures()
+        }
+        assertNoUiErrors(failures)
+        return result
+      },
+      browserTestOptions,
+    ),
+  )
 }
 
 let clientIpCounter = 0
@@ -113,6 +160,7 @@ export const test = runnablePlaywrightTest(
     allowErrorToasts: [undefined, { option: true }],
     expectedServerErrors: [[], { option: true }],
     uiErrors: [uiErrorsFixture, { auto: true }],
+    withMonitoredPage: withMonitoredPageFixture,
   }),
 )
 
@@ -121,11 +169,3 @@ export { protectPlaywrightHookTimeouts } from '../config/test-timeout.mts'
 export { expect }
 export type { RunnablePlaywrightTestInfo as TestInfo } from 'vouchington-tooling/playwright-config'
 export type { Browser, BrowserContext, Locator, Page, Request } from '@playwright/test'
-
-export function withMonitoredPage<T>(
-  browserOrContext: Browser | BrowserContext,
-  testInfo: TestInfo,
-  callback: (page: Page) => Promise<T>,
-) {
-  return withBrowserIssueMonitoring(browserOrContext, testInfo, callback, browserTestOptions)
-}

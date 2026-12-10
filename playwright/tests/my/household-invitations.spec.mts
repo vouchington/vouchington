@@ -6,7 +6,7 @@ import {
 } from '../../../backend/test-helpers/entities/households.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 
 let fixture: {
   ownerId: string
@@ -40,9 +40,9 @@ test.beforeEach(async () => {
 })
 
 test('owner invites an existing user and revokes the pending invitation', async ({
-  browser,
+  withMonitoredPage,
   page,
-}, testInfo) => {
+}) => {
   const { ownerId, ownerUsername, inviteeId, inviteeUsername, householdId, relationship } = fixture
   await loginAsUser(page, ownerId)
   await navigateTo(page, '/my/household')
@@ -77,7 +77,7 @@ test('owner invites an existing user and revokes the pending invitation', async 
   await expect(row).toContainText(relationship)
   await expect(page.locator('body')).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
 
-  await withMonitoredPage(browser, testInfo, async inviteePage => {
+  await withMonitoredPage(async inviteePage => {
     await loginAsUser(inviteePage, inviteeId)
     await navigateTo(inviteePage, '/my/household')
     const received = inviteePage

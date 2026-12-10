@@ -1,4 +1,4 @@
-import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 import { loginAsMfaUser, loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
@@ -12,8 +12,8 @@ import { insertQuestion } from '../../../backend/test-helpers/data-stores/psql/c
 
 test('applies to a private community with a question and owner approves the application', async ({
   page,
-  browser,
-}, testInfo) => {
+  withMonitoredPage,
+}) => {
   const suffix = randomSuffix()
   const owner = requireTestValue(
     await createTestUser({ username: `pw-apply-owner-${suffix}` }),
@@ -59,7 +59,7 @@ test('applies to a private community with a question and owner approves the appl
   await expect(page).toHaveURL(`/communities/${community.slug}`)
   await expect(page.getByTestId('community-header-name')).toContainText(community.name)
 
-  await withMonitoredPage(browser, testInfo, async ownerPage => {
+  await withMonitoredPage(async ownerPage => {
     await loginAsUser(ownerPage, owner.id)
     await navigateTo(ownerPage, `/communities/${community.slug}/settings/applications`)
 

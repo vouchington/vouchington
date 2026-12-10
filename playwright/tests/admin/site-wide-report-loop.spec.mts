@@ -1,5 +1,5 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
-import { expect, test, withMonitoredPage } from '../../helpers/test.mts'
+import { expect, test } from '../../helpers/test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
 import { submitPostReportViaDialog } from '../../helpers/report-post-dialog.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
@@ -78,8 +78,8 @@ test.describe('Site-wide moderation report loop', () => {
 
   test('site moderator removes and restores a reported Voucha Platform post from the cluster', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     const suffix = randomSuffix()
     const postSlug = `${POST_SLUG_PREFIX}${suffix}`
     try {
@@ -140,7 +140,7 @@ test.describe('Site-wide moderation report loop', () => {
         page.locator('[data-sonner-toast]').filter({ hasText: 'Post removed' }),
       ).toBeVisible()
 
-      await withMonitoredPage(browser, testInfo, async memberPage => {
+      await withMonitoredPage(async memberPage => {
         await loginAsUser(memberPage, reporter.id)
         await navigateTo(memberPage, `/discussion/${postSlug}`)
         await expect(memberPage.getByTestId('status-page-title')).toContainText('Page not found')
@@ -169,7 +169,7 @@ test.describe('Site-wide moderation report loop', () => {
         page.locator('[data-sonner-toast]').filter({ hasText: 'Post restored' }),
       ).toBeVisible()
 
-      await withMonitoredPage(browser, testInfo, async memberPage => {
+      await withMonitoredPage(async memberPage => {
         await loginAsUser(memberPage, reporter.id)
         await navigateTo(memberPage, `/discussion/${postSlug}`)
         await expect(memberPage.getByRole('heading', { level: 1 })).toContainText(postTitle)
