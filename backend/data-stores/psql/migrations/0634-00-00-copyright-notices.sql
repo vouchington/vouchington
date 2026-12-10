@@ -652,12 +652,7 @@ COMMENT ON FUNCTION fn_reject_copyright_operational_retention() IS 'Allows delet
 
 CREATE TYPE copyright_notice_operational_retention_kinds AS ENUM (
   'form_screening_attempts', 'action_attempts', 'delivery_attempts',
-  'guest_capabilities', 'unlinked_email_intakes', 'email_thread_references',
-  'orphan_email_thread_tokens'
-);
-CREATE TYPE copyright_notice_thread_retention_phases AS ENUM (
-  'references', 'reply_edges', 'ancestor_edges',
-  'unlinked_reply_edges', 'unlinked_ancestor_edges'
+  'guest_capabilities'
 );
 CREATE TABLE copyright_notice_action_attempts (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -857,11 +852,7 @@ BEGIN
   IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;
   IF TG_OP = 'DELETE' AND current_setting('app.copyright_operational_retention', true) = 'on'
     AND logical_table_name IN (
-      'copyright_notice_email_intakes', 'copyright_notice_email_intake_parses',
-      'copyright_notice_email_intake_attachments',
-      'copyright_notice_email_intake_recommendations',
-      'copyright_notice_email_thread_tokens', 'copyright_notice_email_thread_references',
-      'copyright_notice_email_message_ancestors'
+      'copyright_notice_email_intake_recommendations'
     ) THEN RETURN OLD; END IF;
   IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN
     IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;

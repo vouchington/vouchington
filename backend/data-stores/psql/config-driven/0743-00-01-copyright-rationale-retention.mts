@@ -22,25 +22,25 @@ CREATE OR REPLACE FUNCTION fn_copyright_decision_rationale_retention_eligible(
           SELECT 1 FROM preserved_cases held
           WHERE held.notice_id = notice.id AND held.released_at IS NULL)
     ))
-    OR (rationale.copyright_notice_email_intake_receipt_id IS NOT NULL AND (
-      (EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
+    OR (rationale.copyright_notice_email_intake_id IS NOT NULL AND (
+      (EXISTS (SELECT 1 FROM copyright_notice_email_intakes link
           JOIN copyright_notices notice ON notice.id = link.copyright_notice_id
-          WHERE link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id
+          WHERE link.id = rationale.copyright_notice_email_intake_id
             AND notice.jurisdiction IN ('eu_dsa', 'uk'))
-        AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
+        AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes link
           JOIN copyright_notices notice ON notice.id = link.copyright_notice_id
-          WHERE link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id
+          WHERE link.id = rationale.copyright_notice_email_intake_id
             AND (notice.jurisdiction = 'us_dmca'
               OR EXISTS (SELECT 1 FROM preserved_cases held
               WHERE held.notice_id = notice.id AND held.released_at IS NULL))))
-      OR (NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
-          WHERE link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id)
-        AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
-          WHERE receipt.id = rationale.copyright_notice_email_intake_receipt_id
+      OR (NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes link
+          WHERE link.id = rationale.copyright_notice_email_intake_id AND link.copyright_notice_id IS NOT NULL)
+        AND EXISTS (SELECT 1 FROM copyright_notice_email_intakes receipt
+          WHERE receipt.id = rationale.copyright_notice_email_intake_id
             AND receipt.review_decision = 'rejected'
             AND receipt.reviewed_at < retention_bound.eligible_before_at)
         AND NOT EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery
-          WHERE delivery.copyright_notice_email_intake_receipt_id = rationale.copyright_notice_email_intake_receipt_id
+          WHERE delivery.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_id
             AND (delivery.state IN ('pending', 'claimed') OR delivery.updated_at >= retention_bound.eligible_before_at)))
     ))
     OR (rationale.copyright_repeat_infringer_review_identity_id IS NOT NULL

@@ -53,14 +53,11 @@ describe('CopyrightEmailLegalProcessAction', () => {
     },
   )
 
-  it.each(['duplicate_message_id', 'ancestor_notice_conflict'] as const)(
-    'offers legal process for a %s review',
-    review_path => {
-      renderAction({ review_path })
+  it.each(['initial'] as const)('offers legal process for a %s review', review_path => {
+    renderAction({ review_path })
 
-      expect(screen.getByRole('button', { name: 'Record as legal process' })).toBeVisible()
-    },
-  )
+    expect(screen.getByRole('button', { name: 'Record as legal process' })).toBeVisible()
+  })
 
   it('asks for a reason before it records anything, and cancel discards it', () => {
     renderAction()

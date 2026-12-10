@@ -157,8 +157,6 @@ CREATE TABLE copyright_notice_operational_retention_cursors (
   cursor_record_id uuid,
   sweep_upper_bound_record_id uuid,
   cursor_child_id uuid,
-  cursor_edge_id uuid,
-  cursor_phase copyright_notice_thread_retention_phases,
   cursor_legal_phase copyright_notice_legal_retention_phases,
   cursor_legal_child_id uuid,
   cursor_legal_hold_generation bigint,
@@ -178,8 +176,6 @@ COMMENT ON COLUMN copyright_notice_operational_retention_cursors.kind IS 'Finite
 COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_record_id IS 'Last scanned UUIDv7 record; scanned ineligible rows advance this position and a completed pass resets it.';
 COMMENT ON COLUMN copyright_notice_operational_retention_cursors.sweep_upper_bound_record_id IS 'Fixed exclusive UUIDv7 upper bound for the current pass; null between passes.';
 COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_child_id IS 'Last case-link position examined within the current thread-retention case; a traversal value, not an authorization reference.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_edge_id IS 'Last raw neighboring intake position examined within the current thread or unlinked-intake edge phase; a traversal value, not an authorization reference.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_phase IS 'Thread-retention or unlinked-intake child phase resumed for the current record.';
 COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_legal_phase IS 'Current bounded case-party source for legal preservation proof.';
 COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_legal_child_id IS 'Last raw party-source row inspected in the current legal phase; a traversal value, not a relation.';
 COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_legal_hold_generation IS 'Observed global preservation-hold generation for this paged proof.';

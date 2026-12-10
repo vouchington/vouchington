@@ -97,14 +97,13 @@ export async function seedCopyrightGuestRetentionFixtures(
     SELECT id, notice_id FROM unnest($1::uuid[], $2::uuid[]) AS fixture(id, notice_id)`,
     [allIds, capabilities.map(row => row.noticeId)],
   )
-  const { rows: inserted } = await transaction<{ updated_at: Date }>(
+  await transaction(
     `/* seedCopyrightGuestRetentionCapabilities */
     INSERT INTO copyright_notice_guest_capabilities
       (id, copyright_notice_id, token_hash, expires_at, revoked_at)
     SELECT id, notice_id, token_hash, expires_at, CASE WHEN revoked THEN CURRENT_TIMESTAMP END
     FROM unnest($1::uuid[], $2::uuid[], $3::text[], $4::timestamptz[], $5::boolean[])
-      AS fixture(id, notice_id, token_hash, expires_at, revoked)
-    RETURNING updated_at`,
+      AS fixture(id, notice_id, token_hash, expires_at, revoked)`,
     [
       allIds,
       capabilities.map(row => row.noticeId),
@@ -129,14 +128,6 @@ export async function seedCopyrightGuestRetentionFixtures(
   )
   await analyzeCopyrightGuestRetentionFixtures(transaction)
 
-  const updatedAt = inserted[0]!.updated_at
-  const activitiesByNotice = new Map<string, Date>()
-  for (const row of expired) {
-    const clock = row.revoked || row.expiryAt < updatedAt ? updatedAt : row.expiryAt
-    if (clock > (activitiesByNotice.get(row.noticeId) ?? new Date(0))) {
-      activitiesByNotice.set(row.noticeId, clock)
-    }
-  }
   return {
     cutoff: new Date(CUTOFF_MS),
     firstPageIds: firstPage.map(row => row.id),
@@ -146,11 +137,6 @@ export async function seedCopyrightGuestRetentionFixtures(
     protectedId: protectedCapability.id,
     protectedSubmissionId: protectedCapability.submissionId!,
     allIds,
-    noticeIds,
-    expectedActivities: Array.from(activitiesByNotice, ([noticeId, lastActivityAt]) => ({
-      noticeId,
-      lastActivityAt,
-    })),
     seededRows: { capabilities: allIds.length, submissions: submissions.length },
   }
 }
@@ -158,6 +144,5 @@ export async function seedCopyrightGuestRetentionFixtures(
 export async function analyzeCopyrightGuestRetentionFixtures(query: QueryExecutor): Promise<void> {
   await query(`/* analyzeCopyrightGuestRetentionFixtures */
   ANALYZE copyright_notices, copyright_notice_guest_capability_identities,
-    copyright_notice_guest_capabilities, copyright_notice_submissions,
-    copyright_notice_thread_retention_activities`)
+    copyright_notice_guest_capabilities, copyright_notice_submissions`)
 }

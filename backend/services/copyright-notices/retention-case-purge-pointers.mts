@@ -104,13 +104,11 @@ export async function cutCopyrightCasePointerPage(
   const cursor = afterId ? sql` AND link.id > ${afterId}::uuid` : sql``
   const { rows: page } = await query<{ id: string; intake_id: string }>(
     sql`/* readCopyrightCaseIntakePointerPage */
-      SELECT link.id, intake.id AS intake_id
-      FROM copyright_notice_email_intake_notice_links link
-      JOIN copyright_notice_email_intakes intake
-        ON intake.id = link.copyright_notice_email_intake_id
+      SELECT link.id, link.id AS intake_id
+      FROM copyright_notice_email_intakes link
       WHERE link.copyright_notice_id = ${noticeId}::uuid`
       .append(cursor)
-      .append(sql` ORDER BY link.id LIMIT ${limit} FOR UPDATE OF intake NOWAIT`),
+      .append(sql` ORDER BY link.id LIMIT ${limit} FOR UPDATE OF link NOWAIT`),
   )
   const intakeIds = page.map(row => row.intake_id)
   if (intakeIds.length > 0)

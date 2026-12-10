@@ -61,11 +61,9 @@ export async function recoverMissingDecisionAssessments(
         FROM copyright_notice_submissions submission
         CROSS JOIN LATERAL (
           SELECT receipt.reviewed_by_id
-          FROM copyright_notice_email_intake_notice_links link
-          JOIN copyright_notice_email_intake_receipts receipt
-            ON receipt.id = link.copyright_notice_email_intake_id
-          WHERE link.copyright_notice_id = submission.copyright_notice_id
-            AND link.link_kind = 'initial'
+          FROM copyright_notice_email_intakes receipt
+          WHERE receipt.copyright_notice_id = submission.copyright_notice_id
+            AND receipt.link_kind = 'initial'
             AND receipt.review_decision = 'approved'
           LIMIT 1
         ) matched

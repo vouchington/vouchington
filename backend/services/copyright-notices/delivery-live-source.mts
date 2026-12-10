@@ -3,14 +3,13 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 
 const caseOwnedDelivery =
-  'copyright_notice_delivery_work_items.copyright_notice_email_intake_receipt_id IS NULL'
+  'copyright_notice_delivery_work_items.copyright_notice_email_intake_id IS NULL'
 const matchingLiveSource = `FROM copyright_notice_email_intakes intake
-    JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
-    WHERE intake.id = copyright_notice_delivery_work_items.copyright_notice_email_intake_receipt_id
+    WHERE intake.id = copyright_notice_delivery_work_items.copyright_notice_email_intake_id
       AND intake.raw_storage_object_id IS NOT NULL
-      AND receipt.erased_at IS NULL`
+      AND intake.erased_at IS NULL`
 
-// The scalar probe keeps recovery on receipt keys. At 50,000 receipts, EXISTS hashed both source tables.
+// The scalar probe keeps recovery on receipt keys. At 50,000 receipts, EXISTS hashed the intake table.
 export const COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE = `(
   ${caseOwnedDelivery}
   OR (
@@ -51,7 +50,7 @@ export async function retireCopyrightIntakeDeliveries(
   await query(sql`/* retireCopyrightIntakeDeliveries */
     UPDATE copyright_notice_delivery_work_items
     SET intake_source_retired_at = CURRENT_TIMESTAMP
-    WHERE copyright_notice_email_intake_receipt_id = ${intakeId}
+    WHERE copyright_notice_email_intake_id = ${intakeId}
       AND delivery_kind IN ('email_intake_rejected', 'email_intake_needs_information', 'email_intake_received')
       AND state IN ('pending', 'claimed', 'failed')
       AND intake_source_retired_at IS NULL`)

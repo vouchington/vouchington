@@ -96,7 +96,6 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/copyright-action-reconciliation-blocked',
   'background/copyright-action-reconciliation-restorations',
   'background/copyright-action-reconciliation-actions',
-  'background/copyright-action-reconciliation-email_queue',
   'background/copyright-delivery-reconciliation',
   'background/copyright-dsa-statement-reconciliation',
   'background/copyright-case-purge-admission',

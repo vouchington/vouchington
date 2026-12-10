@@ -1,12 +1,8 @@
 // Durable copyright receipt and case projections have no fixed cardinality cap.
 export const COPYRIGHT_RETENTION_UNBOUNDED_TABLES = [
   [
-    'copyright_notice_email_intake_receipts',
+    'copyright_notice_email_intakes',
     'Retained SES replay identities survive private intake erasure and grow with inbound email; indexed message-id reads remain selective.',
-  ],
-  [
-    'copyright_notice_email_intake_queue_states',
-    'One row per live email intake, removed by intake retention. The partial receipt-order index supports the bounded staff queue.',
   ],
   [
     'copyright_email_receipt_preservation_holds',
@@ -51,9 +47,5 @@ export const COPYRIGHT_RETENTION_UNBOUNDED_TABLES = [
   [
     'copyright_notice_thread_party_generations',
     'One party generation belongs to each persistent copyright case with legal parties.',
-  ],
-  [
-    'copyright_notice_thread_retention_activities',
-    'One indexed latest-thread-activity row and optional retirement high-water belong to each persistent copyright case with linked email.',
   ],
 ] as const

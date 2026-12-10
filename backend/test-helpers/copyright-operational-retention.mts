@@ -7,11 +7,8 @@ type OperationalKind =
   | 'action_attempts'
   | 'delivery_attempts'
   | 'guest_capabilities'
-  | 'unlinked_email_intakes'
-  | 'email_thread_references'
-  | 'orphan_email_thread_tokens'
 
-function operationalTable(kind: OperationalKind | 'email_thread_tokens'): string {
+function operationalTable(kind: OperationalKind): string {
   switch (kind) {
     case 'form_screening_attempts':
       return 'copyright_notice_form_screening_attempts'
@@ -21,13 +18,6 @@ function operationalTable(kind: OperationalKind | 'email_thread_tokens'): string
       return 'copyright_notice_delivery_attempts'
     case 'guest_capabilities':
       return 'copyright_notice_guest_capabilities'
-    case 'unlinked_email_intakes':
-      return 'copyright_notice_email_intakes'
-    case 'email_thread_references':
-      return 'copyright_notices'
-    case 'orphan_email_thread_tokens':
-    case 'email_thread_tokens':
-      return 'copyright_notice_email_thread_tokens'
     default:
       throw new Error(`Unknown copyright operational kind: ${String(kind)}`)
   }
@@ -62,34 +52,7 @@ export async function positionCopyrightOperationalCursor(
       ${lower}::uuid, ${upper}::uuid)
     ON CONFLICT (kind) DO UPDATE SET
       cursor_record_id = EXCLUDED.cursor_record_id,
-      sweep_upper_bound_record_id = EXCLUDED.sweep_upper_bound_record_id,
-      cursor_child_id = NULL, cursor_edge_id = NULL, cursor_phase = NULL,
-      cursor_legal_phase = NULL, cursor_legal_child_id = NULL,
-      cursor_legal_hold_generation = NULL, cursor_case_party_generation = NULL,
-      cursor_legal_latest_release_at = NULL,
-      cursor_blocker_phase = NULL, cursor_blocker_child_id = NULL,
-      cursor_blocker_assessment_identity_id = NULL,
-      cursor_blocker_generation = NULL`)
-}
-
-/** Read the reserved thread cursor so a serialization abort proves page rollback. */
-export async function readCopyrightThreadOperationalCursor(): Promise<{
-  cursor_record_id: string | null
-  cursor_child_id: string | null
-  cursor_phase: string | null
-  cursor_legal_phase: string | null
-}> {
-  const { rows } = await read<{
-    cursor_record_id: string | null
-    cursor_child_id: string | null
-    cursor_phase: string | null
-    cursor_legal_phase: string | null
-  }>(sql`/* readCopyrightThreadOperationalCursor */
-    SELECT cursor_record_id, cursor_child_id, cursor_phase, cursor_legal_phase
-    FROM copyright_notice_operational_retention_cursors
-    WHERE kind = 'email_thread_references'`)
-  if (!rows[0]) throw new Error('Reserved copyright thread cursor was not found')
-  return rows[0]
+      sweep_upper_bound_record_id = EXCLUDED.sweep_upper_bound_record_id`)
 }
 
 export async function seedCopyrightExecutionAttemptPair(
@@ -176,12 +139,7 @@ export async function readCopyrightExecutionResult(
 }
 
 export async function readCopyrightOperationalRow(
-  kind:
-    | 'form_screening_attempts'
-    | 'action_attempts'
-    | 'delivery_attempts'
-    | 'guest_capabilities'
-    | 'email_thread_tokens',
+  kind: 'form_screening_attempts' | 'action_attempts' | 'delivery_attempts' | 'guest_capabilities',
   id: string,
 ): Promise<boolean> {
   const { rows } = await read<{ id: string }>(

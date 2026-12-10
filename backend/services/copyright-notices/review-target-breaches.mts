@@ -67,7 +67,8 @@ export async function readCopyrightReviewTargetBreaches(options: {
       SELECT intake.id, intake.received_at FROM copyright_notice_email_intakes intake
       WHERE intake.received_at <= ${cutoff}::timestamptz
         AND (${emailScope}::uuid[] IS NULL OR intake.id = ANY(${emailScope}::uuid[]))
-        AND`)
+        AND intake.erased_at IS NULL AND intake.raw_storage_object_id IS NOT NULL
+        AND `)
   query.append(copyrightEmailIntakeAwaitingReviewSql())
   query.append(sql`
     )

@@ -7,7 +7,7 @@ import { parseCopyrightNoticeForm } from './http-input.mts'
 import { resolveCopyrightImagePlacement } from './placement-resolution.mts'
 import { promoteCopyrightEmailIntake } from './email-promotion.mts'
 import { rejectCopyrightEmailIntake } from './email-rejection.mts'
-import { copyrightEmailThreadChangedError } from './email-thread-graph.mts'
+import { copyrightEmailThreadChangedError } from './email-thread-write-conflict.mts'
 import { admitCopyrightEmailCorrespondence } from './email-correspondence-admission.mts'
 import { rejectCopyrightEmailCorrespondence } from './email-correspondence-rejection.mts'
 

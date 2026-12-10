@@ -19,7 +19,7 @@ export type {
 
 export type ClaimedCopyrightDeliveryIntent = CopyrightDeliveryIntentRecord & {
   lease_token: string
-  copyright_notice_email_intake_receipt_id: string | null
+  copyright_notice_email_intake_id: string | null
   body_ciphertext: string | null
 }
 
@@ -65,7 +65,7 @@ export async function claimCopyrightDeliveryIntent(
       AND `,
       )
       .append(COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE).append(sql`
-    RETURNING id, lease_token, copyright_notice_id, copyright_notice_email_intake_receipt_id,
+    RETURNING id, lease_token, copyright_notice_id, copyright_notice_email_intake_id,
       copyright_notice_submission_id, copyright_notice_correspondence_message_id, recipient_user_id,
       recipient_role, delivery_kind, target_path, channel, state, amazon_ses_message_id, attempt_count, body_ciphertext
   `),

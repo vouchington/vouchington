@@ -6,11 +6,8 @@ import { createDeterministicCopyrightCorrespondencesWithLockedGenerations } from
 import { createCopyrightDeliveryIntent } from './delivery-intents.mts'
 import type { PromoteCopyrightEmailIntakeInput } from './email-promotion-input.mts'
 import { retainReviewedCopyrightEmailRecommendation } from './email-reviewed-recommendations.mts'
-import { linkPendingCopyrightEmailRepliesInTransaction } from './email-thread-link-pending.mts'
-import type { CopyrightEmailThreadGraph } from './email-thread-graph.mts'
 import type { CopyrightEmailIntake } from './email-intakes.mts'
 import { copyrightPromotionText, copyrightReceiptText } from './statement-of-reasons-wording.mts'
-import { closeCopyrightStaffEmailQueueReviewSql } from './staff-email-queue-writes.mts'
 
 export function buildEmailNotice(
   input: PromoteCopyrightEmailIntakeInput,
@@ -48,8 +45,6 @@ export async function recordEmailPromotion(
   noticeId: string,
   input: PromoteCopyrightEmailIntakeInput,
   purpose: string,
-  graph: CopyrightEmailThreadGraph,
-  shouldLinkReplies: boolean,
 ): Promise<string> {
   const { rows } = await transaction<{
     id: string
@@ -73,19 +68,20 @@ export async function recordEmailPromotion(
     id: string
   }>(
     sql`/* promoteCopyrightEmailIntake:currentDecision */
-    WITH changed_intakes AS (
-    UPDATE copyright_notice_email_intake_receipts SET
+    UPDATE copyright_notice_email_intakes SET
       review_decision = 'approved', reviewed_at = CURRENT_TIMESTAMP,
       reviewed_by_id = ${input.currentUser.id},
-      review_rationale_ciphertext = ${rationaleCiphertext}
+      review_rationale_ciphertext = ${rationaleCiphertext},
+      copyright_notice_id = ${noticeId}, link_kind = 'initial'
     WHERE id = ${intake.id} AND review_decision IS NULL AND erased_at IS NULL
+      AND copyright_notice_id IS NULL AND raw_storage_object_id IS NOT NULL
     RETURNING id
-    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
+    `,
   )
   assert(decisions[0], 409, 'Copyright email intake was decided concurrently')
   await transaction(sql`/* promoteCopyrightEmailIntake:review */
     INSERT INTO copyright_notice_email_intake_reviews (
-      copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id, reviewed_at,
+      copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id, reviewed_at,
       reviewed_by_id, decision, rationale_ciphertext, promoted_copyright_notice_id
     ) VALUES (${intake.id}, ${input.recommendationId}, CURRENT_TIMESTAMP, ${input.currentUser.id}, 'approved',
       ${rationaleCiphertext}, ${noticeId})
@@ -94,30 +90,10 @@ export async function recordEmailPromotion(
     INSERT INTO copyright_notice_evidence_artifacts (copyright_notice_submission_id, storage_object_id, sha256, media_type_id, byte_size)
     VALUES (${submission.id}, ${intake.raw_storage_object_id}, ${intake.raw_sha256}, ${intake.raw_media_type_id}, ${intake.raw_byte_size})
   `)
-  const { rows: initialLinks } = await transaction<{ copyright_notice_email_intake_id: string }>(
-    sql`/* promoteCopyrightEmailIntake:initialThreadLink */
-    INSERT INTO copyright_notice_email_intake_notice_links (
-      copyright_notice_email_intake_id, copyright_notice_id, link_kind
-    ) VALUES (${intake.id}, ${noticeId}, 'initial')
-    ON CONFLICT (copyright_notice_email_intake_id) DO NOTHING
-    RETURNING copyright_notice_email_intake_id
-  `,
-  )
-  assert(initialLinks[0], 409, 'Copyright email intake was linked concurrently')
-  if (shouldLinkReplies)
-    await linkPendingCopyrightEmailRepliesInTransaction(
-      {
-        initialIntakeId: intake.id,
-        noticeId,
-        descendantIntakeIds: graph.descendantIntakeIds.filter(id => id !== intake.id),
-        graphIntakeIds: graph.intakeIds,
-      },
-      transaction,
-    )
   const { rows: arrivalReceipt } = await transaction<{
     id: string
   }>(sql`/* recordEmailPromotion:arrivalReceipt */
-    SELECT id FROM copyright_notice_delivery_work_items WHERE copyright_notice_email_intake_receipt_id = ${intake.id}
+    SELECT id FROM copyright_notice_delivery_work_items WHERE copyright_notice_email_intake_id = ${intake.id}
       AND delivery_kind = 'email_intake_received' AND state NOT IN ('failed', 'bounced')
   `)
   const claimantReceipt = (

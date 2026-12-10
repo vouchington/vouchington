@@ -37,35 +37,29 @@ async function appendWithCurrentLink(
   await using transaction = await beginTransaction()
   const { rows: links } = await transaction<{ copyright_notice_id: string }>(sql`
       /* appendCopyrightEmailIntakeRecommendation:link */
-      SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
-      WHERE copyright_notice_email_intake_id = ${input.intakeId}`)
+      SELECT copyright_notice_id FROM copyright_notice_email_intakes
+      WHERE id = ${input.intakeId}`)
   const noticeId = links[0]?.copyright_notice_id ?? null
   if (noticeId)
     await transaction(sql`/* appendCopyrightEmailIntakeRecommendation:lockNotice */
-      SELECT id FROM copyright_notices WHERE id = ${noticeId} FOR KEY SHARE`)
+      SELECT id FROM copyright_notices WHERE id = ${noticeId} FOR UPDATE`)
   const { rows } = await transaction<{
     amazon_ses_message_id: string
-    has_raw_source: boolean
+    is_eligible: boolean
+    copyright_notice_id: string | null
   }>(sql`
       /* appendCopyrightEmailIntakeRecommendation:lockIntake */
       SELECT intake.amazon_ses_message_id,
-        intake.raw_storage_object_id IS NOT NULL AS has_raw_source
+        intake.copyright_notice_id,
+        intake.raw_storage_object_id IS NOT NULL AND intake.erased_at IS NULL
+          AND intake.is_awaiting_review AS is_eligible
       FROM copyright_notice_email_intakes intake
       WHERE intake.id = ${input.intakeId}
       FOR UPDATE OF intake`)
   const intake = rows[0]
   assert(intake, 404, 'Copyright email intake not found')
-  if (!intake.has_raw_source) return false
-  const { rows: activeReceipts } = await transaction(sql`
-      /* appendCopyrightEmailIntakeRecommendation:lockReceipt */
-      SELECT id FROM copyright_notice_email_intake_receipts
-      WHERE id = ${input.intakeId} AND erased_at IS NULL FOR SHARE`)
-  if (!activeReceipts[0]) return false
-  const { rows: currentLinks } = await transaction<{ copyright_notice_id: string }>(sql`
-      /* appendCopyrightEmailIntakeRecommendation:recheckLink */
-      SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
-      WHERE copyright_notice_email_intake_id = ${input.intakeId}`)
-  if ((currentLinks[0]?.copyright_notice_id ?? null) !== noticeId) return 'link-changed'
+  if (!intake.is_eligible) return false
+  if (intake.copyright_notice_id !== noticeId) return 'link-changed'
   if (noticeId) {
     const { rows: erased } =
       await transaction(sql`/* appendCopyrightEmailIntakeRecommendation:erasure */
@@ -81,16 +75,16 @@ async function appendWithCurrentLink(
   const { rows: insertedIdentity } = await transaction<{ id: string }>(sql`
     /* appendCopyrightEmailIntakeRecommendation:identity */
     INSERT INTO copyright_notice_email_intake_recommendation_identities
-      (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
+      (id, copyright_notice_email_intake_id, input_sha256, prompt_version)
     VALUES (${recommendationId}, ${input.intakeId}, ${input.inputSha256}, ${input.promptVersion})
-    ON CONFLICT (copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
+    ON CONFLICT (copyright_notice_email_intake_id, input_sha256, prompt_version)
     DO NOTHING RETURNING id`)
   if (insertedIdentity.length === 0) {
     if (input.runId) {
       const { rows: existing } = await transaction<{ id: string }>(sql`
         /* appendCopyrightEmailIntakeRecommendation:existing */
         SELECT id FROM copyright_notice_email_intake_recommendation_identities
-        WHERE copyright_notice_email_intake_receipt_id = ${input.intakeId}
+        WHERE copyright_notice_email_intake_id = ${input.intakeId}
           AND input_sha256 = ${input.inputSha256} AND prompt_version = ${input.promptVersion}`)
       const existingId = existing[0]?.id
       if (
@@ -118,7 +112,7 @@ async function appendWithCurrentLink(
       recommendation_completed_at = CURRENT_TIMESTAMP,
       current_recommendation_identity_id = ${recommendationId},
       current_recommendation_output_ciphertext = ${outputCiphertext}
-    WHERE id = ${input.intakeId}`)
+    WHERE id = ${input.intakeId} AND erased_at IS NULL AND is_awaiting_review`)
   if (
     input.runId &&
     !(await completeCopyrightEmailRecommendationRun(

@@ -20,19 +20,19 @@ export async function seedCopyrightEmailDispatch(
   await seedCopyrightEmailIntakeRows(query, ids, received, 'explain-dispatch/')
   const parses = await query(
     `/* seedCopyrightEmailDispatch:parses */
-     INSERT INTO copyright_notice_email_intake_parses
-       (copyright_notice_email_intake_id, status, sender_email_ciphertext, subject_ciphertext,
-        body_ciphertext, error_ciphertext)
-     SELECT id, CASE WHEN parsed THEN 'succeeded'::copyright_notice_email_intake_parse_statuses
+     UPDATE copyright_notice_email_intakes intake SET
+       parse_status = CASE WHEN parsed THEN 'succeeded'::copyright_notice_email_intake_parse_statuses
          ELSE 'failed'::copyright_notice_email_intake_parse_statuses END,
-       CASE WHEN parsed THEN 'v1:synthetic-sender' END,
-       CASE WHEN parsed THEN 'v1:synthetic-subject' END,
-       CASE WHEN parsed THEN 'v1:synthetic-body' END,
-       CASE WHEN NOT parsed THEN 'v1:synthetic-failure' END
+       parsed_at = CURRENT_TIMESTAMP,
+       sender_email_ciphertext = CASE WHEN parsed THEN 'v1:synthetic-sender' END,
+       subject_ciphertext = CASE WHEN parsed THEN 'v1:synthetic-subject' END,
+       body_ciphertext = CASE WHEN parsed THEN 'v1:synthetic-body' END,
+       error_ciphertext = CASE WHEN NOT parsed THEN 'v1:synthetic-failure' END,
+       attachments = CASE WHEN parsed THEN '[]'::jsonb END
      FROM (
        SELECT id, ordinality > $2::integer AND ordinality <= $3::integer AS parsed
        FROM unnest($1::uuid[]) WITH ORDINALITY AS item(id, ordinality)
-     ) AS fixture`,
+     ) AS fixture WHERE intake.id = fixture.id`,
     [ids, failedBeforePending, pendingEnd],
   )
   assert.equal(parses.rowCount, ids.length)
@@ -41,10 +41,7 @@ export async function seedCopyrightEmailDispatch(
     firstWindowEndId: ids[failedBeforePending - 1]!,
     pendingIds,
     seededRows: {
-      copyright_notice_email_intake_receipts: ids.length,
       copyright_notice_email_intakes: ids.length,
-      copyright_notice_email_intake_parses: ids.length,
-      copyright_notice_email_intake_notice_links: 0,
     },
   }
 }

@@ -18,10 +18,7 @@ import { CopyrightEmailReplyAddressField } from './copyright-email-reply-address
 import { CopyrightEmailNoticeAssociation } from './copyright-email-notice-association'
 import { CopyrightEmailCorrespondenceActions } from './copyright-email-correspondence-actions'
 import type { CopyrightEmailCorrespondenceDraft } from './copyright-email-correspondence-model'
-import {
-  copyrightEmailManualReviewNote,
-  isSeparateCopyrightEmailCase,
-} from './copyright-email-review-path'
+import { isSeparateCopyrightEmailCase } from './copyright-email-review-path'
 
 export function CopyrightEmailReviewDetail({
   detail,
@@ -66,7 +63,6 @@ export function CopyrightEmailReviewDetail({
   // component for each intake, which clears it, and a failed request keeps what staff typed.
   const [informationMessage, setInformationMessage] = useState('')
   const separateCase = isSeparateCopyrightEmailCase(detail.review_path)
-  const manualReviewNote = copyrightEmailManualReviewNote(detail.review_path)
   const requiresFallback = !detail.recommendation && !manualFallbackReason.trim()
   return (
     <section className='space-y-3'>
@@ -93,7 +89,6 @@ export function CopyrightEmailReviewDetail({
         }
       />
       <CopyrightEmailRecommendation recommendation={detail.recommendation} />
-      {manualReviewNote && <p className='text-sm text-muted-foreground'>{manualReviewNote}</p>}
       {separateCase && draft && (
         <CopyrightEmailApprovalFields
           draft={draft}
@@ -177,20 +172,16 @@ export function CopyrightEmailReviewDetail({
           />
         ) : (
           <p className='text-sm text-muted-foreground'>
-            This is a reply whose root email has not yet been admitted. It cannot be handled as a
-            separate case; it will become a correspondence review once the root case is linked.
+            This reply needs to be linked to its existing case before you can review it.
           </p>
         )}
       </div>
-      {detail.linked_notice === null &&
-        (detail.review_path === 'unresolved_thread' ||
-          detail.review_path === 'duplicate_message_id' ||
-          detail.review_path === 'ancestor_notice_conflict') && (
-          <CopyrightEmailNoticeAssociation
-            loading={loading}
-            onAssociateWithNotice={onAssociateWithNotice}
-          />
-        )}
+      {detail.linked_notice === null && (
+        <CopyrightEmailNoticeAssociation
+          loading={loading}
+          onAssociateWithNotice={onAssociateWithNotice}
+        />
+      )}
     </section>
   )
 }

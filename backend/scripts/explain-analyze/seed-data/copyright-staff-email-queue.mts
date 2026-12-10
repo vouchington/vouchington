@@ -19,8 +19,7 @@ export async function seedCopyrightStaffEmailQueue(
   const historyIds = Array.from({ length: REVIEWED_HISTORY_ROWS }, () => uuidv7())
   const queueIds = [...foregroundIds, ...backgroundIds]
   const ids = [...queueIds, ...historyIds]
-  const tokenId = uuidv7()
-  const [ancestorId, replyId] = eligibleIds
+  const replyId = eligibleIds[1]!
   const reviewedIds = [...historyIds]
   const erasedIds = []
   const withoutPointerIds = []
@@ -44,27 +43,18 @@ export async function seedCopyrightStaffEmailQueue(
       [batch],
     )
     await transaction(
-      `/* seedCopyrightStaffEmailQueueReceipts */
-      INSERT INTO copyright_notice_email_intake_receipts
-        (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size)
-      SELECT id, 'explain-staff-email-queue/' || id, sha256(uuid_send(id)),
-        sha256(convert_to('explain-staff-email-queue/' || id, 'UTF8')), 1
-      FROM unnest($1::uuid[]) AS fixture(id)`,
-      [batch],
-    )
-    await transaction(
       `/* seedCopyrightStaffEmailQueueIntakes */
       INSERT INTO copyright_notice_email_intakes
-        (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_media_type_id,
+        (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_storage_key_sha256, raw_media_type_id,
          raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict)
-      SELECT receipt.id, receipt.amazon_ses_message_id,
-        CASE WHEN receipt.id = ANY($2::uuid[]) THEN $3::timestamptz
-          WHEN receipt.id = ANY($5::uuid[]) THEN '1999-01-01T00:00:00Z'::timestamptz
+      SELECT fixture.id, object.storage_key,
+        CASE WHEN fixture.id = ANY($2::uuid[]) THEN $3::timestamptz
+          WHEN fixture.id = ANY($5::uuid[]) THEN '1999-01-01T00:00:00Z'::timestamptz
           ELSE $6::timestamptz END,
-        object.id, receipt.raw_sha256, $4::bigint, 1, 'pass', 'pass', 'pass', 'pass', 'pass'
-      FROM copyright_notice_email_intake_receipts receipt
-      JOIN copyright_notice_storage_objects object ON object.storage_key = receipt.amazon_ses_message_id
-      WHERE receipt.id = ANY($1::uuid[])`,
+        object.id, sha256(uuid_send(fixture.id)), sha256(convert_to(object.storage_key, 'UTF8')),
+        $4::bigint, 1, 'pass', 'pass', 'pass', 'pass', 'pass'
+      FROM unnest($1::uuid[]) AS fixture(id)
+      JOIN copyright_notice_storage_objects object ON object.storage_key = 'explain-staff-email-queue/' || fixture.id`,
       [
         batch,
         foregroundIds,
@@ -77,7 +67,7 @@ export async function seedCopyrightStaffEmailQueue(
   }
   await transaction(
     `/* seedCopyrightStaffEmailQueueReviewedReceipts */
-    UPDATE copyright_notice_email_intake_receipts
+    UPDATE copyright_notice_email_intakes
     SET review_decision = 'rejected', reviewed_at = CURRENT_TIMESTAMP, reviewed_by_id = $1::uuid,
       review_rationale_ciphertext = 'explain-fixture'
     WHERE id = ANY($2::uuid[])`,
@@ -85,7 +75,7 @@ export async function seedCopyrightStaffEmailQueue(
   )
   await transaction(
     `/* seedCopyrightStaffEmailQueueErasedReceipts */
-    UPDATE copyright_notice_email_intake_receipts SET erased_at = CURRENT_TIMESTAMP
+    UPDATE copyright_notice_email_intakes SET erased_at = CURRENT_TIMESTAMP
     WHERE id = ANY($1::uuid[])`,
     [erasedIds],
   )
@@ -100,24 +90,13 @@ export async function seedCopyrightStaffEmailQueue(
     [withoutPointerIds],
   )
   await transaction(
-    `/* seedCopyrightStaffEmailQueueThreadToken */
-    INSERT INTO copyright_notice_email_thread_tokens (id, lookup_digest)
-    VALUES ($1::uuid, encode(sha256(uuid_send($1::uuid)), 'hex'))`,
-    [tokenId],
-  )
-  await transaction(
-    `/* seedCopyrightStaffEmailQueueThreadReferences */
-    INSERT INTO copyright_notice_email_thread_references
-      (copyright_notice_email_intake_id, token_id, reference_kind)
-    VALUES ($1::uuid, $3::uuid, 'message_id'), ($2::uuid, $3::uuid, 'in_reply_to')`,
-    [ancestorId, replyId, tokenId],
-  )
-  await transaction(
-    `/* seedCopyrightStaffEmailQueueThreadEdge */
-    INSERT INTO copyright_notice_email_message_ancestors
-      (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id, reference_kind)
-    VALUES ($1::uuid, $2::uuid, 'in_reply_to')`,
-    [replyId, ancestorId],
+    `/* seedCopyrightStaffEmailQueueReply */
+    UPDATE copyright_notice_email_intakes SET
+      parse_status = 'succeeded', parsed_at = CURRENT_TIMESTAMP,
+      sender_email_ciphertext = 'seed', subject_ciphertext = 'seed', body_ciphertext = 'seed',
+      reply_references_ciphertext = 'seed', attachments = '[]'::jsonb
+    WHERE id = $1::uuid`,
+    [replyId],
   )
 
   return {

@@ -44,36 +44,29 @@ export async function seedCopyrightRetainedEmailLookup(
       [ids, prefix],
     )
     await transaction(
-      `/* seedRetainedEmailLookupReceipts */
-       INSERT INTO copyright_notice_email_intake_receipts
-         (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size, erased_at)
-       SELECT id, $2::text || id, sha256(uuid_send(id)),
-         sha256(convert_to($2::text || id, 'UTF8')), 1,
-         CASE WHEN id = ANY($3::uuid[]) THEN CURRENT_TIMESTAMP END
-       FROM unnest($1::uuid[]) AS fixture(id)`,
-      [ids, prefix, erasedIds],
-    )
-    await transaction(
       `/* seedRetainedEmailLookupIntakes */
        INSERT INTO copyright_notice_email_intakes
          (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256,
-          raw_media_type_id, raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict)
-       SELECT receipt.id, receipt.amazon_ses_message_id,
-         CASE WHEN receipt.id = ANY($2::uuid[]) THEN $3::timestamptz ELSE '2001-01-01'::timestamptz END,
-         object.id, receipt.raw_sha256, $4::bigint, 1, 'pass', 'pass', 'pass', 'pass', 'pass'
-       FROM copyright_notice_email_intake_receipts receipt
-       JOIN copyright_notice_storage_objects object ON object.storage_key = receipt.amazon_ses_message_id
-       WHERE receipt.id = ANY($1::uuid[])`,
-      [ids, foregroundIds, RETAINED_EMAIL_LOOKUP_TIMESTAMP, mediaType],
+          raw_storage_key_sha256, raw_media_type_id, raw_byte_size, spf_verdict, dkim_verdict,
+          dmarc_verdict, spam_verdict, virus_verdict, erased_at)
+       SELECT fixture.id, object.storage_key,
+         CASE WHEN fixture.id = ANY($2::uuid[]) THEN $3::timestamptz ELSE '2001-01-01'::timestamptz END,
+         object.id, sha256(uuid_send(fixture.id)), sha256(convert_to(object.storage_key, 'UTF8')),
+         $4::bigint, 1, 'pass', 'pass', 'pass', 'pass', 'pass',
+         CASE WHEN fixture.id = ANY($6::uuid[]) THEN CURRENT_TIMESTAMP END
+       FROM unnest($1::uuid[]) AS fixture(id)
+       JOIN copyright_notice_storage_objects object ON object.storage_key = $5::text || fixture.id`,
+      [ids, foregroundIds, RETAINED_EMAIL_LOOKUP_TIMESTAMP, mediaType, prefix, erasedIds],
     )
     const parsedIds = ids.filter(id => !unparsed.has(id))
     const purposes = parsedIds.map(id => copyrightEmailIntakePurpose(prefix + id))
     await transaction(
       `/* seedRetainedEmailLookupParses */
-       INSERT INTO copyright_notice_email_intake_parses
-         (copyright_notice_email_intake_id, status, sender_email_ciphertext, subject_ciphertext, body_ciphertext)
-       SELECT id, 'succeeded', sender, subject, body
-       FROM unnest($1::uuid[], $2::text[], $3::text[], $4::text[]) AS fixture(id, sender, subject, body)`,
+       UPDATE copyright_notice_email_intakes intake SET parse_status = 'succeeded',
+         parsed_at = CURRENT_TIMESTAMP, sender_email_ciphertext = fixture.sender,
+         subject_ciphertext = fixture.subject, body_ciphertext = fixture.body, attachments = '[]'::jsonb
+       FROM unnest($1::uuid[], $2::text[], $3::text[], $4::text[]) AS fixture(id, sender, subject, body)
+       WHERE intake.id = fixture.id`,
       [
         parsedIds,
         purposes.map((purpose, index) =>
@@ -103,9 +96,6 @@ export async function seedCopyrightRetainedEmailLookup(
     matches,
     seededRows: {
       copyright_notice_email_intakes: allIds.length,
-      copyright_notice_email_intake_receipts: allIds.length,
-      copyright_notice_email_intake_parses: allIds.length - unparsed.size,
-      copyright_notice_email_intake_notice_links: 0,
     },
   }
 }

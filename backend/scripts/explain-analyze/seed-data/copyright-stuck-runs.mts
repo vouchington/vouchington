@@ -1,3 +1,4 @@
+import { seedCopyrightEmailIntakeRows } from './copyright-email-intake-rows.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { postSeedTimestampMs, seedUuidAtTimestamp } from './common.mts'
 
@@ -12,11 +13,11 @@ const cutoffAt = Date.parse('1970-05-01T00:00:00.000Z')
 const kinds = {
   email: {
     relation: 'copyright_notice_email_intake_recommendation_runs',
-    subjectColumn: 'copyright_notice_email_intake_receipt_id',
+    subjectColumn: 'copyright_notice_email_intake_id',
     resultColumn: 'copyright_notice_email_intake_recommendation_id',
     seedResult: `/* seedCopyrightStuckEmailResult */
       INSERT INTO copyright_notice_email_intake_recommendation_identities
-        (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
+        (id, copyright_notice_email_intake_id, input_sha256, prompt_version)
       VALUES ($1::uuid, $2::uuid, sha256(convert_to('explain', 'UTF8')), 'explain-v1')`,
     offset: 70_000_000,
   },
@@ -95,15 +96,11 @@ export async function seedCopyrightStuckRuns(
     throw new Error(`Older active ${kind} run exists below fixture cutoff`)
 
   if (kind === 'email') {
-    await transaction(
-      `/* seedCopyrightStuckEmailSubjects */
-       INSERT INTO copyright_notice_email_intake_receipts
-         (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size)
-       SELECT id, 'explain-stuck-email-' || id::text,
-         sha256(convert_to(id::text, 'UTF8')),
-         sha256(convert_to('storage-' || id::text, 'UTF8')), 1
-       FROM unnest($1::uuid[]) AS subjects(id) ON CONFLICT (id) DO NOTHING`,
-      [subjectIds],
+    await seedCopyrightEmailIntakeRows(
+      transaction,
+      subjectIds,
+      new Date(terminalAt),
+      'explain-stuck-email/',
     )
   } else {
     await transaction(

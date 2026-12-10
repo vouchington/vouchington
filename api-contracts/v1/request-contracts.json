@@ -2849,8 +2849,6 @@
               },
               "review_path": {
                 "enum": [
-                  "ancestor_notice_conflict",
-                  "duplicate_message_id",
                   "initial",
                   "matched_thread",
                   "unresolved_thread"
@@ -17086,8 +17084,6 @@
         },
         "review_path": {
           "enum": [
-            "ancestor_notice_conflict",
-            "duplicate_message_id",
             "initial",
             "matched_thread",
             "unresolved_thread"

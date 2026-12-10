@@ -78,14 +78,14 @@ export const FINITE_COLUMN_CONTRACTS_2 = [
     false,
   ],
   [
-    'copyright_notice_email_intake_notice_links',
+    'copyright_notice_email_intakes',
     'link_kind',
     'copyright_notice_email_intake_link_kinds',
     false,
   ],
   [
-    'copyright_notice_email_intake_parses',
-    'status',
+    'copyright_notice_email_intakes',
+    'parse_status',
     'copyright_notice_email_intake_parse_statuses',
     false,
   ],
@@ -106,12 +106,6 @@ export const FINITE_COLUMN_CONTRACTS_2 = [
   ['copyright_notice_email_intakes', 'spam_verdict', 'email_security_verdicts', false],
   ['copyright_notice_email_intakes', 'spf_verdict', 'email_security_verdicts', false],
   ['copyright_notice_email_intakes', 'virus_verdict', 'email_security_verdicts', false],
-  [
-    'copyright_notice_email_thread_references',
-    'reference_kind',
-    'copyright_notice_email_thread_reference_kinds',
-    false,
-  ],
   [
     'copyright_notice_submission_guidance_runs',
     'status',

@@ -22,8 +22,7 @@ export async function runCopyrightRetainedEmailLookupScenarios(): Promise<void> 
     await using transaction = await beginTransaction()
     const fixture = await seedCopyrightRetainedEmailLookup(transaction, pageSize, senderAddress)
     await transaction(`/* analyzeRetainedEmailLookup */
-      ANALYZE copyright_notice_email_intakes, copyright_notice_email_intake_receipts,
-        copyright_notice_email_intake_parses, copyright_notice_email_intake_notice_links`)
+      ANALYZE copyright_notice_email_intakes`)
     const staff = { ...seedUser, roles: ['moderator'] }
     const scope = `copyright-email-intakes:retained-lookup:${hashToken('copyright-retained-intake-lookup', senderAddress)}`
     const cursorFor = (id: string) =>
@@ -41,11 +40,6 @@ export async function runCopyrightRetainedEmailLookupScenarios(): Promise<void> 
             noSort: true,
           },
           { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intakes', max: 127 },
-          {
-            kind: 'maxProcessedRows',
-            relation: 'copyright_notice_email_intake_receipts',
-            max: 102,
-          },
         ],
       })
       await runAndCapture(
@@ -90,7 +84,7 @@ export async function runCopyrightRetainedEmailLookupScenarios(): Promise<void> 
     )
   } finally {
     await write(
-      '/* restoreCopyrightRetainedEmailLookupStats */ ANALYZE copyright_notice_email_intakes, copyright_notice_email_intake_receipts, copyright_notice_email_intake_parses, copyright_notice_email_intake_notice_links',
+      '/* restoreCopyrightRetainedEmailLookupStats */ ANALYZE copyright_notice_email_intakes',
     )
   }
 }

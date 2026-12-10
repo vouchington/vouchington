@@ -44411,13 +44411,7 @@
                         "$ref": "#/$defs/S1"
                       },
                       "review_path": {
-                        "enum": [
-                          "ancestor_notice_conflict",
-                          "duplicate_message_id",
-                          "initial",
-                          "matched_thread",
-                          "unresolved_thread"
-                        ],
+                        "enum": ["initial", "matched_thread", "unresolved_thread"],
                         "type": "string"
                       },
                       "waiting_reason": {
@@ -44523,13 +44517,7 @@
                     },
                     "review_path": {
                       "type": "string",
-                      "enum": [
-                        "ancestor_notice_conflict",
-                        "duplicate_message_id",
-                        "initial",
-                        "matched_thread",
-                        "unresolved_thread"
-                      ]
+                      "enum": ["initial", "matched_thread", "unresolved_thread"]
                     },
                     "linked_notice": {
                       "anyOf": [

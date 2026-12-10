@@ -138,7 +138,7 @@ describe('copyright email intake output', () => {
     const second = randomUUID()
     await insertTestCopyrightAiRun(
       COPYRIGHT_AI_RUN_TABLES.email,
-      'copyright_notice_email_intake_receipt_id',
+      'copyright_notice_email_intake_id',
       intake.id,
       second,
       false,

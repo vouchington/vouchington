@@ -11,10 +11,11 @@ import {
   getCopyrightStaffEmailIntake,
   recordCopyrightEmailParse,
 } from './index.mts'
+import { associateCopyrightEmailIntakeWithNotice } from './email-manual-association.mts'
 import { promoteCopyrightEmailIntake } from './email-promotion.mts'
 
 describe('copyright email intake threading', () => {
-  it('does not let an early reply open a separate initial case before its root is linked', async () => {
+  it('keeps an early reply unresolved until staff links it to its case', async () => {
     const moderatorRecord = await createTestUser()
     const moderator = { ...moderatorRecord, roles: ['moderator'] } as typeof moderatorRecord
     const poster = await createTestUser()
@@ -51,7 +52,7 @@ describe('copyright email intake threading', () => {
       promoteCopyrightEmailIntake(
         makePromotionInput(moderator, intake.id, postId, imageId, placementId),
       ),
-    ).rejects.toThrow('Unresolved reply email must wait for its root case')
+    ).rejects.toThrow('Associate this reply with its existing copyright case first')
 
     const rootSesMessageId = `ses-root-${crypto.randomUUID()}`
     const { intake: rootIntake } = await createCopyrightEmailIntake({
@@ -77,6 +78,12 @@ describe('copyright email intake threading', () => {
     )
 
     await expect(getCopyrightStaffEmailIntake(intake.id, moderator)).resolves.toMatchObject({
+      review_path: 'unresolved_thread',
+      linked_notice: null,
+    })
+    await associateCopyrightEmailIntakeWithNotice(moderator, intake.id, promoted.noticeId)
+
+    await expect(getCopyrightStaffEmailIntake(intake.id, moderator)).resolves.toMatchObject({
       review_path: 'matched_thread',
       linked_notice: { id: promoted.noticeId },
     })
@@ -92,10 +99,7 @@ describe('copyright email intake threading', () => {
         replyReferences: ['<not-the-original-root@example.test>'],
         attachments: [],
       }),
-    ).resolves.toMatchObject({
-      noticeId: promoted.noticeId,
-      matchedReference: rootMessageId,
-    })
+    ).resolves.toBeNull()
 
     const spoofReplySesId = `ses-spoof-reply-${crypto.randomUUID()}`
     const { intake: spoofReply } = await createCopyrightEmailIntake({

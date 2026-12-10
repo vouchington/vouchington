@@ -16,7 +16,6 @@ export const copyrightConfig = new DynamicConfig({
     reviewTargetMinutes: 'number',
     evidenceRetentionDeletion: 'boolean',
     claimantMisuseWindowSize: 'number',
-    emailThreadGraphMaxRows: 'number',
     staffEmailQueueInspectedRowCap: 'number',
     claimantTargetsMax: 'number',
     staydownMatching: 'boolean',
@@ -37,7 +36,6 @@ export const copyrightConfig = new DynamicConfig({
     reviewTargetMinutes: 0,
     evidenceRetentionDeletion: true,
     claimantMisuseWindowSize: 1000,
-    emailThreadGraphMaxRows: 1000,
     staffEmailQueueInspectedRowCap: COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX,
     claimantTargetsMax: 20,
     staydownMatching: false,
@@ -69,13 +67,6 @@ export type AutomaticWithholdingThresholds = {
   minAccountAgeDays: number
   claimantDailyCap: number
   posterDailyCap: number
-}
-
-/** Total intake and ancestor-edge rows a staff promotion may inspect for automatic threading. */
-export async function getCopyrightEmailThreadGraphMaxRows(): Promise<number> {
-  await copyrightConfig.waitForInitialization()
-  const value = copyrightConfig.getFields().emailThreadGraphMaxRows
-  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 1000
 }
 
 export function getCopyrightStaffEmailQueueInspectedRowCap(): number {

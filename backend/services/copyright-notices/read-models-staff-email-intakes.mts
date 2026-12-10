@@ -5,10 +5,7 @@ import type { PrivateUser } from '@services/users/types'
 import { assertNotSuspended } from '@services/users'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { buildCopyrightStaffEmailIntakeQueueQuery } from './read-models-staff-email-intakes-sql.mts'
-import {
-  getCopyrightEmailThreadGraphMaxRows,
-  getCopyrightStaffEmailQueueInspectedRowCap,
-} from './config.mts'
+import { getCopyrightStaffEmailQueueInspectedRowCap } from './config.mts'
 import {
   copyrightEmailReviewPath,
   type CopyrightEmailReviewPath,
@@ -50,11 +47,9 @@ export async function searchCopyrightStaffEmailIntakes(
     return { intakes: [], hasNextPage: false, endCursor: null }
   }
   if (options.intakeIds?.length === 0) return { intakes: [], hasNextPage: false, endCursor: null }
-  const maxGraphRows = await getCopyrightEmailThreadGraphMaxRows()
   const inspectedRowCap = getCopyrightStaffEmailQueueInspectedRowCap()
   const { query, afterParameterOffset } = buildCopyrightStaffEmailIntakeQueueQuery({
     ...options,
-    maxGraphRows,
     inspectedRowCap,
   })
   const identity = Symbol('searchCopyrightStaffEmailIntakes')
@@ -84,8 +79,6 @@ export async function searchCopyrightStaffEmailIntakes(
     reply_state: 'failed' | 'bounced' | null
     reply_since: Date | null
     cursor_received_at: string
-    has_duplicate_message_id: boolean
-    has_ancestor_notice_conflict: boolean
     has_reply_reference: boolean
   }>(query, options)
   observeSharedDbScope('searchCopyrightStaffEmailIntakes', scope, {

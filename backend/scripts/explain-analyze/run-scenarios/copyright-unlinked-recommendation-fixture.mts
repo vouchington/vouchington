@@ -60,14 +60,6 @@ const recommendationOwners = [
 /** The immutable review and its receipt remain reusable in the disposable harness. */
 export async function seedCopyrightUnlinkedRecommendations(query: TransactionQuery): Promise<void> {
   await query(
-    `/* seedCopyrightUnlinkedRecommendationReceipts */
-     INSERT INTO copyright_notice_email_intake_receipts
-       (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size)
-     SELECT id, 'explain-unlinked-recommendation-' || id, sha256(uuid_send(id)), sha256(uuid_send(id)), 1
-     FROM unnest($1::uuid[]) AS input(id) ON CONFLICT (id) DO NOTHING`,
-    [receiptIds],
-  )
-  await query(
     `/* seedCopyrightUnlinkedRecommendationStorage */
      INSERT INTO copyright_notice_storage_objects (id, storage_key)
      SELECT id, 'explain-unlinked-recommendation-' || id
@@ -77,10 +69,11 @@ export async function seedCopyrightUnlinkedRecommendations(query: TransactionQue
   await query(
     `/* seedCopyrightUnlinkedRecommendationIntakes */
      INSERT INTO copyright_notice_email_intakes
-       (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_media_type_id,
+       (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_storage_key_sha256, raw_media_type_id,
         raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict)
      SELECT id, 'explain-unlinked-recommendation-' || id, uuid_extract_timestamp(id), id,
-       sha256(uuid_send(id)), (SELECT id FROM media_types ORDER BY id LIMIT 1),
+       sha256(uuid_send(id)), sha256(convert_to('explain-unlinked-recommendation-' || id, 'UTF8')),
+       (SELECT id FROM media_types ORDER BY id LIMIT 1),
        1, 'pass', 'pass', 'pass', 'pass', 'pass'
      FROM unnest($1::uuid[]) AS input(id) ON CONFLICT (id) DO NOTHING`,
     [receiptIds],
@@ -88,7 +81,7 @@ export async function seedCopyrightUnlinkedRecommendations(query: TransactionQue
   await query(
     `/* seedCopyrightUnlinkedRecommendationIdentities */
      INSERT INTO copyright_notice_email_intake_recommendation_identities
-       (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
+       (id, copyright_notice_email_intake_id, input_sha256, prompt_version)
      SELECT id, owner_id, sha256(uuid_send(id)), 'explain-v1'
      FROM unnest($1::uuid[], $2::uuid[]) AS input(id, owner_id) ON CONFLICT (id) DO NOTHING`,
     [recommendationIds, recommendationOwners],
@@ -105,28 +98,28 @@ export async function seedCopyrightUnlinkedRecommendations(query: TransactionQue
   await query(
     `/* seedCopyrightUnlinkedRecommendationReviews */
      INSERT INTO ${reviewRelation}
-       (id, copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
+       (id, copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id,
         reviewed_at, reviewed_by_id, decision, rationale_ciphertext)
      SELECT id, owner_id, recommendation_id, uuid_extract_timestamp(id), $4,
        'rejected', 'synthetic-ciphertext'
      FROM unnest($1::uuid[], $2::uuid[], $3::uuid[]) AS input(id, owner_id, recommendation_id)
      WHERE NOT EXISTS (SELECT 1 FROM ${reviewRelation} review
-       WHERE review.copyright_notice_email_intake_receipt_id = input.owner_id AND review.id = input.id)`,
+       WHERE review.copyright_notice_email_intake_id = input.owner_id AND review.id = input.id)`,
     [reviewIds, receiptIds, reviewedRecommendations, seedUuid(0, '01')],
   )
   await query(
     `/* seedCopyrightUnlinkedReviewedRecommendationEvidence */
      INSERT INTO ${retainedRecommendationRelation}
-       (copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
+       (copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id,
         structured_output_ciphertext)
      SELECT owner_id, recommendation_id, 'synthetic-ciphertext'
      FROM unnest($1::uuid[], $2::uuid[]) AS input(owner_id, recommendation_id)
-     WHERE recommendation_id IS NOT NULL ON CONFLICT (copyright_notice_email_intake_receipt_id) DO NOTHING`,
+     WHERE recommendation_id IS NOT NULL ON CONFLICT (copyright_notice_email_intake_id) DO NOTHING`,
     [receiptIds, reviewedRecommendations],
   )
   await query(
     `/* seedCopyrightUnlinkedRecommendationReviewOwner */
-     UPDATE copyright_notice_email_intake_receipts
+     UPDATE copyright_notice_email_intakes
      SET review_decision = 'rejected', reviewed_at = uuid_extract_timestamp(input.review_id),
        reviewed_by_id = $3, review_rationale_ciphertext = 'synthetic-ciphertext'
      FROM unnest($1::uuid[], $2::uuid[]) AS input(receipt_id, review_id)

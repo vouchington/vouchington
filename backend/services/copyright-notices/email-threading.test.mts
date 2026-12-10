@@ -12,9 +12,10 @@ import { rejectCopyrightEmailIntake } from './email-rejection.mts'
 import { createOutboundCopyrightCorrespondence } from './correspondence.mts'
 import { claimCopyrightDeliveryIntent, createCopyrightDeliveryIntent } from './delivery-intents.mts'
 import { createCopyrightNoticeAggregate } from '@voucha/test-helpers/services/copyright-notices/create-notice-aggregate'
-import { promoteInitialCopyrightEmail } from '@voucha/test-helpers/services/copyright-notices/email-thread-cases'
 import { markTestCopyrightNoticeErasedAndCommit } from '@voucha/test-helpers/copyright-email-manual-association'
-import { parseOrAssertSerializableRollback } from '@voucha/test-helpers/copyright-email-thread-serialization'
+import { associateCopyrightEmailIntakeWithNotice } from './email-manual-association.mts'
+import { recordCopyrightEmailParse } from './email-intake-parses.mts'
+import { searchCopyrightStaffEmailIntakes } from './read-models-staff-email-intakes.mts'
 
 describe('copyright email threading', () => {
   it('links a reply to a sent outbound copyright email to its case for human review', async () => {
@@ -88,7 +89,7 @@ describe('copyright email threading', () => {
       sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
     })
 
-    const first = await parseOrAssertSerializableRollback(intake, {
+    const first = await recordCopyrightEmailParse(intake, {
       status: 'succeeded',
       fromEmail: 'claimant@example.test',
       subject: 'Re: Copyright notice',
@@ -97,8 +98,7 @@ describe('copyright email threading', () => {
       replyReferences: [`<${outboundMessageId}>`],
       attachments: [],
     })
-    if (first.conflict) return
-    expect(first.match).toEqual({
+    expect(first).toEqual({
       noticeId: notice.id,
       matchedIntakeId: null,
       matchedReference: outboundMessageId,
@@ -123,7 +123,7 @@ describe('copyright email threading', () => {
       rawByteSize: 12,
       sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
     })
-    const second = await parseOrAssertSerializableRollback(reply, {
+    const second = await recordCopyrightEmailParse(reply, {
       status: 'succeeded',
       fromEmail: 'claimant@example.test',
       subject: 'Re: Copyright notice',
@@ -132,120 +132,23 @@ describe('copyright email threading', () => {
       replyReferences: [inboundMessageId],
       attachments: [],
     })
-    if (second.conflict) return
-    expect(second.match).toMatchObject({
-      noticeId: notice.id,
-      matchedIntakeId: intake.id,
-      matchedReference: inboundMessageId.slice(1, -1),
+    expect(second).toBeNull()
+    const queue = await searchCopyrightStaffEmailIntakes(moderator, {
+      intakeIds: [reply.id],
+      limit: 5,
     })
-
-    const waitingMessageId = `<${crypto.randomUUID()}@example.test>`
-    const waitingSesMessageId = `ses-inbound-waiting-${crypto.randomUUID()}`
-    const { intake: waiting } = await createCopyrightEmailIntake({
-      sesMessageId: waitingSesMessageId,
-      receivedAt: new Date(),
-      rawStorageKey: `email/${waitingSesMessageId}/original.eml`,
-      rawSha256: Buffer.alloc(32, 9),
-      rawMimeType: 'message/rfc822',
-      rawByteSize: 12,
-      sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
-    })
-    const waitingResult = await parseOrAssertSerializableRollback(waiting, {
-      status: 'succeeded',
-      fromEmail: 'claimant@example.test',
-      subject: 'Copyright notice',
-      bodyText: 'This notice is not a case yet.',
-      messageId: waitingMessageId,
-      replyReferences: [],
-      attachments: [],
-    })
-    if (waitingResult.conflict) return
-    expect(waitingResult.match).toBeNull()
-    const mixedSesMessageId = `ses-inbound-mixed-${crypto.randomUUID()}`
-    const { intake: mixed } = await createCopyrightEmailIntake({
-      sesMessageId: mixedSesMessageId,
-      receivedAt: new Date(),
-      rawStorageKey: `email/${mixedSesMessageId}/original.eml`,
-      rawSha256: Buffer.alloc(32, 6),
-      rawMimeType: 'message/rfc822',
-      rawByteSize: 12,
-      sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
-    })
-    const mixedResult = await parseOrAssertSerializableRollback(mixed, {
-      status: 'succeeded',
-      fromEmail: 'claimant@example.test',
-      subject: 'Re: Copyright notice',
-      bodyText: 'This names both the sent mail and a notice that is not a case yet.',
-      messageId: `<${crypto.randomUUID()}@example.test>`,
-      replyReferences: [`<${outboundMessageId}>`, waitingMessageId],
-      attachments: [],
-    })
-    if (mixedResult.conflict) return
-    expect(mixedResult.match).toBeNull()
-    await expect(getCopyrightStaffEmailIntake(mixed.id, moderator)).resolves.toMatchObject({
-      review_path: 'unresolved_thread',
-      linked_notice: null,
-    })
-
-    const messageA = `<${crypto.randomUUID()}@example.test>`
-    const messageB = `<${crypto.randomUUID()}@example.test>`
-    const replyCSesMessageId = `ses-chain-c-${crypto.randomUUID()}`
-    const { intake: replyC } = await createCopyrightEmailIntake({
-      sesMessageId: replyCSesMessageId,
-      receivedAt: new Date(),
-      rawStorageKey: `email/${replyCSesMessageId}/original.eml`,
-      rawSha256: Buffer.alloc(32, 5),
-      rawMimeType: 'message/rfc822',
-      rawByteSize: 12,
-      sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
-    })
-    const replyCResult = await parseOrAssertSerializableRollback(replyC, {
-      status: 'succeeded',
-      fromEmail: 'claimant@example.test',
-      subject: 'Re: Copyright notice',
-      bodyText: 'This arrived before the message it answers.',
-      messageId: `<${crypto.randomUUID()}@example.test>`,
-      replyReferences: [messageB],
-      attachments: [],
-    })
-    if (replyCResult.conflict) return
-    expect(replyCResult.match).toBeNull()
-    const replyBSesMessageId = `ses-chain-b-${crypto.randomUUID()}`
-    const { intake: replyB } = await createCopyrightEmailIntake({
-      sesMessageId: replyBSesMessageId,
-      receivedAt: new Date(),
-      rawStorageKey: `email/${replyBSesMessageId}/original.eml`,
-      rawSha256: Buffer.alloc(32, 4),
-      rawMimeType: 'message/rfc822',
-      rawByteSize: 12,
-      sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
-    })
-    const replyBResult = await parseOrAssertSerializableRollback(replyB, {
-      status: 'succeeded',
-      fromEmail: 'claimant@example.test',
-      subject: 'Re: Copyright notice',
-      bodyText: 'This answers the sent mail and names a notice that is not a case yet.',
-      messageId: messageB,
-      replyReferences: [`<${outboundMessageId}>`, messageA],
-      attachments: [],
-    })
-    if (replyBResult.conflict) return
-    expect(replyBResult.match).toMatchObject({ noticeId: notice.id })
-    const promoter = await createTestUser({ extraRoles: ['moderator'] })
-    const promotedA = await promoteInitialCopyrightEmail({
-      moderator: promoter,
-      messageId: messageA,
-    })
-
-    await expect(getCopyrightStaffEmailIntake(replyB.id, promoter)).resolves.toMatchObject({
+    expect(queue.intakes).toEqual([
+      expect.objectContaining({
+        id: reply.id,
+        review_path: 'unresolved_thread',
+        linked_notice_id: null,
+      }),
+    ])
+    await associateCopyrightEmailIntakeWithNotice(moderator, reply.id, notice.id)
+    await expect(getCopyrightStaffEmailIntake(reply.id, moderator)).resolves.toMatchObject({
       review_path: 'matched_thread',
       linked_notice: { id: notice.id },
     })
-    await expect(getCopyrightStaffEmailIntake(replyC.id, promoter)).resolves.toMatchObject({
-      review_path: 'ancestor_notice_conflict',
-      linked_notice: null,
-    })
-    expect(promotedA.noticeId).not.toBe(notice.id)
 
     await markTestCopyrightNoticeErasedAndCommit(notice.id)
     const afterErasureSesId = `ses-after-erasure-${crypto.randomUUID()}`
@@ -258,7 +161,7 @@ describe('copyright email threading', () => {
       rawByteSize: 12,
       sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
     })
-    const erasedReply = await parseOrAssertSerializableRollback(afterErasure, {
+    const erasedReply = await recordCopyrightEmailParse(afterErasure, {
       status: 'succeeded',
       fromEmail: 'claimant@example.test',
       subject: 'Re: erased copyright notice',
@@ -267,9 +170,8 @@ describe('copyright email threading', () => {
       replyReferences: [`<${outboundMessageId}>`],
       attachments: [],
     })
-    if (erasedReply.conflict) return
-    expect(erasedReply.match).toBeNull()
-    await expect(getCopyrightStaffEmailIntake(afterErasure.id, promoter)).resolves.toMatchObject({
+    expect(erasedReply).toBeNull()
+    await expect(getCopyrightStaffEmailIntake(afterErasure.id, moderator)).resolves.toMatchObject({
       review_path: 'unresolved_thread',
       linked_notice: null,
     })

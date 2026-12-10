@@ -4,7 +4,7 @@ import {
   createParsedCopyrightEmailIntake,
   readCopyrightEmailPromotionEffects,
 } from '@voucha/test-helpers/copyright-email-intake-fixtures'
-import { linkCopyrightEmailIntakeToNotice } from '@voucha/test-helpers/copyright-email-intake-link'
+import { associateCopyrightEmailIntakeWithNotice } from './email-manual-association.mts'
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
 import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
@@ -30,12 +30,7 @@ describe('copyright email promotion and threading', () => {
 
     const [promotion, threadLink] = await Promise.allSettled([
       promoteCopyrightEmailIntake(input),
-      linkCopyrightEmailIntakeToNotice({
-        intakeId: intake.id,
-        noticeId: parent.noticeId,
-        linkKind: 'thread',
-        matchedReference: messageId,
-      }),
+      associateCopyrightEmailIntakeWithNotice(moderator, intake.id, parent.noticeId),
     ])
     const links = await readCopyrightEmailIntakeNoticeLinks(intake.id)
     const reviews = await readCopyrightEmailIntakeReview(intake.id)
@@ -45,30 +40,10 @@ describe('copyright email promotion and threading', () => {
       intake.id,
       input.targets[0]!.placementId,
     )
-    const threadLinkOutcome =
-      threadLink.status === 'fulfilled'
-        ? { status: 'fulfilled', value: threadLink.value }
-        : {
-            status: 'rejected',
-            code: (threadLink.reason as { code?: string }).code,
-            statusCode: (threadLink.reason as { status?: number }).status,
-            causeCode: (threadLink.reason as { cause?: { code?: string } }).cause?.code,
-            causeMessage: (threadLink.reason as { cause?: { message?: string } }).cause?.message,
-          }
-    expect([
-      { wasPromoted: true, threadLink: { status: 'fulfilled', value: false } },
-      {
-        wasPromoted: true,
-        threadLink: {
-          status: 'rejected',
-          code: COPYRIGHT_EMAIL_THREAD_CHANGED,
-          statusCode: 409,
-          causeCode: '23514',
-          causeMessage: 'reviewed copyright email intake cannot be linked as thread correspondence',
-        },
-      },
-      { wasPromoted: false, threadLink: { status: 'fulfilled', value: true } },
-    ]).toContainEqual({ wasPromoted, threadLink: threadLinkOutcome })
+    const expectedLink = wasPromoted
+      ? { status: 'rejected', reason: { code: COPYRIGHT_EMAIL_THREAD_CHANGED, status: 409 } }
+      : { status: 'fulfilled', value: { copyright_notice: { id: parent.noticeId } } }
+    expect(threadLink).toMatchObject(expectedLink)
     const rejectionStatus =
       promotion.status === 'rejected'
         ? (promotion.reason as { status?: number } | null)?.status
@@ -108,7 +83,9 @@ describe('copyright email promotion and threading', () => {
     onTestFinished(restore)
     const promotion = promoteCopyrightEmailIntake(input)
     void promotion.catch(evidenceInserted.reject)
-    let threadLink: PromiseSettledResult<boolean>
+    let threadLink: PromiseSettledResult<
+      Awaited<ReturnType<typeof associateCopyrightEmailIntakeWithNotice>>
+    >
     try {
       await evidenceInserted.promise
       if (holderProcessId === undefined)
@@ -118,16 +95,15 @@ describe('copyright email promotion and threading', () => {
           holderProcessId,
           pool: 'write',
           lock: { kind: 'transaction' },
-          queryMarker: '/* linkCopyrightEmailIntakeToNotice */',
+          queryMarker: '/* associateCopyrightEmailIntakeWithNotice:link */',
           releaseHolder: async () => releasePromotion.resolve(),
         },
         async waitForLock => {
-          const attempt = linkCopyrightEmailIntakeToNotice({
-            intakeId: intake.id,
-            noticeId: parent.noticeId,
-            linkKind: 'thread',
-            matchedReference: messageId,
-          })
+          const attempt = associateCopyrightEmailIntakeWithNotice(
+            moderator,
+            intake.id,
+            parent.noticeId,
+          )
           await waitForLock(attempt)
           releasePromotion.resolve()
           return (await Promise.allSettled([attempt]))[0]!
@@ -144,10 +120,6 @@ describe('copyright email promotion and threading', () => {
       reason: {
         status: 409,
         code: COPYRIGHT_EMAIL_THREAD_CHANGED,
-        cause: {
-          code: '23514',
-          message: 'reviewed copyright email intake cannot be linked as thread correspondence',
-        },
       },
     })
     expect(await readCopyrightEmailIntakeNoticeLinks(intake.id)).toEqual([

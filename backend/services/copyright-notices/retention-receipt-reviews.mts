@@ -55,7 +55,7 @@ export async function retireCopyrightReceiptReviewPage(
     id: string
   }>(
     sql`/* pageCopyrightReceiptReviewRetirement */
-    SELECT id FROM copyright_notice_email_intake_receipts
+    SELECT id FROM copyright_notice_email_intakes
     WHERE review_decision IS NOT NULL
       AND review_retirement_check_at <= ${candidateBefore}
       AND reviewed_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC'
@@ -74,13 +74,13 @@ export async function retireCopyrightReceiptReviewPage(
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightReceiptPreservationHolds */
       -- no-mistakes-bound postgres-bounded-statements rows<=5000: The limited subquery selects hold primary keys. The page validates the batch size before running any SQL.
       DELETE FROM copyright_email_receipt_preservation_holds
-      WHERE copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
+      WHERE copyright_notice_email_intake_id = ANY(${ids}::uuid[])
         AND id IN (
           SELECT hold.id
           FROM copyright_email_receipt_preservation_holds hold
-          WHERE hold.copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
+          WHERE hold.copyright_notice_email_intake_id = ANY(${ids}::uuid[])
             AND hold.released_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC'
-            AND fn_copyright_receipt_review_retirement_eligible(hold.copyright_notice_email_intake_receipt_id)
+            AND fn_copyright_receipt_review_retirement_eligible(hold.copyright_notice_email_intake_id)
           LIMIT ${limit}
         )`)
     return rowCount ?? 0
@@ -88,12 +88,12 @@ export async function retireCopyrightReceiptReviewPage(
   // Delete the legal copy while its receipt still carries the facts checked by the trigger.
   await transaction(sql`/* deleteRetiredCopyrightReviewedRecommendations */
     DELETE FROM copyright_notice_email_reviewed_recommendations
-    WHERE copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
-      AND fn_copyright_receipt_review_retirement_eligible(copyright_notice_email_intake_receipt_id)`)
+    WHERE copyright_notice_email_intake_id = ANY(${ids}::uuid[])
+      AND fn_copyright_receipt_review_retirement_eligible(copyright_notice_email_intake_id)`)
   const { rows } = await transaction<{
     retired: boolean
   }>(sql`/* retireCopyrightReceiptReviewPage */
-    UPDATE copyright_notice_email_intake_receipts receipt
+    UPDATE copyright_notice_email_intakes receipt
     SET (
       review_decision,
       reviewed_at,
