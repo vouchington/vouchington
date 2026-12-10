@@ -25,7 +25,16 @@ export type SemanticRssFeedItemRow = {
   cursor_published_at: string
 }
 
+export function getSemanticRssHnswSettings() {
+  return {
+    ...HNSW_SEARCH_DEFAULT_SETTINGS,
+    'hnsw.max_scan_tuples': String(getRssFeedItemsWorkLimit('semantic_rss_item_max_scan_tuples')),
+  }
+}
+
 function appendUnscopedCandidates(query: SQLStatement, baseFilters: SQLStatement[]): void {
+  // Keep the relaxed scan's candidate set independent of the page cursor so that ranking
+  // and story winners are consistent across pages of the same set.
   query.append(sql`, `).append(
     buildSemanticNearestCte({
       selectColumns: [
@@ -35,7 +44,10 @@ function appendUnscopedCandidates(query: SQLStatement, baseFilters: SQLStatement
       ],
       from: 'rss_feed_items',
       embeddingColumn: 'rss_feed_items.gemini_embedding_2_embedding',
-      whereClauses: baseFilters,
+      whereClauses: [
+        ...baseFilters,
+        sql`(rss_feed_items.gemini_embedding_2_embedding <=> semantic_search_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+      ],
       candidateLimit: getRssFeedItemsWorkLimit('semantic_rss_item_candidate_limit'),
       maxCandidateLimit: rssFeedItemsWorkMaxValues.semantic_rss_item_candidate_limit,
     }),
@@ -46,8 +58,7 @@ function appendUnscopedCandidates(query: SQLStatement, baseFilters: SQLStatement
         story_id,
         `)
   query.append(buildSemanticDistanceScore('embedding_distance')).append(sql` AS ranking_score
-      FROM semantic_nearest
-      WHERE embedding_distance < ${EMBEDDING_DISTANCE_THRESHOLD}`)
+      FROM semantic_nearest`)
 }
 
 function appendFeedScopedCandidates(query: SQLStatement, baseFilters: SQLStatement[]): void {
@@ -134,7 +145,7 @@ export async function executeSemanticRssQuery(
   return (
     await readWithHnswSettings<SemanticRssFeedItemRow>(
       query,
-      HNSW_SEARCH_DEFAULT_SETTINGS,
+      getSemanticRssHnswSettings(),
       executor,
     )
   ).rows

@@ -179,10 +179,13 @@ export function buildRssFeedItemFilters(
       sql`(rss_feed_items.published_at, rss_feed_items.id) < (${cursor.timestamp}::timestamptz, ${cursor.id}::uuid)`,
     )
   }
-
   filters.push(sql`rss_feed_items.deleted_at IS NULL`)
   if (rss_feed_ids.length === 0 && topic_ids.length === 0) {
-    filters.push(itemHasDiscoverableSourceSql('rss_feed_items.id'))
+    const discoverable = itemHasDiscoverableSourceSql('rss_feed_items.id')
+    // A correlated source check lets the HNSW scan avoid a full semi-join and sort.
+    filters.push(
+      mode === 'semantic' ? sql`(SELECT `.append(discoverable).append(sql`)`) : discoverable,
+    )
   }
   return filters
 }

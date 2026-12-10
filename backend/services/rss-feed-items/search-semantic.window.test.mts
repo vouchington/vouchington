@@ -66,33 +66,33 @@ async function seedRankedItems(
 }
 
 describe('unscoped semantic RSS candidate window', () => {
-  it('caps unscoped pagination at semantic_rss_item_candidate_limit', async () => {
+  it('ends pagination when the candidate budget leaves a short final page', async () => {
     const restore = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
-      semantic_rss_item_candidate_limit: 2,
+      semantic_rss_item_candidate_limit: 3,
     })
     try {
       const feed = await insertTestRssFeedDirect({})
       const queryEmbedding = makeRandomEmbedding()
-      const ids = await seedRankedItems(feed.id, queryEmbedding, 3, 'cap')
+      const ids = await seedRankedItems(feed.id, queryEmbedding, 4, 'cap')
       const dependencies = { getCachedSearchEmbedding: async () => queryEmbedding }
       const query = `cap-page-${randomUUID()}`
 
       const page1 = await searchRssFeedItemsBySemantic({
         semantic_search_query: query,
-        limit: 1,
+        limit: 2,
         dependencies,
       })
-      expect(page1.results.map(item => item.id)).toEqual([ids[0]])
+      expect(page1.results.map(item => item.id)).toEqual(ids.slice(0, 2))
       expect(page1.page_info.has_next_page).toBe(true)
       expect(page1.page_info.end_cursor).toEqual(expect.any(String))
 
       const page2 = await searchRssFeedItemsBySemantic({
         semantic_search_query: query,
-        limit: 1,
+        limit: 2,
         after: page1.page_info.end_cursor ?? undefined,
         dependencies,
       })
-      expect(page2.results.map(item => item.id)).toEqual([ids[1]])
+      expect(page2.results.map(item => item.id)).toEqual([ids[2]])
       expect(page2.page_info.has_next_page).toBe(false)
       expect(page2.page_info.end_cursor).toBeNull()
     } finally {
@@ -100,31 +100,38 @@ describe('unscoped semantic RSS candidate window', () => {
     }
   })
 
-  it('deduplicates stories inside the bounded prefix without backfilling beyond k', async () => {
-    const restore = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
-      semantic_rss_item_candidate_limit: 2,
-    })
-    try {
-      const feed = await insertTestRssFeedDirect({})
-      const queryEmbedding = makeRandomEmbedding()
-      const ids = await seedRankedItems(feed.id, queryEmbedding, 3, 'story-cap')
-      const story = await insertTestStory({})
-      await Promise.all([
-        setTestItemStoryId(ids[0]!, story.id),
-        setTestItemStoryId(ids[1]!, story.id),
-      ])
+  it('pages into a farther cluster when the closest articles share one story', async () => {
+    const feed = await insertTestRssFeedDirect({})
+    const queryEmbedding = makeRandomEmbedding()
+    const ids = await seedRankedItems(feed.id, queryEmbedding, 5, 'story-clusters')
+    const orthogonal = makeOrthogonalUnitVector(queryEmbedding)
+    const story = await insertTestStory({})
+    await Promise.all(ids.slice(0, 3).map(id => setTestItemStoryId(id, story.id)))
+    await Promise.all(
+      ids.slice(3).map((id, index) =>
+        addDummyEmbeddingToRssFeedItem(id, {
+          embedding: makeEmbeddingAtDistance(queryEmbedding, orthogonal, 0.4 + 0.1 * index),
+        }),
+      ),
+    )
 
-      const result = await searchRssFeedItemsBySemantic({
-        semantic_search_query: `story-cap-${randomUUID()}`,
-        limit: 10,
-        dependencies: { getCachedSearchEmbedding: async () => queryEmbedding },
-      })
-      expect(result.results.map(item => item.id)).toEqual([ids[0]])
-      expect(result.page_info.has_next_page).toBe(false)
-      expect(result.page_info.end_cursor).toBeNull()
-    } finally {
-      restore()
+    const options = {
+      semantic_search_query: `story-clusters-${randomUUID()}`,
+      limit: 2,
+      dependencies: { getCachedSearchEmbedding: async () => queryEmbedding },
     }
+    const first = await searchRssFeedItemsBySemantic(options)
+    expect(first.results.map(item => item.id)).toEqual([ids[0], ids[3]])
+    expect(first.page_info.has_next_page).toBe(true)
+    expect(first.page_info.end_cursor).toEqual(expect.any(String))
+
+    const last = await searchRssFeedItemsBySemantic({
+      ...options,
+      after: first.page_info.end_cursor ?? undefined,
+    })
+    expect(last.results.map(item => item.id)).toEqual([ids[4]])
+    expect(last.page_info.has_next_page).toBe(false)
+    expect(last.page_info.end_cursor).toBeNull()
   })
 
   it('excludes items beyond the 0.75 distance cutoff inside the k-nearest prefix', async () => {
