@@ -83,7 +83,6 @@ export function ReviewExperiencePicker({
                 : selected.filter(item => item.id !== experience.id),
             )
           }
-          data-pw='review-experience-option'
           label={
             <span
               lang={experience.lingua_rs_detected_language ?? ''}

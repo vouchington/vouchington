@@ -34,21 +34,33 @@ export async function replaceReviewExperienceLinks(
   isAnonymous: boolean,
   ids: string[],
   options: QueryOptions,
+  previousAnonymity = isAnonymous,
 ): Promise<void> {
+  // The editor can remove the links it could see in the review's original audience.
   await write(
     sql`/* replaceReviewExperienceLinks.delete */ DELETE FROM review_experience_links
       WHERE (review_post_id, experience_post_id) IN (
-        SELECT review_post_id, experience_post_id
-        FROM review_experience_links
-        WHERE review_post_id = ${reviewPostId}
-          AND NOT (experience_post_id = ANY(${ids}::uuid[]))
-        ORDER BY experience_post_id ASC NULLS LAST
+        SELECT link.review_post_id, link.experience_post_id
+        FROM review_experience_links link
+        JOIN posts candidate_post ON candidate_post.id = link.experience_post_id
+        JOIN posts access_post ON access_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
+        WHERE link.review_post_id = ${reviewPostId}
+          AND NOT (link.experience_post_id = ANY(${ids}::uuid[]))
+          AND (candidate_post.deleted_at IS NOT NULL OR
+            (${previousAnonymity === isAnonymous}
+              AND candidate_post.is_anonymous = ${previousAnonymity} AND `.append(
+      buildDirectPostEligibilityFilter('candidate_post', 'access_post', {
+        currentUserId: authorId,
+        isModerationStaff: false,
+      }),
+    ).append(sql`))
+        ORDER BY link.experience_post_id ASC NULLS LAST
         LIMIT ${REVIEW_EXPERIENCE_LINK_MAX}
-      )`,
+      )`),
     options,
   )
   if (!ids.length) return
-  const { rows } = await write<{ count: number }>(
+  const { rows } = await write<{ eligible_count: number; within_limit: boolean }>(
     sql`/* replaceReviewExperienceLinks.insert */
       WITH eligible AS (
         SELECT experience.post_id
@@ -58,20 +70,30 @@ export async function replaceReviewExperienceLinks(
           AND posts.created_by_id = ${authorId}
           AND posts.is_anonymous = ${isAnonymous}
           AND posts.deleted_at IS NULL
+      ), resulting_links AS (
+        SELECT experience_post_id AS post_id
+        FROM review_experience_links
+        WHERE review_post_id = ${reviewPostId}
+        UNION
+        SELECT post_id FROM eligible
+      ), capacity AS (
+        SELECT COUNT(*) <= ${REVIEW_EXPERIENCE_LINK_MAX} AS within_limit FROM resulting_links
       ), inserted AS (
         INSERT INTO review_experience_links (review_post_id, experience_post_id)
         SELECT ${reviewPostId}, post_id FROM eligible
+        WHERE (SELECT within_limit FROM capacity)
         ORDER BY post_id ASC NULLS LAST
         ON CONFLICT (review_post_id, experience_post_id) DO NOTHING
       )
-      SELECT COUNT(*)::int AS count FROM eligible`,
+      SELECT (SELECT COUNT(*)::int FROM eligible) AS eligible_count, within_limit FROM capacity`,
     options,
   )
   assert(
-    rows[0]?.count === ids.length,
+    rows[0]?.eligible_count === ids.length,
     422,
     'Choose your own experiences with the same anonymity as the review',
   )
+  assert(rows[0].within_limit, 422, 'A review can link up to 20 experiences')
 }
 
 export async function getReviewLinkedExperiences(

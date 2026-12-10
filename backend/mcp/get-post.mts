@@ -9,6 +9,7 @@ import { pickProperties } from './read-tool-output-schema.mts'
 import { componentSchema } from './route-response-schema.mts'
 import { getReviewLinkedExperiences } from '@services/posts/review-experience-links'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
+import { sanitizePromptInjection } from '@jongleberry/vurst-prompt'
 
 type ToolArgs = {
   post_id: string
@@ -65,7 +66,9 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       if (!thread) return { success: false, error: 'Post not found' }
       const [posts, linkedExperiences] = await Promise.all([
         toMcpPosts([thread.post], { details: true, viewer: thread.viewer }),
-        getReviewLinkedExperiences(thread.viewer ?? null, thread.post),
+        getReviewLinkedExperiences(thread.viewer ?? null, thread.post).then(
+          experiences => experiences && Promise.all(experiences.map(sanitizeLinkedExperience)),
+        ),
       ])
       const post = posts[0]!
       return {
@@ -80,6 +83,22 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
         ...(linkedExperiences && { review_linked_experiences: linkedExperiences }),
       }
     },
+}
+
+async function sanitizeLinkedExperience(
+  experience: ReviewLinkedExperience,
+): Promise<ReviewLinkedExperience> {
+  const [title, seriesPreview] = await Promise.all([
+    sanitizePromptInjection(experience.title, { isTitle: true }),
+    experience.series_preview &&
+      Promise.all(
+        experience.series_preview.map(async member => ({
+          ...member,
+          title: await sanitizePromptInjection(member.title, { isTitle: true }),
+        })),
+      ),
+  ])
+  return { ...experience, title, ...(seriesPreview && { series_preview: seriesPreview }) }
 }
 
 export default tool

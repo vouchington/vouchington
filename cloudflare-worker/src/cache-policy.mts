@@ -83,7 +83,12 @@ export const getCachePolicy = (input: CachePolicyInput): CachePolicy => {
     return BYPASS_POLICY
   }
 
-  if (isPrivateBackendCacheBypassRoute(input.pathname) || isOAuthConsentRoute(input.pathname)) {
+  // Review pages embed linked experiences whose visibility can change independently.
+  if (
+    /^\/review\/[^/]+\/?$/.test(input.pathname) ||
+    isPrivateBackendCacheBypassRoute(input.pathname) ||
+    isOAuthConsentRoute(input.pathname)
+  ) {
     return input.botTier === null ? NO_STORE_BYPASS_POLICY : BOT_NO_STORE_BYPASS_POLICY
   }
 

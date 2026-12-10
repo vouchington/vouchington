@@ -5,6 +5,26 @@ import { getCachePolicy } from '../cache-policy.mts'
 describe('cache-policy', () => {
   const staticCachedPaths = new Set(['/favicon.ico', '/robots.txt'])
 
+  it.each([null, 'known'] as const)('serves review details fresh for bot tier %s', botTier => {
+    const result = getCachePolicy({
+      pathname: '/review/my-review',
+      botTier,
+      isAuthenticated: false,
+      staticCachedPaths,
+      sitemapCacheTtlSeconds: 86_400,
+      staticCacheTtlSeconds: 86_400,
+      botCacheTtlSeconds: 86_400,
+      anonCacheTtlSeconds: 30,
+      rssCacheTtlSeconds: 300,
+      hasReferralAttributionSignal: false,
+      hasFeatureFlagOverrideCookie: false,
+      hasUnverifiedSessionCookies: false,
+    })
+
+    expect(result.mode).toBe('bypass')
+    expect(result.forceNoStore).toBe(true)
+  })
+
   it('bypasses cache for authenticated users', () => {
     const result = getCachePolicy({
       pathname: '/api/v1/posts',

@@ -27,6 +27,7 @@ export async function writePostUpdates(params: {
       changes.is_anonymous ?? post.is_anonymous,
       changes.review_experience_ids,
       { query },
+      post.is_anonymous,
     )
   }
   if (!contentChanged && !hasStructuredDataUpdates && !changed) return

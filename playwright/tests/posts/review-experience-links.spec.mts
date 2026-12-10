@@ -53,6 +53,11 @@ test('a review author links an experience and follows the link from the review',
 
   await page.getByRole('button', { name: 'Choose experiences' }).click()
   await page.getByRole('checkbox', { name: experience.title }).check()
+  await page.getByRole('button', { name: 'Advanced' }).click()
+  const anonymity = page.getByRole('checkbox', { name: 'Post anonymously' })
+  await anonymity.check()
+  await anonymity.uncheck()
+  await expect(page.getByRole('checkbox', { name: experience.title })).toBeChecked()
   await page.getByTestId('post-form-submit').click()
   const experienceLink = page.getByRole('link', { name: experience.title })
   await expect(experienceLink).toBeVisible()

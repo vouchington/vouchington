@@ -91,6 +91,19 @@ describe('review experience links', () => {
       expanded.body.review_linked_experiences,
     )
 
+    await editor.patch(`/api/v1/posts/${second.id}`).send({ is_anonymous: true }).expect(200)
+    await editor
+      .patch(path)
+      .send({ review_experience_ids: [first.id] })
+      .expect(200)
+    const hidden = await visitor.get(path).expect(200)
+    expect(hidden.body.review_linked_experiences).toEqual([
+      expect.objectContaining({ id: first.id }),
+    ])
+    await editor.patch(`/api/v1/posts/${second.id}`).send({ is_anonymous: false }).expect(200)
+    const restored = await visitor.get(path).expect(200)
+    expect(restored.body.review_linked_experiences).toEqual(expanded.body.review_linked_experiences)
+
     await editor.patch(path).send({ review_experience_ids: [] }).expect(200)
     const cleared = await visitor.get(path).expect(200)
     expect(cleared.body.review_linked_experiences).toEqual([])
