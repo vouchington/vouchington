@@ -116,10 +116,10 @@ jq -r "$filter" "${root}/$file"
       ...env,
     },
   })
-  if (env['MODE'] === 'recheck') return { status: result.status, stdout: result.stdout }
-  if (result.status !== 0) throw new Error(result.stderr)
   const comparePath = join(root, 'compare.log')
   const compared = existsSync(comparePath) ? readFileSync(comparePath, 'utf8').trim() : ''
+  if (env['MODE'] === 'recheck') return { status: result.status, stdout: result.stdout, compared }
+  if (result.status !== 0) throw new Error(result.stderr)
   const outputs = readFileSync(output, 'utf8')
   return {
     proceed: /^proceed=(.*)$/m.exec(outputs)?.[1],

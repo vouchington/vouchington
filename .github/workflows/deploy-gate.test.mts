@@ -129,7 +129,10 @@ describe('deploy gate decision', () => {
       compared: 'repos/o/r/compare/commit-c...commit-b',
       intentRuns: ['300', '200'],
     })
-    expect(run(fixture, { ...env, MODE: 'recheck' })).toMatchObject({ status: 1 })
+    expect(run(fixture, { ...env, MODE: 'recheck' })).toMatchObject({
+      status: 1,
+      compared: 'repos/o/r/compare/commit-c...commit-b',
+    })
   })
 
   it('skips declined runs at the tested commit when picking the no-intent baseline', () => {
