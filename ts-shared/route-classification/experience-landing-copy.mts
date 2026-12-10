@@ -1,4 +1,4 @@
-import type { MessageKey, Translator } from './index.mts'
+import type { ExperienceLandingSlug } from './experience-landings.mts'
 
 const VERTICAL_KEYS = {
   'credit-cards': {
@@ -50,15 +50,13 @@ const VERTICAL_KEYS = {
     outcome: 'shared.experienceLanding.propertyManagement.outcome',
     example: 'shared.experienceLanding.propertyManagement.example',
   },
-} satisfies Record<string, Record<string, MessageKey>>
+} satisfies Record<ExperienceLandingSlug, Record<string, string>>
 
-type ExperienceLandingSlug = keyof typeof VERTICAL_KEYS
-
-export function experienceLandingTitleKey(slug: ExperienceLandingSlug): MessageKey {
+export function experienceLandingTitleKey(slug: ExperienceLandingSlug): string {
   return VERTICAL_KEYS[slug].title
 }
 
-export function experienceLandingCopy(slug: ExperienceLandingSlug, t: Translator) {
+export function experienceLandingCopy(slug: ExperienceLandingSlug, t: (key: string) => string) {
   const keys = VERTICAL_KEYS[slug]
   return {
     title: t(keys.title),

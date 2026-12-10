@@ -1,10 +1,12 @@
 import { bestAcceptLanguageMatch } from '@ts-shared/languages/accept-language'
+import { isExperienceLandingMarkdownPath } from '@ts-shared/route-classification'
 import {
   DEFAULT_UI_LOCALE,
   normalizeUiLocale,
   type UiLocale,
 } from '@ts-shared/languages/ui-locales'
 import type { SessionCachePayload } from './auth/jwt.mts'
+import type { CacheAudience } from './cache-policy.mts'
 
 /**
  * Resolves the `props.lang` cache partition (see types.mts). Mirrors web's
@@ -38,4 +40,14 @@ export function resolveEdgeUiLocale(
  */
 export function omitAtDefaultLocale(lang: UiLocale): UiLocale | undefined {
   return lang === DEFAULT_UI_LOCALE ? undefined : lang
+}
+
+export function resolveCacheUiLocale(
+  request: Request,
+  pathname: string,
+  audience: CacheAudience,
+  sessionPayload: SessionCachePayload | null,
+): UiLocale | undefined {
+  if (audience !== 'anon' && !isExperienceLandingMarkdownPath(pathname)) return undefined
+  return omitAtDefaultLocale(resolveEdgeUiLocale(request, sessionPayload))
 }

@@ -5,9 +5,7 @@ import { resolvePublicLocalizationBatch } from '@services/localization/resolve'
 import { bestAcceptLanguageMatch } from '@ts-shared/languages/accept-language'
 import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
 import { experienceLandingPath, findExperienceLandingSlug } from '@ts-shared/route-classification'
-import { createTranslator } from '@ts-shared/ui-messages'
-import { catalogTreeFromLeaves } from '@ts-shared/ui-messages/catalog-tree'
-import { experienceLandingCopy } from '@ts-shared/ui-messages/experience-landings'
+import { experienceLandingCopy } from '@ts-shared/route-classification/experience-landing-copy'
 import app from '@voucha/api/app'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
@@ -23,8 +21,11 @@ app.route('/md/experiences/:vertical').get((ctx: Context) => {
     locales: [locale],
     selectors: ['shared.experienceLanding.*'],
   })
-  const t = createTranslator(locale, catalogTreeFromLeaves(batch.messages))
-  const copy = experienceLandingCopy(slug, t)
+  const copy = experienceLandingCopy(slug, key => {
+    const message = batch.messages[key]
+    if (typeof message !== 'string') throw new TypeError(`Expected plain catalog copy for ${key}`)
+    return message
+  })
   const frontmatter = toFrontmatter({
     title: copy.title,
     description: copy.description,

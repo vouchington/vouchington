@@ -32,7 +32,6 @@
     "@services/users": "workspace:^",
     "@ts-shared/languages": "workspace:^",
     "@ts-shared/route-classification": "workspace:^",
-    "@ts-shared/ui-messages": "workspace:^",
     "@voucha/api": "workspace:^",
     "@voucha/types": "workspace:^"
   },

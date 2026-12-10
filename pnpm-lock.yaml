@@ -2229,9 +2229,6 @@ importers:
       '@ts-shared/route-classification':
         specifier: workspace:^
         version: link:../../ts-shared/route-classification
-      '@ts-shared/ui-messages':
-        specifier: workspace:^
-        version: link:../../ts-shared/ui-messages
       '@voucha/api':
         specifier: workspace:^
         version: link:../api
