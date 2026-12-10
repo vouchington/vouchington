@@ -125,7 +125,7 @@ async function checkSurvivors(query: TransactionQuery, expected: string[]): Prom
         WHERE id = $2 AND copyright_notice_email_intake_id = $3) AS reviewed_id,
        (SELECT review_decision FROM copyright_notice_email_intakes WHERE id = $3) AS receipt_decision,
        (SELECT structured_output_ciphertext FROM ${recommendationRelation}
-        WHERE copyright_notice_email_intake_id = $3 AND retained_for_review) AS ciphertext`,
+        WHERE copyright_notice_email_intake_id = $3 AND is_retained_for_review) AS ciphertext`,
     [[...targetRecommendations.slice(1), ...unrelatedRecommendations], targetReview, targetReceipt],
   )
   assert.deepEqual(rows, [
@@ -144,7 +144,7 @@ async function checkCrossMonthHistory(query: TransactionQuery): Promise<void> {
     `/* checkCopyrightUnlinkedCrossMonthContinuation */
      SELECT id FROM ${recommendationRelation}
      WHERE copyright_notice_email_intake_id = $1 AND structured_output_ciphertext IS NOT NULL
-       AND NOT retained_for_review ORDER BY id`,
+       AND NOT is_retained_for_review ORDER BY id`,
     [crossMonthReceipt],
   )
   assert.deepEqual(
@@ -157,7 +157,7 @@ async function checkCrossMonthHistory(query: TransactionQuery): Promise<void> {
     `/* checkCopyrightUnlinkedCrossMonthSurvivor */
      SELECT id AS reviewed_id,
        structured_output_ciphertext AS ciphertext
-     FROM ${recommendationRelation} WHERE copyright_notice_email_intake_id = $1 AND retained_for_review`,
+     FROM ${recommendationRelation} WHERE copyright_notice_email_intake_id = $1 AND is_retained_for_review`,
     [crossMonthReceipt],
   )
   assert.deepEqual(rows, [

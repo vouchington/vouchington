@@ -12,7 +12,7 @@ export async function deleteCopyrightEmailRecommendationPage(
     WITH page AS MATERIALIZED (
       SELECT id FROM copyright_notice_email_intake_recommendation_identities
       WHERE copyright_notice_email_intake_id = ${intakeId}
-        AND structured_output_ciphertext IS NOT NULL AND NOT retained_for_review
+        AND structured_output_ciphertext IS NOT NULL AND NOT is_retained_for_review
       ORDER BY id LIMIT ${remaining}
     )
     UPDATE copyright_notice_email_intake_recommendation_identities recommendation
@@ -28,7 +28,7 @@ export function copyrightUnlinkedEmailErasureEligibility(cutoff: Date) {
     AND (intake.raw_storage_object_id IS NOT NULL OR (intake.erased_at IS NOT NULL AND EXISTS (
       SELECT 1 FROM copyright_notice_email_intake_recommendation_identities recommendation
       WHERE recommendation.copyright_notice_email_intake_id = intake.id
-        AND recommendation.structured_output_ciphertext IS NOT NULL AND NOT recommendation.retained_for_review
+        AND recommendation.structured_output_ciphertext IS NOT NULL AND NOT recommendation.is_retained_for_review
     )))
     AND NOT EXISTS (
       SELECT 1 FROM copyright_email_receipt_preservation_holds hold

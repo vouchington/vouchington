@@ -39,7 +39,7 @@ export function seedReviewedRecommendations(receiptIds: readonly string[]) {
       return write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
     INSERT INTO copyright_notice_email_intake_recommendation_identities (
       id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
-      structured_output_ciphertext, completed_at, retained_for_review
+      structured_output_ciphertext, completed_at, is_retained_for_review
     )
     SELECT id, id, sha256(uuid_send(id)), 'explain-reviewed-v1', 'explain-model',
       'v1:fixture', CURRENT_TIMESTAMP, true
@@ -165,7 +165,7 @@ async function inspectOutcome(
   }>(sql`/* inspectCopyrightReviewedRecommendations */
     SELECT copyright_notice_email_intake_id AS id
     FROM copyright_notice_email_intake_recommendation_identities
-    WHERE copyright_notice_email_intake_id = ANY(${observedIds}::uuid[]) AND retained_for_review
+    WHERE copyright_notice_email_intake_id = ANY(${observedIds}::uuid[]) AND is_retained_for_review
     ORDER BY copyright_notice_email_intake_id`)
   assert.deepEqual(
     evidence.map(row => row.id),

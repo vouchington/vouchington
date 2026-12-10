@@ -1,7 +1,6 @@
 import { lockCopyrightFormReview } from './form-review-lock.mts'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
 import { appendCopyrightSubmissionAssessmentInTransaction } from './compliance.mts'
 import { checkAutomaticWithholdingEligibility } from './automatic-withholding-gates.mts'
 import { refuseAutomaticWithholding } from './automatic-withholding-refusals.mts'
@@ -31,7 +30,8 @@ export async function applyNonSpamSignedInCopyrightFormScreening(
     await transaction.commit()
     return
   }
-  if (!(await lockCopyrightFormReview(intakeId, transaction))) return
+  const locked = await lockCopyrightFormReview(intakeId, transaction)
+  if (!locked) return
   const { rows } = await transaction<{
     intake_id: string
     notice_id: string
@@ -45,7 +45,7 @@ export async function applyNonSpamSignedInCopyrightFormScreening(
       EXISTS (SELECT 1 FROM copyright_automatic_withholding_refusals refusal
         WHERE refusal.copyright_notice_submission_id = submission.id) AS refused
     FROM copyright_notice_form_intakes intake JOIN copyright_notice_submissions submission ON submission.id = intake.copyright_notice_submission_id
-    JOIN LATERAL (SELECT attempt.state, attempt.copyright_notice_form_screening_id FROM copyright_notice_form_screening_work_items attempt WHERE attempt.copyright_notice_form_intake_id = intake.id LIMIT 1) execution ON execution.state = 'completed'
+    JOIN LATERAL (SELECT attempt.state, attempt.copyright_notice_form_screening_id FROM copyright_notice_form_screening_executions attempt WHERE attempt.copyright_notice_form_intake_id = intake.id LIMIT 1) execution ON execution.state = 'completed'
     JOIN copyright_notice_form_screenings screening
       ON screening.id = execution.copyright_notice_form_screening_id
     LEFT JOIN copyright_notice_form_intake_reviews review
@@ -58,7 +58,6 @@ export async function applyNonSpamSignedInCopyrightFormScreening(
     await transaction.commit()
     return
   }
-  const locked = await lockCopyrightActionGenerationForWrite(intake.notice_id, transaction)
   const { rows: currentAssessments } = await transaction<{
     id: string
     assessed_by_id: string | null

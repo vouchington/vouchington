@@ -40,7 +40,7 @@ export function buildPendingFormScreeningDispatchesQuery(
         SELECT notice.evidence_erased_at IS NULL
         FROM copyright_notices notice WHERE notice.id = intake.copyright_notice_id
       ) ELSE false END AS is_pending
-      FROM copyright_notice_form_screening_work_items attempt
+      FROM copyright_notice_form_screening_executions attempt
       WHERE attempt.copyright_notice_form_intake_id = intake.id
       LIMIT 1
     ) execution ON true

@@ -81,7 +81,7 @@ export async function seedCopyrightUnlinkedRecommendations(query: TransactionQue
     `/* seedCopyrightUnlinkedRecommendations */
      INSERT INTO ${recommendationRelation}
        (id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
-        structured_output_ciphertext, completed_at, retained_for_review)
+        structured_output_ciphertext, completed_at, is_retained_for_review)
      SELECT id, owner_id, sha256(uuid_send(id)), 'explain-v1', 'explain-model', 'synthetic-ciphertext',
        CURRENT_TIMESTAMP, COALESCE(id = ANY($3::uuid[]), false)
      FROM unnest($1::uuid[], $2::uuid[]) AS input(id, owner_id)

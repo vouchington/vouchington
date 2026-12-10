@@ -42,7 +42,7 @@ export async function retainReviewedCopyrightEmailRecommendation(
   if (recommendationId === null) return
   const { rowCount } = await transaction(sql`/* retainReviewedCopyrightEmailRecommendation */
     UPDATE copyright_notice_email_intake_recommendation_identities recommendation
-    SET retained_for_review = true
+    SET is_retained_for_review = true
     FROM copyright_notice_email_intakes intake
     WHERE recommendation.id = ${recommendationId}
       AND recommendation.copyright_notice_email_intake_id = intake.id
