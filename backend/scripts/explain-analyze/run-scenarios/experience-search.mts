@@ -43,6 +43,7 @@ type ExperienceSort = 'new' | 'best' | 'hot'
 export async function runExperienceSearchScenarios(): Promise<void> {
   await using transaction = await beginTransaction()
   await seedSelectiveExperienceMatches(seedUser.id, transaction)
+  await analyzeFinancialExperienceFixture(transaction)
   await capture(
     transaction,
     'search-experiences-filtered-page',
@@ -103,6 +104,14 @@ export async function runExperienceSearchScenarios(): Promise<void> {
   await capture(transaction, 'search-experiences-topic-hot', 'hot', {
     experience_topic_ids: [SELECTIVE_TOPIC_ID],
   })
+}
+
+async function analyzeFinancialExperienceFixture(transaction: TransactionQuery): Promise<void> {
+  // Sample every financial row in the scaled test fixture so plan comparisons are repeatable.
+  await transaction(
+    '/* analyzeFinancialExperienceFixture */ SET LOCAL default_statistics_target = 200',
+  )
+  await transaction('/* analyzeFinancialExperienceFixture */ ANALYZE financial_experiences')
 }
 
 async function capture(
