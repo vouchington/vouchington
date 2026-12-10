@@ -20,21 +20,15 @@ import {
 } from '@queues/background/config'
 import { getBackgroundJobNames } from '@queues/background/enqueues/registry'
 import { recordStaffOperation } from '@services/moderator-actions'
-import {
-  getQueueDomainControl,
-  listQueueDomainControls,
-  pauseQueueDomain,
-  resumeQueueDomain,
-  type QueueDomainControl,
-} from '@services/queue-domain-controls'
+import { listQueueDomainControls, type QueueDomainControl } from '@services/queue-domain-controls'
 import type { PrivateUser } from '@services/users/types'
 import { assertNotSuspended } from '@services/users'
 import { currentUserCanAccessQueueStats } from './authorization.mts'
+import { setQueueDomainPaused } from './domain-pause.mts'
 import { countDomainJobs, readSharedStates, type DomainStateCounts } from './domain-stats.mts'
 import { getQueueMonitoringRetryFailedLimit } from './work-limits.mts'
 
 const DOMAIN_SCAN_CONCURRENCY = 4
-const MAX_REASON_LENGTH = 500
 
 export type ManagedQueueDomain = DomainStateCounts & {
   domain: string
@@ -78,25 +72,12 @@ export async function setManagedQueueDomainPaused(
 ) {
   assertOperator(currentUser)
   requireDomainQueue(queueName)
-  const domain = requireDomain(queueName, domainName)
-  const reason = normalizeReason(input.reason)
-  if ((await getQueueDomainControl(domain)).paused === input.paused) {
-    return { success: true as const }
-  }
-  await recordStaffOperation(
+  return setQueueDomainPaused(
     currentUser.id,
-    {
-      actionType: input.paused ? 'queue_pause' : 'queue_resume',
-      queueName,
-      reason,
-      metadata: { domain },
-    },
-    () =>
-      input.paused
-        ? pauseQueueDomain(domain, { userId: currentUser.id, reason })
-        : resumeQueueDomain(domain),
+    queueName,
+    requireDomain(queueName, domainName),
+    input,
   )
-  return { success: true as const }
 }
 
 export async function retryManagedQueueDomainFailedJobs(
@@ -148,17 +129,6 @@ function toManagedControl(control: QueueDomainControl) {
     paused_by: control.pausedBy,
     reason: control.reason,
   }
-}
-
-function normalizeReason(reason: string | null | undefined): string | null {
-  const trimmed = reason?.trim()
-  if (!trimmed) return null
-  assert(
-    trimmed.length <= MAX_REASON_LENGTH,
-    422,
-    `Reason must be at most ${MAX_REASON_LENGTH} characters`,
-  )
-  return trimmed
 }
 
 type DomainQueueSelection = {
