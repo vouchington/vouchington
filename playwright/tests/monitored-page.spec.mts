@@ -1,3 +1,4 @@
+import { navigateTo } from '../helpers/hydration.mts'
 import { expect, test, type Page } from '../helpers/test.mts'
 
 const errorPageUrl = 'http://localhost/monitored-page-fixture-test'
@@ -6,10 +7,10 @@ async function showAppErrors(page: Page) {
   await page.route(errorPageUrl, route =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<main data-pw="error-page">Fixture error page</main><div data-sonner-toast data-type="error">Fixture error toast</div>',
+      body: '<html data-hydrated="true"><main data-pw="error-page">Fixture error page</main><div data-sonner-toast data-type="error">Fixture error toast</div></html>',
     }),
   )
-  await page.goto(errorPageUrl)
+  await navigateTo(page, errorPageUrl)
 }
 
 test('rejects unexpected app errors on the monitored page', async ({ withMonitoredPage }) => {
