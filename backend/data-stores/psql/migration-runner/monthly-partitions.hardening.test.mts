@@ -10,10 +10,10 @@ import { setTestPostClearanceStatus } from '@voucha/test-helpers/entities/post-c
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import {
   readTestCommunityReviewChild,
+  readTestDecisionHistoryPartitions,
   readTestPostClearanceChild,
 } from '@voucha/test-helpers/partition-monthly-decision-history'
 import { createCopyrightPartitionRetirementRecorder } from '@voucha/test-helpers/partition-retirement-failure'
-import { read } from '@data-stores/psql'
 import { listTestMonthlyDropCandidates } from '@voucha/test-helpers/monthly-partition-candidates'
 import { listMonthlyDropCandidates } from './monthly-partition-candidates.mts'
 import {
@@ -111,16 +111,7 @@ describe('copyright history partitions', () => {
       'copyright_territorial_decisions',
       'copyright_territorial_redress_decisions',
     ]
-    const { rows } = await read<{ name: string; bounds: string }>(
-      `/* copyrightDefaultHistoryPartitions */
-        SELECT parent.relname AS name, pg_get_expr(child.relpartbound, child.oid) AS bounds
-        FROM pg_inherits inheritance
-        JOIN pg_class parent ON parent.oid = inheritance.inhparent
-        JOIN pg_class child ON child.oid = inheritance.inhrelid
-        WHERE parent.relname = ANY($1::text[])
-        ORDER BY parent.relname, child.relname`,
-      [tables],
-    )
+    const rows = await readTestDecisionHistoryPartitions(tables)
     expect(rows).toEqual(tables.map(name => ({ name, bounds: 'DEFAULT' })))
     const candidates = await listTestMonthlyDropCandidates()
     expect(candidates.filter(candidate => tables.includes(candidate.table))).toEqual([])
