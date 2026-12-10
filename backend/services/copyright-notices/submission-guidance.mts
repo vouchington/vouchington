@@ -149,12 +149,12 @@ export async function appendCopyrightSubmissionGuidance(input: {
     `copyright-submission-guidance:${input.submissionId}`,
   )
   await using transaction = await beginTransaction()
-  // lock-reason: serialize callers publishing the same result and fence case erasure.
+  // lock-reason: keep case evidence live until publishing commits; case erasure updates or deletes the notice.
   const { rows: live } = await transaction(sql`/* appendCopyrightSubmissionGuidance:lockNotice */
     SELECT notice.id FROM copyright_notice_submissions submission
     JOIN copyright_notices notice ON notice.id = submission.copyright_notice_id
     WHERE submission.id = ${input.submissionId} AND notice.evidence_erased_at IS NULL
-    FOR UPDATE OF notice`)
+    FOR SHARE OF notice`)
   if (!live[0]) return false
   const result = input.runId
     ? await transaction(sql`/* completeCopyrightSubmissionGuidanceRun */
