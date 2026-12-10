@@ -148,6 +148,7 @@ export async function listRawCandidates(
          WHERE id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
            AND id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
            AND id < $2::uuid
+           AND user_id IS NULL AND released_at IS NOT NULL
          ORDER BY id LIMIT $4`,
         params,
       )

@@ -1,27 +1,33 @@
 import { randomUUID } from 'node:crypto'
-import { createTestMembership, createTestUser } from '@voucha/test-helpers'
+import { placeUserPreservationHold, releaseUserPreservationHold } from '@services/users'
+import { createTestMembership, createTestUser, softDeleteUserAt } from '@voucha/test-helpers'
 import { acquireHistoryRetentionSweepTestLock } from '@voucha/test-helpers/history-retention-reads'
 import { createHistoryRetentionWindow } from '@voucha/test-helpers/history-retention-seeds'
 import {
   attemptDirectLineageBindingDelete,
+  attemptFlaggedLineageBindingDelete,
   readRemainingLineageBindingIds,
   retireLineageBindingRefundAttribution,
   seedLineageBindingRefundAttribution,
   seedReleasedLineageBindings,
-  withLockedLineageBindingParents,
+  withLockedLineageBindingProvider,
 } from '@voucha/test-helpers/membership-lineage-retention'
 import { v7 as uuidv7 } from 'uuid'
 import { describe, expect, it } from 'vitest'
 import { runDataRetentionCleanup } from '../cleanup.mts'
+import { cleanupSoftDeletedUser } from '../cleanup-soft-deleted-user.mts'
 
 const kind = 'membership_lineage_bindings'
 
 describe('membership lineage binding retention', () => {
-  it('keeps released bindings through the fiscal window and until their dependents retire', async () => {
+  it('keeps released bindings until account purge, fiscal expiry, and dependent retirement', async () => {
     const lock = await acquireHistoryRetentionSweepTestLock()
     try {
       const { base, ...range } = createHistoryRetentionWindow(10)
-      const owner = await createTestUser()
+      const [owner, admin] = await Promise.all([
+        createTestUser(),
+        createTestUser({ administrator: true }),
+      ])
       const membership = await createTestMembership({
         user_id: owner.id,
         stripe_subscription_id: `sub_${randomUUID()}`,
@@ -38,13 +44,6 @@ describe('membership lineage binding retention', () => {
         recentId,
         cutoff,
       )
-      await seedLineageBindingRefundAttribution(
-        expiringId,
-        membership.id,
-        owner.id,
-        uuidv7({ msecs: base.getTime() }),
-      )
-
       const sweep = async (at: Date) =>
         (
           await runDataRetentionCleanup(
@@ -53,15 +52,39 @@ describe('membership lineage binding retention', () => {
           )
         ).histories[kind]
 
+      await softDeleteUserAt(owner.id, base)
+      await placeUserPreservationHold(admin, owner.id, 'matter-lineage-retention')
+      await expect(cleanupSoftDeletedUser(owner.id, now)).resolves.toMatchObject({ deleted: 0 })
+      await expect(sweep(now)).resolves.toEqual({ scanned: 0, changed: 0, hasMore: false })
+      await expect(readRemainingLineageBindingIds([expiringId, recentId])).resolves.toEqual([
+        expiringId,
+        recentId,
+      ])
+
+      await releaseUserPreservationHold(admin, owner.id)
+      await expect(cleanupSoftDeletedUser(owner.id, now)).resolves.toMatchObject({ deleted: 1 })
+      await seedLineageBindingRefundAttribution(
+        expiringId,
+        membership.id,
+        owner.id,
+        uuidv7({ msecs: base.getTime() }),
+      )
       await expect(sweep(now)).resolves.toEqual({ scanned: 2, changed: 0, hasMore: false })
-      await retireLineageBindingRefundAttribution(expiringId, membership.id)
+      await expect(attemptFlaggedLineageBindingDelete(expiringId)).rejects.toMatchObject({
+        constraint: 'membership_refund_attribution_membership_lineage_binding_i_fkey',
+      })
+      await expect(retireLineageBindingRefundAttribution(expiringId, membership.id)).resolves.toBe(
+        1,
+      )
       await expect(attemptDirectLineageBindingDelete(expiringId)).rejects.toThrow(
         'membership lineage bindings cannot be deleted',
       )
 
-      await expect(
-        withLockedLineageBindingParents(owner.id, lineageId, () => sweep(now)),
-      ).resolves.toEqual({ scanned: 2, changed: 1, hasMore: false })
+      await expect(withLockedLineageBindingProvider(lineageId, () => sweep(now))).resolves.toEqual({
+        scanned: 2,
+        changed: 1,
+        hasMore: false,
+      })
       await expect(readRemainingLineageBindingIds([expiringId, recentId])).resolves.toEqual([
         recentId,
       ])

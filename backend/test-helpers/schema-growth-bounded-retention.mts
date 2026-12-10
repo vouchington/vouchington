@@ -49,7 +49,7 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
   ],
   [
     'membership_lineage_bindings',
-    'Current bindings remain active. A bounded sweep deletes released bindings after seven completed UTC calendar years and once all dependent rows retire.',
+    'A bounded sweep deletes released bindings after final account purge, seven completed UTC calendar years following release, and retirement of all dependent rows.',
   ],
   [
     'membership_purchase_intents',

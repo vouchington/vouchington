@@ -40,11 +40,13 @@ export async function deleteExpiredMembershipLineageBindings(
   ids: string[],
   cutoff: Date,
 ): Promise<number> {
+  // Final purge clears user_id only after it has checked account preservation holds.
   const result = await query(
     `/* deleteExpiredMembershipLineageBindings */
      DELETE FROM membership_lineage_bindings AS binding
      WHERE binding.id = ANY($1::uuid[])
        AND binding.released_at < $2::timestamptz
+       AND binding.user_id IS NULL
        AND NOT EXISTS (
          SELECT 1 FROM membership_operations operation
          WHERE operation.membership_lineage_binding_id = binding.id
