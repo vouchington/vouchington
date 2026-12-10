@@ -49,7 +49,9 @@ flowchart TD
   find a row after the live display FK is cleared; a retained identity never makes deleted content
   visible.
 - **Push is a durable intent.** The notification trigger records a push intent in the same
-  transaction as the notification write, and a recovery schedule re-enqueues pending work. Delivery
+  transaction as the notification write. After releasing the write connection, reconciliation
+  enqueues pushes for committed batches even if a later batch failed. The job then reports that
+  failure. A recovery schedule re-enqueues pending work. Delivery
   records per-endpoint receipts so a retry never resends to an endpoint that already succeeded.
   Only a permanent provider rejection invalidates a registration.
 - **Endpoint ownership is generation-bound.** Each enable creates a subscription generation and a
