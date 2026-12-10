@@ -21,7 +21,7 @@ export async function mutatePage(
   kind: HistoryKind,
   ids: string[],
   { date: cutoff, now }: { date: Date; now: Date },
-): Promise<number> {
+): Promise<number | { changed: number; scanned: number }> {
   switch (kind) {
     case 'dynamic_configuration_revisions': {
       const retained = getConfigHistoryRetainedRevisions()

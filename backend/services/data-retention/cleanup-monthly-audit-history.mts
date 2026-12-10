@@ -2,8 +2,7 @@ import type { TransactionQuery } from '@data-stores/psql'
 import { lockRetentionPreservationAccounts } from '@data-stores/psql/retention-preservation-lock'
 import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils'
-
-const COPYRIGHT_NOTICE_LOCK_PAGE_SIZE = 1000
+import { readDataRetentionField } from './config.mts'
 
 export async function deleteExpiredMembershipChanges(
   query: TransactionQuery,
@@ -36,26 +35,16 @@ export async function deleteExpiredMembershipChanges(
 async function lockReviewDisputePreservation(
   query: TransactionQuery,
   ids: string[],
-  cutoffId: string,
+  noticeIds: string[],
 ): Promise<string[]> {
   const { rows } = await query<{ id: string }>(
     `/* lockReviewDisputeCopyrightNotices */
      SELECT notice.id FROM copyright_notices notice
-     WHERE notice.id IN (
-       SELECT DISTINCT target.copyright_notice_id
-       FROM review_dispute_lifecycle_changes change
-       JOIN review_disputes dispute ON dispute.id = change.review_dispute_id
-       JOIN image_placements placement ON placement.post_id = dispute.post_id
-       JOIN copyright_notice_targets target ON target.placement_id = placement.placement_id
-       WHERE change.id = ANY($1::uuid[]) AND change.id < $2::uuid
-       ORDER BY target.copyright_notice_id
-       LIMIT $3
-     )
+     WHERE notice.id = ANY($1::uuid[])
      ORDER BY notice.id
-     LIMIT $3
      -- lock-reason: prevents: deleting history during case hold placement; writer: lockCopyrightNoticeForLegalWrite (FOR NO KEY UPDATE).
      FOR SHARE OF notice`,
-    [ids, cutoffId, COPYRIGHT_NOTICE_LOCK_PAGE_SIZE],
+    [noticeIds],
   )
   await lockRetentionPreservationAccounts(
     query,
@@ -70,15 +59,56 @@ async function lockReviewDisputePreservation(
   return rows.map(notice => notice.id)
 }
 
+async function prepareReviewDisputePreservation(
+  query: TransactionQuery,
+  ids: string[],
+  cutoffId: string,
+  now: Date,
+) {
+  const noticeLimit = readDataRetentionField('batch_size')
+  const { rows } = await query<{ change_id: string; notice_id: string }>(
+    `/* listReviewDisputeCopyrightNotices */
+     SELECT DISTINCT change.id AS change_id, target.copyright_notice_id AS notice_id
+     FROM review_dispute_lifecycle_changes change
+     JOIN review_disputes dispute ON dispute.id = change.review_dispute_id
+     JOIN image_placements placement ON placement.post_id = dispute.post_id
+     JOIN copyright_notice_targets target ON target.placement_id = placement.placement_id
+     WHERE change.id = ANY($1::uuid[]) AND change.id < $2::uuid
+       AND dispute.resolved_at IS NOT NULL
+       AND GREATEST(dispute.resolved_at, dispute.sent_at) < $3::timestamptz - INTERVAL '6 months'
+     ORDER BY change_id, notice_id
+     LIMIT $4`,
+    [ids, cutoffId, now, noticeLimit + 1],
+  )
+  const overflow = rows[noticeLimit]
+  let evaluatedIds = ids
+  let covered = rows
+  if (overflow) {
+    const boundary = ids.indexOf(overflow.change_id)
+    // An individual row over budget is retained, but it cannot block later history.
+    const oversized = rows[0]?.change_id === overflow.change_id
+    evaluatedIds = ids.slice(0, oversized ? boundary + 1 : boundary)
+    covered = rows.filter(row => row.change_id !== overflow.change_id)
+  }
+  const noticeIds = [...new Set(covered.map(row => row.notice_id))]
+  const lockedNoticeIds = await lockReviewDisputePreservation(query, evaluatedIds, noticeIds)
+  return { evaluatedIds, lockedNoticeIds }
+}
+
 export async function deleteExpiredReviewDisputeChanges(
   query: TransactionQuery,
   ids: string[],
   cutoff: Date,
   now: Date,
-): Promise<number> {
+): Promise<{ changed: number; scanned: number }> {
   const cutoffId = getMinUuidv7ForDate(cutoff)
   // Recheck holds and defer any history linked to a notice outside the locked page.
-  const lockedNoticeIds = await lockReviewDisputePreservation(query, ids, cutoffId)
+  const { evaluatedIds, lockedNoticeIds } = await prepareReviewDisputePreservation(
+    query,
+    ids,
+    cutoffId,
+    now,
+  )
   const result = await query(
     `/* deleteExpiredReviewDisputeChanges */
      DELETE FROM review_dispute_lifecycle_changes AS change
@@ -122,7 +152,7 @@ export async function deleteExpiredReviewDisputeChanges(
          JOIN copyright_case_preservation_holds hold ON hold.copyright_notice_id = target.copyright_notice_id
          WHERE placement.post_id = dispute.post_id AND hold.released_at IS NULL
        )`,
-    [ids, cutoffId, now, lockedNoticeIds],
+    [evaluatedIds, cutoffId, now, lockedNoticeIds],
   )
-  return result.rowCount ?? 0
+  return { changed: result.rowCount ?? 0, scanned: evaluatedIds.length }
 }

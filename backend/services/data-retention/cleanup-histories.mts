@@ -153,7 +153,8 @@ async function cleanupHistoryPage(
   const forwardIds = rows.slice(0, forwardBudget).map(row => row.id)
   const pageIds = [...residual.map(row => row.id), ...forwardIds]
   // Recheck after a residual hit; an empty probe leaves room for forward work.
-  const hasMore = residual.length > 0 || rows.length > forwardBudget
+  let hasMore = residual.length > 0 || rows.length > forwardBudget
+  let scanned = pageIds.length
   let changed = 0
   if (pageIds.length > 0) {
     // This transaction-local flag is accepted only by the named immutable history
@@ -161,12 +162,17 @@ async function cleanupHistoryPage(
     await transaction(
       `/* enableHistoryRetentionDelete */ SELECT set_config('app.history_retention_cleanup', 'on', true)`,
     )
-    changed = await mutatePage(transaction, kind, pageIds, cutoff)
+    const result = await mutatePage(transaction, kind, pageIds, cutoff)
+    changed = typeof result === 'number' ? result : result.changed
+    if (typeof result !== 'number') {
+      scanned = result.scanned
+      hasMore ||= scanned < pageIds.length
+    }
   }
   const nextCursorId = monotonic
     ? (forwardIds.at(-1) ?? cursorId)
     : hasMore
-      ? forwardIds.at(-1)!
+      ? pageIds[scanned - 1]!
       : null
   if (persistent) {
     const { rowCount } = await transaction(
@@ -180,5 +186,5 @@ async function cleanupHistoryPage(
     if (rowCount !== 1) throw new Error(`${kind} history retention checkpoint was not saved`)
   }
   await transaction.commit()
-  return { scanned: pageIds.length, changed, hasMore, cursorId: nextCursorId }
+  return { scanned, changed, hasMore, cursorId: nextCursorId }
 }

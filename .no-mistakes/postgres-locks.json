@@ -32,6 +32,11 @@
       "category": "advisory-lock"
     },
     {
+      "key": "0472fdbd7d0878ccd1be391b25ff3a09#1",
+      "file": "backend/services/data-retention/cleanup-monthly-audit-history.mts",
+      "category": "for-share"
+    },
+    {
       "key": "054a246644bfb48598389e7d9b05a566#1",
       "file": "backend/services/data-retention/security-record-page.mts",
       "category": "skip-locked"
@@ -155,11 +160,6 @@
       "key": "17b93ebe62b89c74a5934245e2128881#1",
       "file": "backend/services/memberships/refund-reconciliation/dispatcher.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "17d15c144535c520947295c3e88685e4#1",
-      "file": "backend/services/data-retention/cleanup-monthly-audit-history.mts",
-      "category": "for-share"
     },
     {
       "key": "17f7614cc4b53ffbf492869df3deb0de#1",
