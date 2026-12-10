@@ -675,6 +675,14 @@
     "measured": 146,
     "reason": "Most execution buffers came from CTE Scan"
   },
+  "notification-rss-historical-recipient-population|0|selectRssFeedItemNotificationRecipientPage:force_custom_plan|force_custom_plan": {
+    "measured": 6043,
+    "reason": "One indexed page lookup filters the seeded post-publication subscriptions and returns up to 300 topic recipients in one row (#7727)"
+  },
+  "notification-rss-historical-recipient-population|0|selectRssFeedItemNotificationRecipientPage:force_generic_plan|force_generic_plan": {
+    "measured": 6043,
+    "reason": "One indexed page lookup filters the seeded post-publication subscriptions and returns up to 300 topic recipients in one row (#7727)"
+  },
   "notifications-mark-all-read-at-cap|0|markAllNotificationsRead:force_custom_plan|force_custom_plan": {
     "measured": 26100,
     "reason": "Most execution buffers came from CTE Scan"
