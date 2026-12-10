@@ -570,8 +570,6 @@
       "POST /api/v1/communities/:idOrSlug/warnings",
       "POST /api/v1/disputes/:id/resolution-drafts",
       "POST /api/v1/mq/backfills/:id/runs",
-      "POST /api/v1/mq/queues/:name/domains/:domain/pause",
-      "POST /api/v1/mq/queues/:name/domains/:domain/resume",
       "POST /api/v1/mq/queues/:name/domains/:domain/retry-failed",
       "POST /api/v1/mq/queues/:name/pause",
       "POST /api/v1/mq/queues/:name/resume",
