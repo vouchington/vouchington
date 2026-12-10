@@ -1393,7 +1393,7 @@
       },
       "list_copyright_email_intakes": {
         "measured": {
-          "list": 1628,
+          "list": 1578,
           "core": 298
         },
         "max": {
@@ -1403,7 +1403,7 @@
       },
       "get_copyright_email_intake": {
         "measured": {
-          "list": 1895,
+          "list": 1845,
           "core": 265
         },
         "max": {

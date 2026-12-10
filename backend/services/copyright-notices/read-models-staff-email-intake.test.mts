@@ -16,14 +16,16 @@ describe('staff email intake source availability', () => {
       changeSource: commitCopyrightEmailReceiptErasureMarker,
       erasedAt: expect.any(Date),
       hasRawObject: true,
+      parseCount: 0,
     },
     {
       label: 'its original pointer is cleared',
       changeSource: eraseTestCopyrightEmailIntakeOriginal,
       erasedAt: null,
       hasRawObject: false,
+      parseCount: 1,
     },
-  ])('hides the detail when $label', async ({ changeSource, erasedAt, hasRawObject }) => {
+  ])('hides the detail when $label', async ({ changeSource, erasedAt, hasRawObject, parseCount }) => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const label = 'staff-detail-retention'
     const intake = await createRetentionParsedEmail(label, { reply: true })
@@ -40,7 +42,7 @@ describe('staff email intake source availability', () => {
     await expect(readCopyrightIntakeRetentionState(intake.id)).resolves.toMatchObject({
       intakeExists: true,
       hasRawObject,
-      parseCount: 1,
+      parseCount,
     })
     await expect(getCopyrightStaffEmailIntake(intake.id, moderator)).resolves.toBeNull()
   })
