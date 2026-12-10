@@ -1,7 +1,7 @@
 'use client'
 
 import type { Dispatch, SetStateAction } from 'react'
-import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields'
+import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields-state'
 import { ExperienceComposer } from '../experience-composer'
 import { DiscussionFields, type DiscussionCategoryEntry } from '../discussion-fields'
 import { ReviewTopicsFieldset, type ReviewTopicEntry } from '../post-form-sections'

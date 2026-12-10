@@ -1,4 +1,4 @@
-import type { StructuredDataState } from '../experience-fields'
+import type { StructuredDataState } from '../experience-fields-state'
 
 export function getPostStructuredData(input: {
   structuredData: StructuredDataState

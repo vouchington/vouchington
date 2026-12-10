@@ -7,7 +7,7 @@ import {
 } from '@/lib/api/client/post-mutations'
 import type { PostMutationResponseBody } from '@/types/api-responses'
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
-import type { StructuredDataState, ExperienceTemplateKey } from '../experience-fields'
+import type { StructuredDataState, ExperienceTemplateKey } from '../experience-fields-state'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import type { ImageEntry } from '../post-form-images-fieldset'
 import { linkRelatedUrls } from './related-url-links'

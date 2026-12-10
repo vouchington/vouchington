@@ -1,7 +1,7 @@
 import { EXPERIENCE_TEMPLATES } from '@ts-shared/experiences'
 import type { AudienceDefaults } from './types'
 import type { Post } from '@/types/posts'
-import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields'
+import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields-state'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import type { Topic } from '@/types/topics'
 import type { FinancialProfile } from '@/types/my'

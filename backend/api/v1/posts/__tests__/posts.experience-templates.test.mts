@@ -5,7 +5,7 @@ import {
   createTestUserWithAge,
   insertTestTopic,
 } from '@voucha/test-helpers'
-import { read } from '@data-stores/psql'
+import { readTestExperienceRow } from '@voucha/test-helpers/entities/experiences'
 
 describe('experience submission', () => {
   it('publishes a neutral month-only experience on an untemplated topic with another tag', async () => {
@@ -47,21 +47,13 @@ describe('experience submission', () => {
         outcome_text: 'Both sessions stayed open',
       },
     })
-    const { rows } = await read(
-      `/* testFreeFormExperienceStorage */
-        SELECT template_key, outcome, occurred_on::text, occurred_precision, details
-        FROM experiences WHERE post_id = $1`,
-      [created.body.post.id],
-    )
-    expect(rows).toEqual([
-      {
-        template_key: null,
-        outcome: null,
-        occurred_on: '2026-11-01',
-        occurred_precision: 'month',
-        details: {},
-      },
-    ])
+    expect(await readTestExperienceRow(created.body.post.id)).toEqual({
+      template_key: null,
+      outcome: null,
+      occurred_on: '2026-11-01',
+      occurred_precision: 'month',
+      details: {},
+    })
   })
 
   it('selects the employer template by facet on a generic topic', async () => {

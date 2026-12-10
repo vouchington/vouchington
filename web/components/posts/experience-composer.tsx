@@ -4,13 +4,16 @@ import type { Dispatch, SetStateAction } from 'react'
 import { EXPERIENCE_TEMPLATES, type BuiltInExperienceTemplateKey } from '@ts-shared/experiences'
 import type { FinancialProfile } from '@/types/my'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { TopicAutocomplete } from './topic-autocomplete'
-import { prepareDataForVertical, type StructuredDataState } from './experience-fields-state'
 import {
-  ExperienceTemplateFields,
-  type ExperienceTemplateValues,
-} from './experience-template-fields'
+  prepareDataForVertical,
+  toTemplateValues,
+  type StructuredDataState,
+} from './experience-fields-state'
+import { ExperienceTemplateFields } from './experience-template-fields'
 import {
   experienceFieldAria,
   experienceFieldErrorId,
@@ -124,14 +127,14 @@ export function ExperienceComposer({
                   className='flex items-center justify-between gap-2'
                 >
                   <span>{topicNames[id] ?? id}</span>
-                  <button
-                    className='underline'
+                  <Button
+                    variant='link'
                     type='button'
                     disabled={disabled}
                     onClick={() => onChange({ ...data, topic_ids: tags.filter(tag => tag !== id) })}
                   >
                     {t('shared.experienceTemplate.form.removeTopic')}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -162,39 +165,20 @@ export function ExperienceComposer({
             }}
           />
           {keepsFinancialProfile && (
-            <Label className='gap-2'>
-              <input
-                type='checkbox'
+            <div className='flex items-center gap-2'>
+              <Checkbox
+                id='experience-save-profile'
                 checked={saveToProfile}
                 disabled={disabled}
-                onChange={event => onSaveToProfileChange(event.target.checked)}
+                onCheckedChange={checked => onSaveToProfileChange(checked === true)}
               />
-              {t('shared.experienceTemplate.form.saveProfile')}
-            </Label>
+              <Label htmlFor='experience-save-profile'>
+                {t('shared.experienceTemplate.form.saveProfile')}
+              </Label>
+            </div>
           )}
         </>
       )}
     </div>
   )
-}
-
-function toTemplateValues(
-  templateKey: BuiltInExperienceTemplateKey | null,
-  data: StructuredDataState,
-): ExperienceTemplateValues {
-  const template = templateKey ? EXPERIENCE_TEMPLATES[templateKey] : undefined
-  const values = (fields: readonly { id: string }[]) =>
-    Object.fromEntries(
-      fields.filter(field => data[field.id] != null).map(field => [field.id, data[field.id]]),
-    )
-  return {
-    templateKey,
-    attempt: typeof data.attempt === 'string' ? data.attempt : '',
-    outcome: typeof data.result === 'string' ? data.result : '',
-    outcomeText: typeof data.outcome_text === 'string' ? data.outcome_text : '',
-    occurredOn: typeof data.application_date === 'string' ? data.application_date : '',
-    occurredPrecision: data.occurred_precision === 'month' ? 'month' : 'day',
-    details: values(template?.fields ?? []),
-    typedFields: values(template?.typedFields ?? []),
-  }
 }

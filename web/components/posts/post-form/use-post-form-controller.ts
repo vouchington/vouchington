@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { ExperienceTemplateKey } from '../experience-fields'
+import type { ExperienceTemplateKey } from '../experience-fields-state'
 import type { ExperienceFieldErrors } from '../experience-validation'
 import { useDiscussionCategoryState } from './discussion-category-state'
 import { usePostImageState } from './image-state'

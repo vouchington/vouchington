@@ -1,5 +1,5 @@
 import { useRef, type Dispatch, type RefObject, type SetStateAction, type SubmitEvent } from 'react'
-import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields'
+import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields-state'
 import type { ExperienceFieldErrors } from '../experience-validation'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { useRecaptchaToken } from '@/hooks/use-recaptcha-token'

@@ -1,6 +1,6 @@
 import onError from '@/lib/on-error'
 import { updateMyFinancialProfile } from '@/lib/api/client/financial-profile'
-import type { StructuredDataState } from '../experience-fields'
+import type { StructuredDataState } from '../experience-fields-state'
 import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
 import type { FinancialProfile } from '@/types/my'
 

@@ -2,11 +2,9 @@
 
 import { useState } from 'react'
 import { CURRENCIES, type CurrencyCode, type Money, type MoneyRange } from '@ts-shared/money'
+import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { BankAccountMoneyInput } from './bank-account-money-input'
-
-const selectClassName =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm'
 
 type MoneyFieldProps = {
   id: string
@@ -40,9 +38,8 @@ export function ExperienceTemplateMoneyField({
         <Label htmlFor={`${id}-currency`}>
           {translate('shared.experienceTemplate.form.currency')}
         </Label>
-        <select
+        <NativeSelect
           id={`${id}-currency`}
-          className={selectClassName}
           disabled={disabled || !!money || !!range}
           value={currency}
           aria-describedby={money || range ? `${id}-currency-help` : undefined}
@@ -59,7 +56,7 @@ export function ExperienceTemplateMoneyField({
               {item.code.toUpperCase()}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       {(money || range) && (
         <p

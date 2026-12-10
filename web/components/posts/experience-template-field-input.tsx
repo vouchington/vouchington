@@ -3,13 +3,11 @@
 import type { CurrencyCode } from '@ts-shared/money'
 import type { ExperienceField } from '@ts-shared/experiences'
 import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { ExperienceFieldError } from './experience-field-error'
 import { experienceFieldErrorId, type ExperienceFieldErrors } from './experience-validation'
 import { ExperienceTemplateMoneyField } from './experience-template-money-field'
-
-const selectClassName =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm'
 
 type FieldProps = {
   id: string
@@ -52,9 +50,8 @@ export function ExperienceTemplateFieldInput({
     return (
       <div className='space-y-1'>
         <Label htmlFor={id}>{label}</Label>
-        <select
+        <NativeSelect
           id={id}
-          className={selectClassName}
           aria-invalid={hasError || undefined}
           aria-describedby={hasError ? experienceFieldErrorId('credit_score_range') : undefined}
           disabled={disabled}
@@ -85,7 +82,7 @@ export function ExperienceTemplateFieldInput({
               <option value='false'>{translate('shared.experienceTemplate.form.no')}</option>
             </>
           )}
-        </select>
+        </NativeSelect>
         {field.id === 'credit_score_range' && (
           <ExperienceFieldError
             errors={errors}

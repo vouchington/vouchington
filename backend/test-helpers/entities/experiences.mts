@@ -148,3 +148,13 @@ export async function insertTestExperienceDetails(
     options,
   )
 }
+
+export async function readTestExperienceRow(postId: string) {
+  const { rows } = await read(
+    `/* readTestExperienceRow */
+      SELECT template_key, outcome, occurred_on::text, occurred_precision, details
+      FROM experiences WHERE post_id = $1`,
+    [postId],
+  )
+  return rows[0]
+}

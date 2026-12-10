@@ -1,6 +1,9 @@
+import { EXPERIENCE_TEMPLATES, type BuiltInExperienceTemplateKey } from '@ts-shared/experiences'
 import type { FinancialProfile } from '@/types/my'
 import type { CurrencyCode } from '@ts-shared/money'
 import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
+export type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
+
 export type StructuredDataState = Record<string, unknown>
 
 const CREDIT_CARD_ONLY_KEYS = new Set([
@@ -83,5 +86,37 @@ export function changeStructuredDataCurrency(
 function seedMissing(target: StructuredDataState, fields: Array<[string, unknown]>): void {
   for (const [key, value] of fields) {
     if (value != null && target[key] === undefined) target[key] = value
+  }
+}
+
+export type ExperienceTemplateValues = {
+  templateKey: BuiltInExperienceTemplateKey | null
+  attempt: string
+  outcome: string
+  outcomeText: string
+  occurredOn: string
+  occurredPrecision: 'day' | 'month'
+  details: Record<string, unknown>
+  typedFields: Record<string, unknown>
+}
+
+export function toTemplateValues(
+  templateKey: BuiltInExperienceTemplateKey | null,
+  data: StructuredDataState,
+): ExperienceTemplateValues {
+  const template = templateKey ? EXPERIENCE_TEMPLATES[templateKey] : undefined
+  const values = (fields: readonly { id: string }[]) =>
+    Object.fromEntries(
+      fields.filter(field => data[field.id] != null).map(field => [field.id, data[field.id]]),
+    )
+  return {
+    templateKey,
+    attempt: typeof data.attempt === 'string' ? data.attempt : '',
+    outcome: typeof data.result === 'string' ? data.result : '',
+    outcomeText: typeof data.outcome_text === 'string' ? data.outcome_text : '',
+    occurredOn: typeof data.application_date === 'string' ? data.application_date : '',
+    occurredPrecision: data.occurred_precision === 'month' ? 'month' : 'day',
+    details: values(template?.fields ?? []),
+    typedFields: values(template?.typedFields ?? []),
   }
 }
