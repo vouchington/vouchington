@@ -157,9 +157,6 @@ export function ExperienceComposer({
                 topic_ids: tags,
                 topic_names: topicNames,
                 currency: data.currency,
-                ...(data.total_credit_limit_all_cards === null
-                  ? { total_credit_limit_all_cards: null }
-                  : {}),
                 ...next.details,
                 ...next.typedFields,
                 ...(next.templateKey

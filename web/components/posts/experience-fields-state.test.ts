@@ -61,7 +61,7 @@ describe('experience field state', () => {
     ).not.toHaveProperty('total_credit_limit_all_cards')
   })
 
-  it('clears structured money with explicit profile-sync nulls when currency changes', () => {
+  it('removes incompatible money when currency changes', () => {
     expect(
       changeStructuredDataCurrency(
         {
@@ -76,8 +76,6 @@ describe('experience field state', () => {
     ).toEqual({
       currency: 'jpy',
       credit_score_range: '700-749',
-      stated_income_range: null,
-      total_credit_limit_all_cards: null,
     })
   })
 
@@ -101,8 +99,6 @@ describe('experience field state', () => {
     expect(changed).toEqual({
       currency: 'jpy',
       credit_score_range: '700-749',
-      stated_income_range: null,
-      total_credit_limit_all_cards: null,
       account_type: 'checking',
     })
     expect(

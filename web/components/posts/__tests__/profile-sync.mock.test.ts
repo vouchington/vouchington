@@ -173,21 +173,50 @@ describe('updateProfileFromStructuredData', () => {
           null,
         ),
     },
-  ])('keeps profile clears but omits credit-card fields after $name', async ({ makeState }) => {
-    const internalState = makeState()
+  ])(
+    'clears incompatible profile fields and omits credit-card fields after $name',
+    async ({ makeState }) => {
+      const internalState = makeState()
 
-    await updateProfileFromStructuredData(internalState)
+      await updateProfileFromStructuredData(internalState, currentProfile)
 
+      expect(updateMyFinancialProfile).toHaveBeenCalledWith({
+        currency: 'jpy',
+        stated_income_range: null,
+        total_credit_limit: null,
+      })
+      const postStructuredData = getPostStructuredData({
+        structuredData: internalState,
+        experienceTemplateKey: 'bank_account',
+      })
+      expect(postStructuredData).toEqual({ currency: 'jpy' })
+    },
+  )
+
+  it('preserves profile money after a bank draft returns to its original currency', async () => {
+    const initial = prepareDataForVertical('bank_account', { currency: 'usd' }, currentProfile)
+    const changed = changeStructuredDataCurrency(initial, 'cad')
+    const restored = changeStructuredDataCurrency(changed, 'usd')
+    await updateProfileFromStructuredData(restored, currentProfile)
+    expect(updateMyFinancialProfile).toHaveBeenCalledWith({ currency: 'usd' })
+    expect(restored).not.toHaveProperty('total_credit_limit_all_cards')
+    expect(restored).not.toHaveProperty('stated_income_range')
+  })
+
+  it('retains intentional money clears through a currency round trip', async () => {
+    const initial = {
+      currency: 'usd',
+      stated_income_range: null,
+      total_credit_limit_all_cards: null,
+    }
+    const changed = changeStructuredDataCurrency(initial, 'cad')
+    const restored = changeStructuredDataCurrency(changed, 'usd')
+    await updateProfileFromStructuredData(restored, currentProfile)
     expect(updateMyFinancialProfile).toHaveBeenCalledWith({
-      currency: 'jpy',
+      currency: 'usd',
       stated_income_range: null,
       total_credit_limit: null,
     })
-    const postStructuredData = getPostStructuredData({
-      structuredData: internalState,
-      experienceTemplateKey: 'bank_account',
-    })
-    expect(postStructuredData).toEqual({ currency: 'jpy' })
   })
 
   it('omits cleared optional fields from credit-card post serialization', () => {

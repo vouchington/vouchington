@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { BuiltInExperienceTemplateKey } from '@ts-shared/experiences'
+import type { FinancialProfile } from '@/types/my'
 import { ExperienceComposer } from '../experience-composer'
 import type { StructuredDataState } from '../experience-fields-state'
 import { getPostStructuredData } from '../post-form/structured-data'
@@ -52,7 +53,7 @@ vi.mock(
     }) as typeof import('../topic-autocomplete'),
 )
 
-function renderComposer() {
+function renderComposer(profile?: FinancialProfile) {
   const changed = vi.fn<(data: StructuredDataState) => void>()
   function Form() {
     const [key, setKey] = useState<BuiltInExperienceTemplateKey | null>('credit_card')
@@ -78,6 +79,7 @@ function renderComposer() {
             return resolved
           })
         }
+        profile={profile}
         saveToProfile={false}
         onSaveToProfileChange={() => {}}
         disabled={false}
@@ -133,6 +135,27 @@ describe('experience primary topic replacement', () => {
       application_date: '2026-10-01',
       occurred_precision: 'month',
     })
+  })
+
+  it('does not synthesize profile clears after a bank currency round trip and later edits', () => {
+    const profile: FinancialProfile = {
+      user_id: 'user-1',
+      currency: 'usd',
+      credit_score_range: null,
+      stated_income_range: { minimum: { amount: 5000000, currency: 'usd' }, maximum: null },
+      total_credit_limit: { amount: 1000000, currency: 'usd' },
+      years_of_credit_history: null,
+      hard_inquiries_12m: null,
+      cards_opened_24m: null,
+      updated_at: '2026-01-01T00:00:00Z',
+    }
+    const changed = renderComposer(profile)
+    fireEvent.click(screen.getByText('experience-primary-topic bank'))
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'cad' } })
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'usd' } })
+    fireEvent.change(screen.getByLabelText('Attempt'), { target: { value: 'apply' } })
+    expect(changed.mock.lastCall?.[0]).not.toHaveProperty('total_credit_limit_all_cards')
+    expect(changed.mock.lastCall?.[0]).not.toHaveProperty('stated_income_range')
   })
 
   it('preserves the date and tags when changing templates', () => {

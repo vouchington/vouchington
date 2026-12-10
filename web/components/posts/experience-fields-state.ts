@@ -36,12 +36,9 @@ export function prepareDataForVertical(
   userFinancialProfile: FinancialProfile | null | undefined,
 ): StructuredDataState {
   const keysToRemove = vertical === 'credit_card' ? BANK_ACCOUNT_ONLY_KEYS : CREDIT_CARD_ONLY_KEYS
-  const preserveTotalCreditLimitClear =
-    vertical === 'bank_account' && structuredData.total_credit_limit_all_cards === null
   const next = Object.fromEntries(
     Object.entries(structuredData).filter(([key]) => !keysToRemove.has(key)),
   )
-  if (preserveTotalCreditLimitClear) next.total_credit_limit_all_cards = null
   next.currency ??= userFinancialProfile?.currency ?? 'usd'
   if (!userFinancialProfile) return next
 
@@ -72,15 +69,14 @@ export function changeStructuredDataCurrency(
   previous: StructuredDataState,
   currency: CurrencyCode,
 ): StructuredDataState {
-  return {
-    ...Object.fromEntries(
-      Object.entries({ ...previous, currency }).filter(
-        ([key]) => !MONEY_KEYS.has(key) || key === 'currency',
-      ),
+  return Object.fromEntries(
+    Object.entries({ ...previous, currency }).filter(
+      ([key, value]) =>
+        !MONEY_KEYS.has(key) ||
+        (value === null &&
+          (key === 'stated_income_range' || key === 'total_credit_limit_all_cards')),
     ),
-    stated_income_range: null,
-    total_credit_limit_all_cards: null,
-  }
+  )
 }
 
 function seedMissing(target: StructuredDataState, fields: Array<[string, unknown]>): void {
