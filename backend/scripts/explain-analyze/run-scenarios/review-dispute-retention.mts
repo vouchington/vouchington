@@ -7,6 +7,7 @@ import { getReviewDisputeByIdFromPrimary, listDisputesForPost } from '@services/
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
+import { captureDisputeCopyrightNoticeBudget } from './review-dispute-copyright-notice-budget.mts'
 
 const COHORT_SIZE = 1_000
 const PAGE_SIZE = 10
@@ -89,6 +90,7 @@ export async function runReviewDisputeRetentionScenario(): Promise<void> {
     )
     await write(`/* cleanupReviewDisputeRetention:vacuum */ VACUUM (ANALYZE) ${RELATION}`)
   }
+  await captureDisputeCopyrightNoticeBudget(topicId)
 }
 
 async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {

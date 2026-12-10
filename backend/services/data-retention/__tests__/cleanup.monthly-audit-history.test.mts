@@ -14,11 +14,7 @@ import {
   runRetentionWithPendingCopyrightHoldForTest,
   runRetentionWithPendingHoldForTest,
 } from '@voucha/test-helpers/preservation-hold-retention-race'
-import {
-  createCopyrightDisputeFixture,
-  explainCopyrightDisputeTargetScans,
-} from '@voucha/test-helpers/copyright-dispute-retention-fixture'
-import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
+import { createCopyrightDisputeFixture } from '@voucha/test-helpers/copyright-dispute-retention-fixture'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   positionHistoryCursorForTest,
@@ -241,19 +237,7 @@ describe('monthly audit history retention', () => {
         expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
       },
     )
-    const { result, queries } = await withCapturedTestQueries(run)
-    expect(result.histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
-    const query = queries.find(call =>
-      call.text.includes('/* listReviewDisputeCopyrightNotices */'),
-    )
-    if (!query) throw new Error('Expected to capture copyright notice discovery')
-    const targetScans = await explainCopyrightDisputeTargetScans(query)
-    expect(targetScans).toHaveLength(1)
-    expect(targetScans[0]).toMatchObject({
-      'Index Name': 'idx_copyright_notice_targets__placement',
-      'Actual Rows': 2,
-      'Actual Loops': 1,
-    })
+    expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
     expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 1, hasMore: false })
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([held.historyId, oversized.historyId])
   })
