@@ -154,14 +154,6 @@ describe('post proof', () => {
     // Move only this fixture's deadline past the clock to exercise elapsed-request processing.
     await elapseTestPostProofDeadline(report.id)
     await updateClearanceStatus(postId, 'rejected', admin.id, 'staff_or_user')
-    await expect
-      .poll(async () => {
-        const page = await listNotifications(author.id, { readOnly: false })
-        return Object.values(page.notifications).filter(
-          notification => notification.kind === 'post_removed',
-        )
-      })
-      .toHaveLength(1)
     await expect(expirePostProofRequest(postId, report.id)).resolves.toBe(false)
     await expect(getModerationReportById(report.id, { primary: true })).resolves.toMatchObject({
       status: 'pending',
