@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -21,6 +22,7 @@ async function createStaffRequest() {
 }
 
 describe('standalone copyright receipt preservation routes', () => {
+  useCopyrightOperationalCursorReservation()
   beforeEach(async () => {
     oldReview = await copyrightReceiptReviewFixturePriority()
   })
