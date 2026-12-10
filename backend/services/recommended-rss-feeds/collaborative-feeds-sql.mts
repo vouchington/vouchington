@@ -23,12 +23,8 @@ export function collaborativeFeedsCtesSql(): string {
       ORDER BY created_at DESC, object_id DESC
       LIMIT ${viewerFeedLimit}
     ),
-    -- Collaborative feeds (weight 2.0): feeds followed by users who share feed overlap
-    collaborative_feeds AS (
-      SELECT
-        co_followed.object_id AS feed_id,
-        2.0 AS score,
-        'collaborative'::TEXT AS reason
+    collaborative_feed_signals AS (
+      SELECT co_followed.object_id AS feed_id, COUNT(*) AS signal_count
       FROM collaborative_seed_feeds seed
       CROSS JOIN LATERAL (
         SELECT ufr1.subject_id
@@ -51,15 +47,19 @@ export function collaborativeFeedsCtesSql(): string {
         ORDER BY ufr2.created_at DESC, ufr2.object_id DESC
         LIMIT ${coFollowerFeedLimit}
       ) co_followed
-      JOIN rss_feeds rf
-        ON rf.id = co_followed.object_id
-        AND rf.deleted_at IS NULL
-      JOIN view_rss_feed_current_states current_state
-        ON current_state.rss_feed_id = rf.id
-        AND current_state.is_enabled = TRUE
-        AND current_state.is_discoverable = TRUE
       WHERE ${rssFollowSignalEligibilitySql}
         AND NOT EXISTS (SELECT 1 FROM user_followed_feeds WHERE user_followed_feeds.feed_id = co_followed.object_id)
         AND NOT EXISTS (SELECT 1 FROM user_muted_feeds WHERE user_muted_feeds.feed_id = co_followed.object_id)
+      GROUP BY co_followed.object_id
+    ),
+    -- Count each signal, then check feed eligibility once per candidate even without Memoize.
+    collaborative_feeds AS (
+      SELECT signals.feed_id, 2.0 * signals.signal_count AS score, 'collaborative'::TEXT AS reason
+      FROM collaborative_feed_signals signals
+      JOIN rss_feeds rf
+        ON rf.id = signals.feed_id
+        AND rf.deleted_at IS NULL
+        AND rf.is_enabled = TRUE
+        AND rf.is_discoverable = TRUE
     ),`
 }
