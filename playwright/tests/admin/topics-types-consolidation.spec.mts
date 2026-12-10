@@ -25,7 +25,6 @@ const REMOVED_TYPE_VALUES = [
 
 test.describe('Topic types consolidation', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
-  test.describe.configure({ mode: 'serial' })
 
   test('topic type picker offers exactly the 6 user-selectable types', async ({ page }) => {
     const suffix = randomSuffix()

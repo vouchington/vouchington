@@ -1,11 +1,5 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
-import {
-  test,
-  expect,
-  type Locator,
-  type Page,
-  protectPlaywrightHookTimeouts,
-} from '../../helpers/test.mts'
+import { test, expect, type Locator, type Page } from '../../helpers/test.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
@@ -16,24 +10,18 @@ import { randomSuffix } from 'vouchington-tooling/playwright'
 const SEEDED_TOPIC_ID = '019c64e6-f8a0-7000-a000-000000000001'
 const SEEDED_TOPIC_TYPE = 'card'
 
+async function seedTopicWithDomain() {
+  const suffix = randomSuffix()
+  const topic = await insertTestTopic(
+    `Manage Source Test Topic ${suffix}`,
+    `manage-source-test-${suffix}`,
+  )
+  await linkTopicHostname(topic.id, `manage-source-${suffix}.example.com`)
+  return topic
+}
+
 test.describe('Admin Manage Source', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
-  test.describe.configure({ mode: 'serial' })
-
-  let topicId: string
-  let topicType: string
-
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    const suffix = randomSuffix()
-    const topic = await insertTestTopic(
-      `Manage Source Test Topic ${suffix}`,
-      `manage-source-test-${suffix}`,
-    )
-    topicId = topic.id
-    topicType = topic.urlSlug
-    await linkTopicHostname(topic.id, `manage-source-${suffix}.example.com`)
-  })
 
   test('should redirect unauthenticated users to home', async ({ page }) => {
     await page.context().clearCookies()
@@ -42,7 +30,8 @@ test.describe('Admin Manage Source', () => {
   })
 
   test('should show domains section when topic has no RSS feed', async ({ page }) => {
-    await navigateTo(page, `/${topicType}/${topicId}/settings/domains`)
+    const topic = await seedTopicWithDomain()
+    await navigateTo(page, `/${topic.urlSlug}/${topic.id}/settings/domains`)
 
     await expect(page.getByTestId('topic-settings-domains')).toBeVisible()
     await expect(page.getByTestId('domains-heading')).toBeVisible()
@@ -50,7 +39,8 @@ test.describe('Admin Manage Source', () => {
   })
 
   test('should show domains section', async ({ page }) => {
-    await navigateTo(page, `/${topicType}/${topicId}/settings/domains`)
+    const topic = await seedTopicWithDomain()
+    await navigateTo(page, `/${topic.urlSlug}/${topic.id}/settings/domains`)
 
     await expect(page.getByTestId('domains-heading')).toBeVisible()
     await expect(page.getByTestId('primary-domain-heading')).toBeVisible()

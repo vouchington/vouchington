@@ -1,41 +1,24 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertTestRssFeedCrawl } from '../../helpers/insert-test-rss-feed-crawl.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 
+async function seedSource() {
+  const suffix = randomSuffix()
+  const slug = `source-crawl-test-${suffix}`
+  const topic = await insertTestTopic(`Source Crawl Test Topic ${suffix}`, slug, 'rss_feed')
+  const feed = await insertTestRssFeed(topic.id, `source-crawl-${suffix}`)
+  return { topicId: topic.id, slug, feedId: feed.id }
+}
+
 test.describe('Admin Source Crawl Pages', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
-  let sourceTopicId: string
-  let sourceTopicSlug: string
-  let rssFeedId: string
-  let crawlId: string
-
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    const suffix = randomSuffix()
-    sourceTopicSlug = `source-crawl-test-${suffix}`
-    const topic = await insertTestTopic(
-      `Source Crawl Test Topic ${suffix}`,
-      sourceTopicSlug,
-      'rss_feed',
-    )
-    sourceTopicId = topic.id
-    const feed = await insertTestRssFeed(sourceTopicId, `source-crawl-${suffix}`)
-    rssFeedId = feed.id
-    const crawl = await insertTestRssFeedCrawl(feed.id, {
-      responseCode: 200,
-      feedData: {
-        items: [{ id: 'item-1', title: 'Test Crawl Item', url: 'https://example.com/1' }],
-      },
-    })
-    crawlId = crawl.id
-  })
-
   test('admin triggers a source crawl and sees it enqueued', async ({ page }) => {
+    const { topicId: sourceTopicId, feedId: rssFeedId } = await seedSource()
     await navigateTo(page, `/source/${sourceTopicId}/settings/source`)
     await expect(page.getByTestId('crawl-history-section')).toBeVisible()
     await waitForBelowFoldHydration(page)
@@ -60,6 +43,13 @@ test.describe('Admin Source Crawl Pages', () => {
   test('admin navigates from source settings to crawl history, crawl detail, and ingested items', async ({
     page,
   }) => {
+    const { topicId: sourceTopicId, slug: sourceTopicSlug, feedId } = await seedSource()
+    const { id: crawlId } = await insertTestRssFeedCrawl(feedId, {
+      responseCode: 200,
+      feedData: {
+        items: [{ id: 'item-1', title: 'Test Crawl Item', url: 'https://example.com/1' }],
+      },
+    })
     await navigateTo(page, `/source/${sourceTopicId}/settings/source`)
     await expect(page.getByTestId('crawl-history-section')).toBeVisible()
     await expect(page.getByTestId('crawl-history-view-ingested-items')).toBeVisible()
