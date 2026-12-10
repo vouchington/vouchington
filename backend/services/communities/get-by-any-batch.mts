@@ -32,16 +32,17 @@ export async function getCommunitiesByAnyBatch(
   // Cache fills, caller-owned reads and the two key kinds are different statements, so a request
   // that resolves one community by slug and again by id is not reported as one repeated query.
   const live = needsLiveRead(options)
-  const statement = selectCommunityWithOwner(sql`SELECT `).append(
+  const body = selectCommunityWithOwner(sql`SELECT `).append(
     sql` WHERE c.deleted_at IS NULL AND (c.id = ANY(${ids}::uuid[]) OR c.slug = ANY(${slugs}::text[]))`,
   )
-  const { rows } = live
-    ? await read(`/* getCommunitiesByAnyLive */ ${statement.text}`, statement.values, options)
+  const statement = live
+    ? `/* getCommunitiesByAnyLive */ ${body.text}`
     : slugs.length === 0
-      ? await read(`/* getCommunitiesByAnyIds */ ${statement.text}`, statement.values, options)
+      ? `/* getCommunitiesByAnyIds */ ${body.text}`
       : ids.length === 0
-        ? await read(`/* getCommunitiesByAnySlugs */ ${statement.text}`, statement.values, options)
-        : await read(`/* getCommunitiesByAnyBatch */ ${statement.text}`, statement.values, options)
+        ? `/* getCommunitiesByAnySlugs */ ${body.text}`
+        : `/* getCommunitiesByAnyBatch */ ${body.text}`
+  const { rows } = await read(statement, body.values, options)
   const byKey = new Map<string, CommunityWithOwner>()
   for (const row of rows as CommunityRowWithOwner[]) {
     const community = mapCommunityWithOwner(row)
