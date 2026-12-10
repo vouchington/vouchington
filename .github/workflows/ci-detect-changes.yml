@@ -84,7 +84,7 @@ jobs:
       tooling: ${{ steps.filter.outputs.tooling }}
       cloudflare-worker: ${{ steps.filter.outputs.cloudflare-worker }}
       lambdas: ${{ steps.filter.outputs.lambdas }}
-      explain-analyze: ${{ steps.filter.outputs.explain-analyze }}
+      explain-analyze: ${{ steps.areas.outputs.explain-analyze }}
       build-backend: ${{ steps.refine-runtime-web.outputs.runtime-build-backend }}
       build-backend-infra: ${{ steps.filter.outputs.build-backend-infra }}
       build-web: ${{ steps.refine-runtime-web.outputs.runtime-build-web }}
@@ -172,7 +172,9 @@ jobs:
           FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           DOCS_ONLY: ${{ steps.docs-check.outputs.docs-only }}
           WORKFLOW_ACTION_CHANGES: ${{ steps.filter.outputs.workflow-action-changes }}
-          BACKEND: ${{ steps.filter.outputs.backend == 'true' || steps.filter.outputs.backend-credentialed == 'true' || steps.filter.outputs.postgres-schema == 'true' || steps.filter.outputs.explain-analyze == 'true' || steps.refine-runtime-web.outputs.runtime-build-backend == 'true' || steps.filter.outputs.build-backend-infra == 'true' }}
+          SEED_ARTICLE_CHANGED: ${{ steps.docs-check.outputs.seed-article-changed }}
+          EXPLAIN_ANALYZE: ${{ steps.filter.outputs.explain-analyze }}
+          BACKEND: ${{ steps.filter.outputs.backend == 'true' || steps.filter.outputs.backend-credentialed == 'true' || steps.filter.outputs.postgres-schema == 'true' || steps.refine-runtime-web.outputs.runtime-build-backend == 'true' || steps.filter.outputs.build-backend-infra == 'true' }}
           WEB: ${{ steps.refine-runtime-web.outputs.runtime-web == 'true' || steps.refine-runtime-web.outputs.runtime-storybook == 'true' || steps.refine-runtime-web.outputs.runtime-playwright == 'true' || steps.refine-runtime-web.outputs.runtime-web-integration == 'true' || steps.filter.outputs.playwright-credentialed == 'true' || steps.refine-runtime-web.outputs.runtime-build-web == 'true' || steps.filter.outputs.build-web-infra == 'true' }}
           CLOUDFLARE_WORKER: ${{ steps.filter.outputs.cloudflare-worker }}
           LAMBDAS: ${{ steps.filter.outputs.lambdas }}

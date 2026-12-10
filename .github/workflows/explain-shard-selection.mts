@@ -1,3 +1,4 @@
+import type { DependencyResult } from 'no-mistakes'
 import {
   EXPLAIN_SHARDS,
   ORDINARY_SHARD_DOMAINS,
@@ -35,10 +36,11 @@ type SelectionInput = {
   changedFiles: readonly string[]
   seedInputs: ReadonlySet<string>
   entries: ReadonlyMap<string, ExplainShard>
-  /** Returns the shard entry files that depend on the given files. */
-  findReachedEntries: (files: readonly string[]) => readonly string[]
+  readDependencyReport: (files: readonly string[]) => DependencyReport
   exists: (file: string) => boolean
 }
+
+export type DependencyReport = Pick<DependencyResult, 'files' | 'diagnostics'>
 
 const SOURCE_FILE = /\.(?:m?ts|tsx|m?js|cjs|jsx)$/
 const TEST_FILE = /\.test\.(?:m?ts|tsx|m?js)$/
@@ -93,11 +95,22 @@ export function selectShards(input: SelectionInput): Selection {
     graphFiles.push(file)
   }
   try {
-    if (graphFiles.length > 0)
-      for (const entry of input.findReachedEntries(graphFiles)) {
-        const shard = entries.get(entry)
+    if (graphFiles.length > 0) {
+      const report = input.readDependencyReport(graphFiles)
+      const diagnostic = report.diagnostics[0]
+      if (diagnostic !== undefined) {
+        const { kind, config, file, detail } = diagnostic
+        return everything(
+          `dependency resolution incomplete (${kind}) at ${file ?? config ?? 'unknown path'}: ${detail}`,
+          total,
+        )
+      }
+      for (const { path } of report.files) {
+        if (path === undefined) continue
+        const shard = entries.get(path)
         if (shard !== undefined) selected.add(shard)
       }
+    }
   } catch (err) {
     return everything(`impact analysis failed: ${String(err).slice(0, 300)}`, total)
   }

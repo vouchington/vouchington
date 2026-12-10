@@ -15,7 +15,10 @@ function select(changedFiles: string[], reached: string[] = [], seedInputs: stri
     changedFiles,
     seedInputs: new Set(seedInputs),
     entries,
-    findReachedEntries: () => reached,
+    readDependencyReport: () => ({
+      files: reached.map(path => ({ path, depth: 1 })),
+      diagnostics: [],
+    }),
     exists: () => true,
   })
 }
@@ -70,7 +73,7 @@ describe('selectShards', () => {
       changedFiles: ['backend/services/gone.mts'],
       seedInputs: new Set(),
       entries,
-      findReachedEntries: () => [],
+      readDependencyReport: () => ({ files: [], diagnostics: [] }),
       exists: () => false,
     })
     expect(selection.mode).toBe('all')
@@ -81,12 +84,36 @@ describe('selectShards', () => {
       changedFiles: ['backend/services/a.mts'],
       seedInputs: new Set(),
       entries,
-      findReachedEntries: () => {
+      readDependencyReport: () => {
         throw new Error('timed out')
       },
       exists: () => true,
     })
     expect(selection).toMatchObject({ mode: 'all', skipped: [] })
     expect(selection.reason).toContain('timed out')
+  })
+
+  it('selects every shard when a report has an unresolved importer and reaches no shard entries', () => {
+    const importer = 'backend/services/a.mts'
+    const selection = selectShards({
+      changedFiles: [importer],
+      seedInputs: new Set(),
+      entries,
+      readDependencyReport: () => ({
+        files: [],
+        diagnostics: [
+          {
+            kind: 'invalid-extends',
+            config: 'backend/tsconfig.json',
+            file: importer,
+            detail: 'Cannot resolve the base config',
+            candidates: [],
+          },
+        ],
+      }),
+      exists: () => true,
+    })
+    expect(selection).toMatchObject({ mode: 'all', selected: EXPLAIN_SHARDS, skipped: [] })
+    expect(selection.reason).toContain(`at ${importer}: Cannot resolve the base config`)
   })
 })

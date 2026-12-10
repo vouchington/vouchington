@@ -1,7 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync } from 'node:fs'
 import type { ExplainShard } from '../../backend/scripts/explain-analyze/explain-shards.mts'
-import { listShardEntryFiles, selectShards, type Selection } from './explain-shard-selection.mts'
+import {
+  listShardEntryFiles,
+  selectShards,
+  type DependencyReport,
+  type Selection,
+} from './explain-shard-selection.mts'
 
 function renderSelectionSummary(selection: Selection, seconds: number): string {
   const lines = [
@@ -17,10 +22,10 @@ function renderSelectionSummary(selection: Selection, seconds: number): string {
   return `${lines.join('\n')}\n`
 }
 
-function findReachedEntriesWithNoMistakes(
+function readDependencyReport(
   files: readonly string[],
   entries: ReadonlyMap<string, ExplainShard>,
-): string[] {
+): DependencyReport {
   const output = execFileSync(
     'pnpm',
     [
@@ -32,14 +37,17 @@ function findReachedEntriesWithNoMistakes(
       '0',
       'dependents',
       '--format',
-      'paths',
+      'json',
       ...[...entries.keys()].flatMap(entry => ['--filter', entry]),
       '--',
       ...files,
     ],
     { encoding: 'utf8', timeout: 110_000, maxBuffer: 64 * 1024 * 1024 },
   )
-  return output.split('\n').filter(line => entries.has(line))
+  const report = JSON.parse(output) as DependencyReport
+  if (!Array.isArray(report.files) || !Array.isArray(report.diagnostics))
+    throw new Error('no-mistakes returned an invalid dependency report')
+  return report
 }
 
 export async function planExplainShards(changedFiles: readonly string[]): Promise<Selection> {
@@ -49,7 +57,7 @@ export async function planExplainShards(changedFiles: readonly string[]): Promis
     changedFiles,
     seedInputs: new Set(await listExplainSeedInputs()),
     entries,
-    findReachedEntries: files => findReachedEntriesWithNoMistakes(files, entries),
+    readDependencyReport: files => readDependencyReport(files, entries),
     exists: existsSync,
   })
 }
