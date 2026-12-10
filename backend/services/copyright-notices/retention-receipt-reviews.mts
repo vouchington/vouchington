@@ -92,6 +92,7 @@ export async function retireCopyrightReceiptReviewPage(
       WHERE id IN (
         SELECT review.id FROM copyright_notice_email_intake_reviews review
         WHERE review.copyright_notice_email_intake_id = ANY(${ids}::uuid[])
+          AND review.id < fn_min_uuidv7(CURRENT_TIMESTAMP)
           AND review.promoted_copyright_notice_id IS NULL
           AND fn_copyright_receipt_review_retirement_eligible(review.copyright_notice_email_intake_id)
         ORDER BY review.id LIMIT ${limit}

@@ -155,10 +155,6 @@ CREATE OR REPLACE TRIGGER trigger_copyright_repeat_infringer_reviews_updated_at
 BEFORE UPDATE ON copyright_repeat_infringer_reviews
 FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 
-
-CREATE INDEX idx_copyright_repeat_infringer_reviews__account
-  ON copyright_repeat_infringer_reviews (account_user_id);
-
 CREATE INDEX idx_copyright_repeat_infringer_reviews__outcome_by
   ON copyright_repeat_infringer_reviews (outcome_by_id);
 

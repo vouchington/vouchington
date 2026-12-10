@@ -47534,30 +47534,6 @@
           "unique": true,
           "valid": true
         },
-        "idx_copyright_repeat_infringer_reviews__account": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_repeat_infringer_reviews__account ON ONLY public.copyright_repeat_infringer_reviews USING btree (account_user_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "account_user_id",
-              "descending": false,
-              "expression": "account_user_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
         "idx_copyright_repeat_infringer_reviews__outcome_by": {
           "accessMethod": "btree",
           "constraintBacked": false,

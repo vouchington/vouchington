@@ -2218,7 +2218,6 @@
     "copyright_repeat_infringer_incidents.uq_copyrig_repeat_infringe_incident__account_user_id__notice_id",
     "copyright_repeat_infringer_incidents.uq_copyright_repeat_infringer_incidents__id__notice",
     "copyright_repeat_infringer_reviews.copyright_repeat_infringer_reviews_pkey",
-    "copyright_repeat_infringer_reviews.idx_copyright_repeat_infringer_reviews__account",
     "copyright_repeat_infringer_reviews.idx_copyright_repeat_infringer_reviews__outcome_by",
     "copyright_repeat_infringer_reviews.idx_copyright_repeat_infringer_reviews__retirement",
     "copyright_repeat_infringer_reviews.uq_copyright_repeat_infringer_reviews__account_id",
