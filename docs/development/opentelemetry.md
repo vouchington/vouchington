@@ -30,8 +30,13 @@ server when `OTEL_ENABLED=1`. Cloudflare Worker/workerd OTel is not wired.
 owner of the OTel TracerProvider and OTLP export. Sentry SDK v11 reports its spans natively, so it
 registers no provider and adds no OTLP span processor.
 
-- Sentry stays disabled unless `ENVIRONMENT` is `staging` or `production`, so local and CI runs
-  send traces to the collector only, never Sentry errors.
+- Staging and production use their configured HTTPS Sentry DSNs. Uncredentialed backend and
+  Playwright shards use Sentry Local on runner loopback. Each shard reports a count and groups
+  captured events by source, exception type and code location in the Actions job summary. Counts
+  are informational. Backend projects that mock Sentry continue to exercise their mocks.
+- Sentry Local uses a synthetic public DSN and disables Sentry tracing. The receiver's final
+  ingest probe is excluded from the count. If startup or the probe fails, the summary reports
+  that the count is unavailable.
 - The web server sets `enableOpenTelemetrySetup: false` so `@sentry/nextjs` does not compete with
   the hook for the global provider.
 - Spans created with `Sentry.startSpan*` are not exported over OTLP.

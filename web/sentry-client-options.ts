@@ -22,18 +22,19 @@ interface RuntimePublicConfigEventTarget {
 function createSentryClientInitOptions(deps: SentryClientInitDeps = {}): SentryInitOptions {
   const runtimeConfig = (deps.getRuntimePublicConfig ?? getBrowserRuntimePublicConfig)() ?? {}
 
+  const sentryOptions = createVouchaSentryInitOptions({
+    dsn: runtimeConfig.sentryDsn,
+    environment: runtimeConfig.environment,
+    release: process.env.NEXT_PUBLIC_GIT_COMMIT,
+    tracesSampleRate: 1,
+    // Drop expected 4xx ApiError events: client errors are normal and not actionable.
+    filter: { isExpected: isExpectedApiError },
+  })
+
   return withApiErrorRequestId({
-    ...createVouchaSentryInitOptions({
-      dsn: runtimeConfig.sentryDsn,
-      environment: runtimeConfig.environment,
-      release: process.env.NEXT_PUBLIC_GIT_COMMIT,
-      tracesSampleRate: 1,
-      // Route Sentry events through the CF Worker tunnel to bypass ad-blockers.
-      // The CF Worker intercepts POST /monitoring and forwards to Sentry directly.
-      tunnel: '/monitoring',
-      // Drop expected 4xx ApiError events: client errors are normal and not actionable.
-      filter: { isExpected: isExpectedApiError },
-    }),
+    ...sentryOptions,
+    // CI sends directly to the loopback receiver. Deployed browsers use the Worker tunnel.
+    ...(sentryOptions.environment !== 'ci' && { tunnel: '/monitoring' }),
 
     // Configure which URLs receive trace headers for distributed tracing.
     // Production API calls use relative URLs (same-origin through the CF Worker),

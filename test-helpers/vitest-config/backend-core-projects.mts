@@ -83,6 +83,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
       pool: 'forks',
       isolate: true,
       name: 'backend-no-data-mocks',
+      env: { SENTRY_DSN: '' },
       include: [
         'backend/config/**/*.test.mts',
         'backend/**/*.no-data.mock.test.mts',

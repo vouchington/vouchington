@@ -14,6 +14,12 @@ const sentryInitOptions = createVouchaSentryInitOptions({
 
 export const sentryEnabled = sentryInitOptions.enabled
 
-if (sentryEnabled) SentrySdk.init(sentryInitOptions)
+if (sentryEnabled) {
+  // Vitest can reload this module in a fork while the SDK client and its hooks stay active.
+  const alreadyCapturingInCi =
+    sentryInitOptions.environment === 'ci' &&
+    SentrySdk.getClient()?.getOptions().dsn === sentryInitOptions.dsn
+  if (!alreadyCapturingInCi) SentrySdk.init(sentryInitOptions)
+}
 
 export default SentrySdk

@@ -94,6 +94,7 @@ export class CachedOrigin extends WorkerEntrypoint<Env, CachedOriginProps> {
       target === 'web'
         ? buildWebCsp(env.CSP_ASSET_ORIGIN, {
             browserUploadOrigins: env.CSP_BROWSER_UPLOAD_ORIGINS,
+            environment: env.ENVIRONMENT,
             production: isProduction,
             nonce: placeholderNonce,
             sentryTunnelPreviousWebDsn: env.SENTRY_TUNNEL_PREVIOUS_WEB_DSN,

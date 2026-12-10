@@ -90,6 +90,7 @@ export function createWorker(
           routeTarget === 'web'
             ? buildWebCsp(env.CSP_ASSET_ORIGIN, {
                 browserUploadOrigins: env.CSP_BROWSER_UPLOAD_ORIGINS,
+                environment: env.ENVIRONMENT,
                 production: isProduction,
                 nonce: cspNonce,
                 sentryTunnelPreviousWebDsn: env.SENTRY_TUNNEL_PREVIOUS_WEB_DSN,
@@ -160,6 +161,7 @@ export function createWorker(
           hstsPreload: recoveryEnv.HSTS_PRELOAD?.toLowerCase() === 'true',
           csp: buildWebCsp(recoveryEnv.CSP_ASSET_ORIGIN, {
             browserUploadOrigins: recoveryEnv.CSP_BROWSER_UPLOAD_ORIGINS,
+            environment: recoveryEnv.ENVIRONMENT,
             production: recoveryIsProduction,
             nonce: cspNonce,
             sentryTunnelPreviousWebDsn: recoveryEnv.SENTRY_TUNNEL_PREVIOUS_WEB_DSN,

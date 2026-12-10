@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { getSentryDsnConfig } from '@ts-shared/utils/sentry-deployment-gate'
+import { getSentryRuntimeDsn } from '@ts-shared/utils/sentry-deployment-gate'
 import { featureFlagCookieMaxLengthFromEnv } from './feature-flags/cookie-max-length'
 import { TURNSTILE_TEST_SITE_KEY, TURNSTILE_TEST_SITE_KEYS } from './turnstile-config'
 import { escapeInlineScriptJson } from './utils/inline-script-json'
@@ -48,7 +48,7 @@ export function getServerRuntimePublicConfig(
       env.NEXT_PUBLIC_GOOGLE_RECAPTCHA_SITE_KEY,
       env.GOOGLE_RECAPTCHA_SITE_KEY,
     ),
-    sentryDsn: getSentryDsnConfig(env.SENTRY_WEB_DSN)?.dsn,
+    sentryDsn: getSentryRuntimeDsn(env.SENTRY_WEB_DSN, env.ENVIRONMENT),
     // Local/dev may expose the bare server-side Turnstile secret, but the browser site key must
     // come from the explicit runtime-public variable; otherwise the server secret could leak.
     turnstileSiteKey:

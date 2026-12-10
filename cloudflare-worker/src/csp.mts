@@ -1,7 +1,7 @@
 // Voucha owns the web route's allowed origins and upload-host policy. The published edge
 // builder owns CSP serialization and safe default directives.
 import { buildCsp, parseOriginAllowlist } from '@vouchington/edge'
-import { getSentryDsnConfig } from '@ts-shared/utils/sentry-deployment-gate'
+import { getSentryCiDsn, getSentryDsnConfig } from '@ts-shared/utils/sentry-deployment-gate'
 
 const isVitest = (import.meta as ImportMeta & { env?: { MODE?: string } }).env?.MODE === 'test'
 const S3_ORIGIN_HOST = /^[a-z0-9][a-z0-9.-]*\.s3(?:\.dualstack)?\.[a-z0-9-]+\.amazonaws\.com$/u
@@ -58,6 +58,7 @@ export function buildWebCsp(
   assetOrigin: string | undefined,
   options: {
     browserUploadOrigins: string | undefined
+    environment?: string
     production?: boolean
     nonce: string
     requireBrowserUploadOrigins?: boolean
@@ -73,9 +74,11 @@ export function buildWebCsp(
           label: 'CSP_BROWSER_UPLOAD_ORIGINS',
         })
   const webDsn = getSentryDsnConfig(options.sentryWebDsn)
+  const ciDsn = getSentryCiDsn(options.sentryWebDsn, options.environment)
   const sentryOrigins = [
     webDsn?.origin,
     webDsn ? getSentryDsnConfig(options.sentryTunnelPreviousWebDsn)?.origin : undefined,
+    ciDsn ? new URL(ciDsn).origin : undefined,
   ].filter((origin): origin is string => origin !== undefined)
   const originsFor = (directive: WebCspDirective): string[] => {
     const origins: string[] = []

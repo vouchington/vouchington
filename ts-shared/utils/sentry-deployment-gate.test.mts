@@ -1,7 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { getSentryDsnConfig, resolveSentryEnablement } from './sentry-deployment-gate.mts'
+import {
+  getSentryDsnConfig,
+  getSentryRuntimeDsn,
+  resolveSentryEnablement,
+} from './sentry-deployment-gate.mts'
 
 describe('resolveSentryEnablement', () => {
+  it('accepts the CI receiver only outside deployed environments', () => {
+    const dsn = 'http://vouchaci@127.0.0.1:8969/1'
+    expect(getSentryRuntimeDsn(dsn, undefined)).toBe(dsn)
+    expect(getSentryRuntimeDsn(dsn, 'staging')).toBeUndefined()
+    expect(getSentryRuntimeDsn(dsn, 'production')).toBeUndefined()
+    expect(getSentryDsnConfig(dsn)).toBeUndefined()
+  })
+
+  it.each([
+    'http://vouchaci@example.test:8969/1',
+    'http://other@127.0.0.1:8969/1',
+    'http://vouchaci@127.0.0.1:65536/1',
+    'http://vouchaci@127.0.0.1:8969/1?query=value',
+  ])('rejects an invalid CI receiver: %s', dsn => {
+    expect(getSentryRuntimeDsn(dsn, undefined)).toBeUndefined()
+  })
+
   it('normalizes a configured HTTPS Sentry DSN and derives its forwarding endpoint', () => {
     expect(getSentryDsnConfig(' https://public@example.test/123 ')).toEqual({
       dsn: 'https://public@example.test/123',

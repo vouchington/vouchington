@@ -178,8 +178,15 @@ jobs:
       # Covers browser-cache restore plus two 2-minute install attempts.
       - uses: vouchington/vouchington-tooling/.github/actions/setup-playwright@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
         timeout-minutes: 5
+      - name: Start Sentry Local
+        id: sentry-local
+        timeout-minutes: 1
+        continue-on-error: true
+        run: bash ci/sentry-local/start.sh
       - name: Create cloudflare worker dev vars
         timeout-minutes: 1
+        env:
+          SENTRY_DSN: ${{ steps.sentry-local.outputs.dsn }}
         run: source "$GITHUB_WORKSPACE/.github/workflows/tests-playwright-create-cloudflare-worker-dev-vars.sh"
       - name: Run database migrations
         working-directory: backend
@@ -207,6 +214,8 @@ jobs:
         # 40397368974), so the background sampler logs memory and the largest processes.
         timeout-minutes: 9
         env:
+          SENTRY_DSN: ${{ steps.sentry-local.outputs.dsn }}
+          SENTRY_WEB_DSN: ${{ steps.sentry-local.outputs.dsn }}
           GIT_COMMIT: ${{ github.sha }}
           NEXT_PUBLIC_GIT_COMMIT: ${{ github.sha }}
           OTEL_ENABLED: ${{ inputs.otel_enabled && '1' || '' }}
@@ -220,6 +229,14 @@ jobs:
           CI_PROJECT: playwright
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: test-report.junit.xml
         run: source "$GITHUB_WORKSPACE/.github/workflows/tests-playwright-run-playwright-tests.sh"
+      - name: Report Sentry errors
+        if: ${{ !cancelled() && steps.sentry-local.outcome != 'skipped' }}
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          SENTRY_LOCAL_STATE: ${{ steps.sentry-local.outputs.state }}
+          SENTRY_DSN: ${{ steps.sentry-local.outputs.dsn }}
+        run: bash ci/sentry-local/report.sh
       - name: Stop OTel collector
         if: ${{ always() && inputs.otel_enabled }}
         timeout-minutes: 1

@@ -11,6 +11,7 @@ interface BackendProject {
     alias?: Array<{ find: RegExp; replacement: string }>
   }
   test?: {
+    env?: Record<string, string>
     exclude?: string[]
     globalSetup?: string | string[]
     hookTimeout?: number
@@ -30,6 +31,17 @@ const realGlideProjectConfig = (): BackendProject | undefined => {
 const backendProjects = (): BackendProject[] =>
   (backendCoreProjects as BackendProject[]).concat(backendDataProjects as BackendProject[])
 describe('backend Vitest project config', () => {
+  it('keeps the runner Sentry DSN out of projects that mock the SDK', () => {
+    const projects = config.test?.projects as BackendProject[] | undefined
+    const mockProjects =
+      projects?.filter(project =>
+        project.test?.setupFiles?.includes('./backend/test-helpers/vitest.setup.sentry-mock.mts'),
+      ) ?? []
+    expect(mockProjects).not.toHaveLength(0)
+    expect(mockProjects.filter(project => project.test?.env?.SENTRY_DSN !== '')).toEqual([])
+    expect(realGlideProjectConfig()?.test?.env?.SENTRY_DSN).toBeUndefined()
+  })
+
   it('registers request query timing before the database setup in profiled projects', () => {
     const projects = config.test?.projects as BackendProject[] | undefined
     const profiledProjects =

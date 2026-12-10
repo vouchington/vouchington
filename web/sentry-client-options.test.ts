@@ -22,7 +22,27 @@ describe('initialized Sentry options', () => {
     expect(init).toHaveBeenCalledOnce()
     const options = init.mock.calls[0]![0]
 
-    expect(options).toMatchObject({ dsn: 'https://public@example.test/123', enabled: true })
+    expect(options).toMatchObject({
+      dsn: 'https://public@example.test/123',
+      enabled: true,
+      tunnel: '/monitoring',
+    })
+  })
+
+  it('sends CI browser events directly to the loopback receiver', () => {
+    const init = vi.fn<(options: SentryInitOptions) => void>()
+    const sentryDsn = 'http://vouchaci@127.0.0.1:8969/1'
+    initializeSentryClient(init, { getRuntimePublicConfig: () => ({ sentryDsn }) }, window)
+    expect(init).toHaveBeenCalledOnce()
+    const options = init.mock.calls[0]![0]
+    expect(options).toMatchObject({
+      dsn: sentryDsn,
+      enabled: true,
+      environment: 'ci',
+      tracesSampleRate: 0,
+      transportOptions: { headers: { 'Content-Type': 'application/x-sentry-envelope' } },
+    })
+    expect(options.tunnel).toBeUndefined()
   })
 
   it('fails closed for a deployed runtime without a valid runtime-public web DSN', () => {

@@ -6,6 +6,7 @@ import {
   type SentryInitOptions,
 } from '@vouchington/sentry/browser'
 import {
+  getSentryCiDsn,
   getSentryDsnConfig,
   resolveSentryEnablement,
   warnSentryConfigurationInvalidOnce,
@@ -19,17 +20,30 @@ type VouchaSentryInitInput = Omit<
 
 // Every Sentry init site injects the same product policy: the fail-closed deployed-environment
 // gate, a strictly validated DSN, and the Voucha credential and URL scrubbing options.
-export function createVouchaSentryInitOptions(input: VouchaSentryInitInput): SentryInitOptions {
-  const { enabled, environment } = resolveSentryEnablement({ environment: input.environment })
+export function createVouchaSentryInitOptions(
+  input: VouchaSentryInitInput,
+): SentryInitOptions & { transportOptions?: { headers: Record<string, string> } } {
+  const deployed = resolveSentryEnablement({ environment: input.environment })
+  const ciDsn = getSentryCiDsn(input.dsn, input.environment)
+  const environment = ciDsn ? 'ci' : deployed.environment
   // Each site calls its own SDK's init with the returned options, so this init is a no-op.
-  return initBrowserSentry(
+  const options = initBrowserSentry(
     { init: () => undefined },
     {
       ...input,
-      dsn: getSentryDsnConfig(input.dsn)?.dsn,
-      enabledEnvironments: enabled && environment ? [environment] : [],
+      dsn: ciDsn ?? getSentryDsnConfig(input.dsn)?.dsn,
+      environment,
+      enabledEnvironments: environment && (ciDsn || deployed.enabled) ? [environment] : [],
+      ...(ciDsn && { tracesSampleRate: 0 }),
       scrub: SENTRY_SCRUB_OPTIONS,
       onMisconfigured: warnSentryConfigurationInvalidOnce,
     },
   )
+  return {
+    ...options,
+    // Sentry Local requires an envelope content type. The Node SDK omits it by default.
+    ...(ciDsn && {
+      transportOptions: { headers: { 'Content-Type': 'application/x-sentry-envelope' } },
+    }),
+  }
 }

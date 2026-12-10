@@ -1,5 +1,4 @@
-// Fail-closed Sentry gating: reports only from an explicit allowlist of deployed
-// environments. Anything else — test, development, CI, unset, unrecognized — stays silent.
+// Fail-closed Sentry gating for deployed environments. CI uses a separate loopback-only DSN.
 export type SentryDeployedEnvironment = 'staging' | 'production'
 
 const DEPLOYED_ENVIRONMENTS: ReadonlySet<string> = new Set<SentryDeployedEnvironment>([
@@ -78,6 +77,22 @@ export function resolveSentryEnablement({
   const isDeployedEnvironment =
     environment !== undefined && DEPLOYED_ENVIRONMENTS.has(environment.toLowerCase())
   return { enabled: isDeployedEnvironment, environment }
+}
+
+export function getSentryCiDsn(
+  raw: string | undefined,
+  environment: string | undefined,
+): string | undefined {
+  if (resolveSentryEnablement({ environment }).enabled) return undefined
+  const match = /^http:\/\/vouchaci@127\.0\.0\.1:([1-9]\d{0,4})\/1$/.exec(raw ?? '')
+  return match && match[0] === raw && Number(match[1]) <= 65_535 ? raw : undefined
+}
+
+export function getSentryRuntimeDsn(
+  raw: string | undefined,
+  environment: string | undefined,
+): string | undefined {
+  return getSentryCiDsn(raw, environment) ?? getSentryDsnConfig(raw)?.dsn
 }
 
 let sentryConfigurationInvalidLogged = false
