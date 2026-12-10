@@ -2,7 +2,7 @@ import type { ExplainResult } from '@vouchington/explain-plan'
 import assert from 'node:assert/strict'
 import { read } from '@data-stores/psql'
 import { explainAnalyze } from '@voucha/test-helpers/explain-analyze'
-import { buildPostSearchQuery } from '@services/posts/search/query-builder'
+import { readPostSearchQuery } from './read-post-search-query.mts'
 import { partitionIndexLeaves } from '../partition-index-leaves.mts'
 import { getHackerNewsUrlIdsByPostIds } from '@services/urls/hacker-news-post-urls'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -89,7 +89,7 @@ export async function captureHackerNewsScalePage(
   await runAndCapture(
     id,
     async () => {
-      const { rows } = await read<HackerNewsScaleRow>(buildPostSearchQuery(undefined, page.options))
+      const { rows } = await readPostSearchQuery<HackerNewsScaleRow>(undefined, page.options)
       assert.deepEqual(
         rows.map(row => row.id),
         page.expectedIds,

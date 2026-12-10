@@ -1,7 +1,7 @@
 import { runHackerNewsReadmissionScenarios } from './hacker-news-readmission.mts'
-import { beginTransaction, read } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { buildHackerNewsPostUrlsSql } from '@services/urls/hacker-news-post-urls'
-import { buildPostSearchQuery } from '@services/posts/search/query-builder'
+import { readPostSearchQuery } from './read-post-search-query.mts'
 import { postsWorkConfig } from '@services/posts/work-limits'
 import { partitionIndexLeaves } from '../partition-index-leaves.mts'
 import { searchRssFeedItems } from '@services/rss-feed-items/search'
@@ -90,14 +90,12 @@ export async function runHackerNewsFilterScenarios(): Promise<void> {
               },
             })
             await runAndCapture(id, () =>
-              read(
-                buildPostSearchQuery(viewer.user, {
-                  has_hacker_news_references: true,
-                  time_range: timeRange,
-                  sort,
-                  limit: 26,
-                }),
-              ),
+              readPostSearchQuery(viewer.user, {
+                has_hacker_news_references: true,
+                time_range: timeRange,
+                sort,
+                limit: 26,
+              }),
             )
           }
         }
