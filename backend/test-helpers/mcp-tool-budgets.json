@@ -135,8 +135,8 @@
       },
       "read_posts": {
         "measured": {
-          "list": 11677,
-          "core": 4896
+          "list": 11693,
+          "core": 4904
         },
         "max": {
           "list": 12000,
@@ -285,8 +285,8 @@
       },
       "create_post": {
         "measured": {
-          "list": 3681,
-          "core": 2598
+          "list": 3685,
+          "core": 2602
         },
         "max": {
           "list": 4000,
@@ -295,8 +295,8 @@
       },
       "act_on_post": {
         "measured": {
-          "list": 6350,
-          "core": 4747
+          "list": 6354,
+          "core": 4751
         },
         "max": {
           "list": 7000,

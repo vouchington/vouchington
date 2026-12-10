@@ -96,7 +96,7 @@ describe('posts', () => {
       const request = createRequest()
       const response = await request.get(`/md/posts/${postId}`).expect(200)
       expect(response.text).toContain(`url: "https://voucha.ai/experience/${slug}"`)
-      expect(response.text).not.toContain(`https://voucha.ai/experience/${slug}`)
+      expect(response.text).not.toContain(`https://voucha.ai/data-point/${slug}`)
     })
 
     it('enforces detail post type constraints', async () => {

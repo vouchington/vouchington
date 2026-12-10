@@ -149,6 +149,6 @@ describe('ContributeCtaAside', () => {
       mockStatus.mock.calls
         .map(([{ action }]) => action)
         .toSorted((a, b) => String(a).localeCompare(String(b))),
-    ).toEqual(['experience', 'discussion', 'review'])
+    ).toEqual(['discussion', 'experience', 'review'])
   })
 })

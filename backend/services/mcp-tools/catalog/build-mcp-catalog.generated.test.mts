@@ -174,8 +174,8 @@ describe('generated MCP catalog contracts', () => {
 
   it('pins Reader and Plus participation-discovery snapshots', () => {
     const reader = listMcpToolsForUser(customer, readerScopes, USER_MCP_SERVER_CONFIG)
-    expect(JSON.stringify(reader)).toHaveLength(56383)
-    expect(hash(reader)).toBe('7287dd04afd6ffd28c1b66eb56bc5482b2728ddf8536444f2b31c64433053e04')
+    expect(JSON.stringify(reader)).toHaveLength(56269)
+    expect(hash(reader)).toBe('709da2791347e70dd7f49f3314984bc2ed79415005d3ce46bf676f99bc0a10a7')
 
     const paid = listMcpToolsForUser(
       { ...customer, membership_plan: 'plus' },
