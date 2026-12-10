@@ -1,5 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import { isDeepStrictEqual } from 'node:util'
+import { replaceReviewExperienceLinks } from '../review-experience-links.mts'
 import { persistExperience } from '@services/experiences/persist'
 import sql from 'sql-template-strings'
 import { createPostModerationContent, createPostTextEmbeddingContent } from '../content.mts'
@@ -18,6 +19,16 @@ export async function writePostUpdates(params: {
 }) {
   const { changed, changes, contentChanged, creatorId, query, post } = params
   const hasStructuredDataUpdates = changes.structured_data !== undefined
+  if (changes.review_experience_ids !== undefined) {
+    assert(creatorId === post.created_by_id, 403, 'Only the author can change linked experiences')
+    await replaceReviewExperienceLinks(
+      post.id,
+      creatorId,
+      changes.is_anonymous ?? post.is_anonymous,
+      changes.review_experience_ids,
+      { query },
+    )
+  }
   if (!contentChanged && !hasStructuredDataUpdates && !changed) return
 
   const updateQuery = sql`/* updatePost */ UPDATE posts SET updated_by_id = ${creatorId}`

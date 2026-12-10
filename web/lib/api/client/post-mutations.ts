@@ -15,6 +15,7 @@ interface CreatePostOptions {
   markdown?: string
   title?: string
   review_topic_ratings?: Array<{ topic_id: string; rating: number }>
+  review_experience_ids?: string[]
   broadcast?: PostBroadcast
   privacy?: PostPrivacy
   is_anonymous?: boolean
@@ -65,6 +66,7 @@ export async function updatePost(
     broadcast?: PostBroadcast
     privacy?: PostPrivacy
     is_anonymous?: boolean
+    review_experience_ids?: string[]
     experience_template_key?: string | null
     structured_data?: unknown
     categories?: Array<{ type: 'topic'; topic_id: string } | { type: 'hashtag'; hashtag: string }>

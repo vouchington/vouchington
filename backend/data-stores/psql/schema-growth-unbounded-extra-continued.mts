@@ -32,6 +32,7 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   'retained_user_identities',
   'retailer_countries',
   'review_successions',
+  'review_experience_links',
   'review_succession_topics',
   'rss_feed_categories',
   'rss_feed_setting_changes',

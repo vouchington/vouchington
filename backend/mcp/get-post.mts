@@ -6,6 +6,9 @@ import { mcpPostSchema, toMcpPosts, type McpPost } from './mcp-post-output.mts'
 import type { Post } from '@services/posts/types'
 import { outcomeSchema } from '@vouchington/mcp-server/schema'
 import { pickProperties } from './read-tool-output-schema.mts'
+import { componentSchema } from './route-response-schema.mts'
+import { getReviewLinkedExperiences } from '@services/posts/review-experience-links'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
 
 type ToolArgs = {
   post_id: string
@@ -24,7 +27,9 @@ const detailsSchema = {
   required: [...(postSchema['required'] as string[]), ...experienceFields],
 }
 
-type ToolResult = { success: true; post: DetailedPost } | { success: false; error: string }
+type ToolResult =
+  | { success: true; post: DetailedPost; review_linked_experiences?: ReviewLinkedExperience[] }
+  | { success: false; error: string }
 
 const tool: MergedToolSource<ToolArgs, ToolResult> = {
   schema: {
@@ -44,14 +49,25 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
     requiredScopes: ['posts:read'],
     annotations: { readOnlyHint: true },
     api: [{ method: 'GET', path: '/api/v1/posts/:idOrSlug' }],
-    outputSchema: outcomeSchema('success', { post: detailsSchema }),
+    outputSchema: outcomeSchema(
+      'success',
+      {
+        post: detailsSchema,
+        review_linked_experiences: componentSchema('ReviewLinkedExperiences'),
+      },
+      ['review_linked_experiences'],
+    ),
   },
   function:
     (currentUser: BasicUser) =>
     async (args: ToolArgs): Promise<ToolResult> => {
       const thread = await resolveReadableThread(currentUser, args.post_id)
       if (!thread) return { success: false, error: 'Post not found' }
-      const post = (await toMcpPosts([thread.post], { details: true, viewer: thread.viewer }))[0]!
+      const [posts, linkedExperiences] = await Promise.all([
+        toMcpPosts([thread.post], { details: true, viewer: thread.viewer }),
+        getReviewLinkedExperiences(thread.viewer ?? null, thread.post),
+      ])
+      const post = posts[0]!
       return {
         success: true,
         post: {
@@ -61,6 +77,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
             : (thread.post.experience_template_key ?? null),
           structured_data: post.placeholder_state ? null : (thread.post.structured_data ?? null),
         },
+        ...(linkedExperiences && { review_linked_experiences: linkedExperiences }),
       }
     },
 }

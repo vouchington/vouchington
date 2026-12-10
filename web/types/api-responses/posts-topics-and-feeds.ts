@@ -1,6 +1,7 @@
 import type * as Api from './shared'
 import type { PaginatedResponse } from './pagination-and-entities'
 import type { HackerNewsReferenceCounts, HackerNewsReferenceDetail } from '../hacker-news'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
 
 type Post = Api.Post
 type PostMetrics = Api.PostMetrics
@@ -74,6 +75,7 @@ export interface PostResponseBody {
   bookmarks?: Record<string, Record<string, boolean>>
   link_embed?: UrlEmbed | null
   post_hacker_news_references?: Record<string, HackerNewsReferenceDetail>
+  review_linked_experiences?: ReviewLinkedExperience[]
 }
 
 /**

@@ -1,0 +1,1 @@
+export const REVIEW_EXPERIENCE_LINK_MAX = 20

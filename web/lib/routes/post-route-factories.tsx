@@ -7,6 +7,7 @@ import { PostComments } from '@/components/posts/post-comments'
 import { PostDetail } from '@/components/posts/post-detail'
 import { ExperienceSeriesPanel } from '@/components/posts/experience-series-panel'
 import { PostDetailTabs } from '@/components/posts/post-detail-tabs'
+import { ReviewLinkedExperiences } from '@/components/posts/review-linked-experiences'
 import { ReviewReferralPrograms } from '@/components/posts/review-referral-programs'
 import { ReviewDisputeEntry } from '@/components/disputes/review-dispute-entry'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
@@ -160,6 +161,10 @@ export function createPostDetailPage(postType: PostType, slug: string) {
           />
           <ExperienceSeriesPanel
             post={post}
+            t={t}
+          />
+          <ReviewLinkedExperiences
+            experiences={postResponse.review_linked_experiences}
             t={t}
           />
           {currentUser != null && reviewedTopics.length > 0 && (

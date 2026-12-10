@@ -135,12 +135,12 @@
       },
       "read_posts": {
         "measured": {
-          "list": 11718,
+          "list": 12231,
           "core": 4929
         },
         "max": {
-          "list": 11800,
-          "core": 5000
+          "list": 13000,
+          "core": 6000
         }
       },
       "read_hostnames": {
@@ -285,8 +285,8 @@
       },
       "create_post": {
         "measured": {
-          "list": 3785,
-          "core": 2702
+          "list": 3901,
+          "core": 2818
         },
         "max": {
           "list": 4000,
@@ -295,8 +295,8 @@
       },
       "act_on_post": {
         "measured": {
-          "list": 6382,
-          "core": 4779
+          "list": 6498,
+          "core": 4895
         },
         "max": {
           "list": 7000,

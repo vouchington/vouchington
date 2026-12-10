@@ -76,6 +76,11 @@ export async function EditPostPage({ id, postType, title }: Props) {
           userFinancialProfile={financialProfileData?.financial_profile ?? null}
           communityVisibility={communityData?.community.visibility}
           initialExperienceTopic={initialExperienceTopic}
+          initialReviewExperiences={
+            postType === 'review' && user.id === post.created_by_id
+              ? (postData.review_linked_experiences ?? [])
+              : undefined
+          }
           initialDiscussionCategories={initialDiscussionCategories}
         />
       ) : null}

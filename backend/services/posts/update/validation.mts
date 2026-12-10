@@ -13,6 +13,7 @@ import { getPostHashtagKeys, getRetainedPostCategories } from '../hashtags.mts'
 import { getPostCategoryStandingCount } from './category-standing.mts'
 import { assertValidExperienceUpdate } from './experience-validation.mts'
 import type { QueryOptions } from '@data-stores/psql/types'
+import { assertReviewExperienceLinkInput } from '../review-experience-links.mts'
 
 export async function assertValidPostUpdate(
   creator: PrivateUser,
@@ -52,6 +53,7 @@ export function assertPostUpdatePreflight(
   hashtagIntent = false,
 ): void {
   assert(currentUserCanUpdatePost(creator, post), 403, 'Forbidden')
+  assertReviewExperienceLinkInput(post.post_type, changes.review_experience_ids)
   if (Array.isArray(changes.categories)) assertManualCategoryInputLimit(changes.categories.length)
   if (changes.ai_summary_markdown !== undefined) {
     assert(
@@ -64,6 +66,7 @@ export function assertPostUpdatePreflight(
     changes.title !== undefined ||
     changes.markdown !== undefined ||
     changes.structured_data !== undefined ||
+    changes.review_experience_ids !== undefined ||
     changes.url !== undefined ||
     changes.url_id !== undefined ||
     changes.categories !== undefined ||

@@ -38,7 +38,18 @@ export async function attachExperienceSeriesPreviews<T extends Post | null | und
   posts: T[],
 ): Promise<T[]> {
   const ids = posts.flatMap(post => (post?.post_type === 'experience' ? [post.id] : []))
-  const members = await readExperienceSeries(currentUser, ids, 'preview')
+  const previews = await getExperienceSeriesPreviews(currentUser, ids)
+  return posts.map(post => {
+    const preview = post && previews.get(post.id)
+    return preview ? { ...post, experience_series_preview: preview } : post
+  })
+}
+
+export async function getExperienceSeriesPreviews(
+  currentUser: PrivateUser | null | undefined,
+  visibleAnchorIds: readonly string[],
+): Promise<Map<string, ExperienceSeriesMember[]>> {
+  const members = await readExperienceSeries(currentUser, visibleAnchorIds, 'preview')
   const previews = new Map<string, ExperienceSeriesMember[]>()
   for (const { anchor_id, id, title, slug } of members) {
     if (id === null || title === null) continue
@@ -47,10 +58,7 @@ export async function attachExperienceSeriesPreviews<T extends Post | null | und
     if (preview) preview.push(member)
     else previews.set(anchor_id, [member])
   }
-  return posts.map(post => {
-    const preview = post && previews.get(post.id)
-    return preview ? { ...post, experience_series_preview: preview } : post
-  })
+  return previews
 }
 
 export async function readExperienceSeries(

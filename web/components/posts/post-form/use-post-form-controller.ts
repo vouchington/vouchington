@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ExperienceTemplateKey } from '../experience-fields-state'
 import type { ExperienceFieldErrors } from '../experience-validation'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
 import { useDiscussionCategoryState } from './discussion-category-state'
 import { usePostImageState } from './image-state'
 import { getAudienceDefaults, getInitialStructuredData } from './initial-state'
@@ -22,6 +23,7 @@ export function usePostFormController({
   userFinancialProfile,
   isAdmin = false,
   initialReviewTopic,
+  initialReviewExperiences,
   initialExperienceTopic,
   experienceFollowUp,
   initialDiscussionCategories,
@@ -71,6 +73,14 @@ export function usePostFormController({
   const [isAnonymous, setIsAnonymous] = useState(
     experienceFollowUp?.isAnonymous ?? post?.is_anonymous ?? false,
   )
+  const [reviewExperiences, setReviewExperiences] = useState<ReviewLinkedExperience[] | undefined>()
+  const selectedReviewExperiences = reviewExperiences ?? initialReviewExperiences ?? []
+  function changeAnonymity(anonymous: boolean) {
+    if (anonymous !== isAnonymous && !contentLocked && selectedReviewExperiences.length > 0) {
+      setReviewExperiences([])
+    }
+    setIsAnonymous(anonymous)
+  }
   const [language, setLanguage] = useState<string | null>(post?.declared_language ?? null)
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [saveToProfile, setSaveToProfile] = useState(false)
@@ -110,6 +120,7 @@ export function usePostFormController({
     proofFile,
     push,
     reviews,
+    reviewExperienceIds: reviewExperiences?.map(experience => experience.id),
     saveToProfile,
     setExperienceFieldErrors,
     slugRef,
@@ -161,13 +172,19 @@ export function usePostFormController({
     privacy,
     proofFile,
     reviews,
+    canSelectReviewExperiences:
+      postType === 'review' &&
+      !contentLocked &&
+      (!isEdit || initialReviewExperiences !== undefined),
+    selectedReviewExperiences,
+    handleReviewExperiencesChange: setReviewExperiences,
     saveToProfile,
     selectedCommunitySlug,
     setBroadcast,
     setExperienceFieldErrors,
     setExperienceTemplateKey,
     setIsAdvancedOpen,
-    setIsAnonymous,
+    setIsAnonymous: changeAnonymity,
     setLanguage,
     setMarkdown,
     setPrivacy,

@@ -34367,6 +34367,31 @@
       "required": ["declared_language", "lingua_rs_detected_language", "text"],
       "type": "object"
     },
+    "ReviewLinkedExperiences": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lingua_rs_detected_language": {
+            "type": ["string", "null"]
+          },
+          "series_preview": {
+            "items": {
+              "$ref": "#/components/schemas/ExperienceSeriesMember"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "lingua_rs_detected_language", "title"],
+        "type": "object"
+      },
+      "type": "array"
+    },
     "ReviewQueuePost": {
       "additionalProperties": false,
       "properties": {
@@ -49472,6 +49497,15 @@
           "slug": {
             "type": "string"
           },
+          "review_experience_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array",
+            "uniqueItems": true
+          },
           "structured_data": {},
           "title": {
             "type": "string"
@@ -50673,6 +50707,15 @@
           },
           "slug": {
             "type": "string"
+          },
+          "review_experience_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array",
+            "uniqueItems": true
           },
           "structured_data": {},
           "title": {
@@ -52441,6 +52484,15 @@
           "slug": {
             "type": "string"
           },
+          "review_experience_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array",
+            "uniqueItems": true
+          },
           "structured_data": {},
           "title": {
             "type": "string"
@@ -54111,7 +54163,12 @@
       "$ref": "#/components/schemas/StreamJsonObjectInput_PostsResponseBody"
     },
     "GET:/api/v1/posts/:idOrSlug": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "properties": {
+        "review_linked_experiences": {
+          "$ref": "#/components/schemas/ReviewLinkedExperiences"
+        }
+      },
+      "type": "object"
     },
     "GET:/api/v1/posts/:idOrSlug/ancestors": {
       "$ref": "#/components/schemas/Record_string_unknown"

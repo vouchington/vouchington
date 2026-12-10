@@ -43,6 +43,7 @@ export interface SubmitPostInput {
   postType: PostType
   privacy: PostPrivacy
   reviewTopics: ReviewTopicEntry[]
+  reviewExperienceIds?: string[]
   saveToProfile: boolean
   slug?: string
   structuredData: StructuredDataState
@@ -95,6 +96,7 @@ async function updateExistingPost(
     ...(input.postType !== 'comment' && { broadcast: input.broadcast, privacy: input.privacy }),
     ...(input.slug !== undefined && input.slug.trim() !== '' && { slug: input.slug.trim() }),
     is_anonymous: input.isAnonymous,
+    review_experience_ids: input.reviewExperienceIds,
     ...(input.postType === 'discussion' &&
       !input.contentLocked &&
       (input.discussionCategoriesChanged ?? true) && { categories }),
@@ -144,6 +146,7 @@ async function createNewPost(
       ...(input.followUpToPostId && { follow_up_to_post_id: input.followUpToPostId }),
       structured_data: getPostStructuredData(input),
     }),
+    review_experience_ids: input.reviewExperienceIds,
     hp_website: input.hpWebsite,
     hp_phone: input.hpPhone,
     cf_turnstile_response: input.cfTurnstileResponse,

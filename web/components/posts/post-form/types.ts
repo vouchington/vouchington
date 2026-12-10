@@ -1,4 +1,5 @@
 import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
 import type { FinancialProfile } from '@/types/my'
 
@@ -14,6 +15,7 @@ export interface PostFormProps {
   userFinancialProfile?: FinancialProfile | null
   isAdmin?: boolean
   initialReviewTopic?: { id: string; name: string }
+  initialReviewExperiences?: ReviewLinkedExperience[]
   initialExperienceTopic?: { id: string; name: string; vertical: ExperienceTemplateKey | null }
   experienceFollowUp?: { id: string; isAnonymous: boolean }
   initialDiscussionCategories?: Array<{ id: string; name: string; hashtag?: string }>

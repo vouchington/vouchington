@@ -32,6 +32,7 @@ import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/rou
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
 import { nativePostResponse } from '../../../native-experience-response.mts'
 import { postDetailWithExperienceSeries } from '../../../experience-series-response.mts'
+import { getReviewLinkedExperiences } from '@services/posts/review-experience-links'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')
@@ -58,7 +59,8 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   ctx.assert(readState, 404, 'Post not found')
 
   ctx.set('Cache-Control', 'private, no-store')
-  if (!currentUser && post.post_type !== 'experience') setPublicCacheHeaders(ctx)
+  if (!currentUser && post.post_type !== 'experience' && post.post_type !== 'review')
+    setPublicCacheHeaders(ctx)
   if (readState === 'placeholder') {
     // A deleted or unmoderated comment with a valid reply below it: its place in the thread only.
     if (ctx.req.method === 'HEAD') {
@@ -143,9 +145,8 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const canLock = currentUserCanLockPost(currentUser, post, { communityMemberRole })
 
   const postResponse: Record<string, unknown> = { ...maskedPost }
-  if (canUpdatePost) {
+  if (canUpdatePost)
     postResponse.can_edit_content = isPostContentEditable(currentUser!, post, Date.now())
-  }
   if (canDelete) postResponse.can_delete = true
   if (canUnpublishFromCommunity) {
     const review = await getCommunityPostReview(post.community_id!, post.id)
@@ -174,9 +175,9 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
       .then(election => maybeSanitizeElection(currentUser, election)),
     communities: getPostCommunitiesRecord([post]),
     post_hacker_news_references: getPostHackerNewsDetails([post.id]),
+    review_linked_experiences: getReviewLinkedExperiences(currentUser, post),
+    users: getRecommendationReviewerUsers([post]),
   }
-
-  output.users = getRecommendationReviewerUsers([post])
   if (currentUser) {
     output.bookmarks = getBookmarksForEntities(currentUser, 'post', [post.id]).then(b =>
       Object.keys(b).length > 0 ? b : undefined,
@@ -186,7 +187,6 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     )
   }
 
-  // Link posts carry a URL embed sidecar with display metadata; raw crawl fields are administrator-only.
   if (post.post_type === 'link' && post.url_id) {
     output.link_embed = getUrlEmbedByUrlId(
       post.url_id,

@@ -12,6 +12,7 @@ import { createPostTextEmbeddingContent, createPostModerationContent } from '../
 import { setPostClearanceStatus } from '@services/post-clearance'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { resolveExperienceSeries } from '../experience-series-write.mts'
+import { replaceReviewExperienceLinks } from '../review-experience-links.mts'
 
 export async function insertPost({
   creator,
@@ -91,6 +92,15 @@ export async function insertPost({
     ...rows[0],
     structured_data: updates.structured_data ?? null,
     experience_template_key: updates.experience_template_key ?? null,
+  }
+  if (updates.review_experience_ids?.length) {
+    await replaceReviewExperienceLinks(
+      post.id,
+      creator.id,
+      defaults.isAnonymous,
+      updates.review_experience_ids,
+      options,
+    )
   }
   if (defaults.postType === 'experience') {
     await persistExperience(

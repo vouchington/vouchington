@@ -12,6 +12,7 @@ import { HoneypotFields } from './post-form/honeypot-fields'
 import { RelatedUrls } from './post-form/related-urls'
 import { TitleField } from './post-form/title-field'
 import { PostTypeFields } from './post-form/post-type-fields'
+import { ReviewExperiencePicker } from './post-form/review-experience-picker'
 import { PostSlugField } from './post-form/post-slug-field'
 import { UsernameRetryDialog } from './post-form/username-retry-dialog'
 import { TurnstileField } from '@/components/shared/turnstile-field'
@@ -77,6 +78,14 @@ export function PostForm(props: PostFormProps) {
                 <p role='alert'>{t('shared.proof.invalidFile')}</p>
               )}
           </div>
+        )}
+        {form.canSelectReviewExperiences && (
+          <ReviewExperiencePicker
+            key={String(form.isAnonymous)}
+            selected={form.selectedReviewExperiences}
+            onChange={form.handleReviewExperiencesChange}
+            isAnonymous={form.isAnonymous}
+          />
         )}
         <RelatedUrls urls={form.initialRelatedUrls} />
         <ImagesFieldset

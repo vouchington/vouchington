@@ -33,6 +33,17 @@ The server applies series notification eligibility using the existing subscripti
 Swift and .NET series composition and navigation are pending producer adoption. Released native
 clients keep their existing experience representation and can open follow-ups as ordinary posts.
 
+## Review experience links
+
+The post create and edit contracts accept optional `review_experience_ids` for reviews. Omitting
+the field preserves saved links on edit. An empty list clears them. Post detail returns an
+optional `review_linked_experiences` list with the ID and title of each linked experience the
+viewer can read. Each linked experience must belong to the review author and match its anonymity.
+The review shows the latest five visible members of a linked series at page load. Readers can
+continue through the series using the experience pages.
+Released clients can continue to create, edit, and read reviews with the existing fields.
+Swift and .NET adoption is dependent client work (`pending: true`).
+
 ## Community restriction history
 
 Community restriction lists separate active and past history, with active as the default and an

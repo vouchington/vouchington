@@ -1,0 +1,116 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
+import { REVIEW_EXPERIENCE_LINK_MAX } from '@ts-shared/utils/post-content-limits'
+import { Button } from '@/components/ui/button'
+import { fetchPosts } from '@/lib/api/client/posts'
+import { useOptionalAuth } from '@/lib/auth/context'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import onError from '@/lib/on-error'
+
+export function ReviewExperiencePicker({
+  isAnonymous,
+  selected,
+  onChange,
+}: {
+  isAnonymous: boolean
+  selected: ReviewLinkedExperience[]
+  onChange: (experiences: ReviewLinkedExperience[]) => void
+}) {
+  const t = useTranslations()
+  const userId = useOptionalAuth()?.currentUser?.id
+  const [candidates, setCandidates] = useState<ReviewLinkedExperience[]>([])
+  const [after, setAfter] = useState<string | null | undefined>()
+  const [loading, setLoading] = useState(false)
+  const requestRef = useRef<AbortController | null>(null)
+  useEffect(() => () => requestRef.current?.abort(), [])
+  if (!userId) return null
+  const experiences = new Map([...selected, ...candidates].map(item => [item.id, item]))
+  const selectedIds = new Set(selected.map(item => item.id))
+  const hasRoom = selected.length < REVIEW_EXPERIENCE_LINK_MAX
+
+  async function handleLoadMore() {
+    if (requestRef.current || after === null) return
+    const controller = new AbortController()
+    requestRef.current = controller
+    setLoading(true)
+    try {
+      const page = await fetchPosts({
+        creator: userId,
+        post_types: ['experience'],
+        sort: 'new',
+        time_range: 'all',
+        after,
+        signal: controller.signal,
+      })
+      if (controller.signal.aborted) return
+      const matches = page.results.flatMap(({ id }) => {
+        const post = page.posts[id]
+        return post && post.is_anonymous === isAnonymous ? [post] : []
+      })
+      setCandidates(previous => [...previous, ...matches])
+      setAfter(page.page_info.has_next_page ? page.page_info.end_cursor : null)
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        onError(err, { fallback: t('extracted.posts.reviewLinkedExperiences.loadFailed') })
+      }
+    } finally {
+      requestRef.current = null
+      if (!controller.signal.aborted) setLoading(false)
+    }
+  }
+
+  return (
+    <fieldset className='space-y-2'>
+      <legend className='font-medium'>{t('extracted.posts.reviewLinkedExperiences.title')}</legend>
+      <p className='text-sm text-muted-foreground'>
+        {t('extracted.posts.reviewLinkedExperiences.matchAnonymity')}
+      </p>
+      {Array.from(experiences.values(), experience => (
+        <label
+          key={experience.id}
+          className='flex items-start gap-2 text-sm'
+        >
+          <input
+            type='checkbox'
+            checked={selectedIds.has(experience.id)}
+            disabled={!hasRoom && !selectedIds.has(experience.id)}
+            onChange={event =>
+              onChange(
+                event.target.checked
+                  ? [...selected, experience]
+                  : selected.filter(item => item.id !== experience.id),
+              )
+            }
+          />
+          <span
+            lang={experience.lingua_rs_detected_language ?? ''}
+            dir='auto'
+          >
+            {experience.title || t('extracted.posts.reviewLinkedExperiences.untitled')}
+          </span>
+        </label>
+      ))}
+      {after === null && experiences.size === 0 && (
+        <p className='text-sm text-muted-foreground'>
+          {t('extracted.posts.reviewLinkedExperiences.empty')}
+        </p>
+      )}
+      {after !== null && (
+        <Button
+          type='button'
+          variant='outline'
+          disabled={loading}
+          onClick={handleLoadMore}
+        >
+          {loading
+            ? t('extracted.shared.paginatedListFooter.loading_ba3bbbe1')
+            : after === undefined
+              ? t('extracted.posts.reviewLinkedExperiences.choose')
+              : t('extracted.shared.paginatedListFooter.loadMore_ac8991ef')}
+        </Button>
+      )}
+    </fieldset>
+  )
+}
