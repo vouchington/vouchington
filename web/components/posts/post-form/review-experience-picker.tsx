@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import { REVIEW_EXPERIENCE_LINK_MAX } from '@ts-shared/utils/post-content-limits'
 import { Button } from '@/components/ui/button'
+import { CheckboxCard } from '@/components/ui/checkbox-card'
 import { fetchPosts } from '@/lib/api/client/posts'
 import { useOptionalAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -19,6 +20,7 @@ export function ReviewExperiencePicker({
   onChange: (experiences: ReviewLinkedExperience[]) => void
 }) {
   const t = useTranslations()
+  const pickerId = useId()
   const userId = useOptionalAuth()?.currentUser?.id
   const [candidates, setCandidates] = useState<ReviewLinkedExperience[]>([])
   const [after, setAfter] = useState<string | null | undefined>()
@@ -68,29 +70,29 @@ export function ReviewExperiencePicker({
         {t('extracted.posts.reviewLinkedExperiences.matchAnonymity')}
       </p>
       {Array.from(experiences.values(), experience => (
-        <label
+        <CheckboxCard
           key={experience.id}
-          className='flex items-start gap-2 text-sm'
-        >
-          <input
-            type='checkbox'
-            checked={selectedIds.has(experience.id)}
-            disabled={!hasRoom && !selectedIds.has(experience.id)}
-            onChange={event =>
-              onChange(
-                event.target.checked
-                  ? [...selected, experience]
-                  : selected.filter(item => item.id !== experience.id),
-              )
-            }
-          />
-          <span
-            lang={experience.lingua_rs_detected_language ?? ''}
-            dir='auto'
-          >
-            {experience.title || t('extracted.posts.reviewLinkedExperiences.untitled')}
-          </span>
-        </label>
+          id={`${pickerId}-${experience.id}`}
+          className='p-2'
+          checked={selectedIds.has(experience.id)}
+          disabled={!hasRoom && !selectedIds.has(experience.id)}
+          onCheckedChange={checked =>
+            onChange(
+              checked
+                ? [...selected, experience]
+                : selected.filter(item => item.id !== experience.id),
+            )
+          }
+          data-pw='review-experience-option'
+          label={
+            <span
+              lang={experience.lingua_rs_detected_language ?? ''}
+              dir='auto'
+            >
+              {experience.title || t('extracted.posts.reviewLinkedExperiences.untitled')}
+            </span>
+          }
+        />
       ))}
       {after === null && experiences.size === 0 && (
         <p className='text-sm text-muted-foreground'>
