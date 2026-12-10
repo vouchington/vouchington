@@ -1,19 +1,25 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
-import { insertTestCrawler, insertTestUrlHostname } from '../../../backend/test-helpers/index.mts'
+import {
+  deleteTestCrawlerFixture,
+  insertTestCrawler,
+  insertTestUrlHostname,
+} from '../../../backend/test-helpers/index.mts'
 
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 // Seeded crawler for read-only tests
 const SEEDED_CRAWLER_ID = '019c64e6-3000-7000-8000-000000000001'
 
-async function seedMutableCrawler() {
+async function seedMutableCrawler(cleanup: AsyncDisposableStack) {
   const suffix = randomSuffix()
+  const hostname = `pw-crawler-${suffix}.example.net`
   const description = `Mutable test crawler ${suffix}`
-  const hostnameId = await insertTestUrlHostname({ hostname: `pw-crawler-${suffix}.example.net` })
+  const hostnameId = await insertTestUrlHostname({ hostname })
+  cleanup.defer(() => deleteTestCrawlerFixture(hostnameId))
   const id = await insertTestCrawler({ hostnameId, description })
-  return { id, description }
+  return { id, description, hostname }
 }
 
 test.describe('Admin Crawlers list', () => {
@@ -34,19 +40,16 @@ test.describe('Admin Crawlers list', () => {
   })
 
   test('should open crawler details and edit from the hostname row', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { id, hostname } = await seedMutableCrawler(cleanup)
     await navigateTo(page, '/crawlers')
 
-    await page
-      .getByRole('row')
-      .filter({ hasText: 'Example.com crawler' })
-      .getByTestId('crawler-row')
-      .filter({ hasText: 'example.com' })
-      .click()
-    await expect(page).toHaveURL(`/crawler/${SEEDED_CRAWLER_ID}`)
+    await page.getByTestId('crawler-row').filter({ hasText: hostname }).click()
+    await expect(page).toHaveURL(`/crawler/${id}`)
     await expect(page.getByTestId('crawler-detail-heading')).toBeVisible()
 
     await page.getByTestId('crawler-edit-link').click()
-    await expect(page).toHaveURL(`/crawler/${SEEDED_CRAWLER_ID}/edit`)
+    await expect(page).toHaveURL(`/crawler/${id}/edit`)
     await expect(page.getByTestId('crawler-edit-heading')).toBeVisible()
   })
 })
@@ -103,7 +106,8 @@ test.describe('Admin Crawlers', () => {
   })
 
   test('should update crawler description', async ({ page }) => {
-    const { id: crawlerId } = await seedMutableCrawler()
+    await using cleanup = new AsyncDisposableStack()
+    const { id: crawlerId } = await seedMutableCrawler(cleanup)
     await navigateTo(page, `/crawler/${crawlerId}/edit`)
     await waitForCrawlerEditHydration(page)
 
@@ -116,7 +120,8 @@ test.describe('Admin Crawlers', () => {
   })
 
   test('should cancel crawler edit', async ({ page }) => {
-    const { id: crawlerId, description } = await seedMutableCrawler()
+    await using cleanup = new AsyncDisposableStack()
+    const { id: crawlerId, description } = await seedMutableCrawler(cleanup)
     await navigateTo(page, `/crawler/${crawlerId}`)
 
     await page.getByRole('link', { name: 'Edit Crawler' }).click()
@@ -133,7 +138,8 @@ test.describe('Admin Crawlers', () => {
   })
 
   test('should update crawler type', async ({ page }) => {
-    const { id: crawlerId } = await seedMutableCrawler()
+    await using cleanup = new AsyncDisposableStack()
+    const { id: crawlerId } = await seedMutableCrawler(cleanup)
     await navigateTo(page, `/crawler/${crawlerId}/edit`)
     await waitForCrawlerEditHydration(page)
 
@@ -147,7 +153,8 @@ test.describe('Admin Crawlers', () => {
   })
 
   test('should update CSS selectors', async ({ page }) => {
-    const { id: crawlerId } = await seedMutableCrawler()
+    await using cleanup = new AsyncDisposableStack()
+    const { id: crawlerId } = await seedMutableCrawler(cleanup)
     await navigateTo(page, `/crawler/${crawlerId}/edit`)
     await waitForCrawlerEditHydration(page)
 

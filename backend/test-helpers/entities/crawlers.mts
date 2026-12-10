@@ -79,6 +79,12 @@ export async function insertTestCrawler(options: {
   return result.rows[0].id
 }
 
+/** Deletes the owned fixture hostname and its crawler configurations via the foreign key. */
+export async function deleteTestCrawlerFixture(hostnameId: string): Promise<void> {
+  await write(sql`/* deleteTestCrawlerFixture */
+    DELETE FROM url_hostnames WHERE id = ${hostnameId}::uuid`)
+}
+
 /** Inserts a crawler with a precise fixture timestamp without changing the updated-at trigger. */
 export async function insertCrawlerRefreshStateForTest(input: {
   hostnameId: string
