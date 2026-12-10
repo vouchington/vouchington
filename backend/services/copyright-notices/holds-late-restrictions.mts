@@ -4,6 +4,7 @@ import sql from 'sql-template-strings'
 import {
   getImagePlacementsForCopyright,
   withholdImagePlacementsForCopyright,
+  type CopyrightImagePlacement,
 } from '@services/images/placements'
 import { lockImageDeliveryMutation } from '@services/media-delivery-safety'
 import { prepublishImagePlacementDenialBatch } from '@services/media-delivery-safety/delivery-registry-publish'
@@ -107,26 +108,12 @@ export async function activateLateCopyrightLegalHoldRestrictions(
   // Targets of one notice can share a placement at different revisions; fence each placement once.
   const toWithhold = [
     ...new Map(
-      live.flatMap(entry =>
-        entry.placement.withheld ? [] : [[entry.placement.placementId, entry] as const],
+      live.flatMap(({ placement }) =>
+        placement.withheld ? [] : [[placement.placementId, placement] as const],
       ),
     ).values(),
   ]
-  await prepublishImagePlacementDenialBatch(
-    toWithhold.map(({ placement }) => ({
-      placementId: placement.placementId,
-      revision: placement.revision,
-      imageId: placement.imageId,
-    })),
-    { query: transaction, placementLocked: true },
-  )
-  await withholdImagePlacementsForCopyright(
-    toWithhold.map(({ restriction, placement }) => ({
-      placementId: restriction.placement_id,
-      expectedRevision: placement.revision,
-    })),
-    { query: transaction },
-  )
+  await publishAndApplyLateHoldDenials(toWithhold, transaction)
   const intents = await insertCopyrightActionIntents(
     transaction,
     live.map(({ restriction, placement }) => ({
@@ -136,4 +123,25 @@ export async function activateLateCopyrightLegalHoldRestrictions(
     })),
   )
   return intents.map(intent => intent.id)
+}
+
+async function publishAndApplyLateHoldDenials(
+  placements: readonly CopyrightImagePlacement[],
+  transaction: TransactionQuery,
+): Promise<void> {
+  await prepublishImagePlacementDenialBatch(
+    placements.map(placement => ({
+      placementId: placement.placementId,
+      revision: placement.revision,
+      imageId: placement.imageId,
+    })),
+    { query: transaction, placementLocked: true },
+  )
+  await withholdImagePlacementsForCopyright(
+    placements.map(placement => ({
+      placementId: placement.placementId,
+      expectedRevision: placement.revision,
+    })),
+    { query: transaction },
+  )
 }
