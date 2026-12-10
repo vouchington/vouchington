@@ -105,7 +105,7 @@ export async function updateClearanceStatus(
       communityId,
       reportId: decision.reportId ?? null,
     })
-    if (status === 'rejected' && authorUserId && change) {
+    if (authorUserId && change?.entered_rejection) {
       await import('@services/notifications/create-post-removed-notification')
         .then(module => module.createPostRemovedNotification(authorUserId, postId, change.id))
         .catch(onError)
