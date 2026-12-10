@@ -3,32 +3,19 @@ import {
   updateCursor,
   type Cursor,
   type ImportFamily,
-  type Phase,
+  type ImportRetentionOptions,
+  type ImportRetentionResult,
 } from './import-retention-cursor.mts'
 import { getRetentionCutoffDate, normalizeRetentionDays } from './cleanup-options.mts'
 import { DATA_RETENTION_MAX_VALUES } from './config.mts'
 import { runPersistedRetentionPages } from './run-persisted-pages.mts'
-type Position = {
-  batchId: string
-  phase: Phase
-  rowId: string | null
-  discoveryUrlId: string | null
-}
-type Result = { deleted: number; hasMore: boolean; continuation: Position | null }
-type Options = {
-  batchSize?: number
-  maxBatches: number
-  retentionDays?: number
-  now?: Date
-  lowerBoundDate?: Date
-}
 const MIN_UUIDV7 = '00000000-0000-7000-8000-000000000000'
 
 /** Each pass commits at most one child page or one empty parent, together with its cursor. */
 export async function cleanupCompletedImportBatches(
   family: ImportFamily,
-  options: Options,
-): Promise<Result> {
+  options: ImportRetentionOptions,
+): Promise<ImportRetentionResult> {
   const cutoff = getRetentionCutoffDate(
     normalizeRetentionDays(options.retentionDays, 90),
     options.now,
@@ -49,7 +36,7 @@ async function deleteCompletedImportPage(
   cutoff: Date,
   batchSize: number,
   lowerBound?: Date,
-): Promise<Result> {
+): Promise<ImportRetentionResult> {
   await using query = await beginTransaction()
   await query(
     `/* ensureImportRetentionCursor */
@@ -134,10 +121,14 @@ async function deleteCompletedImportPage(
       cursor.cursor_discovery_url_id = null
     }
   } else if (cursor.phase === 'rows') {
-    const rowTable = family === 'admin' ? 'admin_import_rows' : 'user_rss_feed_import_rows'
     const { rows } = await query<{ id: string }>(
-      `/* selectImportRowRetentionPage */
-       SELECT id FROM ${rowTable} WHERE batch_id = $1
+      family === 'admin'
+        ? `/* selectImportRowRetentionPage */
+       SELECT id FROM admin_import_rows WHERE batch_id = $1
+         AND id > $2::uuid
+       ORDER BY id LIMIT $3`
+        : `/* selectImportRowRetentionPage */
+       SELECT id FROM user_rss_feed_import_rows WHERE batch_id = $1
          AND id > $2::uuid
        ORDER BY id LIMIT $3`,
       [batchId, cursor.cursor_row_id ?? MIN_UUIDV7, batchSize + 1],
@@ -145,7 +136,10 @@ async function deleteCompletedImportPage(
     const page = rows.slice(0, batchSize)
     if (page.length > 0) {
       const { rowCount } = await query(
-        `/* deleteImportRowRetentionPage */ DELETE FROM ${rowTable}
+        family === 'admin'
+          ? `/* deleteImportRowRetentionPage */ DELETE FROM admin_import_rows
+         WHERE batch_id = $1 AND id = ANY($2::uuid[])`
+          : `/* deleteImportRowRetentionPage */ DELETE FROM user_rss_feed_import_rows
          WHERE batch_id = $1 AND id = ANY($2::uuid[])`,
         [batchId, page.map(row => row.id)],
       )

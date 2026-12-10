@@ -128,8 +128,12 @@ async function lockOAuthRetentionPageAccounts(
   ids: readonly string[],
 ): Promise<ReadonlySet<string>> {
   const accounts = await query<{ user_id: string }>(
-    `/* listOAuthRetentionPageAccounts */
-     SELECT DISTINCT user_id FROM ${table}
+    table === 'oauth_authorization_server_events'
+      ? `/* listOAuthRetentionPageAccounts */
+     SELECT DISTINCT user_id FROM oauth_authorization_server_events
+     WHERE id = ANY($1::uuid[]) AND user_id IS NOT NULL ORDER BY user_id`
+      : `/* listOAuthRetentionPageAccounts */
+     SELECT DISTINCT user_id FROM oauth_native_session_token_mints
      WHERE id = ANY($1::uuid[]) AND user_id IS NOT NULL ORDER BY user_id`,
     [ids],
   )
@@ -139,8 +143,12 @@ async function lockOAuthRetentionPageAccounts(
     accounts.rows.map(account => account.user_id),
   )
   const locked = await query<{ id: string }>(
-    `/* lockOAuthRetentionPageRows */
-     SELECT id FROM ${table}
+    table === 'oauth_authorization_server_events'
+      ? `/* lockOAuthRetentionPageRows */
+     SELECT id FROM oauth_authorization_server_events
+     WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE SKIP LOCKED`
+      : `/* lockOAuthRetentionPageRows */
+     SELECT id FROM oauth_native_session_token_mints
      WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE SKIP LOCKED`,
     [ids],
   )

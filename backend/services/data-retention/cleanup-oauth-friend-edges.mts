@@ -19,14 +19,10 @@ export async function cleanupOAuthFriendEdgeWork(
   if (!Number.isSafeInteger(limits.maxBatches) || limits.maxBatches < 1) {
     throw new RangeError('Friend edge cleanup requires a positive maxBatches')
   }
+  const phases: readonly Phase[] = scope.phase ? [scope.phase] : ['erase', 'resolve']
   const buckets = providers.flatMap(provider => {
     if (scope.provider && provider !== scope.provider) return []
-    return scope.phase
-      ? [{ provider, phase: scope.phase }]
-      : [
-          { provider, phase: 'erase' as const },
-          { provider, phase: 'resolve' as const },
-        ]
+    return phases.map(phase => ({ provider, phase }))
   })
   const start = Math.floor(now.getTime() / 86_400_000) % buckets.length
   let deleted = 0
@@ -108,16 +104,34 @@ async function cleanupOAuthFriendEdgePage(
           )
         : null
     const { rows: remaining } = await query<{ more: boolean }>(
-      `/* hasUnlinkedFriendEdges */ SELECT
-         EXISTS (SELECT 1 FROM ${friendTable} WHERE ${sourceId} = $1::uuid
+      provider === 'facebook'
+        ? `/* hasUnlinkedFriendEdges */ SELECT
+         EXISTS (SELECT 1 FROM facebook_friends WHERE facebook_account_id = $1::uuid
                  AND last_observed_at <= $2::timestamptz)
-         OR EXISTS (SELECT 1 FROM ${friendTable} WHERE ${targetId} = $1::uuid
+         OR EXISTS (SELECT 1 FROM facebook_friends WHERE friend_facebook_account_id = $1::uuid
+                    AND last_observed_at <= $2::timestamptz) AS more`
+        : provider === 'github'
+          ? `/* hasUnlinkedFriendEdges */ SELECT
+         EXISTS (SELECT 1 FROM github_friends WHERE github_account_id = $1::uuid
+                 AND last_observed_at <= $2::timestamptz)
+         OR EXISTS (SELECT 1 FROM github_friends WHERE friend_github_account_id = $1::uuid
+                    AND last_observed_at <= $2::timestamptz) AS more`
+          : `/* hasUnlinkedFriendEdges */ SELECT
+         EXISTS (SELECT 1 FROM x_friends WHERE x_account_id = $1::uuid
+                 AND last_observed_at <= $2::timestamptz)
+         OR EXISTS (SELECT 1 FROM x_friends WHERE friend_x_account_id = $1::uuid
                     AND last_observed_at <= $2::timestamptz) AS more`,
       [account.id, account.cutoff],
     )
     if (!remaining[0]?.more) {
       await query(
-        `/* completeUnlinkedFriendEdgeCleanup */ UPDATE ${accountTable}
+        provider === 'facebook'
+          ? `/* completeUnlinkedFriendEdgeCleanup */ UPDATE facebook_accounts
+         SET friend_edges_cleanup_completed_at = friend_edges_invalidated_at WHERE id = $1::uuid`
+          : provider === 'github'
+            ? `/* completeUnlinkedFriendEdgeCleanup */ UPDATE github_accounts
+         SET friend_edges_cleanup_completed_at = friend_edges_invalidated_at WHERE id = $1::uuid`
+            : `/* completeUnlinkedFriendEdgeCleanup */ UPDATE x_accounts
          SET friend_edges_cleanup_completed_at = friend_edges_invalidated_at WHERE id = $1::uuid`,
         [account.id],
       )
@@ -146,7 +160,13 @@ async function cleanupOAuthFriendEdgePage(
   const page = await resolveFriendReferencePage(query, provider, account.id, batchSize)
   if (!page.hasMore) {
     await query(
-      `/* completeFriendReferenceResolution */ UPDATE ${accountTable}
+      provider === 'facebook'
+        ? `/* completeFriendReferenceResolution */ UPDATE facebook_accounts
+       SET friend_references_resolve_pending_at = NULL WHERE id = $1::uuid`
+        : provider === 'github'
+          ? `/* completeFriendReferenceResolution */ UPDATE github_accounts
+       SET friend_references_resolve_pending_at = NULL WHERE id = $1::uuid`
+          : `/* completeFriendReferenceResolution */ UPDATE x_accounts
        SET friend_references_resolve_pending_at = NULL WHERE id = $1::uuid`,
       [account.id],
     )
