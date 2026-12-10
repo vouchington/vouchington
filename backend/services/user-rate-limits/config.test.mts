@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { rateLimitConfig } from './config.mts'
+import { overrideDynamicConfigFieldsForTest } from '../../test-helpers/dynamic-config.mts'
+import { getPostTypeGapSeconds, MAX_POST_TYPE_GAP_SECONDS, rateLimitConfig } from './config.mts'
 
 describe('user rate-limit config', () => {
   it('leaves enablement to the route-rate-limit kill switch', () => {
@@ -23,5 +24,23 @@ describe('user rate-limit config', () => {
       expect(gap('comment')).toBe([1_800, 1_800, 900, 900, 300, 300][tier])
       expect(gap('own_post_comment')).toBe([300, 300, 60, 60, 30, 30][tier])
     }
+  })
+
+  it.each([0, -15, 1.5, MAX_POST_TYPE_GAP_SECONDS + 1])(
+    'uses the tier default when the configured cooldown is %s seconds',
+    gap => {
+      const restore = overrideDynamicConfigFieldsForTest(rateLimitConfig, {
+        discussion_tier3_gap_seconds: gap,
+      })
+      try {
+        expect(getPostTypeGapSeconds('discussion', 3)).toBe(259_200)
+      } finally {
+        restore()
+      }
+    },
+  )
+
+  it('rejects a trust tier outside the configured range', () => {
+    expect(() => getPostTypeGapSeconds('comment', 6)).toThrow('Invalid trust tier')
   })
 })
