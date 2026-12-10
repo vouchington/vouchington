@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { reconcileNotificationsForPost } from '@services/notifications/reconcile-post'
-import { reconcileNotificationsForRssFeedItem } from '@services/notifications/reconcile-rss-feed-item'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
+import { runRssNotificationPopulationScenarios } from './notification-rss-population.mts'
 import { NOTIFICATION_VISIBILITY_SEED as s } from '../seed-data/notification-visibility.mts'
 
 const subscriberCount = 10_000
@@ -56,43 +56,10 @@ export async function runNotificationPopulationScenarios(): Promise<void> {
       { afterCapture: cleanupCreatedNotifications },
     )
 
-    registerScenarioContract('notification-rss-recipient-population', {
-      seededRows: { relation__user__subscribe__rss_feed: subscriberCount },
-      expectations: [
-        {
-          kind: 'usesIndexes',
-          indexes: ['idx_relation__user__subscribe__rss_feed__reverse_index'],
-        },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'relation__user__subscribe__rss_feed',
-          max: batchSize * 2,
-        },
-        { kind: 'maxProcessedRows', relation: 'relation__rss_feed_item__category__topic', max: 4 },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'relation__user__subscribe_rss_feed_items__topic',
-          max: batchSize * 2,
-        },
-        { kind: 'maxProcessedRows', relation: 'rss_feed_item_sources', max: 4 },
-        { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: 20 },
-        { kind: 'maxProcessedRows', relation: 'users', max: 5 },
-      ],
-    })
-    await runAndCapture(
-      'notification-rss-recipient-population',
-      async () => {
-        const result = await reconcileNotificationsForRssFeedItem(s.items[0]!, {
-          afterUserId: cursorUserId,
-          pageSize: batchSize,
-          batchSize,
-        })
-        assert.equal(result.created, batchSize)
-        assert.equal(result.nextAfterUserId, lastUserId)
-      },
-      undefined,
-      'insertRssFeedItemNotificationBatch',
-      { afterCapture: cleanupCreatedNotifications },
+    await runRssNotificationPopulationScenarios(
+      subscriberIds,
+      batchSize,
+      cleanupCreatedNotifications,
     )
   } finally {
     await cleanupSubscribers()
