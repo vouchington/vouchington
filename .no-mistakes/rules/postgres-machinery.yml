@@ -2,18 +2,50 @@
   rule: postgres-lock-inventory
   scope: repository
   severity: error
-  include: ['backend/services/**/*.{ts,mts,js,sql}']
-  exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
+  include: &postgres_lock_sources ['backend/services/**/*.{ts,mts,js,sql}']
+  exclude: &postgres_lock_excludes ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
   options:
-    importSpecifier: '@data-stores/psql'
+    importSpecifier: &postgres_lock_import '@data-stores/psql'
     executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
-    executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
-    extraExecutorNames: [readPool, writePool]
-    sqlInclude: ['backend/services/**/*.sql']
+      &postgres_lock_factories [
+        beginTransaction,
+        beginBoundedTransaction,
+        checkoutPoolClient,
+        getTransactionClient,
+      ]
+    executorTypeNames:
+      &postgres_lock_types [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
+    extraExecutorNames: &postgres_lock_executors [readPool, writePool]
+    sqlInclude: &postgres_lock_sql ['backend/services/**/*.sql']
     # Unresolved inputs are capped per file (reason is informational). Lower a file's count by hand
     # after resolving its SQL; the check reports growth only.
     baselineUnanalyzed: true
+
+- name: PostgreSQL service locks document the competing writer and race
+  rule: postgres-lock-reason
+  scope: repository
+  severity: error
+  include: *postgres_lock_sources
+  exclude: *postgres_lock_excludes
+  options:
+    importSpecifier: *postgres_lock_import
+    executorFactoryNames: *postgres_lock_factories
+    executorTypeNames: *postgres_lock_types
+    extraExecutorNames: *postgres_lock_executors
+    sqlInclude: *postgres_lock_sql
+    maxUnmarked: 150
+
+- name: PostgreSQL polymorphic targets use foreign keys
+  rule: postgres-polymorphic-target
+  scope: repository
+  severity: error
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    allow:
+      - column: activitypub_inbox_activities.activity_id
+        reason: The remote ActivityPub URI is the deduplication key. The type is the activity verb.
+      - column: oauth_clients.client_id
+        reason: This is the public OAuth protocol identifier. The type classifies the client as public or confidential.
 
 - name: PostgreSQL schema machinery stays within the reviewed catalog baseline
   rule: postgres-catalog-counts
