@@ -35,10 +35,13 @@ printf '%s\n' "$receiver_pid" > "$state/pid"
 
 # Poll only for startup. The report separately proves that the app SDK can send an envelope.
 curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
-  --retry-max-time 12 --max-time 2 "http://127.0.0.1:$port/health"
+  --retry-max-time 12 --max-time 2 "http://127.0.0.1:$port/health" || {
+  readiness_status=$?
+  tail -n 20 "$state/receiver.log" >&2 || true
+  exit "$readiness_status"
+}
 {
   printf 'state=%s\n' "$state"
-  printf 'port=%s\n' "$port"
   printf 'dsn=http://vouchaci@127.0.0.1:%s/1\n' "$port"
 } >> "$GITHUB_OUTPUT"
 trap - EXIT

@@ -270,7 +270,7 @@ jobs:
         continue-on-error: true
         env:
           SENTRY_LOCAL_STATE: ${{ steps.sentry-local.outputs.state }}
-          SENTRY_LOCAL_PORT: ${{ steps.sentry-local.outputs.port }}
+          SENTRY_DSN: ${{ steps.sentry-local.outputs.dsn }}
         run: bash ci/sentry-local/report.sh
       # Vitest writes the JUnit report when the run finishes, so a shard killed by the step timeout
       # uploads nothing. Per-file durations from these reports size and audit the shards.

@@ -12,8 +12,7 @@ trap 'kill "$receiver_pid" 2>/dev/null || true' EXIT
 events="$SENTRY_LOCAL_STATE/events.ndjson"
 
 send_probe() {
-  SENTRY_DSN="http://vouchaci@127.0.0.1:$SENTRY_LOCAL_PORT/1" \
-    timeout 10s node --input-type=module <<'JS'
+  timeout 10s node --input-type=module <<'JS'
 import sentry, { sentryEnabled } from './backend/modules/on-error/sentry.mts'
 if (!sentryEnabled) throw new Error('The backend SDK did not enable CI capture')
 const id = sentry.captureException(new Error('Sentry Local CI capture probe'))
@@ -43,7 +42,7 @@ jq --slurp --raw-output --arg probe "$probe_id" '
   [.[] | select(.type == "error" and .event_id != $probe)] as $errors
   | ($errors | group_by([.source, .error_type, (.filename // "" | split("/") | last), .function])
     | map({count: length, event: first}) | sort_by(-.count)) as $groups
-  | "### Sentry Local\n\nCaptured error events: \($errors | length)\n",
+  | "### Sentry Local\n\nCaptured error-stream records (includes warnings): \($errors | length)\n",
     ($groups[:20][] | "- \(.count) × `\(.event.source // "unknown" | safe)` `\(.event.error_type // "message" | safe)` "
       + "`\(.event.filename // "" | split("/") | last | safe)` `\(.event.function // "" | safe)`"),
     (if ($groups | length) > 20 then "\nShowing the 20 most frequent groups." else empty end)
