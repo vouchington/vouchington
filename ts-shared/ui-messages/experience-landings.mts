@@ -1,5 +1,4 @@
-import type { ExperienceLandingSlug } from '@ts-shared/route-classification'
-import type { MessageKey, Translator } from '@ts-shared/ui-messages'
+import type { MessageKey, Translator } from './index.mts'
 
 const VERTICAL_KEYS = {
   'credit-cards': {
@@ -51,7 +50,9 @@ const VERTICAL_KEYS = {
     outcome: 'shared.experienceLanding.propertyManagement.outcome',
     example: 'shared.experienceLanding.propertyManagement.example',
   },
-} satisfies Record<ExperienceLandingSlug, Record<string, MessageKey>>
+} satisfies Record<string, Record<string, MessageKey>>
+
+type ExperienceLandingSlug = keyof typeof VERTICAL_KEYS
 
 export function experienceLandingTitleKey(slug: ExperienceLandingSlug): MessageKey {
   return VERTICAL_KEYS[slug].title

@@ -1,5 +1,3 @@
-import { isExperienceLandingMarkdownPath } from '@ts-shared/route-classification'
-
 // Paths that the Next.js proxy should skip entirely (Next.js internals, static assets).
 // Backend routing is now handled by the Cloudflare Worker — proxy.ts only handles
 // session validation and cookie management for web page requests.
@@ -37,8 +35,6 @@ export function isBackendPath(pathname: string): boolean {
 }
 
 export function shouldBypassProxyPath(pathname: string): boolean {
-  if (isExperienceLandingMarkdownPath(pathname)) return true
-
   if (isBackendPath(pathname)) {
     return false
   }

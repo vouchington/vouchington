@@ -12,7 +12,7 @@ import { resolveLocalizationBatch } from '@vouchington/localization-compiler'
 import { getLocalizationDatabase } from './database.mts'
 import { queryValues } from './query.mts'
 
-function resolvePublicLocalizationBatch(request: LocalizationRequest): LocalizationBatch {
+export function resolvePublicLocalizationBatch(request: LocalizationRequest): LocalizationBatch {
   assertPublicLocalizationConsumer(request.consumer)
   return resolveLocalizationBatch(getLocalizationDatabase(), request, {
     bounds: DEFAULT_LOCALIZATION_BOUNDS,

@@ -1,4 +1,3 @@
-import { isExperienceLandingMarkdownPath } from '@ts-shared/route-classification'
 import { isRemovedSideloadRoute } from '@ts-shared/url-signing/media-source-policy'
 import { edgeErrorResponse } from '@vouchington/edge'
 import { getMarkdownAliasOriginPath } from './markdown-aliases.mts'
@@ -62,10 +61,6 @@ export const getRouteTarget = (pathname: string): RouteTarget => {
 
   if (getMarkdownAliasOriginPath(pathname) || getOAuthBrokerCallbackOriginPath(pathname)) {
     return 'backend'
-  }
-
-  if (isExperienceLandingMarkdownPath(pathname)) {
-    return 'web'
   }
 
   if (API_ROUTE_RE.test(pathname) || INFRA_ROUTE_RE.test(pathname)) {
