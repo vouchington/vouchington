@@ -19,23 +19,14 @@ export function copyrightEmailIntakeAwaitingReviewSql(): SQLStatement {
   `
 }
 
-export function buildCopyrightStaffEmailIntakeQueueQuery(options: {
+export function buildCopyrightStaffEmailIntakeQueueTail(options: {
   limit: number
   after?: { timestamp: string; id: string }
   intakeIds?: readonly string[]
   inspectedRowCap: number
   maxGraphRows: number
-}): { query: SQLStatement; afterParameterOffset: number } {
-  const query = sql`/* searchCopyrightStaffEmailIntakes */
-    SELECT intake.id, queued.received_at, COALESCE(parse.status::text, 'unparsed') AS parse_status,
-      intake.current_recommendation_identity_id AS recommendation_id,
-      link.link_kind, link.copyright_notice_id AS linked_notice_id,
-      reply.state AS reply_state, COALESCE(reply.bounced_at, reply.failed_at, reply.updated_at) AS reply_since,
-      to_char(
-        queued.received_at AT TIME ZONE 'UTC',
-        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
-      ) AS cursor_received_at, `
-  query.append(copyrightEmailDuplicateMessageIdSql())
+}): { tail: SQLStatement; afterParameterOffset: number } {
+  const query = copyrightEmailDuplicateMessageIdSql()
   query.append(sql` AS has_duplicate_message_id, `)
   query.append(copyrightEmailAncestorNoticeConflictSql(options.maxGraphRows))
   query.append(sql` AS has_ancestor_notice_conflict, `)
@@ -85,5 +76,5 @@ export function buildCopyrightStaffEmailIntakeQueueQuery(options: {
     ) reply ON true
     ORDER BY queued.received_at, queued.id
   `)
-  return { query, afterParameterOffset }
+  return { tail: query, afterParameterOffset }
 }
