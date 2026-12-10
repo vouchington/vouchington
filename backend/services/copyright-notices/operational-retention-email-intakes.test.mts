@@ -180,7 +180,9 @@ describe('copyright operational email intake retention', () => {
       parseCount: 0,
     })
     expect(await readCopyrightIntakeAuditReview(reviewId)).toEqual(legalReview)
-    expect(await readCopyrightIntakeAuditRecommendation(recommendationId)).toBeNull()
+    expect(await readCopyrightIntakeAuditRecommendation(recommendationId)).toEqual(
+      referencedRecommendation,
+    )
     expect(await readReviewedCopyrightEmailRecommendation(intake.id)).toEqual({
       recommendation_id: recommendationId,
       structured_output_ciphertext: referencedRecommendation?.structured_output_ciphertext,

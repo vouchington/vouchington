@@ -69,8 +69,7 @@ describe('current copyright form screening execution', () => {
     const { intake } = await createSignedInCopyrightForm()
     const [winner, duplicate] = await runOverlappingCopyrightFormWriters({
       intakeId: intake.id,
-      holderMarker: 'claimCopyrightFormScreening:current',
-      waiterMarker: 'lockCopyrightFormReview',
+      holderMarker: '/* claimCopyrightFormScreening */',
       holder: () => claimCopyrightFormScreening(intake.id),
       waiter: () => claimCopyrightFormScreening(intake.id),
     })
@@ -127,8 +126,7 @@ describe('current copyright form screening execution', () => {
     const [targetId] = await readCopyrightNoticeTargetIds(intake.copyright_notice_id)
     const [retry, restriction] = await runOverlappingCopyrightFormWriters({
       intakeId: intake.id,
-      holderMarker: 'claimCopyrightFormScreening:current',
-      waiterMarker: 'lockAssessmentForm:fence',
+      holderMarker: '/* claimCopyrightFormScreening */',
       holder: () => claimCopyrightFormScreening(intake.id),
       waiter: () =>
         acceptCopyrightNoticeAndImposeRestriction({

@@ -12,7 +12,6 @@ import { cleanupCopyrightAiRuns } from './cleanup-copyright-ai-runs.mts'
 import type { DataRetentionCleanupResult } from './cleanup-run-result.mts'
 
 export type CopyrightRetentionFamily =
-  | 'copyrightFormScreeningAttempts'
   | 'copyrightGuestCapabilities'
   | 'copyrightUnlinkedEmailIntakes'
   | 'copyrightReceiptReviews'
@@ -27,7 +26,7 @@ export async function runCopyrightOperationalRetentionCleanup(
   options: {
     activeFamilies?: readonly CopyrightRetentionFamily[]
     limits?: DataRetentionLimits
-    formScreeningAttemptIds?: readonly string[]
+    guestCapabilityIds?: readonly string[]
     now?: Date
   } = {},
 ): Promise<CopyrightRetentionCleanupResult> {
@@ -35,22 +34,14 @@ export async function runCopyrightOperationalRetentionCleanup(
   const active = (family: CopyrightRetentionFamily) =>
     options.activeFamilies === undefined || options.activeFamilies.includes(family)
   const result: CopyrightRetentionCleanupResult = {}
-  if (active('copyrightFormScreeningAttempts'))
-    result.copyrightFormScreeningAttempts = await sweepCopyrightOperationalRetention(
-      'form_screening_attempts',
-      {
-        ...limits,
-        retentionDays: readDataRetentionField('copyright_form_screening_attempt_days'),
-        recordIds: options.formScreeningAttemptIds,
-        now: options.now,
-      },
-    )
   if (active('copyrightGuestCapabilities'))
     result.copyrightGuestCapabilities = await sweepCopyrightOperationalRetention(
       'guest_capabilities',
       {
         ...limits,
         retentionDays: readDataRetentionField('copyright_guest_capability_days'),
+        recordIds: options.guestCapabilityIds,
+        now: options.now,
       },
     )
   if (active('copyrightUnlinkedEmailIntakes'))

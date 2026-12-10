@@ -17,10 +17,6 @@ export const COPYRIGHT_RETENTION_UNBOUNDED_TABLES = [
     'Minimal recommendation identities preserve published ids and review provenance after operational output expires; receipt and digest indexes bound lookup.',
   ],
   [
-    'copyright_notice_email_reviewed_recommendations',
-    'At most one reviewed payload is keyed by each retained receipt. Bounded legal retirement and case purge delete eligible payloads, and preservation holds can extend retention.',
-  ],
-  [
     'copyright_notice_submission_assessment_identities',
     'Minimal assessment identities preserve published ids and exact authorization scope after detailed assessment history expires.',
   ],

@@ -96,7 +96,7 @@ export function buildPendingCopyrightFormEffectDispatchesQuery(
           )
           FROM (
             SELECT attempt.state, attempt.copyright_notice_form_screening_id
-            FROM copyright_notice_form_screening_attempts attempt
+            FROM copyright_notice_form_screening_work_items attempt
             WHERE attempt.copyright_notice_form_intake_id = intake.id
             ORDER BY attempt.attempt_number DESC LIMIT 1
           ) execution

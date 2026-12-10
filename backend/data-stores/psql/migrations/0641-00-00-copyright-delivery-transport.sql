@@ -30,7 +30,7 @@ RETURNS boolean LANGUAGE sql STABLE AS $$
       WHERE copyright_notice_submission_id = submission_id
       LIMIT 1
     ) intake
-    JOIN LATERAL (SELECT * FROM copyright_notice_form_screening_attempts attempt WHERE attempt.copyright_notice_form_intake_id = intake.id ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON execution.state = 'completed'
+    JOIN LATERAL (SELECT * FROM copyright_notice_form_screening_work_items attempt WHERE attempt.copyright_notice_form_intake_id = intake.id ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON execution.state = 'completed'
     JOIN copyright_notice_form_screenings screening
       ON screening.id = execution.copyright_notice_form_screening_id
     JOIN copyright_notice_submissions submission ON submission.id = intake.copyright_notice_submission_id

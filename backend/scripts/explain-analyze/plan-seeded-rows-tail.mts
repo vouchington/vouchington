@@ -38,7 +38,7 @@ export const TAIL_SEEDED_ROWS_BY_RELATION: Readonly<Record<string, number>> = {
   copyright_notice_evidence_artifacts: PURGE_EVIDENCE_ARTIFACT_SEEDED_ROWS,
   copyright_notice_form_intake_reviews: 1,
   copyright_notice_target_images: 2,
-  copyright_notice_form_screening_attempts: 2,
+  copyright_notice_form_screening_work_items: 2,
   copyright_notice_submissions:
     claimantMisuse.CLAIMANT_MISUSE_EVENT_COUNT + ANCILLARY_SEED_ROW_UPPER_BOUND,
   copyright_claimant_misuse_events: claimantMisuse.CLAIMANT_MISUSE_EVENT_COUNT,

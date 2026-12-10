@@ -13,12 +13,7 @@ export type CopyrightAiRunCleanupOptions = {
   now?: Date
 }
 
-/**
- * Deletes per-attempt AI runs older than the retention window. A run still active after the
- * whole window is abandoned (its subject was rejected or erased before the job ran, so nothing
- * will finish it) and goes with the terminal ones. Runs are leaves: the immutable results they point to are not touched here, and a case
- * purge removes a case's runs before its results.
- */
+/** Delete old AI admissions whose rows contain no output or recommendation identity. */
 export async function cleanupCopyrightAiRuns(
   options: CopyrightAiRunCleanupOptions,
 ): Promise<{ deleted: number; hasMore: boolean }> {

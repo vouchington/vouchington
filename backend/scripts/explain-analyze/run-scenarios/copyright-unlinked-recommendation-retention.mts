@@ -15,7 +15,6 @@ import {
   recommendationPageSize,
   recommendationRelation,
   recommendationRetentionSetting,
-  retainedRecommendationRelation,
   reviewRelation,
   seedCopyrightUnlinkedRecommendations,
   targetReceipt,
@@ -25,7 +24,6 @@ import {
 } from './copyright-unlinked-recommendation-fixture.mts'
 
 const marker = 'deleteUnlinkedCopyrightEmailRecommendations'
-const identityRelation = 'copyright_notice_email_intake_recommendation_identities'
 const scenario = 'copyright-unlinked-email-recommendation-retention-at-cap'
 
 export async function runCopyrightUnlinkedRecommendationRetentionScenario(): Promise<void> {
@@ -33,26 +31,24 @@ export async function runCopyrightUnlinkedRecommendationRetentionScenario(): Pro
     await using query = await beginTransaction()
     await seedCopyrightUnlinkedRecommendations(query)
     await query(`/* analyzeCopyrightUnlinkedRecommendationRetention */
-      ANALYZE ${recommendationRelation}, ${identityRelation}, ${reviewRelation}`)
+      ANALYZE ${recommendationRelation}, ${reviewRelation}`)
     const { rows } = await query<{ recommendations: number }>(
       `/* countCopyrightUnlinkedRecommendationRetention */
        SELECT COUNT(*)::int AS recommendations FROM ${recommendationRelation}`,
     )
     registerScenarioContract(scenario, {
-      allowEmptyResult: true, // DELETE has no RETURNING clause.
+      allowEmptyResult: true, // The UPDATE has no RETURNING clause.
       seededRows: {
         [recommendationRelation]: rows[0]!.recommendations,
       },
       expectations: [
-        { kind: 'singleLeaf', parent: recommendationRelation },
         { kind: 'noSeqScan', relation: recommendationRelation },
-        // The candidate sort can read all 502 owned fixture rows; deletion visits 500 IDs.
+        // The candidate sort can read all 502 owned fixture rows; the update visits 500 IDs.
         {
           kind: 'maxProcessedRows',
           relation: recommendationRelation,
           max: recommendationPageSize * 2 + 2,
         },
-        { kind: 'maxProcessedRows', relation: identityRelation, max: 2 },
         { kind: 'maxInputRows', nodeType: 'Sort', max: recommendationPageSize * 2 + 2 },
       ],
     })
@@ -110,7 +106,7 @@ export async function runCopyrightUnlinkedRecommendationRetentionScenario(): Pro
     )
   } finally {
     await write(
-      `/* restoreCopyrightUnlinkedRecommendationRetentionStats */ ANALYZE ${recommendationRelation}, ${identityRelation}, ${reviewRelation}`,
+      `/* restoreCopyrightUnlinkedRecommendationRetentionStats */ ANALYZE ${recommendationRelation}, ${reviewRelation}`,
     )
   }
 }
@@ -123,13 +119,14 @@ async function checkSurvivors(query: TransactionQuery, expected: string[]): Prom
     ciphertext: string | null
   }>(
     `/* checkCopyrightUnlinkedRecommendationRetention */
-     SELECT ARRAY(SELECT id FROM ${recommendationRelation} WHERE id = ANY($1::uuid[]) ORDER BY id) AS recommendations,
+     SELECT ARRAY(SELECT id FROM ${recommendationRelation} WHERE id = ANY($1::uuid[]) AND structured_output_ciphertext IS NOT NULL
+         ORDER BY id) AS recommendations,
        (SELECT copyright_notice_email_intake_recommendation_id FROM ${reviewRelation}
         WHERE id = $2 AND copyright_notice_email_intake_id = $3) AS reviewed_id,
        (SELECT review_decision FROM copyright_notice_email_intakes WHERE id = $3) AS receipt_decision,
-       (SELECT structured_output_ciphertext FROM ${retainedRecommendationRelation}
-        WHERE copyright_notice_email_intake_id = $3) AS ciphertext`,
-    [[...targetRecommendations, ...unrelatedRecommendations], targetReview, targetReceipt],
+       (SELECT structured_output_ciphertext FROM ${recommendationRelation}
+        WHERE copyright_notice_email_intake_id = $3 AND retained_for_review) AS ciphertext`,
+    [[...targetRecommendations.slice(1), ...unrelatedRecommendations], targetReview, targetReceipt],
   )
   assert.deepEqual(rows, [
     {
@@ -146,21 +143,21 @@ async function checkCrossMonthHistory(query: TransactionQuery): Promise<void> {
   const { rows: continuation } = await query<{ id: string }>(
     `/* checkCopyrightUnlinkedCrossMonthContinuation */
      SELECT id FROM ${recommendationRelation}
-     WHERE copyright_notice_email_intake_id = $1 ORDER BY id`,
+     WHERE copyright_notice_email_intake_id = $1 AND structured_output_ciphertext IS NOT NULL
+       AND NOT retained_for_review ORDER BY id`,
     [crossMonthReceipt],
   )
   assert.deepEqual(
     continuation.map(row => row.id),
-    crossMonthRecommendations.slice(1),
+    crossMonthRecommendations.slice(2),
   )
-  assert.equal(await deleteCopyrightEmailRecommendationPage(query, crossMonthReceipt, 1), 1)
   assert.equal(await deleteCopyrightEmailRecommendationPage(query, crossMonthReceipt, 1), 1)
   assert.equal(await deleteCopyrightEmailRecommendationPage(query, crossMonthReceipt, 1), 0)
   const { rows } = await query<{ reviewed_id: string; ciphertext: string }>(
     `/* checkCopyrightUnlinkedCrossMonthSurvivor */
-     SELECT copyright_notice_email_intake_recommendation_id AS reviewed_id,
+     SELECT id AS reviewed_id,
        structured_output_ciphertext AS ciphertext
-     FROM ${retainedRecommendationRelation} WHERE copyright_notice_email_intake_id = $1`,
+     FROM ${recommendationRelation} WHERE copyright_notice_email_intake_id = $1 AND retained_for_review`,
     [crossMonthReceipt],
   )
   assert.deepEqual(rows, [

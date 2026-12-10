@@ -12,10 +12,10 @@ describe('PostgreSQL retention dispatcher', () => {
     const admitPending = vi.fn<() => Promise<void>>()
     const dispatch = createPsqlRetentionDispatcher({
       processRetained: vi.fn<() => Promise<unknown>>(),
-      processDefault: async () => ({ copyrightFormScreeningAttempts: { hasMore: false } }),
+      processDefault: async () => ({ copyrightGuestCapabilities: { hasMore: false } }),
       admitPending,
     })
-    await dispatch(job({ continuation: { copyrightFamilies: ['copyrightFormScreeningAttempts'] } }))
+    await dispatch(job({ continuation: { copyrightFamilies: ['copyrightGuestCapabilities'] } }))
     expect(admitPending).not.toHaveBeenCalled()
   })
 

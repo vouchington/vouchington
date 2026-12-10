@@ -1,21 +1,6 @@
 /** Remaining reviewed FK paths for group 2. */
 export const COPYRIGHT_CASE_PURGE_PATH_2_REST = [
   [
-    'copyright_notice_form_screening_attempts',
-    [
-      ['copyright_notice_form_intakes', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']],
-      [
-        'copyright_notice_form_screening_attempts',
-        ['copyright_notice_form_intake_id'],
-        ['id'],
-        ['id'],
-        ['id'],
-        ['id'],
-      ],
-    ],
-    null,
-  ],
-  [
     'copyright_notice_guest_capabilities',
     [
       [

@@ -1,3 +1,4 @@
+import { lockCopyrightFormReview } from './form-review-lock.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets'
 import type { PrivateUser } from '@services/users/types'
@@ -23,9 +24,11 @@ export async function reviewCopyrightFormIntake(input: {
   assert(input.rationale.trim() && input.rationale.length <= 10_000, 422, 'rationale is required')
   const automationSince = await getAutomaticEnforcementSince()
   await using transaction = await beginTransaction()
-  await transaction(sql`/* reviewCopyrightFormIntake:lock */
-    SELECT pg_advisory_xact_lock(hashtextextended(${`copyright-form-review:${input.intakeId}`}, 0))
-  `)
+  assert(
+    await lockCopyrightFormReview(input.intakeId, transaction),
+    404,
+    'Copyright form intake not found',
+  )
   const { rows } = await transaction<{
     notice_id: string
     submission_id: string
@@ -37,7 +40,7 @@ export async function reviewCopyrightFormIntake(input: {
     SELECT intake.copyright_notice_id AS notice_id,
       intake.copyright_notice_submission_id AS submission_id, submission.source_kind,
       submission.received_at,
-      EXISTS (SELECT 1 FROM copyright_notice_form_screening_attempts execution
+      EXISTS (SELECT 1 FROM copyright_notice_form_screening_work_items execution
         WHERE execution.copyright_notice_form_intake_id = intake.id
           AND fn_current_copyright_form_screening(submission.id,
             execution.copyright_notice_form_screening_id)) AS current_screening_authority,
@@ -51,9 +54,6 @@ export async function reviewCopyrightFormIntake(input: {
   const intake = rows[0]
   assert(intake, 404, 'Copyright form intake not found')
   const locked = await lockCopyrightActionGenerationForWrite(intake.notice_id, transaction)
-  // A review must enter the case before thread cleanup rechecks its blocker proof.
-  await transaction(sql`/* reviewCopyrightFormIntake:lockNotice */
-    SELECT id FROM copyright_notices WHERE id = ${intake.notice_id} FOR KEY SHARE`)
   const { rows: reviewRows } = await transaction<{ is_accepted: boolean }>(
     sql`/* reviewCopyrightFormIntake:existing */
       SELECT is_accepted FROM copyright_notice_form_intake_reviews

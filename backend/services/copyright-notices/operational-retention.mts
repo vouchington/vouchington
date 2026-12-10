@@ -1,5 +1,4 @@
 import { beginTransaction } from '@data-stores/psql'
-import type { TransactionQuery } from '@data-stores/psql/types'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import {
@@ -9,41 +8,10 @@ import {
 
 type SweepResult = { scanned: number; deleted: number; hasMore: boolean }
 
-const TABLES = {
-  form_screening_attempts: 'copyright_notice_form_screening_attempts',
-  guest_capabilities: 'copyright_notice_guest_capabilities',
-} as const
-
-export type CopyrightOperationalSweepKind = keyof typeof TABLES
-
-const DAY_MS = 24 * 60 * 60 * 1000
-
-async function deleteSelected(
-  transaction: TransactionQuery,
-  kind: CopyrightOperationalSweepKind,
-  ids: readonly string[],
-  cutoff: Date,
-): Promise<number> {
-  if (kind === 'form_screening_attempts') {
-    const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightFormScreeningAttempts */
-      DELETE FROM copyright_notice_form_screening_attempts attempt
-      WHERE attempt.id = ANY(${[...ids]}::uuid[])
-        AND attempt.state <> 'pending'
-        AND COALESCE(attempt.completed_at, attempt.failed_at) <= ${cutoff}
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notice_form_screening_work_items work
-          WHERE work.attempt_id = attempt.id)
-        AND EXISTS (
-          SELECT 1 FROM copyright_notice_form_screening_attempts newer
-          WHERE newer.copyright_notice_form_intake_id = attempt.copyright_notice_form_intake_id
-            AND newer.attempt_number > attempt.attempt_number)`)
-    return rowCount ?? 0
-  }
-  return deleteExpiredCopyrightGuestCapabilities(transaction, ids, cutoff)
-}
+const DAY_MS = 86_400_000
 
 async function sweepPage(
-  kind: CopyrightOperationalSweepKind,
+  kind: 'guest_capabilities',
   batchSize: number,
   cutoffId: string,
   cutoff: Date,
@@ -63,10 +31,9 @@ async function sweepPage(
     WHERE kind = ${kind}::copyright_notice_operational_retention_kinds`)
   const cursor = cursorRows[0]!
   const upperBound = cursor.sweep_upper_bound_record_id ?? cutoffId
-  const statement: SQLStatement =
-    sql`/* scanCopyrightOperationalRetentionPage */ SELECT id FROM `.append(TABLES[kind])
-      .append(sql` WHERE id > COALESCE(${cursor.cursor_record_id}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-      AND id < LEAST(${upperBound}::uuid, ${cutoffId}::uuid)`)
+  const statement: SQLStatement = sql`/* scanCopyrightOperationalRetentionPage */ SELECT id FROM copyright_notice_guest_capabilities
+      WHERE id > COALESCE(${cursor.cursor_record_id}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+      AND id < LEAST(${upperBound}::uuid, ${cutoffId}::uuid)`
   if (recordIds !== undefined) statement.append(sql` AND id = ANY(${recordIds}::uuid[])`)
   statement.append(sql`
       ORDER BY id LIMIT ${batchSize}`)
@@ -85,7 +52,7 @@ async function sweepPage(
   if (advanced === 0) return { scanned: 0, deleted: 0, hasMore: false }
 
   let ids = rawIds
-  if (kind === 'guest_capabilities' && rawIds.length > 0) {
+  if (rawIds.length > 0) {
     await lockCopyrightGuestCapabilityCases(transaction, rawIds)
     // lock-reason: prevents: retention waiting on capability writers that still need to finish case clock or legal history writes; writer: revokeCopyrightGuestCapability and appendCopyrightGuestFiling.
     // Only probe the capped page. A busy capability is revisited in the next pass.
@@ -100,7 +67,7 @@ async function sweepPage(
   if (ids.length > 0) {
     await transaction(sql`/* enableCopyrightOperationalRetention */
       SET LOCAL app.copyright_operational_retention = 'on'`)
-    deleted = await deleteSelected(transaction, kind, ids, cutoff)
+    deleted = await deleteExpiredCopyrightGuestCapabilities(transaction, ids, cutoff)
   }
   await transaction.commit()
   return { scanned: rawIds.length, deleted, hasMore }
@@ -108,7 +75,7 @@ async function sweepPage(
 
 /** Each pass scans bounded UUIDv7 pages, including retained/latest rows, and resumes next tick. */
 export async function sweepCopyrightOperationalRetention(
-  kind: CopyrightOperationalSweepKind,
+  kind: 'guest_capabilities',
   options: {
     now?: Date
     retentionDays: number

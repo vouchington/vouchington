@@ -9,7 +9,8 @@ import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 const slotStepMs = 60_000
 const receiptRelation = 'copyright_notice_email_intakes'
-export const reviewedRecommendationRelation = 'copyright_notice_email_reviewed_recommendations'
+export const reviewedRecommendationRelation =
+  'copyright_notice_email_intake_recommendation_identities'
 
 export function makeOldCandidates(timestamp: number, count: number, oldStride: number) {
   const reviewedBaseMs = timestamp + count * oldStride * slotStepMs + 86_400_000
@@ -30,27 +31,21 @@ export function makeOldCandidates(timestamp: number, count: number, oldStride: n
 }
 
 export function seedReviewedRecommendations(receiptIds: readonly string[]) {
-  const relations = [
-    receiptRelation,
-    'copyright_notice_email_intake_recommendation_identities',
-    reviewedRecommendationRelation,
-  ]
-  return timeSeed('seedReviewedRecommendations', relations, async () => {
-    await write(`/* analyzeCopyrightReceiptReviewSeed */ ANALYZE ${receiptRelation}`)
-    return write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
-    WITH identities AS (
-      INSERT INTO copyright_notice_email_intake_recommendation_identities
-        (id, copyright_notice_email_intake_id, input_sha256, prompt_version)
-      SELECT id, id, sha256(uuid_send(id)), 'explain-reviewed-v1'
-      FROM unnest(${receiptIds}::uuid[]) AS fixture(id)
-      RETURNING id
+  return timeSeed(
+    'seedReviewedRecommendations',
+    [receiptRelation, reviewedRecommendationRelation],
+    async () => {
+      await write(`/* analyzeCopyrightReceiptReviewSeed */ ANALYZE ${receiptRelation}`)
+      return write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
+    INSERT INTO copyright_notice_email_intake_recommendation_identities (
+      id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
+      structured_output_ciphertext, completed_at, retained_for_review
     )
-    INSERT INTO copyright_notice_email_reviewed_recommendations (
-      copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id,
-      structured_output_ciphertext
-    )
-    SELECT id, id, 'v1:fixture' FROM identities`)
-  })
+    SELECT id, id, sha256(uuid_send(id)), 'explain-reviewed-v1', 'explain-model',
+      'v1:fixture', CURRENT_TIMESTAMP, true
+    FROM unnest(${receiptIds}::uuid[]) AS fixture(id)`)
+    },
+  )
 }
 
 /** Replay receipts and their protected holds cannot be deleted. Defer only owned due fixtures. */
@@ -169,8 +164,8 @@ async function inspectOutcome(
     id: string
   }>(sql`/* inspectCopyrightReviewedRecommendations */
     SELECT copyright_notice_email_intake_id AS id
-    FROM copyright_notice_email_reviewed_recommendations
-    WHERE copyright_notice_email_intake_id = ANY(${observedIds}::uuid[])
+    FROM copyright_notice_email_intake_recommendation_identities
+    WHERE copyright_notice_email_intake_id = ANY(${observedIds}::uuid[]) AND retained_for_review
     ORDER BY copyright_notice_email_intake_id`)
   assert.deepEqual(
     evidence.map(row => row.id),

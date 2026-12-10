@@ -33,14 +33,15 @@ CREATE TABLE copyright_notice_form_screenings (
 );
 
 CREATE TYPE copyright_notice_form_screening_attempt_states AS ENUM ('pending', 'failed', 'completed');
-CREATE TABLE copyright_notice_form_screening_attempts (
+CREATE TABLE copyright_notice_form_screening_work_items (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
-  copyright_notice_form_intake_id uuid NOT NULL CONSTRAINT fk_copyright_notice_form_screening_attempts__intake REFERENCES copyright_notice_form_intakes(id) ON DELETE RESTRICT,
+  copyright_notice_form_intake_id uuid NOT NULL CONSTRAINT fk_copyright_notice_form_screening_work_items__intake REFERENCES copyright_notice_form_intakes(id) ON DELETE RESTRICT,
   attempt_number integer NOT NULL CHECK (attempt_number > 0),
   copyright_notice_form_screening_id uuid,
   started_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   execution_token uuid NOT NULL DEFAULT uuidv7(),
   execution_started_at timestamptz,
+  lease_expires_at timestamptz,
   completed_at timestamptz,
   failed_at timestamptz,
   state copyright_notice_form_screening_attempt_states GENERATED ALWAYS AS (
@@ -49,78 +50,32 @@ CREATE TABLE copyright_notice_form_screening_attempts (
       ELSE 'pending'::copyright_notice_form_screening_attempt_states END
   ) STORED,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  CONSTRAINT uq_copyri_notice_form_screen_attempt__intake_id__attempt_number UNIQUE (copyright_notice_form_intake_id, attempt_number),
-  CONSTRAINT fk_copyright_notice_form_screening_attempts__intake__screening FOREIGN KEY (copyright_notice_form_intake_id, copyright_notice_form_screening_id)
+  CONSTRAINT uq_copyri_notice_form_screen_work__intake_id UNIQUE (copyright_notice_form_intake_id),
+  CONSTRAINT fk_cop_not_for_scr_wor__intake_id__screening_id FOREIGN KEY (copyright_notice_form_intake_id, copyright_notice_form_screening_id)
     REFERENCES copyright_notice_form_screenings(copyright_notice_form_intake_id, id) ON DELETE RESTRICT,
-  UNIQUE (copyright_notice_form_intake_id, id),
   CHECK ((completed_at IS NULL) = (copyright_notice_form_screening_id IS NULL)),
   CHECK (num_nonnulls(completed_at, failed_at) <= 1),
   CHECK (completed_at IS NULL OR completed_at >= started_at),
   CHECK (failed_at IS NULL OR failed_at >= started_at),
-  CHECK (execution_started_at IS NULL OR execution_started_at >= started_at)
+  CHECK (execution_started_at IS NULL OR execution_started_at >= started_at),
+  CHECK (lease_expires_at IS NULL OR (execution_started_at IS NOT NULL AND lease_expires_at > execution_started_at))
 );
-CREATE INDEX idx_copyright_notice_form_screening_attempts__result ON copyright_notice_form_screening_attempts(copyright_notice_form_screening_id) WHERE copyright_notice_form_screening_id IS NOT NULL;
-CREATE INDEX idx_copyright_notice_form_screening_attempts__latest ON copyright_notice_form_screening_attempts(copyright_notice_form_intake_id, attempt_number DESC);
+CREATE INDEX idx_copyright_notice_form_screening_work_items__result ON copyright_notice_form_screening_work_items(copyright_notice_form_screening_id) WHERE copyright_notice_form_screening_id IS NOT NULL;
 
-CREATE FUNCTION fn_reject_copyright_screening_attempt_rewind() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION fn_reject_copyright_form_screening_work_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;
-  IF TG_OP = 'DELETE' AND current_setting('app.copyright_operational_retention', true) = 'on' THEN
-    RETURN OLD;
-  END IF;
-  IF TG_OP = 'DELETE' OR OLD.completed_at IS NOT NULL OR OLD.failed_at IS NOT NULL
-    OR (to_jsonb(NEW) - ARRAY['execution_started_at', 'completed_at', 'failed_at', 'copyright_notice_form_screening_id', 'state', 'execution_token'])
-      IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['execution_started_at', 'completed_at', 'failed_at', 'copyright_notice_form_screening_id', 'state', 'execution_token'])
-    OR (OLD.execution_started_at IS NOT NULL AND NEW.execution_started_at IS DISTINCT FROM OLD.execution_started_at)
-    OR (OLD.execution_token IS DISTINCT FROM NEW.execution_token AND (OLD.execution_started_at IS NOT NULL OR NEW.execution_started_at IS NULL)) THEN
-    RAISE EXCEPTION 'copyright screening attempts cannot be rewritten or restarted' USING ERRCODE = '23514';
-  END IF;
-  RETURN NEW;
+  IF TG_OP = 'DELETE' THEN
+    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;
+  ELSIF OLD.id = NEW.id AND OLD.copyright_notice_form_intake_id = NEW.copyright_notice_form_intake_id
+    AND ((OLD.completed_at IS NULL AND NEW.attempt_number >= OLD.attempt_number)
+      OR (NEW.attempt_number > OLD.attempt_number AND NEW.execution_token IS DISTINCT FROM OLD.execution_token))
+  THEN RETURN NEW; END IF;
+  RAISE EXCEPTION 'copyright screening work is retained' USING ERRCODE = '23514';
 END;
 $$;
-CREATE TRIGGER trigger_copyright_screening_attempts_monotonic BEFORE UPDATE OR DELETE ON copyright_notice_form_screening_attempts
-FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_screening_attempt_rewind();
-
-CREATE TABLE copyright_notice_form_screening_work_items (
-  copyright_notice_form_intake_id uuid PRIMARY KEY REFERENCES copyright_notice_form_intakes(id) ON DELETE CASCADE,
-  attempt_id uuid NOT NULL,
-  FOREIGN KEY (copyright_notice_form_intake_id, attempt_id)
-    REFERENCES copyright_notice_form_screening_attempts(copyright_notice_form_intake_id, id) ON DELETE CASCADE,
-  lease_token uuid,
-  leased_at timestamptz,
-  lease_expires_at timestamptz,
-  attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 1),
-  available_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  CHECK ((lease_token IS NULL AND leased_at IS NULL AND lease_expires_at IS NULL)
-    OR (lease_token IS NOT NULL AND leased_at IS NOT NULL AND lease_expires_at > leased_at))
-);
-CREATE INDEX idx_copyright_notice_form_screening_work_items__available
-  ON copyright_notice_form_screening_work_items(available_at, copyright_notice_form_intake_id) WHERE lease_token IS NULL;
-CREATE INDEX idx_copyright_notice_form_screening_work_items__expired
-  ON copyright_notice_form_screening_work_items(lease_expires_at, copyright_notice_form_intake_id) WHERE lease_token IS NOT NULL;
-COMMENT ON TABLE copyright_notice_form_screening_work_items IS 'One current screening task; terminal attempts delete work while numbered screening history remains.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.copyright_notice_form_intake_id IS 'Concrete intake whose current screening is executed.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.attempt_id IS 'Exact numbered execution; replacement invalidates prior work.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.lease_token IS 'Opaque worker ownership token, not an entity reference.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.leased_at IS 'Database time this screening claim began.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.lease_expires_at IS 'Deadline after which current output cannot finalize.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.attempt_count IS 'Claims of this exact numbered attempt; retries create a new immutable attempt.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.available_at IS 'Earliest idle screening claim time.';
-CREATE FUNCTION fn_project_copyright_form_screening_work() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF TG_OP = 'INSERT' AND NEW.completed_at IS NULL AND NEW.failed_at IS NULL THEN
-    INSERT INTO copyright_notice_form_screening_work_items(copyright_notice_form_intake_id, attempt_id)
-      VALUES (NEW.copyright_notice_form_intake_id, NEW.id)
-    ON CONFLICT (copyright_notice_form_intake_id) DO UPDATE SET attempt_id = EXCLUDED.attempt_id,
-      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL, attempt_count = 0, available_at = clock_timestamp();
-  ELSIF NEW.completed_at IS NOT NULL OR NEW.failed_at IS NOT NULL THEN
-    DELETE FROM copyright_notice_form_screening_work_items WHERE attempt_id = NEW.id;
-  END IF;
-  RETURN NEW;
-END;
-$$;
-CREATE TRIGGER trigger_copyright_form_screening_work AFTER INSERT OR UPDATE ON copyright_notice_form_screening_attempts
-FOR EACH ROW EXECUTE FUNCTION fn_project_copyright_form_screening_work();
+CREATE TRIGGER trigger_copyright_screening_work_monotonic
+  BEFORE UPDATE OR DELETE ON copyright_notice_form_screening_work_items
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_form_screening_work_mutation();
 
 CREATE TABLE copyright_notice_form_intake_reviews (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -165,15 +120,14 @@ COMMENT ON COLUMN copyright_notice_form_screenings.rationale_ciphertext IS 'Encr
 COMMENT ON COLUMN copyright_notice_form_screenings.guidance_ciphertext IS 'Encrypted strictly validated moderator guidance: summary, section 512(c)(3) element checklist, risk notes, and advisory suggested action. Staff-visible only; no workflow predicate reads it.';
 
 
-COMMENT ON TABLE copyright_notice_form_screening_attempts IS 'Monotonic screening executions; current authority and numbering come from the latest attempt, while older terminal attempts expire under bounded operational retention.
-Retention window: 180 days by default (copyright_form_screening_attempt_days, at most 3650) after a non-pending attempt completed or failed, and only when a newer attempt exists for the same intake and no work item references it. The latest attempt stays.
-Retention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention form_screening_attempts)';
-COMMENT ON COLUMN copyright_notice_form_screening_attempts.copyright_notice_form_intake_id IS 'Concrete intake whose screening attempts share the form-review fence.';
-COMMENT ON COLUMN copyright_notice_form_screening_attempts.attempt_number IS 'Monotonic intake-local attempt number; retries append rather than reset earlier attempts.';
-COMMENT ON COLUMN copyright_notice_form_screening_attempts.copyright_notice_form_screening_id IS 'Immutable result selected on successful completion of this attempt.';
-COMMENT ON COLUMN copyright_notice_form_screening_attempts.execution_token IS 'Opaque equality-only worker ownership token for this attempt.';
-COMMENT ON COLUMN copyright_notice_form_screening_attempts.started_at IS 'Time the attempt removed automatic authority.';
-COMMENT ON COLUMN copyright_notice_form_screening_attempts.execution_started_at IS 'First provider claim; an expired claim is failed and replaced by a new attempt.';
-COMMENT ON COLUMN copyright_notice_form_screening_attempts.completed_at IS 'Successful terminal completion time.';
-COMMENT ON COLUMN copyright_notice_form_screening_attempts.failed_at IS 'Failed or superseded terminal completion time.';
-COMMENT ON COLUMN copyright_notice_form_screening_attempts.state IS 'Current attempt state derived from its terminal facts.';
+COMMENT ON TABLE copyright_notice_form_screening_work_items IS 'Current screening work and outcome, one row per intake. A retry rotates the token and advances the attempt number.';
+COMMENT ON COLUMN copyright_notice_form_screening_work_items.copyright_notice_form_intake_id IS 'Structured form intake whose screening is serialized on its case.';
+COMMENT ON COLUMN copyright_notice_form_screening_work_items.attempt_number IS 'Intake-local attempt number used with the token to reject superseded work.';
+COMMENT ON COLUMN copyright_notice_form_screening_work_items.copyright_notice_form_screening_id IS 'Immutable result selected on successful completion.';
+COMMENT ON COLUMN copyright_notice_form_screening_work_items.execution_token IS 'Opaque worker ownership token for the current attempt.';
+COMMENT ON COLUMN copyright_notice_form_screening_work_items.started_at IS 'Time the current attempt was created.';
+COMMENT ON COLUMN copyright_notice_form_screening_work_items.execution_started_at IS 'Time the worker took the lease and began execution.';
+COMMENT ON COLUMN copyright_notice_form_screening_work_items.lease_expires_at IS 'Deadline after which the current worker cannot finalize its result.';
+COMMENT ON COLUMN copyright_notice_form_screening_work_items.completed_at IS 'Successful terminal completion time.';
+COMMENT ON COLUMN copyright_notice_form_screening_work_items.failed_at IS 'Time the current attempt failed.';
+COMMENT ON COLUMN copyright_notice_form_screening_work_items.state IS 'Current attempt state derived from its terminal facts.';
