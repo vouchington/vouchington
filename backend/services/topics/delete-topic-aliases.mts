@@ -46,11 +46,11 @@ export async function unlinkTopicAlias(
         topic_aliases.unlink_topic_id,
         topic_aliases.unlink_requested_at,
         active_topic.slug AS active_topic_slug
-      -- no-mistakes-disable-next-line postgres-required-predicates: merge moves alias ownership to destination; deleted_at remains checked
       FROM topic_aliases
       LEFT JOIN topics active_topic
         ON active_topic.id = topic_aliases.topic_id
         AND active_topic.deleted_at IS NULL
+        AND active_topic.merged_into_topic_id IS NULL
       WHERE topic_aliases.id = $1
       `,
       [aliasId],

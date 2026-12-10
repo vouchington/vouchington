@@ -51,7 +51,7 @@ export async function processTopicMergeCompatibilityPage(
     const { rows } = await query<{ error_code: string | null }>(
       `/* processTopicMergeCompatibilityPage identities */ SELECT CASE
         WHEN s.topic_type <> d.topic_type THEN 'topic_merge_type_conflict'
-        -- no-mistakes-disable-next-line postgres-required-predicates: this conflict probe deliberately selects retained inbound redirects.
+        -- no-mistakes-disable-next-line postgres-required-predicates: the redirect-target index finds inbound aliases so merge admission rejects a redirect chain
         WHEN EXISTS (SELECT 1 FROM topics WHERE merged_into_topic_id = s.id AND deleted_at IS NULL LIMIT 1) THEN 'topic_merge_inbound_alias_conflict'
         WHEN EXISTS (SELECT 1 FROM topic_aliases WHERE alias = s.slug AND topic_id IS NOT NULL AND topic_id <> ALL(ARRAY[s.id,d.id]) LIMIT 1) THEN 'topic_merge_alias_conflict'
         WHEN EXISTS (SELECT 1 FROM rss_feeds WHERE topic_id = s.id AND deleted_at IS NULL LIMIT 1)

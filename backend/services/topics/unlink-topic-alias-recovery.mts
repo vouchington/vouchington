@@ -47,7 +47,7 @@ export async function recoverTopicAliasUnlinks(afterId: string | null): Promise<
         UNION ALL
         (
           SELECT 'post_relations' AS phase, relation.id::text AS page_cursor, 2 AS ord
-          -- no-mistakes-disable-next-line postgres-required-predicates: unlink drains soft-deleted alias edges before the alias row can go
+          -- no-mistakes-disable-next-line postgres-required-predicates: the alias can have edges to posts of any age, so recovery probes each subject_id partition by object_id, including soft-deleted edges
           FROM relation__post__category__topic_alias relation
           WHERE relation.object_id = input.id
           ORDER BY relation.subject_id
