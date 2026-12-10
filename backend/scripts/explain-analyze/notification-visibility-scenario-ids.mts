@@ -7,4 +7,5 @@ export const NOTIFICATION_VISIBILITY_SCENARIO_IDS = [
   'notification-rss-membership-prune-page',
   'notification-post-recipient-population',
   'notification-rss-recipient-population',
+  'notification-rss-historical-recipient-population',
 ] as const

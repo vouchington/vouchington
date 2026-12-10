@@ -1,6 +1,7 @@
 import {
   type ReconcileNotificationsOptions,
   reconcileNotificationBatches,
+  resolveReconcileRecipientPageSize,
 } from './reconcile-batches.mts'
 import { insertRssFeedItemNotificationBatch } from './reconcile-rss-feed-item-writes.mts'
 import {
@@ -9,12 +10,19 @@ import {
   type ContentVisibilityPage,
 } from './content-visibility-writes.mts'
 import { reconcileMembershipNotificationVisibility } from './membership-visibility-writes.mts'
-import { getRssFeedItemNotificationSnapshot } from './reconcile-rss-feed-item-snapshot.mts'
+import {
+  getRssFeedItemNotificationSnapshot,
+  selectRssFeedItemNotificationRecipientPage,
+} from './reconcile-rss-feed-item-snapshot.mts'
 export async function reconcileNotificationsForRssFeedItem(
   rssFeedItemId: string,
   options: ReconcileNotificationsOptions = {},
 ) {
-  const item = await getRssFeedItemNotificationSnapshot(rssFeedItemId)
+  const pageSize = resolveReconcileRecipientPageSize(options.pageSize)
+  const item = await selectRssFeedItemNotificationRecipientPage(rssFeedItemId, {
+    afterUserId: options.afterUserId ?? null,
+    limit: pageSize,
+  })
   if (!item) {
     const visibility = await reconcileRssFeedItemContentNotificationVisibility(rssFeedItemId)
     return {
@@ -23,10 +31,15 @@ export async function reconcileNotificationsForRssFeedItem(
       nextVisibilityCursor: visibility.nextCursor,
     }
   }
-  // no-mistakes-disable-next-line query-reached-per-item: capped cursor batches up to one recipient page; each insert needs the previous batch's last user id
+  let offset = 0
+  // no-mistakes-disable-next-line query-reached-per-item: each independent write covers one bounded slice of the selected recipient page
   const reconciled = await reconcileNotificationBatches(
-    page => insertRssFeedItemNotificationBatch(item, page),
-    options,
+    ({ limit }) => {
+      const recipientIds = item.recipient_ids.slice(offset, offset + limit)
+      offset += recipientIds.length
+      return insertRssFeedItemNotificationBatch(item, recipientIds)
+    },
+    { ...options, pageSize },
   )
   if (options.afterUserId) return reconciled
   const visibility = await reconcileRssFeedItemContentNotificationVisibility(rssFeedItemId)

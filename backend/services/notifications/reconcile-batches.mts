@@ -37,6 +37,15 @@ export type ReconcileNotificationsResult = {
   nextAfterUserId?: string
 }
 
+export function resolveReconcileRecipientPageSize(
+  pageSize = getNotificationsWorkLimit('reconcile_recipient_page_size'),
+): number {
+  if (!Number.isInteger(pageSize) || pageSize <= 0) {
+    throw new Error('pageSize must be a positive integer')
+  }
+  return pageSize
+}
+
 export async function reconcileNotificationBatches(
   insertBatch: (page: RecipientPage) => Promise<RecipientBatchRow[]>,
   options: ReconcileNotificationsOptions = {},
@@ -48,10 +57,7 @@ export async function reconcileNotificationBatches(
   }
   // The insert path also restores system-pruned subscription rows on conflict.
   const batchSize = Math.min(requestedBatchSize, getContentVisibilityPageLimit())
-  const pageSize = options.pageSize ?? getNotificationsWorkLimit('reconcile_recipient_page_size')
-  if (!Number.isInteger(pageSize) || pageSize <= 0) {
-    throw new Error('pageSize must be a positive integer')
-  }
+  const pageSize = resolveReconcileRecipientPageSize(options.pageSize)
   let afterUserId = options.afterUserId ?? null
   let recipients = 0
   let created = 0
