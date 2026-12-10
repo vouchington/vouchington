@@ -4,7 +4,9 @@
 
 The gateway (`src/index.mts` / `src/request-handler.mts`) walks the gates below in order before a
 request ever reaches the routing table; only requests that pass every gate reach the cache
-dispatch decision at the bottom.
+dispatch decision at the bottom. An unservable sitemap path (for example `/sitemap/foo`) leaves the
+walk right after `getRouteTarget`: it gets the identity rate limit, then the unknown-bot bucket, then
+a 404, without reaching cache policy or dispatch.
 
 ```mermaid
 flowchart TD
@@ -15,7 +17,9 @@ flowchart TD
     C -- pass --> D{"Special intercept? (/monitoring, /infra/cache-purge)"}
     D -- yes --> D1["/monitoring: rate-limit then Sentry tunnel; /infra/cache-purge: secret-gated, no rate limit"]
     D -- no --> E["getRouteTarget: backend/web/sitemaps"]
-    E --> H["getCachePolicy: bot/anon/authenticated/bypass"]
+    E --> U{"Unservable sitemap path?"}
+    U -- yes --> U1["Identity rate limit, then unknown-bot bucket (429), else 404"]
+    U -- no --> H["getCachePolicy: bot/anon/authenticated/bypass"]
     H --> F{"Identity rate limit exceeded?"}
     F -- yes --> F1["429"]
     F -- no --> G{"Static inline path?"}
