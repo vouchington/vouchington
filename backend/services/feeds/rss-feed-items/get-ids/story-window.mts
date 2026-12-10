@@ -7,9 +7,7 @@ import { appendCandidatePredicate, type FeedPageQueryOptions } from './build-pag
  * without its newer-sibling probe, so the older members of a story that the page collapses into
  * one row are read here.
  *
- * The page walk is bounded by the seven-day horizon and by its page size of kept rows, with no
- * cap on rows read, so a sparsely following viewer in a busy stream reads far more rows than the
- * page keeps. The window adds its own explicit bound: the inner index-only scan of the
+ * The window has its own scan bound independent of the page's read strategy. The inner scan of the
  * `published_at, id` index keeps at most `scanLimit` candidate ids in walk order (index entries its
  * cutoff check rejects do not count), and only those rows are fetched and tested for eligibility,
  * so a window cut short by the scan limit yields fewer siblings. A member beyond the window or the scan is not seen.

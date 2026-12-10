@@ -3,6 +3,7 @@ import { seedLandingPageCandidates } from './landing-page-candidates.mts'
 import { seedSessionLimits } from './session-limits.mts'
 import { seedUploadCleanup } from './upload-cleanup.mts'
 import { seedRssFeedWeeklyWorkload } from './rss-feed-weekly-workload.mts'
+import { seedRssFeedSparseFollows } from './rss-feed-sparse-follows.mts'
 import { seedRssFeedWeeklyProxy } from './rss-feed-weekly-proxy.mts'
 import { seedCommunitySearchTrending } from './community-search-trending.mts'
 import { seedCommunityBanPages } from './community-ban-pages.mts'
@@ -15,6 +16,7 @@ export async function seedFinalExplainFixtures(): Promise<void> {
   await seedSessionLimits()
   await seedIneligibleCollectionPages()
   await seedRssFeedWeeklyWorkload()
+  await seedRssFeedSparseFollows()
   await seedRssFeedWeeklyProxy()
   await seedCommunitySearchTrending()
   await seedCommunityBanPages()

@@ -3,6 +3,7 @@ import type { RssFeedItemFeedOptions, RssFeedItemFeedType } from '../../types.mt
 import { appendPersonalizedExclusionCTEs } from './personalized-exclusions.mts'
 import { appendRssFeedItemEligibilityFilters } from './eligibility-filters.mts'
 import { appendFollowMembershipFilter } from './follow-membership.mts'
+import { buildFollowedItemLinks } from './followed-item-links.mts'
 
 export type FeedPageQueryOptions = {
   communityId?: string
@@ -21,40 +22,45 @@ export type FeedPageQueryOptions = {
   includeSharedItems: boolean
 }
 
+// Use keyed item lookups only when the follow indexes expose a small week of links.
+const FOLLOW_WALK_LINK_THRESHOLD = 100
+
 /** One statement: canonical item walk plus the recipient-indexed share delivery arm. */
 export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions): SQLStatement {
   const { cutoffDate, itemCutoffId, cursorSortAt, cursorId, safeLimit } = options
   const query = appendPersonalizedExclusionCTEs(sql``, options.currentUserId, options.communityId)
-  query.append(sql`, direct_deliveries AS (
-    SELECT feed_item.id AS result_id,
-      feed_item.id AS entity_id,
-      feed_item.published_at, feed_item.published_at AS sort_at,
-      feed_item.story_id, 'direct'::text AS delivery_type,
-      NULL::uuid AS shared_by_id, NULL::timestamptz AS shared_at
-    FROM rss_feed_items feed_item
-    WHERE ${options.includeDirectItems}
-      AND feed_item.published_at >= ${cutoffDate}
-      AND feed_item.id >= ${itemCutoffId}::uuid`)
-  if (cursorSortAt && cursorId)
-    query.append(sql` AND (feed_item.published_at, feed_item.id)
-      < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
-  query.append(sql` AND `)
-  appendCandidatePredicate(query, sql`feed_item`, options, true)
-  // A newer eligible story member suppresses this row even when the newer
-  // member is above the delivery cursor. The story index serves this probe.
-  query.append(sql` AND (feed_item.story_id IS NULL OR NOT EXISTS (
-    SELECT 1 FROM rss_feed_items feed_story_member
-    WHERE feed_story_member.story_id = feed_item.story_id
-      AND (feed_story_member.published_at, feed_story_member.id)
-        > (feed_item.published_at, feed_item.id)
-      AND feed_story_member.published_at >= ${cutoffDate}
-      AND feed_story_member.id >= ${itemCutoffId}::uuid
-      AND `)
-  appendCandidatePredicate(query, sql`feed_story_member`, options, true)
+  if (options.includeDirectItems && options.currentUserId && !options.communityId) {
+    const probeLimit = FOLLOW_WALK_LINK_THRESHOLD + 1
+    // Inspect only enough association rows to choose the cheaper walk. Both walks query
+    // the full eligible range before applying the ordinary page limit.
+    query
+      .append(sql`, follow_walk AS (
+      SELECT CASE WHEN has_proxy_follow THEN FALSE ELSE (
+        SELECT count(*) <= ${FOLLOW_WALK_LINK_THRESHOLD}
+        FROM (`)
+      .append(buildFollowedItemLinks(options, probeLimit)).append(sql`
+          LIMIT ${probeLimit}
+        ) recent_links
+      ) END AS use_follow_links
+      FROM viewer_scope
+    ), direct_deliveries AS (
+      (`)
+    appendDirectDeliveries(query, options, sql` AND NOT (SELECT use_follow_links FROM follow_walk)`)
+    query.append(sql`) UNION ALL (`)
+    appendDirectDeliveries(
+      query,
+      options,
+      sql` AND (SELECT use_follow_links FROM follow_walk)
+        AND feed_item.id IN (`
+        .append(buildFollowedItemLinks(options))
+        .append(sql`)`),
+    )
+    query.append(sql`)`)
+  } else {
+    query.append(sql`, direct_deliveries AS (`)
+    appendDirectDeliveries(query, options)
+  }
   query.append(sql`
-  ))
-    ORDER BY feed_item.published_at DESC, feed_item.id DESC
-    LIMIT ${safeLimit + 1}
   ), shared_deliveries AS (
     SELECT share.id AS result_id, rss_feed_items.id AS entity_id,
       rss_feed_items.published_at, share.sort_at, rss_feed_items.story_id,
@@ -87,6 +93,45 @@ export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions): SQLSta
   ORDER BY sort_at DESC, result_id DESC
   LIMIT ${safeLimit + 1}`)
   return query
+}
+
+function appendDirectDeliveries(
+  query: SQLStatement,
+  options: FeedPageQueryOptions,
+  strategy?: SQLStatement,
+): void {
+  const { cutoffDate, itemCutoffId, cursorSortAt, cursorId, safeLimit } = options
+  query.append(sql`
+    SELECT feed_item.id AS result_id,
+      feed_item.id AS entity_id,
+      feed_item.published_at, feed_item.published_at AS sort_at,
+      feed_item.story_id, 'direct'::text AS delivery_type,
+      NULL::uuid AS shared_by_id, NULL::timestamptz AS shared_at
+    FROM rss_feed_items feed_item
+    WHERE ${options.includeDirectItems}
+      AND feed_item.published_at >= ${cutoffDate}
+      AND feed_item.id >= ${itemCutoffId}::uuid`)
+  if (strategy) query.append(strategy)
+  if (cursorSortAt && cursorId)
+    query.append(sql` AND (feed_item.published_at, feed_item.id)
+      < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
+  query.append(sql` AND `)
+  appendCandidatePredicate(query, sql`feed_item`, options, true)
+  // A newer eligible story member suppresses this row even when the newer
+  // member is above the delivery cursor. The story index serves this probe.
+  query.append(sql` AND (feed_item.story_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM rss_feed_items feed_story_member
+    WHERE feed_story_member.story_id = feed_item.story_id
+      AND (feed_story_member.published_at, feed_story_member.id)
+        > (feed_item.published_at, feed_item.id)
+      AND feed_story_member.published_at >= ${cutoffDate}
+      AND feed_story_member.id >= ${itemCutoffId}::uuid
+      AND `)
+  appendCandidatePredicate(query, sql`feed_story_member`, options, true)
+  query.append(sql`
+  ))
+    ORDER BY feed_item.published_at DESC, feed_item.id DESC
+    LIMIT ${safeLimit + 1}`)
 }
 
 export function appendCandidatePredicate(

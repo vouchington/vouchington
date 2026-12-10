@@ -1,0 +1,81 @@
+import { beginTransaction } from '@data-stores/psql'
+import {
+  FEED_URL_COUNT,
+  ITEM_URL_POOL,
+  RSS_FEED_SEED_COUNT,
+  TOPIC_SEED_COUNT,
+  seedUuid,
+} from './common.mts'
+import { RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT } from './rss-feed-weekly-workload.mts'
+
+export const RSS_FEED_SPARSE_VIEWER_ID = seedUuid(19_990, '01')
+export const RSS_FEED_SPARSE_MATCH_COUNT = 7
+
+const sourceId = seedUuid(RSS_FEED_SEED_COUNT + 1, '08')
+const topicId = seedUuid(TOPIC_SEED_COUNT - 1, '04')
+const sourceUrlId = seedUuid(FEED_URL_COUNT + ITEM_URL_POOL - 1, '03')
+const categoryText = 'sparse explain topic'
+
+export async function seedRssFeedSparseFollows(): Promise<void> {
+  await using transaction = await beginTransaction()
+  await transaction(
+    `/* seedRssFeedSparseFollows.feed */
+     INSERT INTO rss_feeds (id, rss_feed_url_id, topic_id, title, created_via)
+     VALUES ($1, $2, $3, 'Sparse EXPLAIN source', 'system')
+     ON CONFLICT DO NOTHING`,
+    [sourceId, sourceUrlId, topicId],
+  )
+  await transaction(
+    `/* seedRssFeedSparseFollows.enable */
+     INSERT INTO rss_feed_setting_changes (change_type, rss_feed_id, is_enabled, reason)
+     SELECT 'enablement', id, TRUE, 'Sparse EXPLAIN scenario'
+     FROM rss_feeds WHERE id = $1 AND NOT is_enabled`,
+    [sourceId],
+  )
+  await transaction(
+    `/* seedRssFeedSparseFollows.follows */
+     WITH source_follow AS (
+       INSERT INTO relation__user__follow__rss_feed (subject_id, object_id, created_by_id)
+       VALUES ($1, $2, $1)
+       ON CONFLICT DO NOTHING
+     )
+     INSERT INTO relation__user__follow__topic (subject_id, object_id, created_by_id)
+     VALUES ($1, $3, $1)
+     ON CONFLICT DO NOTHING`,
+    [RSS_FEED_SPARSE_VIEWER_ID, sourceId, topicId],
+  )
+
+  // Give both follows the same seven older items so "any" also exercises overlapping matches.
+  const firstMatch = RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT - 500
+  const guids = Array.from(
+    { length: RSS_FEED_SPARSE_MATCH_COUNT },
+    (_, index) => `seed-week-dense-item-${firstMatch + index}`,
+  )
+  await transaction(
+    `/* seedRssFeedSparseFollows.sources */
+     INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, published_at)
+     SELECT $1, item.id, item.published_at
+     FROM rss_feed_item_guids guid
+     JOIN rss_feed_items item ON item.id = guid.id
+     WHERE guid.guid = ANY($2::text[])
+     ON CONFLICT DO NOTHING`,
+    [sourceId, guids],
+  )
+  await transaction(
+    `/* seedRssFeedSparseFollows.categoryIdentity */
+     INSERT INTO rss_category_identities (category_text) VALUES ($1)
+     ON CONFLICT DO NOTHING`,
+    [categoryText],
+  )
+  await transaction(
+    `/* seedRssFeedSparseFollows.categories */
+     INSERT INTO rss_feed_item_categories (rss_feed_item_id, category_identity_id, category_text, topic_id)
+     SELECT source.rss_feed_item_id, identity.id, identity.category_text, $2
+     FROM rss_feed_item_sources source
+     JOIN rss_category_identities identity ON identity.category_text = $3
+     WHERE source.rss_feed_id = $1
+     ON CONFLICT DO NOTHING`,
+    [sourceId, topicId, categoryText],
+  )
+  await transaction.commit()
+}
