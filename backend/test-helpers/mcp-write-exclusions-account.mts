@@ -93,6 +93,10 @@ export const accountExclusions = [
     'POST /my/consents',
     'DELETE /my/consents/:type',
   ]),
+  ...profile('Private evidence is selected or removed by the author from the post.', [
+    'POST /posts/:postId/proof',
+    'DELETE /posts/:postId/proof',
+  ]),
   ...profile('Proves who the user is, through a first-party flow', [
     'PATCH /my/identity-verification/display-preferences',
     'POST /my/identity-verification/checkout-sessions',

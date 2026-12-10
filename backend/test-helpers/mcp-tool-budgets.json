@@ -215,7 +215,7 @@
       },
       "read_my_notifications": {
         "measured": {
-          "list": 8555,
+          "list": 8578,
           "core": 1366
         },
         "max": {
@@ -365,8 +365,8 @@
       },
       "create_content_report": {
         "measured": {
-          "list": 1768,
-          "core": 930
+          "list": 1784,
+          "core": 938
         },
         "max": {
           "list": 2000,
@@ -717,7 +717,7 @@
     "community_moderation": {
       "read_community_moderation": {
         "measured": {
-          "list": 43435,
+          "list": 43518,
           "core": 7850
         },
         "max": {
@@ -911,7 +911,7 @@
       },
       "list_moderation_reports": {
         "measured": {
-          "list": 22818,
+          "list": 22959,
           "core": 529
         },
         "max": {
@@ -1341,7 +1341,7 @@
       },
       "read_moderation_report": {
         "measured": {
-          "list": 1631,
+          "list": 1678,
           "core": 242
         },
         "max": {

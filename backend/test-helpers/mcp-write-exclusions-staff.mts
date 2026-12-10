@@ -16,6 +16,9 @@ export const directStaffExclusions = [
     'PATCH /hostnames/:id',
     'PUT /users/:userId/preservation-hold',
     'DELETE /users/:userId/preservation-hold',
+    'POST /posts/:postId/proof/hold',
+    'DELETE /posts/:postId/proof/hold',
+    'POST /posts/:postId/proof/verify',
   ]),
   ...admin('currentUserCanGrantMembership', [
     'POST /membership-grants',
@@ -75,6 +78,11 @@ export const directStaffExclusions = [
     'POST /valkey/caches/clear',
     'POST /valkey/flush',
   ]),
+  ...exclusions(
+    'staff-only',
+    'REST guard requires site moderation staff (currentUserCanResolveModerationReport)',
+    ['POST /reports/:id/proof-request'],
+  ),
   ...exclusions(
     'staff-only',
     'REST guard requires the administrator or moderator role (isModerationStaff, currentUserCanRecordReveal, currentUserCanResolveReviewDispute)',
