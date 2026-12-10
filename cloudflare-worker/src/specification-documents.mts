@@ -1,3 +1,4 @@
+import { EXPERIENCE_LANDING_PATHS } from '@ts-shared/route-classification'
 import {
   buildAgentAccessLlmsSection,
   buildMcpAgentCardEntry,
@@ -46,6 +47,7 @@ All public content below is available as structured markdown with YAML frontmatt
 - ${siteOrigin}/md/posts
 - ${siteOrigin}/md/topics
 - ${siteOrigin}/md/users/{username}
+${EXPERIENCE_LANDING_PATHS.map(path => `- ${siteOrigin}/md${path}`).join('\n')}
 
 Per-page aliases ending in \`.md\` are supported for public posts, topics, and users, for example \`/review/example.md\`, \`/topic/example.md\`, and \`/user/example.md\`.
 

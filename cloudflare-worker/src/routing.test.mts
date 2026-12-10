@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { EXPERIENCE_LANDING_PATHS } from '@ts-shared/route-classification'
 import {
   API_ROUTE_RE,
   RSS_ROUTE_RE,
@@ -85,6 +86,23 @@ describe('routing', () => {
     expect(getRouteTarget('/md/posts/my-post')).toBe('backend')
     expect(getRouteTarget('/md/topics')).toBe('backend')
     expect(getRouteTarget('/md/users/johndoe')).toBe('backend')
+  })
+
+  it('routes only the seven experience landing markdown paths to web', () => {
+    for (const path of EXPERIENCE_LANDING_PATHS) {
+      expect(getRouteTarget(`/md${path}`)).toBe('web')
+      expect(getOriginPathOverride(`/md${path}`)).toBeNull()
+    }
+
+    for (const pathname of [
+      '/md/experiences/not-a-vertical',
+      '/md/experiences/credit-cards/extra',
+      '/md/experiences',
+      '/md/experiences/credit-cards.md',
+      '/md/private/credit-cards',
+    ]) {
+      expect(getRouteTarget(pathname)).toBe('backend')
+    }
   })
 
   it('routes markdown aliases to backend', () => {

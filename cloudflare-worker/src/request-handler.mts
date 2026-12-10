@@ -7,6 +7,7 @@ import { canUseCache, hasReferralAttributionSignal, isRscRequest } from './cache
 import { dispatchToCachedOrigin } from './cache-dispatch.mts'
 import { getCacheDispatchUrl } from './cache-dispatch-url.mts'
 import { parseCookies, withHeaders } from '@vouchington/edge'
+import { isExperienceLandingMarkdownPath } from '@ts-shared/route-classification'
 import { handleCachePurgeRequest } from './cache-purge-route.mts'
 import { omitAtDefaultLocale, resolveEdgeUiLocale } from './edge-ui-locale.mts'
 import {
@@ -151,9 +152,9 @@ export async function fetchInner(
 
   if (canDispatchToCache && cachePolicy.audience) {
     const dispatchUrl = getCacheDispatchUrl(canonicalSitemapUrl ?? url)
-    // `lang` partitions only the anon audience — bots/static never vary by UI locale (#6994).
+    // Agent-facing experience guides also negotiate Markdown translations in the bot cache.
     const lang =
-      cachePolicy.audience === 'anon'
+      cachePolicy.audience === 'anon' || isExperienceLandingMarkdownPath(pathname)
         ? omitAtDefaultLocale(resolveEdgeUiLocale(request, sessionCachePayload))
         : undefined
     const dispatchedResponse = await dispatchToCachedOrigin({

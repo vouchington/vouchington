@@ -114,7 +114,13 @@ async function localizationPathname(): Promise<string> {
 
 /** Every live SSR render fetches route copy from the backend; the TTL cache avoids repeat work. */
 export async function loadServerMessages(locale: string): Promise<EnCatalog> {
-  const pathname = await localizationPathname()
+  return loadServerMessagesForPath(locale, await localizationPathname())
+}
+
+export async function loadServerMessagesForPath(
+  locale: string,
+  pathname: string,
+): Promise<EnCatalog> {
   const cacheKey = localizationCacheKey(locale, pathname)
   const entry = catalogs.get(cacheKey)
   if (!entry) {
