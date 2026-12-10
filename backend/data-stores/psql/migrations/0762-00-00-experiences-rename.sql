@@ -1,6 +1,8 @@
 -- Keep the historical migration checksums and rename each stored value in place.
 -- squawk-ignore renaming-object -- The prelaunch cutover replaces the schema and its callers together.
 ALTER TYPE post_types RENAME VALUE 'data_point' TO 'experience';
+-- squawk-ignore renaming-object -- The prelaunch cutover replaces the enum and its callers together.
+ALTER TYPE contribution_policy_sources RENAME VALUE 'data_point' TO 'experience';
 
 -- squawk-ignore renaming-column -- The prelaunch cutover replaces the schema and its callers together.
 ALTER TABLE posts RENAME COLUMN data_point_vertical TO experience_template_key;
