@@ -5,7 +5,10 @@ import { parse as load } from 'yaml'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { type Files, TopologyRepo } from '../test-helpers/detect-changes-topology.fixtures.mts'
-import { runtimePathFilters } from '../test-helpers/path-filter-test-fixtures.mts'
+import {
+  primaryPathFilters,
+  runtimePathFilters,
+} from '../test-helpers/path-filter-test-fixtures.mts'
 
 // Each change-detection consumer has one intended diff scope (docs/development/reference-ci-ci-job-conditions.md):
 // PR docs-only is the layer (this file), merge-group docs-only is the combined queued range, and
@@ -99,6 +102,25 @@ describe('PR docs-only classification on a native stack', () => {
 
     expect(matchesRuntimeWeb).toBe(true)
     expect(areas['web']).toBe('false')
+  })
+
+  it('selects the backend area for an article-only layer consumed by the EXPLAIN seed', () => {
+    const article = 'articles/why-voucha.md'
+    repo.stack(repo.root, lowerBackend, { [article]: 'seed article\n' })
+    const matchesExplain = picomatch(primaryPathFilters['explain-analyze']!, { dot: true })
+    expect(repo.changed('HEAD^1..HEAD')).toEqual([article])
+    expect(repo.docsOnly()).toBe('false')
+    const areas = repo.runStep('Resolve area selection', {
+      FULL: 'false',
+      DOCS_ONLY: repo.docsOnly()!,
+      WORKFLOW_ACTION_CHANGES: 'false',
+      BACKEND: String(matchesExplain(article)),
+      WEB: 'false',
+      CLOUDFLARE_WORKER: 'false',
+      LAMBDAS: 'false',
+      TOOLING: 'false',
+    })
+    expect(areas['backend']).toBe('true')
   })
 
   it('classifies the upper layer alone once the lower layer lands by squash', () => {

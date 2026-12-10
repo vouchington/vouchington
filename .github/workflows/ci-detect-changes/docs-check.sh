@@ -10,11 +10,13 @@ if [ "$EVENT_NAME" = "merge_group" ]; then
 else
   CHANGED=$(git diff --name-only HEAD^1..HEAD)
 fi
+# Top-level articles are loaded by the EXPLAIN seed and exercise the backend.
+SEED_ARTICLE_DOCS=$(echo "$CHANGED" | grep -E '^articles/[^/]+\.md$' || true)
 NON_DOCS=$(echo "$CHANGED" | grep -vE '\.mdx?$' || true)
 TEST_FIXTURE_DOCS=$(echo "$CHANGED" | grep -E '^(\.github/workflows/(README|AGENTS)\.md|\.agents/skills/.+\.mdx?|AGENTS\.md|docs/development/(ci|reference-ci-ci-job-conditions|dependency-updates|reference-dependency-updates-supply-chain-policy)\.md|docs/prompts/.+\.mdx?|docs/development/local-development/README\.md|docs/overview/architecture/backend/README\.md|backend/agents/AGENTS\.md|docs/overview/architecture/ai-agents/README\.md|docs/development/postgresql/reference-migrations-views-and-config-driven\.md|docs/overview/architecture/mcp/.+|docs/overview/infrastructure/reference-deployment-ci-cd-flow\.md)$' || true)
 if [ -z "$CHANGED" ]; then
   echo "docs-only=false" >> "$GITHUB_OUTPUT"
-elif [ -z "$NON_DOCS" ] && [ -z "$TEST_FIXTURE_DOCS" ]; then
+elif [ -z "$NON_DOCS" ] && [ -z "$TEST_FIXTURE_DOCS" ] && [ -z "$SEED_ARTICLE_DOCS" ]; then
   echo "docs-only=true" >> "$GITHUB_OUTPUT"
 else
   echo "docs-only=false" >> "$GITHUB_OUTPUT"

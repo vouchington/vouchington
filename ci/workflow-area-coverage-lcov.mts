@@ -2,11 +2,13 @@ import { isDeepStrictEqual } from 'node:util'
 import {
   areaCoverageWorkflow,
   fullLcovUploads,
-  stepsOf,
+  needsOf,
+  type Step,
   type Documents,
 } from './workflow-area-coverage-model.mts'
 
-const coverageGuard = /^\$\{\{\s*inputs\.publish_coverage(?:\s*&&\s*!inputs\.skip_\w+)*\s*\}\}$/
+const coverageGuard =
+  /^\$\{\{\s*inputs\.publish_coverage(?:\s*&&\s*!inputs\.skip_\w+)*(?:\s*&&\s*needs\.([\w-]+)\.result\s*==\s*'success')?\s*\}\}$/
 
 /** Preserve the upload/finalizer protocol independently of the PR-only coverage job. */
 export function areaLcovViolations(documents: Documents): string[] {
@@ -46,15 +48,22 @@ export function areaLcovViolations(documents: Documents): string[] {
       )
     }
     for (const suite of new Set(uploads.map(upload => upload.with?.suite))) {
-      const outcome = stepsOf(documents[path]).find(
-        step => step.env?.FAMILY === 'full-lcov' && step.env?.SUITE === suite,
+      const isOutcomeStep = (step: Step) =>
+        step.env?.FAMILY === 'full-lcov' && step.env?.SUITE === suite
+      const job = Object.values(documents[path]?.jobs ?? {}).find(candidate =>
+        candidate.steps?.some(isOutcomeStep),
       )
+      const outcome = job?.steps?.find(isOutcomeStep)
       const initialUploads = uploads.filter(
         upload => upload.with?.suite === suite && upload.with?.['name-suffix'] === undefined,
       )
       const condition = outcome?.if ?? ''
+      const guard = coverageGuard.exec(condition)
+      const prerequisite = guard?.[1]
       check(
-        coverageGuard.test(condition) &&
+        guard !== null &&
+          (prerequisite === undefined ||
+            (job !== undefined && needsOf(job).includes(prerequisite))) &&
           initialUploads.length > 0 &&
           initialUploads.every(upload => upload.if === condition),
         `${path}: LCOV finalizer uses publish_coverage and matches the initial upload guard for ${String(suite)}`,

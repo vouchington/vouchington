@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import {
   EXPLAIN_SHARDS,
   SHARD_ARTIFACT_PREFIX,
+  SHARD_SCENARIO_IDS,
   assertShardCompletedScenarios,
   readSelectedExplainShards,
   type ExplainShard,
@@ -32,7 +33,6 @@ export interface MergedResults {
  */
 export function mergeShardResults(
   shards: readonly ShardResults[],
-  manifest: readonly string[] = EXPLAIN_SCENARIO_MANIFEST,
   expectedShards: readonly ExplainShard[] = EXPLAIN_SHARDS,
 ): MergedResults {
   const names = shards.map(shard => shard.shard).toSorted()
@@ -42,11 +42,16 @@ export function mergeShardResults(
     )
   const ordered = expectedShards.map(name => shards.find(shard => shard.shard === name)!)
   for (const shard of ordered)
-    assertShardCompletedScenarios(shard.completedScenarioIds, shard.shard, manifest)
+    assertShardCompletedScenarios(
+      shard.completedScenarioIds,
+      shard.shard,
+      EXPLAIN_SCENARIO_MANIFEST,
+    )
   const completedScenarioIds = ordered.flatMap(shard => [...shard.completedScenarioIds])
-  const expectedIds =
-    expectedShards.length === EXPLAIN_SHARDS.length ? manifest : [...new Set(completedScenarioIds)]
-  assertScenarioManifest(completedScenarioIds, expectedIds)
+  assertScenarioManifest(
+    completedScenarioIds,
+    expectedShards.flatMap(shard => SHARD_SCENARIO_IDS[shard]),
+  )
   return {
     results: ordered.flatMap(shard => [...shard.results]),
     repeatedResults: ordered.flatMap(shard => [...shard.repeatedResults]),
@@ -87,7 +92,7 @@ export function mergeShardDirectories(
     copyPruningProofs(directory, outputDir)
     return { shard, results, repeatedResults, completedScenarioIds }
   })
-  const merged = mergeShardResults(shards, EXPLAIN_SCENARIO_MANIFEST, expectedShards)
+  const merged = mergeShardResults(shards, expectedShards)
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
   mkdirSync(outputDir, { recursive: true })
   const resultsPath = join(outputDir, `results-${timestamp}.json`)
