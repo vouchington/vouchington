@@ -49,38 +49,6 @@ export type SourcePlan = {
   cutoffAt: Date
 }
 
-export const DELETE_OAUTH_GRANTS_PREDICATE = `NOT EXISTS (
-            SELECT 1 FROM oauth_authorization_codes code WHERE code.grant_id = target.id
-          ) AND NOT EXISTS (
-            SELECT 1 FROM oauth_refresh_token_families family WHERE family.grant_id = target.id
-          ) AND NOT EXISTS (
-            SELECT 1 FROM oauth_access_tokens access_token WHERE access_token.grant_id = target.id
-          )`
-
-export const DELETE_OAUTH_CLIENTS_PREDICATE = `NOT EXISTS (
-            SELECT 1 FROM oauth_client_grant_markers marker WHERE marker.client_id = target.id
-          ) AND NOT EXISTS (
-            SELECT 1 FROM oauth_authorization_requests request
-            WHERE request.client_id = target.id
-          )
-          AND NOT EXISTS (SELECT 1 FROM oauth_grants grant_row WHERE grant_row.client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM moderator_actions action WHERE action.oauth_client_id = target.id)
-          AND NOT EXISTS (
-            SELECT 1 FROM mcp_call_audit_events audit
-            WHERE audit.oauth_client_id = target.id
-          )
-          AND NOT EXISTS (SELECT 1 FROM communities WHERE created_via_oauth_client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM topics WHERE created_via_oauth_client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM user_lists WHERE created_via_oauth_client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM rss_feeds WHERE created_via_oauth_client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM moderation_reports WHERE created_via_oauth_client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM moderation_appeals WHERE created_via_oauth_client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM community_applications WHERE created_via_oauth_client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM user_referral_program_links WHERE created_via_oauth_client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM posts WHERE created_via_oauth_client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM user_rss_feed_import_batches WHERE created_via_oauth_client_id = target.id)
-          AND NOT EXISTS (SELECT 1 FROM conversation_messages WHERE created_via_oauth_client_id = target.id)`
-
 export function sourcePlan(source: Source, now: Date): SourcePlan {
   const ninetyDaysAgo = new Date(now.getTime() - 90 * 86_400_000)
   switch (source) {
@@ -130,7 +98,13 @@ export function sourcePlan(source: Source, now: Date): SourcePlan {
         // child insert must finish before that lock or wait for the grant deletion; neither case
         // can turn one grant deletion into an unbounded ON DELETE CASCADE. The OAuth artifact
         // cleaner owns each child's expiry window and bounded physical deletion.
-        deletePredicate: DELETE_OAUTH_GRANTS_PREDICATE,
+        deletePredicate: `NOT EXISTS (
+            SELECT 1 FROM oauth_authorization_codes code WHERE code.grant_id = target.id
+          ) AND NOT EXISTS (
+            SELECT 1 FROM oauth_refresh_token_families family WHERE family.grant_id = target.id
+          ) AND NOT EXISTS (
+            SELECT 1 FROM oauth_access_tokens access_token WHERE access_token.grant_id = target.id
+          )`,
       }
     case 'oauth_grant_anchors':
       return {
@@ -155,7 +129,29 @@ export function sourcePlan(source: Source, now: Date): SourcePlan {
         // The locked parent is checked again by DELETE. Requests and grants otherwise cascade;
         // moderator actions otherwise receive an unbounded ON DELETE SET NULL update. OAuth
         // artifact retention drains requests in capped expiry pages before this client is eligible.
-        deletePredicate: DELETE_OAUTH_CLIENTS_PREDICATE,
+        deletePredicate: `NOT EXISTS (
+            SELECT 1 FROM oauth_client_grant_markers marker WHERE marker.client_id = target.id
+          ) AND NOT EXISTS (
+            SELECT 1 FROM oauth_authorization_requests request
+            WHERE request.client_id = target.id
+          )
+          AND NOT EXISTS (SELECT 1 FROM oauth_grants grant_row WHERE grant_row.client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM moderator_actions action WHERE action.oauth_client_id = target.id)
+          AND NOT EXISTS (
+            SELECT 1 FROM mcp_call_audit_events audit
+            WHERE audit.oauth_client_id = target.id
+          )
+          AND NOT EXISTS (SELECT 1 FROM communities WHERE created_via_oauth_client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM topics WHERE created_via_oauth_client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM user_lists WHERE created_via_oauth_client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM rss_feeds WHERE created_via_oauth_client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM moderation_reports WHERE created_via_oauth_client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM moderation_appeals WHERE created_via_oauth_client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM community_applications WHERE created_via_oauth_client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM user_referral_program_links WHERE created_via_oauth_client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM posts WHERE created_via_oauth_client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM user_rss_feed_import_batches WHERE created_via_oauth_client_id = target.id)
+          AND NOT EXISTS (SELECT 1 FROM conversation_messages WHERE created_via_oauth_client_id = target.id)`,
       }
     case 'api_keys_revoked':
       return {
