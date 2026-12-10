@@ -25,8 +25,10 @@ import { nativePostResponse } from '../../../native-experience-response.mts'
 import { postDetailWithExperienceSeries } from '../../../experience-series-response.mts'
 import { reviewExperienceSidecars } from '@services/posts/review-experience-link-reads'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
-import { getPostExperienceReferralTopics } from './post-experience-referral-topics.mts'
-import { getPostDetailPermissions } from './post-detail-permissions.mts'
+import {
+  getPostDetailPermissions,
+  getPostExperienceReferralTopics,
+} from '../post-detail-response-helpers.mts'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')
@@ -144,7 +146,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const canUpdatePost = currentUserCanUpdatePost(currentUser, post)
   const postResponse = {
     ...maskedPost,
-    ...(await getPostDetailPermissions(currentUser, post, communityMemberRole)),
+    ...(await getPostDetailPermissions(currentUser, post, communityMemberRole, canUpdatePost)),
     ...(referralTopics?.length && { experience_referral_topics: referralTopics }),
   }
 
