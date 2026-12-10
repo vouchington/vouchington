@@ -23,7 +23,7 @@ export function buildAutotaggerAgentTools(candidateIds: readonly string[]): Tool
     {
       name: SEARCH_TOPICS_TOOL,
       description:
-        'Search topics by name or slug. Returns up to 5 matching topics with their ids and whether each is one of the candidates you may submit.',
+        "Search topics by name or slug. Returns up to 5 matching topics with their ids, names and whether each is one of the candidates you may submit; it returns no topic descriptions and does not search the content. Use it when a candidate topic's meaning is unclear from its name, not to find topics outside the candidate list. Calls past the run's tool-call limit return an error instead of results.",
       inputSchema: {
         type: 'object',
         properties: {
@@ -40,12 +40,13 @@ export function buildAutotaggerAgentTools(candidateIds: readonly string[]): Tool
     {
       name: SUBMIT_TOPICS_TOOL,
       description:
-        'Submit your final answer: the ids of the candidate topics that are true of the content. An empty list means none are. Call this exactly once.',
+        'Submit your final answer: the ids of the candidate topics that are true of the content. An empty list means none are. Call this exactly once; an invalid submission returns an error and you may submit again.',
       inputSchema: {
         type: 'object',
         properties: {
           topic_ids: {
             type: 'array',
+            description: 'Ids from the candidate list, each at most once.',
             items: { type: 'string', enum: [...candidateIds] },
             uniqueItems: true,
             maxItems: candidateIds.length,

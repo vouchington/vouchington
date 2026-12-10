@@ -127,7 +127,7 @@ describe('copyright submission guidance agent', () => {
     const [row] = await readTestCopyrightSubmissionGuidanceRecords(submission.submission.id)
     expect(row).toMatchObject({
       inputSha256: createHash('sha256').update(input).digest('hex'),
-      promptVersion: 'copyright-submission-guidance-v1',
+      promptVersion: 'copyright-submission-guidance-v2',
       guidance: counterGuidance,
     })
     const after = await getCopyrightNoticePrivateAggregate(noticeId)
