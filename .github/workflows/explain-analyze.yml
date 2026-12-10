@@ -356,6 +356,9 @@ jobs:
         timeout-minutes: 3
         with:
           name: explain-seeded-postgres-${{ github.run_id }}
+          # The 1 MiB/s cutoff aborted HTTP 200 responses in Backend run 48638103319.
+          # A 120 s request still leaves time for a healthy retry in this 3-minute step.
+          minimum-speed-bytes-per-second: '1'
           path: ${{ runner.temp }}/explain-seeded
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}

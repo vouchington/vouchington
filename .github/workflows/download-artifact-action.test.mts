@@ -91,8 +91,33 @@ describe('download-artifact composite action', () => {
     expect(result.status).toBe(0)
     expect(readFileSync(join(root, 'out/file.txt'), 'utf8')).toBe('dump')
     expect(readFileSync(join(root, 'curl.log'), 'utf8')).toMatch(
+      /--max-time 120 --speed-limit 1048576 --speed-time 20/,
+    )
+  })
+
+  it('passes a caller-selected positive speed floor to the archive request', () => {
+    const { root, bin } = setup([{ id: 11, name: 'db', content: 'dump' }])
+    const result = run(root, bin, {
+      ARTIFACT_NAME: 'db',
+      ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND: '1',
+    })
+
+    expect(result.status).toBe(0)
+    expect(readFileSync(join(root, 'curl.log'), 'utf8')).toMatch(
       /--max-time 120 --speed-limit 1 --speed-time 20/,
     )
+  })
+
+  it('rejects a speed floor that would disable stall detection', () => {
+    const { root, bin } = setup([{ id: 11, name: 'db', content: 'dump' }])
+    const result = run(root, bin, {
+      ARTIFACT_NAME: 'db',
+      ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND: '0',
+    })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('minimum-speed-bytes-per-second must be a positive integer')
+    expect(existsSync(join(root, 'curl.log'))).toBe(false)
   })
 
   it('puts each pattern match in its own directory unless merging', () => {

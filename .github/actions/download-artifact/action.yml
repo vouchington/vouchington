@@ -34,6 +34,12 @@ inputs:
     description: Delay between listing re-reads while waiting for `expected-names`.
     required: false
     default: '5'
+  minimum-speed-bytes-per-second:
+    description: >-
+      Abort an archive request after 20 seconds below this transfer rate. Use 1 to allow
+      slow transfers to progress up to the request deadline.
+    required: false
+    default: '1048576'
   path:
     description: Destination directory.
     required: true
@@ -61,6 +67,7 @@ runs:
         ARTIFACT_EXPECTED_NAMES: ${{ inputs.expected-names }}
         ARTIFACT_WAIT_TIMEOUT_SECONDS: ${{ inputs.wait-timeout-seconds }}
         ARTIFACT_POLL_INTERVAL_SECONDS: ${{ inputs.poll-interval-seconds }}
+        ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND: ${{ inputs.minimum-speed-bytes-per-second }}
         ARTIFACT_PATH: ${{ inputs.path }}
         ARTIFACT_MERGE_MULTIPLE: ${{ inputs.merge-multiple }}
         GH_TOKEN: ${{ inputs.github-token }}

@@ -13,6 +13,12 @@ merge="${ARTIFACT_MERGE_MULTIPLE:-false}"
 expected_names="${ARTIFACT_EXPECTED_NAMES:-}"
 wait_timeout="${ARTIFACT_WAIT_TIMEOUT_SECONDS:-120}"
 poll_interval="${ARTIFACT_POLL_INTERVAL_SECONDS:-5}"
+speed_limit="${ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND:-1048576}"
+
+if ! [[ "$speed_limit" =~ ^[1-9][0-9]*$ ]]; then
+  echo "::error::minimum-speed-bytes-per-second must be a positive integer." >&2
+  exit 1
+fi
 
 if [[ -n "$name" && -n "$pattern" ]]; then
   echo "::error::Set only one of name and pattern." >&2
@@ -89,11 +95,10 @@ while IFS= read -r artifact; do
   # failed two attempts in a row. ci_download_to retries a transport failure, a 5xx, 408 or 429,
   # fails at once on any other 4xx, refetches a digest mismatch once (#6992) and names the expected
   # digest and both actuals if it mismatches again. The listing calls above keep curl's own retry.
-  # Detect a stalled transfer at the smallest positive curl speed limit. The previous 1 MiB/s floor
-  # aborted every HTTP 200 transfer on the EXPLAIN HN shard in backend run 48638103319 even though
-  # the uploaded archive verified. --max-time still bounds a transfer that is making progress.
+  # Apply the caller's low-speed threshold for 20 seconds. The request deadline also bounds
+  # transfers that continue to make progress.
   CI_DOWNLOAD_ATTEMPTS="${CI_DOWNLOAD_ATTEMPTS:-5}" CI_DOWNLOAD_EXPECTED_SHA256="${expected#sha256:}" ci_download_to \
-    "${api}/actions/artifacts/${id}/zip" "$archive" --max-time 120 --speed-limit 1 --speed-time 20 \
+    "${api}/actions/artifacts/${id}/zip" "$archive" --max-time 120 --speed-limit "$speed_limit" --speed-time 20 \
     --header "Authorization: Bearer ${GH_TOKEN}" \
     --header 'Accept: application/vnd.github+json' \
     --header 'X-GitHub-Api-Version: 2022-11-28' || {
