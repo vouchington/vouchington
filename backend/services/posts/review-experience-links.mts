@@ -103,12 +103,12 @@ export function reviewExperienceSidecars(
   post: ReviewLinkPost,
   canUpdatePost: boolean,
 ) {
-  const includeOtherAnonymity =
+  const includeEditableLinks =
     canUpdatePost && !!currentUser && currentUser.id === post.created_by_id
-  const links = readReviewLinkedExperiences(currentUser, post, includeOtherAnonymity)
+  const links = readReviewLinkedExperiences(currentUser, post, includeEditableLinks)
   return {
     review_linked_experiences: links.then(result => result?.linkedExperiences),
-    review_other_anonymity_experiences: includeOtherAnonymity
+    review_other_anonymity_experiences: includeEditableLinks
       ? links.then(result => result?.otherAnonymityExperiences)
       : undefined,
   }
@@ -124,9 +124,13 @@ export async function getReviewLinkedExperiences(
 async function readReviewLinkedExperiences(
   currentUser: PrivateUser | null,
   post: ReviewLinkPost,
-  includeOtherAnonymity: boolean,
+  includeEditableLinks: boolean,
 ) {
-  if (post.post_type !== 'review' || post.clearance_status === 'rejected') return undefined
+  if (
+    post.post_type !== 'review' ||
+    (!includeEditableLinks && post.clearance_status === 'rejected')
+  )
+    return undefined
   const viewer = {
     currentUserId: currentUser?.id ?? null,
     isModerationStaff: isModerationStaff(currentUser),
@@ -142,12 +146,12 @@ async function readReviewLinkedExperiences(
       JOIN posts candidate_post ON candidate_post.id = link.experience_post_id
       JOIN posts access_post ON access_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
       WHERE link.review_post_id = ${post.id}
-        AND review.rejected_at IS NULL
+        AND (review.rejected_at IS NULL OR ${includeEditableLinks})
         AND candidate_post.created_by_id = review.created_by_id
-        AND (candidate_post.is_anonymous = review.is_anonymous OR ${includeOtherAnonymity})
-        AND `
+        AND (candidate_post.is_anonymous = review.is_anonymous OR ${includeEditableLinks})
+        AND (${includeEditableLinks} OR `
       .append(buildDirectPostEligibilityFilter('review', 'review_access', viewer))
-      .append(sql` AND `)
+      .append(sql`) AND `)
       .append(buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer))
       .append(sql` ORDER BY link.experience_post_id DESC LIMIT ${REVIEW_EXPERIENCE_LINK_MAX}`),
   )

@@ -6,10 +6,10 @@ const { fetchPosts, onError } = vi.hoisted(() => ({
   fetchPosts: vi.fn<VitestLooseMock>(),
   onError: vi.fn<VitestLooseMock>(),
 }))
-vi.mock(
-  import('@/lib/api/client/posts'),
-  () => ({ fetchPosts }) as typeof import('@/lib/api/client/posts'),
-)
+vi.mock(import('@/lib/api/client/posts'), async importOriginal => ({
+  ...(await importOriginal()),
+  fetchPosts,
+}))
 vi.mock(import('@/lib/on-error'), () => ({ default: onError }))
 vi.mock(
   import('@/lib/auth/context'),

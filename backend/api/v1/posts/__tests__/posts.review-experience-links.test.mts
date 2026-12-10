@@ -8,6 +8,7 @@ import {
   createTestUserWithAge,
   insertTestCommunity,
   insertTestCommunityMember,
+  setTestPostClearanceStatus,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
@@ -188,6 +189,15 @@ describe('review experience links', () => {
     expect(privateForOwner.body.review_linked_experiences).toEqual([
       expect.objectContaining({ id: experience.id }),
     ])
+
+    await setTestPostClearanceStatus(review.id, 'rejected', author.id)
+    const rejectedForOwner = await editor.get(reviewPath).expect(200)
+    expect(rejectedForOwner.body.review_linked_experiences).toEqual([
+      expect.objectContaining({ id: experience.id }),
+    ])
+    const rejectedForVisitor = await visitor.get(reviewPath).expect(200)
+    expect(rejectedForVisitor.body.review_linked_experiences ?? []).toEqual([])
+    expect(rejectedForVisitor.body.review_other_anonymity_experiences).toBeUndefined()
 
     await editor.delete(experiencePath).expect(204)
     const deleted = await editor.get(reviewPath).expect(200)
