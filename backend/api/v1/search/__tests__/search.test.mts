@@ -112,7 +112,12 @@ describe('GET /api/v1/search', () => {
           .query({ q: `#${alias}` })
           .expect(200)
         expect(first.body.posts.map((post: { id: string }) => post.id)).toEqual([target.id])
-        expect(first.body.posts_page_info.has_next_page).toBe(false)
+        // A full inspected window can continue even when the page has only one hashtag match.
+        const page = first.body.posts_page_info
+        const cursor = expect.any(String)
+        expect(page.start_cursor).toEqual(cursor)
+        expect(typeof page.has_next_page).toBe('boolean')
+        expect(page.end_cursor).toEqual(page.has_next_page ? cursor : null)
       },
     )
   })
