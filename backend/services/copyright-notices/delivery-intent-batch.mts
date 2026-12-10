@@ -2,7 +2,7 @@ import { beginTransaction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { encryptSecret } from '@modules/token-secrets'
 import assert from 'http-assert'
-import { lockCopyrightActionGenerationsForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCasesForWrite } from './case-write-lock.mts'
 import sql from 'sql-template-strings'
 import type {
   CopyrightDeliveryIntentInput,
@@ -34,11 +34,9 @@ export async function createCopyrightDeliveryIntents(
     return true
   })
   const unique = inputs.filter((_, index) => firstOfKey[index])
-  // A batch may span cases. Triggers write each case generation in insert order, so own every
-  // generation this batch writes up front in case-id order. The notice and submission rows are
-  // only referenced by foreign keys, which take compatible KEY SHARE locks.
+  // A batch may span cases. Acquire the case locks in ID order before any child writes.
   const caseIds = [...new Set(unique.map(input => input.noticeId))].toSorted()
-  if (caseIds.length > 1) await lockCopyrightActionGenerationsForWrite(caseIds, transaction)
+  if (caseIds.length > 1) await lockCopyrightCasesForWrite(caseIds, transaction)
   const { rows: inserted } = await transaction<KeyedIntent>(
     sql`/* createCopyrightDeliveryIntents */
     INSERT INTO copyright_notice_delivery_work_items (

@@ -16,41 +16,15 @@ import {
   useCopyrightCasePurgePageSize,
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
 import {
   deliverCopyrightInAppNotification,
   markCopyrightDeliveryIntentSent,
   prepareCopyrightEmailDelivery,
   recordEuCopyrightStatementOfReasons,
 } from './index.mts'
-import { runCopyrightCasePurgePageWithSchedulerPasses } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
-import { COPYRIGHT_CASE_PURGE_PHASES } from './retention-case-purge-order.mts'
+import { purgeCopyrightCase } from './retention-case-purge-page.mts'
 
 const PURGE_NOW = new Date('2100-01-01T12:00:00.000Z')
-
-async function runTerritorialCasePurge(noticeId: string) {
-  let cursor: CopyrightCasePurgeJobData = {
-    noticeId,
-    phase: 'parties',
-    phaseIndex: 0,
-    afterId: null,
-    legalClockAt: null,
-    proofVersion: null,
-  }
-  for (let page = 0; page < 1_000; page += 1) {
-    try {
-      const result = await runCopyrightCasePurgePageWithSchedulerPasses(cursor, PURGE_NOW)
-      if (!result.hasMore) return result.data.phase
-      cursor = result.data
-    } catch (err) {
-      const table = COPYRIGHT_CASE_PURGE_PHASES[cursor.phaseIndex]?.[0]
-      throw new Error(`Copyright purge failed at ${cursor.phase}:${cursor.phaseIndex} (${table})`, {
-        cause: err,
-      })
-    }
-  }
-  throw new Error(`Copyright purge exceeded 1000 pages at ${cursor.phase}`)
-}
 
 async function settleTerritorialCaseDeliveries(noticeId: string) {
   const aggregate = await getCopyrightNoticePrivateAggregate(noticeId)
@@ -180,7 +154,7 @@ describe('territorial decision history purge', () => {
 
     await settleTerritorialCaseDeliveries(noticeId)
     await publishCopyrightCasePurgeCoverage(noticeId)
-    expect(await runTerritorialCasePurge(noticeId)).toBe('residual_parties')
+    await expect(purgeCopyrightCase(noticeId, PURGE_NOW)).resolves.toBe(true)
     expect(await readCopyrightCasePurgeFixture(noticeId)).toMatchObject({
       live: false,
       retained: false,

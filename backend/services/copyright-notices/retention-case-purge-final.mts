@@ -91,4 +91,8 @@ export async function deleteCopyrightCaseFinalTail(
     SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[5]}, true)`)
   await query(sql`/* deleteCopyrightCaseFinalNotice */
     DELETE FROM copyright_notices WHERE id = ${noticeId}::uuid`)
+  await query(sql`/* deleteCopyrightCaseFinalParties */
+    DELETE FROM copyright_notice_party_identities WHERE copyright_notice_id = ${noticeId}::uuid`)
+  await query(sql`/* deleteCopyrightCaseFinalIdentity */
+    DELETE FROM retained_copyright_notice_identities WHERE id = ${noticeId}::uuid`)
 }

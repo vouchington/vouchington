@@ -25,7 +25,7 @@ import { recordEuCopyrightSupervisedComplaint } from './eu-supervised-complaint.
 import { readCopyrightCaseGlobalReportCoveragePage } from './retention-case-purge-report-coverage.mts'
 import { deleteCopyrightCaseEmailThreadLinkPage } from './retention-case-purge-email-links.mts'
 import { verifyCopyrightCaseReportCoveragePage } from './retention-case-purge-coverage.mts'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
+import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
 
 describe('copyright case report coverage', () => {
   useCopyrightIntakeEnvironment()
@@ -36,13 +36,11 @@ describe('copyright case report coverage', () => {
       decidedAt: new Date(period.start.getTime() + 86_400_000),
     })
     await publishCopyrightCaseReportPeriod(period, new Date('2000-01-01T00:00:00Z'))
-    const data: CopyrightCasePurgeJobData = {
+    const data: CopyrightCasePurgeState = {
       noticeId: scene.noticeId,
       phase: 'coverage',
       phaseIndex: 2,
       afterId: null,
-      legalClockAt: null,
-      proofVersion: null,
     }
     await using before = await beginTransaction()
     expect(await verifyCopyrightCaseReportCoveragePage(before, data, 'eu_dsa', 1)).toEqual({

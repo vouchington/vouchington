@@ -130,17 +130,10 @@ describe('monthly partition retirement locks', () => {
         500,
       ),
     ).rejects.toThrow('child busy')
-    const expected = PARTITION_DROP_POLICIES[table]?.copyrightHistory
-      ? [
-          '/* cleanupPartitions:lockCopyrightParties */ LOCK TABLE copyright_notice_thread_party_generations IN SHARE MODE',
-          `/* cleanupPartitions:lockParent */ LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`,
-          `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${table}__p_2000_01 IN ACCESS EXCLUSIVE MODE`,
-        ]
-      : [
-          `/* cleanupPartitions:lockParent */ LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`,
-          `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${table}__p_2000_01 IN ACCESS EXCLUSIVE MODE`,
-        ]
-    expect(statements).toEqual(expected)
+    expect(statements).toEqual([
+      `/* cleanupPartitions:lockParent */ LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`,
+      `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${table}__p_2000_01 IN ACCESS EXCLUSIVE MODE`,
+    ])
   })
 
   it('accepts the transactional monthly tables and their retirement reference sets', async () => {

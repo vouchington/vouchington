@@ -1384,17 +1384,17 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Admit bounded copyright case purge pages after the legal retention window",
+        "description": "Admit copyright case purge jobs after the legal retention window",
         "id": "copyright-case-purge-admission",
         "kind": "scheduled-jobs",
-        "schedule": "17 4 * * *",
+        "schedule": "17 4 1 * *",
         "trigger": "[function]",
       },
     ],
     "queueName": "background",
     "registration": "parallel",
     "repeat": {
-      "pattern": "17 4 * * *",
+      "pattern": "17 4 1 * *",
     },
     "schedulerId": "copyright-case-purge-admission",
     "template": {
@@ -4302,11 +4302,11 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "enqueueCheckCopyrightReviewTarget",
   },
   {
-    "description": "Admit bounded copyright case purge pages after the legal retention window",
+    "description": "Admit copyright case purge jobs after the legal retention window",
     "id": "copyright-case-purge-admission",
     "job_name": "notifications.processCopyrightCasePurgeAdmission",
     "queue_name": "background",
-    "schedule": "17 4 * * *",
+    "schedule": "17 4 1 * *",
     "triggerName": "enqueueCopyrightCasePurgeAdmission",
   },
   {

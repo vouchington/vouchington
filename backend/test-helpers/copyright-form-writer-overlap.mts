@@ -22,7 +22,7 @@ export async function runOverlappingCopyrightFormWriters<Holder, Waiter>(input: 
           holderProcessId: await getTestPostgresBackendProcessId(transaction),
           pool: 'write',
           lock: { kind: 'transaction' },
-          queryMarker: 'lockCopyrightActionGenerationForWrite',
+          queryMarker: '/* lockCopyrightFormReview */',
           releaseHolder: async () => {},
         },
         input.waiter,

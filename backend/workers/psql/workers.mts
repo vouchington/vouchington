@@ -13,7 +13,6 @@ import {
 } from './processors/activitypub-terminal-retention.mts'
 import {
   COPYRIGHT_CASE_PURGE_JOB_NAME,
-  COPYRIGHT_ACCOUNT_CLOCK_SYNC_JOB_NAME,
   TERMINAL_ACTIVITY_RETENTION_JOB_NAME,
   QUEUE_NAME,
 } from '@queues/psql/config'
@@ -24,7 +23,6 @@ import processPsql from './processors.mts'
 import { processModerationRetentionCleanup } from './processors/moderation-retention.mts'
 import { createAIRetentionContinuationProcessor } from './processors/retention-continuation.mts'
 import { processCopyrightCasePurge } from './processors/copyright-case-purge.mts'
-import { processCopyrightAccountClockSync } from './processors/copyright-account-clock-sync.mts'
 
 const processTerminalActivityRetention = createTerminalActivityRetentionProcessor(
   cleanupActivityPubTerminalIdentities,
@@ -36,9 +34,6 @@ const operationalTombstoneRetention = createOperationalTombstoneRetentionHandler
 )
 
 async function processPsqlJob(job: PsqlJob): Promise<unknown> {
-  if (job.name === COPYRIGHT_ACCOUNT_CLOCK_SYNC_JOB_NAME) {
-    return processCopyrightAccountClockSync(job)
-  }
   if (job.name === COPYRIGHT_CASE_PURGE_JOB_NAME) {
     return processCopyrightCasePurge(job)
   }

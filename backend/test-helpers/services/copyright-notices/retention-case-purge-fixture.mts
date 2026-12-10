@@ -108,19 +108,18 @@ export async function addCopyrightCasePurgeFixtureParty(
 }
 
 export async function readCopyrightCasePurgeFixtureAccountClock(accountUserId: string): Promise<{
-  pending: boolean
   noticeClock: Date | null
 }> {
-  const { rows } = await read<{ pending: boolean; notice_clock: Date | null }>(sql`
+  const { rows } = await read<{ notice_clock: Date | null }>(sql`
     /* readCopyrightCasePurgeFixtureAccountClock */
-    SELECT identity.is_copyright_case_clock_sync_pending AS pending,
+    SELECT
       (SELECT max(notice.last_legal_activity_at)
        FROM copyright_notice_party_identities party
        JOIN copyright_notices notice ON notice.id = party.copyright_notice_id
        WHERE party.account_user_id = identity.id) AS notice_clock
     FROM retained_user_identities identity WHERE identity.id = ${accountUserId}::uuid`)
   if (!rows[0]) throw new Error('Retained account identity is missing')
-  return { pending: rows[0].pending, noticeClock: rows[0].notice_clock }
+  return { noticeClock: rows[0].notice_clock }
 }
 
 /** Drains the fixture's small action queue through the production processor after its lift. */
@@ -179,4 +178,15 @@ export async function readExistingCopyrightRationaleIds(ids: string[]): Promise<
     sql`/* readExistingCopyrightRationaleIds */ SELECT id FROM copyright_decision_rationales WHERE id = ANY(${ids}::uuid[])`,
   )
   return rows.map(row => row.id)
+}
+
+/** Commit a dependent row on a separate connection after purge has scanned its table. */
+export async function insertTestLateCopyrightLift(
+  restrictionId: string,
+  actorId: string,
+): Promise<void> {
+  await write(sql`/* insertTestLateCopyrightLift */
+    INSERT INTO copyright_restriction_administrator_lifts (
+      copyright_restriction_id, lifted_at, lifted_by_id, rationale_ciphertext
+    ) VALUES (${restrictionId}, CURRENT_TIMESTAMP, ${actorId}, 'v1:late-lift')`)
 }

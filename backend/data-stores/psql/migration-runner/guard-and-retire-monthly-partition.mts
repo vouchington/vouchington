@@ -59,13 +59,6 @@ export async function guardAndRetireMonthlyPartition(
     )
   }
   await applyRetirementLockBudget(transaction, policy?.retirementLockTimeoutMs)
-  // Party writers update this generation before appending history. Fence them first so the
-  // final hold probe cannot miss an already-held account newly joining a case.
-  if (policy?.copyrightHistory) {
-    await transaction(
-      '/* cleanupPartitions:lockCopyrightParties */ LOCK TABLE copyright_notice_thread_party_generations IN SHARE MODE',
-    )
-  }
   // FK teardown during DETACH/DROP touches referenced tables. Acquire their final lock modes
   // without waiting, before holding the history parent, so a topic writer cannot invert the order.
   const retirementReferences = policy?.retirementReferenceTables ?? []

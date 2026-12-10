@@ -31,7 +31,7 @@ export async function raceCopyrightPreparationWithGuestFiling<Action, Filing>(in
       }
       if (
         filingOwnsGeneration &&
-        text.includes('lockCopyrightActionGenerationForWrite') &&
+        text.includes('lockCopyrightCaseForWrite') &&
         values.includes(input.noticeId)
       )
         eventAttempt.resolve()

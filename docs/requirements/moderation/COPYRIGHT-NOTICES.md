@@ -225,22 +225,21 @@ the hold that was placed, and starts a new six-year window.
 
 Final case and redress outcomes remain on their owners while those owners exist. The six-year policy includes EU and UK lifecycle and staff-review history and
 records advisor review with owner approval.
-Detailed lifecycle, assessment, recommendation, and review history expires through guarded monthly partition
-retirement after the owner-approved six-year window. Recommendation history also expires when
-its private intake was erased earlier; retained review provenance cannot keep the full agent
-output indefinitely. Retained identities preserve protocol
-references without authorizing deleted records. Form intakes are created with a required notice
-foreign key, so there is no unlinked form-intake state to sweep.
+The case purge removes detailed lifecycle, assessment, recommendation, and review history with
+the case. While a restriction, incident, or hold keeps the case active, its detailed history and
+encrypted staff rationales remain available. Retained identities preserve protocol references
+without authorizing deleted records. Form intakes have a required case foreign key.
 
 GDPR and UK GDPR need real deletion or anonymisation when the legal period ends. The US side must
 keep records while repeat-infringer review, restoration, limitation, or litigation work remains.
 The approved case clock retains each jurisdiction for six calendar years after its latest legal
 activity, including the final decision's complaint window. A new legal fact or hold release advances
-that clock. Detailed history has its own guarded partition retirement until the case is purged.
+that clock. A monthly job checks the parties and case under lock, removes eligible evidence objects,
+and deletes the case records in child-first order.
 
 - Staff may preserve a case for overlapping written litigation threats or court and regulator
-  requests, including after evidence deletion has started. Each page checks the current hold and
-  account state before removing anything else.
+  requests. Hold placement waits for an active purge on the same case. A hold requested after object
+  deletion has begun cannot restore objects already removed.
 - A party account's hold release and final deletion extend the case clock even after the account's
   shorter audit history has expired. The retained account identity carries these dates without
   granting access to the deleted account.

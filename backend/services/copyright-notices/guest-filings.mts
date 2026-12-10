@@ -1,4 +1,4 @@
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import {
   enqueueBulkApplyCopyrightActions,
   enqueueBulkApplyMediaDeliveryRegistryRecords,
@@ -69,7 +69,7 @@ export async function appendCopyrightGuestFiling(input: {
       : input.statement
   const submissionId = uuidv7()
   await using transaction = await beginTransaction()
-  await lockCopyrightActionGenerationForWrite(input.noticeId, transaction)
+  await lockCopyrightCaseForWrite(input.noticeId, transaction)
   let withholdIds: string[] = []
   let denialRecordIds: string[] = []
   const capabilityId = await readGuestCapability(transaction, input)

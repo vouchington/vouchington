@@ -100,19 +100,10 @@ export async function placeUserPreservationHold(
     throw createHttpError(404, 'User not found')
   }
   const { rows } = await query<HoldRow>(sql`/* placeUserPreservationHold */
-    WITH placed AS (
       INSERT INTO user_legal_preservation_holds (id, account_user_id, placed_by_id, reference_ciphertext)
       VALUES (${holdId}, ${userId}, ${currentUser.id}, ${ciphertext})
       ON CONFLICT (account_user_id) WHERE released_at IS NULL DO NOTHING
       RETURNING id, account_user_id, placed_by_id, reference_ciphertext, released_at, released_by_id, created_at
-    ), marked AS (
-      UPDATE retained_user_identities identity
-      SET is_copyright_case_clock_sync_pending = identity.is_copyright_case_clock_sync_pending OR EXISTS (SELECT 1 FROM copyright_notice_party_identities party
-          WHERE party.account_user_id = identity.id LIMIT 1)
-      FROM placed WHERE identity.id = placed.account_user_id
-      RETURNING identity.id
-    )
-    SELECT placed.* FROM placed JOIN marked ON marked.id = placed.account_user_id
   `)
   const row = rows[0]
   if (!row) throw createCodedError(409, 'User already has an open preservation hold', CONFLICT)
@@ -145,9 +136,7 @@ export async function releaseUserPreservationHold(
     ), clocked AS (
       UPDATE retained_user_identities identity
       SET last_legal_preservation_hold_released_at = GREATEST(
-        identity.last_legal_preservation_hold_released_at, released.released_at),
-        is_copyright_case_clock_sync_pending = identity.is_copyright_case_clock_sync_pending OR EXISTS (SELECT 1 FROM copyright_notice_party_identities party
-            WHERE party.account_user_id = identity.id LIMIT 1)
+        identity.last_legal_preservation_hold_released_at, released.released_at)
       FROM released WHERE identity.id = released.account_user_id
       RETURNING identity.id
     )

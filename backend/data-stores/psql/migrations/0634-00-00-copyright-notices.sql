@@ -15,23 +15,10 @@ CREATE TYPE copyright_notice_lifecycle_change_types AS ENUM ('notice_received', 
 -- Copyright complaints are a distinct legal aggregate.  This migration records
 -- evidence and decisions only; it deliberately enables no media restriction.
 
--- Only the case-purge job reads this owner after the live case is gone. Its remaining
--- party links are removed in bounded pages before the identity itself is deleted.
 CREATE TABLE retained_copyright_notice_identities (
-  id uuid PRIMARY KEY,
-  case_deleted_at timestamptz
+  id uuid PRIMARY KEY
 );
-COMMENT ON TABLE retained_copyright_notice_identities IS 'Finite identity owner for case-party links during bounded post-root purge cleanup; it never authorizes a deleted notice.';
-COMMENT ON COLUMN retained_copyright_notice_identities.case_deleted_at IS 'Time the live case row was deleted; set only while party-link cleanup is still pending, so crash recovery reads only these rows.';
-CREATE INDEX idx_retained_copyright_notice_identities__residual
-  ON retained_copyright_notice_identities(id) WHERE case_deleted_at IS NOT NULL;
-CREATE FUNCTION fn_update_retained_copyright_notice_identity_residual()
-RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  UPDATE retained_copyright_notice_identities SET case_deleted_at = clock_timestamp() WHERE id = OLD.id;
-  RETURN NULL;
-END;
-$$;
+COMMENT ON TABLE retained_copyright_notice_identities IS 'Identity owner for case-party links, removed atomically with the case and its parties.';
 CREATE FUNCTION fn_register_retained_copyright_notice_identity()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -81,10 +68,6 @@ CREATE TABLE copyright_notices (
 CREATE TRIGGER trigger_register_retained_copyright_notice_identity
   BEFORE INSERT ON copyright_notices FOR EACH ROW
   EXECUTE FUNCTION fn_register_retained_copyright_notice_identity();
-CREATE TRIGGER trigger_mark_retained_copyright_notice_identity_residual
-  AFTER DELETE ON copyright_notices FOR EACH ROW
-  EXECUTE FUNCTION fn_update_retained_copyright_notice_identity_residual();
-
 -- Keeps hold participants after evidence redaction clears live user references. This finite
 -- relation is owned by the case and is removed with the case at final retention expiry.
 CREATE TABLE copyright_notice_party_identities (
@@ -112,7 +95,7 @@ CREATE TABLE copyright_notice_targets (
 );
 
 CREATE TABLE copyright_notice_target_images (
-  copyright_notice_target_id uuid PRIMARY KEY REFERENCES copyright_notice_targets(id) ON DELETE CASCADE,
+  copyright_notice_target_id uuid PRIMARY KEY REFERENCES copyright_notice_targets(id) ON DELETE RESTRICT,
   placement_id uuid NOT NULL,
   image_id uuid NOT NULL REFERENCES retained_image_identities(id) ON DELETE RESTRICT,
   binding_family image_binding_families NOT NULL CHECK (binding_family IN ('post', 'surface')),
@@ -166,7 +149,7 @@ CREATE TABLE copyright_restrictions (
   ),
   CONSTRAINT fk_copyright_restrictions__parent_notice
     FOREIGN KEY (copyright_notice_id, copyright_notice_target_id)
-    REFERENCES copyright_notice_targets(copyright_notice_id, id) ON DELETE CASCADE,
+    REFERENCES copyright_notice_targets(copyright_notice_id, id) ON DELETE RESTRICT,
   UNIQUE (copyright_notice_id, id)
 );
 CREATE TRIGGER trigger_update_copyright_restrictions_scope
@@ -221,53 +204,6 @@ CREATE INDEX idx_copyright_restrictions__filing_submission_notice
   WHERE copyright_notice_submission_id IS NOT NULL;
 COMMENT ON COLUMN copyright_restrictions.copyright_notice_submission_id IS 'Immutable court or CCB filing that originated withholding pending its legal-hold assessment; exclusive with assessment-origin restrictions.';
 
--- A case-level generation fences paged legal-party proof against newly introduced parties.
-CREATE TABLE copyright_notice_thread_party_generations (
-  copyright_notice_id uuid PRIMARY KEY REFERENCES copyright_notices(id) ON DELETE CASCADE,
-  generation bigint NOT NULL DEFAULT 0 CHECK (generation >= 0)
-);
-CREATE TABLE copyright_notice_thread_blocker_generations (
-  copyright_notice_id uuid PRIMARY KEY REFERENCES copyright_notices(id) ON DELETE CASCADE,
-  generation bigint NOT NULL DEFAULT 0 CHECK (generation >= 0)
-);
-COMMENT ON TABLE copyright_notice_thread_blocker_generations IS 'Per-case staff and business blocker change generation invalidating a bounded retention proof.';
-COMMENT ON TABLE copyright_notice_thread_party_generations IS 'Per-case party change generation invalidating a paged legal-preservation proof.';
-COMMENT ON COLUMN copyright_notice_thread_party_generations.copyright_notice_id IS 'Copyright case whose party set this generation tracks.';
-COMMENT ON COLUMN copyright_notice_thread_party_generations.generation IS 'Monotonic count of case-party changes relevant to legal-preservation proof.';
-COMMENT ON COLUMN copyright_notice_thread_blocker_generations.copyright_notice_id IS 'Copyright case whose staff and business blockers this generation tracks.';
-COMMENT ON COLUMN copyright_notice_thread_blocker_generations.generation IS 'Monotonic count of blocker-relevant changes for this case.';
-CREATE FUNCTION fn_update_copyright_thread_party_generation()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
-DECLARE notice_id uuid;
-BEGIN
-  IF TG_TABLE_NAME = 'copyright_notices' THEN
-    notice_id := NEW.id;
-  ELSE
-    notice_id := NEW.copyright_notice_id;
-  END IF;
-  -- lock-reason: prevents: closing evidence erasure or deleting the notice while a party-generation update is in flight.
-  -- writer: runLockedPage takes FOR UPDATE on copyright_notices for evidence closeout. deleteCopyrightCaseFinalTail deletes the notice.
-  -- The proof read relies on SERIALIZABLE. The final pointer UPDATE is a non-key update compatible with KEY SHARE.
-  PERFORM 1 FROM copyright_notices WHERE id = notice_id FOR KEY SHARE;
-  INSERT INTO copyright_notice_thread_party_generations (copyright_notice_id, generation)
-  VALUES (notice_id, 1)
-  ON CONFLICT (copyright_notice_id) DO UPDATE
-    SET generation = copyright_notice_thread_party_generations.generation + 1;
-  RETURN NEW;
-END;
-$$;
-CREATE TRIGGER trigger_copyright_thread_party_claimant
-  AFTER UPDATE OF claimant_user_id ON copyright_notices
-  FOR EACH ROW WHEN (OLD.claimant_user_id IS DISTINCT FROM NEW.claimant_user_id)
-  EXECUTE FUNCTION fn_update_copyright_thread_party_generation();
-CREATE TRIGGER trigger_copyright_thread_party_submission
-  AFTER INSERT OR UPDATE OF submitted_by_id ON copyright_notice_submissions
-  FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_party_generation();
-CREATE TRIGGER trigger_copyright_thread_party_target
-  AFTER INSERT OR UPDATE OF placement_id, surface_owner_user_id, surface_activation_revision
-  ON copyright_notice_targets
-  FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_party_generation();
-
 CREATE TABLE copyright_notice_storage_objects (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   storage_key text NOT NULL UNIQUE CHECK (char_length(storage_key) BETWEEN 1 AND 1024 AND NOT starts_with(storage_key, 'erased:')),
@@ -296,7 +232,7 @@ CREATE TABLE copyright_notice_evidence_artifacts (
   CONSTRAINT uq_copyright_evidence_artifacts__submission_object UNIQUE (copyright_notice_submission_id, storage_object_id),
   CONSTRAINT fk_copyright_artifacts__parent_notice
     FOREIGN KEY (copyright_notice_id, copyright_notice_submission_id)
-    REFERENCES copyright_notice_submissions(copyright_notice_id, id) ON DELETE CASCADE,
+    REFERENCES copyright_notice_submissions(copyright_notice_id, id) ON DELETE RESTRICT,
   UNIQUE (copyright_notice_id, id)
 );
 CREATE TRIGGER trigger_update_copyright_artifacts_scope
@@ -398,7 +334,7 @@ CREATE TABLE copyright_notice_legal_hold_assessments (
   ),
   CONSTRAINT fk_copyright_hold_assessments__parent_notice
     FOREIGN KEY (copyright_notice_id, copyright_notice_submission_id)
-    REFERENCES copyright_notice_submissions(copyright_notice_id, id) ON DELETE CASCADE,
+    REFERENCES copyright_notice_submissions(copyright_notice_id, id) ON DELETE RESTRICT,
   CONSTRAINT uq_copyright_notice_legal_hold_assessments__notice_id__id UNIQUE (copyright_notice_id, id)
 );
 CREATE TRIGGER trigger_update_copyright_hold_assessments_scope
@@ -417,7 +353,7 @@ CREATE TABLE copyright_notice_legal_hold_assessment_targets (
   PRIMARY KEY (copyright_notice_legal_hold_assessment_id, copyright_notice_target_id),
   CONSTRAINT fk_copyright_hold_targets__parent_notice
     FOREIGN KEY (copyright_notice_id, copyright_notice_legal_hold_assessment_id)
-    REFERENCES copyright_notice_legal_hold_assessments(copyright_notice_id, id) ON DELETE CASCADE,
+    REFERENCES copyright_notice_legal_hold_assessments(copyright_notice_id, id) ON DELETE RESTRICT,
   CONSTRAINT fk_copyright_hold_targets__target_notice
     FOREIGN KEY (copyright_notice_id, copyright_notice_target_id)
     REFERENCES copyright_notice_targets(copyright_notice_id, id) ON DELETE RESTRICT
@@ -632,7 +568,7 @@ CREATE TABLE copyright_notice_action_work_items (
   ),
   CONSTRAINT fk_copyright_action_intents__parent_notice
     FOREIGN KEY (copyright_notice_id, copyright_restriction_id)
-    REFERENCES copyright_restrictions(copyright_notice_id, id) ON DELETE CASCADE,
+    REFERENCES copyright_restrictions(copyright_notice_id, id) ON DELETE RESTRICT,
   UNIQUE (copyright_notice_id, id)
 );
 

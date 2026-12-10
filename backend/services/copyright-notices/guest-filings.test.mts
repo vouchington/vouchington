@@ -21,7 +21,6 @@ import { failCopyrightActionIntent } from './action-delivery-completion.mts'
 import { createCopyrightRestorationHoldFixture } from '@voucha/test-helpers/copyright-restoration-hold-fixtures'
 import {
   commitTestCopyrightCourtEvent,
-  readTestCopyrightBlockerGeneration,
   readTestCopyrightLeaseExpiry,
   readTestCopyrightGuestEventClocks,
   renewTestCopyrightActionLease,
@@ -201,17 +200,15 @@ describe('copyright court event and renewal constraints', () => {
     },
   )
 
-  it('keeps renewal/removal proofs and invalidates new ownership or failure blockers', async () => {
+  it('renews a live lease and recovers after a failed attempt', async () => {
     installTestMediaDeliveryEdge()
     const scene = await openHeldCounterNoticeRestore()
     const claim = await claimCopyrightActionIntent(scene.restore.id, scene.restorationAt)
     if (!claim) throw new Error('Restoration claim disappeared')
-    const claimedGeneration = await readTestCopyrightBlockerGeneration(scene.notice.id)
     const beforeExpiry = await readTestCopyrightLeaseExpiry(scene.restore.id)
     await expect(renewTestCopyrightActionLease(scene.restore.id, claim.lease_token)).resolves.toBe(
       true,
     )
-    expect(await readTestCopyrightBlockerGeneration(scene.notice.id)).toBe(claimedGeneration)
     expect((await readTestCopyrightLeaseExpiry(scene.restore.id)).getTime()).toBeGreaterThan(
       beforeExpiry.getTime(),
     )
@@ -223,26 +220,20 @@ describe('copyright court event and renewal constraints', () => {
         failureMessage: 'Provider failed.',
       }),
     ).resolves.toBe('retrying')
-    const failedGeneration = await readTestCopyrightBlockerGeneration(scene.notice.id)
-    expect(BigInt(failedGeneration)).toBeGreaterThan(BigInt(claimedGeneration))
     const next = await claimCopyrightActionIntent(
       scene.restore.id,
       new Date(scene.restorationAt.getTime() + 61_000),
     )
     if (!next) throw new Error('Next restoration claim disappeared')
-    const nextGeneration = await readTestCopyrightBlockerGeneration(scene.notice.id)
-    expect(BigInt(nextGeneration)).toBeGreaterThan(BigInt(failedGeneration))
     await completeTestCopyrightActionClaim(scene.restore.id, next.lease_token, scene.restorationAt)
-    expect(await readTestCopyrightBlockerGeneration(scene.notice.id)).toBe(nextGeneration)
   })
-  it('invalidates case proofs when an execution exhausts its failure attempts', async () => {
+  it('marks an execution failed when it exhausts its attempts', async () => {
     installTestMediaDeliveryEdge()
     const scene = await openHeldCounterNoticeRestore()
     for (const attempt of [1, 2, 3, 4, 5]) {
       const now = new Date(scene.restorationAt.getTime() + attempt * 60 * 60_000)
       const claim = await claimCopyrightActionIntent(scene.restore.id, now)
       if (!claim) throw new Error('Restoration claim disappeared')
-      const before = await readTestCopyrightBlockerGeneration(scene.notice.id)
       expect(
         await failCopyrightActionIntent({
           intentId: scene.restore.id,
@@ -251,9 +242,6 @@ describe('copyright court event and renewal constraints', () => {
           failureMessage: 'Provider failed.',
         }),
       ).toBe(attempt === 5 ? 'failed' : 'retrying')
-      expect(BigInt(await readTestCopyrightBlockerGeneration(scene.notice.id))).toBeGreaterThan(
-        BigInt(before),
-      )
     }
     expect(
       (await getCopyrightNoticePrivateAggregate(scene.notice.id))?.actionIntents.find(

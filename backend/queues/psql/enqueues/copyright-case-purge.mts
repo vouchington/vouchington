@@ -20,18 +20,11 @@ const enqueueBulk = createBulkEnqueueFunction({
   }),
 })
 
-/** Daily recovery releases only finished native records. Active pages keep one job identity. */
+/** Monthly admission reactivates finished jobs, keeping one job identity per case. */
 export function enqueueCopyrightCasePurgeBatch(noticeIds: readonly string[]) {
   return enqueueBulkReactivatingFinished({
     queue: psql,
-    inputs: noticeIds.map(noticeId => ({
-      noticeId,
-      phase: 'parties' as const,
-      phaseIndex: 0,
-      afterId: null,
-      legalClockAt: null,
-      proofVersion: null,
-    })),
+    inputs: noticeIds.map(noticeId => ({ noticeId })),
     jobIdOf: data => copyrightCasePurgeJobId(data.noticeId),
     enqueueBulk,
   })

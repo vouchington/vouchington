@@ -1,5 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
+import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
 import sql from 'sql-template-strings'
 import { COPYRIGHT_CASE_PURGE_PHASES } from './retention-case-purge-order.mts'
 import { COPYRIGHT_CASE_CHILD_BLOCKERS } from './retention-case-purge-blockers.mts'
@@ -27,7 +27,7 @@ async function runCopyrightCaseChildPage(
   query: TransactionQuery,
   noticeId: string,
   phaseIndex: number,
-  inputFrames: CopyrightCasePurgeJobData['childFrames'],
+  inputFrames: CopyrightCasePurgeState['childFrames'],
   limit: number,
   verifyOnly: boolean,
 ): Promise<ChildPage> {
@@ -111,7 +111,6 @@ async function runCopyrightCaseChildPage(
       SELECT ${candidates} FROM ${identifier(edge[0])} child
       WHERE ${where}${after.clause}${childPredicate(phase)}
       ORDER BY ${order} LIMIT $${values.length + after.values.length + 1}
-      FOR UPDATE OF child
     ), deleted AS (
       DELETE FROM ${identifier(edge[0])} child USING candidates page
       WHERE ${join} RETURNING 1
@@ -144,7 +143,7 @@ export async function deleteCopyrightCaseChildPage(
   query: TransactionQuery,
   noticeId: string,
   phaseIndex: number,
-  frames: CopyrightCasePurgeJobData['childFrames'],
+  frames: CopyrightCasePurgeState['childFrames'],
   limit: number,
 ) {
   const page = await runCopyrightCaseChildPage(query, noticeId, phaseIndex, frames, limit, false)
@@ -159,7 +158,7 @@ export function verifyCopyrightCaseChildPage(
   query: TransactionQuery,
   noticeId: string,
   phaseIndex: number,
-  frames: CopyrightCasePurgeJobData['childFrames'],
+  frames: CopyrightCasePurgeState['childFrames'],
   limit: number,
 ) {
   return runCopyrightCaseChildPage(query, noticeId, phaseIndex, frames, limit, true)

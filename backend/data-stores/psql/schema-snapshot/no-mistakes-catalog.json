@@ -1514,10 +1514,6 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_retention_erasure_permitted(table_name text, old_row jsonb, new_row jsonb)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  SELECT COALESCE(current_setting('app.copyright_retention_erasure', true) = 'on', false)\n    AND fn_copyright_retention_erasable_columns(table_name) IS NOT NULL\n    AND (old_row - fn_copyright_retention_erasable_columns(table_name))\n      = (new_row - fn_copyright_retention_erasable_columns(table_name))\n$function$\n",
       "returnsSet": false
     },
-    "fn_copyright_thread_blocker_case_id(source_table text, source_row jsonb)": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_thread_blocker_case_id(source_table text, source_row jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\nAS $function$\nDECLARE case_id uuid;\nBEGIN\n  IF source_row IS NULL THEN RETURN NULL; END IF;\n  IF source_table = 'copyright_notices' THEN\n    RETURN (source_row ->> 'id')::uuid;\n  ELSIF source_table = 'copyright_notice_target_images' THEN\n    SELECT target.copyright_notice_id INTO case_id FROM copyright_notice_targets target\n    WHERE target.id = (source_row ->> 'copyright_notice_target_id')::uuid;\n  ELSIF source_table IN (\n    'copyright_notice_form_screenings', 'copyright_notice_form_screening_executions',\n    'copyright_notice_form_intake_reviews') THEN\n    SELECT intake.copyright_notice_id INTO case_id FROM copyright_notice_form_intakes intake\n    WHERE intake.id = (source_row ->> 'copyright_notice_form_intake_id')::uuid;\n  ELSIF source_table = 'copyright_territorial_redress_decisions' THEN\n    SELECT request.copyright_notice_id INTO case_id\n    FROM copyright_territorial_redress_requests request\n    WHERE request.id = (source_row ->> 'copyright_territorial_redress_request_id')::uuid;\n  ELSIF source_table IN ('copyright_notice_appeal_reviews', 'copyright_notice_counter_notice_reviews') THEN\n    SELECT submission.copyright_notice_id INTO case_id FROM copyright_notice_submissions submission\n    WHERE submission.id = (source_row ->> 'copyright_notice_submission_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_entries' THEN\n    SELECT restriction.copyright_notice_id INTO case_id FROM copyright_restrictions restriction\n    WHERE restriction.id = (source_row ->> 'copyright_restriction_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_matches' THEN\n    SELECT restriction.copyright_notice_id INTO case_id\n    FROM copyright_staydown_entries entry\n    JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id\n    WHERE entry.id = (source_row ->> 'copyright_staydown_entry_id')::uuid;\n  ELSIF source_table = 'copyright_notice_email_intake_reviews' THEN\n    SELECT link.copyright_notice_id INTO case_id\n    FROM copyright_notice_email_intakes link\n    WHERE link.id =\n      (source_row ->> 'copyright_notice_email_intake_id')::uuid;\n  ELSIF source_table = 'copyright_notice_delivery_recipients' THEN\n    SELECT work_item.copyright_notice_id INTO case_id\n    FROM copyright_notice_delivery_work_items work_item\n    WHERE work_item.id = (source_row ->> 'copyright_notice_delivery_work_item_id')::uuid;\n  ELSE\n    case_id := (source_row ->> 'copyright_notice_id')::uuid;\n  END IF;\n  RETURN case_id;\nEND;\n$function$\n",
-      "returnsSet": false
-    },
     "fn_create_domain_blocklist_hostname_blocks()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_create_domain_blocklist_hostname_blocks()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  INSERT INTO url_hostname_blocks (\n    url_hostname_id, domain_blocklist_source_id, blocked_source\n  )\n  SELECT inserted.url_hostname_id, inserted.source_id,\n    CASE source.type\n      WHEN 'email' THEN 'email_blocklist'::url_hostname_block_sources\n      ELSE 'url_blocklist'::url_hostname_block_sources\n    END\n  FROM inserted_domains inserted\n  JOIN domain_blocklist_sources source ON source.id = inserted.source_id\n  ORDER BY inserted.url_hostname_id, inserted.source_id\n  ON CONFLICT DO NOTHING;\n  RETURN NULL;\nEND;\n$function$\n",
       "returnsSet": false
@@ -1899,7 +1895,7 @@
       "returnsSet": false
     },
     "fn_reject_copyright_email_recommendation_mutation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_recommendation_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n      OR (OLD.input_sha256 IS NULL AND current_setting('app.copyright_operational_retention', true) = 'on')\n    THEN RETURN OLD; END IF;\n  ELSIF NEW.id = OLD.id AND NEW.copyright_notice_email_intake_id = OLD.copyright_notice_email_intake_id THEN\n    IF OLD.status = 'active' THEN RETURN NEW; END IF;\n    IF OLD.structured_output_ciphertext IS NOT NULL\n      AND NOT OLD.is_retained_for_review AND NEW.is_retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['is_retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['is_retained_for_review', 'status'])\n    THEN RETURN NEW; END IF;\n    IF NEW.structured_output_ciphertext IS NULL AND NOT NEW.is_retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['structured_output_ciphertext', 'is_retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['structured_output_ciphertext', 'is_retained_for_review', 'status'])\n      AND ((current_setting('app.copyright_operational_retention', true) = 'on' AND NOT OLD.is_retained_for_review)\n        OR (current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n          AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)))\n    THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright email recommendation outcome is retained' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_recommendation_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n      OR (OLD.input_sha256 IS NULL AND current_setting('app.copyright_operational_retention', true) = 'on')\n    THEN RETURN OLD; END IF;\n  ELSIF NEW.id = OLD.id AND NEW.copyright_notice_email_intake_id = OLD.copyright_notice_email_intake_id THEN\n    IF OLD.status = 'active' THEN RETURN NEW; END IF;\n    IF OLD.structured_output_ciphertext IS NOT NULL\n      AND NOT OLD.retained_for_review AND NEW.retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['retained_for_review', 'status'])\n    THEN RETURN NEW; END IF;\n    IF NEW.structured_output_ciphertext IS NULL AND NOT NEW.retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['structured_output_ciphertext', 'retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['structured_output_ciphertext', 'retained_for_review', 'status'])\n      AND ((current_setting('app.copyright_operational_retention', true) = 'on' AND NOT OLD.retained_for_review)\n        OR (current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n          AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)))\n    THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright email recommendation outcome is retained' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_email_replay_and_review_mutation()": {
@@ -2234,24 +2230,12 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_guest_capability_activity()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    -- Expired unused capability material may retire; its completed lifetime stays on the case.\n    UPDATE copyright_notices notice\n    SET last_guest_capability_activity_at = GREATEST(\n      notice.last_guest_capability_activity_at, OLD.updated_at,\n      CASE WHEN OLD.revoked_at IS NULL THEN OLD.expires_at ELSE NULL END)\n    WHERE notice.id = OLD.copyright_notice_id;\n    RETURN OLD;\n  END IF;\n  -- Planned future expiry belongs to the live capability, not the monotonic activity clock.\n  UPDATE copyright_notices notice\n  SET last_guest_capability_activity_at = GREATEST(\n    notice.last_guest_capability_activity_at, NEW.updated_at)\n  WHERE notice.id = NEW.copyright_notice_id;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
-    "fn_update_copyright_preservation_generation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_preservation_generation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  UPDATE copyright_notice_retention_generations\n    SET preservation_generation = preservation_generation + 1 WHERE is_global;\n  RETURN NEW;\nEND;\n$function$\n",
-      "returnsSet": false
-    },
     "fn_update_copyright_storage_reference_generation()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_storage_reference_generation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  old_object_id uuid;\n  new_object_id uuid;\nBEGIN\n  IF TG_OP <> 'INSERT' THEN\n    old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;\n  END IF;\n  IF TG_OP <> 'DELETE' THEN\n    new_object_id := NULLIF(to_jsonb(NEW) ->> TG_ARGV[0], '')::uuid;\n  END IF;\n  IF old_object_id IS NOT NULL AND old_object_id IS DISTINCT FROM new_object_id THEN\n    UPDATE copyright_notice_storage_objects\n      SET reference_generation = reference_generation + 1 WHERE id = old_object_id;\n  END IF;\n  IF new_object_id IS NOT NULL AND new_object_id IS DISTINCT FROM old_object_id THEN\n    UPDATE copyright_notice_storage_objects\n      SET reference_generation = reference_generation + 1 WHERE id = new_object_id;\n  END IF;\n  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_update_copyright_submission_party()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_submission_party()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.submitted_by_id IS NOT NULL THEN\n    INSERT INTO copyright_notice_party_identities (copyright_notice_id, account_user_id)\n    VALUES (NEW.copyright_notice_id, NEW.submitted_by_id)\n    ON CONFLICT (copyright_notice_id, account_user_id) DO NOTHING;\n    UPDATE copyright_notices SET last_legal_activity_at =\n      GREATEST(last_legal_activity_at, clock_timestamp())\n      WHERE id = NEW.copyright_notice_id;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
-      "returnsSet": false
-    },
-    "fn_update_copyright_thread_blocker_generation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_thread_blocker_generation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE old_case_id uuid; new_case_id uuid; case_id uuid;\n  old_work copyright_notice_action_work_items%ROWTYPE;\n  new_work copyright_notice_action_work_items%ROWTYPE;\nBEGIN\n  IF TG_TABLE_NAME = 'copyright_notice_action_work_items' AND TG_OP = 'UPDATE' THEN\n    old_work := OLD;\n    new_work := NEW;\n    IF old_work.lease_token IS NOT NULL\n      AND new_work.lease_token = old_work.lease_token\n      AND old_work.lease_expires_at IS NOT NULL\n      AND new_work.lease_expires_at > old_work.lease_expires_at THEN\n      -- Extending the same execution does not change any case-retention blocker.\n      old_work.lease_expires_at := new_work.lease_expires_at;\n      old_work.updated_at := new_work.updated_at;\n      IF old_work IS NOT DISTINCT FROM new_work THEN RETURN NEW; END IF;\n    END IF;\n    old_work := OLD;\n    IF old_work.completed_at IS NULL AND old_work.completed_at_reason IS NULL\n      AND old_work.lease_token IS NOT NULL AND old_work.leased_at IS NOT NULL\n      AND new_work.completed_at IS NOT NULL\n      AND new_work.completed_at_reason IN ('completed', 'stale', 'blocked')\n      AND new_work.lease_token IS NULL AND new_work.leased_at IS NULL\n      AND new_work.lease_expires_at IS NULL THEN\n      -- Finishing this existing blocker cannot invalidate a proof that had no blockers.\n      old_work.completed_at := new_work.completed_at;\n      old_work.completed_at_reason := new_work.completed_at_reason;\n      old_work.state := new_work.state;\n      old_work.lease_token := new_work.lease_token;\n      old_work.leased_at := new_work.leased_at;\n      old_work.lease_expires_at := new_work.lease_expires_at;\n      old_work.available_at := new_work.available_at;\n      old_work.failure_message := new_work.failure_message;\n      old_work.updated_at := new_work.updated_at;\n      IF old_work IS NOT DISTINCT FROM new_work THEN RETURN NEW; END IF;\n    END IF;\n  END IF;\n  IF TG_OP <> 'INSERT' THEN\n    old_case_id := fn_copyright_thread_blocker_case_id(TG_TABLE_NAME, to_jsonb(OLD));\n  END IF;\n  IF TG_OP <> 'DELETE' THEN\n    new_case_id := fn_copyright_thread_blocker_case_id(TG_TABLE_NAME, to_jsonb(NEW));\n  END IF;\n  FOR case_id IN\n    SELECT DISTINCT candidate.id FROM unnest(ARRAY[old_case_id, new_case_id]) candidate(id)\n    WHERE candidate.id IS NOT NULL ORDER BY candidate.id\n  LOOP\n    -- lock-reason: prevents: closing evidence erasure or deleting the notice while a blocker-generation update is in flight.\n    -- writer: runLockedPage takes FOR UPDATE on copyright_notices for evidence closeout. deleteCopyrightCaseFinalTail deletes the notice.\n    -- The proof read relies on SERIALIZABLE. The final pointer UPDATE is a non-key update compatible with KEY SHARE.\n    PERFORM 1 FROM copyright_notices WHERE id = case_id FOR KEY SHARE;\n    IF FOUND THEN\n      INSERT INTO copyright_notice_thread_blocker_generations\n        (copyright_notice_id, generation) VALUES (case_id, 1)\n      ON CONFLICT (copyright_notice_id) DO UPDATE SET\n        generation = copyright_notice_thread_blocker_generations.generation + 1;\n    END IF;\n  END LOOP;\n  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;\n  RETURN NEW;\nEND;\n$function$\n",
-      "returnsSet": false
-    },
-    "fn_update_copyright_thread_party_generation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_thread_party_generation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE notice_id uuid;\nBEGIN\n  IF TG_TABLE_NAME = 'copyright_notices' THEN\n    notice_id := NEW.id;\n  ELSE\n    notice_id := NEW.copyright_notice_id;\n  END IF;\n  -- lock-reason: prevents: closing evidence erasure or deleting the notice while a party-generation update is in flight.\n  -- writer: runLockedPage takes FOR UPDATE on copyright_notices for evidence closeout. deleteCopyrightCaseFinalTail deletes the notice.\n  -- The proof read relies on SERIALIZABLE. The final pointer UPDATE is a non-key update compatible with KEY SHARE.\n  PERFORM 1 FROM copyright_notices WHERE id = notice_id FOR KEY SHARE;\n  INSERT INTO copyright_notice_thread_party_generations (copyright_notice_id, generation)\n  VALUES (notice_id, 1)\n  ON CONFLICT (copyright_notice_id) DO UPDATE\n    SET generation = copyright_notice_thread_party_generations.generation + 1;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_update_domain_blocklist_hostname_block_source()": {
@@ -2304,10 +2288,6 @@
     },
     "fn_update_posts_search_vector()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_posts_search_vector()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  NEW.search_vector :=\n    setweight(to_tsvector('voucha_english', COALESCE(NEW.title, '')), 'A') ||\n    setweight(to_tsvector('voucha_english', COALESCE(NEW.markdown, '')), 'D');\n  RETURN NEW;\nEND;\n$function$\n",
-      "returnsSet": false
-    },
-    "fn_update_retained_copyright_notice_identity_residual()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_retained_copyright_notice_identity_residual()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  UPDATE retained_copyright_notice_identities SET case_deleted_at = clock_timestamp() WHERE id = OLD.id;\n  RETURN NULL;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_update_retained_rss_feed_item_batch_scope()": {
@@ -33046,8 +33026,8 @@
         "fk_copyright_action_intents__parent_notice": {
           "columns": ["copyright_notice_id", "copyright_restriction_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, copyright_restriction_id) REFERENCES copyright_restrictions(copyright_notice_id, id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
+          "definition": "FOREIGN KEY (copyright_notice_id, copyright_restriction_id) REFERENCES copyright_restrictions(copyright_notice_id, id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
           "referencedTable": "copyright_restrictions",
@@ -33300,9 +33280,6 @@
         },
         "trigger_copyright_action_intents_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_action_intents_updated_at BEFORE UPDATE ON public.copyright_notice_action_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_action_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         },
         "trigger_update_copyright_action_intents_scope": {
           "definition": "CREATE TRIGGER trigger_update_copyright_action_intents_scope BEFORE INSERT ON public.copyright_notice_action_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_restrictions', 'copyright_restriction_id')"
@@ -34053,9 +34030,6 @@
         },
         "trigger_copyright_appeal_reviews_require_actor": {
           "definition": "CREATE TRIGGER trigger_copyright_appeal_reviews_require_actor BEFORE INSERT ON public.copyright_notice_appeal_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_human_actor('reviewed_by_id')"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_appeal_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -35016,9 +34990,6 @@
         },
         "trigger_copyright_counter_reviews_require_actor": {
           "definition": "CREATE TRIGGER trigger_copyright_counter_reviews_require_actor BEFORE INSERT ON public.copyright_notice_counter_notice_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_human_actor('reviewed_by_id')"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_counter_notice_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -35416,9 +35387,6 @@
         },
         "trigger_copyright_deadlines_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_deadlines_updated_at BEFORE UPDATE ON public.copyright_notice_deadlines FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_deadlines FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -35561,9 +35529,6 @@
       "triggers": {
         "trigger_copyright_delivery_recipients_immutable": {
           "definition": "CREATE TRIGGER trigger_copyright_delivery_recipients_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_delivery_recipients FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_delivery_recipients FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -36538,9 +36503,6 @@
         },
         "trigger_copyright_delivery_intents_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_delivery_intents_updated_at BEFORE UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -36995,9 +36957,6 @@
         },
         "trigger_copyright_email_correspondence_reviews_require_actor": {
           "definition": "CREATE TRIGGER trigger_copyright_email_correspondence_reviews_require_actor BEFORE INSERT ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW WHEN ((new.action <> 'pending'::copyright_notice_email_correspondence_review_actions)) EXECUTE FUNCTION fn_reject_copyright_human_actor('reviewed_by_id')"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {}
@@ -37025,7 +36984,7 @@
           "validated": true
         },
         "copyright_notice_email_intake_recommendation_identities_check2": {
-          "definition": "CHECK (((NOT is_retained_for_review) OR (structured_output_ciphertext IS NOT NULL)))",
+          "definition": "CHECK (((NOT retained_for_review) OR (structured_output_ciphertext IS NOT NULL)))",
           "validated": true
         },
         "copyright_notice_email_intake_recommendation_input_sha256_check": {
@@ -37111,17 +37070,6 @@
           "nullable": true,
           "ordinalPosition": 3
         },
-        "is_retained_for_review": {
-          "collation": null,
-          "comment": "True while an exact staff decision requires retaining this recommendation ciphertext.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "model": {
           "collation": null,
           "comment": "Model identifier recorded with a successfully generated result.",
@@ -37143,6 +37091,17 @@
           "identity": null,
           "nullable": true,
           "ordinalPosition": 4
+        },
+        "retained_for_review": {
+          "collation": null,
+          "comment": "True while an exact staff decision requires retaining this recommendation ciphertext.",
+          "dataType": "boolean",
+          "defaultExpression": "false",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 7
         },
         "status": {
           "collation": null,
@@ -37769,9 +37728,6 @@
         },
         "trigger_copyright_email_reviews_require_actor": {
           "definition": "CREATE TRIGGER trigger_copyright_email_reviews_require_actor BEFORE INSERT ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_human_actor('reviewed_by_id')"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {}
@@ -38861,9 +38817,6 @@
         "trigger_copyright_email_intake_preserve_replay": {
           "definition": "CREATE TRIGGER trigger_copyright_email_intake_preserve_replay BEFORE DELETE OR UPDATE ON public.copyright_notice_email_intakes FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_email_replay_and_review_mutation()"
         },
-        "trigger_copyright_email_intake_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_email_intake_thread_blocker_generation AFTER UPDATE OF copyright_notice_id, correspondence_action ON public.copyright_notice_email_intakes FOR EACH ROW WHEN (((old.copyright_notice_id IS DISTINCT FROM new.copyright_notice_id) OR (old.correspondence_action IS DISTINCT FROM new.correspondence_action))) EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
-        },
         "trigger_copyright_email_intakes_require_storage_object": {
           "definition": "CREATE TRIGGER trigger_copyright_email_intakes_require_storage_object BEFORE INSERT OR UPDATE OF raw_storage_object_id ON public.copyright_notice_email_intakes FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_missing_storage_object('raw_storage_object_id')"
         }
@@ -39009,8 +38962,8 @@
         "fk_copyright_artifacts__parent_notice": {
           "columns": ["copyright_notice_id", "copyright_notice_submission_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_submission_id) REFERENCES copyright_notice_submissions(copyright_notice_id, id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
+          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_submission_id) REFERENCES copyright_notice_submissions(copyright_notice_id, id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
           "referencedTable": "copyright_notice_submissions",
@@ -39405,9 +39358,6 @@
         },
         "trigger_copyright_form_reviews_require_actor": {
           "definition": "CREATE TRIGGER trigger_copyright_form_reviews_require_actor BEFORE INSERT ON public.copyright_notice_form_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_human_actor('reviewed_by_id')"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_form_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -39742,9 +39692,6 @@
       "triggers": {
         "trigger_copyright_form_intakes_immutable": {
           "definition": "CREATE TRIGGER trigger_copyright_form_intakes_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_form_intakes FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_immutable_with_actor_erasure('requester_user_id')"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_form_intakes FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -39759,33 +39706,33 @@
         }
       }
     },
-    "copyright_notice_form_screening_executions": {
+    "copyright_notice_form_screening_work_items": {
       "checkConstraints": {
-        "copyright_notice_form_screening_executions_attempt_number_check": {
+        "copyright_notice_form_screening_work_items_attempt_number_check": {
           "definition": "CHECK ((attempt_number > 0))",
           "validated": true
         },
-        "copyright_notice_form_screening_executions_check": {
+        "copyright_notice_form_screening_work_items_check": {
           "definition": "CHECK (((completed_at IS NULL) = (copyright_notice_form_screening_id IS NULL)))",
           "validated": true
         },
-        "copyright_notice_form_screening_executions_check1": {
+        "copyright_notice_form_screening_work_items_check1": {
           "definition": "CHECK ((num_nonnulls(completed_at, failed_at) <= 1))",
           "validated": true
         },
-        "copyright_notice_form_screening_executions_check2": {
+        "copyright_notice_form_screening_work_items_check2": {
           "definition": "CHECK (((completed_at IS NULL) OR (completed_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_executions_check3": {
+        "copyright_notice_form_screening_work_items_check3": {
           "definition": "CHECK (((failed_at IS NULL) OR (failed_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_executions_check4": {
+        "copyright_notice_form_screening_work_items_check4": {
           "definition": "CHECK (((execution_started_at IS NULL) OR (execution_started_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_executions_check5": {
+        "copyright_notice_form_screening_work_items_check5": {
           "definition": "CHECK (((lease_expires_at IS NULL) OR ((execution_started_at IS NOT NULL) AND (lease_expires_at > execution_started_at))))",
           "validated": true
         }
@@ -39936,7 +39883,7 @@
           "referencedTable": "copyright_notice_form_screenings",
           "validated": true
         },
-        "fk_copyright_notice_form_screening_executions__intake": {
+        "fk_copyright_notice_form_screening_work_items__intake": {
           "columns": ["copyright_notice_form_intake_id"],
           "deferrable": false,
           "definition": "FOREIGN KEY (copyright_notice_form_intake_id) REFERENCES copyright_notice_form_intakes(id) ON DELETE RESTRICT",
@@ -39949,10 +39896,10 @@
       },
       "hasDescendants": false,
       "indexes": {
-        "copyright_notice_form_screening_executions_pkey": {
+        "copyright_notice_form_screening_work_items_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_form_screening_executions_pkey ON public.copyright_notice_form_screening_executions USING btree (id)",
+          "definition": "CREATE UNIQUE INDEX copyright_notice_form_screening_work_items_pkey ON public.copyright_notice_form_screening_work_items USING btree (id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -39973,10 +39920,10 @@
           "unique": true,
           "valid": true
         },
-        "idx_copyright_notice_form_screening_executions__result": {
+        "idx_copyright_notice_form_screening_work_items__result": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_form_screening_executions__result ON public.copyright_notice_form_screening_executions USING btree (copyright_notice_form_screening_id) WHERE (copyright_notice_form_screening_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_copyright_notice_form_screening_work_items__result ON public.copyright_notice_form_screening_work_items USING btree (copyright_notice_form_screening_id) WHERE (copyright_notice_form_screening_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -40000,7 +39947,7 @@
         "uq_copyri_notice_form_screen_work__intake_id": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyri_notice_form_screen_work__intake_id ON public.copyright_notice_form_screening_executions USING btree (copyright_notice_form_intake_id)",
+          "definition": "CREATE UNIQUE INDEX uq_copyri_notice_form_screen_work__intake_id ON public.copyright_notice_form_screening_work_items USING btree (copyright_notice_form_intake_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -40035,10 +39982,7 @@
       },
       "triggers": {
         "trigger_copyright_screening_work_monotonic": {
-          "definition": "CREATE TRIGGER trigger_copyright_screening_work_monotonic BEFORE DELETE OR UPDATE ON public.copyright_notice_form_screening_executions FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_form_screening_work_mutation()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_form_screening_executions FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
+          "definition": "CREATE TRIGGER trigger_copyright_screening_work_monotonic BEFORE DELETE OR UPDATE ON public.copyright_notice_form_screening_work_items FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_form_screening_work_mutation()"
         }
       },
       "uniqueConstraints": {
@@ -40262,9 +40206,6 @@
       "triggers": {
         "trigger_copyright_form_screenings_immutable": {
           "definition": "CREATE TRIGGER trigger_copyright_form_screenings_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_form_screenings FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_form_screenings FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -40629,9 +40570,6 @@
         "trigger_copyright_notice_guest_capabilities_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_notice_guest_capabilities_updated_at BEFORE UPDATE ON public.copyright_notice_guest_capabilities FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
         },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_guest_capabilities FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
-        },
         "trigger_record_copyright_guest_capability_activity": {
           "definition": "CREATE TRIGGER trigger_record_copyright_guest_capability_activity AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_guest_capabilities FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_guest_capability_activity()"
         }
@@ -40859,8 +40797,8 @@
         "fk_copyright_hold_targets__parent_notice": {
           "columns": ["copyright_notice_id", "copyright_notice_legal_hold_assessment_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_legal_hold_assessment_id) REFERENCES copyright_notice_legal_hold_assessments(copyright_notice_id, id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
+          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_legal_hold_assessment_id) REFERENCES copyright_notice_legal_hold_assessments(copyright_notice_id, id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
           "referencedTable": "copyright_notice_legal_hold_assessments",
@@ -41174,8 +41112,8 @@
         "fk_copyright_hold_assessments__parent_notice": {
           "columns": ["copyright_notice_id", "copyright_notice_submission_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_submission_id) REFERENCES copyright_notice_submissions(copyright_notice_id, id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
+          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_submission_id) REFERENCES copyright_notice_submissions(copyright_notice_id, id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
           "referencedTable": "copyright_notice_submissions",
@@ -41325,9 +41263,6 @@
         },
         "trigger_copyright_notice_hold_assessments_require_actor": {
           "definition": "CREATE TRIGGER trigger_copyright_notice_hold_assessments_require_actor BEFORE INSERT ON public.copyright_notice_legal_hold_assessments FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_human_actor('assessed_by_id')"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_legal_hold_assessments FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         },
         "trigger_update_copyright_hold_assessments_scope": {
           "definition": "CREATE TRIGGER trigger_update_copyright_hold_assessments_scope BEFORE INSERT ON public.copyright_notice_legal_hold_assessments FOR EACH ROW EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_submissions', 'copyright_notice_submission_id')"
@@ -41597,9 +41532,6 @@
         },
         "trigger_copyright_notice_hold_resolutions_require_actor": {
           "definition": "CREATE TRIGGER trigger_copyright_notice_hold_resolutions_require_actor BEFORE INSERT ON public.copyright_notice_legal_hold_resolutions FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_human_actor('resolved_by_id')"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_legal_hold_resolutions FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         },
         "trigger_update_copyright_hold_resolutions_scope": {
           "definition": "CREATE TRIGGER trigger_update_copyright_hold_resolutions_scope BEFORE INSERT ON public.copyright_notice_legal_hold_resolutions FOR EACH ROW EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_legal_hold_assessments', 'copyright_notice_legal_hold_assessment_id')"
@@ -42980,84 +42912,6 @@
       "triggers": {},
       "uniqueConstraints": {}
     },
-    "copyright_notice_retention_generations": {
-      "checkConstraints": {
-        "copyright_notice_retention_genera_preservation_generation_check": {
-          "definition": "CHECK ((preservation_generation >= 0))",
-          "validated": true
-        },
-        "copyright_notice_retention_generations_is_global_check": {
-          "definition": "CHECK (is_global)",
-          "validated": true
-        }
-      },
-      "columns": {
-        "is_global": {
-          "collation": null,
-          "comment": "True for the single global legal-preservation generation row.",
-          "dataType": "boolean",
-          "defaultExpression": "true",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "preservation_generation": {
-          "collation": null,
-          "comment": "Monotonic generation invalidating paged case-party proof after a hold change.",
-          "dataType": "bigint",
-          "defaultExpression": "0",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        }
-      },
-      "comment": "Global legal-preservation change generation for bounded case-party proof; hold changes invalidate prior bounded proof pages.",
-      "foreignKeys": {},
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_retention_generations_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_retention_generations_pkey ON public.copyright_notice_retention_generations USING btree (is_global)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "is_global",
-              "descending": false,
-              "expression": "is_global",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.bool_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["is_global"],
-        "definition": "PRIMARY KEY (is_global)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {},
-      "uniqueConstraints": {}
-    },
     "copyright_notice_storage_objects": {
       "checkConstraints": {
         "copyright_notice_storage_objects_reference_generation_check": {
@@ -43730,9 +43584,6 @@
         },
         "trigger_copyright_notice_assessments_source": {
           "definition": "CREATE TRIGGER trigger_copyright_notice_assessments_source BEFORE INSERT ON public.copyright_notice_submission_assessments FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_assessment_source()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_submission_assessments FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         },
         "trigger_update_copyright_assessments_scope": {
           "definition": "CREATE TRIGGER trigger_update_copyright_assessments_scope BEFORE INSERT ON public.copyright_notice_submission_assessments FOR EACH ROW EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_submissions', 'copyright_notice_submission_id')"
@@ -45275,12 +45126,6 @@
         "trigger_copyright_notice_submissions_immutable": {
           "definition": "CREATE TRIGGER trigger_copyright_notice_submissions_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_submissions FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_submission()"
         },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_submissions FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
-        },
-        "trigger_copyright_thread_party_submission": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_party_submission AFTER INSERT OR UPDATE OF submitted_by_id ON public.copyright_notice_submissions FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_party_generation()"
-        },
         "trigger_retain_copyright_submission_party": {
           "definition": "CREATE TRIGGER trigger_retain_copyright_submission_party AFTER INSERT ON public.copyright_notice_submissions FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_submission_party()"
         }
@@ -45360,8 +45205,8 @@
         "copyright_notice_target_images_copyright_notice_target_id_fkey": {
           "columns": ["copyright_notice_target_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_target_id) REFERENCES copyright_notice_targets(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
+          "definition": "FOREIGN KEY (copyright_notice_target_id) REFERENCES copyright_notice_targets(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "copyright_notice_targets",
@@ -45505,9 +45350,6 @@
       "triggers": {
         "trigger_copyright_notice_target_images_immutable": {
           "definition": "CREATE TRIGGER trigger_copyright_notice_target_images_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_target_images FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_target_images FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {}
@@ -45852,12 +45694,6 @@
       "triggers": {
         "trigger_copyright_notice_targets_immutable": {
           "definition": "CREATE TRIGGER trigger_copyright_notice_targets_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_targets FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_targets FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
-        },
-        "trigger_copyright_thread_party_target": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_party_target AFTER INSERT OR UPDATE OF placement_id, surface_owner_user_id, surface_activation_revision ON public.copyright_notice_targets FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_party_generation()"
         }
       },
       "uniqueConstraints": {
@@ -45871,176 +45707,6 @@
           "columns": ["copyright_notice_id", "placement_id", "placement_revision"]
         }
       }
-    },
-    "copyright_notice_thread_blocker_generations": {
-      "checkConstraints": {
-        "copyright_notice_thread_blocker_generations_generation_check": {
-          "definition": "CHECK ((generation >= 0))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "copyright_notice_id": {
-          "collation": null,
-          "comment": "Copyright case whose staff and business blockers this generation tracks.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "generation": {
-          "collation": null,
-          "comment": "Monotonic count of blocker-relevant changes for this case.",
-          "dataType": "bigint",
-          "defaultExpression": "0",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        }
-      },
-      "comment": "Per-case staff and business blocker change generation invalidating a bounded retention proof.",
-      "foreignKeys": {
-        "copyright_notice_thread_blocker_genera_copyright_notice_id_fkey": {
-          "columns": ["copyright_notice_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id) REFERENCES copyright_notices(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notices",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_thread_blocker_generations_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_thread_blocker_generations_pkey ON public.copyright_notice_thread_blocker_generations USING btree (copyright_notice_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_id",
-              "descending": false,
-              "expression": "copyright_notice_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["copyright_notice_id"],
-        "definition": "PRIMARY KEY (copyright_notice_id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {},
-      "uniqueConstraints": {}
-    },
-    "copyright_notice_thread_party_generations": {
-      "checkConstraints": {
-        "copyright_notice_thread_party_generations_generation_check": {
-          "definition": "CHECK ((generation >= 0))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "copyright_notice_id": {
-          "collation": null,
-          "comment": "Copyright case whose party set this generation tracks.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "generation": {
-          "collation": null,
-          "comment": "Monotonic count of case-party changes relevant to legal-preservation proof.",
-          "dataType": "bigint",
-          "defaultExpression": "0",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        }
-      },
-      "comment": "Per-case party change generation invalidating a paged legal-preservation proof.",
-      "foreignKeys": {
-        "copyright_notice_thread_party_generati_copyright_notice_id_fkey": {
-          "columns": ["copyright_notice_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id) REFERENCES copyright_notices(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notices",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_thread_party_generations_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_thread_party_generations_pkey ON public.copyright_notice_thread_party_generations USING btree (copyright_notice_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_id",
-              "descending": false,
-              "expression": "copyright_notice_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["copyright_notice_id"],
-        "definition": "PRIMARY KEY (copyright_notice_id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {},
-      "uniqueConstraints": {}
     },
     "copyright_notice_urgent_filings": {
       "checkConstraints": {},
@@ -46720,15 +46386,6 @@
         },
         "trigger_copyright_notices_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_notices_updated_at BEFORE UPDATE ON public.copyright_notices FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notices FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
-        },
-        "trigger_copyright_thread_party_claimant": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_party_claimant AFTER UPDATE OF claimant_user_id ON public.copyright_notices FOR EACH ROW WHEN ((old.claimant_user_id IS DISTINCT FROM new.claimant_user_id)) EXECUTE FUNCTION fn_update_copyright_thread_party_generation()"
-        },
-        "trigger_mark_retained_copyright_notice_identity_residual": {
-          "definition": "CREATE TRIGGER trigger_mark_retained_copyright_notice_identity_residual AFTER DELETE ON public.copyright_notices FOR EACH ROW EXECUTE FUNCTION fn_update_retained_copyright_notice_identity_residual()"
         },
         "trigger_register_retained_copyright_notice_identity": {
           "definition": "CREATE TRIGGER trigger_register_retained_copyright_notice_identity BEFORE INSERT ON public.copyright_notices FOR EACH ROW EXECUTE FUNCTION fn_register_retained_copyright_notice_identity()"
@@ -47805,12 +47462,6 @@
         },
         "trigger_copyright_repeat_infringer_incidents_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_repeat_infringer_incidents_updated_at BEFORE UPDATE ON public.copyright_repeat_infringer_incidents FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_repeat_infringer_incidents FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
-        },
-        "trigger_copyright_thread_party_incident": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_party_incident AFTER INSERT OR UPDATE OF account_user_id ON public.copyright_repeat_infringer_incidents FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_party_generation()"
         }
       },
       "uniqueConstraints": {
@@ -48709,8 +48360,8 @@
         "fk_copyright_restrictions__parent_notice": {
           "columns": ["copyright_notice_id", "copyright_notice_target_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_target_id) REFERENCES copyright_notice_targets(copyright_notice_id, id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
+          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_target_id) REFERENCES copyright_notice_targets(copyright_notice_id, id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
           "referencedTable": "copyright_notice_targets",
@@ -48999,9 +48650,6 @@
         "trigger_copyright_restrictions_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_restrictions_updated_at BEFORE UPDATE ON public.copyright_restrictions FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
         },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_restrictions FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
-        },
         "trigger_update_copyright_restrictions_scope": {
           "definition": "CREATE TRIGGER trigger_update_copyright_restrictions_scope BEFORE INSERT ON public.copyright_restrictions FOR EACH ROW EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_targets', 'copyright_notice_target_id')"
         }
@@ -49234,9 +48882,6 @@
       "triggers": {
         "trigger_copyright_staydown_entries_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_staydown_entries_updated_at BEFORE UPDATE ON public.copyright_staydown_entries FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_staydown_entries FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -49598,9 +49243,6 @@
       "triggers": {
         "trigger_copyright_staydown_matches_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_staydown_matches_updated_at BEFORE UPDATE ON public.copyright_staydown_matches FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_staydown_matches FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -50187,9 +49829,6 @@
         },
         "trigger_copyright_territorial_decisions_scope": {
           "definition": "CREATE TRIGGER trigger_copyright_territorial_decisions_scope BEFORE INSERT ON public.copyright_territorial_decisions FOR EACH ROW EXECUTE FUNCTION fn_reject_invalid_copyright_territorial_decision()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_territorial_decisions FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -51144,9 +50783,6 @@
       "triggers": {
         "trigger_copyright_territorial_notice_receipts_immutable": {
           "definition": "CREATE TRIGGER trigger_copyright_territorial_notice_receipts_immutable BEFORE DELETE OR UPDATE ON public.copyright_territorial_notice_receipts FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_territorial_notice_receipts FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -51649,9 +51285,6 @@
       "triggers": {
         "trigger_copyright_territorial_redress_decisions_immutable": {
           "definition": "CREATE TRIGGER trigger_copyright_territorial_redress_decisions_immutable BEFORE DELETE OR UPDATE ON public.copyright_territorial_redress_decisions FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_territorial_redress_decisions FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {}
@@ -52255,9 +51888,6 @@
       "triggers": {
         "trigger_copyright_territorial_redress_requests_immutable": {
           "definition": "CREATE TRIGGER trigger_copyright_territorial_redress_requests_immutable BEFORE DELETE OR UPDATE ON public.copyright_territorial_redress_requests FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_redress_request_result()"
-        },
-        "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_territorial_redress_requests FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
@@ -140601,17 +140231,6 @@
     "retained_copyright_notice_identities": {
       "checkConstraints": {},
       "columns": {
-        "case_deleted_at": {
-          "collation": null,
-          "comment": "Time the live case row was deleted; set only while party-link cleanup is still pending, so crash recovery reads only these rows.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 2
-        },
         "id": {
           "collation": null,
           "comment": null,
@@ -140624,34 +140243,10 @@
           "ordinalPosition": 1
         }
       },
-      "comment": "Finite identity owner for case-party links during bounded post-root purge cleanup; it never authorizes a deleted notice.",
+      "comment": "Identity owner for case-party links, removed atomically with the case and its parties.",
       "foreignKeys": {},
       "hasDescendants": false,
       "indexes": {
-        "idx_retained_copyright_notice_identities__residual": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_retained_copyright_notice_identities__residual ON public.retained_copyright_notice_identities USING btree (id) WHERE (case_deleted_at IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(case_deleted_at IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
         "retained_copyright_notice_identities_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
@@ -143090,17 +142685,6 @@
           "nullable": false,
           "ordinalPosition": 1
         },
-        "is_copyright_case_clock_sync_pending": {
-          "collation": null,
-          "comment": "Fences case purge while this account’s latest hold or purge clock is propagated through bounded notice pages.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 4
-        },
         "last_legal_preservation_hold_released_at": {
           "collation": null,
           "comment": "Latest released account legal hold, retained after bounded deletion of its audit row so case retention still waits its full legal period.",
@@ -143128,30 +142712,6 @@
       "foreignKeys": {},
       "hasDescendants": false,
       "indexes": {
-        "idx_retained_user_identities__copyright_clock_pending": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_retained_user_identities__copyright_clock_pending ON public.retained_user_identities USING btree (id) WHERE is_copyright_case_clock_sync_pending",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "is_copyright_case_clock_sync_pending",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
         "retained_user_identities_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
@@ -174161,9 +173721,6 @@
         "policies": {}
       },
       "triggers": {
-        "trigger_copyright_preservation_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_preservation_generation BEFORE INSERT OR UPDATE OF released_at ON public.user_legal_preservation_holds FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_preservation_generation()"
-        },
         "trigger_user_legal_preservation_holds_reject_mutation": {
           "definition": "CREATE TRIGGER trigger_user_legal_preservation_holds_reject_mutation BEFORE DELETE OR UPDATE ON public.user_legal_preservation_holds FOR EACH ROW EXECUTE FUNCTION fn_reject_user_legal_preservation_hold_mutation()"
         }

@@ -1,4 +1,4 @@
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { CopyrightActionIntentRecord } from './types.mts'
@@ -30,7 +30,7 @@ export async function failCopyrightActionIntent(input: {
   const failed = intent.attempt_count >= MAX_ATTEMPTS
   // Failure/retry writes this row through the blocker-generation trigger. Acquire it before
   // the work item, matching filing admission; media compensation has already committed.
-  await lockCopyrightActionGenerationForWrite(intent.copyright_notice_id, transaction)
+  await lockCopyrightCaseForWrite(intent.copyright_notice_id, transaction)
   const { rows: released } = await transaction(sql`/* failCopyrightActionIntent */
     UPDATE copyright_notice_action_work_items
     SET

@@ -7,7 +7,7 @@ import {
 } from './sweep-id-pages.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { lockCopyrightActionGenerationsForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCasesForWrite } from './case-write-lock.mts'
 
 /**
  * Recreates the compliant assessment of a durable is_accepted form or email review that a post-commit
@@ -91,7 +91,7 @@ export async function recoverMissingDecisionAssessments(
     // Own the generations this page writes first, in case-id order like every other writer, then
     // lock only the submissions it updates. The separate insert statement observes their commits.
     // ast-grep-ignore: no-three-sequential-awaits -- The generation lock must be held before the submission row lock, and the insert must observe both; all run on one transaction client, so they cannot be parallelized.
-    await lockCopyrightActionGenerationsForWrite(
+    await lockCopyrightCasesForWrite(
       [...new Set(page.map(row => row.copyright_notice_id))].toSorted(),
       transaction,
     )

@@ -103,7 +103,7 @@ async function completeCopyrightActionAndInvalidate(input: {
   legal: Parameters<typeof hasCopyrightActionBlocker>[0]
   transaction: Awaited<ReturnType<typeof beginTransaction>>
 }): Promise<void> {
-  // Own the trigger-written generation before the notice clock and terminal work mutation.
+  // Lock the case before advancing its clock or updating terminal work.
   // A lost lease throws from completion,
   // and the owning transaction discards the tentative lifecycle event with its clock writes.
   await runSequentially([

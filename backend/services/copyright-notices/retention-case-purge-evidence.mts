@@ -1,10 +1,10 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
+import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
 import sql from 'sql-template-strings'
 import { retireCopyrightIntakeDeliveries } from './delivery-live-source.mts'
 import { deleteCopyrightEvidenceObjectVersionPage } from './evidence-object-version-page.mts'
 
-type OwnerCursor = CopyrightCasePurgeJobData['evidenceOwner']
+type OwnerCursor = CopyrightCasePurgeState['evidenceOwner']
 type EvidenceSource = { id: string; intake_id: string | null; storage_object_id: string | null }
 type ObjectRow = {
   id: string
@@ -54,20 +54,15 @@ export async function eraseCopyrightCaseEvidencePage(
   if (!source.storage_object_id)
     return { nextId: source.id, nextSourceIndex: sourceIndex, hasMore: true }
 
-  // Ingestion and thread association lock the intake before the registry (and
-  // sometimes before the notice). A bounded try prevents an inverse lock wait
-  // while this page already owns the notice row.
   if (source.intake_id)
-    await query(sql`/* tryLockCopyrightCaseEvidenceIntake */
+    await query(sql`/* lockCopyrightCaseEvidenceIntake */
       SELECT id FROM copyright_notice_email_intakes
       WHERE id = ${source.intake_id}::uuid FOR UPDATE NOWAIT`)
 
-  // New FK writers take SHARE on this registry row. Every proof page gets a fresh
-  // READ COMMITTED snapshot after the registry lock, then checks its generation.
-  const { rows: objects } = await query<ObjectRow>(sql`/* lockCopyrightCaseEvidenceObject */
+  const { rows: objects } = await query<ObjectRow>(sql`/* readCopyrightCaseEvidenceObject */
     SELECT id, storage_key, is_deletion_claimed, reference_generation::text
     FROM copyright_notice_storage_objects
-    WHERE id = ${source.storage_object_id}::uuid FOR UPDATE NOWAIT`)
+    WHERE id = ${source.storage_object_id}::uuid`)
   const object = objects[0]
   if (!object) throw new Error('Copyright evidence registry row is missing')
 
@@ -110,15 +105,16 @@ export async function eraseCopyrightCaseEvidencePage(
         hasMore: true,
         evidenceOwner: { ...proof, family: 'intakes', afterId: null },
       }
-    // No ownership mutation could commit while the registry lock was held. The
-    // one-way claim commits in this run, before any irreversible S3 operation.
+    // The conditional claim checks for other owners added during the bounded reads.
+    // Its write lock fences new references through physical deletion.
     await query(sql`/* scopeCopyrightCaseEvidenceClaim */
       SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
         set_config('app.copyright_case_purge_table', 'copyright_notice_storage_objects', true)`)
-    await query(sql`/* claimCopyrightCaseEvidenceObjectDeletion */
+    const { rowCount } = await query(sql`/* claimCopyrightCaseEvidenceObjectDeletion */
       UPDATE copyright_notice_storage_objects SET is_deletion_claimed = true
       WHERE id = ${object.id}::uuid AND NOT is_deletion_claimed
         AND reference_generation = ${object.reference_generation}::bigint`)
+    if (rowCount !== 1) throw new Error('Copyright evidence ownership changed during purge')
     return { nextId: afterId, nextSourceIndex: sourceIndex, hasMore: true }
   }
 

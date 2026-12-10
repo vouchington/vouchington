@@ -72,11 +72,11 @@ export const COPYRIGHT_RETENTION_FAMILIES = [
 
 export type CopyrightRetentionFamily = (typeof COPYRIGHT_RETENTION_FAMILIES)[number]
 
-export type CopyrightCasePurgeJobData = {
+export type CopyrightCasePurgeJobData = { noticeId: string }
+
+export type CopyrightCasePurgeState = {
   noticeId: string
   phase:
-    | 'parties'
-    | 'verify_parties'
     | 'verify_children'
     | 'coverage'
     | 'evidence'
@@ -86,8 +86,6 @@ export type CopyrightCasePurgeJobData = {
     | 'residual_parties'
   phaseIndex: number
   afterId: string | null
-  legalClockAt: string | null
-  proofVersion: string | null
   evidenceOwner?: {
     objectId: string
     generation: string
@@ -99,12 +97,6 @@ export type CopyrightCasePurgeJobData = {
     values: Record<string, string | number>
     after: Record<string, string | number> | null
   }>
-}
-
-export type CopyrightAccountClockSyncJobData = {
-  accountUserId: string
-  afterNoticeId: string | null
-  sourceVersion: string | null
 }
 
 /** UTC calendar boundaries for one operator-managed, half-open UUIDv7 batch range. */
@@ -178,7 +170,6 @@ export type PsqlJobPayloads = {
   reconcileVoteDrift: { afterId?: string }
   releaseModerationTransparencyDays: Record<string, never>
   'copyright.case-purge': CopyrightCasePurgeJobData
-  'copyright.account-clock-sync': CopyrightAccountClockSyncJobData
 }
 
 export type PsqlJob = NamedQueueJob<PsqlJobPayloads>
