@@ -93,10 +93,10 @@ describe('PostgreSQL pool metrics', () => {
           pool: 'write',
           holderProcessId: firstHolder.processId,
           lock: { kind: 'advisory', key: firstKey },
-          queryMarker: 'multiLockFirstWaiter',
+          queryMarker: 'waitOnAdvisoryLock',
           releaseHolder: firstHolder.release,
         },
-        () => waitOnAdvisoryLock(firstKey, 'multiLockFirstWaiter'),
+        () => waitOnAdvisoryLock(firstKey),
       )
       firstOperation = first.operation
       await first.waitForLock()
@@ -109,7 +109,7 @@ describe('PostgreSQL pool metrics', () => {
           queryMarker: 'markerThatDoesNotMatchSecondWaiter',
           releaseHolder: secondHolder.release,
         },
-        () => waitOnAdvisoryLock(secondKey, 'multiLockSecondWaiter'),
+        () => waitOnAdvisoryLock(secondKey),
       )
       secondOperation = second.operation
       await expect(second.waitForLock()).rejects.toThrow(
@@ -208,12 +208,13 @@ async function holdAdvisoryLock(key: string) {
   }
 }
 
-async function waitOnAdvisoryLock(key: string, marker: string): Promise<void> {
+async function waitOnAdvisoryLock(key: string): Promise<void> {
   const client = await checkoutPoolClient(writePool)
   try {
-    await client.query(`/* ${marker} */ SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
-      key,
-    ])
+    await client.query(
+      '/* waitOnAdvisoryLock */ SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+      [key],
+    )
   } finally {
     client.release()
   }
