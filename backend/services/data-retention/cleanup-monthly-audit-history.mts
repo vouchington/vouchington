@@ -3,6 +3,8 @@ import { lockRetentionPreservationAccounts } from '@data-stores/psql/retention-p
 import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils'
 
+const COPYRIGHT_NOTICE_LOCK_PAGE_SIZE = 1000
+
 export async function deleteExpiredMembershipChanges(
   query: TransactionQuery,
   ids: string[],
@@ -35,22 +37,25 @@ async function lockReviewDisputePreservation(
   query: TransactionQuery,
   ids: string[],
   cutoffId: string,
-): Promise<void> {
-  await query(
+): Promise<string[]> {
+  const { rows } = await query<{ id: string }>(
     `/* lockReviewDisputeCopyrightNotices */
      SELECT notice.id FROM copyright_notices notice
      WHERE notice.id IN (
-       SELECT target.copyright_notice_id
+       SELECT DISTINCT target.copyright_notice_id
        FROM review_dispute_lifecycle_changes change
        JOIN review_disputes dispute ON dispute.id = change.review_dispute_id
        JOIN image_placements placement ON placement.post_id = dispute.post_id
        JOIN copyright_notice_targets target ON target.placement_id = placement.placement_id
        WHERE change.id = ANY($1::uuid[]) AND change.id < $2::uuid
+       ORDER BY target.copyright_notice_id
+       LIMIT $3
      )
      ORDER BY notice.id
+     LIMIT $3
      -- lock-reason: prevents: deleting history during case hold placement; writer: lockCopyrightNoticeForLegalWrite (FOR NO KEY UPDATE).
      FOR SHARE OF notice`,
-    [ids, cutoffId],
+    [ids, cutoffId, COPYRIGHT_NOTICE_LOCK_PAGE_SIZE],
   )
   await lockRetentionPreservationAccounts(
     query,
@@ -62,6 +67,7 @@ async function lockReviewDisputePreservation(
       ]) AS account(id)
       WHERE change.id = ANY(${ids}::uuid[])`,
   )
+  return rows.map(notice => notice.id)
 }
 
 export async function deleteExpiredReviewDisputeChanges(
@@ -71,8 +77,8 @@ export async function deleteExpiredReviewDisputeChanges(
   now: Date,
 ): Promise<number> {
   const cutoffId = getMinUuidv7ForDate(cutoff)
-  // The DELETE rechecks holds in a fresh snapshot after both fences.
-  await lockReviewDisputePreservation(query, ids, cutoffId)
+  // Recheck holds and defer any history linked to a notice outside the locked page.
+  const lockedNoticeIds = await lockReviewDisputePreservation(query, ids, cutoffId)
   const result = await query(
     `/* deleteExpiredReviewDisputeChanges */
      DELETE FROM review_dispute_lifecycle_changes AS change
@@ -87,6 +93,12 @@ export async function deleteExpiredReviewDisputeChanges(
          WHERE hold.account_user_id IN (
            change.changed_by_id, dispute.disputant_user_id, dispute.post_author_user_id
          ) AND hold.released_at IS NULL
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM image_placements placement
+         JOIN copyright_notice_targets target ON target.placement_id = placement.placement_id
+         WHERE placement.post_id = dispute.post_id
+           AND NOT (target.copyright_notice_id = ANY($4::uuid[]))
        )
        AND NOT EXISTS (
          SELECT 1 FROM image_placements placement
@@ -110,7 +122,7 @@ export async function deleteExpiredReviewDisputeChanges(
          JOIN copyright_case_preservation_holds hold ON hold.copyright_notice_id = target.copyright_notice_id
          WHERE placement.post_id = dispute.post_id AND hold.released_at IS NULL
        )`,
-    [ids, cutoffId, now],
+    [ids, cutoffId, now, lockedNoticeIds],
   )
   return result.rowCount ?? 0
 }

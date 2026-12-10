@@ -157,6 +157,11 @@
       "category": "skip-locked"
     },
     {
+      "key": "17d15c144535c520947295c3e88685e4#1",
+      "file": "backend/services/data-retention/cleanup-monthly-audit-history.mts",
+      "category": "for-share"
+    },
+    {
       "key": "17f7614cc4b53ffbf492869df3deb0de#1",
       "file": "backend/services/memberships/refund-reconciliation/ledger.mts",
       "category": "for-update"
