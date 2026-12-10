@@ -270,6 +270,10 @@ COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.comple
 COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.failed_at IS 'Time the active recommendation failed definitively.';
 COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.expired_at IS 'Time the source was determined ineligible.';
 
+CREATE UNIQUE INDEX uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__retained_receipt
+  ON copyright_notice_email_intake_recommendation_identities (copyright_notice_email_intake_id)
+  WHERE is_retained_for_review;
+
 CREATE FUNCTION fn_reject_copyright_email_recommendation_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN

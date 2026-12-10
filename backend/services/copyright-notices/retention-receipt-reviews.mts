@@ -86,20 +86,13 @@ export async function retireCopyrightReceiptReviewPage(
     return rowCount ?? 0
   })
   // Erase reviewed ciphertext while the intake still carries the facts checked by the trigger.
-  // no-mistakes-disable-next-line query-reached-per-item: Each write handles one bounded recommendation page from the locked receipt batch.
-  await drainBatchedWrite(batchSize, async limit => {
-    const { rowCount } = await transaction(sql`/* deleteRetiredCopyrightReviewedRecommendations */
-      UPDATE copyright_notice_email_intake_recommendation_identities
-      SET structured_output_ciphertext = NULL, is_retained_for_review = false
-      WHERE id IN (
-        SELECT id FROM copyright_notice_email_intake_recommendation_identities
-        WHERE copyright_notice_email_intake_id = ANY(${ids}::uuid[])
-          AND is_retained_for_review
-          AND fn_copyright_receipt_review_retirement_eligible(copyright_notice_email_intake_id)
-        ORDER BY id LIMIT ${limit}
-      )`)
-    return rowCount ?? 0
-  })
+  await transaction(sql`/* deleteRetiredCopyrightReviewedRecommendations */
+    -- no-mistakes-bound postgres-bounded-statements rows<=5000: The locked page has at most 5000 IDs and the retained-receipt partial unique index permits one matching recommendation per intake.
+    UPDATE copyright_notice_email_intake_recommendation_identities
+    SET structured_output_ciphertext = NULL, is_retained_for_review = false
+    WHERE copyright_notice_email_intake_id = ANY(${ids}::uuid[])
+      AND is_retained_for_review
+      AND fn_copyright_receipt_review_retirement_eligible(copyright_notice_email_intake_id)`)
   const { rows } = await transaction<{
     retired: boolean
   }>(sql`/* retireCopyrightReceiptReviewPage */
