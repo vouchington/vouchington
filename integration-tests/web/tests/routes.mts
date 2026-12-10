@@ -32,12 +32,12 @@ describe('web route tests', () => {
       ['topic', SEEDED_IDS.genericTopic],
     ] as const
 
-    it('redirects bare topic URL to posts tab', async () => {
+    it('opens Experiences at the canonical topic slug', async () => {
       await expectManualRedirectPath(
         client,
         workerOrigin,
         `/card/${SEEDED_IDS.topic}`,
-        `/card/${SEEDED_IDS.topic}/posts`,
+        '/card/chase-sapphire-preferred/experiences',
       )
     })
 

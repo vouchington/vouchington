@@ -19,10 +19,12 @@ async function assertInstanceTabSearchUpdatesUrl(
   await expect(page).toHaveURL(new RegExp(`/instance/[^/]+/${expectedTab}$`))
   const heading = page.getByRole('heading', { level: 1 })
   await expect(heading).toBeVisible()
-  await expect(page.getByTestId(`topic-detail-tab-${expectedTab}`)).toHaveAttribute(
-    'aria-current',
-    'page',
-  )
+  const tab = page.getByTestId(`topic-detail-tab-${expectedTab}`)
+  if (expectedTab === 'experiences') {
+    await expect(tab).toHaveCount(0)
+  } else {
+    await expect(tab).toHaveAttribute('aria-current', 'page')
+  }
   const search = page.getByTestId('list-filters-search-input')
   await search.scrollIntoViewIfNeeded()
   await waitForBelowFoldHydration(page)
@@ -161,7 +163,9 @@ test.describe('Instance Detail Routes', () => {
     await expect(otherReview).toHaveCount(0)
   })
 
-  test('experiences tab submits search query and updates URL', async ({ page }) => {
+  test('the direct empty Experiences route submits search and updates its URL', async ({
+    page,
+  }) => {
     await navigateTo(page, `/instance/${topicId}/experiences`)
     await assertInstanceTabSearchUpdatesUrl(page, 'experiences')
   })

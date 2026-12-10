@@ -97,7 +97,7 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
     expect(screen.getByRole('menuitem', { name: 'News (5)' })).toBeInTheDocument()
   })
 
-  it('renders items in priority order: Posts, Reviews, Experiences, Referral Links, Latest, News', () => {
+  it('renders Experiences before Posts, Reviews, Referral Links, Latest, and News', () => {
     render(
       <TopicDetailTabs
         topicType='referral-program'
@@ -112,9 +112,9 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
     const items = screen.getAllByRole('menuitem')
     const itemNames = items.map(t => t.textContent)
     expect(itemNames).toEqual([
+      'Experiences (3)',
       'Posts (6)',
       'Reviews (2)',
-      'Experiences (3)',
       'Referral Links',
       'Latest (5)',
       'News (4)',
