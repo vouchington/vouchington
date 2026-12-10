@@ -10,6 +10,7 @@ type Step = {
   env?: Record<string, string>
   if?: string
   run?: string
+  uses?: string
   with?: Record<string, string>
 }
 
@@ -67,6 +68,27 @@ describe('explain-analyze native coverage', () => {
       "${{ inputs.publish_coverage && format('{0}/backend/scripts/explain-analyze/output/pruning-v8', github.workspace) || '' }}",
     )
     expect(step?.run).toMatch(/^bash \.github\/workflows\/with-native-v8-coverage\.sh node /)
+  })
+})
+
+describe('explain-analyze seed artifact', () => {
+  it('passes the seed download speed floor through to the download script', () => {
+    const download = explainJobs()['explain-analyze'].steps.find(
+      step => step.with?.name === 'explain-seeded-postgres-${{ github.run_id }}',
+    )
+    const actionPath = './.github/actions/download-artifact'
+    const action = load(readFileSync(`${actionPath}/action.yml`, 'utf8')) as {
+      runs: { steps: Step[] }
+    }
+    const script = action.runs.steps.find(
+      step => step.run === 'bash "$GITHUB_ACTION_PATH/download-artifact.sh"',
+    )
+
+    expect(download?.uses).toBe(actionPath)
+    expect(download?.with?.['minimum-speed-bytes-per-second']).toBe('1')
+    expect(script?.env?.ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND).toBe(
+      '${{ inputs.minimum-speed-bytes-per-second }}',
+    )
   })
 })
 

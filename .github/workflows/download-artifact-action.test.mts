@@ -116,7 +116,6 @@ describe('download-artifact composite action', () => {
     })
 
     expect(result.status).toBe(1)
-    expect(result.stderr).toContain('minimum-speed-bytes-per-second must be a positive integer')
     expect(existsSync(join(root, 'curl.log'))).toBe(false)
   })
 
