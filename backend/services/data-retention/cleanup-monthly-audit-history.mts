@@ -3,6 +3,7 @@ import { lockRetentionPreservationAccounts } from '@data-stores/psql/retention-p
 import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { readDataRetentionField } from './config.mts'
+import { listReviewDisputeCopyrightNotices } from './cleanup-review-dispute-notices.mts'
 
 export async function deleteExpiredMembershipChanges(
   query: TransactionQuery,
@@ -65,34 +66,25 @@ async function prepareReviewDisputePreservation(
   cutoffId: string,
   now: Date,
 ) {
-  const noticeLimit = readDataRetentionField('batch_size')
-  const { rows } = await query<{ change_id: string; notice_id: string }>(
-    `/* listReviewDisputeCopyrightNotices */
-     SELECT DISTINCT change.id AS change_id, target.copyright_notice_id AS notice_id
-     FROM review_dispute_lifecycle_changes change
-     JOIN review_disputes dispute ON dispute.id = change.review_dispute_id
-     JOIN image_placements placement ON placement.post_id = dispute.post_id
-     JOIN copyright_notice_targets target ON target.placement_id = placement.placement_id
-     WHERE change.id = ANY($1::uuid[]) AND change.id < $2::uuid
-       AND dispute.resolved_at IS NOT NULL
-       AND GREATEST(dispute.resolved_at, dispute.sent_at) < $3::timestamptz - INTERVAL '6 months'
-     ORDER BY change_id, notice_id
-     LIMIT $4`,
-    [ids, cutoffId, now, noticeLimit + 1],
+  const rows = await listReviewDisputeCopyrightNotices(
+    query,
+    ids,
+    cutoffId,
+    now,
+    readDataRetentionField('batch_size'),
   )
-  const overflow = rows[noticeLimit]
+  const last = rows.at(-1)
   let evaluatedIds = ids
-  let covered = rows
-  if (overflow) {
-    const boundary = ids.indexOf(overflow.change_id)
-    // An individual row over budget is retained, but it cannot block later history.
-    const oversized = rows[0]?.change_id === overflow.change_id
-    evaluatedIds = ids.slice(0, oversized ? boundary + 1 : boundary)
-    covered = rows.filter(row => row.change_id !== overflow.change_id)
+  let deletableIds = ids
+  if (last?.overflow) {
+    const boundary = ids.indexOf(last.change_id)
+    deletableIds = ids.slice(0, boundary)
+    // With the full target budget, this row alone is oversized. Leave it for a later pass.
+    evaluatedIds = last.used_full_budget ? ids.slice(0, boundary + 1) : deletableIds
   }
-  const noticeIds = [...new Set(covered.map(row => row.notice_id))]
-  const lockedNoticeIds = await lockReviewDisputePreservation(query, evaluatedIds, noticeIds)
-  return { evaluatedIds, lockedNoticeIds }
+  const noticeIds = [...new Set(rows.flatMap(row => (row.overflow ? [] : row.notice_ids)))]
+  const lockedNoticeIds = await lockReviewDisputePreservation(query, deletableIds, noticeIds)
+  return { evaluatedIds, deletableIds, lockedNoticeIds }
 }
 
 export async function deleteExpiredReviewDisputeChanges(
@@ -103,7 +95,7 @@ export async function deleteExpiredReviewDisputeChanges(
 ): Promise<{ changed: number; scanned: number }> {
   const cutoffId = getMinUuidv7ForDate(cutoff)
   // Recheck holds and defer any history linked to a notice outside the locked page.
-  const { evaluatedIds, lockedNoticeIds } = await prepareReviewDisputePreservation(
+  const { evaluatedIds, deletableIds, lockedNoticeIds } = await prepareReviewDisputePreservation(
     query,
     ids,
     cutoffId,
@@ -152,7 +144,7 @@ export async function deleteExpiredReviewDisputeChanges(
          JOIN copyright_case_preservation_holds hold ON hold.copyright_notice_id = target.copyright_notice_id
          WHERE placement.post_id = dispute.post_id AND hold.released_at IS NULL
        )`,
-    [evaluatedIds, cutoffId, now, lockedNoticeIds],
+    [deletableIds, cutoffId, now, lockedNoticeIds],
   )
   return { changed: result.rowCount ?? 0, scanned: evaluatedIds.length }
 }

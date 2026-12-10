@@ -2,9 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import {
   createTestMembership,
   createTestUser,
-  insertTestImage,
   insertTestPost,
-  insertTestPostImage,
   insertTestPostReview,
   insertTestTopic,
 } from '@voucha/test-helpers'
@@ -16,7 +14,11 @@ import {
   runRetentionWithPendingCopyrightHoldForTest,
   runRetentionWithPendingHoldForTest,
 } from '@voucha/test-helpers/preservation-hold-retention-race'
-import { createCopyrightNoticeAggregate } from '@voucha/test-helpers/services/copyright-notices/create-notice-aggregate'
+import {
+  createCopyrightDisputeFixture,
+  explainCopyrightDisputeTargetScans,
+} from '@voucha/test-helpers/copyright-dispute-retention-fixture'
+import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   positionHistoryCursorForTest,
@@ -26,7 +28,6 @@ import {
   reserveHistoryRetentionFixtureIds,
 } from '@voucha/test-helpers/history-retention-reads'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { resolveCopyrightImagePlacement } from '../../copyright-notices/placement-resolution.mts'
 import { runDataRetentionCleanup } from '../cleanup.mts'
 import { dataRetentionConfig } from '../config.mts'
 
@@ -213,7 +214,7 @@ describe('monthly audit history retention', () => {
     const admin = await createTestUser({ administrator: true })
     const [held, oversized, expired] = await Promise.all([
       createCopyrightDisputeFixture(old),
-      createCopyrightDisputeFixture(new Date(old.getTime() + 1), true),
+      createCopyrightDisputeFixture(new Date(old.getTime() + 1), 6),
       createCopyrightDisputeFixture(last),
     ])
     ids.push(held.historyId, oversized.historyId, expired.historyId)
@@ -240,61 +241,20 @@ describe('monthly audit history retention', () => {
         expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
       },
     )
-    expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
+    const { result, queries } = await withCapturedTestQueries(run)
+    expect(result.histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
+    const query = queries.find(call =>
+      call.text.includes('/* listReviewDisputeCopyrightNotices */'),
+    )
+    if (!query) throw new Error('Expected to capture copyright notice discovery')
+    const targetScans = await explainCopyrightDisputeTargetScans(query)
+    expect(targetScans).toHaveLength(1)
+    expect(targetScans[0]).toMatchObject({
+      'Index Name': 'idx_copyright_notice_targets__placement',
+      'Actual Rows': 2,
+      'Actual Loops': 1,
+    })
     expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 1, hasMore: false })
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([held.historyId, oversized.historyId])
   })
 })
-
-async function createCopyrightDisputeFixture(at: Date, withSecondNotice = false) {
-  const [author, claimant] = await Promise.all([createTestUser(), createTestUser()])
-  const suffix = randomUUID()
-  const [postId, topicId, imageId] = await Promise.all([
-    insertTestPost({
-      title: 'Review with a copyright hold',
-      slug: `review-hold-${suffix}`,
-      markdown: 'Review dispute copyright hold fixture.',
-      postType: 'review',
-      createdById: author.id,
-    }),
-    insertTestTopic({
-      name: `Review hold ${suffix}`,
-      slug: `review-hold-${suffix}`,
-      createdById: author.id,
-    }),
-    insertTestImage(author.id),
-  ])
-  await insertTestPostImage({ postId, imageId })
-  const target = await resolveCopyrightImagePlacement({
-    surfaceKind: 'post-image',
-    postId,
-    imageId,
-    hostedUseUrl: `https://voucha.ai/unused/${suffix}`,
-  })
-  const noticeInput = {
-    jurisdiction: 'us_dmca',
-    receivedAt: at,
-    claimantUserId: null,
-    claimantDisplayName: 'Test claimant',
-    claimantContactCiphertext: `ciphertext-${suffix}`,
-    workDescription: `Test work ${suffix}`,
-    policyVersion: 'test-v1',
-    initialSubmission: { kind: 'notice', sourceKind: 'email', bodyCiphertext: `body-${suffix}` },
-  } as const
-  const notice = await createCopyrightNoticeAggregate({ ...noticeInput, targets: [target] })
-  if (withSecondNotice) {
-    await createCopyrightNoticeAggregate({ ...noticeInput, targets: [target] })
-  }
-  await insertTestPostReview(postId, topicId)
-  const disputeId = await insertTestReviewDispute({
-    postId,
-    topicId,
-    disputantUserId: claimant.id,
-    createdAt: at,
-    lifecycleCreatedAt: at,
-  })
-  await resolveTestRetentionDispute(disputeId, at)
-  const [retainedId] = await readTestReviewDisputeHistory(disputeId)
-  if (!retainedId) throw new Error('Expected the dispute fixture to write history')
-  return { noticeId: notice.id, historyId: retainedId }
-}
