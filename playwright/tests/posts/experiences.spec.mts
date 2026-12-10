@@ -56,14 +56,14 @@ test.describe('Create Experience Page', () => {
 
     await expect(page.getByTestId('new-experience-heading')).toBeVisible()
 
-    await expect(page.getByLabel('Primary topic')).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Primary topic', exact: true })).toBeVisible()
   })
 
   test('uses the primary topic facet to switch between financial templates', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/experiences/create')
 
-    const primary = page.getByLabel('Primary topic')
+    const primary = page.getByRole('combobox', { name: 'Primary topic', exact: true })
     await primary.fill(creditCardName)
     await page.getByTestId('topic-autocomplete-item').filter({ hasText: creditCardName }).click()
     await expect(page.getByLabel('Credit score range')).toBeVisible()
@@ -82,7 +82,7 @@ test.describe('Create Experience Page', () => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/experiences/create')
 
-    await page.getByLabel('Primary topic').fill(untemplatedName)
+    await page.getByRole('combobox', { name: 'Primary topic', exact: true }).fill(untemplatedName)
     await page.getByTestId('topic-autocomplete-item').filter({ hasText: untemplatedName }).click()
     await page.getByLabel('What happened?').fill('The group found a new trail')
     await page.getByLabel('Date precision').selectOption('month')

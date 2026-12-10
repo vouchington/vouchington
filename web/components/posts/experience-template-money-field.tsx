@@ -1,6 +1,6 @@
 'use client'
 
-import { type CurrencyCode, type Money, type MoneyRange } from '@ts-shared/money'
+import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
 import { BankAccountMoneyInput } from './bank-account-money-input'
 
 type MoneyFieldProps = {

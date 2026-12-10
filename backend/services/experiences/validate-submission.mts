@@ -79,14 +79,14 @@ export function validateExperienceSubmission(
       'Outcome is invalid for this attempt',
     )
     for (const field of [...template.fields, ...template.typedFields]) {
-      const value = data[field.id]
-      if (field.kind === 'money' && isMoney(value)) {
-        assert(value.currency === data.currency, 422, 'Experience money must use its currency')
+      const fieldValue = data[field.id]
+      if (field.kind === 'money' && isMoney(fieldValue)) {
+        assert(fieldValue.currency === data.currency, 422, 'Experience money must use its currency')
       }
-      if (field.kind === 'money_range' && value !== undefined) {
-        assert(isMoneyRange(value), 422, 'Invalid experience money range')
+      if (field.kind === 'money_range' && fieldValue !== undefined) {
+        assert(isMoneyRange(fieldValue), 422, 'Invalid experience money range')
         assert(
-          value.minimum.currency === data.currency,
+          fieldValue.minimum.currency === data.currency,
           422,
           'Experience money must use its currency',
         )

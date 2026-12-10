@@ -26,7 +26,7 @@ test.describe('Experience create — credit card submit', () => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/experiences/create')
 
-    const topicInput = page.getByLabel('Primary topic')
+    const topicInput = page.getByRole('combobox', { name: 'Primary topic', exact: true })
     await topicInput.pressSequentially(SEEDED_CARD_SEARCH)
     await page
       .getByTestId('topic-autocomplete-item')

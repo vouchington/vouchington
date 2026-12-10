@@ -5,14 +5,14 @@ import { applicationOutcomes, offerOutcomes } from './template-outcomes.mts'
 export const EXPERIENCE_CONTEXT_FIELDS = {
   credit_score_range: {
     id: 'credit_score_range',
-    labelKey: 'shared.experienceTemplate.credit_score_range',
+    labelKey: 'shared.experienceTemplate.credit_score_range.label',
     kind: 'choice',
     options: [
-      { value: '300-579', labelKey: 'shared.experienceTemplate.credit_score_range.300-579' },
-      { value: '580-669', labelKey: 'shared.experienceTemplate.credit_score_range.580-669' },
-      { value: '670-739', labelKey: 'shared.experienceTemplate.credit_score_range.670-739' },
-      { value: '740-799', labelKey: 'shared.experienceTemplate.credit_score_range.740-799' },
-      { value: '800-850', labelKey: 'shared.experienceTemplate.credit_score_range.800-850' },
+      { value: '300-579', labelKey: 'shared.experienceTemplate.credit_score_range.range_300_579' },
+      { value: '580-669', labelKey: 'shared.experienceTemplate.credit_score_range.range_580_669' },
+      { value: '670-739', labelKey: 'shared.experienceTemplate.credit_score_range.range_670_739' },
+      { value: '740-799', labelKey: 'shared.experienceTemplate.credit_score_range.range_740_799' },
+      { value: '800-850', labelKey: 'shared.experienceTemplate.credit_score_range.range_800_850' },
     ],
   },
   stated_income_range: {
@@ -67,7 +67,7 @@ export const FINANCIAL_EXPERIENCE_TEMPLATES = {
       EXPERIENCE_CONTEXT_FIELDS.existing_relationship,
       {
         id: 'application_method',
-        labelKey: 'shared.experienceTemplate.application_method',
+        labelKey: 'shared.experienceTemplate.application_method.label',
         kind: 'choice',
         options: [
           { value: 'online', labelKey: 'shared.experienceTemplate.application_method.online' },
@@ -138,7 +138,7 @@ export const FINANCIAL_EXPERIENCE_TEMPLATES = {
       EXPERIENCE_CONTEXT_FIELDS.existing_relationship,
       {
         id: 'account_type',
-        labelKey: 'shared.experienceTemplate.account_type',
+        labelKey: 'shared.experienceTemplate.account_type.label',
         kind: 'choice',
         options: [
           { value: 'checking', labelKey: 'shared.experienceTemplate.account_type.checking' },
