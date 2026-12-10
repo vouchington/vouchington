@@ -32,4 +32,30 @@ describe('fetchInner sitemap routing', () => {
       vi.unstubAllGlobals()
     },
   )
+
+  it('applies the unknown-bot bucket to an unservable sitemap path', async () => {
+    const limit = vi.fn<(input: { key: string }) => Promise<{ success: boolean }>>(
+      async ({ key }) => ({ success: !key.startsWith('bot') }),
+    )
+    const env = {
+      SITEMAPS_ORIGIN: 'https://sitemaps.invalid',
+      RATE_LIMITER_GET_HEAD: { limit },
+    } as unknown as Env
+    const send = (botTier: 'unknown' | 'known' | null) =>
+      fetchInner(
+        new Request('https://example.com/sitemap/foo', {
+          headers: { 'cf-connecting-ip': '203.0.113.7' },
+        }),
+        env,
+        { waitUntil: () => undefined } as unknown as EdgeExecutionContext,
+        'request-id',
+        botTier,
+        'nonce',
+        '',
+      )
+
+    expect((await send('unknown')).status).toBe(429)
+    expect((await send('known')).status).toBe(404)
+    expect((await send(null)).status).toBe(404)
+  })
 })
