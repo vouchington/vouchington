@@ -41,7 +41,9 @@ export type RssFeedItemPageRow = {
 } & ({ matches_filters: true; published_at: Date } | { matches_filters: false; published_at: null })
 
 /** Inspect delivery keys in feed order and preserve the cap row as a continuation marker. */
-export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions & { inspectedRowCap: number }): SQLStatement {
+export function buildRssFeedItemPageQuery(
+  options: FeedPageQueryOptions & { inspectedRowCap: number },
+): SQLStatement {
   const { cutoffDate, itemCutoffId, safeLimit } = options
   const cap = sql`LEAST(
     ${options.inspectedRowCap}::integer, ${rssFeedItemsWorkMaxValues.feed_inspected_row_cap}::integer

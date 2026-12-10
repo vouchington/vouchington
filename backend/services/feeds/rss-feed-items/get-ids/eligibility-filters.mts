@@ -31,7 +31,7 @@ export function appendRssFeedItemEligibilityFilters(
     ...relatedFilters
   }: RssFeedItemRelatedFilters & {
     hasHackerNewsReferences?: boolean
-    mediaTypes: string[]
+    mediaTypes: NonNullable<RssFeedItemFeedOptions['media_types']>
     textSearchQuery: RssFeedItemFeedOptions['text_search_query']
     rssFeedItemTable?: SQLStatement
   },

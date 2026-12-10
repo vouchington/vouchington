@@ -4,7 +4,7 @@ Personalized post and RSS feed item feeds for logged-in users. Feeds are filtere
 
 ## Query Pipeline
 
-The item publication window bounds the RSS read instead of a candidate budget. Longer requested ranges use the personal feed's maximum horizon; narrower ranges remain narrower. Direct items use their publication tuple, while shares retain their independent delivery tuple and metadata. Both the target item and the share delivery must fit the requested horizon. Live item, follow or score changes can change results between requests.
+The item publication window and one shared inspection cap bound the RSS page query. Longer requested ranges use the personal feed's maximum horizon. Narrower ranges remain narrower. Direct items use their publication tuple, while shares retain their independent delivery tuple and metadata. Both the target item and the share delivery must fit the requested horizon. Live item, follow or score changes can change results between requests.
 
 ```mermaid
 flowchart TD
@@ -71,7 +71,9 @@ Search and the personalized feed place a story differently, on purpose:
 
 **Agent:** the window default is one page, chosen during the user's quiet hours and to be confirmed with the user; it is reversible through the dynamic config.
 
-The personalized page uses follow indexes for sparse direct follows. A bounded probe of recent follow links picks between keyed item lookups for sparse direct follows and the publication-ordered walk for dense follows and community lists. Both paths use the same eligibility and story rules. Continuation applies the same keyset cursor before limiting the page. The window is a second walk of the eligible stream with its own explicit bound, `feed_expansion_window_scan_limit` (1 to 5000, default 500): the inner index-only scan of `idx_rss_feed_items__published_at__id` keeps at most that many candidate ids in walk order, and only those rows are fetched and tested for eligibility. The limit counts ids that pass the scan's own predicates (the seven-day cutoffs and the cursor), so index entries that the `itemCutoffId` check rejects are read without counting toward it; it bounds the rows fetched and tested, not every index entry examined. The outer `page size x window pages` limit may let the plan stop early, but nothing guarantees it. A window cut short by the scan limit yields fewer siblings. Rows fetched and tested are therefore at most the scan limit, and fewer when the follows are dense and the plan stops early: about page size x window pages x follow sparsity.
+A bounded probe of recent follow links selects keyed item lookups for sparse direct follows and the publication-ordered walk for dense follows and community lists. Both paths merge with shares under one inspection cap before checking eligibility and story placement. When the cap ends a page before a matching lookahead, the cursor advances past the last inspected delivery, including on an empty page.
+
+Story expansion starts at the request cursor and uses its own scan budget regardless of the page strategy. Its publication index walk counts candidate IDs that pass the cursor and horizon bounds. A window cut short by the scan limit can yield fewer siblings.
 
 Sparse viewers get thinner expansions at the default 500: the 1,000-member story's viewer follows 20 of 200 sources and needs more than the 500-row window to reach 3 followed siblings on the explain seed (659 to about 1,270 rows, depending on when the seed ran), so its expansion is `[X]` alone (the explain scenario logs the number each run).
 
