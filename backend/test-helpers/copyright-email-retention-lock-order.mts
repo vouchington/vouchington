@@ -35,7 +35,7 @@ export async function waitForCopyrightEmailMarkerBeforeWriter<T, WriterResult>(
         const pending = Reflect.apply(original, client, args)
         if (
           typeof text === 'string' &&
-          text.includes('/* markUnlinkedCopyrightEmailReceiptErased */')
+          text.includes('/* markUnlinkedCopyrightEmailIntakeErased */')
         )
           return Promise.resolve(pending).then(async value => {
             markerWritten.resolve()

@@ -8,7 +8,7 @@ export const OVERSIZED_GATED_TABLES: Readonly<Record<string, number>> = {
   ai_usage_records: 51000,
   bluesky_follow_records: 315000,
   community_members: 45000,
-  copyright_notice_email_intake_receipts: 82000,
+  copyright_notice_email_intakes: 82000,
   copyright_notice_email_reviewed_recommendations: 66000,
   copyright_notices: 48000,
   images: 188000,

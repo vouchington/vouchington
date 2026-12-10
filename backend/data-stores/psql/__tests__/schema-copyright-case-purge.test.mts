@@ -2,7 +2,6 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { COPYRIGHT_CASE_PURGE_PHASES } from '../../../services/copyright-notices/retention-case-purge-order.mts'
 import { COPYRIGHT_CASE_POINTER_CUTS } from '../../../services/copyright-notices/retention-case-purge-pointers.mts'
 import { COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER } from '../../../services/copyright-notices/retention-case-purge-final.mts'
-import { COPYRIGHT_CASE_EMAIL_LINK_DELETE_TABLE } from '../../../services/copyright-notices/retention-case-purge-email-links.mts'
 import {
   COPYRIGHT_CASE_FINAL_POINTER_CUT,
   COPYRIGHT_CASE_RESIDUAL_DELETE_ORDER,
@@ -61,12 +60,14 @@ describe('copyright case purge schema closure', () => {
 
     const order = [
       ...phases.map(phase => phase[0]),
-      COPYRIGHT_CASE_EMAIL_LINK_DELETE_TABLE,
+      'copyright_notice_email_intakes',
       ...COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER,
       ...COPYRIGHT_CASE_RESIDUAL_DELETE_ORDER,
     ]
     const firstDelete = new Map<string, number>()
     order.forEach((table, index) => {
+      // Case purge clears the intake in place to preserve its permanent replay identity.
+      if (table === 'copyright_notice_email_intakes') return
       if (!firstDelete.has(table)) firstDelete.set(table, index)
     })
     const owned = reachablePurgeTables(foreignKeys, [
@@ -79,6 +80,12 @@ describe('copyright case purge schema closure', () => {
     ]
     const failures: string[] = []
     for (const table of owned) {
+      // The intake and its standalone holds are not deleted by this case purge.
+      if (
+        table === 'copyright_notice_email_intakes' ||
+        table === 'copyright_email_receipt_preservation_holds'
+      )
+        continue
       if (!firstDelete.has(table)) failures.push(`${table}: RESTRICT descendant has no purge phase`)
     }
     for (const fk of foreignKeys) {
@@ -109,7 +116,7 @@ describe('copyright case purge schema closure', () => {
     const boundedTailFailures: string[] = []
     if (
       !uniqueScope(
-        'copyright_notice_email_intake_notice_links',
+        'copyright_notice_email_intakes',
         ['copyright_notice_id'],
         ['link_kind', 'initial'],
       )

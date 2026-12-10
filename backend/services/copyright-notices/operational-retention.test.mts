@@ -1,12 +1,9 @@
+import { appendCopyrightEmailIntakeRecommendation } from './email-recommendations.mts'
 import { describe, expect, it } from 'vitest'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { createCopyrightNoticeSchemaFixture } from '@voucha/test-helpers/data-stores/psql/copyright-notice-schema'
 import { insertConcurrentCopyrightPartySubmissions } from '@voucha/test-helpers/copyright-operational-concurrency'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
-import {
-  readCopyrightThreadTokenForIntake,
-  seedCopyrightThreadTokenAtForTest,
-} from '@voucha/test-helpers/copyright-thread-retention'
 import {
   positionCopyrightOperationalCursor,
   readCopyrightExecutionResult,
@@ -20,10 +17,7 @@ import {
   seedCopyrightGuestCapabilitySubmission,
   seedUnusedCopyrightGuestCapability,
 } from '@voucha/test-helpers/copyright-operational-guest-capabilities'
-import {
-  seedCopyrightIntakeLegalDelivery,
-  seedCopyrightIntakeAuditReview,
-} from '@voucha/test-helpers/copyright-operational-email-retention'
+import { seedCopyrightIntakeLegalDelivery } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
 import { sweepCopyrightUnlinkedEmailUntilCommitted } from '@voucha/test-helpers/copyright-unlinked-email-retention-ticks'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
@@ -127,50 +121,24 @@ describe('copyright operational retention', () => {
     expect(await readCopyrightGuestCapabilityIdentity(issued)).toBe(true)
   })
 
-  it('prunes an unreferenced thread digest and retains one cited by a live intake', async () => {
-    const orphanId = await seedCopyrightThreadTokenAtForTest({ createdAt: new Date() })
-    const intake = await createRetentionParsedEmail('referenced-thread-token')
-    const referenced = await readCopyrightThreadTokenForIntake(intake.id, 'message_id')
-    expect(referenced).toBeTruthy()
-    const options = { now: future(91), retentionDays: 90, batchSize: 1, maxBatches: 1 }
-
-    await positionCopyrightOperationalCursor('orphan_email_thread_tokens', orphanId)
-    await expect(
-      sweepCopyrightOperationalRetention('orphan_email_thread_tokens', options),
-    ).resolves.toMatchObject({
-      scanned: 1,
-      deleted: 1,
-    })
-    expect(await readCopyrightOperationalRow('email_thread_tokens', orphanId)).toBe(false)
-
-    await positionCopyrightOperationalCursor('orphan_email_thread_tokens', referenced!.id)
-    await expect(
-      sweepCopyrightOperationalRetention('orphan_email_thread_tokens', options),
-    ).resolves.toMatchObject({
-      scanned: 1,
-      deleted: 0,
-    })
-    expect(await readCopyrightOperationalRow('email_thread_tokens', referenced!.id)).toBe(true)
-  })
-
   it('deletes old unlinked email evidence and keeps the SES receipt for exact replay', async () => {
     const intake = await createRetentionParsedEmail('unlinked')
     const key = intake.raw_storage_key
     await bucket.put(key, { versions: 2, deleteMarker: true })
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
     await sweepUnlinkedCopyrightEmailIntakes({
       now: future(89),
       retentionDays: 90,
+      intakeIds: [intake.id],
       childLimit: 20,
       maxBatches: 10,
     })
     expect(await bucket.countVersions(key)).toBe(3)
     expect((await readCopyrightIntakeRetentionState(intake.id)).intakeExists).toBe(true)
 
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
     const expired = {
       now: future(91),
       retentionDays: 90,
+      intakeIds: [intake.id],
       childLimit: 20,
       maxBatches: 10,
     }
@@ -204,7 +172,7 @@ describe('copyright operational retention', () => {
     })
     expect(await bucket.countVersions(key)).toBe(0)
     expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
-      intakeExists: false,
+      intakeExists: true,
       receiptExists: true,
       hasRawObject: false,
       parseCount: 0,
@@ -232,8 +200,13 @@ describe('copyright operational retention', () => {
     await bucket.put(intake.raw_storage_key, { versions: 6 })
     const siblingKey = `${intake.raw_storage_key}/other`
     await bucket.put(siblingKey, { versions: 2 })
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
-    const options = { now: future(91), retentionDays: 90, childLimit: 2, maxBatches: 2 }
+    const options = {
+      now: future(91),
+      retentionDays: 90,
+      childLimit: 2,
+      maxBatches: 2,
+      intakeIds: [intake.id],
+    }
     const first = await sweepUnlinkedCopyrightEmailIntakes(options)
     expect(first.hasMore).toBe(true)
     expect(await bucket.countVersions(intake.raw_storage_key)).toBe(4)
@@ -255,13 +228,15 @@ describe('copyright operational retention', () => {
         linkKind: 'initial',
       }),
     ).resolves.toBe(false)
-    await expect(seedCopyrightIntakeAuditReview(intake.id)).rejects.toThrow(
-      'copyright email intake is under retention erasure',
-    )
-    await expect(seedCopyrightIntakeLegalDelivery(intake.id)).rejects.toThrow(
-      'copyright email intake is under retention erasure',
-    )
-    // An aborted tick reports hasMore: false, so drive ticks until the intake's page commits.
+    await expect(
+      appendCopyrightEmailIntakeRecommendation({
+        intakeId: intake.id,
+        inputSha256: Buffer.alloc(32),
+        promptVersion: 'late',
+        model: 'test',
+        structuredOutput: {},
+      }),
+    ).resolves.toBe(false)
     await sweepCopyrightUnlinkedEmailUntilCommitted(intake.id, {
       now: options.now,
       retentionDays: options.retentionDays,
@@ -271,7 +246,7 @@ describe('copyright operational retention', () => {
     expect(await bucket.countVersions(intake.raw_storage_key)).toBe(0)
     expect(await bucket.countVersions(siblingKey)).toBe(2)
     expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
-      intakeExists: false,
+      intakeExists: true,
       receiptExists: true,
       hasRawObject: false,
     })

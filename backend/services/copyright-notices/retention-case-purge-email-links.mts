@@ -1,35 +1,57 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
-/** Noninitial links leave one at a time after their private child paths. */
-export const COPYRIGHT_CASE_EMAIL_LINK_DELETE_TABLE = 'copyright_notice_email_intake_notice_links'
+/** Clear case scope and evidence while leaving the permanent SES replay key in place. */
+export async function clearCopyrightCaseEmailIntake(
+  query: TransactionQuery,
+  intakeId: string,
+  noticeId: string,
+): Promise<void> {
+  await unlinkCopyrightCaseEmailObject(query, intakeId, noticeId)
+  await query(sql`/* clearCopyrightCaseEmailIntake */
+    UPDATE copyright_notice_email_intakes SET
+      copyright_notice_id = NULL, link_kind = NULL,
+      correspondence_action = NULL, correspondence_kind = NULL,
+      correspondence_submission_id = NULL, correspondence_message_id = NULL,
+      correspondence_reviewed_at = NULL, correspondence_reviewed_by_id = NULL,
+      correspondence_rationale_ciphertext = NULL, correspondence_manual_fallback_reason_ciphertext = NULL,
+      erased_at = COALESCE(erased_at, CURRENT_TIMESTAMP),
+      parse_status = NULL, parsed_at = NULL,
+      sender_email_ciphertext = NULL, sender_name_ciphertext = NULL,
+      subject_ciphertext = NULL, body_ciphertext = NULL, message_id_ciphertext = NULL,
+      reply_references_ciphertext = NULL, error_ciphertext = NULL, attachments = NULL,
+      current_recommendation_identity_id = NULL, current_recommendation_output_ciphertext = NULL,
+      recommendation_completed_at = NULL, review_decision = NULL, reviewed_at = NULL,
+      reviewed_by_id = NULL, review_rationale_ciphertext = NULL,
+      has_failed_rejection_reply = false, has_failed_information_reply = false
+    WHERE id = ${intakeId} AND copyright_notice_id = ${noticeId}`)
+}
 
-/** One exclusive thread link and its private intake, after its child pages drained. */
+async function unlinkCopyrightCaseEmailObject(
+  query: TransactionQuery,
+  intakeId: string,
+  noticeId: string,
+): Promise<void> {
+  await query(sql`/* scopeCopyrightCaseEmailIntakeErasure */
+    SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
+      set_config('app.copyright_case_purge_table', 'copyright_notice_email_intakes', true),
+      set_config('app.copyright_retention_erasure', 'on', true)`)
+  await query(sql`/* clearCopyrightCaseEmailIntakeObject */
+    UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
+    WHERE id = ${intakeId} AND copyright_notice_id = ${noticeId}
+      AND raw_storage_object_id IS NOT NULL`)
+}
+
 export async function deleteCopyrightCaseEmailThreadLinkPage(
   query: TransactionQuery,
   noticeId: string,
 ): Promise<boolean> {
-  const { rows } = await query<{ link_id: string; intake_id: string }>(sql`
+  const { rows } = await query<{ id: string }>(sql`
     /* readCopyrightCaseEmailThreadLinkPage */
-    SELECT link.id AS link_id, intake.id AS intake_id
-    FROM copyright_notice_email_intake_notice_links link
-    JOIN copyright_notice_email_intakes intake
-      ON intake.id = link.copyright_notice_email_intake_id
-    WHERE link.copyright_notice_id = ${noticeId}::uuid AND link.link_kind = 'thread'
-    ORDER BY link.id LIMIT 1 FOR UPDATE OF link, intake NOWAIT`)
-  const row = rows[0]
-  if (!row) return false
-  // ast-grep-ignore: no-three-sequential-awaits -- set the link-table permit before its guarded DELETE; finish that DELETE before switching permits and deleting its FK-dependent intake
-  await query(sql`/* scopeCopyrightCaseEmailThreadLink */
-    SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
-      set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_EMAIL_LINK_DELETE_TABLE}, true)`)
-  await query(sql`/* deleteCopyrightCaseEmailThreadLink */
-    DELETE FROM copyright_notice_email_intake_notice_links
-    WHERE id = ${row.link_id}::uuid AND copyright_notice_id = ${noticeId}::uuid`)
-  await query(sql`/* scopeCopyrightCaseEmailThreadIntake */
-    SELECT set_config('app.copyright_case_purge_table', 'copyright_notice_email_intakes', true),
-      set_config('app.copyright_operational_retention', 'on', true)`)
-  await query(sql`/* deleteCopyrightCaseEmailThreadIntake */
-    DELETE FROM copyright_notice_email_intakes WHERE id = ${row.intake_id}::uuid`)
+    SELECT id FROM copyright_notice_email_intakes
+    WHERE copyright_notice_id = ${noticeId} AND link_kind = 'thread'
+    ORDER BY id LIMIT 1`)
+  if (!rows[0]) return false
+  await clearCopyrightCaseEmailIntake(query, rows[0].id, noticeId)
   return true
 }

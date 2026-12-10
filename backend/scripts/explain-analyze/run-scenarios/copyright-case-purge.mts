@@ -98,7 +98,6 @@ export async function runCopyrightCasePurgeScenarios(): Promise<void> {
     forbidSequentialScans: [
       'copyright_notice_evidence_artifacts',
       'copyright_notice_email_intakes',
-      'copyright_notice_email_intake_notice_links',
     ],
     expectations: [
       {
@@ -116,20 +115,15 @@ export async function runCopyrightCasePurgeScenarios(): Promise<void> {
       { kind: 'maxProcessedRows', relation: 'copyright_notice_evidence_artifacts', max: 5 },
       {
         kind: 'usesIndexes',
-        indexes: [
-          'idx_copyright_notice_email_intake_notice_links__notice',
-          'copyright_notice_email_intake_notice_links_pkey',
-        ],
+        indexes: ['uq_cpyrght_ntc_eml_intks__case_intake', 'copyright_notice_email_intakes_pkey'],
         anyOf: true,
         queryContains: 'readCopyrightCaseEmailEvidence',
         noSort: true,
       },
-      { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intake_notice_links', max: 5 },
       { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intakes', max: 5 },
     ],
     seededRows: {
       copyright_notice_evidence_artifacts: PURGE_EVIDENCE_ARTIFACT_SEEDED_ROWS,
-      copyright_notice_email_intake_notice_links: PURGE_EVIDENCE_SEEDED_ROWS,
       copyright_notice_email_intakes: PURGE_EVIDENCE_SEEDED_ROWS + 7,
     },
   })
@@ -153,16 +147,15 @@ export async function runCopyrightCasePurgeScenarios(): Promise<void> {
 
   // The first two-edge path under the seeded email link: its ancestor lookup reads the real link.
   const nested = COPYRIGHT_CASE_PURGE_PHASES.findIndex(
-    ([, path]) =>
-      path.length === 2 && path[0]?.[0] === 'copyright_notice_email_intake_notice_links',
+    ([, path]) => path.length === 2 && path[0]?.[0] === 'copyright_notice_email_intakes',
   )
   const direct = COPYRIGHT_CASE_PURGE_PHASES.findIndex(
-    ([table, path]) => table === 'copyright_notice_email_intake_notice_links' && path.length === 1,
+    ([table, path]) => table === 'copyright_notice_email_intakes' && path.length === 1,
   )
   assert.ok(nested >= 0 && direct >= 0, 'The purge needs a nested and a direct child path')
   registerScenarioContract('copyright-case-purge-ancestor', {
     expectations: [
-      { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intake_notice_links', max: 5 },
+      { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intakes', max: 5 },
     ],
   })
   await runAndCapture(
@@ -179,11 +172,11 @@ export async function runCopyrightCasePurgeScenarios(): Promise<void> {
     expectations: [
       {
         kind: 'maxProcessedRows',
-        relation: 'copyright_notice_email_intake_notice_links',
+        relation: 'copyright_notice_email_intakes',
         max: 2 * PAGE,
       },
     ],
-    seededRows: { copyright_notice_email_intake_notice_links: PURGE_EVIDENCE_SEEDED_ROWS },
+    seededRows: { copyright_notice_email_intakes: PURGE_EVIDENCE_SEEDED_ROWS },
   })
   await runAndCapture(
     'copyright-case-purge-child-verify',

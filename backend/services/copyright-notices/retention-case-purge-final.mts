@@ -1,11 +1,11 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { drainBatchedWrite } from './bounded-reads.mts'
+import { clearCopyrightCaseEmailIntake } from './retention-case-purge-email-links.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 
 /** Fixed replay anchors then root, with each table scoped in this transaction. */
 export const COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER = [
-  'copyright_notice_email_intake_notice_links',
   'copyright_notice_email_intakes',
   'copyright_notice_form_intakes',
   'copyright_territorial_notice_receipts',
@@ -22,39 +22,29 @@ export async function deleteCopyrightCaseFinalTail(
   query: TransactionQuery,
   noticeId: string,
 ): Promise<void> {
-  await query(sql`/* scopeCopyrightCaseFinalEmailLink */
-    SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
-      set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[0]}, true)`)
-  const { rows: initialLinks } = await query<{
-    copyright_notice_email_intake_id: string
-  }>(sql`/* deleteCopyrightCaseFinalEmailLink */
-    DELETE FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_id = ${noticeId}::uuid AND link_kind = 'initial'
-    RETURNING copyright_notice_email_intake_id`)
-  if (initialLinks[0]) {
-    await query(sql`/* scopeCopyrightCaseFinalEmailIntake */
-      SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[1]}, true),
-        set_config('app.copyright_operational_retention', 'on', true)`)
-    await query(sql`/* deleteCopyrightCaseFinalEmailIntake */
-      DELETE FROM copyright_notice_email_intakes
-      WHERE id = ${initialLinks[0].copyright_notice_email_intake_id}::uuid`)
-  }
+  const { rows: initialIntakes } = await query<{
+    id: string
+  }>(sql`/* readCopyrightCaseFinalEmailIntake */
+    SELECT id FROM copyright_notice_email_intakes
+    WHERE copyright_notice_id = ${noticeId} AND link_kind = 'initial'`)
+  if (initialIntakes[0]) await clearCopyrightCaseEmailIntake(query, initialIntakes[0].id, noticeId)
 
   // ast-grep-ignore: no-three-sequential-awaits -- set each replay-anchor table permit before its guarded DELETE; finish each FK-ordered deletion before authorizing the next table
   await query(sql`/* scopeCopyrightCaseFinalFormIntake */
-    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[2]}, true)`)
+    SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
+      set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[1]}, true)`)
   await query(sql`/* deleteCopyrightCaseFinalFormIntake */
     DELETE FROM copyright_notice_form_intakes
     WHERE copyright_notice_id = ${noticeId}::uuid`)
 
   await query(sql`/* scopeCopyrightCaseFinalTerritorialReceipts */
-    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[3]}, true)`)
+    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[2]}, true)`)
   await query(sql`/* deleteCopyrightCaseFinalTerritorialReceipts */
     DELETE FROM copyright_territorial_notice_receipts
     WHERE copyright_notice_id = ${noticeId}::uuid`)
 
   await query(sql`/* scopeCopyrightCaseFinalSubmission */
-    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[4]}, true)`)
+    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[3]}, true)`)
   await query(sql`/* deleteCopyrightCaseFinalSubmission */
     DELETE FROM copyright_notice_submissions
     WHERE id IN (
@@ -94,11 +84,11 @@ export async function deleteCopyrightCaseFinalTail(
     WHERE id = ${noticeId}::uuid`)
 
   await query(sql`/* scopeCopyrightCaseFinalDecisionIdentity */
-    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[5]}, true)`)
+    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[4]}, true)`)
   await drainBatchedWrite(getCopyrightSweepLimits().batchSize, deleteDecisionIdentityBatch) // no-mistakes-disable-line query-reached-per-item: drainBatchedWrite runs one bounded batch statement of the configured size at a time until a short batch; each batch sees the previous batch's writes
 
   await query(sql`/* scopeCopyrightCaseFinalNotice */
-    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[6]}, true)`)
+    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[5]}, true)`)
   await query(sql`/* deleteCopyrightCaseFinalNotice */
     DELETE FROM copyright_notices WHERE id = ${noticeId}::uuid`)
 }

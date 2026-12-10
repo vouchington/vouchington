@@ -40,13 +40,6 @@ export const copyrightRegistryEntry = defineDynamicConfigNamespace({
       maxValue: COPYRIGHT_CLAIMANT_MISUSE_WINDOW_MAX,
       integer: true,
     },
-    emailThreadGraphMaxRows: {
-      description:
-        'Maximum total email intakes and ancestor edges inspected when a staff approval links waiting replies. A larger graph still opens the notice and leaves replies for staff review.',
-      minValue: 1,
-      maxValue: 1000,
-      integer: true,
-    },
     staffEmailQueueInspectedRowCap: {
       description:
         'Maximum email intakes inspected per staff queue page. A cap below the page size can return a short page that still has a continuation cursor.',

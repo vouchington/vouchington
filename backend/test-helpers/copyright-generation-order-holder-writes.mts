@@ -7,11 +7,8 @@ type Holder = Awaited<ReturnType<typeof beginTransaction>>
 export async function lockRejectionRowsAsHolder(holder: Holder, intakeId: string): Promise<void> {
   await holder(sql`/* testGenerationOrder:rejectionRows */
     SELECT notice.id FROM copyright_notices notice
-    JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_id = notice.id
-    JOIN copyright_notice_email_intakes intake
-      ON intake.id = link.copyright_notice_email_intake_id
-    WHERE intake.id = ${intakeId} FOR UPDATE OF notice, link, intake`)
+    JOIN copyright_notice_email_intakes intake ON intake.copyright_notice_id = notice.id
+    WHERE intake.id = ${intakeId} FOR UPDATE OF notice, intake`)
 }
 
 /** Row locks an assessment writer takes after owning the generation. */

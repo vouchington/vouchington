@@ -38,11 +38,9 @@ export const COPYRIGHT_CASE_CHILD_BLOCKERS: Readonly<Record<string, string>> = {
       WHERE notice.id = child.copyright_notice_id
         AND (notice.evidence_erased_at IS NULL
           OR uuid_extract_timestamp(child.id) > notice.evidence_erased_at))`,
-  copyright_notice_email_intake_notice_links: `child.link_kind = 'thread'
-    AND child.correspondence_action IS NULL
-    AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
-      WHERE receipt.id = child.copyright_notice_email_intake_id
-        AND receipt.review_decision IS NULL)
+  copyright_notice_email_intakes: `child.link_kind = 'thread'
+    AND child.correspondence_action = 'pending'
+    AND child.review_decision IS NULL
     AND EXISTS (SELECT 1 FROM copyright_notices notice
       WHERE notice.id = child.copyright_notice_id
         AND (notice.evidence_erased_at IS NULL

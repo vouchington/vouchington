@@ -201,27 +201,27 @@ export. See [account data export](../users/ACCOUNT-DATA-EXPORT.md#copyright-reco
 
 ## Evidence retention
 
-The daily operational cleanup separately expires screening and transport attempts, unused guest
-capabilities, and case-exclusive email threading after the case has no open work and its reply
-window has passed. Appeal and counter-notice retry keys are stored only as digests; exact
-replay remains available while the case exists. Orphan thread digests age before deletion so
-concurrent intake can finish reference admission; a disappearing digest results in a conflict.
-A per-case intake-age high-water prevents old
-SES replays from rebuilding expired references while fresh email can still thread through an eligible case. An unlinked email
-intake loses its original object and private MIME parse and attachment data after inactivity; a
-minimal SES receipt remains to prevent re-admission on replay. Erasure intent is committed before
-the first object-version delete, and the receipt blocks new processing while bounded cleanup
-continues. Unlinked erasure and source admission use serializable boundaries around their receipt
-decisions; a conflicted cleanup page leaves its cursor unchanged for the next scheduled run.
-Case-linked ancestry can retain a receipt endpoint without keeping the unlinked private
-intake. A standalone unlinked email receipt keeps its final review decision, reviewer, time, and
-encrypted explanation for six years from the latest receipt, review, delivery, or preservation
-release activity. An active legal preservation hold, a linked case, live private intake, or pending
-delivery blocks that erasure. The receipt then keeps only its SES identity and original replay checks.
-Any dependent attempted-rationale legal record retires first so its review context remains intact.
-Staff may place a hold while the standalone final review still exists, even after the private
-intake is erased. A hold is its own row; releasing it takes the hold id returned on placement, so a
-stale release cannot clear a later hold. Release restarts the legal-record window.
+The daily operational cleanup expires screening and transport attempts and unused guest
+capabilities. Appeal and counter-notice retry keys are stored only as digests. Exact replay
+remains available while the case exists.
+
+Each inbound email has one intake record. A reply can link automatically when its headers match
+mail sent for an existing case. Staff can link a reply without a match from the email queue.
+
+After the inactivity window, an unlinked intake's erasure marker blocks processing and replay.
+The intake clears its private parse and attachment data in the same update. Bounded cleanup
+then removes any exclusive evidence object. The unique SES replay identity stays on the intake.
+
+A standalone unlinked intake keeps its final review decision, reviewer, time, and encrypted
+explanation for six years from its most recent receipt, review, delivery, or hold release.
+Pending delivery, private evidence still awaiting erasure, or an active preservation hold
+blocks retirement. Dependent attempted rationales retire first. Retirement clears the remaining
+review fields in place and keeps the intake row with its SES replay key and erasure marker.
+
+Staff can place a hold while a standalone final review exists, including after private evidence
+erasure. Hold placement and retirement serialize on the intake row. A release targets the id of
+the hold that was placed, and starts a new six-year window.
+
 Final case and redress outcomes remain on their owners while those owners exist. The six-year policy includes EU and UK lifecycle and staff-review history and
 records advisor review with owner approval.
 Detailed lifecycle, assessment, recommendation, and review history expires through guarded monthly partition
@@ -249,8 +249,7 @@ that clock. Detailed history has its own guarded partition retirement until the 
 - The case job removes every version and delete marker of exclusive evidence objects before it
   deletes case rows. It keeps the initial replay anchors until the atomic case deletion, so an
   identical application request still replays its original result while the case exists and can
-  start a new case after purge. A minimal SES provider receipt survives independently for delivery
-  replay.
+  start a new case after purge. The erased intake row retains its SES key so a replay cannot recreate the email.
 - Each job run reads and deletes a bounded page. A failed or interrupted page is retried from its
   stable job identity; a new hold or legal fact restarts verification. The existing operator switch
   can pause the purge during an incident. See the [runbook](../../runbooks/copyright-notices.md#copyright-case-purge).

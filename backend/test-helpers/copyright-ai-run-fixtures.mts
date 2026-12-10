@@ -132,11 +132,7 @@ export const readLatestTestGuidanceRunId = (submissionId: string) =>
   )
 
 export const readLatestTestEmailRunId = (intakeId: string) =>
-  readLatestTestRunId(
-    COPYRIGHT_AI_RUN_TABLES.email,
-    'copyright_notice_email_intake_receipt_id',
-    intakeId,
-  )
+  readLatestTestRunId(COPYRIGHT_AI_RUN_TABLES.email, 'copyright_notice_email_intake_id', intakeId)
 
 export const readLatestTestAppealRunId = (submissionId: string) =>
   readLatestTestRunId(

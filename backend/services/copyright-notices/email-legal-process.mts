@@ -6,7 +6,6 @@ import sql from 'sql-template-strings'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import { assertNoInitialIntakeThreadBarrier } from './email-rejection.mts'
-import { closeCopyrightStaffEmailQueueReviewSql } from './staff-email-queue-writes.mts'
 
 const COPYRIGHT_EMAIL_LEGAL_PROCESS_REASON_MAX_LENGTH = 1_000
 
@@ -41,7 +40,7 @@ export async function recordCopyrightEmailIntakeLegalProcess(input: {
     sql`/* recordCopyrightEmailIntakeLegalProcess:lock */
       SELECT amazon_ses_message_id FROM copyright_notice_email_intakes
       WHERE id = ${input.intakeId} AND raw_storage_object_id IS NOT NULL
-        AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
+        AND EXISTS (SELECT 1 FROM copyright_notice_email_intakes receipt
           WHERE receipt.id = ${input.intakeId} AND receipt.erased_at IS NULL)
       FOR UPDATE`,
   )
@@ -50,7 +49,7 @@ export async function recordCopyrightEmailIntakeLegalProcess(input: {
   await assertNoInitialIntakeThreadBarrier(transaction, input.intakeId)
   const { rows: decisions } = await transaction(
     sql`/* recordCopyrightEmailIntakeLegalProcess:existing */
-      SELECT 1 FROM copyright_notice_email_intake_receipts
+      SELECT 1 FROM copyright_notice_email_intakes
       WHERE id = ${input.intakeId} AND review_decision IS NOT NULL`,
   )
   assert(!decisions[0], 409, 'Copyright email intake was already decided')
@@ -60,7 +59,7 @@ export async function recordCopyrightEmailIntakeLegalProcess(input: {
   )
   await transaction(sql`/* recordCopyrightEmailIntakeLegalProcess */
     INSERT INTO copyright_notice_email_intake_reviews (
-      copyright_notice_email_intake_receipt_id, reviewed_at, reviewed_by_id, decision, rationale_ciphertext
+      copyright_notice_email_intake_id, reviewed_at, reviewed_by_id, decision, rationale_ciphertext
     ) VALUES (
       ${input.intakeId}, CURRENT_TIMESTAMP, ${input.currentUser.id}, 'legal_process',
       ${rationaleCiphertext}
@@ -68,14 +67,13 @@ export async function recordCopyrightEmailIntakeLegalProcess(input: {
   `)
   await transaction(
     sql`/* recordCopyrightEmailIntakeLegalProcess:currentDecision */
-    WITH changed_intakes AS (
-    UPDATE copyright_notice_email_intake_receipts SET
+    UPDATE copyright_notice_email_intakes SET
       review_decision = 'legal_process', reviewed_at = CURRENT_TIMESTAMP,
       reviewed_by_id = ${input.currentUser.id},
       review_rationale_ciphertext = ${rationaleCiphertext}
     WHERE id = ${input.intakeId}
     RETURNING id
-    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
+    `,
   )
   await transaction.commit()
 }

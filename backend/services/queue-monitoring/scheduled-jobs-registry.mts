@@ -16,7 +16,6 @@ const SCHEDULED_JOB_API_ORDER = [
   'copyright-action-reconciliation-blocked',
   'copyright-action-reconciliation-restorations',
   'copyright-action-reconciliation-actions',
-  'copyright-action-reconciliation-email_queue',
   'copyright-delivery-reconciliation',
   'copyright-dsa-statement-reconciliation',
   'copyright-review-target-page',

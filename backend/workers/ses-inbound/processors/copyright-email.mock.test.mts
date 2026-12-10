@@ -11,7 +11,6 @@ import {
   s3ObjectExists,
 } from '@voucha/test-helpers/aws-emulator-s3'
 import {
-  readCopyrightEmailAncestorKindForTest,
   readCopyrightEmailIntakeIdForTest,
   readCopyrightEmailIntakeVerdictsForTest,
   readCopyrightEmailParseFailureForTest,
@@ -191,9 +190,6 @@ describe('SES copyright inbound routing while intake is switched off', () => {
         inReplyTo: [noticeMessageId],
         references: ['<prior@example.test>'],
       },
-    )
-    expect(await readCopyrightEmailAncestorKindForTest(replyIntakeId, noticeIntakeId)).toBe(
-      'in_reply_to',
     )
     expect(
       await readS3ObjectText(

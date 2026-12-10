@@ -18,25 +18,26 @@ export async function admitCopyrightEmailRecommendationRuns(
     id: string
     subject_id: string
   }>(sql`/* admitCopyrightEmailRecommendationRuns */
-    INSERT INTO copyright_notice_email_intake_recommendation_runs (copyright_notice_email_intake_receipt_id)
-    SELECT receipt.id FROM copyright_notice_email_intake_receipts receipt
-    WHERE receipt.id = ANY(${intakeIds}::uuid[]) AND receipt.erased_at IS NULL
-      AND NOT EXISTS (
-        SELECT 1 FROM copyright_notice_email_intakes done
-        WHERE done.id = receipt.id AND done.recommendation_completed_at IS NOT NULL
-      )
-    ORDER BY receipt.id ASC NULLS LAST
-    ON CONFLICT (copyright_notice_email_intake_receipt_id)
+    INSERT INTO copyright_notice_email_intake_recommendation_runs (copyright_notice_email_intake_id)
+    SELECT intake.id FROM copyright_notice_email_intakes intake
+    WHERE intake.id = ANY(${intakeIds}::uuid[]) AND intake.erased_at IS NULL
+      AND intake.raw_storage_object_id IS NOT NULL AND intake.is_awaiting_review
+      AND intake.recommendation_completed_at IS NULL
+    ORDER BY intake.id ASC NULLS LAST
+    ON CONFLICT (copyright_notice_email_intake_id)
       WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL DO NOTHING
-    RETURNING id, copyright_notice_email_intake_receipt_id AS subject_id`)
+    RETURNING id, copyright_notice_email_intake_id AS subject_id`)
   for (const row of rows) runs.set(row.subject_id, row.id)
   const existing = intakeIds.filter(id => !runs.has(id))
   if (existing.length === 0) return runs
   const { rows: active } = await withPrimaryReads(() =>
     read<{ id: string; subject_id: string }>(sql`/* getActiveCopyrightEmailRecommendationRuns */
-      SELECT id, copyright_notice_email_intake_receipt_id AS subject_id FROM copyright_notice_email_intake_recommendation_runs
-      WHERE copyright_notice_email_intake_receipt_id = ANY(${existing}::uuid[])
-        AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL`),
+      SELECT id, copyright_notice_email_intake_id AS subject_id FROM copyright_notice_email_intake_recommendation_runs
+      WHERE copyright_notice_email_intake_id = ANY(${existing}::uuid[])
+        AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
+        AND EXISTS (SELECT 1 FROM copyright_notice_email_intakes intake
+          WHERE intake.id = copyright_notice_email_intake_id
+            AND intake.erased_at IS NULL AND intake.is_awaiting_review)`),
   )
   for (const row of active) runs.set(row.subject_id, row.id)
   return runs
@@ -69,7 +70,7 @@ export async function completeCopyrightEmailRecommendationRun(
   const { rows } = await query<{ id: string }>(sql`/* completeCopyrightEmailRecommendationRun */
     UPDATE copyright_notice_email_intake_recommendation_runs
     SET completed_at = clock_timestamp(), copyright_notice_email_intake_recommendation_id = ${recommendationId}
-    WHERE id = ${runId} AND copyright_notice_email_intake_receipt_id = ${intakeId}
+    WHERE id = ${runId} AND copyright_notice_email_intake_id = ${intakeId}
       AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
     RETURNING id`)
   return rows.length === 1

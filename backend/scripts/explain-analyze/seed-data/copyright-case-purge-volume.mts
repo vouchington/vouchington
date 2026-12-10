@@ -1,4 +1,4 @@
-import { beginTransaction, read, write } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 
 /** Extra evidence rows on the one due case; with the single real row each source exceeds 10,000. */
 export const PURGE_EVIDENCE_VOLUME_ROWS = 10_000
@@ -7,7 +7,6 @@ export const PURGE_EVIDENCE_SEEDED_ROWS = PURGE_EVIDENCE_VOLUME_ROWS + 1
 const ARTIFACT_KEY = 'explain-purge-volume-artifact-'
 const EMAIL_KEY = 'explain-purge-volume-email-'
 const CHUNK = 10_000
-const LINK_CHUNK = 1_000
 const SPREAD_KEY = 'explain-purge-volume-spread-'
 const SPREAD_SUBMISSIONS = 200
 export const PURGE_EVIDENCE_ARTIFACT_SEEDED_ROWS = PURGE_EVIDENCE_SEEDED_ROWS + SPREAD_SUBMISSIONS
@@ -52,57 +51,18 @@ export async function seedDueCaseEvidenceVolume(
       [submissionId, mediaTypeId, ...bounds, ARTIFACT_KEY],
     )
     await write(
-      `/* seedExplainCopyrightPurgeVolume:receipts */
-      INSERT INTO copyright_notice_email_intake_receipts
-        (amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size)
-      SELECT object.storage_key, decode(repeat('33', 32), 'hex'),
-        sha256(convert_to(object.storage_key, 'UTF8')), 1
-      FROM generate_series($1::int, $2::int - 1) AS n
-        JOIN copyright_notice_storage_objects object ON object.storage_key = $3::text || n`,
-      [...bounds, EMAIL_KEY],
-    )
-    await write(
       `/* seedExplainCopyrightPurgeVolume:intakes */
       INSERT INTO copyright_notice_email_intakes
-        (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_media_type_id,
-         raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict)
-      SELECT receipt.id, receipt.amazon_ses_message_id, NOW() - INTERVAL '2700 days', object.id,
-        decode(repeat('33', 32), 'hex'), $2::bigint, 1, 'pass', 'pass', 'pass', 'pass', 'pass'
+        (amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256,
+         raw_storage_key_sha256, raw_media_type_id, raw_byte_size, spf_verdict, dkim_verdict,
+         dmarc_verdict, spam_verdict, virus_verdict, copyright_notice_id, link_kind, correspondence_action)
+      SELECT object.storage_key, NOW() - INTERVAL '2700 days', object.id,
+        decode(repeat('33', 32), 'hex'), sha256(convert_to(object.storage_key, 'UTF8')),
+        $2::bigint, 1, 'pass', 'pass', 'pass', 'pass', 'pass', $5::uuid, 'thread', 'pending'
       FROM generate_series($3::int, $4::int - 1) AS n
-        JOIN copyright_notice_email_intake_receipts receipt
-          ON receipt.amazon_ses_message_id = $1::text || n
-        JOIN copyright_notice_storage_objects object ON object.storage_key = receipt.amazon_ses_message_id`,
-      [EMAIL_KEY, mediaTypeId, ...bounds],
+      JOIN copyright_notice_storage_objects object ON object.storage_key = $1::text || n`,
+      [EMAIL_KEY, mediaTypeId, ...bounds, dueId],
     )
-    // Maintain the case clock once for each bounded chunk of actual new links.
-    for (let from = bounds[0] ?? 0; from < (bounds[1] ?? 0); from += LINK_CHUNK) {
-      await using transaction = await beginTransaction()
-      await transaction(
-        `/* seedExplainCopyrightPurgeVolume:links */
-      WITH inserted AS (
-        INSERT INTO copyright_notice_email_intake_notice_links
-          (copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action)
-        SELECT intake.id, $1::uuid, 'thread', 'pending'
-        FROM generate_series($3::int, $4::int - 1) AS n
-          JOIN copyright_notice_email_intakes intake ON intake.amazon_ses_message_id = $2::text || n
-        RETURNING id, copyright_notice_email_intake_id
-      ), link_clock AS (
-        SELECT max(GREATEST(
-          uuid_extract_timestamp(inserted.id), intake.received_at, CURRENT_TIMESTAMP
-        )) AS last_activity_at,
-          min(inserted.copyright_notice_email_intake_id::text)::uuid AS oldest_source_id
-        FROM inserted
-        JOIN copyright_notice_email_intakes intake
-          ON intake.id = inserted.copyright_notice_email_intake_id
-      )
-      SELECT fn_copyright_touch_thread_retention_activity(
-        $1::uuid, link_clock.last_activity_at, link_clock.oldest_source_id)
-      FROM link_clock
-      WHERE link_clock.last_activity_at IS NOT NULL`,
-        [dueId, EMAIL_KEY, from, Math.min(from + LINK_CHUNK, bounds[1] ?? 0)],
-      )
-      await transaction.commit()
-    }
   }
   await seedSpreadSubmissions(dueId, mediaTypeId)
   // Filing evidence advanced the case's legal activity to now; the case must stay due.
@@ -115,8 +75,7 @@ export async function seedDueCaseEvidenceVolume(
   await write(
     `/* seedExplainCopyrightPurgeVolume:analyze */
     ANALYZE copyright_notice_storage_objects, copyright_notice_evidence_artifacts,
-      copyright_notice_email_intake_receipts, copyright_notice_email_intakes,
-      copyright_notice_email_intake_notice_links`,
+      copyright_notice_email_intakes`,
   )
 }
 

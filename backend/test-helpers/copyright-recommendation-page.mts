@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { beginTransaction, read, write } from '@data-stores/psql'
+import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { deleteChildPage } from '../services/copyright-notices/operational-retention-email-intake-operations.mts'
+import { deleteCopyrightEmailRecommendationPage } from '../services/copyright-notices/operational-retention-email-intake-operations.mts'
 
 export async function readCurrentCopyrightEmailRecommendation(intakeId: string): Promise<{
   recommendation_id: string
@@ -30,7 +30,7 @@ export async function readReviewedCopyrightEmailRecommendation(intakeId: string)
     SELECT copyright_notice_email_intake_recommendation_id AS recommendation_id,
       structured_output_ciphertext
     FROM copyright_notice_email_reviewed_recommendations
-    WHERE copyright_notice_email_intake_receipt_id = ${intakeId}`)
+    WHERE copyright_notice_email_intake_id = ${intakeId}`)
   return rows[0] ?? null
 }
 
@@ -40,31 +40,15 @@ export async function seedReviewedCopyrightEmailRecommendation(intakeId: string)
   await transaction(sql`/* seedReviewedCopyrightEmailRecommendation */
     WITH identity AS (
       INSERT INTO copyright_notice_email_intake_recommendation_identities (
-        copyright_notice_email_intake_receipt_id, input_sha256, prompt_version
+        copyright_notice_email_intake_id, input_sha256, prompt_version
       ) VALUES (${intakeId}, ${randomBytes(32)}, 'retention-test-v1') RETURNING id
     )
     INSERT INTO copyright_notice_email_reviewed_recommendations (
-      copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
+      copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id,
       structured_output_ciphertext
     )
     SELECT ${intakeId}, id, 'v1:advisory' FROM identity`)
   await transaction.commit()
-}
-
-/** Attempts to write disposable output using only the recommendation's retained identity. */
-export async function reinsertCopyrightEmailRecommendationForTest(
-  intakeId: string,
-  recommendationId: string,
-): Promise<void> {
-  await write(sql`/* reinsertCopyrightEmailRecommendationForTest */
-    INSERT INTO copyright_notice_email_intake_recommendations (
-      id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
-      structured_output_ciphertext
-    )
-    SELECT id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version, 'test-model',
-      'v1:advisory'
-    FROM copyright_notice_email_intake_recommendation_identities
-    WHERE id = ${recommendationId} AND copyright_notice_email_intake_receipt_id = ${intakeId}`)
 }
 
 /** Exercise one actual bounded recommendation page without a scheduled sweep's SSI contention. */
@@ -75,12 +59,7 @@ export async function deleteCopyrightRecommendationPageForTest(
   await using transaction = await beginTransaction()
   await transaction(sql`/* enableCopyrightRecommendationPageForTest */
     SELECT set_config('app.copyright_operational_retention', 'on', true)`)
-  const deleted = await deleteChildPage(
-    transaction,
-    intakeId,
-    limit,
-    'copyright_notice_email_intake_recommendations',
-  )
+  const deleted = await deleteCopyrightEmailRecommendationPage(transaction, intakeId, limit)
   await transaction.commit()
   return deleted
 }

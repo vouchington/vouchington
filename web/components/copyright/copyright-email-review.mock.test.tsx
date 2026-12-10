@@ -281,7 +281,7 @@ describe('CopyrightEmailReview', () => {
 
     await selectEmailIntake()
 
-    expect(screen.getByText(/cannot be handled as a separate case/i)).toBeInTheDocument()
+    expect(screen.getByLabelText('Find existing copyright notice')).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Approve structured intake' }),
     ).not.toBeInTheDocument()

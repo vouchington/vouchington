@@ -41,13 +41,6 @@ export const dataRetentionCopyrightFields = {
     maxValue: DATA_RETENTION_MAX_VALUES.copyright_ai_run_days,
     integer: true,
   },
-  copyright_email_thread_reply_days: {
-    description:
-      'Keep copyright email thread references for this many days after a case becomes inactive.',
-    minValue: 1,
-    maxValue: DATA_RETENTION_MAX_VALUES.copyright_email_thread_reply_days,
-    integer: true,
-  },
   copyright_trusted_flagger_change_retention_days: {
     description:
       'Minimum age in days after supersession before deleting an older copyright trusted-flagger status change.',

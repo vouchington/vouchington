@@ -12,10 +12,6 @@ export const COPYRIGHT_RETENTION_UUID_COLUMNS_WITHOUT_KEYS: Array<[string, strin
     'Bounded thread case-link traversal position may outlive its deleted source row.',
   ],
   [
-    'copyright_notice_operational_retention_cursors.cursor_edge_id',
-    'Bounded thread or email ancestry traversal position may outlive its deleted edge.',
-  ],
-  [
     'copyright_notice_operational_retention_cursors.cursor_legal_child_id',
     'Bounded legal-party source traversal position may outlive its source row.',
   ],

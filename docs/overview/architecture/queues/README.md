@@ -67,13 +67,6 @@ in [worker performance](../../../development/worker-performance.md).
 - **Topic-alias unlink is durable PostgreSQL state.** The alias is already detached, and the queue
   only delivers bounded deletion pages. A lost page is resumed from the aliases that are still
   marked, so the queue is not a second source of truth.
-- **The copyright `email_queue` stage is a permanent backstop.** Every other reconciliation stage
-  reads committed state through an indexed predicate. This one re-derives the staff email queue
-  projection of every live intake, because a rolling deploy or rollback leaves rows that the
-  previous release did not maintain and no index finds them. It writes only rows whose facts
-  differ, so a converged queue costs reads and no writes. Its cost grows with the intake count,
-  and a window on `received_at` is not a safe narrowing because a rollback can leave stale rows on
-  old intakes. Revisit it if the walk becomes a measurable share of database load.
 - **Retention runs in every deployed environment** so staging exposes retention failures before
   production.
 - **Hostname unblocking stays fenced until cleanup completes,** so a newly accepted relation cannot

@@ -28,14 +28,12 @@ export async function runCopyrightDeliveryErasedSourceScenarios(
         kind: 'usesIndexes',
         indexes: [
           'idx_copyright_notice_delivery_work_items__recoverable',
-          'copyright_notice_email_intake_receipts_pkey',
           'copyright_notice_email_intakes_pkey',
         ],
         noSort: true,
       },
       { kind: 'maxProcessedRows', relation: 'copyright_notice_delivery_work_items', max: 114 },
       // The 114 key probes include receipt rows discarded by erased_at.
-      { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intake_receipts', max: 114 },
       { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intakes', max: 114 },
     ],
   })
@@ -76,7 +74,6 @@ export async function runCopyrightDeliveryErasedSourceScenarios(
         kind: 'usesIndexes',
         indexes: [
           'copyright_notice_delivery_work_items_pkey',
-          'copyright_notice_email_intake_receipts_pkey',
           'copyright_notice_email_intakes_pkey',
         ],
       },
@@ -86,7 +83,6 @@ export async function runCopyrightDeliveryErasedSourceScenarios(
         max,
         captureIndex,
       })),
-      { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intake_receipts', max: 1 },
       { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intakes', max: 1 },
     ],
   })

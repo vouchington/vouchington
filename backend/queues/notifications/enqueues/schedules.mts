@@ -11,10 +11,7 @@ import {
   NOTIFICATIONS_ADMIT_COPYRIGHT_CASE_PURGE_JOB,
 } from '@queues/background/enqueues/notifications-jobs'
 import { NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS } from '@queues/background/enqueues/notifications-copyright-action-jobs'
-import {
-  COPYRIGHT_ACTION_RECONCILE_STAGES,
-  type CopyrightActionReconcileStage,
-} from '@queues/background/enqueues/notifications-domain'
+import { COPYRIGHT_ACTION_RECONCILE_STAGES } from '@queues/background/enqueues/notifications-domain'
 import type { BackgroundJobDefinition } from '@queues/background/types'
 import {
   enqueueCheckCopyrightReviewTarget,
@@ -33,17 +30,6 @@ function scheduleTemplate(job: BackgroundJobDefinition) {
     data: {},
     opts: toSchedulerTemplateOptions({ ...job.options }),
   }
-}
-
-/**
- * The email queue stage re-derives every live intake, so it runs hourly; the other stages read
- * only rows that need work and run every five minutes. It is a permanent backstop: stale rows
- * cannot be found through an index, and a rollback can leave them on old intakes, so no window
- * narrows the walk. Its cost grows with the intake count; the page size and per-run page cap in
- * DynamicConfig bound each job, not the hourly pass.
- */
-function copyrightActionReconcileSchedule(stage: CopyrightActionReconcileStage): string {
-  return stage === 'email_queue' ? '17 * * * *' : '*/5 * * * *'
 }
 
 export const scheduledJobManifest = defineScheduledJobManifest(BACKGROUND_QUEUE_NAME, [
@@ -77,13 +63,13 @@ export const scheduledJobManifest = defineScheduledJobManifest(BACKGROUND_QUEUE_
   },
   ...COPYRIGHT_ACTION_RECONCILE_STAGES.map(stage => ({
     schedulerId: `copyright-action-reconciliation-${stage}`,
-    repeat: { pattern: copyrightActionReconcileSchedule(stage) },
+    repeat: { pattern: '*/5 * * * *' },
     template: scheduleTemplate(NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS[stage]),
     operatorSurfaces: [
       {
         kind: 'scheduled-jobs',
         id: `copyright-action-reconciliation-${stage}`,
-        schedule: copyrightActionReconcileSchedule(stage),
+        schedule: '*/5 * * * *',
         description: `Re-enqueue pending copyright action work for the ${stage} stage`,
         trigger: () => enqueueReconcileCopyrightActionStage(stage),
       },

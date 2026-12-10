@@ -1,4 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
+import assert from 'http-assert'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
@@ -31,17 +32,20 @@ export async function createCopyrightEmailIntakeResponseInTransaction(
     ai_guidance: boolean
   }>(sql`/* createCopyrightEmailIntakeResponseInTransaction:facts */
     SELECT received_at, recommendation_completed_at IS NOT NULL AS ai_guidance
-    FROM copyright_notice_email_intakes WHERE id = ${input.intakeId}
+    FROM copyright_notice_email_intakes
+    WHERE id = ${input.intakeId} AND erased_at IS NULL AND raw_storage_object_id IS NOT NULL
   `)
+  const intake = rows[0]
+  assert(intake, 409, 'Copyright email evidence is no longer available')
   const rejectedText =
     input.responseKind === 'rejected'
-      ? copyrightIntakeRejectionText(rows[0]!.received_at, rows[0]!.ai_guidance)
+      ? copyrightIntakeRejectionText(intake.received_at, intake.ai_guidance)
       : null
   const id = uuidv7()
   const deliveryKind: CopyrightEmailIntakeDeliveryKind = `email_intake_${input.responseKind}`
   await transaction(sql`/* createCopyrightEmailIntakeResponseInTransaction */
     INSERT INTO copyright_notice_delivery_work_items (
-      id, copyright_notice_email_intake_receipt_id, recipient_role, delivery_kind, channel,
+      id, copyright_notice_email_intake_id, recipient_role, delivery_kind, channel,
       idempotency_key, body_ciphertext
     ) VALUES (
       ${id}, ${input.intakeId}, 'correspondent', ${deliveryKind}, 'email',

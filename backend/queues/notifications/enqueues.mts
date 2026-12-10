@@ -86,7 +86,6 @@ const enqueueReconcileCopyrightActionStageJobs = {
   blocked: createBackgroundEnqueue(NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS.blocked),
   restorations: createBackgroundEnqueue(NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS.restorations),
   actions: createBackgroundEnqueue(NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS.actions),
-  email_queue: createBackgroundEnqueue(NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS.email_queue),
 } as const satisfies Record<CopyrightActionReconcileStage, unknown>
 
 /** One batched add of `enqueueDeliverCopyrightNotice` jobs, each with its own dedup id. */

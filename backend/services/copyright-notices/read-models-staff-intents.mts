@@ -60,7 +60,7 @@ export async function selectStaffEmailCorrespondence(
         link.correspondence_submission_id AS submission_id,
         link.correspondence_kind AS kind, link.correspondence_action AS action,
         link.correspondence_reviewed_at AS reviewed_at
-      FROM copyright_notice_email_intake_notice_links link
+      FROM copyright_notice_email_intakes link
       WHERE link.copyright_notice_id = ANY(${noticeIds}::uuid[])
         AND link.correspondence_action IN ('admitted', 'rejected')
       ORDER BY link.correspondence_reviewed_at ASC, link.id ASC

@@ -5,7 +5,7 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '../services/users/types.mts'
 import { searchCopyrightNoticeAssociationTargets } from '../services/copyright-notices/association-search.mts'
-import { maintainCopyrightEmailThreadLinkActivity } from '../services/copyright-notices/email-thread-link-activity.mts'
+import { associateCopyrightEmailIntakeWithNotice } from '../services/copyright-notices/email-manual-association.mts'
 
 /** The smallest accepted case row for a staff association boundary. */
 export async function createCopyrightNoticeForManualAssociation(
@@ -34,17 +34,7 @@ export async function createCopyrightNoticeForManualAssociation(
 /** Commit the staff association prerequisite before exercising an already-linked rejection. */
 export async function seedCopyrightApiManualAssociation(intakeId: string, noticeId: string) {
   const reviewer = await createTestUser({ extraRoles: ['moderator'] })
-  await using transaction = await beginTransaction()
-  await transaction(sql`/* seedCopyrightApiManualAssociation:link */
-    INSERT INTO copyright_notice_email_intake_notice_links (
-      copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
-    ) VALUES (${intakeId}, ${noticeId}, 'thread', 'pending')`)
-  await transaction(sql`/* seedCopyrightApiManualAssociation:event */
-    INSERT INTO copyright_notice_lifecycle_changes (
-      copyright_notice_id, change_type, copyright_notice_email_intake_id, changed_by_id
-    ) VALUES (${noticeId}, 'email_intake_manually_associated', ${intakeId}, ${reviewer.id})`)
-  await maintainCopyrightEmailThreadLinkActivity(transaction, { noticeId, intakeId })
-  await transaction.commit()
+  await associateCopyrightEmailIntakeWithNotice(reviewer, intakeId, noticeId)
   return {
     links: [{ copyright_notice_id: noticeId, link_kind: 'thread' }],
     events: [
@@ -77,8 +67,8 @@ export async function readCopyrightEmailManualAssociationReview(intakeId: string
   const { rows } = await read<{ copyright_notice_id: string; action: string }>(sql`
     /* readCopyrightEmailManualAssociationReview */
     SELECT copyright_notice_id, correspondence_action AS action
-    FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${intakeId}
+    FROM copyright_notice_email_intakes
+    WHERE id = ${intakeId}
       AND correspondence_action IS NOT NULL
   `)
   return rows

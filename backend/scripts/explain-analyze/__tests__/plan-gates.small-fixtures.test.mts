@@ -10,7 +10,6 @@ describe('indexed setup fixtures', () => {
     ['agent_moderations', 'agent_moderations__default'],
     ['copyright_notice_evidence_artifacts', 'copyright_notice_evidence_artifacts'],
     ['copyright_notice_email_intakes', 'copyright_notice_email_intakes'],
-    ['copyright_notice_email_intake_notice_links', 'copyright_notice_email_intake_notice_links'],
   ])('keeps the %s sequential-scan guard with a smaller fixture', async (relation, leaf) => {
     vi.resetModules()
     const { registerScenarioContract } = await import('../plan-expectations.mts')

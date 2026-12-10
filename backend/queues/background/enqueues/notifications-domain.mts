@@ -96,7 +96,6 @@ export const COPYRIGHT_ACTION_RECONCILE_STAGES = [
   'blocked',
   'restorations',
   'actions',
-  'email_queue',
 ] as const
 export type CopyrightActionReconcileStage = (typeof COPYRIGHT_ACTION_RECONCILE_STAGES)[number]
 

@@ -9,7 +9,7 @@ export async function makeTestCopyrightDeliverySourceUnavailable(
   await using transaction = await beginTransaction()
   if (cause === 'erased receipt') {
     await transaction(sql`/* markTestCopyrightDeliveryReceiptErased */
-      UPDATE copyright_notice_email_intake_receipts SET erased_at = CURRENT_TIMESTAMP
+      UPDATE copyright_notice_email_intakes SET erased_at = CURRENT_TIMESTAMP
       WHERE id = ${intakeId}`)
   } else {
     await transaction(sql`/* enableTestCopyrightDeliverySourceErasure */

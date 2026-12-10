@@ -1310,43 +1310,6 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Re-enqueue pending copyright action work for the email_queue stage",
-        "id": "copyright-action-reconciliation-email_queue",
-        "kind": "scheduled-jobs",
-        "schedule": "17 * * * *",
-        "trigger": "[function]",
-      },
-    ],
-    "queueName": "background",
-    "registration": "parallel",
-    "repeat": {
-      "pattern": "17 * * * *",
-    },
-    "schedulerId": "copyright-action-reconciliation-email_queue",
-    "template": {
-      "data": {},
-      "name": "notifications.processReconcileCopyrightStaffEmailQueueStates",
-      "opts": {
-        "attempts": 3,
-        "backoff": {
-          "delay": 1000,
-          "jitter": 0.5,
-          "type": "exponential",
-        },
-        "ordering": {
-          "concurrency": 1,
-          "key": "notifications:copyright-action-reconcile",
-        },
-        "priority": 100,
-        "removeOnComplete": 100,
-        "removeOnFail": 100,
-      },
-    },
-  },
-  {
-    "environment": "all",
-    "operatorSurfaces": [
-      {
         "description": "Re-enqueue pending copyright legal delivery intents",
         "id": "copyright-delivery-reconciliation",
         "kind": "scheduled-jobs",
@@ -4312,14 +4275,6 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "job_name": "notifications.processReconcileCopyrightRecoverableActionIntents",
     "queue_name": "background",
     "schedule": "*/5 * * * *",
-    "triggerName": "trigger",
-  },
-  {
-    "description": "Re-enqueue pending copyright action work for the email_queue stage",
-    "id": "copyright-action-reconciliation-email_queue",
-    "job_name": "notifications.processReconcileCopyrightStaffEmailQueueStates",
-    "queue_name": "background",
-    "schedule": "17 * * * *",
     "triggerName": "trigger",
   },
   {

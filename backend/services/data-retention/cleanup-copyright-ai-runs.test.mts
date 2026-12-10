@@ -27,7 +27,7 @@ describe('copyright AI run retention', () => {
         'copyright_notice_submission_id',
         counterNoticeSubmissionId,
       ],
-      [COPYRIGHT_AI_RUN_TABLES.email, 'copyright_notice_email_intake_receipt_id', intake.id],
+      [COPYRIGHT_AI_RUN_TABLES.email, 'copyright_notice_email_intake_id', intake.id],
     ]
     const rows = subjects.map(([table, column, subjectId]) => ({
       table,

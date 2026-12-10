@@ -36,27 +36,36 @@ export async function rejectCopyrightEmailCorrespondence(input: {
   await using transaction = await beginTransaction()
   const { rows: owners } = await transaction<{ copyright_notice_id: string }>(sql`
     /* rejectCopyrightEmailCorrespondence:identity */
-    SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${input.intakeId} AND link_kind = 'thread'
+    SELECT copyright_notice_id FROM copyright_notice_email_intakes
+    WHERE id = ${input.intakeId} AND link_kind = 'thread'
   `)
   assertEmailReviewSource(
     owners[0],
     input.recommendationId,
     'Matched copyright email correspondence not found',
   )
-  // Rejection writes link, review and event rows whose triggers write the case generation; own
-  // that row first, in the same order as admission, then lock only the link it updates.
+  // Rejection writes the case generation through its review and lifecycle triggers.
   await lockCopyrightActionGenerationForWrite(owners[0].copyright_notice_id, transaction)
+  // lock-reason: take the case before the intake, as the recommendation writer does.
+  // The correspondence foreign key would otherwise wait on the case while holding the intake.
+  const { rows: notices } = await transaction(sql`
+    /* rejectCopyrightEmailCorrespondence:lockNotice */
+    SELECT id FROM copyright_notices
+    WHERE id = ${owners[0].copyright_notice_id} AND evidence_erased_at IS NULL FOR UPDATE
+  `)
+  assertEmailReviewSource(
+    notices[0],
+    input.recommendationId,
+    'Matched copyright email correspondence not found',
+  )
   const { rows } = await transaction<{
     notice_id: string
     amazon_ses_message_id: string
   }>(sql`/* rejectCopyrightEmailCorrespondence:lock */
-    SELECT link.copyright_notice_id AS notice_id, intake.amazon_ses_message_id
+    SELECT intake.copyright_notice_id AS notice_id, intake.amazon_ses_message_id
     FROM copyright_notice_email_intakes intake
-    JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_email_intake_id = intake.id AND link.link_kind = 'thread'
-    WHERE intake.id = ${input.intakeId}
-    FOR UPDATE OF link
+    WHERE intake.id = ${input.intakeId} AND intake.link_kind = 'thread' AND intake.erased_at IS NULL
+    FOR UPDATE OF intake
   `)
   const pending = rows[0]
   assertEmailReviewSource(
@@ -69,8 +78,8 @@ export async function rejectCopyrightEmailCorrespondence(input: {
   const { rows: existingRows } = await transaction<{
     action: 'admitted' | 'rejected'
   }>(sql`/* rejectCopyrightEmailCorrespondence:existing */
-    SELECT correspondence_action AS action FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${input.intakeId}
+    SELECT correspondence_action AS action FROM copyright_notice_email_intakes
+    WHERE id = ${input.intakeId}
       AND correspondence_action IN ('admitted', 'rejected')
   `)
   if (existingRows[0]) {
