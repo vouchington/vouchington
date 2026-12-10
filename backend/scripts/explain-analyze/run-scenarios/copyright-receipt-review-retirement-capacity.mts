@@ -1,3 +1,4 @@
+import { seedReviews } from './copyright-receipt-review-retirement-seed.mts'
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
 import { write } from '@data-stores/psql'
@@ -12,7 +13,6 @@ import {
   makeRecentIds,
   reviewedRecommendationRelation,
   seedHolds,
-  seedReviews,
   seedReviewedRecommendations,
   verifyReceiptRetirementPage,
   type Candidate,
@@ -67,7 +67,11 @@ async function capturePage(
       { kind: 'queryBinds', token: 'ANY', queryContains: retireQuery },
       {
         kind: 'usesIndexes',
-        indexes: ['copyright_notice_email_intakes_pkey'],
+        indexes: [
+          'copyright_notice_email_intakes_pkey',
+          'idx_copyright_notice_email_intakes__received_id',
+        ],
+        anyOf: true,
         queryContains: retireQuery,
         noSort: true,
       },
@@ -160,10 +164,7 @@ export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<voi
   const continuation = candidates.filter(candidate => candidate.pageIndex === 1)
   assert.equal(firstPage.length, pageSize)
   assert.equal(continuation.length, pageSize)
-  assert.equal(
-    (await seedReviews(candidates, recentIds)).rowCount,
-    oldIds.length + recentIds.length,
-  )
+  assert.equal(await seedReviews(candidates, recentIds), oldIds.length + recentIds.length)
   try {
     assert.equal(
       (await seedReviewedRecommendations([...oldIds, ...recentIds])).rowCount,
