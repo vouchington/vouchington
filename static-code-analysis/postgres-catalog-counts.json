@@ -2113,6 +2113,7 @@
     "copyright_notice_email_intake_recommendation_identities.idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__payloadless_id",
     "copyright_notice_email_intake_recommendation_identities.uq_copyright_email_recommendation_identities__dedup",
     "copyright_notice_email_intake_recommendation_identities.uq_copyright_email_recommendation_identities__receipt_id",
+    "copyright_notice_email_intake_recommendation_identities.uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__retained_receipt",
     "copyright_notice_email_intake_recommendation_identities.uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__active",
     "copyright_notice_email_intake_reviews.copyright_notice_email_intake_reviews_pkey",
     "copyright_notice_email_intake_reviews.idx_copyright_notice_email_intake_reviews__intake",
