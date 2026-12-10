@@ -2,7 +2,7 @@ import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
-import { verifiedDisplayNameSql } from '@services/users/verified-display-name-sql'
+import { verifiedDisplayNameSql } from '@data-stores/psql/verified-display-name-sql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import {
   isModerationStaff,

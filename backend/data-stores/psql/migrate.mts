@@ -1,9 +1,6 @@
 import path from 'node:path'
 import { loadSqlParserModule, type Psql } from '@vouchington/postgres'
-import {
-  runViews as runPlatformViews,
-  type RunViewsOptions as PlatformRunViewsOptions,
-} from '@vouchington/postgres/views'
+import type { RunViewsOptions as PlatformRunViewsOptions } from '@vouchington/postgres/views'
 import onError, { flushSentry } from '@modules/on-error'
 import {
   cleanupPartitions,
@@ -21,13 +18,16 @@ import {
 } from './migration-runner/migrations.mts'
 import { refreshMaterializedView } from './migration-runner/refresh-materialized-view.mts'
 import { createCrawlTiersSyncTransactionRunner } from './migration-runner/sync-rss-feed-fetch-state-tiers.mts'
+import { runViewSources } from './migration-runner/views.mts'
 import { initSqlAst } from 'vouchington-tooling/sql-ast'
 import { psql, withTransactionOptions, write } from './setup.mts'
 import type { PoolClient } from './types.mts'
+import { buildGeneratedViewSources } from './views/generated-view-sources.mts'
 
 export { assertNoPendingClassifierWork } from './migration-runner/classifier-partition-pending-work.mts'
 
 const __dirname = import.meta.dirname
+const DEFAULT_VIEWS_FOLDER = path.resolve(__dirname, 'views')
 
 type RunViewsOptions = Partial<Omit<PlatformRunViewsOptions, 'folder' | 'writer'>> & {
   folder?: string
@@ -53,17 +53,23 @@ export async function runMigrations(platform: Pick<Psql, 'runMigrations'> = psql
 
 export async function runViews(options: RunViewsOptions = {}) {
   if (options.forced) await initializeMigrationSql()
-  const defaultFolder = path.resolve(__dirname, 'views')
-  const folder = options.folder ?? defaultFolder
+  const folder = path.resolve(options.folder ?? DEFAULT_VIEWS_FOLDER)
   const writer = options.writer ?? write
   const logger = options.logger ?? console
   const withTransaction =
-    folder === defaultFolder
+    folder === DEFAULT_VIEWS_FOLDER
       ? createCrawlTiersSyncTransactionRunner(
           options.withTransaction ?? (handler => withTransactionOptions({}, handler)),
         )
       : options.withTransaction
-  await runPlatformViews({ ...options, folder, writer, logger, withTransaction })
+  await applyViews({ ...options, folder, writer, logger, withTransaction })
+}
+
+function applyViews(options: PlatformRunViewsOptions): Promise<void> {
+  return runViewSources(
+    options,
+    options.folder === DEFAULT_VIEWS_FOLDER ? buildGeneratedViewSources() : [],
+  )
 }
 
 export async function runConfigDriven(options: RunConfigDrivenOptions = {}) {
@@ -91,14 +97,15 @@ async function applyViewsAndSyncTiers(
   writer: NonNullable<RunConfigDrivenOptions['writer']>,
   client: PoolClient,
 ): Promise<void> {
+  const folder = path.resolve(rootDir, 'views')
   const withTransaction =
-    rootDir === __dirname
+    folder === DEFAULT_VIEWS_FOLDER
       ? createCrawlTiersSyncTransactionRunner(handler =>
           withTransactionOptions({ client }, handler),
         )
       : undefined
-  await runPlatformViews({
-    folder: path.resolve(rootDir, 'views'),
+  await applyViews({
+    folder,
     forced,
     logger,
     writer,
