@@ -4,12 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { check, resolveConfig } from 'no-mistakes'
+import { buildGeneratedViewSources } from '../backend/data-stores/psql/views/generated-view-sources.mts'
 
 const repoRoot = fileURLToPath(new URL('../', import.meta.url))
 const views = 'backend/data-stores/psql/views'
 const identifierRule = 'postgres-identifier-length'
 
-export async function checkGeneratedViewSql(
+async function checkGeneratedViewSql(
   sources: readonly { name: string; sql: string }[],
 ): Promise<string[]> {
   using scratch = mkdtempDisposableSync(join(tmpdir(), 'voucha-generated-views-'))
@@ -35,4 +36,12 @@ export async function checkGeneratedViewSql(
 
   const squawkFindings = squawk.status === 1 ? [squawk.stdout + squawk.stderr] : []
   return [...report.rules.map(finding => finding.message), ...squawkFindings]
+}
+
+if (import.meta.main) {
+  const findings = await checkGeneratedViewSql(buildGeneratedViewSources())
+  if (findings.length > 0) {
+    console.error(findings.join('\n'))
+    process.exitCode = 1
+  }
 }

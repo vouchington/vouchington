@@ -65,7 +65,7 @@
     "db:migrate": "pnpm --dir backend db:migrate",
     "db:seed": "bash -c 'if [ -f .env ]; then source .env; fi; pnpm --dir backend db:seed'",
     "validate-seed-rss-feeds": "bash -c 'if [ -f .env ]; then source .env; fi; node backend/scripts/validate-seed-rss-feeds.mts'",
-    "squawk": "node static-code-analysis/run-squawk.mts",
+    "squawk": "node static-code-analysis/run-squawk.mts && node static-code-analysis/check-generated-view-sql.mts",
     "lint": "pnpm run oxlint && pnpm run ast-grep && pnpm run jscpd && pnpm run jscpd:dead-code && pnpm run oxfmt && pnpm run selene && pnpm run no-mistakes && pnpm run repo-file-policy && pnpm run typecheck",
     "ast-grep": "node static-code-analysis/run-ast-grep.mts",
     "jscpd": "jscpd .",

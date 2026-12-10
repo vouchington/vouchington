@@ -1,6 +1,4 @@
 import { spawnSync } from 'node:child_process'
-import { buildGeneratedViewSources } from '../backend/data-stores/psql/views/generated-view-sources.mts'
-import { checkGeneratedViewSql } from './check-generated-view-sql.mts'
 
 const migrations = 'backend/data-stores/psql/migrations/**/*.sql'
 const standard = spawnSync(
@@ -14,12 +12,6 @@ const standard = spawnSync(
 )
 if (standard.error) throw standard.error
 if (standard.status !== 0) process.exit(standard.status ?? 1)
-
-const generatedFindings = await checkGeneratedViewSql(buildGeneratedViewSources())
-if (generatedFindings.length > 0) {
-  console.error(generatedFindings.join('\n'))
-  process.exit(1)
-}
 
 const transactional = spawnSync(
   'squawk',
