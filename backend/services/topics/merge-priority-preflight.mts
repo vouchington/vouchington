@@ -115,20 +115,27 @@ export async function olderTopicMergeOwnsAny(
   endpointIds: readonly string[],
 ): Promise<boolean> {
   if (endpointIds.length === 0) return false
+  // Endpoint order keeps each capped probe on its active index in a generic plan.
   const { rows } = await query<{ conflict: boolean }>(
     `/* olderTopicMergeOwnsAny */
     SELECT EXISTS (
-      SELECT 1 FROM topic_merge_operations owner
-      WHERE owner.source_topic_id = ANY($2::uuid[])
-        AND owner.completed_at IS NULL AND owner.failed_at IS NULL
-        AND owner.admission_position < candidate.admission_position
-      LIMIT 1
+      SELECT 1 FROM (
+        SELECT owner.source_topic_id FROM topic_merge_operations owner
+        WHERE owner.source_topic_id = ANY($2::uuid[])
+          AND owner.completed_at IS NULL AND owner.failed_at IS NULL
+          AND owner.admission_position < candidate.admission_position
+        ORDER BY owner.source_topic_id
+        LIMIT 1
+      ) older_source
     ) OR EXISTS (
-      SELECT 1 FROM topic_merge_operations owner
-      WHERE owner.destination_topic_id = ANY($2::uuid[])
-        AND owner.completed_at IS NULL AND owner.failed_at IS NULL
-        AND owner.admission_position < candidate.admission_position
-      LIMIT 1
+      SELECT 1 FROM (
+        SELECT owner.destination_topic_id FROM topic_merge_operations owner
+        WHERE owner.destination_topic_id = ANY($2::uuid[])
+          AND owner.completed_at IS NULL AND owner.failed_at IS NULL
+          AND owner.admission_position < candidate.admission_position
+        ORDER BY owner.destination_topic_id
+        LIMIT 1
+      ) older_destination
     ) AS conflict
     FROM topic_merge_operations candidate
     WHERE candidate.id = $1::uuid`,
