@@ -157,7 +157,7 @@ vitest:
           - cloudflare-worker
           - cloudflare-worker-portability
           - cloudflare-worker-mocks
-      - name: vitest-config-web-alias
+      - name: vitest-config-storybook-project
         paths:
           - test-helpers/vitest-config/storybook-browser-project.mts
         targets:
