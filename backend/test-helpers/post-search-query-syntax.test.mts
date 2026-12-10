@@ -78,7 +78,7 @@ describe('post search SQL composition', () => {
       id_lt: '123e4567-e89b-12d3-a456-426614174012',
     })
     expect(query.sql).toContain('post_review_topic_ratings')
-    expect(query.sql).toContain('post_data_point_topics')
+    expect(query.sql).toContain('post_experience_topics')
     expect(query.sql).not.toContain('UNION ALL')
     const facts = await parsePostgresSql({ sql: query.text })
     expect(facts.diagnostics).toEqual([])

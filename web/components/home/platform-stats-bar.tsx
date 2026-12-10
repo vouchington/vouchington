@@ -38,8 +38,8 @@ export function PlatformStatsBar({ data }: PlatformStatsBarProps) {
   const stats: StatItemProps[] = [
     {
       icon: <Database className='h-4 w-4' />,
-      label: 'extracted.home.platformStatsBar.dataPoints_1da65e3a',
-      value: data.data_point_count,
+      label: 'extracted.home.platformStatsBar.experiences_1da65e3a',
+      value: data.experience_count,
     },
     {
       icon: <BookOpen className='h-4 w-4' />,

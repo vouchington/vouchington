@@ -10,7 +10,7 @@ export async function seedTopicMergePostReferences(input: {
   const { sourceId, destinationId, postId, userId, communityId } = input
   await write(
     `/* seedTopicMergePostReferences */ WITH tags AS (
-    INSERT INTO post_data_point_topics (post_id, topic_id) VALUES ($3::uuid, $1::uuid), ($3::uuid, $2::uuid)
+    INSERT INTO post_experience_topics (post_id, topic_id) VALUES ($3::uuid, $1::uuid), ($3::uuid, $2::uuid)
   ), categories AS (
     INSERT INTO post_explicit_topic_categories (post_id, topic_id) VALUES ($3::uuid, $1::uuid), ($3::uuid, $2::uuid)
   ), ratings AS (
@@ -34,7 +34,7 @@ export async function getTopicMergePostReferences(input: {
   const { sourceId, destinationId, postId, userId, communityId } = input
   const { rows } = await write<{ kind: string; topic_id: string; value: number }>(
     `/* getTopicMergePostReferences */
-    SELECT 'tag' AS kind, topic_id, order_index AS value FROM post_data_point_topics WHERE post_id = $3::uuid
+    SELECT 'tag' AS kind, topic_id, order_index AS value FROM post_experience_topics WHERE post_id = $3::uuid
     UNION ALL SELECT 'category', topic_id, 0 FROM post_explicit_topic_categories WHERE post_id = $3::uuid
     UNION ALL SELECT 'rating', topic_id, rating FROM post_review_topic_ratings WHERE post_id = $3::uuid
     UNION ALL SELECT 'list', topic_id, order_index FROM community_list_topics WHERE community_id = $5::uuid AND topic_id = ANY(ARRAY[$1::uuid, $2::uuid])

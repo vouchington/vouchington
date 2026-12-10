@@ -2,14 +2,14 @@ import {
   beginTransaction,
   createTestTopic,
   createTestUser,
-  insertTestDataPoint,
+  insertTestExperience,
 } from '@voucha/test-helpers'
 import { settleTopicMergeOperationForTest } from '@voucha/test-helpers/merge-topics'
-import { getPostDataPointTopicIdsForTest } from '@voucha/test-helpers/post-data-point-topics'
+import { getPostExperienceTopicIdsForTest } from '@voucha/test-helpers/post-experience-topics'
 import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
 import { describe, expect, it } from 'vitest'
-import { insertPostDataPointTopics } from '../posts/data-point-topics.mts'
+import { insertPostExperienceTopics } from '../posts/experience-topics.mts'
 import { getTopicByAny } from './get.mts'
 import { createTopicMergeOperation } from './merge-operations.mts'
 
@@ -25,14 +25,14 @@ describe('topic merge admission with an in-flight tag', () => {
       getTopicByAny(destinationRow.id),
     ])
     const suffix = crypto.randomUUID()
-    const postId = await insertTestDataPoint({
+    const postId = await insertTestExperience({
       title: `In-flight tag ${suffix}`,
       slug: `in-flight-tag-${suffix}`,
       createdById: admin.id,
     })
 
     await using writer = await beginTransaction()
-    await insertPostDataPointTopics(postId, [sourceRow.id], { query: writer })
+    await insertPostExperienceTopics(postId, [sourceRow.id], { query: writer })
     const holderProcessId = await getTestPostgresBackendProcessId(writer)
     let committed: Promise<void> | undefined
     const commitTag = () => (committed ??= writer.commit())
@@ -55,6 +55,6 @@ describe('topic merge admission with an in-flight tag', () => {
         await merge
       },
     )
-    await expect(getPostDataPointTopicIdsForTest(postId)).resolves.toEqual([destinationRow.id])
+    await expect(getPostExperienceTopicIdsForTest(postId)).resolves.toEqual([destinationRow.id])
   })
 })

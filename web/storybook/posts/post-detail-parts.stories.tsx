@@ -23,9 +23,9 @@ const labels = {
     mutual: 'Mutual',
   },
   ratingAriaLabel: (name: string, rating: number) => `${name}: ${rating} out of 5 stars`,
-  dataPoint: {
-    creditCard: 'Credit card data point',
-    bankAccount: 'Bank account data point',
+  experience: {
+    creditCard: 'Credit card experience',
+    bankAccount: 'Bank account experience',
   },
 }
 

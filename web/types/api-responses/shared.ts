@@ -15,7 +15,7 @@ export type {
   TopicSearchResult,
   TopicElection,
 } from '../topics'
-export type { TopicDataPointInsights } from '../topic-data-point-insights'
+export type { TopicExperienceInsights } from '../topic-experience-insights'
 export type { AgentModeration, AgentModerationElection } from '../agents'
 export type { ProfileLink, PublicUser, User, UserSearchResult } from '../user'
 export type {

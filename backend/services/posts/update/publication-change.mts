@@ -20,7 +20,7 @@ export async function getPreviousPostPublicationTopicIds(
     SELECT DISTINCT topic_id FROM (
       SELECT topic_id FROM post_explicit_topic_categories WHERE post_id = $1
       UNION ALL
-      SELECT topic_id FROM post_data_point_topics WHERE post_id = $1
+      SELECT topic_id FROM post_experience_topics WHERE post_id = $1
       UNION ALL
       SELECT aliases.topic_id
       FROM post_topic_alias_sources sources

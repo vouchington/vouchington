@@ -20,11 +20,11 @@ export async function runPostDiscoveryFiniteWindowScenario(): Promise<void> {
   }
   await captureFiniteWindow('post-discovery-global-new-finite-window-exhausted', options, false)
   await captureFiniteWindow(
-    'post-discovery-data-point-topic-new-finite-window-exhausted',
+    'post-discovery-experience-topic-new-finite-window-exhausted',
     {
       ...options,
-      post_types: ['data_point'],
-      data_point_topic_ids: [seedTopicId],
+      post_types: ['experience'],
+      experience_topic_ids: [seedTopicId],
     },
     true,
   )
@@ -44,14 +44,14 @@ async function captureFiniteWindow(
       { kind: 'maxProcessedRows', relation: 'posts', max: 50 },
       { kind: 'maxBitmapIndexRows', max: 50 },
       ...(topicAxis
-        ? [{ kind: 'maxProcessedRows' as const, relation: 'post_data_point_topics', max: 50 }]
+        ? [{ kind: 'maxProcessedRows' as const, relation: 'post_experience_topics', max: 50 }]
         : []),
     ],
     allowEmptyResult: true,
     crossPartition: {
       posts: 'The finite UUIDv7 cutoff bounds the newest raw index walk.',
       ...(topicAxis
-        ? { post_data_point_topics: 'Topic and post UUIDv7 keys are both bounded before LIMIT.' }
+        ? { post_experience_topics: 'Topic and post UUIDv7 keys are both bounded before LIMIT.' }
         : {}),
     },
   })

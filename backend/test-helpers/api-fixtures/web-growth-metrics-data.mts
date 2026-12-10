@@ -17,7 +17,7 @@ export const growthMetricsBody = {
     total_posts: 430,
     posts_by_type: {
       review: 120,
-      data_point: 80,
+      experience: 80,
       discussion: 150,
       comment: 70,
       story: 10,

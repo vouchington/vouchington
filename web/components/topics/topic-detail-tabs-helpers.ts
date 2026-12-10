@@ -66,7 +66,7 @@ export function formatTabLabel(
 }
 
 export function hasCappedPostCounts(metrics: Partial<TopicMetrics> | undefined): boolean {
-  return (['discussions', 'reviews', 'data-points'] as const).some(
+  return (['discussions', 'reviews', 'experiences'] as const).some(
     key => metrics?.count_capped?.[key] || metrics?.viewer_count_capped?.[key],
   )
 }

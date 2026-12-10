@@ -7,9 +7,9 @@ describe('topic tab lower bounds', () => {
     pushPostTab(
       tabs,
       {
-        count: { discussions: 0, reviews: 1, 'data-points': 0, news: 0, latest: 0 },
-        viewer_count: { discussions: 0, reviews: 1, 'data-points': 0 },
-        viewer_count_capped: { discussions: false, reviews: true, 'data-points': false },
+        count: { discussions: 0, reviews: 1, experiences: 0, news: 0, latest: 0 },
+        viewer_count: { discussions: 0, reviews: 1, experiences: 0 },
+        viewer_count_capped: { discussions: false, reviews: true, experiences: false },
       },
       {
         countKey: 'reviews',
@@ -26,9 +26,9 @@ describe('topic tab lower bounds', () => {
     pushPostTab(
       tabs,
       {
-        count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
-        viewer_count: { discussions: 0, reviews: 0, 'data-points': 0 },
-        viewer_count_capped: { discussions: false, reviews: true, 'data-points': false },
+        count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
+        viewer_count: { discussions: 0, reviews: 0, experiences: 0 },
+        viewer_count_capped: { discussions: false, reviews: true, experiences: false },
       },
       {
         countKey: 'reviews',

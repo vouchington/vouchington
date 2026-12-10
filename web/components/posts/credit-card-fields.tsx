@@ -11,18 +11,18 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { TopicAutocomplete } from './topic-autocomplete'
-import { CREDIT_CARD_RESULTS, APPLICATION_METHODS } from '@ts-shared/data-points'
+import { CREDIT_CARD_RESULTS, APPLICATION_METHODS } from '@ts-shared/experiences'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { BankAccountMoneyInput } from './bank-account-money-input'
 import type { CurrencyCode, Money } from '@ts-shared/money'
-import { DataPointFieldError } from './data-point-field-error'
-import { dataPointFieldAria, type DataPointFieldErrors } from './data-point-validation'
+import { ExperienceFieldError } from './experience-field-error'
+import { experienceFieldAria, type ExperienceFieldErrors } from './experience-validation'
 
 interface FieldsProps {
   data: Record<string, unknown>
   onUpdate: (key: string, value: unknown) => void
   disabled?: boolean
-  errors?: DataPointFieldErrors
+  errors?: ExperienceFieldErrors
 }
 
 export function CreditCardFields({ data, onUpdate, disabled, errors }: FieldsProps) {
@@ -49,9 +49,9 @@ export function CreditCardFields({ data, onUpdate, disabled, errors }: FieldsPro
           }}
           placeholder={t('extracted.posts.creditCardFields.searchForACreditCard_8e903841')}
           disabled={disabled}
-          inputAria={dataPointFieldAria(errors, 'topic_ids')}
+          inputAria={experienceFieldAria(errors, 'topic_ids')}
         />
-        <DataPointFieldError
+        <ExperienceFieldError
           errors={errors}
           field='topic_ids'
           vertical='credit_card'
@@ -74,7 +74,7 @@ export function CreditCardFields({ data, onUpdate, disabled, errors }: FieldsPro
           <SelectTrigger
             id='dp-cc-result'
             data-pw='credit-card-result-trigger'
-            {...dataPointFieldAria(errors, 'result')}
+            {...experienceFieldAria(errors, 'result')}
           >
             <SelectValue
               placeholder={t('extracted.posts.creditCardFields.selectResult_bf0e064c')}
@@ -91,7 +91,7 @@ export function CreditCardFields({ data, onUpdate, disabled, errors }: FieldsPro
             ))}
           </SelectContent>
         </Select>
-        <DataPointFieldError
+        <ExperienceFieldError
           errors={errors}
           field='result'
         />

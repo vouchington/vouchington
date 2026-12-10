@@ -26,7 +26,7 @@ describe('PATCH /api/v1/communities/:idOrSlug/post-type-settings', () => {
       .expect(403)
   })
 
-  it('updates review and data point post flags for moderators', async () => {
+  it('updates review and experience post flags for moderators', async () => {
     const [owner, moderator] = await Promise.all([createTestUser(), createTestUser()])
     const random = createRandomString(8)
     const community = await insertTestCommunity({
@@ -43,13 +43,13 @@ describe('PATCH /api/v1/communities/:idOrSlug/post-type-settings', () => {
 
     const response = await request
       .patch(`/api/v1/communities/${community.slug}/post-type-settings`)
-      .send({ should_allow_review_posts: true, should_allow_data_point_posts: true })
+      .send({ should_allow_review_posts: true, should_allow_experience_posts: true })
       .expect(200)
 
     expect(response.body.community).toMatchObject({
       id: community.id,
       should_allow_review_posts: true,
-      should_allow_data_point_posts: true,
+      should_allow_experience_posts: true,
     })
   })
 

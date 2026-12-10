@@ -9,7 +9,7 @@ import {
   assertReviewTopicsAllowReviews,
   assertValidReviewTopicRatings,
 } from '../validate-review-topic-ratings.mts'
-import { insertPostDataPointTopics } from '../data-point-topics.mts'
+import { insertPostExperienceTopics } from '../experience-topics.mts'
 import { createCommunityPostReview } from '@services/communities/publications/add'
 import { createPostRevision, computePostChanges } from '@services/post-revisions'
 import { syncPostHashtagCategoriesInTransaction } from '../hashtags.mts'
@@ -44,7 +44,7 @@ export async function applyPostTransactionSideEffects({
   const changes = computePostChanges(null, post)
   const [, , , , review] = await Promise.all([
     insertReviewRatings({ options, postId: post.id, postType, updates }),
-    insertDataPointTopics({ options, postId: post.id, postType, updates }),
+    insertExperienceTopics({ options, postId: post.id, postType, updates }),
     typeof updates.slug === 'string' || updates.title
       ? createPostSlug(post, updates.slug, options)
       : Promise.resolve(),
@@ -86,7 +86,7 @@ async function insertReviewRatings({
   )
 }
 
-async function insertDataPointTopics({
+async function insertExperienceTopics({
   options,
   postId,
   postType,
@@ -97,9 +97,9 @@ async function insertDataPointTopics({
   postType: string
   updates: CreatePostInput
 }): Promise<void> {
-  if (postType !== 'data_point') return
+  if (postType !== 'experience') return
   const dpTopicIds = (updates.structured_data as { topic_ids: string[] }).topic_ids
-  await insertPostDataPointTopics(postId, dpTopicIds, options)
+  await insertPostExperienceTopics(postId, dpTopicIds, options)
 }
 
 async function insertImages({

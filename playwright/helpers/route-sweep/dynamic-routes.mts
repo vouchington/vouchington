@@ -20,9 +20,9 @@ export const DYNAMIC_SWEEP_RESOLVERS: Readonly<Record<string, DynamicRouteSweepS
   '/article/[id]': { personas: PUBLIC_AND_MEMBER, resolve: f => `/article/${f.articleId}` },
   '/blog-post/[id]': { personas: PUBLIC_AND_MEMBER, resolve: f => `/blog-post/${f.blogPostId}` },
   '/card/[id]': { personas: PUBLIC_MEMBER_PLUS, resolve: f => `/card/${f.cardId}` },
-  '/card/[id]/data-points': {
+  '/card/[id]/experiences': {
     personas: PUBLIC_AND_MEMBER,
-    resolve: f => `/card/${f.cardId}/data-points`,
+    resolve: f => `/card/${f.cardId}/experiences`,
   },
   '/card/[id]/latest': { personas: PUBLIC_AND_MEMBER, resolve: f => `/card/${f.cardId}/latest` },
   '/card/[id]/news': { personas: PUBLIC_AND_MEMBER, resolve: f => `/card/${f.cardId}/news` },
@@ -100,7 +100,10 @@ export const DYNAMIC_SWEEP_RESOLVERS: Readonly<Record<string, DynamicRouteSweepS
     personas: PUBLIC_AND_MEMBER,
     resolve: f => `/compare/${f.compareSlugPair}`,
   },
-  '/data-point/[id]': { personas: PUBLIC_AND_MEMBER, resolve: f => `/data-point/${f.dataPointId}` },
+  '/experience/[id]': {
+    personas: PUBLIC_AND_MEMBER,
+    resolve: f => `/experience/${f.experienceId}`,
+  },
   '/discussion/[id]': {
     personas: PUBLIC_MEMBER_PLUS,
     resolve: f => `/discussion/${f.discussionId}`,

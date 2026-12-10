@@ -153,19 +153,19 @@ describe('createTopicSectionStructuredData', () => {
       t,
       mockTopic,
       'books',
-      { label: 'Data Points', path: 'data-points' },
+      { label: 'Experiences', path: 'experiences' },
       ['books'],
     )
 
     expect(result.topic.name).toContain('Test Book')
-    expect(result.topic.name).toContain('Data Points')
+    expect(result.topic.name).toContain('Experiences')
   })
 
   it('includes AggregateRating when topicMetrics has ratings', () => {
     const metricsWithRatings: TopicMetrics = {
       __entity_type: 'topic_metrics',
       id: 'metrics-1',
-      count: { discussions: 5, reviews: 10, 'data-points': 0, news: 0, latest: 0 },
+      count: { discussions: 5, reviews: 10, experiences: 0, news: 0, latest: 0 },
       ratings: { count: { '5': 8, '4': 4, '3': 2, '2': 1, '1': 1 } },
       ratings__updated_at: '2024-01-01T00:00:00Z',
       bookmarks: { follow: 3 },
@@ -220,7 +220,7 @@ describe('createTopicSectionStructuredData', () => {
     const metricsNoRatings: TopicMetrics = {
       __entity_type: 'topic_metrics',
       id: 'metrics-1',
-      count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+      count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
       ratings: { count: { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 } },
       ratings__updated_at: '2024-01-01T00:00:00Z',
       bookmarks: { follow: 0 },

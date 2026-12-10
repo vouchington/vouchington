@@ -8,7 +8,7 @@ topics:
 
 # Getting Started with Voucha: Your First 5 Minutes
 
-Voucha is designed to be useful from the moment you sign up. This guide walks you through the basics — from creating your account to submitting your first data point — so you can start getting value right away.
+Voucha is designed to be useful from the moment you sign up. This guide walks you through the basics — from creating your account to submitting your first experience — so you can start getting value right away.
 
 ## Step 1: Create Your Account
 
@@ -39,7 +39,7 @@ Your feed combines two streams.
 
 **Topic feed** — News and discussion related to the topics you follow. Sources are trust-scored, so the community's collective judgment determines which domains surface highest. High-quality sources rise; spam and low-effort content sinks.
 
-**Social feed** — Posts, reviews, and data points from people you follow. When someone in your network submits a credit card approval result or publishes a hardware review, it appears here.
+**Social feed** — Posts, reviews, and experiences from people you follow. When someone in your network submits a credit card approval result or publishes a hardware review, it appears here.
 
 The feed is not algorithmic in the engagement-farming sense. It's chronological within trust-weighted tiers. Recent content from trusted sources appears first.
 
@@ -55,9 +55,9 @@ Reviews on Voucha are structurally different from what you'll find elsewhere. Ea
 
 **Comparison reviews** go further — they put two or more products against each other with per-dimension winner picks and conditional recommendations ("If you need X, pick A; if you need Y, pick B").
 
-## Step 6: Understand Data Points
+## Step 6: Understand Experiences
 
-Data Points are the foundation of Voucha. They're structured records that users submit about real-world outcomes — credit card application results, hardware ownership experiences, AI tool usage patterns.
+Experiences are the foundation of Voucha. They're structured records that users submit about real-world outcomes — credit card application results, hardware ownership experiences, AI tool usage patterns.
 
 On any topic page, you'll see aggregates built from these submissions:
 
@@ -67,20 +67,20 @@ On any topic page, you'll see aggregates built from these submissions:
 
 These aggregates show confidence intervals based on sample size. Small datasets display wide intervals to signal uncertainty. Topics with fewer submissions than the minimum threshold show "Not enough data yet" rather than misleading statistics.
 
-## Step 7: Submit Your First Data Point
+## Step 7: Submit Your First Experience
 
-Contributing is what makes Voucha work. Every Data Point you submit improves the picture for everyone who comes after you.
+Contributing is what makes Voucha work. Every Experience you submit improves the picture for everyone who comes after you.
 
 To submit one:
 
 1. Navigate to the relevant topic page (or create a new post)
-2. Select "Add Data Point"
+2. Select "Add Experience"
 3. Fill in the structured fields. Required fields vary by category — for a credit card, you'll need the card name, application result, and credit score range at minimum
 4. Add optional fields for richer data (income range, number of recent inquiries, application method)
 5. Include any free-text notes for context
 6. Submit
 
-Your Data Point is immediately included in the topic's aggregate calculations. New accounts have a short aging period before their contributions carry full weight in aggregates.
+Your Experience is immediately included in the topic's aggregate calculations. New accounts have a short aging period before their contributions carry full weight in aggregates.
 
 ## Step 8: Create Your Landing Page
 

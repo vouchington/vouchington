@@ -4,7 +4,7 @@ import { getCommunityId } from './moderation-analytics-scope.mts'
 import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 import type {
   AutomodPerformanceMetrics,
-  DailyTypedCountDataPoint,
+  DailyTypedCountExperience,
   ModerationAnalyticsScope,
 } from './types.mts'
 
@@ -128,7 +128,7 @@ export async function getAutomodPerformance(
     reviewed_count: reviewedCount,
     false_positive_count: falsePositiveCount,
     false_positive_rate: reviewedCount > 0 ? falsePositiveCount / reviewedCount : null,
-    actions_over_time: (row.actions_over_time as DailyTypedCountDataPoint[]) ?? [],
+    actions_over_time: (row.actions_over_time as DailyTypedCountExperience[]) ?? [],
     confidence_distribution:
       (row.confidence_distribution as AutomodPerformanceMetrics['confidence_distribution']) ?? [],
     sources: (row.sources as AutomodPerformanceMetrics['sources']) ?? [],

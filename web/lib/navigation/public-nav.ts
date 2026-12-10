@@ -30,9 +30,9 @@ const EXPLORE_NAV_GROUP: PublicNavGroup = {
       dataPw: 'sidebar-nav-discussions',
     },
     {
-      label: 'extracted.navigation.publicNav.dataPoints_1da65e3a',
-      href: '/data-points',
-      dataPw: 'sidebar-nav-data-points',
+      label: 'extracted.navigation.publicNav.experiences_1da65e3a',
+      href: '/experiences',
+      dataPw: 'sidebar-nav-experiences',
     },
     {
       label: 'extracted.navigation.publicNav.reviews_84cb7871',

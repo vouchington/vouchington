@@ -10,7 +10,7 @@ import type { NotificationHydration } from './types.mts'
 export type { NotificationText, NotificationTranslate }
 
 const PREFIX = 'notifications.kind.'
-const POST_TYPES = new Set(['review', 'discussion', 'data_point', 'link'])
+const POST_TYPES = new Set(['review', 'discussion', 'experience', 'link'])
 
 /** Renders a notification's localized title and body from its kind, params and hydrated facts. */
 export function renderNotificationText(

@@ -3,7 +3,7 @@ import sql from 'sql-template-strings'
 import { getCommunityId } from './moderation-analytics-scope.mts'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
 import type {
-  DailyTypedCountDataPoint,
+  DailyTypedCountExperience,
   ModerationAnalyticsScope,
   RuleViolationMetrics,
 } from './types.mts'
@@ -51,6 +51,6 @@ export async function getRuleViolations(
   const row = rows[0]!
   return {
     reasons: (row.reasons as RuleViolationMetrics['reasons']) ?? [],
-    reasons_over_time: (row.reasons_over_time as DailyTypedCountDataPoint[]) ?? [],
+    reasons_over_time: (row.reasons_over_time as DailyTypedCountExperience[]) ?? [],
   }
 }

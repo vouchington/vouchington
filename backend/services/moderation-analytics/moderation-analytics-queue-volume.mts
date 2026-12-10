@@ -4,8 +4,8 @@ import { getCommunityId } from './moderation-analytics-scope.mts'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
 import { MODERATION_ANALYTICS_ACTION_TYPES } from './moderation-action-types.mts'
 import type {
-  DailyCountDataPoint,
-  DailyTypedCountDataPoint,
+  DailyCountExperience,
+  DailyTypedCountExperience,
   ModerationAnalyticsScope,
   QueueVolumeMetrics,
 } from './types.mts'
@@ -80,10 +80,10 @@ export async function getQueueVolume(
   return {
     total_reports: (row.total_reports as number) ?? 0,
     pending_reports: (row.pending_reports as number) ?? 0,
-    reports_over_time: (row.reports_over_time as DailyCountDataPoint[]) ?? [],
+    reports_over_time: (row.reports_over_time as DailyCountExperience[]) ?? [],
     clearance_actions_over_time:
-      (row.clearance_actions_over_time as DailyTypedCountDataPoint[]) ?? [],
+      (row.clearance_actions_over_time as DailyTypedCountExperience[]) ?? [],
     moderator_actions_over_time:
-      (row.moderator_actions_over_time as DailyTypedCountDataPoint[]) ?? [],
+      (row.moderator_actions_over_time as DailyTypedCountExperience[]) ?? [],
   }
 }

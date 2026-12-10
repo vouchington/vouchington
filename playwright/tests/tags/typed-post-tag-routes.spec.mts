@@ -37,14 +37,14 @@ test.describe('Typed post tag management', () => {
     await expect(page.getByTestId('manage-tags-current-section')).toContainText(targetName)
   })
 
-  test('data-point category tags attach a genuine searched topic', async ({ page }) => {
+  test('experience category tags attach a genuine searched topic', async ({ page }) => {
     const suffix = randomSuffix()
-    const title = `Tag post data-point ${suffix}`
-    const post = await createTestPost({ title, post_type: 'data_point' })
+    const title = `Tag post experience ${suffix}`
+    const post = await createTestPost({ title, post_type: 'experience' })
     const id = post.id
     const targetName = `Post category ${suffix}`
     await insertTestTopic(targetName, `post-category-${suffix}`, 'topic')
-    await navigateTo(page, `/data-point/${id}/tags/topic`)
+    await navigateTo(page, `/experience/${id}/tags/topic`)
     await expect(page.getByTestId('manage-tags-active-heading')).toHaveText('Category Topics')
     await expect(page.getByTestId('manage-post-tags-content')).toBeVisible()
     await page.getByTestId('tag-autocomplete-input-topic').pressSequentially(targetName)

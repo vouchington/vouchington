@@ -13,7 +13,7 @@ const communityCountKeys = [
   'totalActiveMembers',
   'newDiscussionPosts',
   'newReviewPosts',
-  'newDataPointPosts',
+  'newExperiencePosts',
   'topDiscussionReplyCount',
   'activeMemberCount',
 ] as const

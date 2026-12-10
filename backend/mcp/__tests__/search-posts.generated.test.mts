@@ -221,11 +221,11 @@ describe('search-posts tool', () => {
       post_type: 'review',
       review_topic_ratings: [{ topic_id: testTopicId, rating: 4 }],
     })
-    const dataPoint = await publishPost({
-      title: `${typeToken} Data Point About Travel`,
-      markdown: 'This is a data point post about travel rewards.',
-      post_type: 'data_point',
-      data_point_vertical: 'credit_card',
+    const experience = await publishPost({
+      title: `${typeToken} Experience About Travel`,
+      markdown: 'This is an experience post about travel rewards.',
+      post_type: 'experience',
+      experience_template_key: 'credit_card',
       structured_data: {
         vertical: 'credit_card',
         schema_version: 1,
@@ -247,13 +247,13 @@ describe('search-posts tool', () => {
     const reviewResult = await tool({ text_search_query: typeToken, post_type: 'review' })
     expect(reviewResult.results.every(r => r.post_type === 'review')).toBe(true)
     expect(reviewResult.results.map(row => row.id)).toEqual([review.id])
-    // Test filtering by 'data_point'
-    const dataPointResult = await tool({
+    // Test filtering by 'experience'
+    const experienceResult = await tool({
       text_search_query: typeToken,
-      post_type: 'data_point',
+      post_type: 'experience',
     })
-    expect(dataPointResult.results.every(r => r.post_type === 'data_point')).toBe(true)
-    expect(dataPointResult.results.map(row => row.id)).toEqual([dataPoint.id])
+    expect(experienceResult.results.every(r => r.post_type === 'experience')).toBe(true)
+    expect(experienceResult.results.map(row => row.id)).toEqual([experience.id])
   })
   it('returns a summary without the stored body', async () => {
     const uniqueMarker = `sanitize${crypto.randomUUID().replaceAll('-', '')}`

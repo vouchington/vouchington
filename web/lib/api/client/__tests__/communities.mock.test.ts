@@ -164,10 +164,10 @@ describe('communities client', () => {
     await expectApiWrapperCall({
       mock: mockGet,
       response,
-      call: () => fetchCommunities({ eligible_post_type: 'data_point', limit: 10 }),
+      call: () => fetchCommunities({ eligible_post_type: 'experience', limit: 10 }),
       expectedArgs: [
         '/api/v1/communities',
-        { searchParams: { eligible_post_type: 'data_point', limit: 10 }, signal: undefined },
+        { searchParams: { eligible_post_type: 'experience', limit: 10 }, signal: undefined },
       ],
     })
   })

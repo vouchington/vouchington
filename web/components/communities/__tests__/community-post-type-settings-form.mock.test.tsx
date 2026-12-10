@@ -66,19 +66,19 @@ describe('CommunityPostTypeSettingsForm', () => {
         community={{
           slug: 'rewards',
           should_allow_review_posts: false,
-          should_allow_data_point_posts: true,
+          should_allow_experience_posts: true,
         }}
       />,
     )
 
     fireEvent.click(screen.getByLabelText('Allow reviews'))
-    fireEvent.click(screen.getByLabelText('Allow data points'))
+    fireEvent.click(screen.getByLabelText('Allow experiences'))
     fireEvent.click(screen.getByText('Save Post Types'))
 
     await waitFor(() => {
       expect(mockUpdateCommunityPostTypeSettings).toHaveBeenCalledWith('rewards', {
         should_allow_review_posts: true,
-        should_allow_data_point_posts: false,
+        should_allow_experience_posts: false,
       })
     })
     expect(mockOnSuccess).toHaveBeenCalledWith('Post type settings saved')
@@ -96,7 +96,7 @@ describe('CommunityPostTypeSettingsForm', () => {
         community={{
           slug: 'rewards',
           should_allow_review_posts: false,
-          should_allow_data_point_posts: false,
+          should_allow_experience_posts: false,
         }}
       />,
     )

@@ -48,8 +48,8 @@ export async function getTopicViewerCounts(
       WHERE (topic_id, post_id) >= (${topicId}::uuid, ${NIL}::uuid)
         AND (topic_id, post_id) <= (${topicId}::uuid, ${MAX}::uuid)
       ORDER BY topic_id, post_id LIMIT ${inputCap}
-    ), viewer_data_point_inputs AS MATERIALIZED (
-      SELECT post_id FROM post_data_point_topics
+    ), viewer_experience_inputs AS MATERIALIZED (
+      SELECT post_id FROM post_experience_topics
       WHERE (topic_id, post_id) >= (${topicId}::uuid, ${NIL}::uuid)
         AND (topic_id, post_id) <= (${topicId}::uuid, ${MAX}::uuid)
       ORDER BY topic_id, post_id LIMIT ${inputCap}
@@ -60,8 +60,8 @@ export async function getTopicViewerCounts(
           OR (SELECT COUNT(*) >= ${inputCap} FROM viewer_alias_relation_inputs)
           AS discussions_input_capped,
         (SELECT COUNT(*) >= ${inputCap} FROM viewer_review_inputs) AS reviews_input_capped,
-        (SELECT COUNT(*) >= ${inputCap} FROM viewer_data_point_inputs)
-          AS data_points_input_capped,
+        (SELECT COUNT(*) >= ${inputCap} FROM viewer_experience_inputs)
+          AS experiences_input_capped,
         (
         `)
   query.append(buildTopicViewerDiscussionCount(probeLimit, eligibility)).append(sql`
@@ -85,13 +85,13 @@ export async function getTopicViewerCounts(
           FROM posts candidate_post
           JOIN posts root_post
             ON root_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
-          JOIN viewer_data_point_inputs input ON input.post_id = candidate_post.id
-          WHERE candidate_post.post_type = 'data_point'
+          JOIN viewer_experience_inputs input ON input.post_id = candidate_post.id
+          WHERE candidate_post.post_type = 'experience'
             AND `)
   query.append(eligibility).append(sql`
           LIMIT ${probeLimit}
           ) counted_posts
-        ) AS count__data_points
+        ) AS count__experiences
     `)
   const { rows } = await read(query, options)
 
@@ -99,15 +99,15 @@ export async function getTopicViewerCounts(
 
   const discussions = toCappedCount(row.count__discussions as string, cap)
   const reviews = toCappedCount(row.count__reviews as string, cap)
-  const dataPoints = toCappedCount(row.count__data_points as string, cap)
+  const experiences = toCappedCount(row.count__experiences as string, cap)
   return {
     discussions: discussions.count,
     reviews: reviews.count,
-    'data-points': dataPoints.count,
+    experiences: experiences.count,
     count_capped: {
       discussions: discussions.capped || row.discussions_input_capped === true,
       reviews: reviews.capped || row.reviews_input_capped === true,
-      'data-points': dataPoints.capped || row.data_points_input_capped === true,
+      experiences: experiences.capped || row.experiences_input_capped === true,
     },
   }
 }

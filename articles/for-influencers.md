@@ -20,7 +20,7 @@ Your landing page displays:
 
 - **Your avatar and bio** — Consistent branding across platforms
 - **All your referral links** — Organized by category (credit cards, hardware, AI tools, etc.)
-- **Trust signals** — Your contribution history on Voucha: data points submitted, reviews written, community standing
+- **Trust signals** — Your contribution history on Voucha: experiences submitted, reviews written, community standing
 - **Dynamic OG images** — When shared on social, your page generates a rich preview showing your username, top categories, and contribution count
 
 One URL in your Twitter bio, Instagram profile, YouTube description, and email signature. All your recommendations in one place.
@@ -39,12 +39,12 @@ Here's what separates a Voucha page from a Linktree page: the context that expla
 
 Your contribution history is visible on your landing page:
 
-- How many structured data points you've submitted
+- How many structured experiences you've submitted
 - How many reviews you've written
 - Your contributor tier (verified, trusted)
 - Your engagement across verticals
 
-A creator who has submitted 40 credit card data points, written 15 comparison reviews, and earned trusted status on Voucha presents a fundamentally different signal than a page with just links. Visitors can see that your recommendations come from someone who actually uses and evaluates the products they recommend.
+A creator who has submitted 40 credit card experiences, written 15 comparison reviews, and earned trusted status on Voucha presents a fundamentally different signal than a page with just links. Visitors can see that your recommendations come from someone who actually uses and evaluates the products they recommend.
 
 ## Click Analytics
 
@@ -74,14 +74,14 @@ When a logged-in Voucha user visits any topic page, referral links are ranked by
 
 Your referral links aren't just on your landing page — they're prioritized across the entire platform for everyone who follows you. If someone follows you on Voucha and then visits a credit card topic page, your referral link for that card appears before links from people they don't know.
 
-The way to maximize this: contribute to the platform. Submit data points. Write reviews. The more useful you are to the community, the more visible your links become for your followers. Creators who contribute genuine product intelligence earn more referral visibility than those who just post links.
+The way to maximize this: contribute to the platform. Submit experiences. Write reviews. The more useful you are to the community, the more visible your links become for your followers. Creators who contribute genuine product intelligence earn more referral visibility than those who just post links.
 
 ## Getting Started
 
 1. **Create your account** and choose a recognizable username
 2. **Add your referral links** — Start with your most-recommended products
 3. **Write a bio** that tells visitors who you are and why they should trust your recommendations
-4. **Submit data points** for products you've used — this builds your trust profile immediately
+4. **Submit experiences** for products you've used — this builds your trust profile immediately
 5. **Write a comparison review** in your area of expertise
 6. **Share your @username URL** everywhere — social bios, video descriptions, email signatures
 7. **Check analytics** to see which links get engagement and where traffic comes from

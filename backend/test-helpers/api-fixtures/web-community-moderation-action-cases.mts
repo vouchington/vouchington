@@ -56,7 +56,7 @@ export const webCommunityModerationActionApiFixtureCases: ApiFixtureCase[] = [
     id: 'web.communities.post-type-settings.update.default',
     method: 'PATCH',
     path: `/api/v1/communities/${community.slug}/post-type-settings`,
-    requestBody: { should_allow_review_posts: true, should_allow_data_point_posts: true },
+    requestBody: { should_allow_review_posts: true, should_allow_experience_posts: true },
     route: {
       routeTemplate: '/api/v1/communities/:communitySlug/post-type-settings',
       pathParams: { communitySlug: community.slug },
@@ -67,7 +67,7 @@ export const webCommunityModerationActionApiFixtureCases: ApiFixtureCase[] = [
       community: {
         ...community,
         should_allow_review_posts: true,
-        should_allow_data_point_posts: true,
+        should_allow_experience_posts: true,
       },
     },
     consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],

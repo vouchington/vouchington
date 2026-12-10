@@ -59,7 +59,7 @@ describe('canonical topic attachment interval', () => {
   })
   it.each([
     source.replace('viewer_review_inputs', 'unrelated_input'),
-    source.replace('post_review_topic_ratings', 'post_data_point_topics'),
+    source.replace('post_review_topic_ratings', 'post_experience_topics'),
     source.replace('MATERIALIZED', 'NOT MATERIALIZED'),
     source.replace('ORDER BY topic_id, post_id', 'ORDER BY post_id'),
     '',

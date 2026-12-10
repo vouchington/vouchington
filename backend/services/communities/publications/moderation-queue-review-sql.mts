@@ -62,7 +62,7 @@ function buildCommunityPostQueueQuery(
         WHEN 'review' THEN 'review'
         WHEN 'article' THEN 'article'
         WHEN 'blog_post' THEN 'blog-post'
-        WHEN 'data_point' THEN 'data-point'
+        WHEN 'experience' THEN 'experience'
         ELSE 'discussion'
       END || '/' || ps.slug`
   const query = sql``

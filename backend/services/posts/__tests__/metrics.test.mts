@@ -13,8 +13,8 @@ import {
   addCategoryToRssFeedItem,
   insertScoredPostTopicCategoryRelation,
 } from '@voucha/test-helpers'
-// Relocated from backend/services/topics/__tests__/metrics.test.mts: the data-point case below
-// asserts on `post_data_point_topics`, which only the real createPost write path populates (the
+// Relocated from backend/services/topics/__tests__/metrics.test.mts: the experience case below
+// asserts on `post_experience_topics`, which only the real createPost write path populates (the
 // raw @voucha/test-helpers substitute does not). @services/topics must not depend on
 // @services/posts (posts already prod-deps topics, the kept direction), so this test lives here.
 import { createTestPost } from '@voucha/test-helpers/services/posts/test-support'
@@ -144,7 +144,7 @@ describe('metrics', () => {
       })
     })
 
-    it('includes public counts for discussions, reviews, data points, and latest (source-owned RSS)', async () => {
+    it('includes public counts for discussions, reviews, experiences, and latest (source-owned RSS)', async () => {
       const topic = await createTestTopic({
         user: user,
         name: `Counts Topic ${Math.random().toString(36).slice(2, 8)}`,
@@ -161,10 +161,10 @@ describe('metrics', () => {
 
       await createTestPost({
         user: user,
-        title: `Data Point ${Date.now()}`,
-        markdown: 'data point body',
-        post_type: 'data_point',
-        data_point_vertical: 'credit_card',
+        title: `Experience ${Date.now()}`,
+        markdown: 'experience body',
+        post_type: 'experience',
+        experience_template_key: 'credit_card',
         structured_data: {
           vertical: 'credit_card',
           schema_version: 1,
@@ -190,7 +190,7 @@ describe('metrics', () => {
       expect(metrics?.count).toEqual({
         discussions: 1,
         reviews: 1,
-        'data-points': 1,
+        experiences: 1,
         news: 0,
         latest: 1,
       })

@@ -14,12 +14,12 @@ Voucha is a vouched community for purchase and ownership decisions. These guidel
 
 ## What Belongs On Voucha
 
-Use Voucha to share and compare real experience with products, services, rewards, referral programs, communities, news, podcasts, videos, reviews, and data points.
+Use Voucha to share and compare real experience with products, services, rewards, referral programs, communities, news, podcasts, videos, reviews, and experiences.
 
 Good contributions are specific and useful. They can include:
 
 - Reviews based on your own experience
-- Data points from real applications, purchases, accounts, or ownership
+- Experiences from real applications, purchases, accounts, or ownership
 - Discussions that help people evaluate a product or service
 - Referral links that follow the referral-link rules
 - Topic labels, related links, and community-curated lists
@@ -32,7 +32,7 @@ Do not post, share, promote, or coordinate:
 - Hate speech, harassment, threats, or targeted abuse
 - Sexually explicit material or graphic violence
 - Spam, fake engagement, repetitive low-quality posts, or undisclosed self-promotion
-- Fabricated reviews, fake data points, false ownership claims, or manipulated outcomes
+- Fabricated reviews, fake experiences, false ownership claims, or manipulated outcomes
 - Buying, selling, trading, or marketplace listings
 - Illegal material, fraud, copyright infringement, or illegal goods promotion
 - Partisan political advocacy or unsupported political claims
@@ -40,9 +40,9 @@ Do not post, share, promote, or coordinate:
 
 Voucha may remove prohibited material and may limit, suspend, or terminate accounts that violate these guidelines or the Terms of Service.
 
-## Reviews And Data Points
+## Reviews And Experiences
 
-Reviews and data points should reflect your real experience. Do not invent outcomes, copy someone else's experience as your own, or submit information you know is false.
+Reviews and experiences should reflect your real experience. Do not invent outcomes, copy someone else's experience as your own, or submit information you know is false.
 
 If you have a material connection to a product, issuer, merchant, creator, community, or referral program, disclose it where it matters.
 
@@ -54,7 +54,7 @@ Official Voucha links are labeled as official platform links. User referral link
 
 ## Community Conduct
 
-Disagree with claims, not identities. Keep criticism specific to the product, service, data point, review, or moderation decision.
+Disagree with claims, not identities. Keep criticism specific to the product, service, experience, review, or moderation decision.
 
 Do not target people because of protected characteristics, private personal information, or off-platform disputes. Do not organize harassment or mass-report campaigns.
 

@@ -61,7 +61,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_56_CAPPED_REQUEST_COPY } from './native
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_57_COPYRIGHT_TARGET_LIMIT } from './native-consumer-manifest/claims-57-copyright-target-limit.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_58_POST_CATEGORY_LIMIT } from './native-consumer-manifest/claims-58-post-category-limit.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_59_COPYRIGHT_SUBMISSION_IN_PROGRESS } from './native-consumer-manifest/claims-59-copyright-submission-in-progress.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_60_DATA_POINT_FIELD_ERRORS } from './native-consumer-manifest/claims-60-data-point-field-errors.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_60_EXPERIENCE_FIELD_ERRORS } from './native-consumer-manifest/claims-60-experience-field-errors.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS } from './native-consumer-manifest/claims-61-email-resend-topic-followers.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
@@ -135,7 +135,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_57_COPYRIGHT_TARGET_LIMIT,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_58_POST_CATEGORY_LIMIT,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_59_COPYRIGHT_SUBMISSION_IN_PROGRESS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_60_DATA_POINT_FIELD_ERRORS,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_60_EXPERIENCE_FIELD_ERRORS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS,
 ]
 

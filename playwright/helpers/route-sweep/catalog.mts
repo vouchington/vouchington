@@ -21,7 +21,7 @@ export interface RouteSweepFixtures {
   cardId: string
   communitySlug: string
   compareSlugPair: string
-  dataPointId: string
+  experienceId: string
   discussionCommentId: string
   discussionId: string
   domainId: string
@@ -44,7 +44,7 @@ export const SEEDED_ROUTE_SWEEP_DEFAULTS = {
   blogPostId: '019c64e6-f720-7006-a006-000000000001',
   cardId: '019c64e6-f710-74cb-b36d-130af8ff1067',
   compareSlugPair: 'american-express-gold-vs-chase-sapphire-preferred',
-  dataPointId: '019c64e6-f720-7003-a003-000000000001',
+  experienceId: '019c64e6-f720-7003-a003-000000000001',
   discussionCommentId: '019c64e6-f730-7001-8001-000000000001',
   discussionId: '019c64e6-f720-7001-a001-000000000001',
   domainId: '019c64e6-1000-7000-b000-000000000001',
@@ -110,7 +110,7 @@ export const SITE_MODERATOR_PATTERNS = new Set([
 export const AUTHENTICATED_STATIC_PATTERNS = new Set([
   '/communities/create',
   '/copyright/notices',
-  '/data-points/create',
+  '/experiences/create',
   '/discussions/create',
   '/links/create',
   '/messages',
@@ -133,8 +133,8 @@ export const PLUS_SWEEP_PATTERNS = new Set([
   '/copyright',
   '/copyright/notices',
   '/copyright/notices/new',
-  '/data-points',
-  '/data-points/create',
+  '/experiences',
+  '/experiences/create',
   '/discussion/[id]',
   '/discussions',
   '/discussions/create',

@@ -32,7 +32,7 @@ vi.mock(import('../topic-autocomplete'), () => ({
 const noop = () => {}
 
 describe('CreditCardFields', () => {
-  it('renders data-point-specific fields: Card, Result, Existing Relationship, Approved Credit Limit, Business Application, Application Method, Application Date', () => {
+  it('renders experience-specific fields: Card, Result, Existing Relationship, Approved Credit Limit, Business Application, Application Method, Application Date', () => {
     render(
       <CreditCardFields
         data={{}}

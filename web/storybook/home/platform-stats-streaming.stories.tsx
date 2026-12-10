@@ -9,7 +9,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const stats: PlatformStatsViewModel = {
-  data_point_count: 1480,
+  experience_count: 1480,
   topic_count: 467,
   review_count: 83,
   hostname_count: 36,

@@ -10,18 +10,18 @@ async function openPostEditFromDetail(page: Page) {
 }
 
 test.describe('Owned typed post edit routes', () => {
-  test('data-point cancel discards the hydrated edit without changing the real post', async ({
+  test('experience cancel discards the hydrated edit without changing the real post', async ({
     page,
   }) => {
     const user = await withCleanUser(page)
-    const title = `Owned data-point ${randomSuffix()}`
-    const post = await createTestPost({ user, title, post_type: 'data_point' })
+    const title = `Owned experience ${randomSuffix()}`
+    const post = await createTestPost({ user, title, post_type: 'experience' })
     const postIdentifier = post.slug ?? post.id
-    await navigateTo(page, `/data-point/${post.id}`)
+    await navigateTo(page, `/experience/${post.id}`)
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
     await openPostEditFromDetail(page)
-    await expect(page).toHaveURL(`/data-point/${postIdentifier}/edit`)
-    await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Data Point')
+    await expect(page).toHaveURL(`/experience/${postIdentifier}/edit`)
+    await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Experience')
     const input = page.getByTestId('post-form-title-input')
     await expect(input).toHaveValue(title)
     await input.press('ControlOrMeta+A')
@@ -30,8 +30,8 @@ test.describe('Owned typed post edit routes', () => {
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
     await openPostEditFromDetail(page)
-    await expect(page).toHaveURL(`/data-point/${postIdentifier}/edit`)
-    await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Data Point')
+    await expect(page).toHaveURL(`/experience/${postIdentifier}/edit`)
+    await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Experience')
     await expect(input).toHaveValue(title)
   })
 

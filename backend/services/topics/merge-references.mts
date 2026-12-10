@@ -4,7 +4,7 @@ import type { MergeReferenceTable, TopicMergeReferenceTableName } from './merge-
 export const plainReferences = getPlainTopicMergeReferences()
 
 export const collisionReferences: readonly MergeReferenceTable[] = [
-  { table: 'post_data_point_topics', columns: ['topic_id'], collisionKey: ['post_id', 'topic_id'] },
+  { table: 'post_experience_topics', columns: ['topic_id'], collisionKey: ['post_id', 'topic_id'] },
   {
     table: 'post_explicit_topic_categories',
     columns: ['topic_id'],

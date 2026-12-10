@@ -10,14 +10,14 @@ type ToolResult = {
   rss_feed_count: number
   post_count: number
   review_count: number
-  data_point_count: number
+  experience_count: number
   hostname_count: number
 }
 
 const tool: MergedToolSource<Record<string, never>, ToolResult> = {
   schema: {
     description:
-      'Get Voucha-wide counts: topics, enabled RSS feeds, public posts, reviews, data points and trusted hostnames. The counts are cached for a short time, so they can trail the database slightly.',
+      'Get Voucha-wide counts: topics, enabled RSS feeds, public posts, reviews, experiences and trusted hostnames. The counts are cached for a short time, so they can trail the database slightly.',
     parameters: { type: 'object', properties: {}, required: [], additionalProperties: false },
   },
   meta: {
@@ -32,7 +32,7 @@ const tool: MergedToolSource<Record<string, never>, ToolResult> = {
         'rss_feed_count',
         'post_count',
         'review_count',
-        'data_point_count',
+        'experience_count',
         'hostname_count',
       ]),
     ),
@@ -45,7 +45,7 @@ const tool: MergedToolSource<Record<string, never>, ToolResult> = {
       rss_feed_count: stats.rss_feed_count,
       post_count: stats.post_count,
       review_count: stats.review_count,
-      data_point_count: stats.data_point_count,
+      experience_count: stats.experience_count,
       hostname_count: stats.hostname_count,
     }
   },

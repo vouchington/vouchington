@@ -1,0 +1,85 @@
+import { redirect } from 'next/navigation'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { getMyFinancialProfile, getMyContributionStatus, getTopic } from '@/lib/api/server'
+import { PostForm } from '@/components/posts/post-form'
+import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
+import { isContributionGated } from '@/components/posts/contribution-status'
+import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
+import type { Metadata } from 'next'
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { PageWithAside } from '@/components/page-with-aside'
+import { PostsDiscoveryAside } from '@/components/asides/posts-discovery-aside'
+import { toExperienceTopic } from '@/components/posts/post-form/initial-state'
+import { getEligibleCommunityPostOptions } from '@/components/posts/post-form/community-options'
+import { isPlatformAccount } from '@/lib/auth/account-type'
+import { getTranslations } from '@/lib/i18n/get-translations'
+
+export const dynamic = 'force-dynamic'
+export const metadata: Metadata = createNoIndexMetadata('New Experience')
+
+interface CreateExperiencePageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function CreateExperiencePage({ searchParams }: CreateExperiencePageProps) {
+  const t = await getTranslations()
+  const params = await searchParams
+  const topicId = typeof params.topic_id === 'string' ? params.topic_id : undefined
+  const requestedCommunitySlug = typeof params.community === 'string' ? params.community : undefined
+
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
+
+  const [financialProfileData, contributionData, topicData, communityData] = await Promise.all([
+    getMyFinancialProfile().catch(() => null),
+    getMyContributionStatus({ action: 'experience' }).catch(() => null),
+    topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
+    getEligibleCommunityPostOptions('experience', requestedCommunitySlug),
+  ])
+
+  const isOfficial = isPlatformAccount(user)
+  const isGated = isContributionGated(contributionData)
+  const contributionWaitSeconds = getContributionWaitSeconds(contributionData, Date.now())
+
+  const initialExperienceTopic = topicData ? toExperienceTopic(topicData.topic) : undefined
+
+  return (
+    <PageWithAside
+      aside={<PostsDiscoveryAside showContributionWaits />}
+      showFooter={false}
+    >
+      <div className='max-w-2xl space-y-4'>
+        <h1
+          className='text-2xl font-bold'
+          data-pw='new-experience-heading'
+        >
+          {t('extracted.create.page.newExperience_e87814dd')}
+        </h1>
+        {isOfficial ? (
+          <p
+            className='text-sm text-muted-foreground'
+            data-pw='official-account-experience-gate'
+          >
+            {t('extracted.create.page.officialAccountsCannotShareCommunityData_2e40c7fd')}
+          </p>
+        ) : isGated ? (
+          <ContributionGatedCta
+            status={contributionData.contribution_status}
+            admission={contributionData.admission}
+            canUpgrade={contributionData.can_upgrade}
+            waitSeconds={contributionWaitSeconds}
+            actionNoun={t('extracted.create.page.shareAExperience_83c66a78')}
+          />
+        ) : (
+          <PostForm
+            postType='experience'
+            userFinancialProfile={financialProfileData?.financial_profile ?? null}
+            initialExperienceTopic={initialExperienceTopic}
+            communityOptions={communityData.communityOptions}
+            initialCommunitySlug={communityData.initialCommunitySlug}
+          />
+        )}
+      </div>
+    </PageWithAside>
+  )
+}

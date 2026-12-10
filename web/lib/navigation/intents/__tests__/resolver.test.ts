@@ -111,7 +111,7 @@ const cases: Array<{ title: string; checks: ActiveIntentCheck[] }> = [
   { title: 'resolves /story/123 to posts (WS5)', checks: [['/story/123', 'posts']] },
   { title: 'resolves /discussion/123 to posts (WS5)', checks: [['/discussion/123', 'posts']] },
   { title: 'resolves /review/123 to posts (WS5)', checks: [['/review/123', 'posts']] },
-  { title: 'resolves /data-point/123 to posts (WS5)', checks: [['/data-point/123', 'posts']] },
+  { title: 'resolves /experience/123 to posts (WS5)', checks: [['/experience/123', 'posts']] },
   {
     title: 'resolves /compare/abc-vs-def to topics (WS1)',
     checks: [['/compare/abc-vs-def', 'topics']],

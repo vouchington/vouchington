@@ -9,24 +9,24 @@ import { currentUserCanModerateCommunity } from './authorization.mts'
 import { communityUpdateReturning } from './community-update-returning.mts'
 import { mapCommunityWithOwner, type CommunityRowWithOwner } from './get-mapping.mts'
 
-export type CommunityRootPostType = 'discussion' | 'review' | 'data_point'
+export type CommunityRootPostType = 'discussion' | 'review' | 'experience'
 
 export type UpdateCommunityPostTypeSettingsInput = {
   should_allow_review_posts?: boolean
-  should_allow_data_point_posts?: boolean
+  should_allow_experience_posts?: boolean
 }
 
 export function isCommunityRootPostType(postType: string): postType is CommunityRootPostType {
-  return postType === 'discussion' || postType === 'review' || postType === 'data_point'
+  return postType === 'discussion' || postType === 'review' || postType === 'experience'
 }
 
 export function communityAllowsPostType(
-  community: Pick<Community, 'should_allow_review_posts' | 'should_allow_data_point_posts'>,
+  community: Pick<Community, 'should_allow_review_posts' | 'should_allow_experience_posts'>,
   postType: CommunityRootPostType,
 ): boolean {
   if (postType === 'discussion') return true
   if (postType === 'review') return community.should_allow_review_posts
-  return community.should_allow_data_point_posts
+  return community.should_allow_experience_posts
 }
 
 export async function updateCommunityPostTypeSettings(
@@ -48,11 +48,11 @@ export async function updateCommunityPostTypeSettings(
       'should_allow_review_posts must be boolean',
     )
   }
-  if ('should_allow_data_point_posts' in input) {
+  if ('should_allow_experience_posts' in input) {
     assert(
-      typeof input.should_allow_data_point_posts === 'boolean',
+      typeof input.should_allow_experience_posts === 'boolean',
       422,
-      'should_allow_data_point_posts must be boolean',
+      'should_allow_experience_posts must be boolean',
     )
   }
 
@@ -62,8 +62,8 @@ export async function updateCommunityPostTypeSettings(
   if ('should_allow_review_posts' in input) {
     updates.push(sql`should_allow_review_posts = ${input.should_allow_review_posts}`)
   }
-  if ('should_allow_data_point_posts' in input) {
-    updates.push(sql`should_allow_data_point_posts = ${input.should_allow_data_point_posts}`)
+  if ('should_allow_experience_posts' in input) {
+    updates.push(sql`should_allow_experience_posts = ${input.should_allow_experience_posts}`)
   }
 
   if (updates.length === 0) updates.push(sql`name = name`)

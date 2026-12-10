@@ -27,7 +27,7 @@ const quietModerationCommunity = {
   totalActiveMembers: 0,
   newDiscussionPosts: 0,
   newReviewPosts: 0,
-  newDataPointPosts: 0,
+  newExperiencePosts: 0,
   topDiscussionTitle: null,
   topDiscussionReplyCount: 0,
   activeMemberCount: 0,

@@ -7,7 +7,7 @@ export function makeMetrics(overrides: Partial<TopicMetrics>): TopicMetrics {
     count: {
       discussions: 0,
       reviews: 0,
-      'data-points': 0,
+      experiences: 0,
       news: 0,
       latest: 0,
     },

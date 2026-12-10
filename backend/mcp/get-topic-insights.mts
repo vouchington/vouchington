@@ -1,14 +1,14 @@
 import type { MergedToolSource } from './create-merged-tool.mts'
 import type { BasicUser } from '@services/users/types'
-import { getTopicDataPointInsights } from '@services/data-points/insights'
-import { DATA_POINT_VERTICALS } from '@ts-shared/data-points'
+import { getTopicExperienceInsights } from '@services/experiences/insights'
+import { EXPERIENCE_TEMPLATE_KEYS } from '@ts-shared/experiences'
 import type { Money } from '@ts-shared/money'
 import { resolveTopic } from '@services/entity-references/resolve-topic'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
 import { outcomeSchema } from '@vouchington/mcp-server/schema'
 import { INSIGHTS_PROPERTIES } from './topic-output-schema-parts.mts'
 
-const VERTICALS = DATA_POINT_VERTICALS.map(o => o.value)
+const VERTICALS = EXPERIENCE_TEMPLATE_KEYS.map(o => o.value)
 
 type ToolArgs = {
   topic_id: string
@@ -66,7 +66,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
         return { success: false, error: 'Topic not found' }
       }
 
-      const insights = await getTopicDataPointInsights(topic.id, {
+      const insights = await getTopicExperienceInsights(topic.id, {
         vertical: args.vertical,
       })
 

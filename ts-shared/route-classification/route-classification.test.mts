@@ -245,7 +245,7 @@ describe('pattern exports', () => {
 
   it('INDEXABLE_TOPIC_SUBPAGES contains expected entries', () => {
     expect([...INDEXABLE_TOPIC_SUBPAGES].toSorted()).toEqual(
-      ['data-points', 'latest', 'news', 'posts', 'referral-links', 'reviews'].toSorted(),
+      ['experiences', 'latest', 'news', 'posts', 'referral-links', 'reviews'].toSorted(),
     )
   })
 

@@ -127,7 +127,7 @@ export type CommunityModerationSummaryEmailProps = LocalizedEmailProps & {
     totalActiveMembers: number
     newDiscussionPosts: number
     newReviewPosts: number
-    newDataPointPosts: number
+    newExperiencePosts: number
     topDiscussionTitle: string | null
     topDiscussionReplyCount: number
     activeMemberCount: number

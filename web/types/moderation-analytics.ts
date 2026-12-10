@@ -17,12 +17,12 @@ export interface ModerationTransparency {
   }[]
 }
 
-interface DailyCountDataPoint {
+interface DailyCountExperience {
   date: string
   count: number
 }
 
-export interface DailyTypedCountDataPoint {
+export interface DailyTypedCountExperience {
   date: string
   type: string
   count: number
@@ -43,16 +43,16 @@ export interface ModerationAnalytics {
   queue_volume: {
     total_reports: number
     pending_reports: number
-    reports_over_time: DailyCountDataPoint[]
-    clearance_actions_over_time: DailyTypedCountDataPoint[]
-    moderator_actions_over_time: DailyTypedCountDataPoint[]
+    reports_over_time: DailyCountExperience[]
+    clearance_actions_over_time: DailyTypedCountExperience[]
+    moderator_actions_over_time: DailyTypedCountExperience[]
   }
   rule_violations: {
     reasons: {
       reason: string
       count: number
     }[]
-    reasons_over_time: DailyTypedCountDataPoint[]
+    reasons_over_time: DailyTypedCountExperience[]
   }
   automod_performance: {
     total_actions: number
@@ -60,7 +60,7 @@ export interface ModerationAnalytics {
     reviewed_count: number
     false_positive_count: number
     false_positive_rate: number | null
-    actions_over_time: DailyTypedCountDataPoint[]
+    actions_over_time: DailyTypedCountExperience[]
     confidence_distribution: {
       bucket: string
       count: number
@@ -75,7 +75,7 @@ export interface ModerationAnalytics {
       actor_user_id: string
       total: number
       counts: Record<string, number>
-      weekly_counts: DailyTypedCountDataPoint[]
+      weekly_counts: DailyTypedCountExperience[]
     }[]
     users: Record<
       string,

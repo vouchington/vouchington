@@ -4,7 +4,7 @@ import { createTranslator, type Translator } from '@ts-shared/ui-messages'
 import { CompareDataInsights } from '../compare-data-insights'
 import { ComparePage } from '../compare-page'
 import type { Topic, TopicMetrics } from '@/types/topics'
-import type { TopicDataPointInsights } from '@/types/topic-data-point-insights'
+import type { TopicExperienceInsights } from '@/types/topic-experience-insights'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 
 vi.mock(
@@ -50,13 +50,13 @@ describe('ComparePage', () => {
           ratingCounts: { '1': 0, '2': 0, '3': 0, '4': 6250, '5': 6250 },
           reviews: 10_000,
           discussions: 20_000,
-          dataPoints: 30_000,
+          experiences: 30_000,
         })}
         metricsB={makeMetrics({
           ratingCounts: { '1': 0, '2': 0, '3': 5000, '4': 0, '5': 10_000 },
           reviews: 40_000,
           discussions: 50_000,
-          dataPoints: 60_000,
+          experiences: 60_000,
         })}
         insightsA={makeInsights({
           total_count: 70_000,
@@ -83,8 +83,8 @@ describe('ComparePage', () => {
     expect(rowValues('Total Ratings')).toEqual(['12.500', '15.000'])
     expect(rowValues('Reviews')).toEqual(['10.000', '40.000'])
     expect(rowValues('Discussions')).toEqual(['20.000', '50.000'])
-    expect(rowValues('Data Points')).toEqual(['30.000', '60.000'])
-    expect(rowValues('Total Data Points')).toEqual(['70.000', '80.000'])
+    expect(rowValues('Experiences')).toEqual(['30.000', '60.000'])
+    expect(rowValues('Total Experiences')).toEqual(['70.000', '80.000'])
     expect(rowValues('Approval Rate')).toEqual(['75\u00A0%', '50\u00A0%'])
     expect(rowValues('Median Credit Limit')).toEqual([
       '10.000,00\u00A0$, 20.000\u00A0¥',
@@ -152,12 +152,12 @@ function makeMetrics({
   ratingCounts,
   reviews,
   discussions,
-  dataPoints,
+  experiences,
 }: {
   ratingCounts: TopicMetrics['ratings']['count']
   reviews: number
   discussions: number
-  dataPoints: number
+  experiences: number
 }): TopicMetrics {
   return {
     __entity_type: 'topic_metrics',
@@ -165,7 +165,7 @@ function makeMetrics({
     count: {
       reviews,
       discussions,
-      'data-points': dataPoints,
+      experiences: experiences,
       news: 0,
       latest: 0,
     },
@@ -181,8 +181,11 @@ function makeMetrics({
 }
 
 function makeInsights(
-  overrides: Pick<TopicDataPointInsights, 'total_count' | 'approval_rate' | 'median_credit_limits'>,
-): TopicDataPointInsights {
+  overrides: Pick<
+    TopicExperienceInsights,
+    'total_count' | 'approval_rate' | 'median_credit_limits'
+  >,
+): TopicExperienceInsights {
   return {
     approved_count: 0,
     denied_count: 0,

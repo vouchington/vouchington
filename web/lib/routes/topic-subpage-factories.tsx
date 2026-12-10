@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
-import { TopicDataPointsPage } from '@/components/topics/topic-data-points-page'
+import { TopicExperiencesPage } from '@/components/topics/topic-experiences-page'
 import { TopicPostsPage } from '@/components/topics/topic-posts-page'
 import { TopicReviewsPage } from '@/components/topics/topic-reviews-page'
 import { getTopic } from '@/lib/api/server'
@@ -141,7 +141,7 @@ export function createTopicReviewsPage(slug: string) {
   return { generateMetadata, default: TopicReviewsRoutePage }
 }
 
-export function createTopicDataPointsPage(slug: string) {
+export function createTopicExperiencesPage(slug: string) {
   async function generateMetadata({
     params,
   }: {
@@ -152,16 +152,16 @@ export function createTopicDataPointsPage(slug: string) {
       const [topicData, t] = await Promise.all([getTopic(id), getTranslations()])
       if (!topicData) return createNoIndexMetadata()
       return createTopicSectionMetadata(topicData.topic, slug, {
-        label: t('extracted.routes.topicSubpageFactories.dataPoints_1da65e3a'),
-        path: 'data-points',
-        rssUrl: `/rss/posts?topics=${encodeURIComponent(topicData.topic.slug)}&post_type=data_point`,
+        label: t('extracted.routes.topicSubpageFactories.experiences_1da65e3a'),
+        path: 'experiences',
+        rssUrl: `/rss/posts?topics=${encodeURIComponent(topicData.topic.slug)}&post_type=experience`,
       })
     } catch {
       return createNoIndexMetadata()
     }
   }
 
-  async function TopicDataPointsRoutePage({ params, searchParams }: SubPageProps) {
+  async function TopicExperiencesRoutePage({ params, searchParams }: SubPageProps) {
     const { id } = await params
     const resolvedSearchParams = await searchParams
     const [topicData, t] = await Promise.all([getTopic(id), getTranslations()])
@@ -171,8 +171,8 @@ export function createTopicDataPointsPage(slug: string) {
       topicData.topic,
       slug,
       {
-        label: t('extracted.routes.topicSubpageFactories.dataPoints_1da65e3a'),
-        path: 'data-points',
+        label: t('extracted.routes.topicSubpageFactories.experiences_1da65e3a'),
+        path: 'experiences',
       },
       topicData.topic_categories,
       topicData.topic_metrics,
@@ -182,7 +182,7 @@ export function createTopicDataPointsPage(slug: string) {
       <>
         <AnonymousStructuredDataScript data={structuredData.topic} />
         <AnonymousStructuredDataScript data={structuredData.breadcrumbs} />
-        <TopicDataPointsPage
+        <TopicExperiencesPage
           id={id}
           searchParams={resolvedSearchParams}
         />
@@ -190,5 +190,5 @@ export function createTopicDataPointsPage(slug: string) {
     )
   }
 
-  return { generateMetadata, default: TopicDataPointsRoutePage }
+  return { generateMetadata, default: TopicExperiencesRoutePage }
 }

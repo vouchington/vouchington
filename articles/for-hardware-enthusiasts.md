@@ -24,7 +24,7 @@ Owner-reported performance data captures what benchmarks can't:
 - Noise levels in real rooms, not anechoic chambers
 - Battery life under actual usage patterns, not manufacturer test loops
 
-Voucha data points include structured fields for these metrics — FPS, temperatures, battery life, transfer speeds — submitted by owners with their specific configurations documented. Aggregated across hundreds of owners, the distribution of real-world performance is more useful than any single reviewer's test results.
+Voucha experiences include structured fields for these metrics — FPS, temperatures, battery life, transfer speeds — submitted by owners with their specific configurations documented. Aggregated across hundreds of owners, the distribution of real-world performance is more useful than any single reviewer's test results.
 
 ## Failure Rate Tracking Over Time
 
@@ -32,7 +32,7 @@ This is the data no review site provides: what percentage of units fail, when, a
 
 Professional reviewers test hardware for days or weeks. They can assess performance, build quality, and features. They can't assess reliability because they don't own the hardware for years.
 
-Voucha tracks failure data through structured data points:
+Voucha tracks failure data through structured experiences:
 
 - Ownership duration at time of report
 - Whether a failure occurred
@@ -43,9 +43,9 @@ Aggregated into longevity curves and failure rate calculations, this data reveal
 
 - "8% of Brand X 4080s report artifacts within 18 months"
 - "Brand Y PSUs show a 3% capacitor failure rate after 3 years, vs 1% industry average"
-- "No reported failures on this NVMe model across 240 data points averaging 14 months of ownership"
+- "No reported failures on this NVMe model across 240 experiences averaging 14 months of ownership"
 
-Confidence intervals communicate uncertainty honestly. A failure rate from 20 data points has a wide interval. A failure rate from 500 data points is statistically meaningful. You can see the difference at a glance.
+Confidence intervals communicate uncertainty honestly. A failure rate from 20 experiences has a wide interval. A failure rate from 500 experiences is statistically meaningful. You can see the difference at a glance.
 
 ## Trust-Scored Review Sources
 
@@ -74,7 +74,7 @@ Each dimension gets a separate rating, and comparison reviews require a winner p
 
 Hardware compatibility is one of the most frustrating parts of building systems. Will this RAM run at rated speed on this motherboard? Does this GPU fit in this case with that cooler? Does this PSU have the right connectors?
 
-Manufacturer compatibility lists are incomplete or outdated. Forum threads have scattered reports. Voucha's structured data points capture:
+Manufacturer compatibility lists are incomplete or outdated. Forum threads have scattered reports. Voucha's structured experiences capture:
 
 - Confirmed working configurations (motherboard + RAM + settings)
 - Confirmed compatibility issues
@@ -86,7 +86,7 @@ Aggregated and weighted by contributor trust, this builds a community-verified c
 
 - **Before you buy**: Aggregate failure rates, real-world performance distributions, and community trust-scored review sources for the hardware you're considering
 - **When you buy**: Trust-ranked referral links from people in your network
-- **After you buy**: Submit your own data points — performance metrics, ownership duration, failures — to help the community and build your trust profile
+- **After you buy**: Submit your own experiences — performance metrics, ownership duration, failures — to help the community and build your trust profile
 - **When comparing**: Structured comparison reviews with per-dimension ratings, winner picks, and use-case tags
 
-The hardware data that matters most is the data that takes the longest to collect: reliability, longevity, real-world performance over time. Every data point you contribute adds to a dataset that no professional reviewer, no manufacturer, and no forum thread can build on its own.
+The hardware data that matters most is the data that takes the longest to collect: reliability, longevity, real-world performance over time. Every experience you contribute adds to a dataset that no professional reviewer, no manufacturer, and no forum thread can build on its own.

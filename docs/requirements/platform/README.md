@@ -1,6 +1,6 @@
 # Platform
 
-Backend platform requirements: API performance, job replayability, data points, email classification, and agent access.
+Backend platform requirements: API performance, job replayability, experiences, email classification, and agent access.
 
 ## Documents
 
@@ -8,6 +8,6 @@ Backend platform requirements: API performance, job replayability, data points, 
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | [API Performance](./api-performance.md)                   | Performance conventions for all backend API routes                                      |
 | [Job Replayability & Idempotency](./JOB-REPLAYABILITY.md) | Idempotency standard and rules for glide-mq jobs                                        |
-| [Data Points Spec](./data-points-spec.md)                 | Why data points are public, anonymous, and versioned                                    |
+| [Experiences Spec](./experiences-spec.md)                 | Why experiences are public, anonymous, and versioned                                    |
 | [Agent Access](./agent-access.md)                         | Why and how discovery steers AI agents to the API and MCP instead of browser automation |
 | [Email Classification](./email-classification.md)         | Why every outbound email is classified                                                  |

@@ -8,7 +8,7 @@ const meta = {
   args: {
     communitySlug: 'credit-cards',
     allowReviewPosts: true,
-    allowDataPointPosts: true,
+    allowExperiencePosts: true,
     contributionWait: null,
   },
   render: args => (

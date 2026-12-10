@@ -8,7 +8,7 @@ import {
   createTestUser,
   insertScoredPostTopicCategoryRelation,
   insertTestReview,
-  insertTestDataPoint,
+  insertTestExperience,
   setPostBroadcastForTest,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -38,7 +38,7 @@ describe('capped topic viewer counts', () => {
       }
       expect(await getTopicViewerCounts(viewer, topic.id)).toMatchObject({
         discussions: 1,
-        count_capped: { discussions: false, reviews: false, 'data-points': false },
+        count_capped: { discussions: false, reviews: false, experiences: false },
       })
       const second = await createTestPost({ user: viewer, post_type: 'discussion' })
       await createActivePostTopicAliasRelationForTest({
@@ -48,7 +48,7 @@ describe('capped topic viewer counts', () => {
       })
       expect(await getTopicViewerCounts(viewer, topic.id)).toMatchObject({
         discussions: 1,
-        count_capped: { discussions: true, reviews: false, 'data-points': false },
+        count_capped: { discussions: true, reviews: false, experiences: false },
       })
     } finally {
       restore()
@@ -74,7 +74,7 @@ describe('capped topic viewer counts', () => {
       })
       expect(await getTopicViewerCounts(viewer, topic.id)).toMatchObject({
         discussions: 0,
-        count_capped: { discussions: true, reviews: false, 'data-points': false },
+        count_capped: { discussions: true, reviews: false, experiences: false },
       })
     } finally {
       restore()
@@ -191,7 +191,7 @@ describe('capped topic viewer counts', () => {
     }
   })
 
-  it.each(['reviews', 'data-points'] as const)(
+  it.each(['reviews', 'experiences'] as const)(
     'bounds raw %s inputs before checking viewer eligibility',
     async kind => {
       await topicsWorkConfig.waitForInitialization()
@@ -209,7 +209,7 @@ describe('capped topic viewer counts', () => {
                 topicRatings: [{ topicId: topic.id, rating: 5 }],
                 createdAt,
               })
-            : insertTestDataPoint({
+            : insertTestExperience({
                 title: `Bounded ${topic.id}`,
                 slug: `bounded-${topic.id}-${createdAt.getTime()}`,
                 createdById: author.id,
@@ -240,7 +240,7 @@ describe('capped topic viewer counts', () => {
     },
   )
 
-  it.each(['reviews', 'data-points'] as const)(
+  it.each(['reviews', 'experiences'] as const)(
     'marks exact %s input exhaustion conservatively',
     async kind => {
       await topicsWorkConfig.waitForInitialization()
@@ -256,7 +256,7 @@ describe('capped topic viewer counts', () => {
             topicRatings: [{ topicId: topic.id, rating: 5 }],
           })
         else
-          await insertTestDataPoint({
+          await insertTestExperience({
             title: `Exact ${topic.id}`,
             slug: `exact-${topic.id}`,
             createdById: viewer.id,

@@ -4,7 +4,7 @@ import {
   createTestUser,
   createTestUserWithAge,
   getEntityRelation,
-  getPostDataPointTopicIds,
+  getPostExperienceTopicIds,
   insertTestCard,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
@@ -42,9 +42,9 @@ describe('post explicit topic provenance', () => {
 
   async function makeDualProvenancePost(topicId: string) {
     return createPost(author, WEB_PROVENANCE, {
-      post_type: 'data_point',
+      post_type: 'experience',
       title: `Dual topic provenance ${Date.now().toString(36)}`,
-      data_point_vertical: 'credit_card',
+      experience_template_key: 'credit_card',
       structured_data: makeStructuredData([topicId]),
       categories: [{ type: 'topic', topic_id: topicId }],
     })
@@ -54,11 +54,11 @@ describe('post explicit topic provenance', () => {
     const post = await makeDualProvenancePost(topicA)
 
     const updated = await updatePost(author, post!, {
-      data_point_vertical: 'credit_card',
+      experience_template_key: 'credit_card',
       structured_data: makeStructuredData([topicB]),
     })
 
-    expect(await getPostDataPointTopicIds(post!.id)).toEqual([topicB])
+    expect(await getPostExperienceTopicIds(post!.id)).toEqual([topicB])
     expect(explicitTopicIds(updated!)).toContain(topicA)
     await expectTopicRelationToBePositive(post!.id, topicA)
   })
@@ -68,7 +68,7 @@ describe('post explicit topic provenance', () => {
 
     const updated = await updatePost(author, post!, { categories: [] })
 
-    expect(await getPostDataPointTopicIds(post!.id)).toEqual([topicA])
+    expect(await getPostExperienceTopicIds(post!.id)).toEqual([topicA])
     expect(explicitTopicIds(updated!)).not.toContain(topicA)
     await expectTopicRelationToBePositive(post!.id, topicA)
   })

@@ -59,11 +59,11 @@ export const UnknownReason: Story = {
   render: () => (
     <EntityStoryFrame title='Contribution Gating — Unknown Reason'>
       <div className='max-w-2xl space-y-4'>
-        <h1 className='text-2xl font-bold'>New Data Point</h1>
+        <h1 className='text-2xl font-bold'>New Experience</h1>
         <ContributionGatedCta
           status={unknownStatus}
           canUpgrade={false}
-          actionNoun='share a data point'
+          actionNoun='share an experience'
         />
       </div>
     </EntityStoryFrame>

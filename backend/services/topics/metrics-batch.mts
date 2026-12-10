@@ -21,7 +21,7 @@ type TopicMetricsBatchRow = {
   input_order: number
   count__discussions: string
   count__reviews: string
-  count__data_points: string
+  count__experiences: string
   count__news: string
   count__latest: string
   ratings__count__1: number | null
@@ -65,7 +65,7 @@ export const getTopicMetricsByAnyBatch = async (
     const { input_order: _inputOrder, ...metrics } = row
     const discussions = toCappedCount(metrics.count__discussions, cap)
     const reviews = toCappedCount(metrics.count__reviews, cap)
-    const dataPoints = toCappedCount(metrics.count__data_points, cap)
+    const experiences = toCappedCount(metrics.count__experiences, cap)
     const news = toCappedCount(metrics.count__news, cap)
     const latest = toCappedCount(metrics.count__latest, cap)
     return {
@@ -74,14 +74,14 @@ export const getTopicMetricsByAnyBatch = async (
       count: {
         discussions: discussions.count,
         reviews: reviews.count,
-        'data-points': dataPoints.count,
+        experiences: experiences.count,
         news: news.count,
         latest: latest.count,
       },
       count_capped: {
         discussions: discussions.capped,
         reviews: reviews.capped,
-        'data-points': dataPoints.capped,
+        experiences: experiences.capped,
         news: news.capped,
         latest: latest.capped,
       },

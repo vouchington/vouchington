@@ -94,7 +94,7 @@ test.describe('Post search and pagination', () => {
       await expect(main.getByTestId('post-card-type-badge-review')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-discussion')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-blog_post')).toHaveCount(0)
-      await expect(main.getByTestId('post-card-type-badge-data_point')).toHaveCount(0)
+      await expect(main.getByTestId('post-card-type-badge-experience')).toHaveCount(0)
     })
 
     test('/blog only shows blog_post-type posts', async ({ page }) => {
@@ -104,7 +104,7 @@ test.describe('Post search and pagination', () => {
       await expect(main.getByTestId('post-card-type-badge-article')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-review')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-discussion')).toHaveCount(0)
-      await expect(main.getByTestId('post-card-type-badge-data_point')).toHaveCount(0)
+      await expect(main.getByTestId('post-card-type-badge-experience')).toHaveCount(0)
     })
 
     test('/reviews only shows review-type posts', async ({ page }) => {
@@ -114,7 +114,7 @@ test.describe('Post search and pagination', () => {
       await expect(main.getByTestId('post-card-type-badge-article')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-discussion')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-blog_post')).toHaveCount(0)
-      await expect(main.getByTestId('post-card-type-badge-data_point')).toHaveCount(0)
+      await expect(main.getByTestId('post-card-type-badge-experience')).toHaveCount(0)
     })
   })
 

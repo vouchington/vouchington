@@ -51,7 +51,7 @@ export function assertBackendRowContracts(program: Program): void {
     privacy: 'PostPrivacy',
     is_anonymous: 'boolean',
     structured_data: 'unknown',
-    data_point_vertical: 'string | null',
+    experience_template_key: 'string | null',
     declared_language: 'string | null',
     deleted_at: 'Date | null',
     archived_at: 'Date | null',

@@ -40,7 +40,7 @@ describe('routes-extended', () => {
           total_posts: expect.any(Number),
           posts_by_type: expect.objectContaining({
             review: expect.any(Number),
-            data_point: expect.any(Number),
+            experience: expect.any(Number),
             discussion: expect.any(Number),
             comment: expect.any(Number),
             story: expect.any(Number),

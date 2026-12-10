@@ -40,7 +40,7 @@ describe('createTopicReviewSectionStructuredData', () => {
     const metricsWithRatings: TopicMetrics = {
       __entity_type: 'topic_metrics',
       id: 'metrics-1',
-      count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+      count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
       ratings: {
         count: { '5': 50, '4': 30, '3': 10, '2': 5, '1': 5 },
       },
@@ -67,7 +67,7 @@ describe('createTopicReviewSectionStructuredData', () => {
     const metricsWithRatings: TopicMetrics = {
       __entity_type: 'topic_metrics',
       id: 'metrics-1',
-      count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+      count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
       ratings: {
         count: { '5': 50, '4': 30, '3': 10, '2': 5, '1': 5 },
       },
@@ -94,7 +94,7 @@ describe('createTopicReviewSectionStructuredData', () => {
     const metricsWithoutRatings: TopicMetrics = {
       __entity_type: 'topic_metrics',
       id: 'metrics-1',
-      count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+      count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
       ratings: {
         count: { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 },
       },
@@ -128,7 +128,7 @@ describe('createTopicReviewSectionStructuredData', () => {
     const metricsWithRatings: TopicMetrics = {
       __entity_type: 'topic_metrics',
       id: 'metrics-1',
-      count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+      count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
       ratings: {
         count: { '5': 100, '4': 50, '3': 25, '2': 10, '1': 5 },
       },
@@ -162,7 +162,7 @@ describe('createTopicReviewSectionStructuredData', () => {
     const metricsWithRatings: TopicMetrics = {
       __entity_type: 'topic_metrics',
       id: 'metrics-1',
-      count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+      count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
       ratings: {
         count: { '5': 10, '4': 5, '3': 2, '2': 1, '1': 2 },
       },

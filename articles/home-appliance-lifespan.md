@@ -36,7 +36,7 @@ Whether this is deliberate or simply the consequence of cost optimization and fe
 
 ## What Crowd-Sourced Failure Data Reveals
 
-Imagine structured data points from thousands of appliance owners, each recording:
+Imagine structured experiences from thousands of appliance owners, each recording:
 
 | Field             | Type                 | What It Reveals                         |
 | ----------------- | -------------------- | --------------------------------------- |
@@ -56,8 +56,8 @@ With this data, patterns emerge that no other source can provide:
 
 Average and median lifespans by brand, within product categories:
 
-- "Brand X dishwashers have a median lifespan of 7.2 years across 340 data points"
-- "Brand Y washing machines have a median lifespan of 5.8 years across 210 data points"
+- "Brand X dishwashers have a median lifespan of 7.2 years across 340 experiences"
+- "Brand Y washing machines have a median lifespan of 5.8 years across 210 experiences"
 
 These numbers, backed by confidence intervals, give consumers something they've never had: comparative reliability data at the brand and model level.
 
@@ -84,7 +84,7 @@ Owner-reported data on repair costs, repair success rates, and post-repair lifes
 
 ### Longevity Curves
 
-Survival analysis across thousands of data points creates longevity curves — the percentage of units still functioning at each age milestone:
+Survival analysis across thousands of experiences creates longevity curves — the percentage of units still functioning at each age milestone:
 
 | Age      | Category Average | Brand X | Brand Y |
 | -------- | ---------------- | ------- | ------- |
@@ -95,11 +95,11 @@ Survival analysis across thousands of data points creates longevity curves — t
 
 This kind of visual, comparative data has never existed for consumer appliances. It's only possible with structured data collection at scale.
 
-## Why Structured Data Points Are Essential
+## Why Structured Experiences Are Essential
 
-Unstructured reviews don't support this analysis. "My dishwasher broke after 4 years, terrible quality" is a data point buried in free text. Structured data points with typed fields — purchase date, failure date, failure component, repair outcome — feed directly into the aggregate calculations that produce longevity curves, failure mode analysis, and brand comparisons.
+Unstructured reviews don't support this analysis. "My dishwasher broke after 4 years, terrible quality" is an experience buried in free text. Structured experiences with typed fields — purchase date, failure date, failure component, repair outcome — feed directly into the aggregate calculations that produce longevity curves, failure mode analysis, and brand comparisons.
 
-Every data point matters. Even reporting that your appliance is still working fine after 6 years is valuable — survival analysis needs working units, not just failures, to calculate accurate rates.
+Every experience matters. Even reporting that your appliance is still working fine after 6 years is valuable — survival analysis needs working units, not just failures, to calculate accurate rates.
 
 ## What This Means for You
 
@@ -109,4 +109,4 @@ Owner-reported lifespan data cuts through this opacity. When you can see that a 
 
 Voucha is building the infrastructure to collect, aggregate, and display this data — with the same confidence intervals, trust weighting, and contributor verification that power the credit card and hardware verticals. Early contributors who submit their appliance ownership data will help establish the baseline that makes these aggregates possible.
 
-Your working dishwasher is a data point. Your broken washing machine is a data point. Both matter.
+Your working dishwasher is an experience. Your broken washing machine is an experience. Both matter.

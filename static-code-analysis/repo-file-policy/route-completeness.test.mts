@@ -22,7 +22,7 @@ const TOPIC_SUBPAGES = [
 ] as const
 
 // Routable post types — excludes non-route internal types (comment, topic_recommendation)
-const POST_SLUGS = ['article', 'blog-post', 'data-point', 'discussion', 'review', 'story'] as const
+const POST_SLUGS = ['article', 'blog-post', 'experience', 'discussion', 'review', 'story'] as const
 
 const POST_SUBPAGES = [
   '[id]/page.tsx',
@@ -60,7 +60,7 @@ describe('(posts) edit page completeness', () => {
 // (use static `export const metadata` instead of a generateMetadata function)
 const TOPIC_SUBPAGES_WITH_GENERATE_METADATA = [
   'page.tsx',
-  'data-points/page.tsx',
+  'experiences/page.tsx',
   'latest/page.tsx',
   'news/page.tsx',
   'posts/page.tsx',

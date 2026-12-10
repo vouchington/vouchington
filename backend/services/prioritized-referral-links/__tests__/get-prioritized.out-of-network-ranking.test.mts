@@ -7,7 +7,7 @@ import {
   createTestMembership,
   insertTestPost,
   insertTestPostReview,
-  insertTestDataPoint,
+  insertTestExperience,
   insertTestTopic,
   setTopicReferralProgramId,
   setPostVotesScoreUp,
@@ -79,8 +79,8 @@ describe('get-prioritized prioritized referral out-of-network ranking', () => {
 
     const suffix = createRandomString(8)
 
-    // bothUser has data point + review for this referral program
-    await insertTestDataPoint({
+    // bothUser has experience + review for this referral program
+    await insertTestExperience({
       title: `DP ${suffix}`,
       slug: `dp-${suffix}`,
       createdById: bothUser.id,
@@ -95,8 +95,8 @@ describe('get-prioritized prioritized referral out-of-network ranking', () => {
     })
     await insertTestPostReview(reviewId, referralProgramId)
 
-    // oneUser has only data point
-    await insertTestDataPoint({
+    // oneUser has only experience
+    await insertTestExperience({
       title: `DP2 ${suffix}`,
       slug: `dp2-${suffix}`,
       createdById: oneUser.id,
@@ -143,7 +143,7 @@ describe('get-prioritized prioritized referral out-of-network ranking', () => {
     await setTopicReferralProgramId(linkedId, referralProgramId)
 
     const reviewSlug = `public-scope-review-${suffix}`
-    const [publicReview, privateReview, unrelatedDataPoint] = await Promise.all([
+    const [publicReview, privateReview, unrelatedExperience] = await Promise.all([
       insertTestPost({
         title: `Public Scope Review ${suffix}`,
         slug: reviewSlug,
@@ -160,9 +160,9 @@ describe('get-prioritized prioritized referral out-of-network ranking', () => {
         privacy: 'private',
         broadcast: 'followers',
       }),
-      insertTestDataPoint({
-        title: `Unrelated Scope Data Point ${suffix}`,
-        slug: `unrelated-scope-data-point-${suffix}`,
+      insertTestExperience({
+        title: `Unrelated Scope Experience ${suffix}`,
+        slug: `unrelated-scope-experience-${suffix}`,
         createdById: contributor.id,
         topicId: unrelatedId,
       }),
@@ -173,7 +173,7 @@ describe('get-prioritized prioritized referral out-of-network ranking', () => {
       insertTestPostReview(publicReview, unrelatedId, 5),
       insertTestPostReview(privateReview, referralProgramId),
       setPostVotesScoreUp(privateReview, 50),
-      setPostVotesScoreUp(unrelatedDataPoint, 100),
+      setPostVotesScoreUp(unrelatedExperience, 100),
     ])
 
     const { links } = await rankedLinks()
@@ -227,15 +227,15 @@ describe('get-prioritized prioritized referral out-of-network ranking', () => {
 
     const suffix = createRandomString(8)
 
-    // Both users have a data point for this referral program (same contribution_rank = 2)
+    // Both users have an experience for this referral program (same contribution_rank = 2)
     const [highPostId] = await Promise.all([
-      insertTestDataPoint({
+      insertTestExperience({
         title: `High Score ${suffix}`,
         slug: `high-score-${suffix}`,
         createdById: highUser.id,
         topicId: referralProgramId,
       }),
-      insertTestDataPoint({
+      insertTestExperience({
         title: `Low Score ${suffix}`,
         slug: `low-score-${suffix}`,
         createdById: lowUser.id,

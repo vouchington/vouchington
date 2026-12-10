@@ -41,7 +41,7 @@ export const communitiesQuery = defineQueryContract({
   limit: queryInteger({ minimum: 1, maximum: 100, default: 20 }),
   after: queryString(),
   member_id: queryEnum(['me']),
-  eligible_post_type: queryEnum(['discussion', 'review', 'data_point']),
+  eligible_post_type: queryEnum(['discussion', 'review', 'experience']),
   sort: queryEnum(COMMUNITY_SORT_MODES),
   list_type: queryEnum(VALID_LIST_TYPES),
   list_scope: queryEnum(VALID_LIST_SCOPES),

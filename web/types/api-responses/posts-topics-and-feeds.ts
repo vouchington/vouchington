@@ -13,7 +13,7 @@ type TopicContentUpdate = Api.TopicContentUpdate
 type TopicMetrics = Api.TopicMetrics
 type TopicSearchResult = Api.TopicSearchResult
 type TopicElection = Api.TopicElection
-type TopicDataPointInsights = Api.TopicDataPointInsights
+type TopicExperienceInsights = Api.TopicExperienceInsights
 type AgentModeration = Api.AgentModeration
 type AgentModerationElection = Api.AgentModerationElection
 type PublicUser = Api.PublicUser
@@ -109,7 +109,7 @@ export interface TopicCompareResponseBody {
   topic_metrics: Record<string, TopicMetrics>
   topic_elections: Record<string, TopicElection>
   topic_categories: Record<string, string[]>
-  data_point_insights: Record<string, TopicDataPointInsights>
+  experience_insights: Record<string, TopicExperienceInsights>
   bookmarks?: Record<string, Record<string, boolean>>
   election_votes?: Record<string, ElectionVote>
 }

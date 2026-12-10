@@ -7,7 +7,7 @@ export const growthCountColumns = [
   'user_count',
   'post_count',
   'review_count',
-  'data_point_count',
+  'experience_count',
   'discussion_count',
   'comment_count',
   'story_count',
@@ -43,7 +43,7 @@ function buildGrowthDayCounts(
   const postPredicate = buildUuidRangePredicate(windows, periodStart, strictStart)
   const todayEndDay = windows.today.end.toISOString().slice(0, 10)
   const statement = sql`WITH source_counts AS (
-    SELECT day, user_count, post_count, review_count, data_point_count, discussion_count,
+    SELECT day, user_count, post_count, review_count, experience_count, discussion_count,
       comment_count, story_count, approved_count, reviewed_count, follow_count, vote_count, retained_vote_count
     FROM growth_metric_daily_totals WHERE day >= ${windows.completed.start.toISOString().slice(0, 10)}::date AND day < ${windows.completed.end.toISOString().slice(0, 10)}::date`
   if (scope === 'all' || scope === 'content' || scope === 'engagement') {
@@ -51,7 +51,7 @@ function buildGrowthDayCounts(
       .append(sql` UNION ALL
       SELECT (created_at AT TIME ZONE 'UTC')::date,
         0, count(*), count(*) FILTER (WHERE post_type = 'review'),
-        count(*) FILTER (WHERE post_type = 'data_point'), count(*) FILTER (WHERE post_type = 'discussion'),
+        count(*) FILTER (WHERE post_type = 'experience'), count(*) FILTER (WHERE post_type = 'discussion'),
         count(*) FILTER (WHERE post_type = 'comment'), count(*) FILTER (WHERE post_type = 'story'),
         count(*) FILTER (WHERE approved_at IS NOT NULL),
         count(*) FILTER (WHERE approved_at IS NOT NULL OR rejected_at IS NOT NULL), 0, 0, 0

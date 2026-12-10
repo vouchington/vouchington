@@ -80,23 +80,23 @@ describe('posts', () => {
       expect(response.text).toContain('This is the slug-addressed post body.')
     })
 
-    it('uses canonical data point route slugs in detail frontmatter', async () => {
+    it('uses canonical experience route slugs in detail frontmatter', async () => {
       const random = Math.random().toString(36).slice(2, 8)
-      const slug = `data-point-md-post-${random}`
+      const slug = `experience-md-post-${random}`
       const postId = await insertTestPost({
-        title: `Data Point MD Post ${random}`,
+        title: `Experience MD Post ${random}`,
         slug,
         createdById: user.id,
-        markdown: 'Data point content.',
-        postType: 'data_point',
+        markdown: 'Experience content.',
+        postType: 'experience',
         broadcast: 'everyone',
         privacy: 'public',
       })
       await setMarkdownPostVotesForTest({ postId, countUp: 1 })
       const request = createRequest()
       const response = await request.get(`/md/posts/${postId}`).expect(200)
-      expect(response.text).toContain(`url: "https://voucha.ai/data-point/${slug}"`)
-      expect(response.text).not.toContain(`https://voucha.ai/data_point/${slug}`)
+      expect(response.text).toContain(`url: "https://voucha.ai/experience/${slug}"`)
+      expect(response.text).not.toContain(`https://voucha.ai/experience/${slug}`)
     })
 
     it('enforces detail post type constraints', async () => {

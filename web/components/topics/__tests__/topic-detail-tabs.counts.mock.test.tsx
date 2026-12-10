@@ -23,7 +23,7 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
           count: {
             discussions: 5,
             reviews: 3,
-            'data-points': 2,
+            experiences: 2,
             news: 4,
             latest: 0,
           },
@@ -33,7 +33,7 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
 
     expect(screen.getByRole('menuitem', { name: 'Posts (10)' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Reviews (3)' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Data Points (2)' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Experiences (2)' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'News (4)' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: /Latest/ })).toBeNull()
   })
@@ -47,14 +47,14 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
           count: {
             discussions: 5,
             reviews: 0,
-            'data-points': 1,
+            experiences: 1,
             news: 2,
             latest: 0,
           },
           viewer_count: {
             discussions: 7,
             reviews: 2,
-            'data-points': 1,
+            experiences: 1,
           },
         })}
       />,
@@ -62,7 +62,7 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
 
     expect(screen.getByRole('menuitem', { name: 'Posts (6+)' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Reviews (0+)' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Data Points (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Experiences (1)' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'News (2)' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'News (2+)' })).toBeNull()
   })
@@ -73,7 +73,7 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
         topicType='source'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 12 },
+          count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 12 },
         })}
       />,
     )
@@ -88,7 +88,7 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
         topicType='source'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 0, reviews: 0, 'data-points': 0, news: 5, latest: 0 },
+          count: { discussions: 0, reviews: 0, experiences: 0, news: 5, latest: 0 },
         })}
       />,
     )
@@ -97,14 +97,14 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
     expect(screen.getByRole('menuitem', { name: 'News (5)' })).toBeInTheDocument()
   })
 
-  it('renders items in priority order: Posts, Reviews, Data Points, Referral Links, Latest, News', () => {
+  it('renders items in priority order: Posts, Reviews, Experiences, Referral Links, Latest, News', () => {
     render(
       <TopicDetailTabs
         topicType='referral-program'
         topicId='topic-1'
         topicTypeName='referral_program'
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 2, 'data-points': 3, news: 4, latest: 5 },
+          count: { discussions: 1, reviews: 2, experiences: 3, news: 4, latest: 5 },
         })}
       />,
     )
@@ -114,7 +114,7 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
     expect(itemNames).toEqual([
       'Posts (6)',
       'Reviews (2)',
-      'Data Points (3)',
+      'Experiences (3)',
       'Referral Links',
       'Latest (5)',
       'News (4)',

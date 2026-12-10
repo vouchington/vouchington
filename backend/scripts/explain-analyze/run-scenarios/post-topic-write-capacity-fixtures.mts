@@ -1,5 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import { insertPostDataPointTopics } from '@services/posts/data-point-topics'
+import { insertPostExperienceTopics } from '@services/posts/experience-topics'
 import { insertTestPost } from '@voucha/test-helpers/entities/posts'
 import { v7 as uuidv7 } from 'uuid'
 import { postSeedTimestampMs } from '../seed-data/common.mts'
@@ -10,12 +10,12 @@ export async function seedPointTopics(
   postId: string,
   topicIds: string[],
 ): Promise<void> {
-  await insertPostDataPointTopics(postId, topicIds, { query })
+  await insertPostExperienceTopics(postId, topicIds, { query })
 }
 
 export async function seedPostTopicFixture(
   query: TransactionQuery,
-  type: 'review' | 'data_point',
+  type: 'review' | 'experience',
 ): Promise<string> {
   // Route the foreground post to the same id partition as the seeded neighbor rows.
   const id = uuidv7({ msecs: postSeedTimestampMs(0) })
@@ -55,9 +55,9 @@ export async function seedCardTopicFixture(
   return topicIds
 }
 
-export function dataPointInput(topicIds: string[]) {
+export function experienceInput(topicIds: string[]) {
   return {
-    data_point_vertical: 'credit_card',
+    experience_template_key: 'credit_card',
     structured_data: {
       vertical: 'credit_card',
       schema_version: 1,
@@ -85,7 +85,7 @@ export async function readRatings(query: TransactionQuery, postId: string) {
 export async function readPointTopics(query: TransactionQuery, postId: string) {
   const { rows } = await query<{ topic_id: string; order_index: number }>(
     `/* inspectPostTopicWritePointTopics */ SELECT topic_id, order_index
-     FROM post_data_point_topics WHERE post_id = $1 ORDER BY order_index, topic_id`,
+     FROM post_experience_topics WHERE post_id = $1 ORDER BY order_index, topic_id`,
     [postId],
   )
   return rows

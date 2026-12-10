@@ -6,7 +6,7 @@ import type { PostRouteConfig } from '@/lib/route-configs'
 const createRoutes: Partial<Record<string, string>> = {
   reviews: '/reviews/create',
   discussions: '/discussions/create',
-  'data-points': '/data-points/create',
+  experiences: '/experiences/create',
 }
 
 export function PostListEmptyState({

@@ -9,7 +9,7 @@ import type { RssFeedItem } from '@/types/rss-feed-items'
 
 const searchTopics = topics.slice(0, 3)
 const searchPosts = posts.flatMap(post =>
-  post.post_type === 'review' || post.post_type === 'data_point'
+  post.post_type === 'review' || post.post_type === 'experience'
     ? [
         {
           id: post.id,

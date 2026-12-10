@@ -77,7 +77,7 @@ function buildTopicsQuery(options: FamilyPageOptions) {
     FROM topics
     CROSS JOIN LATERAL (VALUES
       ('posts', TRUE),
-      ('data-points', TRUE),
+      ('experiences', TRUE),
       ('latest', TRUE),
       ('news', TRUE),
       ('reviews', topics.should_allow_reviews IS TRUE),

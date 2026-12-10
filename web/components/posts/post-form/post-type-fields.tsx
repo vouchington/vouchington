@@ -2,40 +2,40 @@
 
 import type { Dispatch, SetStateAction } from 'react'
 import {
-  DataPointFields,
-  type DataPointVertical,
+  ExperienceFields,
+  type ExperienceTemplateKey,
   type StructuredDataState,
-} from '../data-point-fields'
+} from '../experience-fields'
 import { DiscussionFields, type DiscussionCategoryEntry } from '../discussion-fields'
 import { ReviewTopicsFieldset, type ReviewTopicEntry } from '../post-form-sections'
 import type { FinancialProfile } from '@/types/my'
 import type { PostType } from '@/types/posts'
-import type { DataPointFieldErrors } from '../data-point-validation'
+import type { ExperienceFieldErrors } from '../experience-validation'
 
 export function PostTypeFields({
   contentLocked,
-  dataPointFieldErrors,
-  dataPointVertical,
+  experienceFieldErrors,
+  experienceTemplateKey,
   discussions,
   postType,
   reviews,
   saveToProfile,
-  setDataPointFieldErrors,
-  setDataPointVertical,
+  setExperienceFieldErrors,
+  setExperienceTemplateKey,
   setSaveToProfile,
   setStructuredData,
   structuredData,
   userFinancialProfile,
 }: {
   contentLocked: boolean
-  dataPointFieldErrors: DataPointFieldErrors
-  dataPointVertical: DataPointVertical | null
+  experienceFieldErrors: ExperienceFieldErrors
+  experienceTemplateKey: ExperienceTemplateKey | null
   discussions: DiscussionFieldsState
   postType: PostType
   reviews: ReviewFieldsState
   saveToProfile: boolean
-  setDataPointFieldErrors: Dispatch<SetStateAction<DataPointFieldErrors>>
-  setDataPointVertical: (vertical: DataPointVertical | null) => void
+  setExperienceFieldErrors: Dispatch<SetStateAction<ExperienceFieldErrors>>
+  setExperienceTemplateKey: (vertical: ExperienceTemplateKey | null) => void
   setSaveToProfile: (save: boolean) => void
   setStructuredData: Dispatch<SetStateAction<StructuredDataState>>
   structuredData: StructuredDataState
@@ -43,18 +43,18 @@ export function PostTypeFields({
 }) {
   return (
     <>
-      {postType === 'data_point' && (
-        <DataPointFields
-          vertical={dataPointVertical}
-          onVerticalChange={setDataPointVertical}
+      {postType === 'experience' && (
+        <ExperienceFields
+          vertical={experienceTemplateKey}
+          onVerticalChange={setExperienceTemplateKey}
           structuredData={structuredData}
           onStructuredDataChange={setStructuredData}
           userFinancialProfile={userFinancialProfile}
           saveToProfile={saveToProfile}
           onSaveToProfileChange={setSaveToProfile}
           disabled={contentLocked}
-          errors={dataPointFieldErrors}
-          onErrorsChange={setDataPointFieldErrors}
+          errors={experienceFieldErrors}
+          onErrorsChange={setExperienceFieldErrors}
         />
       )}
       {postType === 'review' && (

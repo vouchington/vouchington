@@ -31,7 +31,7 @@ export const communities = [
     slug: 'credit-cards',
     name: 'Credit Cards',
     visibility: 'public',
-    description_markdown: 'A public community for card reviews and application data points.',
+    description_markdown: 'A public community for card reviews and application experiences.',
   },
   {
     id: 'community-travel',

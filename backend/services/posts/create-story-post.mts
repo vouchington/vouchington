@@ -32,7 +32,7 @@ export async function insertStoryPostRecord(
       | 'privacy'
       | 'is_anonymous'
       | 'structured_data'
-      | 'data_point_vertical'
+      | 'experience_template_key'
       | 'declared_language'
       | 'deleted_at'
       | 'archived_at'
@@ -70,7 +70,7 @@ export async function insertStoryPostRecord(
     WHERE author.id = ${input.createdById} AND author.deleted_at IS NULL
       AND author.platform_account_kind = 'system'
     RETURNING id, title, markdown, ai_summary_markdown, broadcast, privacy, is_anonymous, structured_data,
-      data_point_vertical, declared_language, deleted_at, archived_at
+      experience_template_key, declared_language, deleted_at, archived_at
   `,
     options,
   )

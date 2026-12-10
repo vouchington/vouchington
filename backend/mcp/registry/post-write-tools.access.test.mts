@@ -110,15 +110,15 @@ describe('post MCP write guards — real services', () => {
     ['official', 'review'],
     ['system', 'review'],
     ['ai_agent', 'review'],
-    ['official', 'data_point'],
-    ['system', 'data_point'],
-    ['ai_agent', 'data_point'],
+    ['official', 'experience'],
+    ['system', 'experience'],
+    ['ai_agent', 'experience'],
   ] as const)('refuses %s account %s contributions', async (kind, post_type) => {
     const user = await caller()
     await setAccountTypeTestUserKind(user.id, kind === 'ai_agent' ? 'system' : kind)
     if (kind === 'ai_agent') await createAccountTypeTestAgent(user.id)
     expect(await callRejectedMcpTool(user, 'create_post', input({ post_type }), SCOPES)).toContain(
-      'cannot create community reviews or data points',
+      'cannot create community reviews or experiences',
     )
   })
 

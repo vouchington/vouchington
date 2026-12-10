@@ -5,7 +5,7 @@ import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import { StoryFrame } from '@/storybook/story-frame'
 import { topics } from '@/storybook/entities/fixtures/topics'
 import type { TopicMetrics } from '@/types/topics'
-import type { TopicDataPointInsights } from '@/types/topic-data-point-insights'
+import type { TopicExperienceInsights } from '@/types/topic-experience-insights'
 
 const t = createTranslator('en', await loadJsonMessages('en'))
 const card = topics[1]!
@@ -14,7 +14,7 @@ const account = topics[2]!
 const cardMetrics: TopicMetrics = {
   __entity_type: 'topic_metrics',
   id: 'card-metrics',
-  count: { reviews: 128, discussions: 42, 'data-points': 91, news: 0, latest: 0 },
+  count: { reviews: 128, discussions: 42, experiences: 91, news: 0, latest: 0 },
   ratings: { count: { '1': 2, '2': 4, '3': 8, '4': 28, '5': 86 } },
   ratings__updated_at: '2026-01-01T00:00:00.000Z',
   bookmarks: { follow: 0 },
@@ -23,10 +23,10 @@ const cardMetrics: TopicMetrics = {
 const accountMetrics: TopicMetrics = {
   ...cardMetrics,
   id: 'account-metrics',
-  count: { reviews: 53, discussions: 17, 'data-points': 44, news: 0, latest: 0 },
+  count: { reviews: 53, discussions: 17, experiences: 44, news: 0, latest: 0 },
   ratings: { count: { '1': 1, '2': 2, '3': 5, '4': 19, '5': 26 } },
 }
-const cardInsights: TopicDataPointInsights = {
+const cardInsights: TopicExperienceInsights = {
   total_count: 91,
   approved_count: 68,
   denied_count: 18,
@@ -35,7 +35,7 @@ const cardInsights: TopicDataPointInsights = {
   credit_score_distribution: {},
   median_credit_limits: [{ amount: 1_200_000, currency: 'usd' }],
 }
-const accountInsights: TopicDataPointInsights = {
+const accountInsights: TopicExperienceInsights = {
   ...cardInsights,
   total_count: 44,
   approved_count: 31,

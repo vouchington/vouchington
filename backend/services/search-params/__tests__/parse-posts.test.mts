@@ -242,7 +242,7 @@ describe('parse-posts', () => {
     expect(searchOptions.related_topic_ids).toEqual([topicId])
   })
 
-  it('parsePostsSearchParams resolves data_point_topic to data_point_topic_ids', async () => {
+  it('parsePostsSearchParams resolves experience_topic to experience_topic_ids', async () => {
     const user = await createTestUser({ administrator: true })
     const random = Math.random().toString(36).slice(2, 8)
     const topicId = await insertTestTopic({
@@ -251,10 +251,10 @@ describe('parse-posts', () => {
       createdById: user!.id,
     })
     const { shouldReturnEmpty, searchOptions } = await parsePostsSearchParams({
-      data_point_topic: `parse-posts-dp-${random}`,
+      experience_topic: `parse-posts-dp-${random}`,
     })
     expect(shouldReturnEmpty).toBe(false)
-    expect(searchOptions.data_point_topic_ids).toEqual([topicId])
+    expect(searchOptions.experience_topic_ids).toEqual([topicId])
   })
 
   it('rejects six topic identifiers before resolving them', async () => {

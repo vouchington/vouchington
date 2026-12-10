@@ -1989,7 +1989,7 @@
                                   "article",
                                   "blog_post",
                                   "comment",
-                                  "data_point",
+                                  "experience",
                                   "discussion",
                                   "link",
                                   "review",
@@ -2092,7 +2092,7 @@
                             "should_allow_review_posts": {
                               "type": "boolean"
                             },
-                            "should_allow_data_point_posts": {
+                            "should_allow_experience_posts": {
                               "type": "boolean"
                             },
                             "archived_at": {
@@ -2174,7 +2174,7 @@
                             "member_roster_visibility",
                             "list_type",
                             "should_allow_review_posts",
-                            "should_allow_data_point_posts",
+                            "should_allow_experience_posts",
                             "archived_at",
                             "created_at",
                             "updated_at"
@@ -2352,7 +2352,7 @@
           "tool": {
             "name": "read_reference_data",
             "title": "Read Reference Data",
-            "description": "membership_plans: List the public membership catalog: purchasable Plus and Pro products, billing intervals, store prices and each plan's benefits. Free is not sold. Prices use minor units and currency, or null when unset. This signed-out catalog does not show the current user's plan, entitlements or billing.\nplatform_stats: Get Voucha-wide counts: topics, enabled RSS feeds, public posts, reviews, data points and trusted hostnames. The counts are cached for a short time, so they can trail the database slightly.\ncountries: List every country Voucha knows, by name: its numeric id, its two-letter ISO code and its name. The list is fixed reference data with no paging.\ncurrencies: List the currencies Voucha supports, by code: each one's lowercase ISO 4217 code and its minor unit exponent (the number of decimal places, so 2 for usd and 0 for jpy). Returns at most 25 currencies per page and page_info.end_cursor; pass it as after to get the next page.",
+            "description": "membership_plans: List the public membership catalog: purchasable Plus and Pro products, billing intervals, store prices and each plan's benefits. Free is not sold. Prices use minor units and currency, or null when unset. This signed-out catalog does not show the current user's plan, entitlements or billing.\nplatform_stats: Get Voucha-wide counts: topics, enabled RSS feeds, public posts, reviews, experiences and trusted hostnames. The counts are cached for a short time, so they can trail the database slightly.\ncountries: List every country Voucha knows, by name: its numeric id, its two-letter ISO code and its name. The list is fixed reference data with no paging.\ncurrencies: List the currencies Voucha supports, by code: each one's lowercase ISO 4217 code and its minor unit exponent (the number of decimal places, so 2 for usd and 0 for jpy). Returns at most 25 currencies per page and page_info.end_cursor; pass it as after to get the next page.",
             "inputSchema": {
               "type": "object",
               "oneOf": [
@@ -2632,7 +2632,7 @@
                     "review_count": {
                       "type": "number"
                     },
-                    "data_point_count": {
+                    "experience_count": {
                       "type": "number"
                     },
                     "hostname_count": {
@@ -2645,7 +2645,7 @@
                     "rss_feed_count",
                     "post_count",
                     "review_count",
-                    "data_point_count",
+                    "experience_count",
                     "hostname_count"
                   ],
                   "additionalProperties": false
@@ -2927,7 +2927,7 @@
           "tool": {
             "name": "read_topic",
             "title": "Read Topic",
-            "description": "compare: Compare recent public data-point statistics (capped).\ndetails: Aliases, hierarchy and per-type fields.\nmetrics: Topic post/follower counts and star ratings.\ndata_point_insights: Capped recent public counts, approval rate, median limits and credit-score bins.",
+            "description": "compare: Compare recent public experience statistics (capped).\ndetails: Aliases, hierarchy and per-type fields.\nmetrics: Topic post/follower counts and star ratings.\nexperience_insights: Capped recent public counts, approval rate, median limits and credit-score bins.",
             "inputSchema": {
               "type": "object",
               "oneOf": [
@@ -3015,7 +3015,7 @@
                   "type": "object",
                   "properties": {
                     "option": {
-                      "enum": ["data_point_insights"]
+                      "enum": ["experience_insights"]
                     },
                     "arguments": {
                       "type": "object",
@@ -3260,7 +3260,7 @@
                           "type": "integer",
                           "minimum": 0
                         },
-                        "data_points": {
+                        "experiences": {
                           "type": "integer",
                           "minimum": 0
                         },
@@ -3305,7 +3305,7 @@
                         "topic_id",
                         "discussions",
                         "reviews",
-                        "data_points",
+                        "experiences",
                         "news",
                         "followers",
                         "ratings"
@@ -3551,7 +3551,7 @@
                 "compare": "#/anyOf/0",
                 "details": "#/anyOf/1",
                 "metrics": "#/anyOf/2",
-                "data_point_insights": "#/anyOf/3"
+                "experience_insights": "#/anyOf/3"
               }
             }
           },
@@ -3689,7 +3689,7 @@
                               "should_allow_review_posts": {
                                 "type": "boolean"
                               },
-                              "should_allow_data_point_posts": {
+                              "should_allow_experience_posts": {
                                 "type": "boolean"
                               },
                               "archived_at": {
@@ -3771,7 +3771,7 @@
                               "member_roster_visibility",
                               "list_type",
                               "should_allow_review_posts",
-                              "should_allow_data_point_posts",
+                              "should_allow_experience_posts",
                               "archived_at",
                               "created_at",
                               "updated_at"
@@ -5573,7 +5573,7 @@
                             "enum": [
                               "discussion",
                               "review",
-                              "data_point",
+                              "experience",
                               "comment",
                               "link",
                               "article",
@@ -5934,7 +5934,7 @@
           "tool": {
             "name": "read_posts",
             "title": "Read Posts",
-            "description": "ancestors: Page root and nearest parents, root first/repeated. Use end_cursor as after for older parents. Roots have none. Deleted/unmoderated parents: placeholders; nonpublic/missing: Post not found.\ndescendants: Page child heads/previews. Follow end_cursor even for empty pages. has_next_page signals more heads, not replies; expand via post_id. Hidden replies are placeholders.\ndetails: Details: data_point_vertical, structured_data. REST id/slug access. Hidden/missing/deleted: Post not found. Unreadable deleted/unmoderated comments with replies: placeholders. Threads: ancestors/descendants.\nsearch: Search posts; follow opaque end_cursor while has_next_page.",
+            "description": "ancestors: Page root and nearest parents, root first/repeated. Use end_cursor as after for older parents. Roots have none. Deleted/unmoderated parents: placeholders; nonpublic/missing: Post not found.\ndescendants: Page child heads/previews. Follow end_cursor even for empty pages. has_next_page signals more heads, not replies; expand via post_id. Hidden replies are placeholders.\ndetails: Details: experience_template_key, structured_data. REST id/slug access. Hidden/missing/deleted: Post not found. Unreadable deleted/unmoderated comments with replies: placeholders. Threads: ancestors/descendants.\nsearch: Search posts; follow opaque end_cursor while has_next_page.",
             "inputSchema": {
               "type": "object",
               "oneOf": [
@@ -6098,13 +6098,13 @@
                           "minimum": 0,
                           "description": "Minimum age-decayed score for trending."
                         },
-                        "data_point_topic": {
+                        "experience_topic": {
                           "$ref": "#/$defs/S2"
                         },
-                        "data_point_vertical": {
+                        "experience_template_key": {
                           "type": "string"
                         },
-                        "data_point_result": {
+                        "experience_result": {
                           "type": "string",
                           "enum": [
                             "approved",
@@ -6116,7 +6116,7 @@
                             "offer"
                           ]
                         },
-                        "data_point_credit_score_range": {
+                        "experience_credit_score_range": {
                           "type": "string",
                           "enum": ["300-579", "580-669", "670-739", "740-799", "800-850"]
                         },
@@ -6178,7 +6178,7 @@
                   "enum": [
                     "discussion",
                     "review",
-                    "data_point",
+                    "experience",
                     "comment",
                     "link",
                     "article",
@@ -6271,7 +6271,7 @@
                                 "article",
                                 "blog_post",
                                 "comment",
-                                "data_point",
+                                "experience",
                                 "discussion",
                                 "link",
                                 "review",
@@ -6535,7 +6535,7 @@
                               "required": ["comment_count", "story_count", "stories", "comments"],
                               "additionalProperties": false
                             },
-                            "data_point_vertical": {
+                            "experience_template_key": {
                               "$ref": "#/$defs/S2"
                             },
                             "structured_data": {}
@@ -6552,7 +6552,7 @@
                             "is_anonymous",
                             "created_at",
                             "updated_at",
-                            "data_point_vertical",
+                            "experience_template_key",
                             "structured_data"
                           ],
                           "additionalProperties": false
@@ -6657,7 +6657,7 @@
                           "article",
                           "blog_post",
                           "comment",
-                          "data_point",
+                          "experience",
                           "discussion",
                           "link",
                           "review",
@@ -11029,7 +11029,7 @@
                   "type": "string",
                   "description": "Community id or slug"
                 },
-                "data_point_vertical": {
+                "experience_template_key": {
                   "type": "string"
                 },
                 "declared_language": {
@@ -11076,7 +11076,7 @@
                   "enum": [
                     "discussion",
                     "review",
-                    "data_point",
+                    "experience",
                     "topic_recommendation",
                     "comment",
                     "story",
@@ -11194,7 +11194,7 @@
                         "article",
                         "blog_post",
                         "comment",
-                        "data_point",
+                        "experience",
                         "discussion",
                         "link",
                         "review",
@@ -11338,7 +11338,7 @@
                           },
                           "type": "array"
                         },
-                        "data_point_vertical": {
+                        "experience_template_key": {
                           "type": "string"
                         },
                         "declared_language": {
@@ -11635,7 +11635,7 @@
                             "article",
                             "blog_post",
                             "comment",
-                            "data_point",
+                            "experience",
                             "discussion",
                             "link",
                             "review",
@@ -12165,7 +12165,7 @@
           "tool": {
             "name": "create_community",
             "title": "Create Community",
-            "description": "Create a community owned by the current user. name cannot have leading or trailing whitespace; a username is required. slug defaults from name and must be unique. visibility and member_roster_visibility default to public. Invitations, post approval and review/data-point posting default off. Creation shares the web quota (CONTRIBUTION_QUOTA_EXCEEDED).",
+            "description": "Create a community owned by the current user. name cannot have leading or trailing whitespace; a username is required. slug defaults from name and must be unique. visibility and member_roster_visibility default to public. Invitations, post approval and review/experience posting default off. Creation shares the web quota (CONTRIBUTION_QUOTA_EXCEEDED).",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -12208,7 +12208,7 @@
                 "should_allow_review_posts": {
                   "type": "boolean"
                 },
-                "should_allow_data_point_posts": {
+                "should_allow_experience_posts": {
                   "type": "boolean"
                 },
                 "member_roster_visibility": {
@@ -14999,7 +14999,7 @@
                               "type": "integer",
                               "minimum": 0
                             },
-                            "data_points": {
+                            "experiences": {
                               "type": "integer",
                               "minimum": 0
                             },
@@ -15008,7 +15008,7 @@
                               "minimum": 0
                             }
                           },
-                          "required": ["discussions", "reviews", "data_points", "news"],
+                          "required": ["discussions", "reviews", "experiences", "news"],
                           "additionalProperties": false
                         },
                         "followers": {
@@ -17674,7 +17674,7 @@
           "tool": {
             "name": "update_my_financial_profile",
             "title": "Update My Financial Profile",
-            "description": "Update the current user's financial profile used for personalized data point comparisons. Only provide fields you want to update — omitted fields are unchanged.",
+            "description": "Update the current user's financial profile used for personalized experience comparisons. Only provide fields you want to update — omitted fields are unchanged.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -18554,7 +18554,7 @@
                   "enum": [
                     "discussion",
                     "review",
-                    "data_point",
+                    "experience",
                     "story",
                     "topic_recommendation",
                     "comment",
@@ -19866,7 +19866,7 @@
                           "created_by_id": {
                             "$ref": "#/$defs/S2"
                           },
-                          "data_point_vertical": {
+                          "experience_template_key": {
                             "$ref": "#/$defs/S2"
                           },
                           "declared_language": {
@@ -20028,7 +20028,7 @@
                               "article",
                               "blog_post",
                               "comment",
-                              "data_point",
+                              "experience",
                               "discussion",
                               "link",
                               "review",
@@ -22720,7 +22720,7 @@
                         "community": {
                           "$ref": "#/$defs/S1"
                         },
-                        "should_allow_data_point_posts": {
+                        "should_allow_experience_posts": {
                           "type": "boolean"
                         },
                         "should_allow_review_posts": {
@@ -23119,7 +23119,7 @@
                         "rules_markdown": {
                           "$ref": "#/$defs/S3"
                         },
-                        "should_allow_data_point_posts": {
+                        "should_allow_experience_posts": {
                           "type": "boolean"
                         },
                         "should_allow_review_posts": {
@@ -23199,7 +23199,7 @@
                         "post_approval_required_at",
                         "profile_image_id",
                         "rules_markdown",
-                        "should_allow_data_point_posts",
+                        "should_allow_experience_posts",
                         "should_allow_review_posts",
                         "slug",
                         "trusted_at",
@@ -41539,7 +41539,7 @@
                             "comment": {
                               "type": "number"
                             },
-                            "data_point": {
+                            "experience": {
                               "type": "number"
                             },
                             "discussion": {
@@ -41552,7 +41552,7 @@
                               "type": "number"
                             }
                           },
-                          "required": ["comment", "data_point", "discussion", "review", "story"],
+                          "required": ["comment", "experience", "discussion", "review", "story"],
                           "type": "object"
                         },
                         "total_posts": {

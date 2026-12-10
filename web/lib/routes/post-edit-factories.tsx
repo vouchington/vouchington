@@ -28,7 +28,7 @@ interface TagsPageProps {
 const editTitles: Record<EditablePostType, string> = {
   review: 'Edit Review',
   discussion: 'Edit Discussion',
-  data_point: 'Edit Data Point',
+  experience: 'Edit Experience',
   article: 'Edit Article',
   blog_post: 'Edit Blog Post',
 }

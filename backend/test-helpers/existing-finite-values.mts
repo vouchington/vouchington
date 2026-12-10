@@ -58,7 +58,7 @@ export const EXISTING_FINITE_VALUES = {
   post_types: [
     'discussion',
     'review',
-    'data_point',
+    'experience',
     'topic_recommendation',
     'comment',
     'story',

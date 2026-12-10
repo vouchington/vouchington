@@ -37,7 +37,7 @@ vi.mock(import('@/components/shared/markdown-code-block-highlighter'), () => ({
 
 import { generateMetadata as articles } from '@/app/(posts)/articles/page'
 import { generateMetadata as blog } from '@/app/(posts)/blog/page'
-import { generateMetadata as dataPoints } from '@/app/(posts)/data-points/page'
+import { generateMetadata as experiences } from '@/app/(posts)/experiences/page'
 import { generateMetadata as discussions } from '@/app/(posts)/discussions/page'
 import { generateMetadata as links } from '@/app/(posts)/links/page'
 import { generateMetadata as posts } from '@/app/(posts)/posts/page'
@@ -71,7 +71,7 @@ import { generateMetadata as feedVideosTopics } from '@/app/feed/videos/topics/p
 const generators = [
   articles,
   blog,
-  dataPoints,
+  experiences,
   discussions,
   links,
   posts,

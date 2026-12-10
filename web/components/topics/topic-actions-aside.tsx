@@ -20,7 +20,7 @@ interface TopicActionsAsideProps {
   isMuted?: boolean
 }
 
-const DATA_POINT_ELIGIBLE_TYPES = new Set<TopicTypes>(['card', 'bank_account'])
+const EXPERIENCE_ELIGIBLE_TYPES = new Set<TopicTypes>(['card', 'bank_account'])
 
 export function TopicActionsAside({
   topicId,
@@ -33,10 +33,10 @@ export function TopicActionsAside({
   const { currentUser } = useAuth()
   const muteLoginHref = useLoginHref('mute')
   const showReview = allowReviews !== false
-  const showDataPoint = DATA_POINT_ELIGIBLE_TYPES.has(topicType)
+  const showExperience = EXPERIENCE_ELIGIBLE_TYPES.has(topicType)
   const topicParam = `?topic_id=${encodeURIComponent(topicId)}`
   /* c8 ignore start -- icon aliases are covered by Vitest; selected browser coverage does not visit topic aside actions */
-  const ShareDataPointIcon = EntityActionIcons.shareDataPoint
+  const ShareExperienceIcon = EntityActionIcons.shareExperience
   const StartDiscussionIcon = EntityActionIcons.startDiscussion
   const WriteReviewIcon = EntityActionIcons.writeReview
   /* c8 ignore stop */
@@ -102,7 +102,7 @@ export function TopicActionsAside({
                 </Link>
               </Button>
             )}
-            {showDataPoint && (
+            {showExperience && (
               <Button
                 variant='ghost'
                 size='sm'
@@ -110,12 +110,12 @@ export function TopicActionsAside({
                 asChild
               >
                 <Link
-                  data-pw='topic-actions-aside-share-data-point'
-                  href={`/data-points/create${topicParam}`}
+                  data-pw='topic-actions-aside-share-experience'
+                  href={`/experiences/create${topicParam}`}
                   prefetch={false}
                 >
-                  <ShareDataPointIcon data-icon='inline-start' />
-                  {t('extracted.topics.topicActionsAside.shareADataPoint_9215baa0')}
+                  <ShareExperienceIcon data-icon='inline-start' />
+                  {t('extracted.topics.topicActionsAside.shareAExperience_9215baa0')}
                 </Link>
               </Button>
             )}

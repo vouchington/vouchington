@@ -25,7 +25,7 @@ const sampleStats: PlatformStatsResponse = {
   rss_feed_count: 102,
   post_count: 214,
   review_count: 83,
-  data_point_count: 1480,
+  experience_count: 1480,
   hostname_count: 36,
 }
 
@@ -39,7 +39,7 @@ export const ThresholdFiltering: Story = {
   args: {
     data: {
       ...sampleStats,
-      data_point_count: 4,
+      experience_count: 4,
       hostname_count: 2,
       review_count: 0,
     },
@@ -52,7 +52,7 @@ export const AllBelowThreshold: Story = {
       ...sampleStats,
       topic_count: 0,
       review_count: 0,
-      data_point_count: 0,
+      experience_count: 0,
       hostname_count: 0,
     },
   },

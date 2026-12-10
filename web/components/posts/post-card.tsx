@@ -12,8 +12,8 @@ import type { PublicUser } from '@/types/user'
 import type { ElectionVote, Post, PostCommunity, PostElection, PostMetrics } from '@/types/posts'
 import type { UrlEmbed } from '@/types/api-responses'
 import { LinkPostMedia } from './link-post-media'
-import type { DataPointVertical } from '@voucha/types/entities/data-point'
-import { DataPointDetail } from './data-point-detail'
+import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
+import { ExperienceDetail } from './experience-detail'
 import { canSharePost } from './shareability'
 import { PostCardBadges } from './post-card/post-card-badges'
 import { PostCardContent } from './post-card/post-card-content'
@@ -135,15 +135,15 @@ export function PostCard({
             currentUserId={currentUserId}
             isStaff={isStaff}
           />
-          {post.post_type === 'data_point' &&
-          post.data_point_vertical &&
+          {post.post_type === 'experience' &&
+          post.experience_template_key &&
           (!isRejected || isStaff) ? (
-            <DataPointDetail
-              vertical={post.data_point_vertical as DataPointVertical}
+            <ExperienceDetail
+              vertical={post.experience_template_key as ExperienceTemplateKey}
               structuredData={post.structured_data}
               labels={{
-                creditCard: t('extracted.posts.dataPointDetail.creditCardDataPoint_7ab2e7d7'),
-                bankAccount: t('extracted.posts.dataPointDetail.bankAccountDataPoint_06847f5e'),
+                creditCard: t('extracted.posts.experienceDetail.creditCardExperience_7ab2e7d7'),
+                bankAccount: t('extracted.posts.experienceDetail.bankAccountExperience_06847f5e'),
               }}
             />
           ) : null}

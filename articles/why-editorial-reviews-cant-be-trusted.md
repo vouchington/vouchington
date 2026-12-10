@@ -78,7 +78,7 @@ If affiliate-driven editorial reviews are structurally biased, what's the altern
 
 **Raw data over editorial interpretation.** When possible, look at the actual product specifications, terms, and conditions rather than someone else's summary. For credit cards, read the terms yourself. For electronics, check the spec sheets. Editorial summaries are useful for context, but the underlying data should drive your decision.
 
-**Real user data, structured.** Real people reporting real experiences with products — not as narrative reviews that can be gamed, but as structured data points that can be aggregated and analyzed. This is the approach Voucha takes: letting real users contribute structured information about their experiences, creating a dataset that reflects actual usage rather than editorial curation.
+**Real user data, structured.** Real people reporting real experiences with products — not as narrative reviews that can be gamed, but as structured experiences that can be aggregated and analyzed. This is the approach Voucha takes: letting real users contribute structured information about their experiences, creating a dataset that reflects actual usage rather than editorial curation.
 
 **Community trust signals.** Instead of trusting a publication's self-assessed editorial independence, look at how real users rate the publication itself. Community-voted domain authority provides a signal about whether people who regularly read a source find it trustworthy — a very different question from whether the source ranks well on Google.
 

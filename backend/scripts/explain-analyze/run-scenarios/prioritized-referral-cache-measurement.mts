@@ -126,7 +126,7 @@ async function assertActiveLinks(programId: string, expected: number): Promise<v
 async function analyzeRankingRelations(): Promise<void> {
   await write(`/* analyzeMeasuredReferralProgram */ ANALYZE
     user_referral_program_links, urls, topics, posts, post_slugs,
-    post_review_topic_ratings, post_data_point_topics, users, user_roles,
+    post_review_topic_ratings, post_experience_topics, users, user_roles,
     memberships, membership_products, membership_sources, membership_source_states,
     membership_provider_observations, membership_provider_evidence_records`)
 }

@@ -86,7 +86,7 @@ describe('create_community — real store', () => {
         member_invites_allowed_at: true,
         post_approval_required_at: true,
         should_allow_review_posts: true,
-        should_allow_data_point_posts: true,
+        should_allow_experience_posts: true,
         default_language: 'fr-FR',
       }),
       SCOPES,
@@ -97,7 +97,7 @@ describe('create_community — real store', () => {
       member_invites_allowed: true,
       post_approval_required: true,
       should_allow_review_posts: true,
-      should_allow_data_point_posts: true,
+      should_allow_experience_posts: true,
       default_language: 'fr',
     })
   })

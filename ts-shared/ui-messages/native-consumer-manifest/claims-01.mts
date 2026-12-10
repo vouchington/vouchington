@@ -167,6 +167,11 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_01 = [
   { key: 'extracted.intents.productPosts.browse_3227aa96', consumers: ['dotnet'] },
   { key: 'extracted.intents.productPosts.curatedAsides_8798b0ff', consumers: ['dotnet'] },
   { key: 'extracted.intents.productPosts.dataPoints_1da65e3a', consumers: ['dotnet'] },
+  {
+    key: 'extracted.intents.productPosts.experiences_1da65e3a',
+    consumers: ['dotnet'],
+    pending: true,
+  },
   { key: 'extracted.intents.productPosts.discussions_60157cfc', consumers: ['dotnet'] },
   { key: 'extracted.intents.productPosts.followedPosts_f39d9e4e', consumers: ['dotnet'] },
   { key: 'extracted.intents.productPosts.hiddenPosts_b4330740', consumers: ['dotnet'] },

@@ -170,7 +170,7 @@ test.describe('Topbar - authenticated', () => {
     await expect(dialog).toBeVisible()
     await expect(page.getByTestId('write-dialog-link-discussions-create')).toBeVisible()
     await expect(page.getByTestId('write-dialog-link-reviews-create')).toBeVisible()
-    await expect(page.getByTestId('write-dialog-link-data-points-create')).toBeVisible()
+    await expect(page.getByTestId('write-dialog-link-experiences-create')).toBeVisible()
   })
 
   test('shows Messages icon link in navbar', async ({ page }) => {

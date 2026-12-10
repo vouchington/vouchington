@@ -4,7 +4,7 @@
 
 ## Official Accounts and Material Connections
 
-Voucha-affiliated accounts are operational identities, not independent consumer identities. Official people, including administrators and investors, and all automated system/AI accounts, must not influence community trust scores, rankings, aggregates, or referral-link social proof through public votes, reviews, data points, or personal endorsements.
+Voucha-affiliated accounts are operational identities, not independent consumer identities. Official people, including administrators and investors, and all automated system/AI accounts, must not influence community trust scores, rankings, aggregates, or referral-link social proof through public votes, reviews, experiences, or personal endorsements.
 
 Reserved people have `platform_account_kind='official'`; automated identities have `system`; members and the deleted tombstone have `NULL`. These kinds are mutually exclusive. System accounts cannot hold roles, and agents can belong only to system accounts. Public `account_type` is derived once: a live agent on a system account is `ai_agent` (including paused agents); other system accounts are `system`; reserved people or member accounts holding administrator/investor roles are `official`. Other members have no label. Usernames never determine account type.
 
@@ -17,7 +17,7 @@ Staff or other affiliated people may use separate non-role personal accounts for
 | Vote on entity relations (tags, categories, FAQs) | ✅ Allowed                   | Structural           |
 | Vote on posts / topics / hostnames / feed items   | ❌ Blocked                   | Sentiment            |
 | User trust or user-tag votes                      | ❌ Blocked                   | Sentiment / relation |
-| Create/edit community reviews or data points      | ❌ Blocked                   | Sentiment            |
+| Create/edit community reviews or experiences      | ❌ Blocked                   | Sentiment            |
 | Creator auto-positive choice on own post          | ❌ Suppressed                | Sentiment            |
 | Automatic +1 on an RSS feed or instance you add   | ❌ Suppressed                | Sentiment            |
 | Personal referral-link endorsement                | ❌ Blocked                   | Endorsement          |

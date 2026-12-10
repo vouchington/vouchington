@@ -44,7 +44,7 @@ export const EMBEDDINGS_CAPACITY_SCENARIO_IDS: readonly string[] = [
   'post-discovery-recommendation-new-exhausted',
   'post-discovery-global-new-first',
   'post-discovery-global-new-finite-window-exhausted',
-  'post-discovery-data-point-topic-new-finite-window-exhausted',
+  'post-discovery-experience-topic-new-finite-window-exhausted',
   'post-discovery-global-new-continuation',
   'post-discovery-author-new',
   'post-discovery-keyword-relevance-sparse-first',

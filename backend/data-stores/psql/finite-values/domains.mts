@@ -27,7 +27,7 @@ export const DOMAIN_FINITE_VALUES = {
     'discussion',
     'review',
     'comment',
-    'data_point',
+    'experience',
     'link',
     'story',
     'rss_item_discussion',

@@ -45,9 +45,9 @@ describe('GET /api/v1/topics/compare', () => {
     expect(response.body.topic_categories).toHaveProperty(topicIdA)
     expect(response.body.topic_categories).toHaveProperty(topicIdB)
 
-    expect(response.body).toHaveProperty('data_point_insights')
-    expect(response.body.data_point_insights).toHaveProperty(topicIdA)
-    expect(response.body.data_point_insights).toHaveProperty(topicIdB)
+    expect(response.body).toHaveProperty('experience_insights')
+    expect(response.body.experience_insights).toHaveProperty(topicIdA)
+    expect(response.body.experience_insights).toHaveProperty(topicIdB)
   })
 
   it('sets Cache-Control for anonymous requests', async () => {

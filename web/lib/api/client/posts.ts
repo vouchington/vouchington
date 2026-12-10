@@ -15,7 +15,7 @@ interface FetchPostsOptions {
   topics?: string[] // Filter by related topics
   review_topic?: string // Filter reviews by topic
   creator?: string // Filter by creator (id or username)
-  data_point_vertical?: string // Filter data_point posts by vertical
+  experience_template_key?: string // Filter experience posts by vertical
   sort?: 'new' | 'best' | 'relevance' // Sort order
   limit?: number // Results per page (default: 25)
   after?: string // Cursor for pagination
@@ -38,7 +38,7 @@ export async function fetchPosts(options: FetchPostsOptions = {}): Promise<Posts
       topics: options.topics?.join(','),
       review_topic: options.review_topic,
       creator: options.creator,
-      data_point_vertical: options.data_point_vertical,
+      experience_template_key: options.experience_template_key,
       sort: options.sort,
       limit: options.limit,
       after: options.after,

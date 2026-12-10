@@ -17,7 +17,7 @@ function makeMetrics(overrides: Partial<TopicMetrics> = {}): TopicMetrics {
     count: {
       discussions: 1,
       reviews: 0,
-      'data-points': 0,
+      experiences: 0,
       news: 0,
       latest: 0,
     },
@@ -127,7 +127,7 @@ describe('TopicDetailTabs admin tab visibility', () => {
         topicId='topic-1'
         isAdmin
         metrics={makeMetrics({
-          count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )

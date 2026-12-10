@@ -52,7 +52,7 @@ export async function loadActorCategoryVoteInputs(
     topic_ids AS (
       SELECT topic_id FROM post_explicit_topic_categories WHERE post_id = ${postId}
       UNION
-      SELECT topic_id FROM post_data_point_topics WHERE post_id = ${postId}
+      SELECT topic_id FROM post_experience_topics WHERE post_id = ${postId}
     )
     SELECT COALESCE((
       SELECT jsonb_agg(jsonb_build_object('topic_alias_id', topic_alias_id, 'id', id))
@@ -89,7 +89,7 @@ export async function loadActorCategoryVoteInputs(
   }
 }
 
-/** Reads topic rows sync already wrote. Data-point topics are inserted here when sync had none. */
+/** Reads topic rows sync already wrote. Experience topics are inserted here when sync had none. */
 export async function ensureTopicCategoryRelations(
   query: TransactionQuery,
   actor: PrivateUser,

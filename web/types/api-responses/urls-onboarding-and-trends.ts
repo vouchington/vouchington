@@ -89,7 +89,7 @@ export type ContributionLimitAction =
   | 'discussion'
   | 'review'
   | 'comment'
-  | 'data_point'
+  | 'experience'
   | 'article'
   | 'blog_post'
   | 'community'
@@ -105,7 +105,7 @@ export interface ContributionStatusResponseBody {
   }
   /**
    * Usage of the daily counter that votes and entity relations draw from, or of the requested
-   * `action` window. Posts, comments, reviews and data points are admitted against their own
+   * `action` window. Posts, comments, reviews and experiences are admitted against their own
    * ledger, so they are not counted here; read `admission` for those limits.
    */
   daily_quota: {

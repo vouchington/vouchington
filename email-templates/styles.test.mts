@@ -99,7 +99,7 @@ const templateDefs = [
             totalActiveMembers: 100,
             newDiscussionPosts: 4,
             newReviewPosts: 2,
-            newDataPointPosts: 1,
+            newExperiencePosts: 1,
             topDiscussionTitle: 'Best credit card for a Japan trip?',
             topDiscussionReplyCount: 12,
             activeMemberCount: 41,

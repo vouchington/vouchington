@@ -70,7 +70,7 @@ Communities can still be archived through moderation, owner action, or policy en
 
 Generic forum tools give you a space for people to talk. Voucha communities give you a space where the talking generates structured, trust-weighted intelligence that compounds over time.
 
-When a member posts a review inside your community, their trust score weighs their vote. When they submit a data point, it feeds into the broader community-verified aggregate. When the community votes on posts, those votes carry weight in the wider ranking algorithms.
+When a member posts a review inside your community, their trust score weighs their vote. When they submit an experience, it feeds into the broader community-verified aggregate. When the community votes on posts, those votes carry weight in the wider ranking algorithms.
 
 Your members' contributions surface to people who follow the associated topics — not just to your community members. Voucha treats community content as a layer on top of the public knowledge graph, not as a silo.
 

@@ -13,7 +13,7 @@ vi.mock(import('@/lib/routes/topic-subpage-factories'), () => ({
     generateMetadata: vi.fn<VitestLooseMock>(() => ({})),
     default: vi.fn<VitestLooseMock>(() => null),
   })),
-  createTopicDataPointsPage: vi.fn<VitestLooseMock>(() => ({
+  createTopicExperiencesPage: vi.fn<VitestLooseMock>(() => ({
     generateMetadata: vi.fn<VitestLooseMock>(() => ({})),
     default: vi.fn<VitestLooseMock>(() => null),
   })),

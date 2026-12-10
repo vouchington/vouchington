@@ -51,8 +51,8 @@ function appendFieldUpdates(
   if (changes.structured_data !== undefined) {
     updateQuery.append(sql`, structured_data = ${JSON.stringify(changes.structured_data)}`)
   }
-  if (changes.data_point_vertical !== undefined) {
-    updateQuery.append(sql`, data_point_vertical = ${changes.data_point_vertical}`)
+  if (changes.experience_template_key !== undefined) {
+    updateQuery.append(sql`, experience_template_key = ${changes.experience_template_key}`)
   }
   if (changes.ai_summary_markdown !== undefined) {
     updateQuery.append(sql`, ai_summary_markdown = ${changes.ai_summary_markdown}`)

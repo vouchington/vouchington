@@ -28,7 +28,7 @@ export interface PostDetailViewProps {
     ratingAriaLabel: (name: string, rating: number) => string
     postedBy: (authorName: string) => string
     metadataSeparator: string
-    dataPoint: { creditCard: string; bankAccount: string }
+    experience: { creditCard: string; bankAccount: string }
   }
   /** True when the viewer is an administrator or moderator — enables the sensitive-media blur gate. */
   isModerator?: boolean
@@ -51,7 +51,7 @@ const DEFAULT_POST_DETAIL_LABELS: NonNullable<PostDetailViewProps['labels']> = {
   ratingAriaLabel: (name, rating) => `${name}: ${rating} out of 5 stars`,
   postedBy: authorName => `Posted by ${authorName}`,
   metadataSeparator: '•',
-  dataPoint: { creditCard: 'Credit card data point', bankAccount: 'Bank account data point' },
+  experience: { creditCard: 'Credit card experience', bankAccount: 'Bank account experience' },
 }
 
 export function PostDetailView({

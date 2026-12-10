@@ -102,12 +102,12 @@ describe('getCommunityModerationSummaryCommunities activity digest', () => {
       postType: 'review',
     })
     await insertTestPost({
-      title: 'A data point',
-      slug: `activity-digest-data-point-${owner!.id}`,
+      title: 'An experience',
+      slug: `activity-digest-experience-${owner!.id}`,
       createdById: owner!.id,
       markdown: 'Data.',
       communityId: community.id,
-      postType: 'data_point',
+      postType: 'experience',
     })
     await insertTestPost({
       title: 'Reply 1',
@@ -164,7 +164,7 @@ describe('getCommunityModerationSummaryCommunities activity digest', () => {
 
     expect(found!.newDiscussionPosts).toBe(2)
     expect(found!.newReviewPosts).toBe(1)
-    expect(found!.newDataPointPosts).toBe(1)
+    expect(found!.newExperiencePosts).toBe(1)
     expect(found!.topDiscussionTitle).toBe('Best credit card for a trip?')
     expect(found!.topDiscussionReplyCount).toBe(2)
     expect(found!.netMemberChange).toBe(1)
@@ -262,7 +262,7 @@ describe('getCommunityModerationSummaryCommunities activity digest', () => {
 
     expect(found!.newDiscussionPosts).toBe(0)
     expect(found!.newReviewPosts).toBe(0)
-    expect(found!.newDataPointPosts).toBe(0)
+    expect(found!.newExperiencePosts).toBe(0)
     expect(found!.netMemberChange).toBe(0)
     expect(found!.totalActiveMembers).toBe(2)
   })

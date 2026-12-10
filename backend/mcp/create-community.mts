@@ -24,7 +24,7 @@ type Args = {
   profile_image_id?: string | null
   banner_image_id?: string | null
   should_allow_review_posts?: boolean
-  should_allow_data_point_posts?: boolean
+  should_allow_experience_posts?: boolean
   member_roster_visibility?: 'public' | 'users' | 'members' | 'moderators'
   member_invites_allowed_at?: boolean
   post_approval_required_at?: boolean
@@ -40,7 +40,7 @@ const tool: Tool<Args, Result> = {
     name: 'create_community',
     type: 'function',
     description:
-      'Create a community owned by the current user. name cannot have leading or trailing whitespace; a username is required. slug defaults from name and must be unique. visibility and member_roster_visibility default to public. Invitations, post approval and review/data-point posting default off. Creation shares the web quota (CONTRIBUTION_QUOTA_EXCEEDED).',
+      'Create a community owned by the current user. name cannot have leading or trailing whitespace; a username is required. slug defaults from name and must be unique. visibility and member_roster_visibility default to public. Invitations, post approval and review/experience posting default off. Creation shares the web quota (CONTRIBUTION_QUOTA_EXCEEDED).',
     parameters: {
       type: 'object',
       properties: {
@@ -63,7 +63,7 @@ const tool: Tool<Args, Result> = {
         profile_image_id: { type: ['string', 'null'], format: 'uuid' },
         banner_image_id: { type: ['string', 'null'], format: 'uuid' },
         should_allow_review_posts: { type: 'boolean' },
-        should_allow_data_point_posts: { type: 'boolean' },
+        should_allow_experience_posts: { type: 'boolean' },
         member_roster_visibility: {
           type: 'string',
           enum: ['public', 'users', 'members', 'moderators'],
@@ -107,7 +107,7 @@ const tool: Tool<Args, Result> = {
       profile_image_id: fields.profile_image_id,
       banner_image_id: fields.banner_image_id,
       should_allow_review_posts: fields.should_allow_review_posts,
-      should_allow_data_point_posts: fields.should_allow_data_point_posts,
+      should_allow_experience_posts: fields.should_allow_experience_posts,
       member_roster_visibility: fields.member_roster_visibility,
       member_invites_allowed_at: fields.member_invites_allowed_at ? new Date() : null,
       post_approval_required_at: fields.post_approval_required_at ? new Date() : null,

@@ -66,7 +66,7 @@ function buildInput(): SubmitPostInput {
   return {
     broadcast: 'everyone',
     contentLocked: false,
-    dataPointVertical: null,
+    experienceTemplateKey: null,
     discussionCategories: [],
     hpPhone: '',
     hpWebsite: '',

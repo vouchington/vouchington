@@ -6,7 +6,7 @@ describe('getPostTypeFromSlug', () => {
   it('maps slugs to PostType', () => {
     expect(getPostTypeFromSlug('review')).toBe('review')
     expect(getPostTypeFromSlug('discussion')).toBe('discussion')
-    expect(getPostTypeFromSlug('data-point')).toBe('data_point')
+    expect(getPostTypeFromSlug('experience')).toBe('experience')
     expect(getPostTypeFromSlug('article')).toBe('article')
     expect(getPostTypeFromSlug('blog-post')).toBe('blog_post')
   })

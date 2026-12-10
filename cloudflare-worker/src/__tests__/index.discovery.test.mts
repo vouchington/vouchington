@@ -269,8 +269,8 @@ describe('worker fetch handler - machine-readable discovery', () => {
         '</rss/posts?topics=chase-sapphire-reserve&post_type=review>; rel="alternate"; type="application/rss+xml"',
       ],
       [
-        'https://voucha.ai/topic/test/data-points',
-        '</rss/posts?topics=test&post_type=data_point>; rel="alternate"; type="application/rss+xml"',
+        'https://voucha.ai/topic/test/experiences',
+        '</rss/posts?topics=test&post_type=experience>; rel="alternate"; type="application/rss+xml"',
       ],
       [
         'https://voucha.ai/source/the-points-guy/latest',

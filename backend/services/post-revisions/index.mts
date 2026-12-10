@@ -19,7 +19,7 @@ const POST_TRACKED_FIELDS = [
   'privacy',
   'is_anonymous',
   'structured_data',
-  'data_point_vertical',
+  'experience_template_key',
   'declared_language',
   'deleted_at',
   'archived_at',

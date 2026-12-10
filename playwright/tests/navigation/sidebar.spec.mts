@@ -67,19 +67,19 @@ test.describe('Sidebar Navigation', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Referral Programs')
   })
 
-  test('Data Points link is clickable after navigating to Discussions', async ({ page }) => {
+  test('Experiences link is clickable after navigating to Discussions', async ({ page }) => {
     await navigateTo(page, '/discussions')
     const sidebar = await ensureSidebarOpen(page)
 
-    await sidebar.getByTestId('sidebar-nav-data-points').click()
-    await expect(page).toHaveURL(/\/data-points$/)
+    await sidebar.getByTestId('sidebar-nav-experiences').click()
+    await expect(page).toHaveURL(/\/experiences$/)
 
     await sidebar.getByTestId('sidebar-nav-discussions').click()
     await expect(page).toHaveURL(/\/discussions$/)
 
-    await sidebar.getByTestId('sidebar-nav-data-points').click()
-    await expect(page).toHaveURL(/\/data-points$/)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Data Points')
+    await sidebar.getByTestId('sidebar-nav-experiences').click()
+    await expect(page).toHaveURL(/\/experiences$/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Experiences')
   })
 
   test('should highlight active nav item', async ({ page }) => {

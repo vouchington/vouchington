@@ -1,9 +1,9 @@
-export type EditablePostType = 'review' | 'discussion' | 'data_point' | 'article' | 'blog_post'
+export type EditablePostType = 'review' | 'discussion' | 'experience' | 'article' | 'blog_post'
 
 const EDITABLE_POST_TYPES: ReadonlySet<string> = new Set<EditablePostType>([
   'review',
   'discussion',
-  'data_point',
+  'experience',
   'article',
   'blog_post',
 ])

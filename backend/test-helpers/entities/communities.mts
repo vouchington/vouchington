@@ -21,7 +21,7 @@ type InsertTestCommunityOptions = QueryOptions & {
   list_type?: CommunityListType | null
   post_approval_required_at?: Date | null
   should_allow_review_posts?: boolean
-  should_allow_data_point_posts?: boolean
+  should_allow_experience_posts?: boolean
   member_invites_allowed_at?: Date | null
   trusted_at?: Date | null
   rules_markdown?: string | null
@@ -35,7 +35,7 @@ export async function insertTestCommunity(options: InsertTestCommunityOptions): 
     sql`/* insertTestCommunity */
     INSERT INTO communities (
       name, slug, visibility, member_roster_visibility, list_type,
-      post_approval_required_at, should_allow_review_posts, should_allow_data_point_posts,
+      post_approval_required_at, should_allow_review_posts, should_allow_experience_posts,
       member_invites_allowed_at, trusted_at, rules_markdown, created_by_id,
       created_via, created_via_oauth_client_id
     )
@@ -43,7 +43,7 @@ export async function insertTestCommunity(options: InsertTestCommunityOptions): 
       ${name}, ${slug}, ${options.visibility ?? 'public'},
       ${options.member_roster_visibility ?? 'public'}, ${options.list_type ?? null},
       ${options.post_approval_required_at ?? null}, ${options.should_allow_review_posts ?? false},
-      ${options.should_allow_data_point_posts ?? false}, ${options.member_invites_allowed_at ?? null},
+      ${options.should_allow_experience_posts ?? false}, ${options.member_invites_allowed_at ?? null},
       ${options.trusted_at ?? null}, ${options.rules_markdown ?? null}, ${options.createdById},
       ${options.provenance?.createdVia ?? 'system'}, ${options.provenance?.oauthClientId ?? null}
     )

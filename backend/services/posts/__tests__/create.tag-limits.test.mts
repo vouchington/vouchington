@@ -13,7 +13,7 @@ import { TAG_LIMIT_REACHED } from '@modules/on-error/error-codes'
 import { createPost } from '../create.mts'
 import { getPostByAny } from '../get.mts'
 
-// Requirement 1 of #8246: creating a data_point post with more topic_ids than the creator's tier
+// Requirement 1 of #8246: creating an experience post with more topic_ids than the creator's tier
 // limit must reject pre-transaction with TAG_LIMIT_REACHED (403) and commit no post row -- unlike
 // the pre-#8246 behavior where post-commit-side-effects.mts silently dropped over-limit topics
 // after the post had already been created.
@@ -42,9 +42,9 @@ describe('createPost — manual tag-add cap (#8246)', () => {
         [1, 2, 3].map(() => insertTestCard({ createdById: creator.id })),
       )
       const post = await createPost(creator, WEB_PROVENANCE, {
-        post_type: 'data_point',
+        post_type: 'experience',
         title: `Tag cap create within limit ${createRandomString(8)}`,
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: makeStructuredData(topicIds),
       })
 
@@ -65,10 +65,10 @@ describe('createPost — manual tag-add cap (#8246)', () => {
 
       await expect(
         createPost(creator, WEB_PROVENANCE, {
-          post_type: 'data_point',
+          post_type: 'experience',
           title: 'Tag cap create over limit',
           slug,
-          data_point_vertical: 'credit_card',
+          experience_template_key: 'credit_card',
           structured_data: makeStructuredData(topicIds),
         }),
       ).rejects.toMatchObject({ status: 403, code: TAG_LIMIT_REACHED })
@@ -90,9 +90,9 @@ describe('createPost — manual tag-add cap (#8246)', () => {
         creator,
         WEB_PROVENANCE,
         {
-          post_type: 'data_point',
+          post_type: 'experience',
           title: `Tag cap create plus tier ${createRandomString(8)}`,
-          data_point_vertical: 'credit_card',
+          experience_template_key: 'credit_card',
           structured_data: makeStructuredData(topicIds),
         },
         'plus',
@@ -105,7 +105,7 @@ describe('createPost — manual tag-add cap (#8246)', () => {
     }
   })
 
-  it('rejects data-point creation when structured and authored categories exceed the combined limit', async () => {
+  it('rejects experience creation when structured and authored categories exceed the combined limit', async () => {
     const restore = overrideDynamicConfigFieldsForTest(manualTagLimitConfig, { free: 3 })
     try {
       const topicIds = await Promise.all(
@@ -116,11 +116,11 @@ describe('createPost — manual tag-add cap (#8246)', () => {
 
       await expect(
         createPost(creator, WEB_PROVENANCE, {
-          post_type: 'data_point',
+          post_type: 'experience',
           title: `Tag cap combined ${suffix}`,
           markdown: `#markdown-${suffix}`,
           slug,
-          data_point_vertical: 'credit_card',
+          experience_template_key: 'credit_card',
           structured_data: makeStructuredData([topicIds[0]!]),
           categories: [
             { type: 'topic', topic_id: topicIds[1]! },
@@ -142,9 +142,9 @@ describe('createPost — manual tag-add cap (#8246)', () => {
         [1, 2].map(() => insertTestCard({ createdById: creator.id })),
       )
       const post = await createPost(creator, WEB_PROVENANCE, {
-        post_type: 'data_point',
+        post_type: 'experience',
         title: `Tag cap deduped topic #title-${createRandomString(8)}`,
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: makeStructuredData(topicIds),
         categories: [{ type: 'topic', topic_id: topicIds[1]! }],
       })

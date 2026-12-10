@@ -4,7 +4,7 @@ import {
   createReferralProgramFixture,
   createRandomString,
   createTestUser,
-  insertTestDataPoint,
+  insertTestExperience,
   insertTestPost,
   insertTestPostReview,
   insertTestTopic,
@@ -84,7 +84,7 @@ describe('getPrioritizedReferralLinks merged topics', () => {
       postType: 'review',
     })
     await Promise.all([
-      insertTestDataPoint({
+      insertTestExperience({
         title: `Merged DP ${suffix}`,
         slug: `merged-dp-${suffix}`,
         createdById: contributor.id,

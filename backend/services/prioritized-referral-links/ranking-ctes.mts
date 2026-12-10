@@ -23,13 +23,13 @@ export function rankingCtesSql(
 user_contributions AS (
   SELECT
     p.created_by_id AS user_id,
-    BOOL_OR(p.post_type = 'data_point') AS has_data_point,
+    BOOL_OR(p.post_type = 'experience') AS has_experience,
     BOOL_OR(p.post_type = 'review') AS has_review,
     MAX(p.votes_score_sort) AS best_score
   FROM posts p
   JOIN posts root_post ON root_post.id = COALESCE(p.root_post_id, p.id)
   WHERE p.deleted_at IS NULL
-    AND p.post_type IN ('data_point', 'review')
+    AND p.post_type IN ('experience', 'review')
     AND `
   query
     .append(
@@ -43,7 +43,7 @@ user_contributions AS (
     outOfNetwork
       ? `
     AND (p.id IN (
-      SELECT post_id FROM post_data_point_topics
+      SELECT post_id FROM post_experience_topics
       WHERE topic_id IN (SELECT id FROM linked_topic_ids)
       UNION ALL
       SELECT post_id FROM post_review_topic_ratings
@@ -51,7 +51,7 @@ user_contributions AS (
     )) IS TRUE`
       : `
     AND (
-      EXISTS (SELECT 1 FROM post_data_point_topics pdt
+      EXISTS (SELECT 1 FROM post_experience_topics pdt
               WHERE pdt.post_id = p.id AND pdt.topic_id IN (SELECT id FROM linked_topic_ids))
       OR EXISTS (SELECT 1 FROM post_review_topic_ratings prt
                  WHERE prt.post_id = p.id AND prt.topic_id IN (SELECT id FROM linked_topic_ids))
@@ -117,8 +117,8 @@ export const RANK_ORDER_SQL = 'contribution_rank, tier_rank, best_score DESC, id
 export const RANKED_COLUMNS_SQL = `
     al.id, al.user_id, al.referral_program_topic_id AS referral_program_id, al.url, al.label,
     CASE
-      WHEN COALESCE(uc.has_data_point, false) AND COALESCE(uc.has_review, false) THEN 1
-      WHEN COALESCE(uc.has_data_point, false) OR COALESCE(uc.has_review, false) THEN 2
+      WHEN COALESCE(uc.has_experience, false) AND COALESCE(uc.has_review, false) THEN 1
+      WHEN COALESCE(uc.has_experience, false) OR COALESCE(uc.has_review, false) THEN 2
       ELSE 3
     END AS contribution_rank,
     COALESCE(ut.tier_rank, 3) AS tier_rank,

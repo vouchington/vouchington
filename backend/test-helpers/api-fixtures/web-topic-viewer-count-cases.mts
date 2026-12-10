@@ -8,9 +8,9 @@ const lowerBoundBody = {
   html: '',
   topic_metrics: {
     ...topicMetricsWithViewerCount,
-    count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
-    viewer_count: { discussions: 0, reviews: 0, 'data-points': 0 },
-    viewer_count_capped: { discussions: true, reviews: false, 'data-points': false },
+    count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
+    viewer_count: { discussions: 0, reviews: 0, experiences: 0 },
+    viewer_count_capped: { discussions: true, reviews: false, experiences: false },
   },
   topic_election: topicElection,
   topic_categories: [],
@@ -43,7 +43,7 @@ export const webTopicViewerCountApiFixtureCases: ApiFixtureCase[] = [
       ...lowerBoundBody,
       topic_metrics: {
         ...lowerBoundBody.topic_metrics,
-        viewer_count_capped: { discussions: false, reviews: true, 'data-points': true },
+        viewer_count_capped: { discussions: false, reviews: true, experiences: true },
       },
     },
     consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],

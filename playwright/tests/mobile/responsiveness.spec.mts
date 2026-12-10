@@ -104,17 +104,17 @@ test.describe('Mobile responsiveness', () => {
   test.describe('P2 Post form page', { tag: '@smoke' }, () => {
     test.use({ storageState: AUTH_STATE })
 
-    test('no horizontal scroll at iphone-se on /data-points/create', async ({ page }) => {
+    test('no horizontal scroll at iphone-se on /experiences/create', async ({ page }) => {
       await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
-      await navigateTo(page, '/data-points/create')
+      await navigateTo(page, '/experiences/create')
 
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await assertNoHorizontalScroll(page)
     })
 
-    test('no horizontal scroll at smallest on /data-points/create', async ({ page }) => {
+    test('no horizontal scroll at smallest on /experiences/create', async ({ page }) => {
       await page.setViewportSize(MOBILE_VIEWPORTS.smallest)
-      await navigateTo(page, '/data-points/create')
+      await navigateTo(page, '/experiences/create')
 
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await assertNoHorizontalScroll(page)

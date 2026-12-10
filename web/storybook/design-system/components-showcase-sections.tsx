@@ -66,7 +66,7 @@ export function BadgeShowcaseSection() {
         <Badge variant='outline'>Outline</Badge>
         <Badge variant='discussion'>Discussion</Badge>
         <Badge variant='review'>Review</Badge>
-        <Badge variant='data_point'>Data Point</Badge>
+        <Badge variant='experience'>Experience</Badge>
         <Badge variant='topic_recommendation'>Topic</Badge>
         <Badge variant='comment'>Comment</Badge>
       </div>

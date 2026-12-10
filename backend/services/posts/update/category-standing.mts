@@ -24,7 +24,7 @@ export async function getPostCategoryStandingCount(
         UNION
 
         SELECT 'topic:' || structured.topic_id::text AS category_key
-        FROM post_data_point_topics structured
+        FROM post_experience_topics structured
         WHERE structured.post_id = $1::uuid
       ) categories`,
     [postId],

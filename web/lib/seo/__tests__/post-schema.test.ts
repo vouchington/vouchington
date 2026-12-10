@@ -10,7 +10,7 @@ const baseArgs = {
 }
 
 describe('createPostSchema', () => {
-  it.each(['discussion', 'article', 'blog-post', 'review', 'comment', 'data-point'] as const)(
+  it.each(['discussion', 'article', 'blog-post', 'review', 'comment', 'experience'] as const)(
     'omits author for %s schema when the post has no author name',
     kind => {
       const schema = createPostSchema({

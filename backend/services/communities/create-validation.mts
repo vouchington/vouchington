@@ -17,10 +17,10 @@ export function validateCreateCommunityInput(input: CreateCommunityInput): void 
     'should_allow_review_posts must be boolean',
   )
   assert(
-    input.should_allow_data_point_posts === undefined ||
-      typeof input.should_allow_data_point_posts === 'boolean',
+    input.should_allow_experience_posts === undefined ||
+      typeof input.should_allow_experience_posts === 'boolean',
     422,
-    'should_allow_data_point_posts must be boolean',
+    'should_allow_experience_posts must be boolean',
   )
   assert(
     input.default_language == null || typeof input.default_language === 'string',

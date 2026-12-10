@@ -5,7 +5,7 @@ import { thinRouteCoverageViolations } from './thin-route-coverage-policy.mts'
 
 const ROUTE_GLOBS = [
   'web/app/*/{bank-account,card,instance,referral-program,rewards-program,rewards-program-status,source,topic}/**/{page,layout}.{ts,tsx}',
-  'web/app/*/{article,blog-post,data-point,discussion,link,review,story}/**/{page,layout}.{ts,tsx}',
+  'web/app/*/{article,blog-post,experience,discussion,link,review,story}/**/{page,layout}.{ts,tsx}',
 ] as const
 
 const COVERAGE_FILES = [

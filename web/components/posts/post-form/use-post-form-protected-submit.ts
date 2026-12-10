@@ -1,10 +1,10 @@
 import { useRef, type Dispatch, type RefObject, type SetStateAction, type SubmitEvent } from 'react'
-import type { DataPointVertical, StructuredDataState } from '../data-point-fields'
+import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields'
 import {
-  focusFirstDataPointFieldError,
-  getDataPointFieldErrors,
-  type DataPointFieldErrors,
-} from '../data-point-validation'
+  focusFirstExperienceFieldError,
+  getExperienceFieldErrors,
+  type ExperienceFieldErrors,
+} from '../experience-validation'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { useRecaptchaToken } from '@/hooks/use-recaptcha-token'
 import { getReviewMetrics } from './review-metrics'
@@ -19,7 +19,7 @@ import type { Post, PostBroadcast, PostPrivacy } from '@/types/posts'
 export function usePostFormProtectedSubmit({
   broadcast,
   contentLocked,
-  dataPointVertical,
+  experienceTemplateKey,
   discussions,
   effectiveCommunityId,
   effectiveCommunitySlug,
@@ -42,7 +42,7 @@ export function usePostFormProtectedSubmit({
   push,
   reviews,
   saveToProfile,
-  setDataPointFieldErrors,
+  setExperienceFieldErrors,
   slugRef,
   structuredData,
   title,
@@ -50,7 +50,7 @@ export function usePostFormProtectedSubmit({
 }: {
   broadcast: PostBroadcast
   contentLocked: boolean
-  dataPointVertical: DataPointVertical | null
+  experienceTemplateKey: ExperienceTemplateKey | null
   discussions: ReturnType<typeof useDiscussionCategoryState>
   effectiveCommunityId?: string
   effectiveCommunitySlug?: string
@@ -73,7 +73,7 @@ export function usePostFormProtectedSubmit({
   push: (href: string) => void
   reviews: ReturnType<typeof useReviewTopicState>
   saveToProfile: boolean
-  setDataPointFieldErrors: Dispatch<SetStateAction<DataPointFieldErrors>>
+  setExperienceFieldErrors: Dispatch<SetStateAction<ExperienceFieldErrors>>
   slugRef: RefObject<string>
   structuredData: StructuredDataState
   title: string
@@ -91,7 +91,7 @@ export function usePostFormProtectedSubmit({
     isEdit,
     router: { push },
     onCaptchaConsumed: turnstile.reset,
-    onDataPointFieldErrors: setDataPointFieldErrors,
+    onExperienceFieldErrors: setExperienceFieldErrors,
     onSubmitted,
     proofFile,
     submitInput: () => ({
@@ -101,7 +101,7 @@ export function usePostFormProtectedSubmit({
       communityId: effectiveCommunityId,
       communitySlug: effectiveCommunitySlug,
       contentLocked,
-      dataPointVertical,
+      experienceTemplateKey,
       discussionCategories: discussions.discussionCategories,
       discussionCategoriesChanged: discussions.discussionCategoriesChanged,
       hpPhone: hpPhoneRef.current?.value ?? '',
@@ -126,13 +126,13 @@ export function usePostFormProtectedSubmit({
   const reviewMetrics = getReviewMetrics({ contentLocked, isAdmin, markdown, postType })
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const dataPointErrors =
-      postType === 'data_point' && !contentLocked
-        ? getDataPointFieldErrors(dataPointVertical, structuredData)
+    const experienceErrors =
+      postType === 'experience' && !contentLocked
+        ? getExperienceFieldErrors(experienceTemplateKey, structuredData)
         : {}
-    setDataPointFieldErrors(dataPointErrors)
+    setExperienceFieldErrors(experienceErrors)
     const valid = validatePostForm({
-      dataPointVertical,
+      experienceTemplateKey,
       isEdit,
       isSubmitting: submit.isSubmitting,
       isUploading: imageState.isUploading,
@@ -141,8 +141,8 @@ export function usePostFormProtectedSubmit({
       reviewContentValid: reviewMetrics.valid,
       reviewTopics: reviews.reviewTopics,
     })
-    if (Object.keys(dataPointErrors).length > 0) {
-      focusFirstDataPointFieldError(dataPointVertical, dataPointErrors)
+    if (Object.keys(experienceErrors).length > 0) {
+      focusFirstExperienceFieldError(experienceTemplateKey, experienceErrors)
       return
     }
     if (!valid || isSubmittingRef.current) return

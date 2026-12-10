@@ -61,7 +61,7 @@ export const POST_TYPE_SLUGS: ReadonlySet<string> = new Set([
   'discussion',
   'story',
   'review',
-  'data-point',
+  'experience',
   'topic-recommendations',
   'article',
   'blog-post',

@@ -13,7 +13,7 @@ import { createTestUser, insertTestReview } from '../../../backend/test-helpers/
 
 async function assertInstanceTabSearchUpdatesUrl(
   page: Page,
-  expectedTab: 'posts' | 'reviews' | 'data-points' | 'news',
+  expectedTab: 'posts' | 'reviews' | 'experiences' | 'news',
   query = 'instance-filter-query',
 ): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`/instance/[^/]+/${expectedTab}$`))
@@ -161,9 +161,9 @@ test.describe('Instance Detail Routes', () => {
     await expect(otherReview).toHaveCount(0)
   })
 
-  test('data-points tab submits search query and updates URL', async ({ page }) => {
-    await navigateTo(page, `/instance/${topicId}/data-points`)
-    await assertInstanceTabSearchUpdatesUrl(page, 'data-points')
+  test('experiences tab submits search query and updates URL', async ({ page }) => {
+    await navigateTo(page, `/instance/${topicId}/experiences`)
+    await assertInstanceTabSearchUpdatesUrl(page, 'experiences')
   })
 
   test('discussions redirects to posts and submits search query', async ({ page }) => {

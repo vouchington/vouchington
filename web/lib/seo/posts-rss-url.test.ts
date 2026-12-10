@@ -19,9 +19,9 @@ describe('buildTopicPostsRssUrl', () => {
     )
   })
 
-  it('appends post_type=data_point for single data_point filter', () => {
-    expect(buildTopicPostsRssUrl('test-book', { post_types: 'data_point' })).toBe(
-      '/rss/posts?topics=test-book&post_type=data_point',
+  it('appends post_type=experience for single experience filter', () => {
+    expect(buildTopicPostsRssUrl('test-book', { post_types: 'experience' })).toBe(
+      '/rss/posts?topics=test-book&post_type=experience',
     )
   })
 

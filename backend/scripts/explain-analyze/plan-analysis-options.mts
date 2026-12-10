@@ -21,7 +21,7 @@ const LARGE_TABLES = new Set([
   'notifications',
   'community_post_reviews',
   'topic_aliases',
-  'post_data_point_topics',
+  'post_experience_topics',
   'post_review_topic_ratings',
 ])
 

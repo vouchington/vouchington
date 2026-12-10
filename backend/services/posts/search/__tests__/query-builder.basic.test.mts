@@ -157,7 +157,7 @@ describe('query-builder (basic)', () => {
     expect(query.sql).not.toContain('UNION ALL')
     expect(query.sql).toContain('relation__post__category__topic')
     expect(query.sql).toContain('post_review_topic_ratings')
-    expect(query.sql).toContain('post_data_point_topics')
+    expect(query.sql).toContain('post_experience_topics')
     expect(query.sql).toContain('topic_aliases alias')
     expect(query.values).toContain(topicId)
   })
@@ -229,16 +229,16 @@ describe('query-builder (basic)', () => {
     expect(query.values).toContain(100)
   })
 
-  it('writes closed story and data-point filters as literals', () => {
+  it('writes closed story and experience filters as literals', () => {
     const known = buildPostSearchQuery(undefined, {
-      post_types: ['data_point'],
-      data_point_vertical: 'bank_account',
-      data_point_result: 'pending',
-      data_point_credit_score_range: '300-579',
-      data_point_topic_ids: ['019e0000-ee00-7000-8000-000000000001'],
+      post_types: ['experience'],
+      experience_template_key: 'bank_account',
+      experience_result: 'pending',
+      experience_credit_score_range: '300-579',
+      experience_topic_ids: ['019e0000-ee00-7000-8000-000000000001'],
     })
-    expect(known.sql).toContain("posts.post_type = 'data_point'")
-    expect(known.sql).toContain("posts.data_point_vertical = 'bank_account'")
+    expect(known.sql).toContain("posts.post_type = 'experience'")
+    expect(known.sql).toContain("posts.experience_template_key = 'bank_account'")
     expect(known.sql).toContain("posts.structured_data->>'result' = 'pending'")
     expect(known.sql).toContain("posts.structured_data->>'credit_score_range' = '300-579'")
     expect(known.sql).toContain('posts.community_id IS NULL')
@@ -254,8 +254,8 @@ describe('query-builder (basic)', () => {
 
     const recommendation = buildPostSearchQuery(undefined, {
       post_types: ['topic_recommendation'],
-      data_point_vertical: 'mortgage',
-      data_point_topic_ids: ['not-a-uuid'],
+      experience_template_key: 'mortgage',
+      experience_topic_ids: ['not-a-uuid'],
     })
     expect(recommendation.sql).toContain("posts.post_type = 'topic_recommendation'::post_types")
     expect(recommendation.values).not.toContain('topic_recommendation')
@@ -264,22 +264,22 @@ describe('query-builder (basic)', () => {
 
     for (const result of ['counter_offer', 'retention_offer', 'sign_up_bonus', 'offer']) {
       const query = buildPostSearchQuery(undefined, {
-        post_types: ['data_point'],
-        data_point_result: result,
+        post_types: ['experience'],
+        experience_result: result,
       })
       expect(query.sql).toContain(`posts.structured_data->>'result' = '${result}'`)
     }
     for (const range of ['580-669', '670-739', '740-799', '800-850']) {
       const query = buildPostSearchQuery(undefined, {
-        post_types: ['data_point'],
-        data_point_credit_score_range: range,
+        post_types: ['experience'],
+        experience_credit_score_range: range,
       })
       expect(query.sql).toContain(`posts.structured_data->>'credit_score_range' = '${range}'`)
     }
     const open = buildPostSearchQuery(undefined, {
-      post_types: ['data_point'],
-      data_point_result: 'unlisted',
-      data_point_credit_score_range: 'not-a-bracket',
+      post_types: ['experience'],
+      experience_result: 'unlisted',
+      experience_credit_score_range: 'not-a-bracket',
     })
     expect(open.values).toContain('unlisted')
     expect(open.values).toContain('not-a-bracket')

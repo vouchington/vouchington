@@ -38,8 +38,8 @@ export function assertDistributablePost(
 
 export function getPostRouteSlug(postType: string): string {
   switch (postType) {
-    case 'data_point':
-      return 'data-points'
+    case 'experience':
+      return 'experiences'
     case 'review':
       return 'reviews'
     case 'discussion':

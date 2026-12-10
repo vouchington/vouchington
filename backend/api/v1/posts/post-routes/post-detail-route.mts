@@ -30,6 +30,7 @@ import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/route-access'
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
+import { nativePostResponse } from '../posts-routes/posts-native-wire.mts'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')
@@ -67,7 +68,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     ctx.setType('json')
     await ctx.pipeline(
       streamJsonObject({
-        post: maskedPlaceholder,
+        post: nativePostResponse(ctx, maskedPlaceholder),
         html: '',
         author_aside: null,
         post_metrics: getPostMetricsByAnyCached(post.id).then(
@@ -155,7 +156,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   if (canLock) postResponse.can_lock = true
 
   const output: Record<string, unknown> = {
-    post: postResponse,
+    post: nativePostResponse(ctx, postResponse),
     html,
     author_aside: authorId
       ? {

@@ -53,8 +53,8 @@ describe('community moderation MCP pending report reads — real PostgreSQL and 
       const post = await createTestPost({
         user: author,
         community_id: community.id,
-        post_type: 'data_point',
-        data_point_vertical: 'bank_account',
+        post_type: 'experience',
+        experience_template_key: 'bank_account',
         is_anonymous: true,
         structured_data: structuredData,
       })
@@ -104,8 +104,8 @@ describe('community moderation MCP pending report reads — real PostgreSQL and 
       const cardPost = await createTestPost({
         user: author,
         community_id: community.id,
-        post_type: 'data_point',
-        data_point_vertical: 'credit_card',
+        post_type: 'experience',
+        experience_template_key: 'credit_card',
         structured_data: creditCardData,
       })
       const relatedTopics = [

@@ -13,8 +13,8 @@ const MOBILE_VIEWPORT = { width: 390, height: 844 }
 const SEEDED_DOMAIN_ID = '019c64e6-1000-7000-b000-000000000001'
 const DEEP_BREADCRUMB_ROUTES: ReadonlyArray<{ title: string; path: string }> = [
   {
-    title: 'data point detail page breadcrumbs stay within 390px',
-    path: '/data-point/019c64e6-f720-7003-a003-000000000001',
+    title: 'experience detail page breadcrumbs stay within 390px',
+    path: '/experience/019c64e6-f720-7003-a003-000000000001',
   },
   {
     title: 'discussion detail page breadcrumbs stay within 390px',

@@ -33,7 +33,7 @@ export const webCommunityListItemApiFixtureCases: ApiFixtureCase[] = [
           bookmarks: { follow: 0 },
           bookmarks__updated_at: '2026-01-01T00:00:00Z',
           count: {
-            'data-points': 0,
+            experiences: 0,
             discussions: 0,
             latest: 0,
             news: 0,

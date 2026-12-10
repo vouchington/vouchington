@@ -6,7 +6,7 @@ import { topics } from './topics'
 const postTitles: Array<[PostType, string]> = [
   ['discussion', 'Best premium card for restaurants?'],
   ['review', 'My first year with Sapphire Reserve'],
-  ['data_point', 'Approved with 720 score'],
+  ['experience', 'Approved with 720 score'],
   ['story', 'How I booked a family trip on points'],
   ['article', 'Guide to transfer partners'],
   ['blog_post', 'Product update roundup'],
@@ -18,7 +18,7 @@ export const posts = postTitles.map(([post_type, title], index) => ({
   title,
   slug: `fixture-${post_type}`,
   markdown:
-    post_type === 'data_point'
+    post_type === 'experience'
       ? 'Applied online and received an instant decision. Income verified through account connection.'
       : 'This fixture includes enough body text to exercise excerpts, badges, bylines, ratings, and related topic chips.',
   parent_post_id: post_type === 'comment' ? 'post-discussion' : null,
@@ -53,9 +53,9 @@ export const posts = postTitles.map(([post_type, title], index) => ({
     topic_type: topic.topic_type,
     referral_program_id: topic.referral_program_id,
   })),
-  data_point_vertical: post_type === 'data_point' ? 'credit_card' : null,
+  experience_template_key: post_type === 'experience' ? 'credit_card' : null,
   structured_data:
-    post_type === 'data_point'
+    post_type === 'experience'
       ? {
           result: 'approved',
           currency: 'usd',

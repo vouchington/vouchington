@@ -47,7 +47,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     const post = postResponse.post
     if (post.post_type !== postType) notFound()
     const schemaKind = getPostSchemaKind(slug)
-    const isDiscussionPost = schemaKind === 'discussion' || schemaKind === 'data-point'
+    const isDiscussionPost = schemaKind === 'discussion' || schemaKind === 'experience'
     const firstRating = post.review_topic_ratings?.[0]
     const postCommunity = post.community_id
       ? (postResponse.communities?.[post.community_id] ?? post.community)

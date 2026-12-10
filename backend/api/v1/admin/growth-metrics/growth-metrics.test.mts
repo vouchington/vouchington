@@ -90,7 +90,7 @@ describe('growth-metrics', () => {
       const { content_production } = response.body
       expect(typeof content_production.total_posts).toBe('number')
       expect(content_production.posts_by_type).toHaveProperty('review')
-      expect(content_production.posts_by_type).toHaveProperty('data_point')
+      expect(content_production.posts_by_type).toHaveProperty('experience')
       expect(content_production.posts_by_type).toHaveProperty('discussion')
       expect(content_production.posts_by_type).toHaveProperty('comment')
       expect(content_production.posts_by_type).toHaveProperty('story')

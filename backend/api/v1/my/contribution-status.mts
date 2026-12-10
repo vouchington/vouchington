@@ -92,7 +92,7 @@ function parseContributionLimitAction(
 function sourceForContributionAction(
   action: ContributionLimitAction | null,
 ): ContributionPolicySource {
-  if (action === 'review' || action === 'comment' || action === 'data_point') return action
+  if (action === 'review' || action === 'comment' || action === 'experience') return action
   if (action === 'topic_recommendation') return action
   return 'discussion'
 }

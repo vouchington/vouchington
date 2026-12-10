@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   return createPageMetadata({
     title: `${topicA.name} vs ${topicB.name}`,
-    description: `Side-by-side comparison of ${topicA.name} and ${topicB.name}. Community reviews, ratings, data points, and voting scores from real users.`,
+    description: `Side-by-side comparison of ${topicA.name} and ${topicB.name}. Community reviews, ratings, experiences, and voting scores from real users.`,
     path: compareHref(canonical),
   })
 }
@@ -121,8 +121,8 @@ export default async function CompareSlugPairPage({ params }: PageProps) {
           metricsB={data.topic_metrics[topicB.id]}
           electionA={data.topic_elections[topicA.id]}
           electionB={data.topic_elections[topicB.id]}
-          insightsA={data.data_point_insights[topicA.id]}
-          insightsB={data.data_point_insights[topicB.id]}
+          insightsA={data.experience_insights[topicA.id]}
+          insightsB={data.experience_insights[topicB.id]}
           uiLocale={uiLocale}
           t={t}
         />

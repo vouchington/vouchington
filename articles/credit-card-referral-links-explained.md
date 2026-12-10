@@ -44,7 +44,7 @@ If the sign-up bonus is the same either way, why bother with a referral link? Se
 
 **The offer might be better.** As noted above, some referral links carry elevated bonuses that aren't available through direct application.
 
-**It supports community contributors.** On platforms where community members share advice, data points, and comparisons, referral links are how those contributors are rewarded for their time and expertise.
+**It supports community contributors.** On platforms where community members share advice, experiences, and comparisons, referral links are how those contributors are rewarded for their time and expertise.
 
 **There is no downside.** Using a referral link does not affect your approval odds, your credit limit, your bonus amount (assuming it matches or exceeds the public offer), or any other aspect of your account. The issuer pays the referral bonus from their marketing budget, not from your account.
 
@@ -69,7 +69,7 @@ Here's how it works:
 
 **First priority: your network.** If someone you follow or have interacted with has a referral link for the card you're looking at, their link appears first. This mirrors how referral programs were designed to work: friends helping friends.
 
-**Second priority: active contributors.** People who regularly submit data points, write helpful comparison reviews, and contribute to discussions have their links prioritized over passive users who only post links. This creates an incentive to actually be useful to the community, not just farm referral traffic.
+**Second priority: active contributors.** People who regularly submit experiences, write helpful comparison reviews, and contribute to discussions have their links prioritized over passive users who only post links. This creates an incentive to actually be useful to the community, not just farm referral traffic.
 
 **Third priority: trust signals.** Account age, verification status, and community reputation all factor into link ranking. New accounts posting nothing but referral links are naturally deprioritized.
 

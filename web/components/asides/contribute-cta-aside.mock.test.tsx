@@ -79,8 +79,8 @@ describe('ContributeCtaAside', () => {
     expect(screen.getByRole('link', { name: /Start a discussion/ }).getAttribute('href')).toBe(
       '/discussions/create',
     )
-    expect(screen.getByRole('link', { name: /Add a data point/ }).getAttribute('href')).toBe(
-      '/data-points/create',
+    expect(screen.getByRole('link', { name: /Add an experience/ }).getAttribute('href')).toBe(
+      '/experiences/create',
     )
   })
 
@@ -149,6 +149,6 @@ describe('ContributeCtaAside', () => {
       mockStatus.mock.calls
         .map(([{ action }]) => action)
         .toSorted((a, b) => String(a).localeCompare(String(b))),
-    ).toEqual(['data_point', 'discussion', 'review'])
+    ).toEqual(['experience', 'discussion', 'review'])
   })
 })

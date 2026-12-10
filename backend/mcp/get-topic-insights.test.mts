@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import getTopicInsightsTool from './get-topic-insights.mts'
 import { createTestUser } from '@voucha/test-helpers'
-import { insertTestDataPoint } from '@voucha/test-helpers/entities/data-points'
+import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
 import type { PrivateUser } from '@services/users/types'
 
-describe('read_topic.data_point_insights tool — real DB', () => {
+describe('read_topic.experience_insights tool — real DB', () => {
   let user: PrivateUser
   let topicId: string
   const suffix = crypto.randomUUID().slice(0, 8)
@@ -19,7 +19,7 @@ describe('read_topic.data_point_insights tool — real DB', () => {
       topicType: 'card',
     })
 
-    await insertTestDataPoint({
+    await insertTestExperience({
       title: `Tool Insights Approved ${suffix}`,
       slug: `ti-approved-${suffix}`,
       createdById: user.id,
@@ -29,7 +29,7 @@ describe('read_topic.data_point_insights tool — real DB', () => {
       creditScoreRange: '670-739',
       creditLimit: { amount: 1_000_000, currency: 'usd' },
     })
-    await insertTestDataPoint({
+    await insertTestExperience({
       title: `Tool Insights Denied ${suffix}`,
       slug: `ti-denied-${suffix}`,
       createdById: user.id,
@@ -62,7 +62,7 @@ describe('read_topic.data_point_insights tool — real DB', () => {
     expect(result.approval_rate).toBeGreaterThan(0)
   })
 
-  it('returns zeros for a topic with no data points', async () => {
+  it('returns zeros for a topic with no experiences', async () => {
     const emptyTopicId = await insertTestTopic({
       name: `Empty Insights Tool Topic ${suffix}`,
       slug: `empty-insights-tool-topic-${suffix}`,

@@ -1,5 +1,5 @@
 import type { Topic } from '@/types/topics'
-import type { TopicDataPointInsights } from '@/types/topic-data-point-insights'
+import type { TopicExperienceInsights } from '@/types/topic-experience-insights'
 import { formatNumber, type NumberFormatLocale } from '@ts-shared/utils/format'
 import type { Translator } from '@ts-shared/ui-messages'
 import { CompareStatRow } from './compare-stat-row'
@@ -9,8 +9,8 @@ import type { Money } from '@ts-shared/money'
 interface CompareDataInsightsProps {
   topicA: Topic
   topicB: Topic
-  insightsA?: TopicDataPointInsights
-  insightsB?: TopicDataPointInsights
+  insightsA?: TopicExperienceInsights
+  insightsB?: TopicExperienceInsights
   uiLocale: NumberFormatLocale
   t: Translator
 }
@@ -26,11 +26,11 @@ export function CompareDataInsights({
   return (
     <section className='space-y-3'>
       <h2 className='text-lg font-semibold'>
-        {t('extracted.compare.compareDataInsights.dataPointInsights_3a191817')}
+        {t('extracted.compare.compareDataInsights.experienceInsights_3a191817')}
       </h2>
       <div className='rounded-md border bg-card'>
         <CompareStatRow
-          label={t('extracted.compare.compareDataInsights.totalDataPoints_481371f6')}
+          label={t('extracted.compare.compareDataInsights.totalExperiences_481371f6')}
           valueA={formatNumber(insightsA?.total_count ?? 0, uiLocale)}
           valueB={formatNumber(insightsB?.total_count ?? 0, uiLocale)}
           topicAName={topicA.name}

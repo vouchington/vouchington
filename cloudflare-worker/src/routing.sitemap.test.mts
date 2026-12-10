@@ -15,7 +15,7 @@ describe('sitemap routing', () => {
     expect(getSitemapOriginPath('/sitemaps/posts.xml')).toBe('/sitemaps/posts.xml')
     expect(getSitemapOriginPath('/sitemaps/static.xml')).toBe('/sitemaps/static.xml')
     expect(getSitemapOriginPath('/sitemaps/discussion.xml')).toBe('/sitemaps/types/discussion.xml')
-    expect(getSitemapOriginPath('/sitemaps/data_point.xml')).toBe('/sitemaps/types/data_point.xml')
+    expect(getSitemapOriginPath('/sitemaps/experience.xml')).toBe('/sitemaps/types/experience.xml')
     expect(getSitemapOriginPath('/sitemaps/blog_post.xml')).toBe('/sitemaps/types/blog_post.xml')
     expect(getSitemapOriginPath('/sitemaps/users.xml')).toBe('/sitemaps/families/users.xml')
     expect(getSitemapOriginPath('/sitemaps/landing-pages.xml')).toBe(

@@ -14,7 +14,7 @@ import { createPost } from '../create.mts'
 import { updatePost } from '../update.mts'
 import { getPostByAny } from '../get.mts'
 
-// Requirement 1 of #8246: editing a data_point post's topic_ids is capped, but only for NET-NEW
+// Requirement 1 of #8246: editing an experience post's topic_ids is capped, but only for NET-NEW
 // topics -- re-saving the same set (or removing topics) must never trip the cap even when the
 // creator is already at their limit for this post.
 describe('updatePost — manual tag-add cap (#8246)', () => {
@@ -35,16 +35,16 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
     }
   }
 
-  async function makeDataPointPostAtFreeLimit() {
+  async function makeExperiencePostAtFreeLimit() {
     const restore = overrideDynamicConfigFieldsForTest(manualTagLimitConfig, { free: 3 })
     try {
       const topicIds = await Promise.all(
         [1, 2, 3].map(() => insertTestCard({ createdById: creator.id })),
       )
       const post = await createPost(creator, WEB_PROVENANCE, {
-        post_type: 'data_point',
+        post_type: 'experience',
         title: `Tag cap update setup ${createRandomString(8)}`,
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: makeStructuredData(topicIds),
       })
       return { post: post!, topicIds }
@@ -56,10 +56,10 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
   it('does not trip the cap when re-submitting the exact same topic_ids while at the limit', async () => {
     const restore = overrideDynamicConfigFieldsForTest(manualTagLimitConfig, { free: 3 })
     try {
-      const { post, topicIds } = await makeDataPointPostAtFreeLimit()
+      const { post, topicIds } = await makeExperiencePostAtFreeLimit()
 
       const updated = await updatePost(creator, post, {
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: { ...makeStructuredData(topicIds), result: 'denied' },
       })
 
@@ -72,12 +72,12 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
   it('rejects with TAG_LIMIT_REACHED (403) when adding a net-new topic past the limit', async () => {
     const restore = overrideDynamicConfigFieldsForTest(manualTagLimitConfig, { free: 3 })
     try {
-      const { post, topicIds } = await makeDataPointPostAtFreeLimit()
+      const { post, topicIds } = await makeExperiencePostAtFreeLimit()
       const extraTopicId = await insertTestCard({ createdById: creator.id })
 
       await expect(
         updatePost(creator, post, {
-          data_point_vertical: 'credit_card',
+          experience_template_key: 'credit_card',
           structured_data: makeStructuredData([...topicIds, extraTopicId]),
         }),
       ).rejects.toMatchObject({ status: 403, code: TAG_LIMIT_REACHED })
@@ -93,11 +93,11 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
   it('does not trip the cap when swapping a topic while at the limit (total count unchanged)', async () => {
     const restore = overrideDynamicConfigFieldsForTest(manualTagLimitConfig, { free: 3 })
     try {
-      const { post, topicIds } = await makeDataPointPostAtFreeLimit()
+      const { post, topicIds } = await makeExperiencePostAtFreeLimit()
       const swappedInTopicId = await insertTestCard({ createdById: creator.id })
 
       const updated = await updatePost(creator, post, {
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: makeStructuredData([topicIds[1]!, topicIds[2]!, swappedInTopicId]),
       })
 
@@ -114,10 +114,10 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
   it('does not trip the cap when removing topics (net-new is zero)', async () => {
     const restore = overrideDynamicConfigFieldsForTest(manualTagLimitConfig, { free: 3 })
     try {
-      const { post, topicIds } = await makeDataPointPostAtFreeLimit()
+      const { post, topicIds } = await makeExperiencePostAtFreeLimit()
 
       const updated = await updatePost(creator, post, {
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: makeStructuredData([topicIds[0]!]),
       })
 
@@ -135,14 +135,14 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
         insertTestCard({ createdById: creator.id }),
       ])
       const post = await createPost(creator, WEB_PROVENANCE, {
-        post_type: 'data_point',
+        post_type: 'experience',
         title: `Tag cap update within budget ${createRandomString(8)}`,
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: makeStructuredData([topicA!]),
       })
 
       const updated = await updatePost(creator, post!, {
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: makeStructuredData([topicA!, topicB!]),
       })
 
@@ -155,7 +155,7 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
     }
   })
 
-  it('caps the deduplicated final union of data-point, category, and hashtag topics', async () => {
+  it('caps the deduplicated final union of experience, category, and hashtag topics', async () => {
     const restore = overrideDynamicConfigFieldsForTest(manualTagLimitConfig, { free: 3 })
     try {
       const suffix = createRandomString(8).toLowerCase()
@@ -163,9 +163,9 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
         [1, 2, 3].map(() => insertTestCard({ createdById: creator.id })),
       )
       const post = await createPost(creator, WEB_PROVENANCE, {
-        post_type: 'data_point',
+        post_type: 'experience',
         title: `Combined category cap ${suffix}`,
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: makeStructuredData([topicA!, topicB!]),
       })
 

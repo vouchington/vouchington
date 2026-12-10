@@ -31,7 +31,7 @@ export type ToolResult =
         content_counts: {
           discussions: number
           reviews: number
-          data_points: number
+          experiences: number
           news: number
         }
         followers: number
@@ -114,7 +114,7 @@ async function getSourceContext(urlId: string): Promise<{
     content_counts: {
       discussions: number
       reviews: number
-      data_points: number
+      experiences: number
       news: number
     }
     followers: number
@@ -149,7 +149,7 @@ async function getSourceContext(urlId: string): Promise<{
       content_counts: {
         discussions: topicMetrics.count.discussions,
         reviews: topicMetrics.count.reviews,
-        data_points: topicMetrics.count['data-points'],
+        experiences: topicMetrics.count['experiences'],
         news: topicMetrics.count.news,
       },
       followers: topicMetrics.bookmarks.follow,

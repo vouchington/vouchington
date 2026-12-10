@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { render, screen } from '@testing-library/react'
 
-import { createTopicReviewsPage, createTopicDataPointsPage } from '../topic-subpage-factories'
+import { createTopicReviewsPage, createTopicExperiencesPage } from '../topic-subpage-factories'
 
 import { createTopicLatestPage, createTopicNewsPage } from '../topic-navigation-factories'
 
@@ -96,16 +96,16 @@ describe('topic factory functions', () => {
     })
   })
 
-  describe('createTopicDataPointsPage', () => {
-    const { default: DataPointsPage } = createTopicDataPointsPage('topic')
+  describe('createTopicExperiencesPage', () => {
+    const { default: ExperiencesPage } = createTopicExperiencesPage('topic')
 
-    it('renders TopicDataPointsPage when topic exists', async () => {
-      const result = await DataPointsPage({
+    it('renders TopicExperiencesPage when topic exists', async () => {
+      const result = await ExperiencesPage({
         params: Promise.resolve({ id: 'topic-1' }),
         searchParams: Promise.resolve({}),
       })
       render(result)
-      expect(screen.getByTestId('topic-data-points-page')).toBeInTheDocument()
+      expect(screen.getByTestId('topic-experiences-page')).toBeInTheDocument()
     })
   })
 

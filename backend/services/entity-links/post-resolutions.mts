@@ -62,7 +62,7 @@ export function isCommentPostEntity(entity: unknown): entity is { post_type: str
 const POST_DETAIL_SEGMENTS = new Set([
   'discussion',
   'review',
-  'data-point',
+  'experience',
   'link',
   'article',
   'blog-post',

@@ -7,7 +7,7 @@ function makeStats(overrides: Partial<PlatformStatsViewModel> = {}): PlatformSta
   return {
     topic_count: 24,
     review_count: 12,
-    data_point_count: 1250,
+    experience_count: 1250,
     hostname_count: 9,
     ...overrides,
   }
@@ -24,7 +24,7 @@ describe('PlatformStatsBar', () => {
     render(
       <PlatformStatsBar
         data={makeStats({
-          data_point_count: 4,
+          experience_count: 4,
           hostname_count: 0,
           review_count: 3,
           topic_count: 5,
@@ -34,7 +34,7 @@ describe('PlatformStatsBar', () => {
 
     expect(screen.getByText('5')).toBeInTheDocument()
     expect(screen.getByText('Topics')).toBeInTheDocument()
-    expect(screen.queryByText('Data Points')).toBeNull()
+    expect(screen.queryByText('Experiences')).toBeNull()
     expect(screen.queryByText('Trusted Domains')).toBeNull()
     expect(screen.queryByText('Reviews')).toBeNull()
   })
@@ -45,7 +45,7 @@ describe('PlatformStatsBar', () => {
         data={makeStats({
           topic_count: 0,
           review_count: 0,
-          data_point_count: 0,
+          experience_count: 0,
           hostname_count: 0,
         })}
       />,
@@ -58,7 +58,7 @@ describe('PlatformStatsBar', () => {
     render(<PlatformStatsBar data={makeStats()} />)
 
     expect(screen.getByText('1.3K')).toBeInTheDocument()
-    expect(screen.getByText('Data Points')).toBeInTheDocument()
+    expect(screen.getByText('Experiences')).toBeInTheDocument()
     expect(screen.getByText('24')).toBeInTheDocument()
     expect(screen.getByText('Topics')).toBeInTheDocument()
     expect(screen.getByText('12')).toBeInTheDocument()

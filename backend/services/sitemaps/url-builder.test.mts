@@ -41,11 +41,11 @@ describe('URL Builder', () => {
       ).toBe('https://test.com/blog-post/test-blog')
       expect(
         buildPostSitemapUrl({
-          slug: 'test-data-point',
-          post_type: 'data_point',
+          slug: 'test-experience',
+          post_type: 'experience',
           updated_at: new Date('2026-01-25T12:00:00Z'),
         }).loc,
-      ).toBe('https://test.com/data-point/test-data-point')
+      ).toBe('https://test.com/experience/test-experience')
       expect(
         buildPostSitemapUrl({
           slug: 'test-link',

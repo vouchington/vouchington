@@ -163,7 +163,7 @@ export const preparePostWithCommunityReviews = async (
     if (pgError.code === '23503') {
       if (
         pgError.constraint === 'post_review_topic_ratings_topic_id_fkey' ||
-        pgError.constraint === 'post_data_point_topics_topic_id_fkey'
+        pgError.constraint === 'post_experience_topics_topic_id_fkey'
       ) {
         throw createHttpError(422, 'Topic not found')
       }

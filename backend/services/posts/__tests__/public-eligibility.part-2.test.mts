@@ -60,7 +60,7 @@ describe('buildPublicPostEligibilityFilter — persisted publication state', () 
       })
     const discussionId = await createPost({ postType: 'discussion' })
     const reviewId = await createPost({ postType: 'review' })
-    const dataPointId = await createPost({ postType: 'data_point' })
+    const experienceId = await createPost({ postType: 'experience' })
     const linkUrl = await insertTestUrlDirect(null, `https://public-matrix-${suffix}.example.com`)
     if (!linkUrl) throw new Error('Failed to create link URL')
     const linkId = await createPost({ postType: 'link', urlId: linkUrl.id })
@@ -69,7 +69,7 @@ describe('buildPublicPostEligibilityFilter — persisted publication state', () 
     for (const postId of [
       discussionId,
       reviewId,
-      dataPointId,
+      experienceId,
       linkId,
       historicalArticleId,
       historicalBlogPostId,

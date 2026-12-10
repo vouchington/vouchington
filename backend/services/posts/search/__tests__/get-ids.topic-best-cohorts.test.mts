@@ -5,13 +5,13 @@ import {
   insertTestTopic,
   setPostDeletedForTest,
 } from '@voucha/test-helpers'
-import { insertTestDataPoint } from '@voucha/test-helpers/entities/data-points'
+import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { setPostVotesScoreUp } from '@voucha/test-helpers/entities/posts'
 import { insertTestPostDataTopics } from '@voucha/test-helpers/publication-test-queries'
 import { postsWorkConfig } from '../../work-limits.mts'
 import { getPostIds } from '../get-ids.mts'
 
-describe('topic-scoped data point best cohorts', () => {
+describe('topic-scoped experience best cohorts', () => {
   it.each([true, false])(
     'ranks a higher scored older post ahead of newer lower scores with explicit type %s',
     async explicitType => {
@@ -25,7 +25,7 @@ describe('topic-scoped data point best cohorts', () => {
       })
       const ids: string[] = []
       for (let index = 0; index < 3; index++) {
-        const id = await insertTestDataPoint({
+        const id = await insertTestExperience({
           title: `Point ${token} ${index}`,
           slug: `point-${token}-${index}`,
           createdById: user.id,
@@ -35,8 +35,8 @@ describe('topic-scoped data point best cohorts', () => {
         ids.push(id)
       }
       const options = {
-        data_point_topic_ids: [topicId],
-        ...(explicitType ? { post_types: ['data_point'] as Array<'data_point'> } : {}),
+        experience_topic_ids: [topicId],
+        ...(explicitType ? { post_types: ['experience'] as Array<'experience'> } : {}),
         sort: 'best' as const,
         time_range: 'all' as const,
         limit: 1,
@@ -82,7 +82,7 @@ describe('topic-scoped data point best cohorts', () => {
     const ids: string[] = []
     for (let index = 0; index < 3; index++) {
       ids.push(
-        await insertTestDataPoint({
+        await insertTestExperience({
           title: `Point ${token} ${index}`,
           slug: `point-${token}-${index}`,
           createdById: user.id,
@@ -93,8 +93,8 @@ describe('topic-scoped data point best cohorts', () => {
     await insertTestPostDataTopics(ids[0]!, [secondTopicId])
     await setPostDeletedForTest(ids[2]!)
     const options = {
-      data_point_topic_ids: [topicId, secondTopicId],
-      post_types: ['data_point'] as Array<'data_point'>,
+      experience_topic_ids: [topicId, secondTopicId],
+      post_types: ['experience'] as Array<'experience'>,
       sort: 'best' as const,
       time_range: 'all' as const,
       limit: 1,

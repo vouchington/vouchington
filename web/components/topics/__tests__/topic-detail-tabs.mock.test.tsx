@@ -31,8 +31,8 @@ vi.mock(import('@/components/shared/entity-menubar-nav'), () => ({
 }))
 
 const metrics = {
-  count: { discussions: 5, reviews: 3, 'data-points': 2, news: 1, latest: 1 },
-  viewer_count: { discussions: 0, reviews: 0, 'data-points': 0 },
+  count: { discussions: 5, reviews: 3, experiences: 2, news: 1, latest: 1 },
+  viewer_count: { discussions: 0, reviews: 0, experiences: 0 },
 }
 
 describe('TopicDetailTabs slug routing', () => {

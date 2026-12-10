@@ -4,8 +4,8 @@ import {
   BANK_ACCOUNT_RESULTS,
   CREDIT_CARD_RESULTS,
   CREDIT_SCORE_RANGES,
-  DATA_POINT_VERTICALS,
-} from '@ts-shared/data-points'
+  EXPERIENCE_TEMPLATE_KEYS,
+} from '@ts-shared/experiences'
 import { VALID_FILTERABLE_POST_TYPES } from '@ts-shared/feed-capabilities'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { PostSearchOptions } from '../types.mts'
@@ -42,8 +42,8 @@ const POST_TYPE_LITERALS = closedLiterals(
   quoted => `posts.post_type = ${quoted}::post_types`,
 )
 const VERTICAL_LITERALS = closedLiterals(
-  optionValues(DATA_POINT_VERTICALS),
-  quoted => `posts.data_point_vertical = ${quoted}`,
+  optionValues(EXPERIENCE_TEMPLATE_KEYS),
+  quoted => `posts.experience_template_key = ${quoted}`,
 )
 const RESULT_LITERALS = closedLiterals(
   optionValues(CREDIT_CARD_RESULTS, BANK_ACCOUNT_RESULTS),
@@ -78,35 +78,35 @@ function buildPostTypeFilters(options: PostSearchOptions): SQLStatement[] {
 export function buildSimpleColumnFilters(options: PostSearchOptions): SQLStatement[] {
   return [
     ...buildPostTypeFilters(options),
-    ...(options.data_point_vertical
+    ...(options.experience_template_key
       ? [
           closedFilter(
-            options.data_point_vertical,
+            options.experience_template_key,
             VERTICAL_LITERALS,
-            value => sql`posts.data_point_vertical = ${value}`,
+            value => sql`posts.experience_template_key = ${value}`,
           ),
         ]
       : []),
-    ...(options.data_point_result
+    ...(options.experience_result
       ? [
           closedFilter(
-            options.data_point_result,
+            options.experience_result,
             RESULT_LITERALS,
             value => sql`posts.structured_data->>'result' = ${value}`,
           ),
         ]
       : []),
-    ...(options.data_point_credit_score_range
+    ...(options.experience_credit_score_range
       ? [
           closedFilter(
-            options.data_point_credit_score_range,
+            options.experience_credit_score_range,
             CREDIT_SCORE_LITERALS,
             value => sql`posts.structured_data->>'credit_score_range' = ${value}`,
           ),
         ]
       : []),
-    // The positive result and credit indexes cover global data points only.
-    ...(options.data_point_result || options.data_point_credit_score_range
+    // The positive result and credit indexes cover global experiences only.
+    ...(options.experience_result || options.experience_credit_score_range
       ? [sql`posts.community_id IS NULL`]
       : []),
     ...(options.story_id

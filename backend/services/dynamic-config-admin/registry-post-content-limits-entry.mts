@@ -8,7 +8,7 @@ import {
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 
 const DESCRIPTIONS: Record<keyof PostContentLimitsConfig, string> = {
-  data_point_topic_ids_max_items: 'Maximum topic IDs allowed in one data point payload.',
+  experience_topic_ids_max_items: 'Maximum topic IDs allowed in one experience payload.',
   review_topic_ratings_max_items: 'Maximum review topic ratings allowed in one review payload.',
   post_images_max:
     'Maximum images attached to one post. Lowering it rejects new writes above it; posts already stored above it stay readable.',

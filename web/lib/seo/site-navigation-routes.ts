@@ -24,7 +24,7 @@ export function shouldRenderSiteNavigationSchema(pathname: string): boolean {
   if (LANDING_PAGE_HANDLE_RE.test(normalizedPathname)) return true
 
   if (
-    /^\/(review|discussion|article|blog-post|data-point|story)\/[^/]+(?:\/comment\/[^/]+)?$/.test(
+    /^\/(review|discussion|article|blog-post|experience|story)\/[^/]+(?:\/comment\/[^/]+)?$/.test(
       normalizedPathname,
     )
   ) {

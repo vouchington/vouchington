@@ -9,7 +9,7 @@ import { LinkSelectDropdown } from '@/components/shared/link-select-dropdown'
 import { ListSearchError } from '@/components/shared/list-search-error'
 import { TitleRouteDropdown } from '@/components/shared/title-route-dropdown'
 import { ViewModeDropdown } from '@/components/shared/view-mode-dropdown'
-import { DataPointResultBadge, DataPointRow } from '@/components/posts/data-point-detail-fields'
+import { ExperienceResultBadge, ExperienceRow } from '@/components/posts/experience-detail-fields'
 import { ReviewContentCounter } from '@/components/posts/review-content-counter'
 import { TopicVouchDisavowVote } from '@/components/topics/topic-vouch-disavow-vote'
 import { HostnameVouchDisavowVote } from '@/components/hostnames/hostname-vouch-disavow-vote'
@@ -102,19 +102,19 @@ export const SharedDropdownControls: Story = {
   ),
 }
 
-export const DataPointDetails: Story = {
+export const ExperienceDetails: Story = {
   render: () => (
     <Frame>
-      <DataPointRow
+      <ExperienceRow
         label='Annual fee'
         value='$95'
       />
-      <DataPointRow label='Result'>
-        <DataPointResultBadge
+      <ExperienceRow label='Result'>
+        <ExperienceResultBadge
           result='approved'
           label='Approved'
         />
-      </DataPointRow>
+      </ExperienceRow>
       <ReviewContentCounter
         charCount={280}
         wordCount={55}

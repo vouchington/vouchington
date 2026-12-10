@@ -32,7 +32,7 @@ export async function seedTopicMetricsBenchmark({
   await core.seedPosts(300_000)
   await core.seedEntityRelations(300_000, 100_000, true)
   await engagement.seedPostReviewTopicRatings(300_000, 100_000)
-  await engagement.seedPostDataPointTopics(300_000, 100_000)
+  await engagement.seedPostExperienceTopics(300_000, 100_000)
   await core.seedRssFeeds(2_500, 40_000)
   await core.seedRssFeedItemCategories(40_000)
 
@@ -105,7 +105,7 @@ async function getAssociationCounts(read: Query): Promise<Record<string, number>
     SELECT
       (SELECT COUNT(*)::text FROM relation__post__category__topic) AS discussions,
       (SELECT COUNT(*)::text FROM post_review_topic_ratings) AS reviews,
-      (SELECT COUNT(*)::text FROM post_data_point_topics) AS data_points,
+      (SELECT COUNT(*)::text FROM post_experience_topics) AS experiences,
       (SELECT COUNT(*)::text FROM rss_feed_item_categories) AS news,
       (SELECT COUNT(*)::text FROM rss_feed_item_sources) AS latest
   `)
@@ -121,7 +121,7 @@ function assertNonzeroCountFamilies(actual: Array<TopicMetrics | null | undefine
     const actualCounts = [
       metrics.count.discussions,
       metrics.count.reviews,
-      metrics.count['data-points'],
+      metrics.count['experiences'],
       metrics.count.news,
       metrics.count.latest,
     ]

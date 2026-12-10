@@ -30,7 +30,7 @@ export const CONTRIBUTION_LIMIT_DEFAULTS: Record<
   discussion: tiered(cell(0, DAY, 0), cell(1, 3_600, 3), cell(1, 1_800, 5), cell(1, 900, 10)),
   review: tiered(cell(0, DAY, 0), cell(1, 3_600, 1), cell(1, 1_800, 2), cell(1, 600, 3)),
   comment: tiered(cell(0, DAY, 0), cell(1, 900, 10), cell(1, 600, 25), cell(1, 300, 50)),
-  data_point: tiered(cell(0, DAY, 0), cell(1, 3_600, 5), cell(1, 1_800, 10), cell(1, 900, 20)),
+  experience: tiered(cell(0, DAY, 0), cell(1, 3_600, 5), cell(1, 1_800, 10), cell(1, 900, 20)),
   article: tiered(cell(0, DAY, 0), cell(0, DAY, 0), cell(0, DAY, 0), cell(0, DAY, 0)),
   blog_post: tiered(cell(0, DAY, 0), cell(0, DAY, 0), cell(0, DAY, 0), cell(0, DAY, 0)),
   community: tiered(cell(1, DAY, 1), cell(1, 43_200, 2), cell(1, 3_600, 5), cell(1, 3_600, 10)),
@@ -54,7 +54,7 @@ export const AUTHORED_CONTRIBUTION_POLICY_DEFAULTS: Record<
   discussion: matrix(cell(1, 3_600, 3), cell(1, 1_800, 5), cell(1, 900, 10)),
   review: matrix(cell(1, 3_600, 1), cell(1, 1_800, 2), cell(1, 600, 3)),
   comment: matrix(cell(1, 900, 10), cell(1, 600, 25), cell(1, 300, 50)),
-  data_point: matrix(cell(1, 3_600, 5), cell(1, 1_800, 10), cell(1, 900, 20)),
+  experience: matrix(cell(1, 3_600, 5), cell(1, 1_800, 10), cell(1, 900, 20)),
 }
 
 function tiered(

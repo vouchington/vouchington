@@ -24,7 +24,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicType='card'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 2, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 2, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -40,7 +40,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicType='card'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 2, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 2, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -49,35 +49,35 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
     expect(screen.queryByRole('menuitem', { name: 'Reviews (0)' })).toBeNull()
   })
 
-  it('hides Data Points tab when count is 0 and not on /data-points', () => {
+  it('hides Experiences tab when count is 0 and not on /experiences', () => {
     mockPathname = '/card/topic-1/posts'
     render(
       <TopicDetailTabs
         topicType='card'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 2, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 2, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
 
-    expect(screen.queryByRole('menuitem', { name: /Data Points/ })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: /Experiences/ })).toBeNull()
   })
 
-  it('shows Data Points tab without count when on /data-points and count is 0', () => {
-    mockPathname = '/card/topic-1/data-points'
+  it('shows Experiences tab without count when on /experiences and count is 0', () => {
+    mockPathname = '/card/topic-1/experiences'
     render(
       <TopicDetailTabs
         topicType='card'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 2, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 2, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
 
-    expect(screen.getByRole('menuitem', { name: 'Data Points' })).toBeInTheDocument()
-    expect(screen.queryByRole('menuitem', { name: 'Data Points (0)' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Experiences' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Experiences (0)' })).toBeNull()
   })
 
   it('hides Latest tab when count is 0 and not on /latest', () => {
@@ -87,7 +87,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicType='source'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 3, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 3, latest: 0 },
         })}
       />,
     )
@@ -102,7 +102,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicType='source'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 3, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 3, latest: 0 },
         })}
       />,
     )
@@ -121,7 +121,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicSlug='source-slug'
         canViewCrawlHistory
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -138,7 +138,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicId='topic-1'
         topicSlug='source-slug'
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -155,7 +155,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicSlug='source-slug'
         canViewCrawlHistory
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -174,7 +174,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicSlug='source-slug'
         canViewCrawlHistory
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -192,7 +192,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicType='card'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -207,7 +207,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicType='card'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -222,7 +222,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicType='card'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )

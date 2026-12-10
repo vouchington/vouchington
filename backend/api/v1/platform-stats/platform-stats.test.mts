@@ -76,7 +76,7 @@ describe('platform-stats', () => {
         'rss_feed_count',
         'post_count',
         'review_count',
-        'data_point_count',
+        'experience_count',
         'hostname_count',
       ]) {
         expect(response.body).toHaveProperty(field)

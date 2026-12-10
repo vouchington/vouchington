@@ -211,9 +211,9 @@ describe('communities', () => {
         expect(ids).toContain(reviewCommunity.id)
       })
 
-      it('filters eligible review and data point communities by post-type flags', async () => {
+      it('filters eligible review and experience communities by post-type flags', async () => {
         const random = createRandomString(8)
-        const [reviewCommunity, dataPointCommunity, disabledCommunity] = await Promise.all([
+        const [reviewCommunity, experienceCommunity, disabledCommunity] = await Promise.all([
           insertTestCommunity({
             createdById: user.id,
             name: `Review Enabled ${random}`,
@@ -222,9 +222,9 @@ describe('communities', () => {
           }),
           insertTestCommunity({
             createdById: user.id,
-            name: `Data Point Enabled ${random}`,
-            slug: `data-point-enabled-${random}`,
-            should_allow_data_point_posts: true,
+            name: `Experience Enabled ${random}`,
+            slug: `experience-enabled-${random}`,
+            should_allow_experience_posts: true,
           }),
           insertTestCommunity({
             createdById: user.id,
@@ -234,7 +234,7 @@ describe('communities', () => {
         ])
         await Promise.all([
           insertTestCommunityMember({ communityId: reviewCommunity.id, userId: user.id }),
-          insertTestCommunityMember({ communityId: dataPointCommunity.id, userId: user.id }),
+          insertTestCommunityMember({ communityId: experienceCommunity.id, userId: user.id }),
           insertTestCommunityMember({ communityId: disabledCommunity.id, userId: user.id }),
         ])
 
@@ -243,18 +243,18 @@ describe('communities', () => {
         const reviewResponse = await request
           .get(`/api/v1/communities?eligible_post_type=review&q=${random}`)
           .expect(200)
-        const dataPointResponse = await request
-          .get(`/api/v1/communities?eligible_post_type=data_point&q=${random}`)
+        const experienceResponse = await request
+          .get(`/api/v1/communities?eligible_post_type=experience&q=${random}`)
           .expect(200)
 
         const reviewIds = reviewResponse.body.results.map((r: { id: string }) => r.id)
-        const dataPointIds = dataPointResponse.body.results.map((r: { id: string }) => r.id)
+        const experienceIds = experienceResponse.body.results.map((r: { id: string }) => r.id)
         expect(reviewIds).toContain(reviewCommunity.id)
-        expect(reviewIds).not.toContain(dataPointCommunity.id)
+        expect(reviewIds).not.toContain(experienceCommunity.id)
         expect(reviewIds).not.toContain(disabledCommunity.id)
-        expect(dataPointIds).toContain(dataPointCommunity.id)
-        expect(dataPointIds).not.toContain(reviewCommunity.id)
-        expect(dataPointIds).not.toContain(disabledCommunity.id)
+        expect(experienceIds).toContain(experienceCommunity.id)
+        expect(experienceIds).not.toContain(reviewCommunity.id)
+        expect(experienceIds).not.toContain(disabledCommunity.id)
       })
     })
   })

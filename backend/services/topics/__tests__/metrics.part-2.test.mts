@@ -52,7 +52,7 @@ describe('metrics', () => {
 
       expect(counts.discussions).toBe(1)
       expect(counts.reviews).toBe(0)
-      expect(counts['data-points']).toBe(0)
+      expect(counts['experiences']).toBe(0)
 
       await setScoredPostTopicCategoryRelationScore(post.id, topic.id, 0)
       await expect(getTopicViewerCounts(viewer, topic.id)).resolves.toMatchObject({

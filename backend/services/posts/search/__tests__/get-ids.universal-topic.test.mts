@@ -9,7 +9,7 @@ import {
   insertScoredPostTopicCategoryRelation,
   insertTestReview,
 } from '@voucha/test-helpers'
-import { insertTestDataPoint } from '@voucha/test-helpers/entities/data-points'
+import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { createActivePostTopicAliasRelationForTest } from '@voucha/test-helpers/entities/top-hashtags'
 import { getPostIds } from '../get-ids.mts'
 
@@ -108,13 +108,13 @@ describe('single universal-topic post search', () => {
       userId: user.id,
       topicRatings: [{ topicId: topic.id, rating: 5 }],
     })
-    const dataPointId = await insertTestDataPoint({
+    const experienceId = await insertTestExperience({
       title: `Universal topic ${suffix}`,
       slug: `universal-topic-${suffix}`,
       createdById: user.id,
       topicId: topic.id,
     })
-    const expected = [direct.id, aliasPost.id, reviewId, dataPointId].toSorted().toReversed()
+    const expected = [direct.id, aliasPost.id, reviewId, experienceId].toSorted().toReversed()
     const options = {
       user_id: user.id,
       universal_topic_ids: [topic.id],

@@ -37,8 +37,14 @@ type CreatePostRequestBody = CreatePostInput & {
   recaptcha_token?: string
 }
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
+import { isNativeClientTransportRequest } from '@modules/request-client-info'
+import {
+  nativeExperiencePostResponse,
+  normalizeNativeExperiencePostBody,
+} from '@modules/request-client-info/native-experience-wire'
 
 app.route('/api/v1/posts').post(async (ctx: Context) => {
+  const isNativeRequest = isNativeClientTransportRequest(ctx.req)
   apiRequestContract<'POST:/api/v1/posts', CreatePostRequestBody>('POST:/api/v1/posts')
   apiHeaders('POST:/api/v1/posts', {
     request: { 'Idempotency-Key': { type: 'string', format: 'uuid' } },
@@ -71,7 +77,9 @@ app.route('/api/v1/posts').post(async (ctx: Context) => {
   assertNotSuspended(currentUser)
   const membershipPlan = await getAuthorizedPostContributionMembershipPlan(currentUser)
   const parsedBody = await parseJsonBody(ctx, '1mb')
-  const body = parsedBody as CreatePostRequestBody
+  const body = (
+    isNativeRequest ? normalizeNativeExperiencePostBody(parsedBody) : parsedBody
+  ) as CreatePostRequestBody
   if (!currentUserCanCreatePostWrite(currentUser, body)) {
     ctx.throw(403, 'An identity is required to create posts', IDENTITY_REQUIRED)
   }
@@ -80,31 +88,30 @@ app.route('/api/v1/posts').post(async (ctx: Context) => {
     validateRequestContract(ctx, 'POST:/api/v1/posts', { body })
     const now = new Date().toISOString()
     ctx.setStatus(201)
-    ctx.json({
-      post: {
-        id: mintUUIDv7(),
-        post_type: body.post_type ?? 'discussion',
-        title: body.title ?? '',
-        markdown: body.markdown ?? '',
-        ai_summary_markdown: '',
-        parent_post_id: null,
-        root_post_id: null,
-        community_id: null,
-        created_by_id: currentUser.id,
-        broadcast: body.broadcast ?? 'everyone',
-        privacy: body.privacy ?? 'public',
-        is_anonymous: body.is_anonymous ?? false,
-        deleted_at: null,
-        deleted_by_id: null,
-        archived_at: null,
-        archived_by_id: null,
-        updated_by_id: null,
-        clearance_status: 'pending',
-        clearance_updated_at: null,
-        created_at: now,
-        updated_at: now,
-      },
-    })
+    const post = {
+      id: mintUUIDv7(),
+      post_type: body.post_type ?? 'discussion',
+      title: body.title ?? '',
+      markdown: body.markdown ?? '',
+      ai_summary_markdown: '',
+      parent_post_id: null,
+      root_post_id: null,
+      community_id: null,
+      created_by_id: currentUser.id,
+      broadcast: body.broadcast ?? 'everyone',
+      privacy: body.privacy ?? 'public',
+      is_anonymous: body.is_anonymous ?? false,
+      deleted_at: null,
+      deleted_by_id: null,
+      archived_at: null,
+      archived_by_id: null,
+      updated_by_id: null,
+      clearance_status: 'pending',
+      clearance_updated_at: null,
+      created_at: now,
+      updated_at: now,
+    }
+    ctx.json({ post: isNativeRequest ? nativeExperiencePostResponse(post) : post })
     return
   }
 
@@ -182,5 +189,8 @@ app.route('/api/v1/posts').post(async (ctx: Context) => {
     500,
     'Invalid recommendation response',
   )
-  ctx.json({ post: recommendation ? projectPublicTopicRecommendation(recommendation) : post })
+  const responsePost = recommendation ? projectPublicTopicRecommendation(recommendation) : post
+  ctx.json({
+    post: isNativeRequest ? nativeExperiencePostResponse(responsePost) : responsePost,
+  })
 })

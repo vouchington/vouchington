@@ -11,7 +11,7 @@ import {
   createTopHashtagPostSourceForTest,
   followTopic,
   insertScoredPostTopicCategoryRelation,
-  insertTestDataPoint,
+  insertTestExperience,
   insertTestReview,
   insertTestTopic,
   mergeTopicForTest,
@@ -75,9 +75,9 @@ describe('getTopicMetricsByAnyBatch set-based metrics', () => {
       userId: author.id,
       topicRatings: [{ topicId: populatedTopicId, rating: 4 }],
     })
-    await insertTestDataPoint({
-      title: `Batch metrics data point ${suffix}`,
-      slug: `batch-metrics-data-point-${suffix}`,
+    await insertTestExperience({
+      title: `Batch metrics experience ${suffix}`,
+      slug: `batch-metrics-experience-${suffix}`,
       createdById: author.id,
       topicId: populatedTopicId,
     })
@@ -100,7 +100,7 @@ describe('getTopicMetricsByAnyBatch set-based metrics', () => {
       count: {
         discussions: 2,
         reviews: 1,
-        'data-points': 1,
+        experiences: 1,
         news: 1,
         latest: 1,
       },
@@ -111,7 +111,7 @@ describe('getTopicMetricsByAnyBatch set-based metrics', () => {
     expect(populated?.bookmarks__updated_at).toBeInstanceOf(Date)
     expect(empty).toMatchObject({
       id: emptyTopicId,
-      count: { discussions: 0, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+      count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
     })
   })
 

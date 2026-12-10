@@ -13,7 +13,7 @@ export function insertNotificationWithEmptyEventKey(userId: string): Promise<unk
   return write(
     `/* insertNotificationWithEmptyEventKey */ INSERT INTO notifications
       (user_id, entity_type, kind, event_key, params, target_intent)
-      VALUES ($1, 'community_activity_digest', 'community_activity_digest', '', '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"data_points":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', 'notifications_inbox')`,
+      VALUES ($1, 'community_activity_digest', 'community_activity_digest', '', '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"experiences":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', 'notifications_inbox')`,
     [userId],
   )
 }
@@ -22,7 +22,7 @@ export function insertNotificationWithOversizedEventKey(userId: string): Promise
   return write(
     `/* insertNotificationWithOversizedEventKey */ INSERT INTO notifications
       (user_id, entity_type, kind, event_key, params, target_intent)
-      VALUES ($1, 'community_activity_digest', 'community_activity_digest', $2, '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"data_points":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', 'notifications_inbox')`,
+      VALUES ($1, 'community_activity_digest', 'community_activity_digest', $2, '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"experiences":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', 'notifications_inbox')`,
     [userId, 'x'.repeat(301)],
   )
 }
@@ -34,7 +34,7 @@ export async function insertDismissedDigestNotification(
   await write(
     `/* insertDismissedDigestNotification */ INSERT INTO notifications
       (user_id, entity_type, kind, event_key, params, target_intent)
-      VALUES ($1, 'community_activity_digest', 'community_activity_digest', $2, '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"data_points":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', 'notifications_inbox')`,
+      VALUES ($1, 'community_activity_digest', 'community_activity_digest', $2, '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"experiences":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', 'notifications_inbox')`,
     [userId, eventKey],
   )
   await write(
@@ -51,7 +51,7 @@ export function insertDuplicateDigestNotification(
   return write(
     `/* insertDuplicateDigestNotification */ INSERT INTO notifications
       (user_id, entity_type, kind, event_key, params, target_intent)
-      VALUES ($1, 'community_activity_digest', 'community_activity_digest', $2, '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"data_points":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', 'notifications_inbox')`,
+      VALUES ($1, 'community_activity_digest', 'community_activity_digest', $2, '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"experiences":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', 'notifications_inbox')`,
     [userId, eventKey],
   )
 }
@@ -108,7 +108,7 @@ export function insertDigestNotificationWithCommunity(
   return write(
     `/* insertDigestNotificationWithCommunity */ INSERT INTO notifications
       (user_id, entity_type, kind, event_key, community_id, params, target_intent)
-      VALUES ($1, 'community_activity_digest', 'community_activity_digest', 'digest-community', $2, '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"data_points":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', 'notifications_inbox')`,
+      VALUES ($1, 'community_activity_digest', 'community_activity_digest', 'digest-community', $2, '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"experiences":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', 'notifications_inbox')`,
     [userId, communityId],
   )
 }
@@ -117,7 +117,7 @@ export function insertDigestNotificationWithEntity(userId: string): Promise<unkn
   return write(
     `/* insertDigestNotificationWithEntity */ INSERT INTO notifications
       (user_id, entity_type, kind, event_key, params, target_path)
-      VALUES ($1, 'community_activity_digest', 'community_activity_digest', 'digest-entity', '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"data_points":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', '/my/notifications')`,
+      VALUES ($1, 'community_activity_digest', 'community_activity_digest', 'digest-entity', '{"community_count":1,"joins":0,"departures":0,"discussions":0,"reviews":0,"experiences":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}', '/my/notifications')`,
     [userId],
   )
 }

@@ -4,7 +4,7 @@ import { randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestEmptyReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 
-type TopicTab = 'posts' | 'reviews' | 'data-points' | 'latest' | 'news'
+type TopicTab = 'posts' | 'reviews' | 'experiences' | 'latest' | 'news'
 
 // One test per route keeps each test to a single navigation, well inside the per-test
 // timeout on slow runners. Route literals stay in navigateTo calls so route coverage sees them.
@@ -44,9 +44,9 @@ test.describe('Typed topic list route families', () => {
       await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
     })
 
-    test('/data-points', async ({ page }) => {
-      await navigateTo(page, `/bank-account/${topic.id}/data-points`)
-      await expectEmptyTopicTab(page, topic.name, 'data-points')
+    test('/experiences', async ({ page }) => {
+      await navigateTo(page, `/bank-account/${topic.id}/experiences`)
+      await expectEmptyTopicTab(page, topic.name, 'experiences')
       await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
     })
 
@@ -136,9 +136,9 @@ test.describe('Typed topic list route families', () => {
       await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
     })
 
-    test('/data-points', async ({ page }) => {
-      await navigateTo(page, `/rewards-program-status/${topic.id}/data-points`)
-      await expectEmptyTopicTab(page, topic.name, 'data-points')
+    test('/experiences', async ({ page }) => {
+      await navigateTo(page, `/rewards-program-status/${topic.id}/experiences`)
+      await expectEmptyTopicTab(page, topic.name, 'experiences')
       await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
     })
 
@@ -171,9 +171,9 @@ test.describe('Typed topic list route families', () => {
       await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
     })
 
-    test('/data-points', async ({ page }) => {
-      await navigateTo(page, `/referral-program/${topic.id}/data-points`)
-      await expectEmptyTopicTab(page, topic.name, 'data-points')
+    test('/experiences', async ({ page }) => {
+      await navigateTo(page, `/referral-program/${topic.id}/experiences`)
+      await expectEmptyTopicTab(page, topic.name, 'experiences')
       await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
     })
 
@@ -201,9 +201,9 @@ test.describe('Typed topic list route families', () => {
       Object.assign(topic, { id, name })
     })
 
-    test('/data-points', async ({ page }) => {
-      await navigateTo(page, `/topic/${topic.id}/data-points`)
-      await expectEmptyTopicTab(page, topic.name, 'data-points')
+    test('/experiences', async ({ page }) => {
+      await navigateTo(page, `/topic/${topic.id}/experiences`)
+      await expectEmptyTopicTab(page, topic.name, 'experiences')
       await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
     })
 
@@ -243,9 +243,9 @@ test.describe('Typed topic list route families', () => {
       await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
     })
 
-    test('/data-points', async ({ page }) => {
-      await navigateTo(page, `/source/${topic.id}/data-points`)
-      await expectEmptyTopicTab(page, topic.name, 'data-points')
+    test('/experiences', async ({ page }) => {
+      await navigateTo(page, `/source/${topic.id}/experiences`)
+      await expectEmptyTopicTab(page, topic.name, 'experiences')
       await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
     })
 
@@ -269,8 +269,8 @@ async function expectEmptyTopicTab(
       ? page.getByTestId('topic-detail-tab-posts')
       : tab === 'reviews'
         ? page.getByTestId('topic-detail-tab-reviews')
-        : tab === 'data-points'
-          ? page.getByTestId('topic-detail-tab-data-points')
+        : tab === 'experiences'
+          ? page.getByTestId('topic-detail-tab-experiences')
           : tab === 'latest'
             ? page.getByTestId('topic-detail-tab-latest')
             : page.getByTestId('topic-detail-tab-news')

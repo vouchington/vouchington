@@ -45,7 +45,7 @@ export const Scrollable: Story = {
       'Overview',
       'Discussions',
       'Reviews',
-      'Data points',
+      'Experiences',
       'Topics',
       'Followers',
       'Following',

@@ -3,7 +3,7 @@ import { clientApi } from './instance'
 import type { CommunitiesSearchResponseBody } from '@/types/api-responses'
 import type { PostType } from '@/types/posts'
 
-type CommunityRootPostType = Extract<PostType, 'discussion' | 'review' | 'data_point'>
+type CommunityRootPostType = Extract<PostType, 'discussion' | 'review' | 'experience'>
 
 export function fetchCommunities(options: {
   q?: string

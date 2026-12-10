@@ -31,7 +31,7 @@ const KEY_PAGES: {
   {
     toMobileTitle: 'post-form: no horizontal scroll after resize to mobile',
     toDesktopTitle: 'post-form: no horizontal scroll after resize to desktop',
-    path: () => '/data-points/create',
+    path: () => '/experiences/create',
     requiresAuth: true,
   },
 ]

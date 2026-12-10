@@ -59,7 +59,7 @@ Consider a hypothetical airline status tier:
 
 For a traveler flying weekly out of a hub airport, complimentary upgrades might clear regularly and the status is worth thousands. For a traveler flying monthly out of a non-hub airport on competitive routes, upgrades rarely clear and the status is worth much less.
 
-The data point that matters is not "what benefits does status offer" (published by the airline) but "how often do status benefits actually materialize for travelers with my pattern" — and that's only something fellow travelers can tell you.
+The experience that matters is not "what benefits does status offer" (published by the airline) but "how often do status benefits actually materialize for travelers with my pattern" — and that's only something fellow travelers can tell you.
 
 ## Community Data on Redemption Sweet Spots
 
@@ -117,7 +117,7 @@ Every loyalty program devalues over time. Points become worth less as programs i
 
 ### 5. Share Your Data
 
-The quality of community intelligence depends on contributions. When you complete a redemption, submit a data point: program, points used, cash value of the booking, route or property, booking window. Every data point helps others optimize their own strategies.
+The quality of community intelligence depends on contributions. When you complete a redemption, submit an experience: program, points used, cash value of the booking, route or property, booking window. Every experience helps others optimize their own strategies.
 
 ## Why Community Data Wins
 

@@ -138,14 +138,14 @@ describe('query-builder (pagination and moderation)', () => {
 
   it('applies hot result and credit filters on the hot-score walk', () => {
     const result = buildPostSearchQuery(undefined, {
-      post_types: ['data_point'],
+      post_types: ['experience'],
       sort: 'hot',
-      data_point_result: 'pending',
+      experience_result: 'pending',
     })
     const credit = buildPostSearchQuery(undefined, {
-      post_types: ['data_point'],
+      post_types: ['experience'],
       sort: 'hot',
-      data_point_credit_score_range: '300-579',
+      experience_credit_score_range: '300-579',
     })
 
     for (const query of [result, credit]) {
@@ -168,9 +168,9 @@ describe('query-builder (pagination and moderation)', () => {
 
   it('applies a stable hot cursor in the same walk as the result filter', () => {
     const query = buildPostSearchQuery(undefined, {
-      post_types: ['data_point'],
+      post_types: ['experience'],
       sort: 'hot',
-      data_point_result: 'pending',
+      experience_result: 'pending',
       hot_score_lt: 0.5,
       id_lt: '01234567-0000-7000-0000-000000000000',
     })

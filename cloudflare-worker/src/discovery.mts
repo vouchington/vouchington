@@ -15,7 +15,7 @@ type LinkEntry = {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 const PUBLIC_TOPIC_SECTION_RE =
-  /^\/(bank-account|card|referral-program|rewards-program|rewards-program-status|source|topic)\/([^/]+)\/(posts|reviews|data-points|latest|news)\/?$/
+  /^\/(bank-account|card|referral-program|rewards-program|rewards-program-status|source|topic)\/([^/]+)\/(posts|reviews|experiences|latest|news)\/?$/
 const PUBLIC_USER_PROFILE_RE = /^\/user\/([^/]+)\/?$/
 
 export function addDiscoveryHeaders(response: Response, requestUrl: URL, env: Env): Response {
@@ -125,8 +125,8 @@ function buildTopicSectionRssHref(
   if (section === 'reviews') {
     return `/rss/posts?topics=${encodedTopic}&post_type=review`
   }
-  if (section === 'data-points') {
-    return `/rss/posts?topics=${encodedTopic}&post_type=data_point`
+  if (section === 'experiences') {
+    return `/rss/posts?topics=${encodedTopic}&post_type=experience`
   }
   if (section === 'latest') {
     const filterName = routeKind === 'source' ? 'sources' : 'topics'

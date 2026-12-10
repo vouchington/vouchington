@@ -82,7 +82,7 @@ Our [Community Guidelines](./community-guidelines.md) and [How Moderation Works]
 
 ### Ownership
 
-You retain ownership of the content you submit to Voucha, including posts, reviews, data points, and other contributions.
+You retain ownership of the content you submit to Voucha, including posts, reviews, experiences, and other contributions.
 
 ### License to Voucha
 
@@ -90,11 +90,11 @@ By submitting content to Voucha, you grant Voucha, Inc. a worldwide, non-exclusi
 
 ### Accuracy
 
-You represent that data points, reviews, and other factual contributions reflect your genuine real-world experience and are accurate to the best of your knowledge. Submitting knowingly false data violates these Terms.
+You represent that experiences, reviews, and other factual contributions reflect your genuine real-world experience and are accurate to the best of your knowledge. Submitting knowingly false data violates these Terms.
 
 ### Official Accounts
 
-Accounts with Voucha roles, including administrator, investor, and customer support roles, are official Voucha-affiliated accounts. Official accounts may operate the platform, publish official content, provide support, and moderate content, but they may not submit community reviews, community data points, public ratings, votes, vouches, disavows, or personal referral-link endorsements in an independent consumer capacity.
+Accounts with Voucha roles, including administrator, investor, and customer support roles, are official Voucha-affiliated accounts. Official accounts may operate the platform, publish official content, provide support, and moderate content, but they may not submit community reviews, community experiences, public ratings, votes, vouches, disavows, or personal referral-link endorsements in an independent consumer capacity.
 
 If a person associated with Voucha wants to contribute a genuine personal consumer experience, they must use a separate non-role personal account and disclose any material connection where required.
 
@@ -156,7 +156,7 @@ You may not use the API to:
 - Scrape or bulk-download content for commercial redistribution
 - Circumvent access controls or rate limits
 - Build competing platforms that substantially replicate Voucha's core functionality using data obtained from Voucha
-- Automate submission of fake or misleading data points
+- Automate submission of fake or misleading experiences
 
 Voucha reserves the right to revoke API access for violations of these policies.
 
@@ -259,7 +259,7 @@ its outcome. It does not call the claimant the owner of the work or the poster a
 Voucha is provided "as is" and "as available" without warranties of any kind, express or implied. Voucha, Inc. does not warrant that:
 
 - The platform will be uninterrupted, error-free, or secure
-- Data points, reviews, or aggregates are accurate, complete, or reliable
+- Experiences, reviews, or aggregates are accurate, complete, or reliable
 - Results from using the platform will meet your expectations
 
 To the fullest extent permitted by applicable law, Voucha, Inc. disclaims all implied warranties, including warranties of merchantability, fitness for a particular purpose, and non-infringement.

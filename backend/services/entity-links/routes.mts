@@ -1,4 +1,4 @@
 export function getPostRouteSegment(postType: string) {
-  if (postType === 'data_point') return 'data-point'
+  if (postType === 'experience') return 'experience'
   return postType
 }

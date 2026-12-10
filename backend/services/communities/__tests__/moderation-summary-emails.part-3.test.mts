@@ -97,7 +97,7 @@ describe('getCommunityModerationSummaryCommunities activity digest engagement', 
 
     expect(found!.newDiscussionPosts).toBe(0)
     expect(found!.newReviewPosts).toBe(0)
-    expect(found!.newDataPointPosts).toBe(0)
+    expect(found!.newExperiencePosts).toBe(0)
     expect(found!.activeMemberCount).toBe(1)
   })
 

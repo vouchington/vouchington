@@ -124,10 +124,10 @@ export const DiscussionsTopSection: Story = {
   ),
 }
 
-export const DataPointsTopSection: Story = {
+export const ExperiencesTopSection: Story = {
   render: () => (
     <Frame>
-      <PostTopSection config={postRouteConfigs['data-points']} />
+      <PostTopSection config={postRouteConfigs['experiences']} />
     </Frame>
   ),
 }

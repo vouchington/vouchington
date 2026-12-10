@@ -19,7 +19,7 @@ describe('community API response factories', () => {
       id: 'community-1',
       created_at: '2026-01-01T00:00:00Z',
       should_allow_review_posts: false,
-      should_allow_data_point_posts: false,
+      should_allow_experience_posts: false,
       automod_action: 'record_only',
       default_language: null,
       lingua_rs_detected_language: null,

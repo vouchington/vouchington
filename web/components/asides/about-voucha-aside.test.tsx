@@ -9,7 +9,7 @@ describe('AboutVouchaAside', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
     expect(
       screen.getByText(
-        'Real data from real people. Browse reviews, data points, and discussions to make better decisions.',
+        'Real data from real people. Browse reviews, experiences, and discussions to make better decisions.',
       ),
     ).toBeVisible()
   })

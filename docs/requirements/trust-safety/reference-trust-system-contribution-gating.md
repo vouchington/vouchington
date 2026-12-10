@@ -10,7 +10,7 @@ Trust starts before the first contribution. New accounts face gating to raise th
 
 | Tier                 | Rule                                                                                         | Rationale                                                                 |
 | -------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Time-based**       | Free accounts wait before submitting data points or reviews                                  | Forces bots to maintain accounts for a while before they can act          |
+| **Time-based**       | Free accounts wait before submitting experiences or reviews                                  | Forces bots to maintain accounts for a while before they can act          |
 | **Payment-based**    | Paid Plus accounts bypass the wait and get immediate contribution access                     | Real humans willing to pay are unlikely to be bots; also a revenue signal |
 | **Reputation-based** | The first contributions from new accounts are held for review before appearing in aggregates | Catches spam and low-quality data early, before it pollutes aggregates    |
 
@@ -20,4 +20,4 @@ Trust starts before the first contribution. New accounts face gating to raise th
 - After the gating period, contributions are retroactively included with appropriate trust weight.
 - Gating parameters are runtime configuration, tuned against abuse patterns.
 - Contribution quotas use rolling windows and are best effort: each admission counts committed consumption, so concurrent posts by one user may briefly exceed a window.
-- Posts (discussions, reviews, data points, topic recommendations) are limited both by a shared post limit and by their own type limit. Comments have only their own limit: they neither count against nor are blocked by the shared post limit, so posting never stops a member from commenting.
+- Posts (discussions, reviews, experiences, topic recommendations) are limited both by a shared post limit and by their own type limit. Comments have only their own limit: they neither count against nor are blocked by the shared post limit, so posting never stops a member from commenting.

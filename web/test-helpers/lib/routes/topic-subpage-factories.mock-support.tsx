@@ -92,11 +92,11 @@ vi.mock(
 )
 
 vi.mock(
-  import('@/components/topics/topic-data-points-page'),
+  import('@/components/topics/topic-experiences-page'),
   () =>
     ({
-      TopicDataPointsPage: () => <div data-pw='topic-data-points-page' />,
-    }) as unknown as typeof import('@/components/topics/topic-data-points-page'),
+      TopicExperiencesPage: () => <div data-pw='topic-experiences-page' />,
+    }) as unknown as typeof import('@/components/topics/topic-experiences-page'),
 )
 
 vi.mock(

@@ -55,7 +55,7 @@ export const TAIL_SEEDED_ROWS_BY_RELATION: Readonly<Record<string, number>> = {
   media_delivery_registry_changes: 10_000,
   moderation_reports: REPORT_CONTEXT_SEED_ROW_COUNT,
   post_clearance_changes: 100_001,
-  post_data_point_topics: 1_000,
+  post_experience_topics: 1_000,
   post_explicit_topic_categories: 2_500,
   post_images: 5_000,
   post_topic_alias_sources: 2_860,

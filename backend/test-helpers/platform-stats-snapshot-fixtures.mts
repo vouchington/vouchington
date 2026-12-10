@@ -1,6 +1,6 @@
 import { read, write } from '@data-stores/psql'
 import { createTestPost, createTestTopic } from '@voucha/test-helpers/entities/create-test-entities'
-import { insertTestDataPoint } from '@voucha/test-helpers/entities/data-points'
+import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { deleteTestPost } from '@voucha/test-helpers/entities/posts'
 import {
   deleteRssFeedsByIds,
@@ -59,8 +59,8 @@ export async function insertPlatformStatsSnapshotFixtures(
   }
   for (let index = 0; index < 4; index += 1) {
     fixtures.postIds.push(
-      await insertTestDataPoint({
-        title: `Platform stats data point ${index} ${token}`,
+      await insertTestExperience({
+        title: `Platform stats experience ${index} ${token}`,
         slug: `platform-stats-data-${index}-${token}`,
         createdById: user.id,
       }),

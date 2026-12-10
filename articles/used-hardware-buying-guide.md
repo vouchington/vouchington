@@ -144,7 +144,7 @@ Knowing the fair market price for a used component prevents both overpaying and 
 
 ### Reliability data for used purchases
 
-Data points from people who've bought hardware used provide insights specific to that market:
+Experiences from people who've bought hardware used provide insights specific to that market:
 
 - Which models hold up well after years of use
 - Common issues to expect at different ages

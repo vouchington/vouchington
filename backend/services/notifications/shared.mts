@@ -11,8 +11,8 @@ export function getPostRouteSlug(postType: string): string {
   switch (postType) {
     case 'review':
       return 'review'
-    case 'data_point':
-      return 'data-point'
+    case 'experience':
+      return 'experience'
     case 'link':
       return 'link'
     case 'article':

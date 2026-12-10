@@ -57,13 +57,13 @@ export function topicCountLaterals(probeParam: string): string {
       SELECT COUNT(*)::bigint AS count
       FROM (
         SELECT mapping.post_id
-        FROM post_data_point_topics mapping
+        FROM post_experience_topics mapping
         WHERE mapping.topic_id = combined_ids.id
-          AND ${eligibleExists('mapping.post_id', 'data_point')}
+          AND ${eligibleExists('mapping.post_id', 'experience')}
         ORDER BY mapping.post_id
         LIMIT ${probeParam}
-      ) data_point_posts
-    ) data_point_counts ON TRUE
+      ) experience_posts
+    ) experience_counts ON TRUE
     LEFT JOIN LATERAL (
       SELECT COUNT(DISTINCT bounded.rss_feed_item_id)::bigint AS count
       FROM (

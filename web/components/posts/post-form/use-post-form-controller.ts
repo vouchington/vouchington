@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { DataPointVertical } from '../data-point-fields'
-import type { DataPointFieldErrors } from '../data-point-validation'
+import type { ExperienceTemplateKey } from '../experience-fields'
+import type { ExperienceFieldErrors } from '../experience-validation'
 import { useDiscussionCategoryState } from './discussion-category-state'
 import { usePostImageState } from './image-state'
 import { getAudienceDefaults, getInitialStructuredData } from './initial-state'
@@ -22,7 +22,7 @@ export function usePostFormController({
   userFinancialProfile,
   isAdmin = false,
   initialReviewTopic,
-  initialDataPointTopic,
+  initialExperienceTopic,
   initialDiscussionCategories,
   communityId,
   communitySlug,
@@ -56,13 +56,15 @@ export function usePostFormController({
   })
   const [title, setTitle] = useState(post?.title ?? '')
   const [markdown, setMarkdown] = useState(post?.markdown ?? '')
-  const [dataPointVertical, setDataPointVertical] = useState<DataPointVertical | null>(
-    (post?.data_point_vertical as DataPointVertical) ?? initialDataPointTopic?.vertical ?? null,
+  const [experienceTemplateKey, setExperienceTemplateKey] = useState<ExperienceTemplateKey | null>(
+    (post?.experience_template_key as ExperienceTemplateKey) ??
+      initialExperienceTopic?.vertical ??
+      null,
   )
   const [structuredData, setStructuredData] = useState(() =>
-    getInitialStructuredData({ post, initialDataPointTopic, userFinancialProfile }),
+    getInitialStructuredData({ post, initialExperienceTopic, userFinancialProfile }),
   )
-  const [dataPointFieldErrors, setDataPointFieldErrors] = useState<DataPointFieldErrors>({})
+  const [experienceFieldErrors, setExperienceFieldErrors] = useState<ExperienceFieldErrors>({})
   const [broadcast, setBroadcast] = useState(audience.initialBroadcast)
   const [privacy, setPrivacy] = useState(audience.initialPrivacy)
   const [isAnonymous, setIsAnonymous] = useState(post?.is_anonymous ?? false)
@@ -82,7 +84,7 @@ export function usePostFormController({
   const protectedSubmit = usePostFormProtectedSubmit({
     broadcast,
     contentLocked,
-    dataPointVertical,
+    experienceTemplateKey,
     discussions,
     effectiveCommunityId,
     effectiveCommunitySlug,
@@ -105,7 +107,7 @@ export function usePostFormController({
     push,
     reviews,
     saveToProfile,
-    setDataPointFieldErrors,
+    setExperienceFieldErrors,
     slugRef,
     structuredData,
     title,
@@ -131,8 +133,8 @@ export function usePostFormController({
     communityOptions,
     communitySlug,
     contentLocked,
-    dataPointFieldErrors,
-    dataPointVertical,
+    experienceFieldErrors,
+    experienceTemplateKey,
     discussions,
     handleBack: back,
     handleSelectedCommunityChange,
@@ -155,8 +157,8 @@ export function usePostFormController({
     saveToProfile,
     selectedCommunitySlug,
     setBroadcast,
-    setDataPointFieldErrors,
-    setDataPointVertical,
+    setExperienceFieldErrors,
+    setExperienceTemplateKey,
     setIsAdvancedOpen,
     setIsAnonymous,
     setLanguage,

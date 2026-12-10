@@ -123,7 +123,7 @@ describe('buildPublicPostEligibilityFilter — authorship and type/state cross',
     const publicRows = await Promise.all([
       makePost('discussion'),
       makePost('review'),
-      makePost('data_point'),
+      makePost('experience'),
       makePost('link', { urlId: linkUrl.id }),
     ])
     for (const postId of publicRows) await expect(isPubliclyEligible(postId)).resolves.toBe(true)

@@ -27,7 +27,7 @@ It is useless for evaluating:
 - Long-term driver or firmware stability
 - Real-world durability under varied conditions
 
-A single data point cannot establish a failure rate. You need hundreds or thousands of units tracked over time to identify reliability patterns. No editorial review provides this, regardless of how thorough or honest the reviewer is.
+A single experience cannot establish a failure rate. You need hundreds or thousands of units tracked over time to identify reliability patterns. No editorial review provides this, regardless of how thorough or honest the reviewer is.
 
 ## The Bathtub Curve
 
@@ -103,7 +103,7 @@ Manufacturers have reliability data. They track RMA rates, failure modes, and wa
 
 What owners share is independent and comparative. Manufacturer data is proprietary and siloed. Both are valuable, but only one is available to you as a buyer.
 
-## How Structured Data Points Enable Reliability Tracking
+## How Structured Experiences Enable Reliability Tracking
 
 Unstructured reviews ("great product, works fine, 5 stars") don't generate useful reliability data. Structured data does. When owners record specific, standardized information about their hardware, the data becomes analyzable:
 

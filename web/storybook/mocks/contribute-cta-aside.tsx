@@ -27,10 +27,10 @@ const contributionLinks: Array<{
     icon: EntityActionIcons.startDiscussion,
   },
   {
-    href: '/data-points/create',
-    label: 'extracted.asides.contributeCtaAside.addADataPoint_9ef13d31',
+    href: '/experiences/create',
+    label: 'extracted.asides.contributeCtaAside.addAExperience_9ef13d31',
     description: 'extracted.asides.contributeCtaAside.shareASpecificFactOrMetric_1684a6e7',
-    icon: EntityActionIcons.shareDataPoint,
+    icon: EntityActionIcons.shareExperience,
   },
 ]
 

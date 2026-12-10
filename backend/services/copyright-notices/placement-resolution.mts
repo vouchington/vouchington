@@ -16,7 +16,7 @@ export type CopyrightImageSelector =
 const POST_TYPE_PATHS = {
   article: 'article',
   blog_post: 'blog-post',
-  data_point: 'data-point',
+  experience: 'experience',
   discussion: 'discussion',
   link: 'link',
   review: 'review',

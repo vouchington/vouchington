@@ -1,9 +1,9 @@
 import { optionArgs, callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
 import { createTestUser, setTopicBestSortInputs } from '@voucha/test-helpers'
 import {
-  insertTestCardTopicsWithDataPoints,
-  type CardTopicDataPointFixture,
-} from '@voucha/test-helpers/entities/card-topic-data-points'
+  insertTestCardTopicsWithExperiences,
+  type CardTopicExperienceFixture,
+} from '@voucha/test-helpers/entities/card-topic-experiences'
 import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
 import { getTopicByAny } from '@services/topics/get'
 import { updateCardAttributes } from '@services/topics/cards'
@@ -12,7 +12,7 @@ import type { PrivateUser } from '@services/users/types'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 const suffix = crypto.randomUUID().slice(0, 8)
-const dataPoints: readonly CardTopicDataPointFixture[] = [
+const experiences: readonly CardTopicExperienceFixture[] = [
   {
     title: `Contract A Approved ${suffix}`,
     slug: `contract-a-approved-${suffix}`,
@@ -55,23 +55,23 @@ describe('MCP output schema contract for topic reads — real DB', () => {
 
   beforeAll(async () => {
     admin = await createTestUser({ administrator: true })
-    const seeded = await insertTestCardTopicsWithDataPoints({
+    const seeded = await insertTestCardTopicsWithExperiences({
       topics: [
         { name: `Contract Card A ${suffix}`, slug: `contract-card-a-${suffix}` },
         { name: `Contract Card B ${suffix}`, slug: `contract-card-b-${suffix}` },
       ],
-      dataPoints,
+      experiences,
     })
     caller = { ...seeded.user, membership_plan: null }
     ;[cardA, cardB] = seeded.topicIds as [string, string]
     await setTopicBestSortInputs(cardA, 7)
   })
 
-  it('returns populated read_topic.data_point_insights', async () => {
+  it('returns populated read_topic.experience_insights', async () => {
     const result = await callStructuredMcpTool(
       caller,
       'read_topic',
-      optionArgs('data_point_insights', { topic_id: cardA }),
+      optionArgs('experience_insights', { topic_id: cardA }),
       ['topics:read'],
     )
 
@@ -80,7 +80,7 @@ describe('MCP output schema contract for topic reads — real DB', () => {
     expect(Object.keys(result['credit_score_distribution'] as object).length).toBeGreaterThan(0)
   })
 
-  it('returns read_topic.data_point_insights for a topic without data points', async () => {
+  it('returns read_topic.experience_insights for a topic without experiences', async () => {
     const empty = await insertTestTopic({
       name: `Contract Empty ${suffix}`,
       slug: `contract-empty-${suffix}`,
@@ -90,7 +90,7 @@ describe('MCP output schema contract for topic reads — real DB', () => {
     const result = await callStructuredMcpTool(
       caller,
       'read_topic',
-      optionArgs('data_point_insights', { topic_id: empty }),
+      optionArgs('experience_insights', { topic_id: empty }),
       ['topics:read'],
     )
 
@@ -213,7 +213,7 @@ describe('MCP output schema contract for topic reads — real DB', () => {
   })
 
   it.each([
-    ['read_topic', optionArgs('data_point_insights', { topic_id: missing }), 'topics:read'],
+    ['read_topic', optionArgs('experience_insights', { topic_id: missing }), 'topics:read'],
     ['read_topic', optionArgs('metrics', { topic_id: missing }), 'topics:read'],
     ['read_topic', optionArgs('details', { topic_id: missing }), 'topics:read'],
     [

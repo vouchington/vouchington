@@ -6,7 +6,7 @@ export type ContributionPolicySource =
   | 'discussion'
   | 'review'
   | 'comment'
-  | 'data_point'
+  | 'experience'
   | 'link'
   | 'story'
   | 'rss_item_discussion'

@@ -30,7 +30,7 @@ When you create an account, we collect:
 
 Content you contribute to the platform, including:
 
-- Posts, reviews, data points, and discussions
+- Posts, reviews, experiences, and discussions
 - Votes, upvotes, and downvotes you cast
 - Follows, bookmarks, and list memberships
 - Bio and profile settings

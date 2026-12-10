@@ -50,7 +50,7 @@ describe('topic API response factories', () => {
         count: {
           discussions: 1,
           reviews: 2,
-          'data-points': 3,
+          experiences: 3,
           news: 4,
           latest: 5,
         },

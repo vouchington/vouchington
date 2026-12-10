@@ -17,7 +17,7 @@ export async function listLiveTopicMergePostsPage(
   const { rows } = await write<{ id: string }>(
     `/* listLiveTopicMergePostsPage */
     WITH candidates AS MATERIALIZED (
-      (SELECT post_id AS id FROM post_data_point_topics
+      (SELECT post_id AS id FROM post_experience_topics
         WHERE topic_id = $1::uuid AND post_id > COALESCE($2::uuid, $4::uuid)
         ORDER BY post_id LIMIT $3)
       UNION ALL (SELECT post_id FROM post_explicit_topic_categories

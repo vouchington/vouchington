@@ -159,7 +159,7 @@ export interface Post {
     example_referral_link: string | null
     landing_page_urls: string[]
   } | null
-  data_point_vertical?: string | null
+  experience_template_key?: string | null
   structured_data?: unknown
   declared_language?: string | null
   lingua_rs_detected_language?: string | null

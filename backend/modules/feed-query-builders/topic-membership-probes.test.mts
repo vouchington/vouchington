@@ -18,7 +18,7 @@ describe('search topic membership probes', () => {
   it('probes a listed post by its id for a universal topic', () => {
     const membership = keyedUniversalTopicMembershipExists('posts.id', 'topic-id')
     expect(membership.text).toContain('rating.post_id = posts.id')
-    expect(membership.text).toContain('data_point.post_id = posts.id')
+    expect(membership.text).toContain('experience.post_id = posts.id')
     expect(membership.values).toEqual(['topic-id', 'topic-id', 'topic-id', 'topic-id'])
   })
 

@@ -6,7 +6,7 @@ import type { PostType } from '@/types/posts'
 function reviewQueuePostSlug(postType: string): string {
   switch (postType) {
     case 'review':
-    case 'data_point':
+    case 'experience':
     case 'story':
     case 'article':
     case 'blog_post':

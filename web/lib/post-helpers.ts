@@ -7,7 +7,7 @@ type RoutablePostType = Exclude<PostType, 'comment'>
 const POST_TYPE_PATHS: Record<RoutablePostType, string> = {
   discussion: 'discussion',
   review: 'review',
-  data_point: 'data-point',
+  experience: 'experience',
   topic_recommendation: 'topic-recommendations',
   story: 'story',
   article: 'article',
@@ -38,7 +38,7 @@ export function getPostTitle(post: Post): string {
   if (post.title) return post.title
 
   if (post.post_type === 'review') return 'Untitled Review'
-  if (post.post_type === 'data_point') return 'Untitled Data Point'
+  if (post.post_type === 'experience') return 'Untitled Experience'
   if (post.post_type === 'comment') return 'Untitled Comment'
   if (post.post_type === 'link') return 'Untitled Link'
   return 'Untitled Discussion'
@@ -49,8 +49,8 @@ export function getPostCollectionLabel(slug: string): string {
     case 'review': {
       return 'Reviews'
     }
-    case 'data-point': {
-      return 'Data Points'
+    case 'experience': {
+      return 'Experiences'
     }
     case 'article': {
       return 'Articles'
@@ -75,8 +75,8 @@ export function getPostCollectionPath(slug: string): string {
     case 'review': {
       return '/reviews'
     }
-    case 'data-point': {
-      return '/data-points'
+    case 'experience': {
+      return '/experiences'
     }
     case 'article': {
       return '/articles'
@@ -113,8 +113,8 @@ export function getPostSchemaKind(slug: string) {
     case 'blog-post': {
       return 'blog-post' as const
     }
-    case 'data-point': {
-      return 'data-point' as const
+    case 'experience': {
+      return 'experience' as const
     }
     case 'link': {
       return 'article' as const

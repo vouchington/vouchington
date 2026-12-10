@@ -55,11 +55,11 @@ describe('sidebar structure', () => {
 
 describe('sidebar active state', () => {
   it('marks the current page menu button active', () => {
-    setMockPathname('/data-points')
+    setMockPathname('/experiences')
     renderSidebar()
 
-    const dataPointsLink = screen.getByRole('link', { name: /Data Points/i })
-    expect(dataPointsLink.closest('[data-sidebar="menu-button"]')).toHaveAttribute(
+    const experiencesLink = screen.getByRole('link', { name: /Experiences/i })
+    expect(experiencesLink.closest('[data-sidebar="menu-button"]')).toHaveAttribute(
       'data-active',
       'true',
     )
@@ -71,23 +71,23 @@ describe('Explore section navigation', () => {
     setMockPathname('/')
   })
 
-  it('Data Points link is clickable and not disabled when on /discussions', () => {
+  it('Experiences link is clickable and not disabled when on /discussions', () => {
     setMockPathname('/discussions')
     renderSidebar()
 
-    const dataPointsLink = screen.getByRole('link', { name: /Data Points/i })
-    expect(dataPointsLink.getAttribute('href')).toBe('/data-points')
-    expect(dataPointsLink).not.toHaveAttribute('aria-disabled')
-    expect(dataPointsLink.closest('[aria-disabled]')).toBeNull()
-    expect(dataPointsLink).not.toHaveAttribute('disabled')
-    expect(dataPointsLink.closest('[data-active]')).toBeNull()
+    const experiencesLink = screen.getByRole('link', { name: /Experiences/i })
+    expect(experiencesLink.getAttribute('href')).toBe('/experiences')
+    expect(experiencesLink).not.toHaveAttribute('aria-disabled')
+    expect(experiencesLink.closest('[aria-disabled]')).toBeNull()
+    expect(experiencesLink).not.toHaveAttribute('disabled')
+    expect(experiencesLink.closest('[data-active]')).toBeNull()
   })
 
-  it('Data Points is active on /data-points', () => {
-    setMockPathname('/data-points')
+  it('Experiences is active on /experiences', () => {
+    setMockPathname('/experiences')
     renderSidebar()
 
-    const dataPointsLink = screen.getByRole('link', { name: /Data Points/i })
-    expect(dataPointsLink.closest('[data-active]')?.getAttribute('data-active')).toBe('true')
+    const experiencesLink = screen.getByRole('link', { name: /Experiences/i })
+    expect(experiencesLink.closest('[data-active]')?.getAttribute('data-active')).toBe('true')
   })
 })

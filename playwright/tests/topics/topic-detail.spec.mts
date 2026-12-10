@@ -141,11 +141,11 @@ test.describe('Topic Detail Pages', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page).toHaveURL(/\/rewards-program\/.+\/reviews/)
 
-    const dataPointsTab = page.getByTestId('topic-detail-tab-data-points')
-    await expect(dataPointsTab).toBeVisible()
-    await dataPointsTab.click()
+    const experiencesTab = page.getByTestId('topic-detail-tab-experiences')
+    await expect(experiencesTab).toBeVisible()
+    await experiencesTab.click()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page).toHaveURL(/\/rewards-program\/.+\/data-points/)
+    await expect(page).toHaveURL(/\/rewards-program\/.+\/experiences/)
   })
 
   test('rewards-program tab click navigation uses hyphenated slug in URLs', async ({ page }) => {
@@ -159,10 +159,10 @@ test.describe('Topic Detail Pages', () => {
     await reviewsTab.click()
     await expect(page).toHaveURL(/\/rewards-program\/.+\/reviews/)
 
-    const dataPointsTab = page.getByTestId('topic-detail-tab-data-points')
-    await expect(dataPointsTab).toBeVisible()
-    await dataPointsTab.click()
-    await expect(page).toHaveURL(/\/rewards-program\/.+\/data-points/)
+    const experiencesTab = page.getByTestId('topic-detail-tab-experiences')
+    await expect(experiencesTab).toBeVisible()
+    await experiencesTab.click()
+    await expect(page).toHaveURL(/\/rewards-program\/.+\/experiences/)
   })
 
   test('topic detail page shows semantic sentiment choices and allows voting', async ({ page }) => {
@@ -202,7 +202,7 @@ test.describe('Topic Detail Pages', () => {
     // RSS feed link is also visible for logged-in users (.first() — aside renders in both desktop and mobile drawer)
     await expect(page.getByTestId('topic-rss-feed-aside').first()).toBeVisible()
     await expect(page.getByTestId('topic-actions-aside-write-review').first()).toBeVisible()
-    await expect(page.getByTestId('topic-actions-aside-share-data-point').first()).toBeVisible()
+    await expect(page.getByTestId('topic-actions-aside-share-experience').first()).toBeVisible()
     await expect(page.getByTestId('topic-actions-aside-start-discussion').first()).toBeVisible()
   })
 

@@ -57,7 +57,7 @@ export async function insertDigestPostTypeFixtures(
       title: 'Data',
       slug: `data-${userId}`,
       markdown: 'Data',
-      postType: 'data_point',
+      postType: 'experience',
       createdById: userId,
       communityId: communityId,
       createdAt: now,

@@ -49,13 +49,13 @@ async function expectAppliedCurrentContent(postId: string) {
 }
 
 describe('post batch canonical content parity', () => {
-  it('applies a real data-point writer hash containing structured bonus requirements', async () => {
+  it('applies a real experience writer hash containing structured bonus requirements', async () => {
     const user = await createTestUser()
     const topic = await createTestTopic({ topic_type: 'bank_account' })
     const post = await createTestPost({
       user,
-      post_type: 'data_point',
-      data_point_vertical: 'bank_account',
+      post_type: 'experience',
+      experience_template_key: 'bank_account',
       title: `Structured embedding ${randomUUID()}`,
       structured_data: {
         vertical: 'bank_account',
@@ -66,8 +66,8 @@ describe('post batch canonical content parity', () => {
         bonus_requirements: `Synthetic deposit requirement ${randomUUID()}`,
       },
     })
-    if (!post) throw new Error('Expected persisted data-point post')
-    expect(post).toMatchObject({ post_type: 'data_point', structured_data: { result: 'approved' } })
+    if (!post) throw new Error('Expected persisted experience post')
+    expect(post).toMatchObject({ post_type: 'experience', structured_data: { result: 'approved' } })
     await expectAppliedCurrentContent(post.id)
   })
 

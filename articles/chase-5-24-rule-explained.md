@@ -28,7 +28,7 @@ Your 5/24 count includes:
 Your 5/24 count does **not** include:
 
 - **Business credit cards** from most issuers (Capital One and Discover are notable exceptions that report business cards to personal credit reports)
-- **Charge cards** from American Express (historically these didn't count, though recent data points have made this murkier)
+- **Charge cards** from American Express (historically these didn't count, though recent experiences have made this murkier)
 - **Closed accounts** that are still within the 24-month window (closing a card does not remove it from your count)
 
 ### Counting Example
@@ -58,7 +58,7 @@ Most Chase cards fall under the 5/24 rule, but not all. The rule generally appli
 - Most Chase co-branded cards (Southwest, United, IHG, Hyatt, Marriott, British Airways, Aer Lingus)
 - Amazon Prime Visa
 
-**Historically exempt from 5/24** (based on reported data points, subject to change):
+**Historically exempt from 5/24** (based on reported experiences, subject to change):
 
 Some co-branded cards have periodically bypassed 5/24, particularly through targeted or in-branch offers. These exceptions are inconsistent and shift over time. What people are actually experiencing right now is the only reliable signal.
 

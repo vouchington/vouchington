@@ -24,7 +24,7 @@ describe('post', () => {
     })
 
     describe('PATCH /api/v1/posts/:idOrSlug', () => {
-      it.each(['review', 'data_point'] as const)(
+      it.each(['review', 'experience'] as const)(
         'returns coded 403 for official admin %s edits before valid or malformed body handling',
         async postType => {
           const postId = await insertTestPost({

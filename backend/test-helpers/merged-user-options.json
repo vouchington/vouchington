@@ -328,7 +328,7 @@
     },
     {
       "target": "read_topic",
-      "option": "data_point_insights",
+      "option": "experience_insights",
       "args": {
         "topic_id": "sample"
       },
@@ -688,7 +688,7 @@
       "annotations": {
         "readOnlyHint": true
       },
-      "option": "data_point_insights"
+      "option": "experience_insights"
     },
     {
       "target": "read_users",
@@ -800,7 +800,7 @@
     },
     {
       "target": "read_topic",
-      "option": "data_point_insights",
+      "option": "experience_insights",
       "args": {}
     },
     {

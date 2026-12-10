@@ -67,7 +67,7 @@ The difference isn't just better sources — it's better answers because the sys
 
 Trust-bounded AI creates a feedback loop that generic AI search doesn't have.
 
-Every person who joins Voucha and vouches for a domain or source improves the trust signals for everyone. Every structured data contribution — a review, a data point, a comparison — adds to the knowledge base the AI can draw from. Every connection you make creates new trust pathways that help the system understand which sources your community values.
+Every person who joins Voucha and vouches for a domain or source improves the trust signals for everyone. Every structured data contribution — a review, an experience, a comparison — adds to the knowledge base the AI can draw from. Every connection you make creates new trust pathways that help the system understand which sources your community values.
 
 Generic AI has no equivalent. You can't improve the quality of ChatGPT's web search by contributing trust evaluations. The system's quality is determined by the web's quality, which users have no mechanism to influence.
 

@@ -20,7 +20,7 @@ vi.mock(import('@/lib/api/server/platform-stats'), () => ({
     rss_feed_count: 102,
     post_count: 50,
     review_count: 20,
-    data_point_count: 15,
+    experience_count: 15,
     hostname_count: 30,
   }),
 }))

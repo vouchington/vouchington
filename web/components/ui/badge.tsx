@@ -19,7 +19,7 @@ const badgeVariants = cva(
           'border-transparent bg-blue-500/15 text-blue-700 dark:bg-blue-500/25 dark:text-blue-300',
         review:
           'border-transparent bg-amber-100 text-amber-950 dark:bg-amber-300 dark:text-amber-950',
-        data_point:
+        experience:
           'border-transparent bg-purple-500/15 text-purple-700 dark:bg-purple-500/25 dark:text-purple-300',
         topic_recommendation:
           'border-transparent bg-emerald-100 text-emerald-950 dark:bg-emerald-300 dark:text-emerald-950',

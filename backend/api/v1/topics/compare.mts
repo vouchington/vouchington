@@ -11,7 +11,7 @@ import {
   getEntityRelationsBatch,
   type EntityRelationResult,
 } from '@services/entity-relations/query'
-import { getTopicDataPointInsightsBatch } from '@services/data-points/insights'
+import { getTopicExperienceInsightsBatch } from '@services/experiences/insights'
 import { indexById } from '@modules/utils'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import { getTopicElectionVotesByUser } from '@services/elections-votes/topic'
@@ -57,7 +57,7 @@ app.route('/api/v1/topics/compare').get(async (ctx: Context) => {
     attachTopicProvenance(topics, currentUser),
     getTopicMetricsByAnyCachedBatch(topicIds).then(indexById),
     getTopicElectionByIdCachedBatch(topicIds).then(indexById),
-    getTopicDataPointInsightsBatch(topicIds),
+    getTopicExperienceInsightsBatch(topicIds),
     getEntityRelationsBatch('topic', topicIds, 'category', 'topic', {
       viewer,
       positiveNetVoteScore: true,
@@ -73,7 +73,7 @@ app.route('/api/v1/topics/compare').get(async (ctx: Context) => {
     topic_metrics,
     topic_elections,
     topic_categories: { [topicA!.id]: categorySlugsA, [topicB!.id]: categorySlugsB },
-    data_point_insights: {
+    experience_insights: {
       [topicA!.id]: insights.get(topicA!.id),
       [topicB!.id]: insights.get(topicB!.id),
     },

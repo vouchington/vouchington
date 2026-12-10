@@ -144,8 +144,8 @@ describe('getPostFeedIds (filtering)', () => {
     const discussion = await createTestPost({ user: followedUser, post_type: 'discussion' })
     await createTestPost({
       user: followedUser,
-      post_type: 'data_point',
-      data_point_vertical: 'credit_card',
+      post_type: 'experience',
+      experience_template_key: 'credit_card',
       structured_data: {
         vertical: 'credit_card',
         schema_version: 1,

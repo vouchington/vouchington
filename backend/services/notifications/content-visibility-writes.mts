@@ -49,7 +49,7 @@ export async function reconcilePostContentNotificationVisibility(
               AND notification.delete_reason = 'system_pruned')
             OR (notification.deleted_at IS NULL
               AND (notification.delivery_type = 'manual_send'
-                OR notification.target_path ~ '^/(posts|reviews|data-points|link|discussion|review|data-point)/')
+                OR notification.target_path ~ '^/(posts|reviews|experiences|link|discussion|review|experience)/')
               AND ((notification.delivery_type = 'subscription'
                   AND NOT $5::boolean AND notification.read_at IS NULL)
                 OR (notification.delivery_type = 'manual_send' AND NOT $4::boolean)))

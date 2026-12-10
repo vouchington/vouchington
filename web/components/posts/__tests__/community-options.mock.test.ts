@@ -84,7 +84,7 @@ describe('getEligibleCommunityPostOptions', () => {
   it('fails open when community loading fails', async () => {
     mockGetCommunities.mockRejectedValue(new Error('rate limited'))
 
-    await expect(getEligibleCommunityPostOptions('data_point', 'community-one')).resolves.toEqual({
+    await expect(getEligibleCommunityPostOptions('experience', 'community-one')).resolves.toEqual({
       communityOptions: [],
       initialCommunitySlug: undefined,
     })

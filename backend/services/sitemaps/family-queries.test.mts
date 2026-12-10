@@ -104,7 +104,7 @@ describe('sitemap family pages', () => {
     expect(paths).toHaveLength(5)
     expect(paths).toEqual(
       expect.arrayContaining(
-        ['posts', 'data-points', 'latest', 'news', 'reviews'].map(subpage =>
+        ['posts', 'experiences', 'latest', 'news', 'reviews'].map(subpage =>
           expect.stringMatching(new RegExp(`/${slug}/${subpage}$`)),
         ),
       ),

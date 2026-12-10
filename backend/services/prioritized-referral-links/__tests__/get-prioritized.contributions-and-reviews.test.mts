@@ -9,7 +9,7 @@ import {
   createTestUser,
   insertTestPost,
   insertTestPostReview,
-  insertTestDataPoint,
+  insertTestExperience,
   insertTestTopic,
   setTestPostVoteScores,
   setTopicReferralProgramId,
@@ -98,16 +98,16 @@ describe('get-prioritized prioritized referral contributions and reviews', () =>
       postType: 'review',
     })
 
-    // bothUser: data point + review on the linked topic; oneUser: only data point
+    // bothUser: experience + review on the linked topic; oneUser: only experience
     await Promise.all([
-      insertTestDataPoint({
+      insertTestExperience({
         title: `Linked DP ${suffix}`,
         slug: `linked-dp-${suffix}`,
         createdById: bothUser.id,
         topicId: cardTopicId,
       }),
       insertTestPostReview(reviewId, cardTopicId),
-      insertTestDataPoint({
+      insertTestExperience({
         title: `Linked DP2 ${suffix}`,
         slug: `linked-dp2-${suffix}`,
         createdById: oneUser.id,
@@ -255,13 +255,13 @@ describe('get-prioritized prioritized referral contributions and reviews', () =>
     ])
 
     const [highPostId, lowPostId] = await Promise.all([
-      insertTestDataPoint({
+      insertTestExperience({
         title: `Linked High Score ${suffix}`,
         slug: `linked-high-score-${suffix}`,
         createdById: highUser.id,
         topicId: cardTopicId,
       }),
-      insertTestDataPoint({
+      insertTestExperience({
         title: `Linked Low Score ${suffix}`,
         slug: `linked-low-score-${suffix}`,
         createdById: lowUser.id,

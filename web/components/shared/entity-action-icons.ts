@@ -58,7 +58,7 @@ export const EntityActionIcons = {
   saved: BookmarkCheck,
   sendChatMessage: Send,
   sendToFollowers: Send,
-  shareDataPoint: BarChart3,
+  shareExperience: BarChart3,
   shareWithFollowers: Share2,
   startDiscussion: MessageSquarePlus,
   subscribe: BellPlus,

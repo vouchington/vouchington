@@ -43,7 +43,7 @@ describe('web route tests', () => {
 
     it.each(
       topics.flatMap(([slug, id]) =>
-        (['discussions', 'reviews', 'data-points'] as const).map(tab => ({ id, slug, tab })),
+        (['discussions', 'reviews', 'experiences'] as const).map(tab => ({ id, slug, tab })),
       ),
     )('$slug/$tab loads', async ({ id, slug, tab }) => {
       const result = await client.loadPage(`/${slug}/${id}/${tab}`, `route-${slug}-${tab}`)
@@ -61,7 +61,7 @@ describe('web route tests', () => {
     it.each([
       ['review detail', `/review/${SEEDED_IDS.review}`],
       ['discussion detail', `/discussion/${SEEDED_IDS.discussion}`],
-      ['data-point detail', `/data-point/${SEEDED_IDS.dataPoint}`],
+      ['experience detail', `/experience/${SEEDED_IDS.experience}`],
     ] as const)('%s loads', async (label, path) => {
       const result = await client.loadPage(path, `route-${label.replaceAll(' ', '-')}`)
       expect(result.response.status).not.toBe(404)
@@ -117,14 +117,14 @@ describe('web route tests', () => {
       expect(review.response.status).not.toBe(404)
       expect(parseHtml(review.html, review.response.url).body.textContent).toContain('Edit Review')
 
-      const dataPoint = await client.loadPage(
-        `/data-point/${SEEDED_IDS.dataPoint}/edit`,
-        'route-data-point-edit',
+      const experience = await client.loadPage(
+        `/experience/${SEEDED_IDS.experience}/edit`,
+        'route-experience-edit',
         { userAgent: PLAYWRIGHT_CHROME_UA },
       )
-      expect(dataPoint.response.status).not.toBe(404)
-      expect(parseHtml(dataPoint.html, dataPoint.response.url).body.textContent).toContain(
-        'Edit Data Point',
+      expect(experience.response.status).not.toBe(404)
+      expect(parseHtml(experience.html, experience.response.url).body.textContent).toContain(
+        'Edit Experience',
       )
     })
   })

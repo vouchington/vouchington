@@ -36,7 +36,7 @@ const action: CommunityAutomodAction = {
   declared_language: 'en',
   lingua_rs_detected_language: 'en',
   markdown_preview:
-    'Use my Sapphire Reserve referral before you apply. I did not include a spend category or approval data point.',
+    'Use my Sapphire Reserve referral before you apply. I did not include a spend category or approval experience.',
   post_type: review.post_type,
   post_href: getCanonicalPostPath(review),
   created_at: review.created_at,

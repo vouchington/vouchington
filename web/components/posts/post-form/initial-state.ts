@@ -1,10 +1,10 @@
 import type { AudienceDefaults } from './types'
 import type { Post } from '@/types/posts'
-import type { DataPointVertical, StructuredDataState } from '../data-point-fields'
+import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import type { Topic } from '@/types/topics'
 import type { FinancialProfile } from '@/types/my'
-import { prepareDataForVertical } from '../data-point-fields-state'
+import { prepareDataForVertical } from '../experience-fields-state'
 
 export function getAudienceDefaults({
   post,
@@ -37,9 +37,9 @@ export function getAudienceDefaults({
   }
 }
 
-export function toDataPointTopic(
+export function toExperienceTopic(
   topic: Topic,
-): { id: string; name: string; vertical: DataPointVertical } | undefined {
+): { id: string; name: string; vertical: ExperienceTemplateKey } | undefined {
   if (topic.topic_type === 'card') {
     return { id: topic.id, name: topic.name, vertical: 'credit_card' }
   }
@@ -51,26 +51,26 @@ export function toDataPointTopic(
 
 export function getInitialStructuredData({
   post,
-  initialDataPointTopic,
+  initialExperienceTopic,
   userFinancialProfile,
 }: {
   post?: Post
-  initialDataPointTopic?: { id: string; name: string; vertical: DataPointVertical }
+  initialExperienceTopic?: { id: string; name: string; vertical: ExperienceTemplateKey }
   userFinancialProfile?: FinancialProfile | null
 }): StructuredDataState {
   if (post?.structured_data) {
     const base = post.structured_data as StructuredDataState
-    if (initialDataPointTopic) {
-      return { ...base, topic_name: initialDataPointTopic.name }
+    if (initialExperienceTopic) {
+      return { ...base, topic_name: initialExperienceTopic.name }
     }
     return base
   }
-  if (initialDataPointTopic) {
+  if (initialExperienceTopic) {
     // Seed the profile defaults the fields already display, so the request carries what the
     // member sees instead of failing on a field that looks filled.
     return prepareDataForVertical(
-      initialDataPointTopic.vertical,
-      { topic_ids: [initialDataPointTopic.id], topic_name: initialDataPointTopic.name },
+      initialExperienceTopic.vertical,
+      { topic_ids: [initialExperienceTopic.id], topic_name: initialExperienceTopic.name },
       userFinancialProfile,
     )
   }

@@ -166,7 +166,7 @@ export function makeCommunityData(
       slug: 'test-community',
       name: 'Test Community',
       should_allow_review_posts: false,
-      should_allow_data_point_posts: false,
+      should_allow_experience_posts: false,
       automod_action: 'record_only',
     },
     membership: role ? { role, removed_at: removedAt } : null,

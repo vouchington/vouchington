@@ -11,7 +11,7 @@ import type { Community } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface CommunityPostTypeSettingsFormProps {
-  community: Pick<Community, 'slug' | 'should_allow_review_posts' | 'should_allow_data_point_posts'>
+  community: Pick<Community, 'slug' | 'should_allow_review_posts' | 'should_allow_experience_posts'>
 }
 
 export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSettingsFormProps) {
@@ -20,8 +20,8 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
   // oxlint-disable-next-line react-doctor/no-derived-useState -- form edits start from server values; refresh remounts after save.
   const [allowReviewPosts, setAllowReviewPosts] = useState(community.should_allow_review_posts)
   // oxlint-disable-next-line react-doctor/no-derived-useState -- form edits start from server values; refresh remounts after save.
-  const [allowDataPointPosts, setAllowDataPointPosts] = useState(
-    community.should_allow_data_point_posts,
+  const [allowExperiencePosts, setAllowExperiencePosts] = useState(
+    community.should_allow_experience_posts,
   )
   const [isSaving, setIsSaving] = useState(false)
   const [isNavigating, startNavigation] = useTransition()
@@ -35,7 +35,7 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
     try {
       await updateCommunityPostTypeSettings(community.slug, {
         should_allow_review_posts: allowReviewPosts,
-        should_allow_data_point_posts: allowDataPointPosts,
+        should_allow_experience_posts: allowExperiencePosts,
       })
       onSuccess(
         t('extracted.communities.communityPostTypeSettingsForm.postTypeSettingsSaved_56838c16'),
@@ -79,17 +79,17 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
         </div>
         <div className='flex items-center gap-2'>
           <Checkbox
-            id='allow-data-point-posts'
-            checked={allowDataPointPosts}
+            id='allow-experience-posts'
+            checked={allowExperiencePosts}
             onCheckedChange={(checked: boolean | 'indeterminate') =>
-              setAllowDataPointPosts(checked === true)
+              setAllowExperiencePosts(checked === true)
             }
           />
           <Label
-            htmlFor='allow-data-point-posts'
+            htmlFor='allow-experience-posts'
             className='cursor-pointer font-normal'
           >
-            {t('extracted.communities.communityPostTypeSettingsForm.allowDataPoints_0dde7ed3')}
+            {t('extracted.communities.communityPostTypeSettingsForm.allowExperiences_0dde7ed3')}
           </Label>
         </div>
       </div>

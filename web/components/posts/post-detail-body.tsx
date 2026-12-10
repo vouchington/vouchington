@@ -2,13 +2,13 @@ import { Badge } from '@/components/ui/badge'
 import { MARKDOWN_CONTENT_FEATURES_RICH_EAGER } from '@/components/shared/markdown-content-features'
 import { MarkdownContent } from '@/components/shared/markdown-content'
 import { PostImage } from '@/components/shared/post-image'
-import type { DataPointVertical } from '@voucha/types/entities/data-point'
+import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
 import type { Post } from '@/types/posts'
 import type { PostResponseBody } from '@/types/api-responses'
 import { ContentPendingReviewNotice } from '@/components/moderation/notices/content-pending-review-notice'
 import { ContentRemovedNotice } from '@/components/moderation/notices/content-removed-notice'
 import { ContentUnavailableNotice } from '@/components/moderation/notices/content-unavailable-notice'
-import { DataPointDetail } from './data-point-detail'
+import { ExperienceDetail } from './experience-detail'
 import { LinkPostMedia } from './link-post-media'
 import { PostDetailImages } from './post-detail-images'
 import { getPostDetailTitle } from './post-detail-title'
@@ -27,7 +27,7 @@ export function PostDetailBody({
   html: string
   labels: {
     underReview: string
-    dataPoint: { creditCard: string; bankAccount: string }
+    experience: { creditCard: string; bankAccount: string }
   }
   isOwner: boolean
   isAdmin: boolean
@@ -44,14 +44,14 @@ export function PostDetailBody({
   return (
     <>
       {isPendingReview && isOwner && <ContentPendingReviewNotice />}
-      {/* Data point details */}
-      {post.post_type === 'data_point' &&
-        post.data_point_vertical &&
+      {/* Experience details */}
+      {post.post_type === 'experience' &&
+        post.experience_template_key &&
         (!isRejected || isStaffViewer) && (
-          <DataPointDetail
-            vertical={post.data_point_vertical as DataPointVertical}
+          <ExperienceDetail
+            vertical={post.experience_template_key as ExperienceTemplateKey}
             structuredData={post.structured_data}
-            labels={labels.dataPoint}
+            labels={labels.experience}
           />
         )}
 

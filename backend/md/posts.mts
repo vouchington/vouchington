@@ -22,7 +22,7 @@ const MD_CONTENT_TYPE = 'text/markdown; charset=utf-8'
 const POST_ROUTE_SLUGS = new Map<string, string>([
   ['article', 'article'],
   ['blog_post', 'blog-post'],
-  ['data_point', 'data-point'],
+  ['experience', 'experience'],
   ['discussion', 'discussion'],
   ['link', 'link'],
   ['review', 'review'],

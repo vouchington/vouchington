@@ -5,7 +5,7 @@ import { assert, describe, expect, it } from 'vitest'
 // Static imports execute each thin route's module-level factory call.
 // The static route coverage check owns the complete file inventory.
 
-import * as rewardsProgramStatusIdDataPointsPage from '../../../app/(topics)/rewards-program-status/[id]/data-points/page'
+import * as rewardsProgramStatusIdExperiencesPage from '../../../app/(topics)/rewards-program-status/[id]/experiences/page'
 import * as rewardsProgramStatusIdDiscussionsPage from '../../../app/(topics)/rewards-program-status/[id]/discussions/page'
 import * as rewardsProgramStatusIdLatestPage from '../../../app/(topics)/rewards-program-status/[id]/latest/page'
 import * as rewardsProgramStatusIdLayout from '../../../app/(topics)/rewards-program-status/[id]/layout'
@@ -21,7 +21,7 @@ import * as rewardsProgramStatusIdSettingsDomainsPage from '../../../app/(topics
 import * as rewardsProgramStatusIdSettingsMergePage from '../../../app/(topics)/rewards-program-status/[id]/settings/merge/page'
 import * as rewardsProgramStatusIdSettingsPage from '../../../app/(topics)/rewards-program-status/[id]/settings/page'
 import * as rewardsProgramStatusIdSettingsSourcePage from '../../../app/(topics)/rewards-program-status/[id]/settings/source/page'
-import * as rewardsProgramIdDataPointsPage from '../../../app/(topics)/rewards-program/[id]/data-points/page'
+import * as rewardsProgramIdExperiencesPage from '../../../app/(topics)/rewards-program/[id]/experiences/page'
 import * as rewardsProgramIdDiscussionsPage from '../../../app/(topics)/rewards-program/[id]/discussions/page'
 import * as rewardsProgramIdLatestPage from '../../../app/(topics)/rewards-program/[id]/latest/page'
 import * as rewardsProgramIdLayout from '../../../app/(topics)/rewards-program/[id]/layout'
@@ -37,7 +37,7 @@ import * as rewardsProgramIdSettingsDomainsPage from '../../../app/(topics)/rewa
 import * as rewardsProgramIdSettingsMergePage from '../../../app/(topics)/rewards-program/[id]/settings/merge/page'
 import * as rewardsProgramIdSettingsPage from '../../../app/(topics)/rewards-program/[id]/settings/page'
 import * as rewardsProgramIdSettingsSourcePage from '../../../app/(topics)/rewards-program/[id]/settings/source/page'
-import * as topicIdDataPointsPage from '../../../app/(topics)/topic/[id]/data-points/page'
+import * as topicIdExperiencesPage from '../../../app/(topics)/topic/[id]/experiences/page'
 import * as topicIdDiscussionsPage from '../../../app/(topics)/topic/[id]/discussions/page'
 import * as topicIdLatestPage from '../../../app/(topics)/topic/[id]/latest/page'
 import * as topicIdLayout from '../../../app/(topics)/topic/[id]/layout'
@@ -55,7 +55,7 @@ import * as topicIdSettingsPage from '../../../app/(topics)/topic/[id]/settings/
 import * as topicIdSettingsSourcePage from '../../../app/(topics)/topic/[id]/settings/source/page'
 
 const topicRoutes = [
-  rewardsProgramStatusIdDataPointsPage,
+  rewardsProgramStatusIdExperiencesPage,
   rewardsProgramStatusIdDiscussionsPage,
   rewardsProgramStatusIdLatestPage,
   rewardsProgramStatusIdLayout,
@@ -71,7 +71,7 @@ const topicRoutes = [
   rewardsProgramStatusIdSettingsMergePage,
   rewardsProgramStatusIdSettingsPage,
   rewardsProgramStatusIdSettingsSourcePage,
-  rewardsProgramIdDataPointsPage,
+  rewardsProgramIdExperiencesPage,
   rewardsProgramIdDiscussionsPage,
   rewardsProgramIdLatestPage,
   rewardsProgramIdLayout,
@@ -87,7 +87,7 @@ const topicRoutes = [
   rewardsProgramIdSettingsMergePage,
   rewardsProgramIdSettingsPage,
   rewardsProgramIdSettingsSourcePage,
-  topicIdDataPointsPage,
+  topicIdExperiencesPage,
   topicIdDiscussionsPage,
   topicIdLatestPage,
   topicIdLayout,

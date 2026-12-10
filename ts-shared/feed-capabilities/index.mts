@@ -5,15 +5,15 @@ export const FEED_CAPABILITY_CATALOG = {
   filterablePostTypes: [
     'discussion',
     'review',
-    'data_point',
+    'experience',
     'comment',
     'link',
     'article',
     'blog_post',
     'story',
   ],
-  rssPostTypes: ['discussion', 'review', 'data_point'],
-  trendingPostTypes: ['discussion', 'review', 'data_point', 'story'],
+  rssPostTypes: ['discussion', 'review', 'experience'],
+  trendingPostTypes: ['discussion', 'review', 'experience', 'story'],
   feedTimeRanges: ['1d', '1w', '1m', '1y', 'all'],
   trendingTimeRanges: ['day', 'week', 'month'],
 } as const

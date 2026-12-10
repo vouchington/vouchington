@@ -3,7 +3,7 @@ export const SITEMAP_POST_TYPES = [
   'review',
   'article',
   'blog_post',
-  'data_point',
+  'experience',
   'link',
   'story',
 ] as const
