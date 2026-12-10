@@ -26,7 +26,7 @@
     "@services/elections-votes": "workspace:^",
     "@services/entity-relations": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/postgres": "^0.6.2",
+    "@vouchington/postgres": "^0.6.3",
     "sql-template-strings": "^2.2.2",
     "valkyries": "^0.16.0"
   },

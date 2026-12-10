@@ -32,7 +32,7 @@
     "@services/moderator-actions": "workspace:^",
     "@services/user-product-limits": "workspace:^",
     "@vouchington/oauth-server": "^0.10.0",
-    "@vouchington/postgres": "^0.6.2",
+    "@vouchington/postgres": "^0.6.3",
     "@vouchington/sentry": "^0.8.0",
     "confusables": "^1.1.1",
     "ssrf-guard": "^2.2.0",

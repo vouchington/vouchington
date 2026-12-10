@@ -1,6 +1,9 @@
 import path from 'node:path'
 import { loadSqlParserModule, type Psql } from '@vouchington/postgres'
-import type { RunViewsOptions as PlatformRunViewsOptions } from '@vouchington/postgres/views'
+import {
+  runViews as runPlatformViews,
+  type RunViewsOptions as PlatformRunViewsOptions,
+} from '@vouchington/postgres/views'
 import onError, { flushSentry } from '@modules/on-error'
 import {
   cleanupPartitions,
@@ -18,7 +21,6 @@ import {
 } from './migration-runner/migrations.mts'
 import { refreshMaterializedView } from './migration-runner/refresh-materialized-view.mts'
 import { createCrawlTiersSyncTransactionRunner } from './migration-runner/sync-rss-feed-fetch-state-tiers.mts'
-import { runViewSources } from './migration-runner/views.mts'
 import { initSqlAst } from 'vouchington-tooling/sql-ast'
 import { psql, withTransactionOptions, write } from './setup.mts'
 import type { PoolClient } from './types.mts'
@@ -29,7 +31,7 @@ export { assertNoPendingClassifierWork } from './migration-runner/classifier-par
 const __dirname = import.meta.dirname
 const DEFAULT_VIEWS_FOLDER = path.resolve(__dirname, 'views')
 
-type RunViewsOptions = Partial<Omit<PlatformRunViewsOptions, 'folder' | 'writer'>> & {
+type RunViewsOptions = Partial<Omit<PlatformRunViewsOptions, 'folder' | 'generated' | 'writer'>> & {
   folder?: string
   writer?: PlatformRunViewsOptions['writer']
 }
@@ -62,14 +64,14 @@ export async function runViews(options: RunViewsOptions = {}) {
           options.withTransaction ?? (handler => withTransactionOptions({}, handler)),
         )
       : options.withTransaction
-  await applyViews({ ...options, folder, writer, logger, withTransaction })
-}
-
-function applyViews(options: PlatformRunViewsOptions): Promise<void> {
-  return runViewSources(
-    options,
-    options.folder === DEFAULT_VIEWS_FOLDER ? buildGeneratedViewSources() : [],
-  )
+  await runPlatformViews({
+    ...options,
+    folder,
+    generated: folder === DEFAULT_VIEWS_FOLDER ? buildGeneratedViewSources() : [],
+    writer,
+    logger,
+    withTransaction,
+  })
 }
 
 export async function runConfigDriven(options: RunConfigDrivenOptions = {}) {
@@ -104,8 +106,9 @@ async function applyViewsAndSyncTiers(
           withTransactionOptions({ client }, handler),
         )
       : undefined
-  await applyViews({
+  await runPlatformViews({
     folder,
+    generated: folder === DEFAULT_VIEWS_FOLDER ? buildGeneratedViewSources() : [],
     forced,
     logger,
     writer,

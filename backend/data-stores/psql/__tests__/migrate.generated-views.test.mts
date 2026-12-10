@@ -5,7 +5,7 @@ import type { QueryExecutor } from '../types.mts'
 import * as verifiedDisplayName from '../verified-display-name-sql.mts'
 
 describe('generated managed views', () => {
-  it('retries the generated user view group and uses the shared verified-name projection', async () => {
+  it('rebuilds the generated user views with the shared verified-name projection', async () => {
     const buildProjection = verifiedDisplayName.verifiedDisplayNameSql
     const sharedProjection = vi
       .spyOn(verifiedDisplayName, 'verifiedDisplayNameSql')
@@ -14,8 +14,6 @@ describe('generated managed views', () => {
     const transactions: string[][] = []
     const logger = { error: vi.fn<() => void>(), log: vi.fn<() => void>() }
     const userViews = ['view_embedded_users', 'view_users_public', 'view_users_private']
-    let paidMembershipViewExists = false
-    const dependencyOrder: string[] = []
 
     try {
       await runViews({
@@ -24,42 +22,30 @@ describe('generated managed views', () => {
         writer: recordStatements(outerStatements),
         withTransaction: async handler => {
           const statements: string[] = []
-          const result = await handler(
-            recordStatements(statements, statement => {
-              if (statement.includes('CREATE OR REPLACE VIEW view_current_paid_memberships')) {
-                dependencyOrder.push('paid memberships')
-                paidMembershipViewExists = true
-              }
-              if (statement.includes('CREATE OR REPLACE VIEW view_users_private')) {
-                dependencyOrder.push('private users')
-                if (!paidMembershipViewExists) throw new Error('Missing dependency')
-              }
-            }),
-          )
           transactions.push(statements)
-          return result
+          return handler(recordStatements(statements))
         },
       })
 
-      const rebuilt = transactions.filter(statements =>
+      const userViewTransaction = transactions.find(statements =>
         statements.some(statement =>
           statement.includes('CREATE OR REPLACE VIEW view_embedded_users'),
         ),
       )
-      expect(dependencyOrder).toEqual(['private users', 'paid memberships', 'private users'])
-      expect(rebuilt).toEqual([
-        [
-          expect.stringContaining('CREATE OR REPLACE VIEW view_embedded_users'),
-          expect.stringContaining('COMMENT ON VIEW view_embedded_users'),
-          expect.stringContaining('/* shared projection */ AS verified_display_name'),
-          expect.stringContaining('COMMENT ON VIEW view_users_public'),
-          expect.stringContaining('/* shared projection */ AS verified_display_name'),
-          expect.stringContaining('COMMENT ON VIEW view_users_private'),
-        ],
-      ])
-      expect(sharedProjection.mock.calls).toEqual([['u'], ['users']])
-      expect(outerStatements).toEqual([expect.stringContaining('/* dropManagedViews */')])
-      for (const view of userViews) expect(outerStatements[0]).toContain(`"${view}"`)
+      for (const view of userViews) {
+        expect(userViewTransaction).toEqual(
+          expect.arrayContaining([expect.stringContaining(`CREATE OR REPLACE VIEW ${view}`)]),
+        )
+        expect(outerStatements).toEqual(
+          expect.arrayContaining([expect.stringContaining(`"${view}"`)]),
+        )
+      }
+      for (const view of ['view_users_public', 'view_users_private']) {
+        const definition = userViewTransaction?.find(statement =>
+          statement.includes(`CREATE OR REPLACE VIEW ${view}`),
+        )
+        expect(definition).toContain('/* shared projection */ AS verified_display_name')
+      }
     } finally {
       sharedProjection.mockRestore()
     }
@@ -78,56 +64,6 @@ describe('generated managed views', () => {
       'view_users_private',
       'view_users_public',
     ])
-  })
-
-  it('stops when a generated view still fails after the raw views have been applied', async () => {
-    const cause = new Error('Private user view cannot be created')
-    const statements: string[] = []
-    const writer = recordStatements(statements, statement => {
-      if (statement.includes('CREATE OR REPLACE VIEW view_users_private')) throw cause
-    })
-    const logger = { error: vi.fn<() => void>(), log: vi.fn<() => void>() }
-
-    await expect(
-      runViews({
-        logger,
-        writer,
-        withTransaction: handler => handler(writer),
-      }),
-    ).rejects.toMatchObject({
-      message: `${cause.message}\nBlocked views: 2025-01-01-view-users.mts`,
-      cause,
-    })
-
-    expect(
-      statements.filter(statement =>
-        statement.includes('CREATE OR REPLACE VIEW view_users_private'),
-      ),
-    ).toHaveLength(2)
-    expect(
-      statements.filter(statement =>
-        statement.includes('CREATE OR REPLACE VIEW view_current_paid_memberships'),
-      ),
-    ).toHaveLength(1)
-  })
-
-  it('surfaces the failing file and cause when view retries are disabled', async () => {
-    const cause = new Error('View writer failed')
-    const writer = vi.fn<() => Promise<never>>().mockRejectedValue(cause)
-    const logger = { error: vi.fn<() => void>(), log: vi.fn<() => void>() }
-
-    await expect(
-      runViews({
-        logger,
-        writer,
-        withTransaction: handler => handler(writer),
-        retryBlocked: false,
-      }),
-    ).rejects.toMatchObject({
-      message: expect.stringContaining('2024-12-00-url-hostnames.sql'),
-      cause,
-    })
-    expect(writer).toHaveBeenCalledOnce()
   })
 
   it('rejects bound values in view fragments before sending any DDL', async () => {
@@ -150,14 +86,10 @@ describe('generated managed views', () => {
   })
 })
 
-function recordStatements(
-  statements: string[],
-  onStatement?: (statement: string) => void,
-): QueryExecutor {
+function recordStatements(statements: string[]): QueryExecutor {
   return input => {
     if (typeof input !== 'string') throw new TypeError('Expected migration SQL text')
     statements.push(input)
-    onStatement?.(input)
     return Promise.resolve({ command: '', fields: [], oid: 0, rowCount: 0, rows: [] })
   }
 }

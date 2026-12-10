@@ -1,10 +1,10 @@
 import { cp, mkdtempDisposable } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { runViews } from '@vouchington/postgres/views'
 import { vi } from 'vitest'
-import { runViewSources } from '../data-stores/psql/migration-runner/views.mts'
 import type { QueryExecutor } from '../data-stores/psql/types.mts'
-import { buildUserViewsSql } from '../data-stores/psql/views/2025-01-01-view-users.mts'
+import { buildGeneratedViewSources } from '../data-stores/psql/views/generated-view-sources.mts'
 import { rejectQuery } from './injected-failures.mts'
 import {
   beforePartitionStatement,
@@ -27,34 +27,32 @@ export async function probeGeneratedViewRollback() {
   const beforePrivateView: string[][] = []
   let injected = false
 
-  await runViewSources(
-    {
-      folder: folder.path,
-      logger: { error: vi.fn<() => void>(), log: vi.fn<() => void>() },
-      writer: () => Promise.reject(new Error('View SQL must run in a transaction')),
-      withTransaction: async execute => {
-        await using tx = await begin()
-        beforeAttempts.push(await readScopedViews(tx))
-        const writer = rejectQuery(
-          tx,
-          statement => {
-            if (injected || !statement.includes(privateView)) return false
-            injected = true
-            return true
-          },
-          failure,
-        )
-        const result = await execute(
-          beforePartitionStatement(writer, privateView, async () => {
-            beforePrivateView.push(await readScopedViews(tx))
-          }),
-        )
-        await tx.commit()
-        return result
-      },
+  await runViews({
+    folder: folder.path,
+    generated: buildGeneratedViewSources(),
+    logger: { error: vi.fn<() => void>(), log: vi.fn<() => void>() },
+    writer: () => Promise.reject(new Error('View SQL must run in a transaction')),
+    withTransaction: async execute => {
+      await using tx = await begin()
+      beforeAttempts.push(await readScopedViews(tx))
+      const writer = rejectQuery(
+        tx,
+        statement => {
+          if (injected || !statement.includes(privateView)) return false
+          injected = true
+          return true
+        },
+        failure,
+      )
+      const result = await execute(
+        beforePartitionStatement(writer, privateView, async () => {
+          beforePrivateView.push(await readScopedViews(tx))
+        }),
+      )
+      await tx.commit()
+      return result
     },
-    [{ name: '2025-01-01-view-users.mts', sql: buildUserViewsSql() }],
-  )
+  })
   await using tx = await begin()
   const committedViews = await readScopedViews(tx)
   return { injected, beforeAttempts, beforePrivateView, committedViews }

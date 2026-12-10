@@ -61,7 +61,7 @@
     "@ts-shared/languages": "workspace:^",
     "@voucha/config": "workspace:^",
     "@vouchington/http-transport": "^0.2.1",
-    "@vouchington/postgres": "^0.6.2",
+    "@vouchington/postgres": "^0.6.3",
     "http-assert": "^1.5.0",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
