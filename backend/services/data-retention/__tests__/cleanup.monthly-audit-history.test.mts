@@ -12,10 +12,13 @@ import { insertTestReviewDispute } from '@voucha/test-helpers/entities/review-di
 import { readTestReviewDisputeHistory } from '@voucha/test-helpers/entities/review-dispute-history-retention'
 import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import {
+  positionHistoryCursorForTest,
   readRemainingHistoryIds,
+  restoreHistoryCursorForTest,
+  snapshotHistoryCursorForTest,
   reserveHistoryRetentionFixtureIds,
 } from '@voucha/test-helpers/history-retention-reads'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { runDataRetentionCleanup } from '../cleanup.mts'
 
 describe('monthly audit history retention', () => {
@@ -60,6 +63,43 @@ describe('monthly audit history retention', () => {
       },
     )
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([preserved.targetId, current.targetId])
+  })
+
+  it('admits a broader fiscal cutoff after an earlier pass completes in the new month', async () => {
+    const kind = 'membership_changes'
+    const ids = await reserveHistoryRetentionFixtureIds(kind)
+    const prior = await snapshotHistoryCursorForTest(kind)
+    onTestFinished(() => restoreHistoryCursorForTest(kind, prior))
+    const now = new Date()
+    const year = now.getUTCFullYear() - 7
+    const boundary = new Date(Date.UTC(year, 0, 1))
+    const olderBoundary = new Date(Date.UTC(year - 1, 0, 1))
+    const eventDate = new Date(boundary.getTime() - 1)
+    const member = await createTestMembership({ user_id: (await createTestUser()).id })
+    const change = await insertTestRefundSourceBoundaryChange({
+      userId: member.user_id,
+      sourceId: member.membership_source_id,
+      at: eventDate,
+    })
+    ids.push(change.targetId)
+    await positionHistoryCursorForTest(kind, olderBoundary, olderBoundary)
+    const run = () =>
+      runDataRetentionCleanup(
+        { batchSize: 1, maxBatches: 1 },
+        {
+          families: ['histories'],
+          histories: {
+            kinds: [kind],
+            now,
+            lowerBoundDate: eventDate,
+            upperBoundDate: boundary,
+            persistentCursorForTest: true,
+          },
+        },
+      )
+    expect((await run()).histories[kind]).toEqual({ scanned: 0, changed: 0, hasMore: false })
+    expect((await run()).histories[kind].changed).toBe(1)
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([])
   })
 
   it('keeps recent changes, open disputes, recent dispositions and held post authors', async () => {

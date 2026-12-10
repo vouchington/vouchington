@@ -91,6 +91,7 @@ async function cleanupHistoryPage(
   let cursorId = testCursorId
   let sweepCutoffId = getMinUuidv7ForDate(cutoff.date)
   if (upperBoundId && upperBoundId < sweepCutoffId) sweepCutoffId = upperBoundId
+  const monthly = kind === 'membership_changes' || kind === 'review_dispute_lifecycle_changes'
   if (persistent) {
     const { now } = cutoff
     await transaction(
@@ -114,15 +115,15 @@ async function cleanupHistoryPage(
     cursorId = rows[0].cursor_id
     const sweepComplete = rows[0].is_sweep_complete
     if (
-      lowerBoundId === null &&
       sweepComplete &&
-      (kind === 'membership_changes' || kind === 'review_dispute_lifecycle_changes') &&
+      monthly &&
+      rows[0].sweep_cutoff_id === sweepCutoffId &&
       rows[0].updated_at >= new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
     ) {
       return { scanned: 0, changed: 0, hasMore: false, cursorId: null }
     }
     const priorCutoffId = rows[0].sweep_cutoff_id
-    if (priorCutoffId && (!sweepComplete || priorCutoffId > sweepCutoffId)) {
+    if (priorCutoffId && (!sweepComplete || (!monthly && priorCutoffId > sweepCutoffId))) {
       sweepCutoffId = priorCutoffId
     }
   }
@@ -168,7 +169,7 @@ async function cleanupHistoryPage(
        UPDATE history_retention_cursors
        SET cursor_id = $2::uuid, sweep_cutoff_id = $3::uuid, is_sweep_complete = $4::boolean
        WHERE cleanup_name = $1::history_retention_cleanup_names`,
-      [kind, nextCursorId, monotonic || hasMore ? sweepCutoffId : null, !hasMore],
+      [kind, nextCursorId, monthly || monotonic || hasMore ? sweepCutoffId : null, !hasMore],
     )
     if (rowCount !== 1) throw new Error(`${kind} history retention checkpoint was not saved`)
   }

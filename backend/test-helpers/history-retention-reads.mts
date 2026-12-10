@@ -24,13 +24,18 @@ export async function reserveHistoryRetentionFixtureIds(kind: HistoryKind): Prom
   return ids
 }
 
-export async function positionHistoryCursorForTest(kind: HistoryKind, before: Date): Promise<void> {
+export async function positionHistoryCursorForTest(
+  kind: HistoryKind,
+  before: Date,
+  activeCutoff?: Date,
+): Promise<void> {
   const cursorId = getMinUuidv7ForDate(before)
+  const sweepCutoffId = activeCutoff ? getMinUuidv7ForDate(activeCutoff) : null
   await write(sql`/* positionHistoryCursorForTest */
-    INSERT INTO history_retention_cursors (cleanup_name, cursor_id)
-    VALUES (${kind}::history_retention_cleanup_names, ${cursorId}::uuid)
+    INSERT INTO history_retention_cursors (cleanup_name, cursor_id, sweep_cutoff_id)
+    VALUES (${kind}::history_retention_cleanup_names, ${cursorId}::uuid, ${sweepCutoffId}::uuid)
     ON CONFLICT (cleanup_name) DO UPDATE
-      SET cursor_id = EXCLUDED.cursor_id, sweep_cutoff_id = NULL, is_sweep_complete = FALSE`)
+      SET cursor_id = EXCLUDED.cursor_id, sweep_cutoff_id = EXCLUDED.sweep_cutoff_id, is_sweep_complete = FALSE`)
 }
 
 type HistoryCursorSnapshot = {
