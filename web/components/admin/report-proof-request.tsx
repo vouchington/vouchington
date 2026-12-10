@@ -1,5 +1,7 @@
 'use client'
 
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { useState, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -52,8 +54,8 @@ export function ReportProofRequest({
       onSubmit={submit}
       className='space-y-2'
     >
-      <label htmlFor={`proof-deadline-${reportId}`}>{t('shared.proof.deadline')}</label>
-      <input
+      <Label htmlFor={`proof-deadline-${reportId}`}>{t('shared.proof.deadline')}</Label>
+      <Input
         id={`proof-deadline-${reportId}`}
         type='datetime-local'
         required

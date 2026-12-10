@@ -1,7 +1,7 @@
 import './report-modmail.mts'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
-import { withNativeProofReason } from '../reports/native-proof-reason.mts'
+import { withNativeProofReason } from '@services/moderation-reports/native-proof-reason'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {

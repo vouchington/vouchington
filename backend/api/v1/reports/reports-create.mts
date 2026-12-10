@@ -11,7 +11,7 @@ import {
 } from '@services/moderation-reports'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
-import { withNativeProofReason } from './native-proof-reason.mts'
+import { withNativeProofReason } from '@services/moderation-reports/native-proof-reason'
 
 type CreateModerationReportRequest = {
   entityType: ModerationReportEntityType

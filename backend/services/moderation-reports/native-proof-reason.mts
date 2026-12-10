@@ -1,5 +1,5 @@
-import type { ModerationReportReasonBreakdown } from '@services/moderation-reports/clustered-types'
-import type { withoutClusterCursorMetadata } from '@services/moderation-reports/public-shape'
+import type { ModerationReportReasonBreakdown } from './clustered-types.mts'
+import type { withoutClusterCursorMetadata } from './public-shape.mts'
 
 /** Released native clients can render a proof flag using their existing Other label. */
 export function withNativeProofReason<T extends { reason: string }>(report: T) {

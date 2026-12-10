@@ -1,5 +1,7 @@
 'use client'
 
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -75,7 +77,6 @@ export function PostProofControls({
       setBusy(false)
     }
   }
-
   async function download() {
     setBusy(true)
     try {
@@ -92,7 +93,6 @@ export function PostProofControls({
       setBusy(false)
     }
   }
-
   const invalidFile =
     file !== null &&
     (file.size === 0 ||
@@ -101,12 +101,12 @@ export function PostProofControls({
 
   if (loadError)
     return (
-      <button
+      <Button
         type='button'
         onClick={reloadProof}
       >
         {t('shared.proof.retryLoad')}
-      </button>
+      </Button>
     )
   if (!status) return <p>{t('shared.proof.loading')}</p>
   return (
@@ -130,8 +130,8 @@ export function PostProofControls({
       {status.legalHold && <p>{t('shared.proof.holdBlocks')}</p>}
       {isOwner && !status.hasProof && (
         <div className='space-y-2'>
-          <label htmlFor={`proof-${postId}`}>{t('shared.proof.fileLabel')}</label>
-          <input
+          <Label htmlFor={`proof-${postId}`}>{t('shared.proof.fileLabel')}</Label>
+          <Input
             id={`proof-${postId}`}
             ref={fileInputRef}
             type='file'

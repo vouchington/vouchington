@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { read, write } from '@data-stores/psql'
+import {
+  elapseTestPostProofDeadline,
+  hasTestPostProof,
+} from '@voucha/test-helpers/entities/post-proof'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestMembership,
@@ -125,12 +128,7 @@ describe('post proof', () => {
     await adminRequest.get(`${proofPath}/file`).expect(200)
     await adminRequest.delete(`${proofPath}/hold`).expect(204)
     await authorRequest.delete(`/api/v1/posts/${postId}`).expect(204)
-    const { rows } = await read(
-      '/* post-proof-test: check retained evidence */ SELECT id FROM post_proofs WHERE post_id = $1',
-      [postId],
-      { readOnly: false },
-    )
-    expect(rows).toEqual([])
+    await expect(hasTestPostProof(postId)).resolves.toBe(false)
   })
 
   it('uses the existing deletion path after an unanswered proof request expires', async () => {
@@ -144,10 +142,7 @@ describe('post proof', () => {
       .send({ deadline: new Date(Date.now() + 60_000).toISOString() })
       .expect(204)
     // Move only this fixture's deadline past the clock to exercise elapsed-request processing.
-    await write(
-      '/* post-proof-test: elapse deadline */ UPDATE moderation_reports SET proof_deadline_at = CURRENT_TIMESTAMP WHERE id = $1',
-      [report.id],
-    )
+    await elapseTestPostProofDeadline(report.id)
     await expect(expirePostProofRequest(postId, report.id)).resolves.toBe(true)
     await expect(getPostByAny(postId, { readOnly: false })).resolves.toBeNull()
     await expect(getModerationReportById(report.id, { primary: true })).resolves.toMatchObject({

@@ -23,7 +23,7 @@ import {
   withNativeProofBreakdown,
   withNativeProofCluster,
   withNativeProofReason,
-} from './native-proof-reason.mts'
+} from '@services/moderation-reports/native-proof-reason'
 import { apiResponse } from '@vouchington/utils/api-response-contract'
 import { apiQuery } from '../../api-query-contract.mts'
 import {

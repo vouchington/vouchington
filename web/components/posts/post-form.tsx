@@ -1,5 +1,7 @@
 'use client'
 
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ImagesFieldset } from './post-form-images-fieldset'
 import { AdvancedOptions } from './post-form/advanced-options'
@@ -59,9 +61,9 @@ export function PostForm(props: PostFormProps) {
         />
         {!form.isEdit && (form.postType === 'review' || form.postType === 'data_point') && (
           <div className='space-y-2'>
-            <label htmlFor='post-proof-file'>{t('shared.proof.optionalFileLabel')}</label>
+            <Label htmlFor='post-proof-file'>{t('shared.proof.optionalFileLabel')}</Label>
             <p>{t('shared.proof.privacy')}</p>
-            <input
+            <Input
               id='post-proof-file'
               type='file'
               accept='image/png,image/jpeg,application/pdf'
