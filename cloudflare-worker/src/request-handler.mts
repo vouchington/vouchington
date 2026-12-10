@@ -22,6 +22,7 @@ import { isExternalServerToServerIngress } from './external-server-ingress.mts'
 import {
   getGeoBlockedResponse,
   getStaticInlineResponse,
+  getUnservableSitemapResponse,
   handleWebSocketRequest,
 } from './inline-responses.mts'
 import { getMaintenanceResponse } from './maintenance.mts'
@@ -89,6 +90,8 @@ export async function fetchInner(
     return handleCachePurgeRequest(request, env, context, canaryFault)
   }
   const target = getRouteTarget(url.pathname)
+  const unservableSitemap = getUnservableSitemapResponse(pathname)
+  if (unservableSitemap) return (await getRejection(false)) ?? unservableSitemap
   const authorization = request.headers.get('authorization')
   const hasNonBasicBackendAuthorization =
     target === 'backend' && authorization !== null && !/^basic\s/i.test(authorization)

@@ -1,7 +1,9 @@
 import { buildApiCatalogLinkset } from './api-catalog.mts'
 import { edgeErrorResponse, isGeoBlocked, parseBlockedCountries } from '@vouchington/edge'
+import { edgeNotFoundResponse } from './edge-not-found.mts'
 import { generateRobotsTxt } from './robots-txt.mts'
 import { getRuntimeSentryConfigResponse } from './runtime-sentry-config.mts'
+import { getSitemapOriginPath, isSitemapRoute } from './sitemap-routing.mts'
 import {
   buildAgentCard,
   buildAgentSkills,
@@ -23,6 +25,14 @@ export function getGeoBlockedResponse(request: Request, env: Env): Response | nu
     return edgeErrorResponse(403, 'Access denied', 'FORBIDDEN')
   }
   return null
+}
+
+// A sitemap-shaped path with no origin mapping can never be served. The caller answers it
+// after the rate limit, so it skips session verification and the cache-dispatch RPC.
+export function getUnservableSitemapResponse(pathname: string): Response | null {
+  return isSitemapRoute(pathname) && getSitemapOriginPath(pathname) === null
+    ? edgeNotFoundResponse('request-handler:sitemaps')
+    : null
 }
 
 export function getStaticInlineResponse(request: Request, url: URL, env: Env): Response | null {
