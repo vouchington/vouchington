@@ -206,18 +206,6 @@ CREATE TABLE copyright_notice_submissions (
   )
 );
 
--- Staff queue plans estimate uncommon submission kinds and sparsely populated assessment pointers.
-ALTER TABLE copyright_notice_submissions
-  ALTER COLUMN id SET STATISTICS 150,
-  ALTER COLUMN copyright_notice_id SET STATISTICS 150,
-  ALTER COLUMN kind SET STATISTICS 150,
-  ALTER COLUMN received_at SET STATISTICS 150,
-  ALTER COLUMN source_kind SET STATISTICS 150,
-  ALTER COLUMN current_assessment_identity_id SET STATISTICS 150,
-  ALTER COLUMN current_assessment_is_substantially_compliant SET STATISTICS 150,
-  ALTER COLUMN current_assessed_by_id SET STATISTICS 150,
-  ALTER COLUMN current_assessment_form_screening_id SET STATISTICS 150;
-
 CREATE INDEX idx_copyright_notice_submissions__unassessed
   ON copyright_notice_submissions (id)
   WHERE current_assessment_identity_id IS NULL;
