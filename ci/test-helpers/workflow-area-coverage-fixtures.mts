@@ -33,6 +33,7 @@ export function areaCoverageDocuments(): Record<string, Workflow> {
     }
     documents[`.github/workflows/tests-${area}.yml`] = {
       jobs: {
+        ...(area === 'backend' ? { seed: { steps: [{ run: 'true' }] } } : {}),
         suite: {
           steps: [
             {

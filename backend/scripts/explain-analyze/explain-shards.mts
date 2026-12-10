@@ -1,6 +1,12 @@
 import { COMMENT_PARTITIONED_SCENARIO_IDS } from './comment-scenario-ids.mts'
 import { CRITICAL_ALERT_SCENARIO_IDS } from './critical-alert-scenario-ids.mts'
 import { HACKER_NEWS_SCALE_SCENARIO_IDS } from './hacker-news-scale-scenario-ids.mts'
+import { COPYRIGHT_RECOVERY_SCENARIO_IDS } from './scenario-manifest-copyright-recovery.mts'
+import { EMBEDDINGS_CAPACITY_SCENARIO_IDS } from './scenario-manifest-embeddings-capacity.mts'
+import { FEEDS_SEARCH_SCENARIO_IDS } from './scenario-manifest-feeds-search.mts'
+import { NOTIFICATIONS_MEMBERSHIPS_SCENARIO_IDS } from './scenario-manifest-notifications-memberships.mts'
+import { POSTS_MODERATION_SCENARIO_IDS } from './scenario-manifest-posts-moderation.mts'
+import { TOPICS_RETENTION_SCENARIO_IDS } from './scenario-manifest-topics-retention.mts'
 import { assertScenarioManifest } from './scenario-manifest-check.mts'
 
 // Each ordinary job restores the seed once and runs these domains in order.
@@ -60,6 +66,16 @@ export const FIXED_SHARD_SCENARIO_IDS: Readonly<Record<FixedExplainShard, readon
   'hn-scale': HN_SCALE_SHARD_SCENARIO_IDS,
 }
 
+export const SHARD_SCENARIO_IDS: Readonly<Record<ExplainShard, readonly string[]>> = {
+  'feeds-search': FEEDS_SEARCH_SCENARIO_IDS,
+  'posts-moderation': POSTS_MODERATION_SCENARIO_IDS,
+  'copyright-recovery': COPYRIGHT_RECOVERY_SCENARIO_IDS,
+  'topics-retention': TOPICS_RETENTION_SCENARIO_IDS,
+  'notifications-memberships': NOTIFICATIONS_MEMBERSHIPS_SCENARIO_IDS,
+  'embeddings-capacity': EMBEDDINGS_CAPACITY_SCENARIO_IDS,
+  ...FIXED_SHARD_SCENARIO_IDS,
+}
+
 /** An unset shard runs everything, as local runs do. */
 export function parseExplainShard(value: string | undefined): ExplainShard | undefined {
   if (value === undefined || value === '') return undefined
@@ -116,27 +132,30 @@ export function assertOrdinaryCompletedScenarios(
     )
 }
 
-/** Validates one shard's completed scenarios (or the whole manifest when unsharded). */
+/** Validate exactly the scheduled shard, or the whole manifest for an unsharded run. */
 export function assertShardCompletedScenarios(
   completed: readonly string[],
   shard: ExplainShard | undefined,
   manifest: readonly string[],
-  fixedShards: Readonly<Record<FixedExplainShard, readonly string[]>> = FIXED_SHARD_SCENARIO_IDS,
 ): void {
-  if (shard === undefined) {
-    assertScenarioManifest(completed, manifest)
-    return
-  }
-  if (isOrdinaryExplainShard(shard)) {
-    assertOrdinaryCompletedScenarios(completed, manifest, shard, fixedShards)
-    return
-  }
-  assertScenarioManifest(completed, fixedShards[shard])
+  assertScenarioManifest(completed, shard === undefined ? manifest : SHARD_SCENARIO_IDS[shard])
+}
+
+/** Missing planner output means full validation. An empty plan never starts a shard job. */
+export function readSelectedExplainShards(): readonly ExplainShard[] {
+  const output = process.env.EXPLAIN_SELECTED_SHARDS
+  if (!output) return EXPLAIN_SHARDS
+  const names: unknown = JSON.parse(output)
+  if (!Array.isArray(names) || names.length === 0)
+    throw new Error('Expected a nonempty EXPLAIN shard list')
+  const selected = EXPLAIN_SHARDS.filter(shard => names.includes(shard))
+  if (selected.length !== names.length)
+    throw new Error('EXPLAIN shard list contains unknown or duplicate shards')
+  return selected
 }
 
 if (import.meta.main) {
-  console.log(`shards=${JSON.stringify(EXPLAIN_SHARDS)}`)
-  console.log(
-    `artifact-names=${EXPLAIN_SHARDS.map(name => `${SHARD_ARTIFACT_PREFIX}${name}`).join(' ')}`,
-  )
+  const shards = readSelectedExplainShards()
+  console.log(`shards=${JSON.stringify(shards)}`)
+  console.log(`artifact-names=${shards.map(name => `${SHARD_ARTIFACT_PREFIX}${name}`).join(' ')}`)
 }

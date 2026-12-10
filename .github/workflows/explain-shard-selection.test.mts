@@ -4,7 +4,7 @@ import {
   EXPLAIN_SHARDS,
   ORDINARY_SHARD_DOMAINS,
 } from '../../backend/scripts/explain-analyze/explain-shards.mts'
-import { findMisses, listShardEntryFiles, selectShards } from './explain-shard-selection-shadow.mts'
+import { listShardEntryFiles, selectShards } from './explain-shard-selection.mts'
 
 const DIR = 'backend/scripts/explain-analyze/'
 const entries = listShardEntryFiles()
@@ -15,7 +15,10 @@ function select(changedFiles: string[], reached: string[] = [], seedInputs: stri
     changedFiles,
     seedInputs: new Set(seedInputs),
     entries,
-    findReachedEntries: () => reached,
+    readDependencyReport: () => ({
+      files: reached.map(path => ({ path, depth: 1 })),
+      diagnostics: [],
+    }),
     exists: () => true,
   })
 }
@@ -35,7 +38,7 @@ describe('selectShards', () => {
   it('selects the shard whose entry file a changed file reaches', () => {
     const selection = select(['backend/services/a.mts'], [moderationRunner])
     expect(selection.selected).toEqual(['posts-moderation'])
-    expect(selection.wouldSkip).toHaveLength(EXPLAIN_SHARDS.length - 1)
+    expect(selection.skipped).toHaveLength(EXPLAIN_SHARDS.length - 1)
   })
 
   it('skips every shard when nothing reaches an entry file', () => {
@@ -48,6 +51,7 @@ describe('selectShards', () => {
   })
 
   it.each([
+    ['a local article', 'articles/example.md', []],
     ['a seed input', 'backend/services/seeded.mts', ['backend/services/seeded.mts']],
     ['a migration', 'backend/data-stores/psql/migrations/001.sql', []],
     ['the harness', `${DIR}plan-expectations.mts`, []],
@@ -56,7 +60,7 @@ describe('selectShards', () => {
     ['a lockfile', 'pnpm-lock.yaml', []],
   ])('selects every shard when %s changes', (_name, file, seedInputs) => {
     const selection = select([file], [moderationRunner], seedInputs)
-    expect(selection).toMatchObject({ mode: 'all', wouldSkip: [] })
+    expect(selection).toMatchObject({ mode: 'all', skipped: [] })
     expect(selection.reason).toContain(file)
   })
 
@@ -69,7 +73,7 @@ describe('selectShards', () => {
       changedFiles: ['backend/services/gone.mts'],
       seedInputs: new Set(),
       entries,
-      findReachedEntries: () => [],
+      readDependencyReport: () => ({ files: [], diagnostics: [] }),
       exists: () => false,
     })
     expect(selection.mode).toBe('all')
@@ -80,24 +84,36 @@ describe('selectShards', () => {
       changedFiles: ['backend/services/a.mts'],
       seedInputs: new Set(),
       entries,
-      findReachedEntries: () => {
+      readDependencyReport: () => {
         throw new Error('timed out')
       },
       exists: () => true,
     })
-    expect(selection).toMatchObject({ mode: 'all', wouldSkip: [] })
+    expect(selection).toMatchObject({ mode: 'all', skipped: [] })
     expect(selection.reason).toContain('timed out')
   })
-})
 
-describe('findMisses', () => {
-  const jobs = [
-    { name: 'test-explain-analyze / explain-analyze (partition)', conclusion: 'failure' },
-    { name: 'test-explain-analyze / explain-analyze (hn-scale)', conclusion: 'success' },
-    { name: 'test-explain-analyze / explain-analyze (copyright-recovery)', conclusion: 'failure' },
-  ]
-
-  it('reports would-skip shards that failed and ignores selected ones', () => {
-    expect(findMisses(['partition', 'hn-scale'], jobs)).toEqual(['partition'])
+  it('selects every shard when a report has an unresolved importer and reaches no shard entries', () => {
+    const importer = 'backend/services/a.mts'
+    const selection = selectShards({
+      changedFiles: [importer],
+      seedInputs: new Set(),
+      entries,
+      readDependencyReport: () => ({
+        files: [],
+        diagnostics: [
+          {
+            kind: 'invalid-extends',
+            config: 'backend/tsconfig.json',
+            file: importer,
+            detail: 'Cannot resolve the base config',
+            candidates: [],
+          },
+        ],
+      }),
+      exists: () => true,
+    })
+    expect(selection).toMatchObject({ mode: 'all', selected: EXPLAIN_SHARDS, skipped: [] })
+    expect(selection.reason).toContain(`at ${importer}: Cannot resolve the base config`)
   })
 })

@@ -47,6 +47,7 @@ export function assertNoNewSeqScans(
   firstResults: readonly ExplainResult[],
   repeatedResults: readonly ExplainResult[],
   baseline: SeqScanBaseline = SEQ_SCAN_BASELINE,
+  completedScenarioIds?: readonly string[],
 ): { onlyFirst: string[]; onlyRepeated: string[] } {
   const captureIdentity = (result: ExplainResult) =>
     JSON.stringify([getExplainResultIdentity(result), result.query_text])
@@ -63,6 +64,7 @@ export function assertNoNewSeqScans(
   const capturedModes = new Set<string>(
     firstResults.map(result => result.plan_cache_mode ?? 'auto'),
   )
+  const completedScenarios = completedScenarioIds && new Set(completedScenarioIds)
   const gatedFirst = scanFingerprints(
     firstResults.filter(result => compareModes.has(result.plan_cache_mode ?? 'auto')),
   )
@@ -71,8 +73,13 @@ export function assertNoNewSeqScans(
   )
   const stable = new Set([...gatedFirst].filter(fingerprint => gatedRepeated.has(fingerprint)))
   const isCapturedCompareIdentity = (identity: string) => {
+    const scenarioId = identity.slice(0, identity.indexOf('|'))
     const mode = identity.slice(identity.lastIndexOf('|') + 1)
-    return compareModes.has(mode) && capturedModes.has(mode)
+    return (
+      compareModes.has(mode) &&
+      capturedModes.has(mode) &&
+      (!completedScenarios || completedScenarios.has(scenarioId))
+    )
   }
   const allowed = new Set(
     Object.entries(baseline)

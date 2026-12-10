@@ -25,8 +25,44 @@ permissions:
   actions: read
 
 jobs:
+  # Reuse the selection report's workflow job ID for the enforced planner.
+  explain-shard-selection-shadow-report:
+    name: Plan EXPLAIN shards
+    if: ${{ github.event_name == 'pull_request' && !inputs.skip_explain }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    # An unavailable plan runs the full suite. An explicit [] is the only empty plan.
+    continue-on-error: true
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      # The first parent of the PR merge commit is the base of the layer being tested.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ./.github/actions/setup-backend
+        timeout-minutes: 5
+        env:
+          LINGUA_RS_SKIP_DOWNLOAD: '1'
+      - name: Select EXPLAIN shards
+        id: plan
+        timeout-minutes: 3
+        run: node .github/workflows/explain-shard-selection-run.mts
+
   prepare-postgres:
-    if: ${{ !inputs.skip_explain && !inputs.prepared_database }}
+    needs: [explain-shard-selection-shadow-report]
+    if: ${{ !cancelled() && !inputs.skip_explain && !inputs.prepared_database && needs.explain-shard-selection-shadow-report.outputs.shards != '[]' }}
     uses: ./.github/workflows/prepare-postgres.yml
     permissions:
       actions: read
@@ -35,8 +71,12 @@ jobs:
   # Publish one stopped data directory for all readers. An exact cache hit skips the seed, while
   # the crawl-tier check still runs on the unseeded database and contributes current coverage.
   seed-explain:
-    needs: [prepare-postgres]
-    if: ${{ !cancelled() && !failure() && !inputs.skip_explain }}
+    needs: [explain-shard-selection-shadow-report, prepare-postgres]
+    if: >-
+      !cancelled() && !inputs.skip_explain &&
+      needs.explain-shard-selection-shadow-report.outputs.shards != '[]' &&
+      (needs.prepare-postgres.result == 'success' ||
+       (inputs.prepared_database && needs.prepare-postgres.result == 'skipped'))
     runs-on: ubuntu-latest
     # Setup, restore, the crawl-tier check, both seeds, the data directory archive and its uploads.
     timeout-minutes: 20
@@ -45,7 +85,6 @@ jobs:
       postgres-image: ${{ steps.image.outputs.ref }}
       shards: ${{ steps.shards.outputs.shards }}
       artifact-names: ${{ steps.shards.outputs.artifact-names }}
-      shadow-selection: ${{ steps.shadow-selection.outputs.selection }}
     env:
       S3_BUCKET_IMAGES: test-images
       S3_BUCKET_IMAGE_UPLOADS: test-image-uploads
@@ -125,21 +164,17 @@ jobs:
           day="$(date -u -d '-960 minutes' +%Y-%m-%d)"
           echo "EXPLAIN_SEED_ANCHOR_DATE=$day" >> "$GITHUB_ENV"
           echo "date=$day" >> "$GITHUB_OUTPUT"
-      # Depth 2 holds a pull request's merge commit and its base parent, which the shadow shard
-      # selection below diffs.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         continue-on-error: true
         timeout-minutes: 1
         with:
-          fetch-depth: 2
           persist-credentials: false
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
         with:
-          fetch-depth: 2
           persist-credentials: false
       - name: Read the seed container's pinned image
         id: image
@@ -189,22 +224,15 @@ jobs:
       - name: List the EXPLAIN shards and their artifacts
         id: shards
         timeout-minutes: 1
+        env:
+          EXPLAIN_SELECTED_SHARDS: ${{ needs.explain-shard-selection-shadow-report.outputs.shards }}
         run: node backend/scripts/explain-analyze/explain-shards.mts >> "$GITHUB_OUTPUT"
-      - name: Report the shards impact analysis would select (shadow)
-        id: shadow-selection
-        # Shadow mode (#7295): every shard still runs. Pull requests only; the merge queue and the
-        # nightly run are untouched. The script catches its own errors, and no job reads its output
-        # except the shadow report job.
-        if: ${{ github.event_name == 'pull_request' }}
-        continue-on-error: true
-        timeout-minutes: 3
-        run: node .github/workflows/explain-shard-selection-shadow-run.mts select
       - name: Wait for the prepared PostgreSQL database restore
         timeout-minutes: 3
         run: .github/workflows/explain-analyze-background.sh finish restore
       - name: Check native RSS crawl tier snapshot and dispatch
         # It needs the unseeded database: its owned feeds must reach the bounded dispatch pages.
-        # Its coverage joins the merged native LCOV through the feeds-search shard.
+        # The first selected shard carries its coverage to the gate.
         timeout-minutes: 2
         env:
           NATIVE_V8_COVERAGE_DIR: ${{ inputs.publish_coverage && format('{0}/backend/scripts/explain-analyze/output/pruning-v8', github.workspace) || '' }}
@@ -383,8 +411,8 @@ jobs:
           .github/workflows/explain-analyze-background.sh finish postgres
           .github/workflows/explain-analyze-seeded-data-directory.sh export
       - name: Add crawl tier check coverage
-        # The seed job ran the check against the unseeded database; one shard carries its coverage.
-        if: ${{ inputs.publish_coverage && matrix.shard == 'feeds-search' }}
+        # One selected shard carries coverage for the crawl-tier check on the unseeded database.
+        if: ${{ inputs.publish_coverage && matrix.shard == fromJSON(needs.seed-explain.outputs.shards)[0] }}
         timeout-minutes: 2
         uses: ./.github/actions/download-artifact
         with:
@@ -445,49 +473,10 @@ jobs:
         timeout-minutes: 1
         run: docker logs explain-postgres 2>&1 | tail -n 200
 
-  # Shadow mode (#7295): report a miss, a would-skip shard that failed. Nothing needs this job, so
-  # it cannot hold or fail the verdict; every step continues on error and the script never throws.
-  explain-shard-selection-shadow-report:
-    needs: [seed-explain, explain-analyze]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.seed-explain.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # Even a failed checkout retry cannot fail the workflow.
-    continue-on-error: true
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        id: checkout-4
-        continue-on-error: true
-        timeout-minutes: 1
-        with:
-          persist-credentials: false
-      # Retry once after a network stall; the first attempt's failure stays in the log.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.checkout-4.outcome != 'success'
-        timeout-minutes: 1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        continue-on-error: true
-        timeout-minutes: 2
-        with:
-          node-version-file: '.nvmrc'
-          package-manager-cache: false
-      - name: Report would-skip shards that failed
-        continue-on-error: true
-        timeout-minutes: 2
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SELECTION: ${{ needs.seed-explain.outputs.shadow-selection }}
-        run: node .github/workflows/explain-shard-selection-shadow-run.mts report
-
   # Analyze the merged captures and report the verdict on the same runner. An intentional skip
   # or failed prerequisite exits from the result check before setup.
   explain-analyze-gates:
-    needs: [seed-explain, explain-analyze]
+    needs: [explain-shard-selection-shadow-report, seed-explain, explain-analyze]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -498,31 +487,31 @@ jobs:
         env:
           SEED_RESULT: ${{ needs.seed-explain.result }}
           SHARD_RESULT: ${{ needs.explain-analyze.result }}
-          EXPECTED_RESULT: ${{ inputs.skip_explain && 'skipped' || 'success' }}
+          EXPECTED_RESULT: ${{ (inputs.skip_explain || needs.explain-shard-selection-shadow-report.outputs.shards == '[]') && 'skipped' || 'success' }}
         run: |
           if [ "$SEED_RESULT" = "$EXPECTED_RESULT" ] && [ "$SHARD_RESULT" = "$EXPECTED_RESULT" ]; then exit 0; fi
           echo "::error::Expected EXPLAIN seed and shards to report $EXPECTED_RESULT, got $SEED_RESULT and $SHARD_RESULT"
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout-3
-        if: ${{ !inputs.skip_explain }}
+        if: ${{ needs.seed-explain.result == 'success' }}
         with:
           persist-credentials: false
         continue-on-error: true
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ !inputs.skip_explain && steps.checkout-3.outcome != 'success' }}
+        if: ${{ needs.seed-explain.result == 'success' && steps.checkout-3.outcome != 'success' }}
         with:
           persist-credentials: false
         timeout-minutes: 1
       # no-mistakes-disable-next-line github-actions-local-action-checkout: Both checkout attempts cover this action whenever EXPLAIN runs. An intentional skip bypasses checkout and setup.
       - uses: ./.github/actions/setup-backend
-        if: ${{ !inputs.skip_explain }}
+        if: ${{ needs.seed-explain.result == 'success' }}
         timeout-minutes: 5
       # no-mistakes-disable-next-line github-actions-local-action-checkout: Both checkout attempts cover this action whenever EXPLAIN runs. An intentional skip bypasses checkout and artifact download.
       - uses: ./.github/actions/download-artifact
-        if: ${{ !inputs.skip_explain }}
+        if: ${{ needs.seed-explain.result == 'success' }}
         # Covers the listing wait below: the artifact listing can lag the shards' uploads (#5673).
         timeout-minutes: 4
         with:
@@ -533,27 +522,31 @@ jobs:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           run-id: ${{ github.run_id }}
-      - name: Merge shard results and require every scenario
-        if: ${{ !inputs.skip_explain }}
+      - name: Merge and validate selected shard results
+        if: ${{ needs.seed-explain.result == 'success' }}
         timeout-minutes: 2
+        env:
+          EXPLAIN_SELECTED_SHARDS: ${{ needs.seed-explain.outputs.shards }}
         run: node backend/scripts/explain-analyze/merge-shard-results.mts "$RUNNER_TEMP/explain-shards"
       - name: Enforce plan gates and write job summary
-        if: ${{ !inputs.skip_explain }}
+        if: ${{ needs.seed-explain.result == 'success' }}
         timeout-minutes: 2
+        env:
+          EXPLAIN_SELECTED_SHARDS: ${{ needs.seed-explain.outputs.shards }}
         run: node backend/scripts/explain-analyze/analyze.mts >> "$GITHUB_STEP_SUMMARY"
       - name: Convert native EXPLAIN and pruning coverage
-        if: ${{ inputs.publish_coverage && !inputs.skip_explain }}
+        if: ${{ inputs.publish_coverage && needs.seed-explain.result == 'success' }}
         timeout-minutes: 2
         run: source "$GITHUB_WORKSPACE/.github/workflows/explain-analyze-convert-native-coverage.sh"
       - name: Preserve full native migration LCOV
-        if: ${{ inputs.publish_coverage && !inputs.skip_explain }}
+        if: ${{ inputs.publish_coverage && needs.seed-explain.result == 'success' }}
         timeout-minutes: 1
         run: |
           mkdir -p coverage-full
           cp backend/scripts/explain-analyze/output/retirement-coverage/lcov.info coverage-full/lcov.info
       - name: Upload full native migration LCOV (attempt 1)
         id: full-lcov-1
-        if: ${{ inputs.publish_coverage && !inputs.skip_explain }}
+        if: ${{ inputs.publish_coverage && needs.seed-explain.result == 'success' }}
         continue-on-error: true
         timeout-minutes: 3
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
@@ -561,7 +554,7 @@ jobs:
           suite: backend-native-migrations
       - name: Upload full native migration LCOV (attempt 2)
         id: full-lcov-1-retry
-        if: ${{ inputs.publish_coverage && !inputs.skip_explain && steps.full-lcov-1.outcome == 'failure' }}
+        if: ${{ inputs.publish_coverage && needs.seed-explain.result == 'success' && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
@@ -569,7 +562,7 @@ jobs:
           suite: backend-native-migrations
           name-suffix: -retry
       - name: Require persisted native migration LCOV
-        if: ${{ inputs.publish_coverage && !inputs.skip_explain }}
+        if: ${{ inputs.publish_coverage && needs.seed-explain.result == 'success' }}
         timeout-minutes: 1
         env:
           FAMILY: full-lcov
@@ -579,7 +572,7 @@ jobs:
         run: node ci/artifact-upload-outcome.mts "$FAMILY" "$SUITE" "$FIRST_OUTCOME" "$RETRY_OUTCOME"
       - name: Upload EXPLAIN ANALYZE results
         # The merged run keeps the artifact name that scheduled prompts and tools read.
-        if: ${{ always() && !inputs.skip_explain && steps.explain-prerequisites.outcome == 'success' }}
+        if: ${{ always() && needs.seed-explain.result == 'success' && steps.explain-prerequisites.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

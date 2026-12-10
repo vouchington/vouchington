@@ -4,8 +4,16 @@ import picomatch from 'picomatch'
 import { parse as load } from 'yaml'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { type Files, TopologyRepo } from '../test-helpers/detect-changes-topology.fixtures.mts'
-import { runtimePathFilters } from '../test-helpers/path-filter-test-fixtures.mts'
+import {
+  detectChangesJob,
+  type Files,
+  TopologyRepo,
+} from '../test-helpers/detect-changes-topology.fixtures.mts'
+import { requiredNamedStep } from '../test-helpers/workflow-fixtures.mts'
+import {
+  primaryPathFilters,
+  runtimePathFilters,
+} from '../test-helpers/path-filter-test-fixtures.mts'
 
 // Each change-detection consumer has one intended diff scope (docs/development/reference-ci-ci-job-conditions.md):
 // PR docs-only is the layer (this file), merge-group docs-only is the combined queued range, and
@@ -101,6 +109,26 @@ describe('PR docs-only classification on a native stack', () => {
     expect(areas['web']).toBe('false')
   })
 
+  it('selects the backend area for an article-only layer consumed by the EXPLAIN seed', () => {
+    const article = 'articles/why-voucha.md'
+    repo.stack(repo.root, lowerBackend, { [article]: 'seed article\n' })
+    const matchesExplain = picomatch(primaryPathFilters['explain-analyze']!, { dot: true })
+    expect(repo.changed('HEAD^1..HEAD')).toEqual([article])
+    expect(repo.docsOnly()).toBe('false')
+    const areas = repo.runStep('Resolve area selection', {
+      FULL: 'false',
+      DOCS_ONLY: repo.docsOnly()!,
+      WORKFLOW_ACTION_CHANGES: 'false',
+      BACKEND: 'false',
+      EXPLAIN_ANALYZE: String(matchesExplain(article)),
+      WEB: 'false',
+      CLOUDFLARE_WORKER: 'false',
+      LAMBDAS: 'false',
+      TOOLING: 'false',
+    })
+    expect(areas['backend']).toBe('true')
+  })
+
   it('classifies the upper layer alone once the lower layer lands by squash', () => {
     const lowerHead = repo.commitOn(repo.root, lowerBackend, 'lower layer')
     const upperHead = repo.commitOn(lowerHead, upperDocs, 'upper layer')
@@ -110,6 +138,55 @@ describe('PR docs-only classification on a native stack', () => {
     expect(repo.changed('HEAD^1..HEAD')).toEqual(['docs/guide.md'])
     expect(repo.docsOnly()).toBe('true')
   })
+
+  it.each(['pull_request', 'merge_group'])(
+    'selects EXPLAIN for a seed article rename on %s',
+    event => {
+      const article = 'articles/seed-article.md'
+      const destination = 'docs/seed-article.md'
+      const base = repo.commitOn(repo.root, { [article]: 'seed article\n' }, 'add seed article')
+      repo.git('config', 'diff.renames', 'true')
+      repo.git('mv', article, destination)
+      repo.git('commit', '-qm', 'move seed article into docs')
+      const head = repo.git('rev-parse', 'HEAD')
+      const mergeGroup = event === 'merge_group'
+      const tip = mergeGroup
+        ? repo.commitOn(head, upperDocs, 'later queued docs change')
+        : repo.merge(base, head)
+      repo.checkout(tip, base)
+
+      const range = mergeGroup ? repo.runStep('Resolve merge queue diff range', {}) : {}
+      const changed = repo.changed(
+        mergeGroup ? `${range['base']}..${range['head']}` : 'HEAD^1..HEAD',
+      )
+      expect(changed).toContain(destination)
+      const matchesExplain = picomatch(primaryPathFilters['explain-analyze']!, { dot: true })
+      const filterOutput = changed.some(file => matchesExplain(file))
+      expect(filterOutput).toBe(false)
+
+      const docsCheck = repo.runStep('Check for docs-only changes', {
+        EVENT_NAME: event,
+        MERGE_QUEUE_BASE_SHA: range['base'] ?? '',
+        MERGE_QUEUE_HEAD_SHA: range['head'] ?? '',
+      })
+      const job = detectChangesJob()
+      expect(requiredNamedStep(job, 'Resolve area selection').env).toMatchObject({
+        DOCS_ONLY: '${{ steps.docs-check.outputs.docs-only }}',
+        SEED_ARTICLE_CHANGED: '${{ steps.docs-check.outputs.seed-article-changed }}',
+        EXPLAIN_ANALYZE: '${{ steps.filter.outputs.explain-analyze }}',
+      })
+      expect(job.outputs['explain-analyze']).toBe('${{ steps.areas.outputs.explain-analyze }}')
+      const areas = repo.runStep('Resolve area selection', {
+        FULL: 'false',
+        DOCS_ONLY: docsCheck['docs-only']!,
+        SEED_ARTICLE_CHANGED: docsCheck['seed-article-changed'] ?? '',
+        EXPLAIN_ANALYZE: String(filterOutput),
+        WORKFLOW_ACTION_CHANGES: 'false',
+        BACKEND: 'false',
+      })
+      expect(areas).toMatchObject({ 'explain-analyze': 'true', backend: 'true' })
+    },
+  )
 
   it('classifies the upper layer alone after the stack rebases onto a newer main', () => {
     const moved = repo.commitOn(repo.root, { 'CHANGELOG.md': 'moved\n' }, 'main moves')

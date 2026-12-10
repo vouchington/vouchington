@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import {
   EXPLAIN_SHARDS,
   SHARD_ARTIFACT_PREFIX,
+  SHARD_SCENARIO_IDS,
   assertShardCompletedScenarios,
+  readSelectedExplainShards,
   type ExplainShard,
 } from './explain-shards.mts'
 import { loadLatestPairedResults } from './paired-results.mts'
@@ -27,23 +29,29 @@ export interface MergedResults {
 }
 
 /**
- * Join the shards into the single run analyze.mts gates. Each shard must have completed exactly
- * its own subset, and together they must cover the whole manifest once.
+ * Join the selected shards into the run analyze.mts gates. A full run must cover the manifest.
  */
 export function mergeShardResults(
   shards: readonly ShardResults[],
-  manifest: readonly string[] = EXPLAIN_SCENARIO_MANIFEST,
+  expectedShards: readonly ExplainShard[] = EXPLAIN_SHARDS,
 ): MergedResults {
   const names = shards.map(shard => shard.shard).toSorted()
-  if (JSON.stringify(names) !== JSON.stringify(EXPLAIN_SHARDS.toSorted()))
+  if (JSON.stringify(names) !== JSON.stringify(expectedShards.toSorted()))
     throw new Error(
-      `Expected one result set per shard (${EXPLAIN_SHARDS.join(', ')}); got ${names.join(', ')}`,
+      `Expected one result set per shard (${expectedShards.join(', ')}); got ${names.join(', ')}`,
     )
-  const ordered = EXPLAIN_SHARDS.map(name => shards.find(shard => shard.shard === name)!)
+  const ordered = expectedShards.map(name => shards.find(shard => shard.shard === name)!)
   for (const shard of ordered)
-    assertShardCompletedScenarios(shard.completedScenarioIds, shard.shard, manifest)
+    assertShardCompletedScenarios(
+      shard.completedScenarioIds,
+      shard.shard,
+      EXPLAIN_SCENARIO_MANIFEST,
+    )
   const completedScenarioIds = ordered.flatMap(shard => [...shard.completedScenarioIds])
-  assertScenarioManifest(completedScenarioIds, manifest)
+  assertScenarioManifest(
+    completedScenarioIds,
+    expectedShards.flatMap(shard => SHARD_SCENARIO_IDS[shard]),
+  )
   return {
     results: ordered.flatMap(shard => [...shard.results]),
     repeatedResults: ordered.flatMap(shard => [...shard.repeatedResults]),
@@ -71,8 +79,12 @@ function copyPruningProofs(shardDirectory: string, outputDir: string): void {
 }
 
 /** Read each shard artifact directory and write the merged results-/repeat- pair into outputDir. */
-export function mergeShardDirectories(shardsDirectory: string, outputDir: string): string {
-  const shards = EXPLAIN_SHARDS.map((shard): ShardResults => {
+export function mergeShardDirectories(
+  shardsDirectory: string,
+  outputDir: string,
+  expectedShards: readonly ExplainShard[] = EXPLAIN_SHARDS,
+): string {
+  const shards = expectedShards.map((shard): ShardResults => {
     const directory = join(shardsDirectory, `${SHARD_ARTIFACT_PREFIX}${shard}`)
     const { results, repeatedResults, completedScenarioIds } = loadLatestPairedResults(directory)
     mkdirSync(outputDir, { recursive: true })
@@ -80,7 +92,7 @@ export function mergeShardDirectories(shardsDirectory: string, outputDir: string
     copyPruningProofs(directory, outputDir)
     return { shard, results, repeatedResults, completedScenarioIds }
   })
-  const merged = mergeShardResults(shards)
+  const merged = mergeShardResults(shards, expectedShards)
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
   mkdirSync(outputDir, { recursive: true })
   const resultsPath = join(outputDir, `results-${timestamp}.json`)
@@ -105,6 +117,6 @@ if (import.meta.main) {
   const shardsDirectory = process.argv[2]
   if (!shardsDirectory) throw new Error('Usage: merge-shard-results.mts <shards-directory>')
   console.error(
-    `Merged shard results into ${mergeShardDirectories(shardsDirectory, join(import.meta.dirname, 'output'))}`,
+    `Merged shard results into ${mergeShardDirectories(shardsDirectory, join(import.meta.dirname, 'output'), readSelectedExplainShards())}`,
   )
 }

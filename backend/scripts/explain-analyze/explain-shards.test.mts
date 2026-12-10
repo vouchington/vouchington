@@ -4,6 +4,7 @@ import {
   HN_SCALE_SHARD_SCENARIO_IDS,
   ORDINARY_EXPLAIN_SHARDS,
   PARTITION_SHARD_SCENARIO_IDS,
+  SHARD_SCENARIO_IDS,
   assertFixedShardDeclarations,
   assertOrdinaryCompletedScenarios,
   assertShardCompletedScenarios,
@@ -63,19 +64,17 @@ describe('assertFixedShardDeclarations', () => {
 })
 
 describe('assertShardCompletedScenarios', () => {
-  it('checks ordinary shards against non-fixture manifest ids and fixture shards exactly', () => {
-    expect(() =>
-      assertShardCompletedScenarios(['a', 'b'], 'feeds-search', manifest, fixedShards),
-    ).not.toThrow()
-    expect(() =>
-      assertShardCompletedScenarios(['p1', 'p2'], 'partition', manifest, fixedShards),
-    ).not.toThrow()
-    expect(() =>
-      assertShardCompletedScenarios(['d'], 'hn-scale', manifest, fixedShards),
-    ).not.toThrow()
-    expect(() =>
-      assertShardCompletedScenarios(manifest, undefined, manifest, fixedShards),
-    ).not.toThrow()
+  it('requires the exact ordinary and fixed shard manifests', () => {
+    for (const name of ['feeds-search', 'partition', 'hn-scale'] as const) {
+      const expected = SHARD_SCENARIO_IDS[name]
+      expect(() =>
+        assertShardCompletedScenarios(expected, name, EXPLAIN_SCENARIO_MANIFEST),
+      ).not.toThrow()
+      expect(() =>
+        assertShardCompletedScenarios(expected.slice(1), name, EXPLAIN_SCENARIO_MANIFEST),
+      ).toThrow(`missing=[${expected[0]}]`)
+    }
+    expect(() => assertShardCompletedScenarios(manifest, undefined, manifest)).not.toThrow()
   })
 
   it('rejects empty, duplicate, unknown, or fixture scenarios inside an ordinary shard or domain', () => {

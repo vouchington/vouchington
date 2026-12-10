@@ -64,6 +64,25 @@ export const areaUploadMutations: Mutation[] = [
     violations: [finalizerViolation],
   },
   {
+    name: 'matching guards check the outcome of an actual prerequisite',
+    mutate: d => {
+      d['.github/workflows/tests-backend.yml']!.jobs!.suite!.needs = ['seed']
+      const condition = "${{ inputs.publish_coverage && needs.seed.result == 'success' }}"
+      suite(d)[0]!.if = condition
+      suite(d)[2]!.if = condition
+    },
+    violations: [],
+  },
+  {
+    name: 'matching guards reference a job outside needs',
+    mutate: d => {
+      const condition = "${{ inputs.publish_coverage && needs.seed.result == 'success' }}"
+      suite(d)[0]!.if = condition
+      suite(d)[2]!.if = condition
+    },
+    violations: [finalizerViolation],
+  },
+  {
     name: 'blocking credentials',
     mutate: d => {
       d['.github/workflows/ci-area-coverage.yml']!.jobs!.coverage!.permissions = {

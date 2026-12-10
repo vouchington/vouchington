@@ -6,8 +6,17 @@ area() {
     echo false
   fi
 }
+explain_analyze=${EXPLAIN_ANALYZE:-}
+backend_needed=$BACKEND
+if [ "${SEED_ARTICLE_CHANGED:-}" = true ]; then
+  explain_analyze=true
+fi
+if [ "$explain_analyze" = true ]; then
+  backend_needed=true
+fi
 {
-  echo "backend=$(area "$BACKEND")"
+  echo "explain-analyze=$explain_analyze"
+  echo "backend=$(area "$backend_needed")"
   echo "web=$(area "$WEB")"
   echo "cloudflare-worker=$(area "$CLOUDFLARE_WORKER")"
   echo "lambdas=$(area "$LAMBDAS")"

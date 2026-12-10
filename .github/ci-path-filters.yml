@@ -355,6 +355,8 @@ explain-analyze:
   - '.github/workflows/ci-detect-changes.yml'
   - '.github/workflows/ci-detect-changes/**'
   - '.github/workflows/explain-analyze*.{yml,sh}'
+  - '.github/workflows/explain-analyze-seed-inputs.mts'
+  - '.github/workflows/explain-shard-selection{,-run}.mts'
   - 'ci/backend-unit-pg-waits.sql'
   - '.github/workflows/with-native-v8-coverage.sh'
   - '.github/workflows/prepare-postgres.yml'
@@ -371,6 +373,7 @@ explain-analyze:
   - 'email-templates/**'
   - 'localization/**'
   - 'dev/localization/**'
+  - 'articles/*.md'
   - 'seed/*-topics.csv'
   - 'ts-shared/**'
 build-backend:

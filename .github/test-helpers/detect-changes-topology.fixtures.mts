@@ -18,9 +18,14 @@ function gitEnvironment(): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')))
 }
 
-export function detectChangesJob(): WorkflowJob & { steps: NonNullable<WorkflowJob['steps']> } {
+type DetectChangesJob = WorkflowJob & {
+  outputs: Record<string, string>
+  steps: NonNullable<WorkflowJob['steps']>
+}
+
+export function detectChangesJob(): DetectChangesJob {
   const workflow = load(readFileSync('.github/workflows/ci-detect-changes.yml', 'utf8')) as {
-    jobs: Record<string, WorkflowJob & { steps: NonNullable<WorkflowJob['steps']> }>
+    jobs: Record<string, DetectChangesJob>
   }
   return workflow.jobs['detect-changes']!
 }
