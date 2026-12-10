@@ -1,50 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
 import { assertWorkflowInvariant } from '../test-helpers/workflow-fixtures.mts'
 
-const DEV_VALKEY_FILES = ['dev/initialize']
-
-function valkeyRefs(file: string) {
-  return [
-    ...readFileSync(file, 'utf8').matchAll(
-      /ghcr\.io\/vouchington\/dependency-valkey:([^\s'"\\)]+)/g,
-    ),
-  ].map(match => match[1])
-}
-
-// Every workflow that pins the Valkey image: each job's `services: valkey:` entry repeats the pin.
-function workflowValkeyFiles() {
-  return readdirSync('.github/workflows')
-    .filter(name => name.endsWith('.yml'))
-    .map(name => `.github/workflows/${name}`)
-    .filter(file => valkeyRefs(file).length > 0)
-}
-
-function workflowValkeyRef() {
-  const files = workflowValkeyFiles()
-  assertWorkflowInvariant(files.length > 1, 'Expected workflows that pin the Valkey image')
-  const workflowRefs = files.flatMap(file => valkeyRefs(file))
-  const uniqueWorkflowRefs = new Set(workflowRefs)
-  assertWorkflowInvariant(uniqueWorkflowRefs.size === 1, 'Expected one shared Valkey workflow pin')
-  const [workflowRef] = uniqueWorkflowRefs
-  assertWorkflowInvariant(workflowRef, 'Expected the shared Valkey workflow pin')
-  return workflowRef
-}
-
 describe('reviewed dependency image pins', () => {
-  it('uses one reviewed digest-pinned image in CI and local initialization', () => {
-    const workflowRef = workflowValkeyRef()
-    expect(workflowRef).toMatch(/^\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/u)
-
-    for (const file of DEV_VALKEY_FILES) {
-      const refs = valkeyRefs(file)
-      expect(refs.length).toBeGreaterThan(0)
-      expect(new Set(refs)).toEqual(new Set([workflowRef]))
-    }
-  })
-
   it('has a Renovate manager that updates the shared pin', () => {
     const renovate = JSON.parse(readFileSync('renovate.json', 'utf8')) as {
       customManagers?: Array<{
@@ -70,25 +30,11 @@ describe('reviewed dependency image pins', () => {
 
     const [matchString] = manager.matchStrings ?? []
     assertWorkflowInvariant(matchString, 'Expected the GHCR Renovate match expression')
-    const workflowRef = workflowValkeyRef()
-    const [currentValue, currentDigest] = workflowRef.split('@')
-    assertWorkflowInvariant(currentValue && currentDigest, 'Expected a version and digest')
-    const image = `ghcr.io/vouchington/dependency-valkey:${workflowRef}`
-    expect(new RegExp(matchString, 'u').exec(image)?.groups).toMatchObject({
-      depName: 'ghcr.io/vouchington/dependency-valkey',
-      currentDigest,
-      currentValue,
-    })
-    const nextDigest = `sha256:${'b'.repeat(64)}`
-    expect(image.replace(currentDigest, nextDigest)).toBe(
-      `ghcr.io/vouchington/dependency-valkey:${currentValue}@${nextDigest}`,
-    )
-    for (const pkg of ['pgvector', 'buildkit', 'otel']) {
-      const entry = (
-        JSON.parse(readFileSync('ci/dependency-mirror/images.json', 'utf8')) as {
-          images: Array<{ package: string; tag: string; digest: string }>
-        }
-      ).images.find(candidate => candidate.package === `dependency-${pkg}`)
+    const inventory = JSON.parse(readFileSync('ci/dependency-mirror/images.json', 'utf8')) as {
+      images: Array<{ package: string; tag: string; digest: string }>
+    }
+    for (const pkg of ['valkey', 'pgvector', 'buildkit', 'otel']) {
+      const entry = inventory.images.find(candidate => candidate.package === `dependency-${pkg}`)
       assertWorkflowInvariant(entry, `Expected the ${pkg} inventory entry`)
       expect(
         new RegExp(matchString, 'u').exec(

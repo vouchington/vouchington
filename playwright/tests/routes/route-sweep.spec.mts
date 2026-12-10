@@ -5,6 +5,7 @@ import {
   assertRouteSweepBatch,
   buildPersonaSweepPlan,
   chunkItems,
+  discoverAppRoutePatterns,
   ROUTE_SWEEP_PERSONAS,
   SEEDED_ROUTE_SWEEP_DEFAULTS,
   type RouteSweepFixtures,
@@ -29,7 +30,7 @@ import { insertTestPostStory } from '../../../backend/test-helpers/entities/post
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 
 const ROUTES_PER_TEST_BATCH = 4
-const sweepPlan = buildPersonaSweepPlan()
+const sweepPlan = buildPersonaSweepPlan(discoverAppRoutePatterns())
 
 interface PersonaUsers {
   memberId: string

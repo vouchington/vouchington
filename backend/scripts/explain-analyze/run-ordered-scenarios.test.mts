@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { ORDINARY_SHARD_DOMAINS } from './explain-shards.mts'
 
@@ -9,21 +7,8 @@ vi.resetModules()
 const { assertPlanRegistry } = await import('./plan-expectations.mts')
 const { EXPLAIN_DOMAINS, parseExplainDomain } = await import('./run-ordered-scenarios.mts')
 
-const EXPLAIN_DIR = import.meta.dirname
-const DOMAIN_FILE_PREFIX = 'run-ordered-scenarios-'
-const DOMAIN_FILE_SUFFIX = '.mts'
-
 describe('domain shard layout', () => {
-  it('maps every domain file to one scheduled job', () => {
-    const domainFiles = readdirSync(EXPLAIN_DIR)
-      .filter(file => file.startsWith(DOMAIN_FILE_PREFIX) && file.endsWith(DOMAIN_FILE_SUFFIX))
-      .map(file => file.slice(DOMAIN_FILE_PREFIX.length, -DOMAIN_FILE_SUFFIX.length))
-      .toSorted()
-    expect(domainFiles).toEqual(
-      Object.keys(EXPLAIN_DOMAINS)
-        .filter(name => name !== 'capacity-audit')
-        .toSorted(),
-    )
+  it('assigns every registered domain to one scheduled job', () => {
     expect(Object.values(ORDINARY_SHARD_DOMAINS).flat().toSorted()).toEqual(
       Object.keys(EXPLAIN_DOMAINS).toSorted(),
     )
@@ -52,16 +37,6 @@ describe('domain shard layout', () => {
     }
     const duplicated = [...scenarioOwners].filter(([, owners]) => owners.length > 1)
     expect(duplicated).toEqual([])
-  })
-
-  it('forbids domain files from importing other domain files', () => {
-    const domainFiles = readdirSync(EXPLAIN_DIR).filter(
-      file => file.startsWith(DOMAIN_FILE_PREFIX) && file.endsWith(DOMAIN_FILE_SUFFIX),
-    )
-    const violations = domainFiles.filter(file =>
-      /from ['"]\.\/run-ordered-scenarios-/.test(readFileSync(join(EXPLAIN_DIR, file), 'utf8')),
-    )
-    expect(violations).toEqual([])
   })
 
   it('forbids import-time registerScenarioContract calls so any domain file can run alone', () => {

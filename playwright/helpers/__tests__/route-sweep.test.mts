@@ -2,13 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   buildPersonaSweepPlan,
   chunkItems,
-  classifyAppRoutePattern,
   COMMUNITY_OWNER_SETTINGS_PATTERNS,
-  discoverAppRoutePatterns,
   isAllowedLocalNoiseConsoleError,
   isPageSpecificTitle,
-  KNOWN_390PX_OVERFLOW_BUG_PATTERNS,
-  KNOWN_BARE_TITLE_BUG_PATTERNS,
   pageFileToRoutePattern,
   ROUTE_SWEEP_PERSONAS,
   SEEDED_ROUTE_SWEEP_DEFAULTS,
@@ -30,15 +26,20 @@ describe('route-sweep helper', () => {
     )
   })
 
-  it('classifies every discovered web/app/**/page.tsx route with zero unmapped dynamic routes', () => {
-    const patterns = discoverAppRoutePatterns()
-    expect(patterns.length).toBeGreaterThan(100)
-
-    expect(() => patterns.map(classifyAppRoutePattern)).not.toThrow()
-  })
-
   it('resolves concrete URLs without dynamic placeholders for all five personas', () => {
-    const plan = buildPersonaSweepPlan()
+    const plan = buildPersonaSweepPlan([
+      '/',
+      '/communities',
+      '/communities/[slug]',
+      ...COMMUNITY_OWNER_SETTINGS_PATTERNS,
+      '/copyright/email-review',
+      '/copyright/review-queue',
+      '/discussions',
+      '/discussions/create',
+      '/feed/news',
+      '/my/membership',
+      '/reports',
+    ])
 
     for (const persona of ROUTE_SWEEP_PERSONAS) {
       const entries = plan[persona]
@@ -109,17 +110,5 @@ describe('route-sweep helper', () => {
     expect(isAllowedLocalNoiseConsoleError('TypeError: Cannot read properties of undefined')).toBe(
       false,
     )
-  })
-
-  it('tracks only real discovered route patterns with linked GitHub issues in bug deferrals', () => {
-    const discovered = new Set(discoverAppRoutePatterns())
-    const deferrals = [
-      ...Object.entries(KNOWN_BARE_TITLE_BUG_PATTERNS),
-      ...Object.entries(KNOWN_390PX_OVERFLOW_BUG_PATTERNS),
-    ]
-    for (const [pattern, issueRef] of deferrals) {
-      expect(discovered.has(pattern)).toBe(true)
-      expect(issueRef).toMatch(/^vouchington\/vouchington#\d+$/)
-    }
   })
 })

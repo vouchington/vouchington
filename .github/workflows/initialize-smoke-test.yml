@@ -19,7 +19,7 @@ jobs:
     # These idle services only pre-pull the images ./dev/initialize and prepare-postgres.sh start.
     # The runner retries a failed service image pull, while their own `docker run` fails on one
     # reset GHCR blob fetch (#5513). Keep the refs identical so `docker run` finds them locally;
-    # dependency-pin.test.mts checks the Valkey pin. No ports are published, so they cannot
+    # The static workflow Valkey policy checks the pin. No ports are published, so they cannot
     # collide with the containers the steps start.
     services:
       valkey-image:

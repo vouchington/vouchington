@@ -15,6 +15,10 @@ import { checkVitestReporterPolicy } from './check-vitest-reporter-policy.mts'
 import { buildToolingVitestArgs } from './tooling-test-runner.mts'
 import { checkEmailCopyRegistry } from './check-email-copy-registry.mts'
 import { checkWorkflowTestActionRefs } from './check-workflow-test-action-refs.mts'
+import { checkExplainDomainLayout } from './check-explain-domain-layout.mts'
+import { checkWorkflowCheckoutPolicy } from './check-workflow-checkout-policy.mts'
+import { checkWorkflowValkeyPolicy } from './check-workflow-valkey-policy.mts'
+import { checkRouteSweepInventory } from './check-route-sweep-inventory.mts'
 
 /** Run live repository policies once in the dedicated static CI job. */
 export async function checkRepositoryPolicyScans(root: string): Promise<void> {
@@ -39,6 +43,10 @@ export async function checkRepositoryPolicyScans(root: string): Promise<void> {
     ...checkWorkflowCachePnpmPolicy(root),
     ...checkEmailCopyRegistry(root),
     ...checkWorkflowTestActionRefs(root),
+    ...checkExplainDomainLayout(root),
+    ...checkWorkflowCheckoutPolicy(root),
+    ...checkWorkflowValkeyPolicy(root),
+    ...checkRouteSweepInventory(root),
   ]
   if (violations.length > 0) {
     throw new Error(violations.join('\n'))

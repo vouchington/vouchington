@@ -134,10 +134,9 @@ export function classifyAppRoutePattern(pattern: string): ClassifiedAppRoute {
 }
 
 export function buildPersonaSweepPlan(
-  appDir = webAppDirectory(),
+  patterns: readonly string[],
 ): Record<RouteSweepPersona, SweepRouteEntry[]> {
-  const discovered = discoverAppRoutePatterns(appDir)
-  const classified = discovered.map(classifyAppRoutePattern)
+  const classified = patterns.map(classifyAppRoutePattern)
   const sweepEntries = classified.filter(
     (entry): entry is SweepRouteEntry => entry.kind === 'sweep',
   )

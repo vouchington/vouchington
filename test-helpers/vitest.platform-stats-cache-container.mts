@@ -12,7 +12,7 @@ function docker(args: string[]): string {
 }
 
 function valkeyImage(): string {
-  // dependency-pin.test.mts keeps every workflow's Valkey pin identical to this one.
+  // The static workflow Valkey policy keeps every workflow's pin identical to this one.
   const workflow = parse(
     readFileSync(
       new URL('../.github/workflows/initialize-smoke-test.yml', import.meta.url),
