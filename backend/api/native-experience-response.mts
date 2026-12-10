@@ -24,6 +24,15 @@ export function experienceFeedWire<T extends Record<string, unknown>>(ctx: Conte
   }
 }
 
+export function experiencePostsCollectionWire<T extends { results: unknown[] }>(
+  ctx: Context,
+  output: T,
+): T {
+  if (!isNativeClientTransportRequest(ctx.req)) return output
+  setPrivateNoStoreCacheHeaders(ctx)
+  return { ...output, results: output.results.map(nativeExperiencePostResponse) } as T
+}
+
 export function experienceTopicWire<T extends Record<string, unknown>>(ctx: Context, output: T): T {
   if (!isNativeClientTransportRequest(ctx.req)) return output
   setPrivateNoStoreCacheHeaders(ctx)
@@ -49,15 +58,29 @@ export function experienceTopicWire<T extends Record<string, unknown>>(ctx: Cont
 }
 
 export function experienceCommunityWire<T>(ctx: Context, community: T): T {
-  if (
-    !isNativeClientTransportRequest(ctx.req) ||
-    !isRecord(community) ||
-    !Object.hasOwn(community, 'should_allow_experience_posts')
-  )
+  if (!isNativeClientTransportRequest(ctx.req)) return community
+  const output = nativeCommunityFields(community)
+  if (output !== community) setPrivateNoStoreCacheHeaders(ctx)
+  return output
+}
+
+function nativeCommunityFields<T>(community: T): T {
+  if (!isRecord(community) || !Object.hasOwn(community, 'should_allow_experience_posts'))
     return community
-  setPrivateNoStoreCacheHeaders(ctx)
   const { should_allow_experience_posts, ...rest } = community
   return { ...rest, should_allow_data_point_posts: should_allow_experience_posts } as T
+}
+
+export function experienceCommunitiesCollectionWire<T extends { results: unknown[] }>(
+  ctx: Context,
+  output: T,
+): T {
+  if (!isNativeClientTransportRequest(ctx.req)) return output
+  setPrivateNoStoreCacheHeaders(ctx)
+  return {
+    ...output,
+    results: output.results.map(nativeCommunityFields),
+  } as T
 }
 
 export function experienceCommunityRequest(ctx: Context, value: unknown): unknown {
