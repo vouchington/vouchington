@@ -7,14 +7,7 @@ export async function clearCopyrightCaseEmailIntake(
   intakeId: string,
   noticeId: string,
 ): Promise<void> {
-  await query(sql`/* scopeCopyrightCaseEmailIntakeErasure */
-    SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
-      set_config('app.copyright_case_purge_table', 'copyright_notice_email_intakes', true),
-      set_config('app.copyright_retention_erasure', 'on', true)`)
-  await query(sql`/* clearCopyrightCaseEmailIntakeObject */
-    UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
-    WHERE id = ${intakeId} AND copyright_notice_id = ${noticeId}
-      AND raw_storage_object_id IS NOT NULL`)
+  await unlinkCopyrightCaseEmailObject(query, intakeId, noticeId)
   await query(sql`/* clearCopyrightCaseEmailIntake */
     UPDATE copyright_notice_email_intakes SET
       copyright_notice_id = NULL, link_kind = NULL,
@@ -32,6 +25,21 @@ export async function clearCopyrightCaseEmailIntake(
       reviewed_by_id = NULL, review_rationale_ciphertext = NULL,
       has_failed_rejection_reply = false, has_failed_information_reply = false
     WHERE id = ${intakeId} AND copyright_notice_id = ${noticeId}`)
+}
+
+async function unlinkCopyrightCaseEmailObject(
+  query: TransactionQuery,
+  intakeId: string,
+  noticeId: string,
+): Promise<void> {
+  await query(sql`/* scopeCopyrightCaseEmailIntakeErasure */
+    SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
+      set_config('app.copyright_case_purge_table', 'copyright_notice_email_intakes', true),
+      set_config('app.copyright_retention_erasure', 'on', true)`)
+  await query(sql`/* clearCopyrightCaseEmailIntakeObject */
+    UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
+    WHERE id = ${intakeId} AND copyright_notice_id = ${noticeId}
+      AND raw_storage_object_id IS NOT NULL`)
 }
 
 export async function deleteCopyrightCaseEmailThreadLinkPage(

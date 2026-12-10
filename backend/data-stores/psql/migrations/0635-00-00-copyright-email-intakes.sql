@@ -239,7 +239,9 @@ COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.prompt
 ALTER TABLE copyright_notice_email_intakes
   ADD CONSTRAINT fk_copyright_email_intakes__current_recommendation_identity
   FOREIGN KEY (id, current_recommendation_identity_id)
-  REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_id, id) ON DELETE RESTRICT;
+  REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_id, id) ON DELETE RESTRICT NOT VALID;
+ALTER TABLE copyright_notice_email_intakes
+  VALIDATE CONSTRAINT fk_copyright_email_intakes__current_recommendation_identity;
 
 ALTER TABLE copyright_notice_email_intakes
   ADD CONSTRAINT fk_copyright_notice_email_intakes__raw_storage_object

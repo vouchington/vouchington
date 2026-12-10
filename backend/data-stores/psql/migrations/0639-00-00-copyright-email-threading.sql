@@ -1,5 +1,4 @@
--- Threading uses keyed digests in a private UUID identity table. Plain RFC headers remain
--- encrypted in the immutable MIME parse and are never used as a public lookup key.
+-- Link retained legal correspondence and lifecycle events to the consolidated inbound intake.
 
 ALTER TABLE copyright_notice_correspondence_messages
   ADD CONSTRAINT fk_copyright_correspondence__email_intake
@@ -11,12 +10,16 @@ ALTER TABLE copyright_notice_correspondence_messages
 ALTER TABLE copyright_notice_email_intakes
   ADD CONSTRAINT fk_copyright_email_intake__correspondence_message
   FOREIGN KEY (correspondence_message_id) REFERENCES copyright_notice_correspondence_messages(id)
-  ON DELETE RESTRICT;
+  ON DELETE RESTRICT NOT VALID;
+ALTER TABLE copyright_notice_email_intakes
+  VALIDATE CONSTRAINT fk_copyright_email_intake__correspondence_message;
 
 ALTER TABLE copyright_notice_lifecycle_changes
   ADD CONSTRAINT fk_copyright_lifecycle_events__email_intake_notice
   FOREIGN KEY (copyright_notice_id, copyright_notice_email_intake_id)
-  REFERENCES copyright_notice_email_intakes(copyright_notice_id, id) ON DELETE RESTRICT;
+  REFERENCES copyright_notice_email_intakes(copyright_notice_id, id) ON DELETE RESTRICT NOT VALID;
+ALTER TABLE copyright_notice_lifecycle_changes
+  VALIDATE CONSTRAINT fk_copyright_lifecycle_events__email_intake_notice;
 
 CREATE FUNCTION fn_update_copyright_email_intake_case_link()
 RETURNS trigger LANGUAGE plpgsql AS $$
