@@ -25,7 +25,6 @@ export async function writeCommunityMembershipMutation<
     return result
   }
   return withTransactionOptions(options, async query => {
-    // no-mistakes-disable-next-line postgres-require-query-annotation: the forwarded statement keeps its caller's query annotation, which the PostgreSQL executor validates at runtime
     const result = await write<Row>(statement, { query })
     const { userIds, communityIds } = typeof scope === 'function' ? scope(result.rows) : scope
     registerPostCommitAction(query, () =>
