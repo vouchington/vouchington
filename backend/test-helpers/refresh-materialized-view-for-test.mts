@@ -1,31 +1,17 @@
-import { assertWhitelistedSqlIdentifier, type PoolClient, writePool } from '@data-stores/psql'
+import { type PoolClient, writePool } from '@data-stores/psql'
 import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 import { refreshMaterializedView } from '@data-stores/psql/migration-runner/refresh-materialized-view'
 
 const REFRESH_ADVISORY_LOCK_NAME = 'refresh-materialized-view'
 
-// These fixture refreshes share the existing test reservation.
-const REFRESHABLE_MATERIALIZED_VIEWS = new Set([
-  'mv_referral_program_link_counts',
-  'mv_top_hashtags',
-  'mv_platform_stats',
-  'mv_trending_rss_feeds',
-  'mv_trending_communities',
-  'mv_community_search_counts',
-  'mv_trending_topics',
-  'mv_revenue_memberships',
-  'mv_revenue_changes',
-])
-
 /** Wait on the shared refresh key, run `fn` while holding it, then release it. */
-async function withMaterializedViewRefreshLockHeldForTest<Result>(
-  fn: (client: PoolClient) => Promise<Result>,
-): Promise<Result> {
+async function withMaterializedViewRefreshLockHeldForTest(
+  fn: (client: PoolClient) => Promise<unknown>,
+): Promise<void> {
   const client = await checkoutPoolClient(writePool)
   let locked = false
   let actionError: Error | undefined
   let unlockError: Error | undefined
-  let result: Result | undefined
   try {
     // lock-reason: prevents stale fixture publication and mid-request stats changes; holders: parallel fixture refreshes, the platform-stats refresher, and platform-stats API tests.
     await client.query(
@@ -33,7 +19,7 @@ async function withMaterializedViewRefreshLockHeldForTest<Result>(
       [REFRESH_ADVISORY_LOCK_NAME],
     )
     locked = true
-    result = await fn(client)
+    await fn(client)
   } catch (err) {
     actionError = toError(err)
   } finally {
@@ -43,7 +29,6 @@ async function withMaterializedViewRefreshLockHeldForTest<Result>(
   }
   if (actionError) throw actionError
   if (unlockError) throw unlockError
-  return result as Result
 }
 
 export async function refreshMaterializedViewForTest(viewName: string): Promise<void> {
@@ -51,21 +36,49 @@ export async function refreshMaterializedViewForTest(viewName: string): Promise<
     await refreshMaterializedView(viewName)
     return
   }
-  const quotedView = quoteAllowedView(viewName)
-  await withMaterializedViewRefreshLockHeldForTest(async (client: PoolClient) => {
-    await client.query(
-      `/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY ${quotedView}`,
-    )
-  })
+  await withMaterializedViewRefreshLockHeldForTest(refreshQueryForView(viewName))
 }
 
-function quoteAllowedView(viewName: string): string {
-  const allowedView = assertWhitelistedSqlIdentifier(
-    viewName,
-    REFRESHABLE_MATERIALIZED_VIEWS,
-    'materialized view',
-  )
-  return `"${allowedView}"`
+function refreshQueryForView(viewName: string): (client: PoolClient) => Promise<unknown> {
+  switch (viewName) {
+    case 'mv_referral_program_link_counts':
+      return (client: PoolClient) =>
+        client.query(
+          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_referral_program_link_counts"',
+        )
+    case 'mv_top_hashtags':
+      return (client: PoolClient) =>
+        client.query(
+          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_top_hashtags"',
+        )
+    case 'mv_trending_communities':
+      return (client: PoolClient) =>
+        client.query(
+          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_trending_communities"',
+        )
+    case 'mv_community_search_counts':
+      return (client: PoolClient) =>
+        client.query(
+          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_community_search_counts"',
+        )
+    case 'mv_trending_topics':
+      return (client: PoolClient) =>
+        client.query(
+          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_trending_topics"',
+        )
+    case 'mv_revenue_memberships':
+      return (client: PoolClient) =>
+        client.query(
+          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_revenue_memberships"',
+        )
+    case 'mv_revenue_changes':
+      return (client: PoolClient) =>
+        client.query(
+          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_revenue_changes"',
+        )
+    default:
+      throw new Error(`Invalid materialized view: ${viewName}`)
+  }
 }
 
 async function unlock(client: PoolClient): Promise<Error | undefined> {
