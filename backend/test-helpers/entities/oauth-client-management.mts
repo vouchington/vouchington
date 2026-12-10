@@ -117,6 +117,18 @@ export async function revokeTestOAuthClient(id: string): Promise<void> {
   )
 }
 
+/** Backdates an app before any authorization references its row. */
+export async function backdateTestOAuthClient(id: string): Promise<string> {
+  const { rows } = await write<{ id: string }>(
+    `/* backdateTestOAuthClient */ UPDATE oauth_clients
+     SET id = uuidv7(interval '-1 day')
+     WHERE id = $1
+     RETURNING id`,
+    [id],
+  )
+  return rows[0]!.id
+}
+
 /** Hold an owned client update open while authority readers use committed metadata. */
 export async function startPausedTestOAuthClientUpdate(
   clientId: string,

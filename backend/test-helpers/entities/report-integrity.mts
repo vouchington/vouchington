@@ -1,5 +1,6 @@
 import { read, write, type QueryOptions, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { v7 as uuidv7 } from 'uuid'
 
 export type TestReportIntegrityFlag = {
   id: string
@@ -113,11 +114,13 @@ export async function insertTestReportAbusePenalty(options: {
   sourceFlagId?: string
   revokedAt?: Date
   revokedById?: string
+  createdAt?: Date
 }): Promise<string> {
+  const id = options.createdAt ? uuidv7({ msecs: options.createdAt.getTime() }) : null
   const { rows } = await write<{ id: string }>(sql`/* insertTestReportAbusePenalty */
-    INSERT INTO report_abuse_penalties
-      (user_id, reason, source_flag_id, created_by_id, revoked_at, revoked_by_id)
+    INSERT INTO report_abuse_penalties (id, user_id, reason, source_flag_id, created_by_id, revoked_at, revoked_by_id)
     VALUES (
+      COALESCE(${id}::uuid, uuidv7()),
       ${options.userId},
       'mass_report_campaign',
       ${options.sourceFlagId ?? null}::uuid,

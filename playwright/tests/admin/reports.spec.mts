@@ -1,13 +1,11 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { expect, test } from '../../helpers/test.mts'
 import { randomBytes } from 'node:crypto'
 import {
   createTestUser,
   insertTestPost,
   insertTestModerationReport,
   insertTestReportJudgement,
-  reviewPendingTestModerationReportsByPostSlugPrefixes,
-  reviewPendingTestModerationReportsByReporterUsernamePrefixes,
   setPostModerationContentSha256,
   setPostSpamDetectionResults,
   reviewTestModerationReports,
@@ -15,49 +13,39 @@ import {
 import { loginAsTestUser as loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
 import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
 
-let reportId = ''
-let reporterUserId = ''
-let postTitle = ''
-let postSlug = ''
-let postId = ''
-
-test.beforeAll(async () => {
-  protectPlaywrightHookTimeouts(test.info())
-  await Promise.all([
-    reviewPendingTestModerationReportsByReporterUsernamePrefixes(['rpt-reporter-', 'rpt-extra-']),
-    reviewPendingTestModerationReportsByPostSlugPrefixes([
-      'rpt-post-',
-      'report-route-count-',
-      'report-route-count-other-',
-    ]),
-  ])
-
+async function seedReportedPost(cleanup: AsyncDisposableStack) {
   const suffix = randomSuffix()
-
   const reporter = await createTestUser({ username: `rpt-reporter-${suffix}` })
-  if (!reporter) throw new Error('Failed to create reporter user')
-  reporterUserId = reporter.id
-
   const target = await createTestUser({ username: `rpt-target-${suffix}` })
-  if (!target) throw new Error('Failed to create target user')
-
-  postTitle = `Reported post ${suffix}`
-  postSlug = `rpt-post-${suffix}`
-  postId = await insertTestPost({
+  const postTitle = `Reported post ${suffix}`
+  const postSlug = `rpt-post-${suffix}`
+  const postId = await insertTestPost({
     title: postTitle,
     slug: postSlug,
     createdById: target.id,
     markdown: 'This post will be reported.',
   })
-
-  reportId = await insertTestModerationReport({
+  const reportIds: string[] = []
+  cleanup.defer(() => reviewTestModerationReports(reportIds))
+  // Seed the judged report last so the newest report shows the judgement.
+  for (let index = 0; index < 2; index++) {
+    const extraReporter = await createTestUser({ username: `rpt-extra-${suffix}-${index}` })
+    reportIds.push(
+      await insertTestModerationReport({
+        reporterUserId: extraReporter.id,
+        entityType: 'post',
+        entityId: postId,
+        reason: 'spam',
+      }),
+    )
+  }
+  const reportId = await insertTestModerationReport({
     reporterUserId: reporter.id,
     entityType: 'post',
     entityId: postId,
     reason: 'spam',
-    createdAt: new Date(Date.UTC(2802, 0, 2)),
   })
-
+  reportIds.push(reportId)
   await insertTestReportJudgement({
     entityType: 'post',
     entityId: postId,
@@ -66,75 +54,50 @@ test.beforeAll(async () => {
     publicResponse: 'This content was removed for violating our spam policy.',
     internalResponse: 'Spam pattern detected.',
   })
+  return { postTitle, postSlug, reporterUserId: reporter.id }
+}
 
-  const extraReportIds = await Promise.all(
-    Array.from({ length: 2 }, async (_, index) => {
-      const extraReporter = await createTestUser({
-        username: `rpt-extra-${suffix}-${index}`,
-      })
-      if (!extraReporter) throw new Error('Failed to create extra reporter user')
-      return insertTestModerationReport({
-        reporterUserId: extraReporter.id,
+async function seedDuplicateCluster(cleanup: AsyncDisposableStack) {
+  const suffix = randomSuffix()
+  const hash = randomBytes(32)
+  const owner = await createTestUser({ username: `rpt-dup-owner-${suffix}` })
+  const reporter = await createTestUser({ username: `rpt-dup-reporter-${suffix}` })
+  const reportIds: string[] = []
+  cleanup.defer(() => reviewTestModerationReports(reportIds))
+  for (let index = 0; index < 3; index++) {
+    const duplicatePostId = await insertTestPost({
+      title: `Duplicate cluster ${suffix} ${index}`,
+      slug: `rpt-dup-${suffix}-${index}`,
+      createdById: owner.id,
+      markdown: 'Duplicate-cluster fixture body.',
+    })
+    await setPostModerationContentSha256(duplicatePostId, hash)
+    await setPostSpamDetectionResults(duplicatePostId, [
+      { signal: 'content_hash_duplicate', score: 1, flagged: true },
+    ])
+    reportIds.push(
+      await insertTestModerationReport({
+        reporterUserId: reporter.id,
         entityType: 'post',
-        entityId: postId,
+        entityId: duplicatePostId,
         reason: 'spam',
-        createdAt: new Date(Date.UTC(2802, 0, 1)),
-      })
-    }),
-  )
-  void extraReportIds
-})
+      }),
+    )
+  }
+  return `content-hash:${hash.toString('hex')}`
+}
 
 test.describe('Admin moderation reports', () => {
-  test.describe.configure({ mode: 'serial' })
-
-  test.describe('duplicate-post cluster controls', () => {
-    const duplicateReportIds: string[] = []
-
-    test.beforeAll(async () => {
-      protectPlaywrightHookTimeouts(test.info())
-      const suffix = randomSuffix()
-      const hash = randomBytes(32)
-      const owner = await createTestUser({ username: `rpt-dup-owner-${suffix}` })
-      const reporter = await createTestUser({ username: `rpt-dup-reporter-${suffix}` })
-      if (!owner || !reporter) throw new Error('Failed to create duplicate-cluster users')
-      const ids = await Promise.all(
-        Array.from({ length: 3 }, async (_, index) => {
-          const duplicatePostId = await insertTestPost({
-            title: `Duplicate cluster ${suffix} ${index}`,
-            slug: `rpt-dup-${suffix}-${index}`,
-            createdById: owner.id,
-            markdown: 'Duplicate-cluster fixture body.',
-          })
-          await setPostModerationContentSha256(duplicatePostId, hash)
-          await setPostSpamDetectionResults(duplicatePostId, [
-            { signal: 'content_hash_duplicate', score: 1, flagged: true },
-          ])
-          return insertTestModerationReport({
-            reporterUserId: reporter.id,
-            entityType: 'post',
-            entityId: duplicatePostId,
-            reason: 'spam',
-            createdAt: new Date(Date.UTC(2803, 0, 2)),
-          })
-        }),
-      )
-      duplicateReportIds.push(...ids)
-    })
-
-    test.afterAll(async () => {
-      protectPlaywrightHookTimeouts(test.info())
-      if (duplicateReportIds.length > 0) await reviewTestModerationReports(duplicateReportIds)
-    })
-
-    test('shows removal confirmation for a seeded duplicate-post cluster', async ({ page }) => {
-      await loginAsAdmin(page)
-      await navigateTo(page, '/reports')
-      const remove = page.getByTestId('report-duplicate-cluster-card-remove-all').first()
-      await expect(remove).toBeVisible()
-      await remove.click()
-      await expect(page.getByTestId('report-duplicate-cluster-card-remove-posts')).toBeVisible()
-    })
+  test('shows removal confirmation for a seeded duplicate-post cluster', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const duplicateClusterId = await seedDuplicateCluster(cleanup)
+    await loginAsAdmin(page)
+    await navigateTo(page, '/reports')
+    const cluster = page.locator(`[data-report-duplicate-cluster-id="${duplicateClusterId}"]`)
+    const remove = cluster.getByTestId('report-duplicate-cluster-card-remove-all')
+    await expect(remove).toBeVisible()
+    await remove.click()
+    await expect(page.getByTestId('report-duplicate-cluster-card-remove-posts')).toBeVisible()
   })
 
   test('admin sees pending reports page heading', async ({ page }) => {
@@ -145,18 +108,22 @@ test.describe('Admin moderation reports', () => {
   })
 
   test('admin sees the seeded report cluster with spam reason', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const reportedPost = await seedReportedPost(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
 
     await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
 
-    const reportCluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
+    const reportCluster = page
+      .getByTestId('report-cluster-row')
+      .filter({ hasText: reportedPost.postTitle })
     await expect(reportCluster).toBeVisible()
     await expect(reportCluster).toContainText('spam 3')
     await expect(reportCluster.getByTestId('report-cluster-card-toggle')).toBeVisible()
     await expect(reportCluster.getByTestId('report-cluster-open-admin')).toHaveAttribute(
       'href',
-      `/discussion/${postSlug}`,
+      `/discussion/${reportedPost.postSlug}`,
     )
     await expect(reportCluster.getByTestId('report-cluster-actions-review-loaded')).toBeVisible()
     await expect(reportCluster.getByTestId('report-cluster-actions-dismiss-loaded')).toBeVisible()
@@ -167,10 +134,14 @@ test.describe('Admin moderation reports', () => {
   })
 
   test('admin must confirm before resolving or dismissing a whole cluster', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const reportedPost = await seedReportedPost(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
 
-    const reportCluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
+    const reportCluster = page
+      .getByTestId('report-cluster-row')
+      .filter({ hasText: reportedPost.postTitle })
     await reportCluster.getByTestId('report-cluster-actions-review-loaded').click()
     await expect(page.getByTestId('report-cluster-actions-review-confirm')).toBeVisible()
     await page.keyboard.press('Escape')
@@ -183,10 +154,14 @@ test.describe('Admin moderation reports', () => {
   })
 
   test('staff can remove and restore the reported post from the cluster', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const reportedPost = await seedReportedPost(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
 
-    const reportCluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
+    const reportCluster = page
+      .getByTestId('report-cluster-row')
+      .filter({ hasText: reportedPost.postTitle })
     const clearance = () =>
       page.waitForResponse(
         response =>
@@ -205,10 +180,15 @@ test.describe('Admin moderation reports', () => {
   })
 
   test('admin can see flat report sort controls and badges', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const reportedPost = await seedReportedPost(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, '/reports?cluster=none&sort=created_at_desc&limit=100')
 
-    const reportRow = page.getByTestId('report-row').filter({ hasText: postTitle }).first()
+    const reportRow = page
+      .getByTestId('report-row')
+      .filter({ hasText: reportedPost.postTitle })
+      .first()
     await expect(reportRow).toBeVisible()
     await expect(reportRow.getByTestId('admin-report-row-reviewed')).toBeVisible()
     await expect(reportRow.getByTestId('admin-report-row-dismiss')).toBeVisible()
@@ -224,12 +204,16 @@ test.describe('Admin moderation reports', () => {
   })
 
   test('admin can use moderation report keyboard shortcuts', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const reportedPost = await seedReportedPost(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
 
     await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
 
-    const reportCluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
+    const reportCluster = page
+      .getByTestId('report-cluster-row')
+      .filter({ hasText: reportedPost.postTitle })
     await expect(reportCluster).toBeVisible()
 
     await page.keyboard.press('?')
@@ -239,7 +223,9 @@ test.describe('Admin moderation reports', () => {
   test('signed-in non-staff user is redirected from /reports to /my/reports keeping search params', async ({
     page,
   }) => {
-    await loginAsUser(page, reporterUserId)
+    await using cleanup = new AsyncDisposableStack()
+    const reportedPost = await seedReportedPost(cleanup)
+    await loginAsUser(page, reportedPost.reporterUserId)
     // ast-grep-ignore: playwright-no-query-string-navigation -- tests that /reports redirects non-staff users to /my/reports while preserving search params
     await navigateTo(page, '/reports?sort=created_at_asc')
 
@@ -252,7 +238,9 @@ test.describe('Admin moderation reports', () => {
   })
 
   test('signed-in user sees their submitted reports at /my/reports', async ({ page }) => {
-    await loginAsUser(page, reporterUserId)
+    await using cleanup = new AsyncDisposableStack()
+    const reportedPost = await seedReportedPost(cleanup)
+    await loginAsUser(page, reportedPost.reporterUserId)
     await navigateTo(page, '/my/reports')
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
@@ -263,12 +251,16 @@ test.describe('Admin moderation reports', () => {
   test('admin sees judgement chip on a report that has been judged and can open detail popover', async ({
     page,
   }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const reportedPost = await seedReportedPost(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
 
     await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
 
-    const reportCluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
+    const reportCluster = page
+      .getByTestId('report-cluster-row')
+      .filter({ hasText: reportedPost.postTitle })
     await expect(reportCluster).toBeVisible()
 
     await expect(reportCluster.getByText('remove', { exact: true }).first()).toBeVisible()

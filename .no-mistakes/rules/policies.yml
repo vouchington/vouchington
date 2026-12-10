@@ -3842,18 +3842,6 @@
           reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
         }
       - {
-          path: playwright/tests/admin/oauth-clients.spec.mts,
-          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
-        }
-      - {
-          path: playwright/tests/admin/report-integrity.spec.mts,
-          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
-        }
-      - {
-          path: playwright/tests/admin/reports.spec.mts,
-          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
-        }
-      - {
           path: playwright/tests/admin/site-moderator-boundaries.spec.mts,
           reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
         }
