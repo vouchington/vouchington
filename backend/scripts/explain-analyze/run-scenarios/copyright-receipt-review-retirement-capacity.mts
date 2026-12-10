@@ -123,7 +123,7 @@ async function capturePage(
       ),
       ...queryNames.map((_, captureIndex) => ({
         kind: 'maxInputRows' as const,
-        nodeType: 'Sort',
+        nodeType: 'Sort' as const,
         captureIndex,
         max: captureIndex === 0 && isContinuation ? remainingDue : 0,
       })),
