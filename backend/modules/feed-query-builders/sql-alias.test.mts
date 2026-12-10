@@ -1,5 +1,5 @@
-import sql from 'sql-template-strings'
 import { describe, expect, it } from 'vitest'
+import { buildStoryMemberProbeInputs } from '../../test-helpers/modules/feed-query-builders.mts'
 import { feedIsEnabledAndDiscoverableSql } from './discoverability-sql.mts'
 import { buildHotScoreExpression } from './hot-score.mts'
 import { buildNotificationPostRecipientEligibilityFilter } from './post-notification-eligibility.mts'
@@ -69,21 +69,19 @@ describe('SQL alias errors', () => {
   it('rejects an invalid member alias in the story rank probe', () => {
     expect(() =>
       storyMemberRankedAboveSql({
-        storyIdSql: sql`item.story_id`,
-        itemScoreSql: sql`COALESCE(item.votes_score_sort, 0)`,
-        itemIdSql: sql`item.id`,
+        ...buildStoryMemberProbeInputs(),
         memberAlias: unsafeAlias,
-        memberEligibility: sql`TRUE`,
       }),
     ).toThrow(aliasError)
   })
 
   it('rejects an invalid member alias in the official item lookup', () => {
+    const { storyIdSql, memberEligibility } = buildStoryMemberProbeInputs()
     expect(() =>
       storyOfficialItemIdSql({
-        storyIdSql: sql`item.story_id`,
+        storyIdSql,
         memberAlias: unsafeAlias,
-        memberEligibility: sql`TRUE`,
+        memberEligibility,
       }),
     ).toThrow(aliasError)
   })
