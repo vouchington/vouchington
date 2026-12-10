@@ -191,6 +191,7 @@ export type UpdatePostChanges = CreatePostUpdates & {
 
 export type CreatePostInput = Omit<CreatePostUpdates, 'archive'> & {
   follow_up_to_post_id?: string
+  subject_individual_id?: string
   story_id?: string
   rss_feed_item_id?: string
   review_topic_ratings?: Array<{

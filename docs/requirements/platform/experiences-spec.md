@@ -40,7 +40,12 @@ analysis. Schemas and validation live in `ts-shared/experiences` and
   administrators retain the author metadata.
 - **Profile pre-fill is opt-in on the way back.** Profile-sourced fields are pre-filled and
   overridable per submission. Writing changes back to the profile requires an unchecked-by-default
-  "Save changes to my profile" choice and is best effort: a failed save never rolls back the post.
+  choice and is best effort. A failed profile save leaves the post published.
+- **Household subjects are private.** Experiences default to the author. A household owner can
+  choose a member, whose profile supplies the pre-fill and receives any opted-in update. Only the
+  author and administrators can see the subject. Removing the authorizing membership clears the
+  subject link and ends profile updates through that experience. The post and its author remain,
+  and any referral attribution belongs to the author.
 - **Per-application facts stay per-application.** For example, an existing relationship with an
   issuer reflects the applicant's state at that application and is deliberately not profile-scoped.
 - **Extensible and versioned.** New verticals add schemas without changing the core data model, and

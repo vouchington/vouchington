@@ -112,6 +112,11 @@ async function validateStructuredData(
 }> {
   if (postType !== 'experience') {
     assert(
+      updates.subject_individual_id === undefined,
+      422,
+      'Experience subject requires an experience post',
+    )
+    assert(
       updates.experience_template_key === undefined,
       422,
       'experience_template_key is only allowed for experience posts',
@@ -123,6 +128,11 @@ async function validateStructuredData(
     )
     return { topicIds: new Set(), loadedTopics: new Map() }
   }
+  assert(
+    updates.subject_individual_id === undefined || isUUID(updates.subject_individual_id),
+    422,
+    'Invalid experience subject',
+  )
   const { experience_topic_ids_max_items } = getPostContentLimitsConfig()
   const topicIds = validateExperienceSubmission(
     updates.experience_template_key,

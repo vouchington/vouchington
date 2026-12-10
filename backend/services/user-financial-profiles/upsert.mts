@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { UserFinancialProfile } from './types.mts'
 import type { UserFinancialProfileInput } from './validate.mts'
@@ -11,19 +11,49 @@ const DEFAULT_FINANCIAL_PROFILE_CURRENCY: CurrencyCode = 'usd'
 export async function upsertUserFinancialProfile(
   userId: string,
   input: UserFinancialProfileInput,
+  experiencePostId?: string,
 ): Promise<UserFinancialProfile> {
   await using transactionQuery = await beginTransaction()
-  const ownerResult = await transactionQuery<{ individual_id: string }>(
-    sql`/* upsertUserFinancialProfile:getOwner */
+  const ownerQuery =
+    experiencePostId === undefined
+      ? sql`/* upsertUserFinancialProfile:getOwner */
         SELECT i.id AS individual_id
         FROM users u
         JOIN individuals i ON i.id = u.individual_id
         WHERE u.id = ${userId}
-      `,
-  )
+      `
+      : sql`/* upsertUserFinancialProfile:getExperienceSubject */
+        SELECT experience.subject_individual_id AS individual_id
+        FROM experiences experience
+        JOIN posts post ON post.id = experience.post_id
+        WHERE experience.post_id = ${experiencePostId}
+          AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
+          AND experience.subject_individual_id IS NOT NULL
+          AND experience.template_key IN ('credit_card', 'bank_account')
+      `
+  const ownerResult = await transactionQuery<{ individual_id: string }>(ownerQuery)
   const individualId = ownerResult.rows[0]?.individual_id
-  assert(individualId, 404, 'User not found')
+  assert(
+    individualId,
+    404,
+    experiencePostId === undefined ? 'User not found' : 'Experience subject not found',
+  )
+  const result = await upsertIndividualFinancialProfile(
+    individualId,
+    input,
+    transactionQuery,
+    experiencePostId,
+  )
+  await transactionQuery.commit()
+  return result
+}
 
+async function upsertIndividualFinancialProfile(
+  individualId: string,
+  input: UserFinancialProfileInput,
+  transactionQuery: TransactionQuery,
+  experiencePostId?: string,
+): Promise<UserFinancialProfile> {
   const existingResult = await transactionQuery<{
     currency_code: CurrencyCode
   }>(sql`/* upsertUserFinancialProfile */
@@ -86,7 +116,7 @@ export async function upsertUserFinancialProfile(
       hard_inquiries_12m,
       cards_opened_24m
     )
-    VALUES (
+    SELECT
       ${individualId},
       ${input.credit_score_range ?? null},
       ${input.stated_income_range?.minimum.amount ?? null},
@@ -95,9 +125,17 @@ export async function upsertUserFinancialProfile(
       ${currency},
       ${input.years_of_credit_history ?? null},
       ${input.hard_inquiries_12m ?? null},
-      ${input.cards_opened_24m ?? null}
-    )
-    ON CONFLICT (individual_id) DO UPDATE SET `
+      ${input.cards_opened_24m ?? null}`
+  if (experiencePostId !== undefined) {
+    // Recheck the private subject in the writing snapshot in case the membership was removed.
+    statement.append(sql`
+      WHERE EXISTS (
+        SELECT 1 FROM experiences
+        WHERE post_id = ${experiencePostId} AND subject_individual_id = ${individualId}
+          AND template_key IN ('credit_card', 'bank_account')
+      )`)
+  }
+  statement.append(sql` ON CONFLICT (individual_id) DO UPDATE SET `)
   if (updates.length === 0)
     updates.push(sql`currency_code = individual_financial_profiles.currency_code`)
   for (const [index, update] of updates.entries()) {
@@ -138,9 +176,9 @@ export async function upsertUserFinancialProfile(
   assert(
     row,
     409,
-    'Financial profile currency changed concurrently. Reload the profile and try again.',
+    experiencePostId === undefined
+      ? 'Financial profile currency changed concurrently. Reload the profile and try again.'
+      : 'The experience subject or financial profile changed. Reload and try again.',
   )
-  const result = toUserFinancialProfile(row)
-  await transactionQuery.commit()
-  return result
+  return toUserFinancialProfile(row)
 }

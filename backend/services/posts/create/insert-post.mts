@@ -1,5 +1,6 @@
 import { persistExperience } from '@services/experiences/persist'
-import type { QueryOptions } from '@data-stores/psql/types'
+import { resolveExperienceSubject } from '@services/experiences/subjects'
+import type { TransactionQuery } from '@data-stores/psql/types'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import type { PrivateUser } from '@services/users/types'
 import type { CreatePostInput } from '../types.mts'
@@ -8,6 +9,7 @@ import type { CreatePostDefaults } from './validation.mts'
 import type { PostScope } from './community-scope-types.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import createHttpError from 'http-errors'
 import { createPostTextEmbeddingContent, createPostModerationContent } from '../content.mts'
 import { setPostClearanceStatus } from '@services/post-clearance'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
@@ -27,7 +29,7 @@ export async function insertPost({
   creator: PrivateUser
   defaults: CreatePostDefaults
   isAdminCreator: boolean
-  options: QueryOptions
+  options: { query: TransactionQuery }
   provenance: ContentProvenance
   scope: PostScope
   sourceUrlId?: string
@@ -103,13 +105,27 @@ export async function insertPost({
     )
   }
   if (defaults.postType === 'experience') {
-    await persistExperience(
-      post.id,
-      updates.experience_template_key,
-      updates.structured_data,
-      creator.individual_id ?? null,
-      options,
+    const subject = await resolveExperienceSubject(
+      creator,
+      updates.subject_individual_id?.toLowerCase(),
+      options.query,
     )
+    try {
+      await persistExperience(
+        post.id,
+        updates.experience_template_key,
+        updates.structured_data,
+        subject,
+        options,
+      )
+    } catch (err) {
+      if ((err as { constraint?: string }).constraint === 'fk_experiences__subject_membership_id') {
+        throw createHttpError(409, 'Experience subject is no longer in your household', {
+          cause: err,
+        })
+      }
+      throw err
+    }
   }
   if (isAdminCreator) {
     await setPostClearanceStatus(

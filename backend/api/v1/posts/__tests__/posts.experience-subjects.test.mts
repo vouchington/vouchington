@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import {
+  approveTestPost,
+  CONTRIBUTING_USER_AGE_MS,
+  createTestUserWithAge,
+  insertTestCard,
+  insertTestHouseholdMembership,
+} from '@voucha/test-helpers'
+
+async function setupHousehold() {
+  const [owner, member] = await Promise.all([
+    createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+    createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+  ])
+  const ownerRequest = createRequest()
+  const memberRequest = createRequest()
+  const [topicId] = await Promise.all([
+    insertTestCard({ createdById: owner.id }),
+    ownerRequest.authenticateAs(owner),
+    memberRequest.authenticateAs(member),
+  ])
+  const created = await ownerRequest.post('/api/v1/households').send({}).expect(201)
+  const householdId = created.body.household.id as string
+  const membership = await insertTestHouseholdMembership({
+    householdId,
+    individualId: member.individual_id!,
+  })
+  const experience = {
+    title: 'Card application',
+    markdown: 'The application was approved.',
+    experience_template_key: 'credit_card',
+    structured_data: {
+      topic_ids: [topicId],
+      attempt: 'apply',
+      result: 'approved',
+      application_date: '2026-11-12',
+      currency: 'usd',
+      credit_score_range: '740-799',
+    },
+  }
+  return { owner, member, ownerRequest, memberRequest, householdId, membership, experience }
+}
+
+describe('household experience subjects', () => {
+  it('prefills and saves the selected member profile, and keeps the subject private', async () => {
+    const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
+    const subject = { individual_id: member.individual_id, name: member.username }
+    const subjectQuery = { subject_individual_id: member.individual_id }
+
+    await memberRequest
+      .put('/api/v1/my/financial-profile')
+      .send({ credit_score_range: '670-739' })
+      .expect(200)
+    const options = await ownerRequest.get('/api/v1/my/experience-subjects').expect(200)
+    expect(options.body.subjects).toEqual([subject])
+    expect(options.headers['cache-control']).toBe('private, no-store')
+    const prefill = await ownerRequest
+      .get('/api/v1/my/financial-profile')
+      .query(subjectQuery)
+      .expect(200)
+    expect(prefill.body.financial_profile).toMatchObject({
+      individual_id: member.individual_id,
+      credit_score_range: '670-739',
+    })
+
+    const created = await ownerRequest
+      .post('/api/v1/posts')
+      .send({
+        post_type: 'experience',
+        ...experience,
+        ...subjectQuery,
+      })
+      .expect(201)
+    expect(created.body.post.created_by_id).toBe(owner.id)
+    expect(created.body.post).not.toHaveProperty('subject_individual_id')
+    const postId = created.body.post.id as string
+    const postPath = `/api/v1/posts/${postId}`
+    const profileTarget = { experience_post_id: postId }
+    const profileUpdate = { credit_score_range: '740-799' }
+    await memberRequest
+      .put('/api/v1/my/financial-profile')
+      .query(profileTarget)
+      .send(profileUpdate)
+      .expect(404)
+    await ownerRequest
+      .put('/api/v1/my/financial-profile')
+      .query(profileTarget)
+      .send(profileUpdate)
+      .expect(200)
+    const [ownerProfile, memberProfile] = await Promise.all([
+      ownerRequest.get('/api/v1/my/financial-profile').expect(200),
+      memberRequest.get('/api/v1/my/financial-profile').expect(200),
+    ])
+    expect(ownerProfile.body.financial_profile).toBeNull()
+    expect(memberProfile.body.financial_profile.credit_score_range).toBe('740-799')
+
+    await approveTestPost(postId)
+    const admin = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS, { administrator: true })
+    const adminRequest = createRequest()
+    await adminRequest.authenticateAs(admin)
+    const [authorView, adminView, memberView, publicView] = await Promise.all([
+      ownerRequest.get(postPath).expect(200),
+      adminRequest.get(postPath).expect(200),
+      memberRequest.get(postPath).expect(200),
+      createRequest().get(postPath).expect(200),
+    ])
+    expect(authorView.body.experience_subject).toEqual({ ...subject, is_self: false })
+    expect(adminView.body.experience_subject).toEqual({ ...subject, is_self: false })
+    expect(memberView.body).not.toHaveProperty('experience_subject')
+    expect(publicView.body).not.toHaveProperty('experience_subject')
+  })
+
+  it('allows a member to report their own experience and refuses another member as subject', async () => {
+    const { owner, member, memberRequest, experience } = await setupHousehold()
+    const payload = { ...experience, post_type: 'experience' }
+    const foreignSubject = { subject_individual_id: owner.individual_id }
+    await memberRequest.get('/api/v1/my/financial-profile').query(foreignSubject).expect(404)
+    await memberRequest
+      .post('/api/v1/posts')
+      .send({ ...payload, ...foreignSubject })
+      .expect(404)
+    const created = await memberRequest.post('/api/v1/posts').send(payload).expect(201)
+    const detail = await memberRequest.get(`/api/v1/posts/${created.body.post.id}`).expect(200)
+    expect(detail.body.experience_subject).toMatchObject({
+      individual_id: member.individual_id,
+      is_self: true,
+    })
+  })
+
+  it.each(['membership', 'household'] as const)(
+    'clears the private subject when the %s is removed',
+    async removal => {
+      const { member, ownerRequest, memberRequest, householdId, membership, experience } =
+        await setupHousehold()
+      const subjectQuery = { subject_individual_id: member.individual_id }
+      const created = await ownerRequest
+        .post('/api/v1/posts')
+        .send({ post_type: 'experience', ...experience, ...subjectQuery })
+        .expect(201)
+      const postPath = `/api/v1/posts/${created.body.post.id}`
+      const householdPath = `/api/v1/households/${householdId}`
+      await ownerRequest
+        .delete(
+          removal === 'membership'
+            ? `${householdPath}/memberships/${membership.id}`
+            : householdPath,
+        )
+        .expect(204)
+      await ownerRequest.get('/api/v1/my/financial-profile').query(subjectQuery).expect(404)
+
+      await ownerRequest
+        .put('/api/v1/my/financial-profile')
+        .query({ experience_post_id: created.body.post.id })
+        .send({ credit_score_range: '740-799' })
+        .expect(404)
+      const [detail, memberProfile] = await Promise.all([
+        ownerRequest.get(postPath).expect(200),
+        memberRequest.get('/api/v1/my/financial-profile').expect(200),
+      ])
+      expect(detail.body.experience_subject).toBeNull()
+      expect(detail.body.post.title).toBe(experience.title)
+      expect(memberProfile.body.financial_profile).toBeNull()
+    },
+  )
+})

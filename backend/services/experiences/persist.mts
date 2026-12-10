@@ -1,6 +1,7 @@
 import { write, type QueryOptions } from '@data-stores/psql'
 import type { Money } from '@ts-shared/money'
 import sql from 'sql-template-strings'
+import type { ExperienceSubject } from './subjects.mts'
 
 type ExperienceInputData = {
   topic_ids: string[]
@@ -21,7 +22,7 @@ export async function persistExperience(
   postId: string,
   templateKey: string | null | undefined,
   input: unknown,
-  subjectIndividualId: string | null,
+  subject: ExperienceSubject | null,
   options: QueryOptions,
 ): Promise<void> {
   const {
@@ -43,12 +44,12 @@ export async function persistExperience(
     WITH saved AS (
       INSERT INTO experiences (
         post_id, template_key, attempt_key, outcome, outcome_text,
-        occurred_on, occurred_precision, subject_individual_id, details
+        occurred_on, occurred_precision, subject_individual_id, subject_membership_id, details
       )
       VALUES (
         ${postId}, ${templateKey ?? null}, ${attempt ?? null}, ${result ?? null}, ${outcome_text ?? null},
         ${application_date ?? null}, ${application_date ? (occurred_precision ?? 'day') : null},
-        ${subjectIndividualId}, ${JSON.stringify(details)}::jsonb
+        ${subject?.individualId ?? null}, ${subject?.membershipId ?? null}, ${JSON.stringify(details)}::jsonb
       )
       ON CONFLICT (post_id) DO UPDATE SET
         template_key = EXCLUDED.template_key,

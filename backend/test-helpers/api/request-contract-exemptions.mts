@@ -48,7 +48,7 @@ export const REQUEST_CONTRACT_EXEMPTIONS: Readonly<Record<string, RequestContrac
     'GET:/api/v1/my/aside-preferences': 'no-input',
     'GET:/api/v1/my/consents': 'no-input',
     'GET:/api/v1/my/email-preferences': 'no-input',
-    'GET:/api/v1/my/financial-profile': 'no-input',
+    'GET:/api/v1/my/experience-subjects': 'no-input',
     'GET:/api/v1/my/identity': 'no-input',
     'GET:/api/v1/my/identity-verification': 'no-input',
     'GET:/api/v1/my/identity-verification/session-url': 'no-input',

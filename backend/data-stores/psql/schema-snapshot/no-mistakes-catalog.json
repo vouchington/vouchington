@@ -1542,6 +1542,10 @@
   },
   "formatVersion": 2,
   "functions": {
+    "clear_experience_subject_on_membership_removal()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.clear_experience_subject_on_membership_removal()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  NEW.subject_individual_id := NULL;\n  RETURN NEW;\nEND;\n$function$\n",
+      "returnsSet": false
+    },
     "fn_classifier_audit_actor_was_deleted(actor_user_id uuid)": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_classifier_audit_actor_was_deleted(actor_user_id uuid)\n RETURNS boolean\n LANGUAGE sql\nAS $function$\n  SELECT actor_user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM users WHERE id = actor_user_id)\n$function$\n",
       "returnsSet": false
@@ -59561,7 +59565,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 9
+          "ordinalPosition": 10
         },
         "occurred_on": {
           "collation": null,
@@ -59629,6 +59633,17 @@
           "nullable": true,
           "ordinalPosition": 8
         },
+        "subject_membership_id": {
+          "collation": null,
+          "comment": "Membership authorizing an experience about someone other than its author.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 9
+        },
         "template_key": {
           "collation": null,
           "comment": "Selected JSON Schema, or NULL for a free-form experience.",
@@ -59661,6 +59676,16 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "individuals",
+          "validated": true
+        },
+        "fk_experiences__subject_membership_id": {
+          "columns": ["subject_membership_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (subject_membership_id) REFERENCES household_members(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "household_members",
           "validated": true
         }
       },
@@ -59727,6 +59752,30 @@
           ],
           "live": true,
           "predicate": "(subject_individual_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_experiences__subject_membership_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_experiences__subject_membership_id ON public.experiences USING btree (subject_membership_id) WHERE (subject_membership_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_membership_id",
+              "descending": false,
+              "expression": "subject_membership_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(subject_membership_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -59801,7 +59850,11 @@
         "forced": false,
         "policies": {}
       },
-      "triggers": {},
+      "triggers": {
+        "trigger_experiences_clear_subject_on_membership_removal": {
+          "definition": "CREATE TRIGGER trigger_experiences_clear_subject_on_membership_removal BEFORE UPDATE OF subject_membership_id ON public.experiences FOR EACH ROW WHEN (((old.subject_membership_id IS NOT NULL) AND (new.subject_membership_id IS NULL))) EXECUTE FUNCTION clear_experience_subject_on_membership_removal()"
+        }
+      },
       "uniqueConstraints": {}
     },
     "facebook_accounts": {
