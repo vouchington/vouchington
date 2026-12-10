@@ -60,6 +60,12 @@ export async function openRetirementTransaction(deadline: number) {
   try {
     const checkedOut = await pool.connect()
     client = checkedOut
+    // Arm the remaining wall budget before BEGIN. Changing an already-active
+    // transaction timeout does not reschedule its timer.
+    await checkedOut.query(
+      "/* monthlyRetirementControlBudget */ SELECT set_config('transaction_timeout', $1, false)",
+      [`${remaining(deadline)}ms`],
+    )
     const transaction = await beginTransaction({ client: checkedOut })
     const dispose = transaction[Symbol.asyncDispose]
     transaction[Symbol.asyncDispose] = async () => {
@@ -86,12 +92,6 @@ export async function openRetirementTransaction(deadline: number) {
         })
     }
     try {
-      // PG18 terminates only this owned session at the remaining transaction wall budget.
-      // no-mistakes-disable-next-line postgres-sql-statement-policy: lowers statement_timeout to the remaining deadline budget; it never raises it
-      await transaction(
-        "/* monthlyRetirementControlBudget */ SELECT set_config('transaction_timeout', $1, true), set_config('statement_timeout', $1, true)",
-        [`${remaining(deadline)}ms`],
-      )
       remaining(deadline)
       return transaction
     } catch (err) {
