@@ -71,7 +71,7 @@ async function readAliasPostPage(
     read<{ post_id: string }>(
       `/* invalidatePostsForTopicAliases relations */
       SELECT relation.subject_id AS post_id
-      -- no-mistakes-disable-next-line postgres-required-predicates: reverse alias-object lookup spans subject_id partitions
+      -- no-mistakes-disable-next-line postgres-required-predicates: an alias can be linked to older posts, so the first page probes each subject_id partition via its active alias-object index
       FROM relation__post__category__topic_alias relation
       WHERE (CASE WHEN relation.deleted_at IS NULL AND relation.votes_score_net > 0 THEN relation.object_id END) = $1::uuid
         AND relation.deleted_at IS NULL AND relation.votes_score_net > 0

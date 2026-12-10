@@ -73,6 +73,28 @@ describe('additional-hostnames', () => {
     },
   )
 
+  it.each(['deleted', 'merged'] as const)(
+    'rejects additional hostname changes for a %s topic',
+    async state => {
+      const topic = await createTestTopic()
+      const hostname = `${topic.id}.example.com`
+      const added = await addAdditionalHostname(topic.id, hostname, user.id)
+      if (state === 'deleted') {
+        await softDeleteTopic(topic.id, user.id)
+      } else {
+        const destination = await createTestTopic()
+        await mergeTopicForTest(topic.id, destination.id, user.id)
+      }
+
+      await expect(addAdditionalHostname(topic.id, hostname, user.id)).rejects.toMatchObject({
+        status: 404,
+      })
+      await expect(removeAdditionalHostname(topic.id, added.hostname_id)).rejects.toMatchObject({
+        status: 404,
+      })
+    },
+  )
+
   it('addAdditionalHostname is idempotent', async () => {
     const random = Math.random().toString(36).slice(2, 15)
     const topic = await createTestTopic({ hostname: `idem-primary-${random}.example.com` })

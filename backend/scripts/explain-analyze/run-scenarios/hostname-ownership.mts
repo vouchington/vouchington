@@ -47,7 +47,8 @@ export async function runHostnameOwnershipScenarios(): Promise<void> {
   registerScenarioContract('hostname-owner-additional-claim', {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 4 },
-      { kind: 'maxProcessedRows', relation: 'topics', max: 0 },
+      // The claim reads one topic row to verify the destination is active and compare its primary hostname.
+      { kind: 'maxProcessedRows', relation: 'topics', max: 1 },
     ],
   })
   await runAndCapture(
