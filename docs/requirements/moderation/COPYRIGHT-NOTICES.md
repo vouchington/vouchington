@@ -231,9 +231,10 @@ the case. While a restriction, incident, or hold keeps the case active, its deta
 encrypted staff rationales remain available. Assessments and territorial decisions carry their
 published IDs on the history records. Form intakes have a required case foreign key.
 
-The monthly sweep retires eligible case-free delivery replay history and completed repeat-infringer
-reviews after six years. A current account decision, MCP audit rationale, or active account hold
-keeps the full repeat-infringer review. An unresolved review remains available while it is open.
+Separate monthly jobs retire eligible case-free delivery replay history and completed repeat-infringer
+reviews after six years. Each job advances in bounded pages past preserved rows. A current account
+decision, MCP audit rationale, or active account hold keeps the full repeat-infringer review.
+An unresolved review remains available while it is open.
 
 GDPR and UK GDPR need real deletion or anonymisation when the legal period ends. The US side must
 keep records while repeat-infringer review, restoration, limitation, or litigation work remains.

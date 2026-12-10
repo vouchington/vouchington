@@ -1,9 +1,4 @@
-import { COPYRIGHT_PRESERVATION_PARTIES_SQL } from '../copyright-preservation-parties.mts'
-
-/** The SQL guard and cleanup share the canonical case-party preservation contract. */
 export default function createCopyrightRationaleRetention(): string {
-  if (COPYRIGHT_PRESERVATION_PARTIES_SQL.values.length !== 0)
-    throw new Error('Copyright preservation party SQL must be parameter-free')
   return `
 CREATE OR REPLACE FUNCTION fn_copyright_decision_rationale_retention_eligible(
   rationale copyright_decision_rationales, cutoff_at timestamptz
@@ -12,37 +7,18 @@ CREATE OR REPLACE FUNCTION fn_copyright_decision_rationale_retention_eligible(
     SELECT LEAST(cutoff_at,
       ((transaction_timestamp() AT TIME ZONE 'UTC') - INTERVAL '6 years') AT TIME ZONE 'UTC'
     ) AS eligible_before_at
-  ), preserved_cases AS NOT MATERIALIZED (
-    ${COPYRIGHT_PRESERVATION_PARTIES_SQL.text}
   )
-  SELECT uuid_extract_timestamp(rationale.id) < retention_bound.eligible_before_at AND (
-    (rationale.copyright_notice_id IS NOT NULL AND EXISTS (
-      SELECT 1 FROM copyright_notices notice WHERE notice.id = rationale.copyright_notice_id
-        AND notice.jurisdiction IN ('eu_dsa', 'uk') AND NOT EXISTS (
-          SELECT 1 FROM preserved_cases held
-          WHERE held.notice_id = notice.id AND held.released_at IS NULL)
-    ))
-    OR (rationale.copyright_notice_email_intake_id IS NOT NULL AND (
-      (EXISTS (SELECT 1 FROM copyright_notice_email_intakes link
-          JOIN copyright_notices notice ON notice.id = link.copyright_notice_id
-          WHERE link.id = rationale.copyright_notice_email_intake_id
-            AND notice.jurisdiction IN ('eu_dsa', 'uk'))
-        AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes link
-          JOIN copyright_notices notice ON notice.id = link.copyright_notice_id
-          WHERE link.id = rationale.copyright_notice_email_intake_id
-            AND (notice.jurisdiction = 'us_dmca'
-              OR EXISTS (SELECT 1 FROM preserved_cases held
-              WHERE held.notice_id = notice.id AND held.released_at IS NULL))))
-      OR (NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes link
-          WHERE link.id = rationale.copyright_notice_email_intake_id AND link.copyright_notice_id IS NOT NULL)
-        AND EXISTS (SELECT 1 FROM copyright_notice_email_intakes receipt
-          WHERE receipt.id = rationale.copyright_notice_email_intake_id
-            AND receipt.review_decision = 'rejected'
-            AND receipt.reviewed_at < retention_bound.eligible_before_at)
-        AND NOT EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery
-          WHERE delivery.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_id
-            AND (delivery.state IN ('pending', 'claimed') OR delivery.updated_at >= retention_bound.eligible_before_at)))
-    ))
+  SELECT uuid_extract_timestamp(rationale.id) < retention_bound.eligible_before_at
+    AND rationale.copyright_notice_id IS NULL AND (
+    (rationale.copyright_notice_email_intake_id IS NOT NULL
+      AND EXISTS (SELECT 1 FROM copyright_notice_email_intakes receipt
+        WHERE receipt.id = rationale.copyright_notice_email_intake_id
+          AND receipt.copyright_notice_id IS NULL
+          AND receipt.review_decision = 'rejected'
+          AND receipt.reviewed_at < retention_bound.eligible_before_at)
+      AND NOT EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery
+        WHERE delivery.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_id
+          AND (delivery.state IN ('pending', 'claimed') OR delivery.updated_at >= retention_bound.eligible_before_at)))
     OR (rationale.copyright_repeat_infringer_review_id IS NOT NULL
       AND EXISTS (SELECT 1 FROM copyright_repeat_infringer_reviews review
         WHERE review.id = rationale.copyright_repeat_infringer_review_id
@@ -55,6 +31,6 @@ CREATE OR REPLACE FUNCTION fn_copyright_decision_rationale_retention_eligible(
   ) FROM retention_bound
 $function$;
 COMMENT ON FUNCTION fn_copyright_decision_rationale_retention_eligible(copyright_decision_rationales, timestamptz)
-  IS 'Retires six-calendar-year attempted rationale independently of finite review history, preserving scoped legal holds. A US case rationale is never retired here: the case purge deletes it with the case.';
+  IS 'Retires six-calendar-year case-free attempts while preserving scoped legal holds. The case purge owns rationale attached directly or through a linked intake.';
 `
 }

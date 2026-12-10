@@ -2,7 +2,6 @@ import { read } from '@data-stores/psql'
 import { psql } from '@queues/psql/queues'
 import { enqueueCopyrightCasePurgeBatch } from '@queues/psql/enqueues/copyright-case-purge'
 import sql from 'sql-template-strings'
-import { retireCopyrightCaselessHistory } from './retention-caseless-history.mts'
 import { COPYRIGHT_CASE_RETENTION_MONTHS } from './retention-case-purge-eligibility.mts'
 import { isCopyrightEvidenceRetentionDeletionEnabled } from './config.mts'
 import {
@@ -71,7 +70,6 @@ export async function admitCopyrightCasePurgePage(data: CopyrightCasePurgeAdmiss
     }
   }
   const after = data.after
-  if (!after) await retireCopyrightCaselessHistory(pageSize)
   const { rows } = await read<{
     id: string
     jurisdiction: CopyrightCasePurgeAdmissionCursor['jurisdiction']

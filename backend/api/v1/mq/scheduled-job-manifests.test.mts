@@ -106,6 +106,8 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/oauthAuthorizationExchangeDispatcher',
   'psql/cleanup-partitions-daily',
   'psql/create-partitions-monthly',
+  'psql/copyright-repeat-review-retention',
+  'psql/copyright-delivery-replay-retention',
   'psql/data-retention-cleanup-daily',
   'psql/moderation-retention-cleanup-daily',
   'psql/moderation-transparency-release-daily',

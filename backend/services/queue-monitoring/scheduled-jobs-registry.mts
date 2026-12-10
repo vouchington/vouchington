@@ -20,6 +20,8 @@ const SCHEDULED_JOB_API_ORDER = [
   'copyright-dsa-statement-reconciliation',
   'copyright-review-target-page',
   'copyright-case-purge-admission',
+  'copyright-repeat-review-retention',
+  'copyright-delivery-replay-retention',
   'dispatchRssFeeds',
   'refreshRssFeedCrawlTiers',
   'refreshTopHashtags',
