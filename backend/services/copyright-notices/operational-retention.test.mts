@@ -1,14 +1,11 @@
 import { appendCopyrightEmailIntakeRecommendation } from './email-recommendations.mts'
 import { describe, expect, it } from 'vitest'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
-import { createCopyrightNoticeSchemaFixture } from '@voucha/test-helpers/data-stores/psql/copyright-notice-schema'
 import { insertConcurrentCopyrightPartySubmissions } from '@voucha/test-helpers/copyright-operational-concurrency'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
 import {
   positionCopyrightOperationalCursor,
-  readCopyrightExecutionResult,
   readCopyrightOperationalRow,
-  seedCopyrightExecutionAttemptPair,
   seedCopyrightFormScreeningAttemptPair,
 } from '@voucha/test-helpers/copyright-operational-retention'
 import {
@@ -17,7 +14,6 @@ import {
   seedCopyrightGuestCapabilitySubmission,
   seedUnusedCopyrightGuestCapability,
 } from '@voucha/test-helpers/copyright-operational-guest-capabilities'
-import { seedCopyrightIntakeLegalDelivery } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
 import { sweepCopyrightUnlinkedEmailUntilCommitted } from '@voucha/test-helpers/copyright-unlinked-email-retention-ticks'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
@@ -47,34 +43,6 @@ describe('copyright operational retention', () => {
     ])
     expect(new Set(ids).size).toBe(2)
   })
-
-  it.each(['action', 'delivery'] as const)(
-    'preserves the latest %s attempt and waits 180 days from each terminal result',
-    async kind => {
-      const workItemId =
-        kind === 'action'
-          ? (await createCopyrightNoticeSchemaFixture()).actionIntentId
-          : await seedCopyrightIntakeLegalDelivery(
-              (await createRetentionParsedEmail('delivery')).id,
-            )
-      const { priorId, latestId } = await seedCopyrightExecutionAttemptPair(kind, workItemId, {
-        priorTerminalAt: future(150),
-      })
-      const sweepKind = kind === 'action' ? 'action_attempts' : 'delivery_attempts'
-      await positionCopyrightOperationalCursor(sweepKind, priorId)
-      const options = { now: future(181), retentionDays: 180, batchSize: 10, maxBatches: 10 }
-      await sweepCopyrightOperationalRetention(sweepKind, options)
-      expect(await readCopyrightOperationalRow(sweepKind, priorId)).toBe(true)
-      expect(await readCopyrightExecutionResult(kind, priorId)).toBe(true)
-
-      await positionCopyrightOperationalCursor(sweepKind, priorId)
-      await sweepCopyrightOperationalRetention(sweepKind, { ...options, now: future(331) })
-      expect(await readCopyrightOperationalRow(sweepKind, priorId)).toBe(false)
-      expect(await readCopyrightExecutionResult(kind, priorId)).toBe(false)
-      expect(await readCopyrightOperationalRow(sweepKind, latestId)).toBe(true)
-      expect(await readCopyrightExecutionResult(kind, latestId)).toBe(true)
-    },
-  )
 
   it('retains recent or latest form screening attempts and deletes an old superseded attempt', async () => {
     const notice = await createRetentionMinimalCase()
