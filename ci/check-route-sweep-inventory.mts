@@ -2,11 +2,18 @@ import {
   KNOWN_390PX_OVERFLOW_BUG_PATTERNS,
   KNOWN_BARE_TITLE_BUG_PATTERNS,
 } from '../playwright/helpers/route-sweep/aliases.mts'
+import { SEEDED_ROUTE_SWEEP_DEFAULTS } from '../playwright/helpers/route-sweep/catalog.mts'
 import {
   classifyAppRoutePattern,
   pageFileToRoutePattern,
 } from '../playwright/helpers/route-sweep/discover.mts'
 import { trackedFiles } from './tracked-files.mts'
+
+const routeFixtures = {
+  ...SEEDED_ROUTE_SWEEP_DEFAULTS,
+  communitySlug: 'route-sweep-sample',
+  editableDiscussionId: SEEDED_ROUTE_SWEEP_DEFAULTS.discussionId,
+}
 
 export function checkRouteSweepInventory(root: string): string[] {
   const appRoot = 'web/app/'
@@ -17,9 +24,16 @@ export function checkRouteSweepInventory(root: string): string[] {
     }
   }
   if (patterns.size <= 100) return ['Expected more than 100 tracked App Router page routes']
-  for (const pattern of patterns) classifyAppRoutePattern(pattern)
-
   const violations: string[] = []
+  for (const pattern of patterns) {
+    const route = classifyAppRoutePattern(pattern)
+    if (route.kind !== 'sweep') continue
+    const url = route.resolve(routeFixtures)
+    if (!url.startsWith('/') || url.includes('[') || url.includes(']')) {
+      violations.push(`Route sweep resolver for ${pattern} returned an invalid path: ${url}`)
+    }
+  }
+
   for (const [pattern, issue] of [
     ...Object.entries(KNOWN_BARE_TITLE_BUG_PATTERNS),
     ...Object.entries(KNOWN_390PX_OVERFLOW_BUG_PATTERNS),
