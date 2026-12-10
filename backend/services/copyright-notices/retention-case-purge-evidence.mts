@@ -1,146 +1,36 @@
-import type { TransactionQuery } from '@data-stores/psql'
-import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { retireCopyrightIntakeDeliveries } from './delivery-live-source.mts'
+import { isCopyrightEvidenceRetentionDeletionEnabled } from './config.mts'
 import { deleteCopyrightEvidenceObjectVersionPage } from './evidence-object-version-page.mts'
 
-type OwnerCursor = CopyrightCasePurgeState['evidenceOwner']
-type EvidenceSource = { id: string; intake_id: string | null; storage_object_id: string | null }
-type ObjectRow = {
-  id: string
-  storage_key: string
-  is_deletion_claimed: boolean
-  reference_generation: string
-}
-type OwnerRow = { id: string; copyright_notice_id: string | null }
-
-type EvidencePage = {
-  nextId: string | null
-  nextSourceIndex: number
-  hasMore: boolean
-  evidenceOwner?: OwnerCursor
-}
-
-/** One source, one bounded ownership proof page or one physical S3 version page. */
-export async function eraseCopyrightCaseEvidencePage(
-  query: TransactionQuery,
+/** Both a first attempt and a retry start from the committed case-scoped claims. */
+export async function deleteClaimedCopyrightCaseObjects(
   noticeId: string,
-  sourceIndex: number,
-  afterId: string | null,
-  ownerCursor: OwnerCursor,
-  workLimit: number,
-): Promise<EvidencePage> {
-  if (!Number.isInteger(workLimit) || workLimit < 1 || workLimit > 100)
-    throw new Error('Invalid copyright evidence page size')
-  if (sourceIndex > 1) return { nextId: null, nextSourceIndex: sourceIndex, hasMore: false }
-  const cursor = afterId === null ? sql`` : sql` AND id > ${afterId}::uuid`
-  const sourceQuery =
-    sourceIndex === 0
-      ? sql`/* readCopyrightCaseEvidenceArtifact */
-        SELECT id, NULL::uuid AS intake_id, storage_object_id
-        FROM copyright_notice_evidence_artifacts
-        WHERE copyright_notice_id = ${noticeId}::uuid`
-          .append(cursor)
-          .append(sql` ORDER BY id LIMIT 1`)
-      : sql`/* readCopyrightCaseEmailEvidence */
-        SELECT link.id, link.id AS intake_id, link.raw_storage_object_id AS storage_object_id
-        FROM copyright_notice_email_intakes link
-        WHERE link.copyright_notice_id = ${noticeId}::uuid`
-          .append(afterId === null ? sql`` : sql` AND link.id > ${afterId}::uuid`)
-          .append(sql` ORDER BY link.id LIMIT 1`)
-  const { rows: sources } = await query<EvidenceSource>(sourceQuery)
-  const source = sources[0]
-  if (!source) return { nextId: null, nextSourceIndex: sourceIndex + 1, hasMore: true }
-  if (!source.storage_object_id)
-    return { nextId: source.id, nextSourceIndex: sourceIndex, hasMore: true }
-
-  if (source.intake_id)
-    await query(sql`/* lockCopyrightCaseEvidenceIntake */
-      SELECT id FROM copyright_notice_email_intakes
-      WHERE id = ${source.intake_id}::uuid FOR UPDATE NOWAIT`)
-
-  const { rows: objects } = await query<ObjectRow>(sql`/* readCopyrightCaseEvidenceObject */
-    SELECT id, storage_key, is_deletion_claimed, reference_generation::text
-    FROM copyright_notice_storage_objects
-    WHERE id = ${source.storage_object_id}::uuid`)
-  const object = objects[0]
-  if (!object) throw new Error('Copyright evidence registry row is missing')
-
-  if (!object.is_deletion_claimed) {
-    const proof: NonNullable<OwnerCursor> =
-      ownerCursor?.objectId === object.id && ownerCursor.generation === object.reference_generation
-        ? ownerCursor
-        : {
-            objectId: object.id,
-            generation: object.reference_generation,
-            family: 'artifacts',
-            afterId: null,
-          }
-    const ownerAfter = proof.afterId === null ? sql`` : sql` AND id > ${proof.afterId}::uuid`
-    let ownerQuery = sql`/* readCopyrightEvidenceArtifactOwners */
-      SELECT id, copyright_notice_id FROM copyright_notice_evidence_artifacts
-      WHERE storage_object_id = ${object.id}::uuid`.append(ownerAfter).append(sql`
-      ORDER BY id LIMIT ${workLimit}`)
-    if (proof.family === 'intakes')
-      ownerQuery = sql`/* readCopyrightEvidenceIntakeOwners */
-        SELECT intake.id, intake.copyright_notice_id
-        FROM copyright_notice_email_intakes intake
-        WHERE intake.raw_storage_object_id = ${object.id}::uuid`
-        .append(proof.afterId === null ? sql`` : sql` AND intake.id > ${proof.afterId}::uuid`)
-        .append(sql` ORDER BY intake.id LIMIT ${workLimit}`)
-    const { rows: owners } = await query<OwnerRow>(ownerQuery)
-    if (owners.some(owner => owner.copyright_notice_id !== noticeId))
-      return { nextId: source.id, nextSourceIndex: sourceIndex, hasMore: true }
-    if (owners.length === workLimit)
-      return {
-        nextId: afterId,
-        nextSourceIndex: sourceIndex,
-        hasMore: true,
-        evidenceOwner: { ...proof, afterId: owners.at(-1)!.id },
-      }
-    if (proof.family === 'artifacts')
-      return {
-        nextId: afterId,
-        nextSourceIndex: sourceIndex,
-        hasMore: true,
-        evidenceOwner: { ...proof, family: 'intakes', afterId: null },
-      }
-    // The conditional claim checks for other owners added during the bounded reads.
-    // Its write lock fences new references through physical deletion.
-    await query(sql`/* scopeCopyrightCaseEvidenceClaim */
-      SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
-        set_config('app.copyright_case_purge_table', 'copyright_notice_storage_objects', true)`)
-    const { rowCount } = await query(sql`/* claimCopyrightCaseEvidenceObjectDeletion */
-      UPDATE copyright_notice_storage_objects SET is_deletion_claimed = true
-      WHERE id = ${object.id}::uuid AND NOT is_deletion_claimed
-        AND reference_generation = ${object.reference_generation}::bigint`)
-    if (rowCount !== 1) throw new Error('Copyright evidence ownership changed during purge')
-    return { nextId: afterId, nextSourceIndex: sourceIndex, hasMore: true }
+  versionLimit: number,
+): Promise<void> {
+  // no-mistakes-disable-next-line query-reached-per-item: One committed claim and one bounded version page per iteration, with a pause check before each page.
+  for (;;) {
+    const completedPage = await deleteClaimedCopyrightCaseObjectPage(noticeId, versionLimit) // oxlint-disable-line no-await-in-loop -- A failed storage page keeps the claim before any later version or key is attempted.
+    if (!completedPage) return
   }
+}
 
-  const page = await deleteCopyrightEvidenceObjectVersionPage(object.storage_key, workLimit)
-  if (page.hasMore) return { nextId: afterId, nextSourceIndex: sourceIndex, hasMore: true }
-  await query(sql`/* scopeCopyrightCaseEvidenceUnlink */
-    SET LOCAL app.copyright_retention_erasure = 'on'`)
-  await query(sql`/* scopeCopyrightCaseEvidenceReferenceUnlink */
-    SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
-      set_config('app.copyright_case_purge_table', ${sourceIndex === 0 ? 'copyright_notice_evidence_artifacts' : 'copyright_notice_email_intakes'}, true)`)
-  if (sourceIndex === 0) {
-    await query(sql`/* unlinkCopyrightCaseEvidenceArtifact */
-      UPDATE copyright_notice_evidence_artifacts SET storage_object_id = NULL
-      WHERE id = ${source.id}::uuid AND storage_object_id = ${object.id}::uuid`)
-  } else if (source.intake_id) {
-    await retireCopyrightIntakeDeliveries(query, source.intake_id)
-    await query(sql`/* unlinkCopyrightCaseEmailEvidence */
-      UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
-      WHERE id = ${source.intake_id}::uuid AND raw_storage_object_id = ${object.id}::uuid
-      `)
-  }
-  await query(sql`/* deleteUnreferencedCopyrightEvidenceRegistry */
-    DELETE FROM copyright_notice_storage_objects object WHERE object.id = ${object.id}::uuid
-      AND NOT EXISTS (SELECT 1 FROM copyright_notice_evidence_artifacts artifact
-        WHERE artifact.storage_object_id = object.id)
-      AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes intake
-        WHERE intake.raw_storage_object_id = object.id)`)
-  return { nextId: source.id, nextSourceIndex: sourceIndex, hasMore: true }
+async function deleteClaimedCopyrightCaseObjectPage(
+  noticeId: string,
+  versionLimit: number,
+): Promise<boolean> {
+  if (!(await isCopyrightEvidenceRetentionDeletionEnabled())) return false
+  const { rows } = await write<{ id: string; storage_key: string }>(sql`
+    /* readCopyrightCaseObjectClaim */
+    SELECT id, storage_key FROM copyright_notice_storage_objects
+    WHERE case_purge_key = ${noticeId}
+    ORDER BY id LIMIT 1`)
+  const claim = rows[0]
+  if (!claim) return false
+  const page = await deleteCopyrightEvidenceObjectVersionPage(claim.storage_key, versionLimit)
+  if (!page.hasMore)
+    await write(sql`/* releaseCompletedCopyrightCaseObjectClaim */
+      DELETE FROM copyright_notice_storage_objects
+      WHERE id = ${claim.id} AND case_purge_key = ${noticeId}`)
+  return true
 }

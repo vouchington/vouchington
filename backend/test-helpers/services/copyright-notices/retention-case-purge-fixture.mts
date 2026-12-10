@@ -6,7 +6,6 @@ import { afterEach } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '../../dynamic-config.mts'
 import { psqlQueueConfig } from '../../../queues/psql/enqueues/ordering-config.mts'
 import { processCopyrightActionIntent } from '../../../services/copyright-notices/index.mts'
-import { eraseCopyrightCaseEvidencePage } from '../../../services/copyright-notices/retention-case-purge-evidence.mts'
 
 /** One fork-local page limit. Never changes the shared Valkey configuration. */
 export function useCopyrightCasePurgePageSize() {
@@ -145,25 +144,6 @@ export async function readCopyrightCasePurgeFixtureObject(key: string): Promise<
   return rows[0]
     ? { claimed: rows[0].is_deletion_claimed, generation: rows[0].reference_generation }
     : null
-}
-
-/** Commit evidence erasure for one owned email case before testing later purge stages. */
-export async function eraseCopyrightCasePurgeFixtureEvidence(noticeId: string, pageSize: number) {
-  let progress: Awaited<ReturnType<typeof eraseCopyrightCaseEvidencePage>> | undefined
-  for (let step = 0; step < 20; step += 1) {
-    await using transaction = await beginTransaction()
-    progress = await eraseCopyrightCaseEvidencePage(
-      transaction,
-      noticeId,
-      progress?.nextSourceIndex ?? 0,
-      progress?.nextId ?? null,
-      progress?.evidenceOwner,
-      pageSize,
-    )
-    await transaction.commit()
-    if (progress.nextSourceIndex === 2) return
-  }
-  throw new Error('Purge fixture did not finish erasing its promoted artifact and raw intake')
 }
 
 /** Whether the rationale retention sweep could retire this rationale as of now. */

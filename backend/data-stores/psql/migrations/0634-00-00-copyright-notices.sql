@@ -208,9 +208,15 @@ CREATE TABLE copyright_notice_storage_objects (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   storage_key text NOT NULL UNIQUE CHECK (char_length(storage_key) BETWEEN 1 AND 1024 AND NOT starts_with(storage_key, 'erased:')),
   is_deletion_claimed boolean NOT NULL DEFAULT false,
+  case_purge_key uuid CHECK (case_purge_key IS NULL OR is_deletion_claimed),
   reference_generation bigint NOT NULL DEFAULT 0 CHECK (reference_generation >= 0),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
 );
+CREATE INDEX idx_copyright_notice_storage_objects__purge_deletion
+  ON copyright_notice_storage_objects (case_purge_key, id)
+  WHERE case_purge_key IS NOT NULL;
+COMMENT ON COLUMN copyright_notice_storage_objects.case_purge_key IS
+  'Case purge job that owns the committed physical deletion claim. No FK: the case is deleted in the transaction that claims its orphaned evidence.';
 CREATE TRIGGER trigger_copyright_notice_storage_objects_key_immutable
   BEFORE UPDATE ON copyright_notice_storage_objects
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
@@ -729,7 +735,7 @@ BEGIN
   IF TG_OP = 'UPDATE' THEN
     old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;
     IF old_object_id IS NOT NULL AND object_id IS DISTINCT FROM old_object_id THEN
-      -- lock-reason: prevents: losing an evidence reference during physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.
+      -- lock-reason: prevents: losing an evidence reference during physical deletion; writer: the last reference unlink claims copyright_notice_storage_objects.
       SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects
       WHERE id = old_object_id FOR UPDATE;
       IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN
@@ -740,7 +746,7 @@ BEGIN
   END IF;
   IF object_id IS NOT NULL THEN
     IF TG_OP = 'INSERT' OR object_id IS DISTINCT FROM old_object_id THEN
-      -- lock-reason: prevents: attaching evidence already claimed for physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.
+      -- lock-reason: prevents: attaching evidence already claimed for physical deletion; writer: the last reference unlink claims copyright_notice_storage_objects.
       SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects
       WHERE id = object_id FOR UPDATE;
       IF claimed THEN
@@ -766,7 +772,7 @@ DECLARE
   claimed boolean;
 BEGIN
   IF object_id IS NULL THEN RETURN OLD; END IF;
-  -- lock-reason: prevents: a reference deletion crossing the physical deletion claim; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.
+  -- lock-reason: prevents: a reference deletion crossing the physical deletion claim; writer: the last reference unlink claims copyright_notice_storage_objects.
   SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects
     WHERE id = object_id FOR UPDATE;
   IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN
@@ -792,6 +798,20 @@ BEGIN
   IF old_object_id IS NOT NULL AND old_object_id IS DISTINCT FROM new_object_id THEN
     UPDATE copyright_notice_storage_objects
       SET reference_generation = reference_generation + 1 WHERE id = old_object_id;
+    -- The reference-generation UPDATE owns the object row. A fresh statement sees all
+    -- committed reference changes from a competing unlink before claiming the orphan.
+    IF current_setting('app.copyright_case_purge_claim_objects', true) = 'on'
+      AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)
+      AND NOT EXISTS (SELECT 1 FROM copyright_notice_evidence_artifacts artifact
+        WHERE artifact.storage_object_id = old_object_id)
+      AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes intake
+        WHERE intake.raw_storage_object_id = old_object_id)
+    THEN
+      UPDATE copyright_notice_storage_objects
+      SET is_deletion_claimed = true,
+        case_purge_key = current_setting('app.copyright_case_purge_notice_id')::uuid
+      WHERE id = old_object_id AND NOT is_deletion_claimed;
+    END IF;
   END IF;
   IF new_object_id IS NOT NULL AND new_object_id IS DISTINCT FROM old_object_id THEN
     UPDATE copyright_notice_storage_objects

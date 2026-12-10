@@ -11,6 +11,5 @@ export function enterCopyrightCasePurgePhase(
     phaseIndex: 0,
     afterId: null,
     childFrames: undefined,
-    evidenceOwner: undefined,
   }
 }

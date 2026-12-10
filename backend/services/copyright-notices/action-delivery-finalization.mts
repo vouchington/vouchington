@@ -1,3 +1,4 @@
+import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import sql from 'sql-template-strings'
@@ -31,6 +32,8 @@ export async function finalizeCopyrightActionAfterDelivery(
     await transaction.commit()
     return 'not_claimed'
   }
+  if (action === 'restore' && legal.copyright_notice_deadline_id)
+    await lockCopyrightRepeatInfringerReviewAccounts(legal.copyright_notice_id, transaction)
   const current = await getImagePlacementForCopyright(legal.placement_id, {
     query: transaction,
   })

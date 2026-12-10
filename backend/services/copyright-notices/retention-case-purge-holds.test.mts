@@ -1,5 +1,10 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
+  createTestRepeatInfringerNotice,
+  readTestRepeatInfringerOpenReviewIds,
+} from '@voucha/test-helpers/copyright-repeat-infringer'
+import { completeCopyrightMandatoryHumanReview } from './human-review.mts'
+import {
   afterBoundedPostgresQueryForTest,
   afterPostgresTransactionQueryForTest,
 } from '@voucha/test-helpers/injected-postgres-transactions'
@@ -22,6 +27,7 @@ async function runOverlappingCaseTransactions<First, Second>(input: {
   noticeId: string
   firstMarker: string
   firstIsPurge?: boolean
+  waitingMarker?: string
   first: () => Promise<First>
   secondOutcome: () => Promise<Second>
 }): Promise<[PromiseSettledResult<First>, PromiseSettledResult<Second>]> {
@@ -32,7 +38,9 @@ async function runOverlappingCaseTransactions<First, Second>(input: {
     : afterPostgresTransactionQueryForTest
   const restore = afterQuery(
     input.firstMarker,
-    values => values.includes(input.noticeId),
+    values =>
+      values.includes(input.noticeId) ||
+      values.some(value => Array.isArray(value) && value.includes(input.noticeId)),
     async query => {
       locked.resolve(await getTestPostgresBackendProcessId(query))
       await released.promise
@@ -52,7 +60,7 @@ async function runOverlappingCaseTransactions<First, Second>(input: {
         holderProcessId,
         pool: 'write',
         lock: { kind: 'transaction' },
-        queryMarker: '/* lockCopyrightNoticeForLegalWrite */',
+        queryMarker: input.waitingMarker ?? '/* lockCopyrightNoticeForLegalWrite */',
         releaseHolder: async () => released.resolve(),
       },
       async waitForLock => {
@@ -113,5 +121,37 @@ describe('case purge and preservation holds', () => {
     expect(hold).toMatchObject({ status: 'rejected', reason: { status: 404 } })
     expect(await readCopyrightCasePurgeFixture(entry.noticeId)).toMatchObject({ live: false })
     expect(await bucket.countVersions(entry.evidenceKeys[0]!)).toBe(0)
+  })
+
+  it('keeps a case when review admission on another case owns the account first', async () => {
+    const retained = await prepareCase()
+    const { posterId, moderator } = retained
+    const [first, second] = await Promise.all([
+      createTestRepeatInfringerNotice([posterId], moderator),
+      createTestRepeatInfringerNotice([posterId], moderator),
+    ])
+    const confirm = (fixture: typeof first) =>
+      completeCopyrightMandatoryHumanReview({
+        currentUser: moderator,
+        noticeId: fixture.noticeId,
+        restrictionId: fixture.restrictions[0]!.id,
+        action: 'confirm',
+        rationale: 'The restriction is supported by the notice.',
+        reviewedAt: new Date(),
+      })
+    await confirm(first)
+    const [confirmation, purge] = await runOverlappingCaseTransactions({
+      noticeId: second.noticeId,
+      firstMarker: '/* lockCopyrightRepeatInfringerReviewAccounts */',
+      waitingMarker: '/* lockCopyrightCasePurgeParties */',
+      first: () => confirm(second),
+      secondOutcome: () => purgeCopyrightCase(retained.noticeId, purgeNow),
+    })
+    expect(confirmation).toMatchObject({ status: 'fulfilled' })
+    expect(purge).toEqual({ status: 'fulfilled', value: false })
+    await expect(readTestRepeatInfringerOpenReviewIds(posterId)).resolves.toEqual([
+      expect.any(String),
+    ])
+    expect(await readCopyrightCasePurgeFixture(retained.noticeId)).toMatchObject({ live: true })
   })
 })

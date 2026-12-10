@@ -1867,7 +1867,7 @@
       "returnsSet": false
     },
     "fn_reject_copyright_claimed_storage_reference_delete()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_claimed_storage_reference_delete()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  object_id uuid := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;\n  claimed boolean;\nBEGIN\n  IF object_id IS NULL THEN RETURN OLD; END IF;\n  -- lock-reason: prevents: a reference deletion crossing the physical deletion claim; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n  SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects\n    WHERE id = object_id FOR UPDATE;\n  IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n    RAISE EXCEPTION 'claimed copyright evidence cannot lose its reference'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN OLD;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_claimed_storage_reference_delete()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  object_id uuid := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;\n  claimed boolean;\nBEGIN\n  IF object_id IS NULL THEN RETURN OLD; END IF;\n  -- lock-reason: prevents: a reference deletion crossing the physical deletion claim; writer: the last reference unlink claims copyright_notice_storage_objects.\n  SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects\n    WHERE id = object_id FOR UPDATE;\n  IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n    RAISE EXCEPTION 'claimed copyright evidence cannot lose its reference'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN OLD;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_correspondence()": {
@@ -1919,7 +1919,7 @@
       "returnsSet": false
     },
     "fn_reject_copyright_missing_storage_object()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_missing_storage_object()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  object_id uuid := NULLIF(to_jsonb(NEW) ->> TG_ARGV[0], '')::uuid;\n  old_object_id uuid;\n  claimed boolean;\nBEGIN\n  IF TG_OP = 'UPDATE' THEN\n    old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;\n    IF old_object_id IS NOT NULL AND object_id IS DISTINCT FROM old_object_id THEN\n      -- lock-reason: prevents: losing an evidence reference during physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n      SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects\n      WHERE id = old_object_id FOR UPDATE;\n      IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n        RAISE EXCEPTION 'claimed copyright evidence cannot lose its reference'\n          USING ERRCODE = 'check_violation';\n      END IF;\n    END IF;\n  END IF;\n  IF object_id IS NOT NULL THEN\n    IF TG_OP = 'INSERT' OR object_id IS DISTINCT FROM old_object_id THEN\n      -- lock-reason: prevents: attaching evidence already claimed for physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n      SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects\n      WHERE id = object_id FOR UPDATE;\n      IF claimed THEN\n        RAISE EXCEPTION 'copyright evidence object deletion has started'\n          USING ERRCODE = 'check_violation';\n      END IF;\n    END IF;\n    RETURN NEW;\n  END IF;\n  IF TG_OP = 'UPDATE' AND to_jsonb(OLD) ->> TG_ARGV[0] IS NULL THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RETURN NEW;\n  END IF;\n  RAISE EXCEPTION 'copyright evidence requires a stored object before retention erasure' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_missing_storage_object()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  object_id uuid := NULLIF(to_jsonb(NEW) ->> TG_ARGV[0], '')::uuid;\n  old_object_id uuid;\n  claimed boolean;\nBEGIN\n  IF TG_OP = 'UPDATE' THEN\n    old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;\n    IF old_object_id IS NOT NULL AND object_id IS DISTINCT FROM old_object_id THEN\n      -- lock-reason: prevents: losing an evidence reference during physical deletion; writer: the last reference unlink claims copyright_notice_storage_objects.\n      SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects\n      WHERE id = old_object_id FOR UPDATE;\n      IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n        RAISE EXCEPTION 'claimed copyright evidence cannot lose its reference'\n          USING ERRCODE = 'check_violation';\n      END IF;\n    END IF;\n  END IF;\n  IF object_id IS NOT NULL THEN\n    IF TG_OP = 'INSERT' OR object_id IS DISTINCT FROM old_object_id THEN\n      -- lock-reason: prevents: attaching evidence already claimed for physical deletion; writer: the last reference unlink claims copyright_notice_storage_objects.\n      SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects\n      WHERE id = object_id FOR UPDATE;\n      IF claimed THEN\n        RAISE EXCEPTION 'copyright evidence object deletion has started'\n          USING ERRCODE = 'check_violation';\n      END IF;\n    END IF;\n    RETURN NEW;\n  END IF;\n  IF TG_OP = 'UPDATE' AND to_jsonb(OLD) ->> TG_ARGV[0] IS NULL THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RETURN NEW;\n  END IF;\n  RAISE EXCEPTION 'copyright evidence requires a stored object before retention erasure' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_notice_identity()": {
@@ -2075,7 +2075,7 @@
       "returnsSet": false
     },
     "fn_reject_mutation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  actor_column TEXT;\n  actor_columns TEXT[] := COALESCE(TG_ARGV, ARRAY[]::TEXT[]);\n  old_row JSONB;\n  new_row JSONB;\n  partition_root REGCLASS;\nBEGIN\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND (to_jsonb(NEW) - 'reference_generation') IS NOT DISTINCT FROM\n      (to_jsonb(OLD) - 'reference_generation')\n    AND (to_jsonb(NEW) ->> 'reference_generation')::bigint =\n      (to_jsonb(OLD) ->> 'reference_generation')::bigint + 1\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n    AND COALESCE((to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean, false) = false\n    AND COALESCE((to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean, false) = true\n    AND (to_jsonb(OLD) - 'is_deletion_claimed') IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - 'is_deletion_claimed')\n  THEN RETURN NEW; END IF;\n  -- The row trigger fires on the partition, while the purge scopes its permit to the parent.\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND pg_catalog.pg_partition_root(TG_RELID) =\n      pg_catalog.to_regclass('public.copyright_territorial_decisions')\n    AND fn_copyright_case_purge_pointer_cut_permitted(\n      'copyright_territorial_decisions', to_jsonb(OLD), to_jsonb(NEW))\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND starts_with(TG_TABLE_NAME, 'copyright_') THEN\n    partition_root := pg_catalog.pg_partition_root(TG_RELID);\n    IF partition_root = pg_catalog.to_regclass('public.copyright_territorial_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_decisions')\n        AND OLD.copyright_notice_id =\n          NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n      THEN RETURN OLD; END IF;\n    ELSIF partition_root = pg_catalog.to_regclass('public.copyright_territorial_redress_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_redress_decisions')\n        AND EXISTS (\n          SELECT 1 FROM public.copyright_territorial_redress_requests request\n          WHERE request.id = OLD.copyright_territorial_redress_request_id\n            AND request.copyright_notice_id =\n              NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n        )\n      THEN RETURN OLD; END IF;\n    ELSIF fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1\n    AND NOT (TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'amazon_ses_bounce_events')\n  THEN RETURN OLD; END IF;\n  -- Only the bounded history-retention transaction may delete these five audit families.\n  -- Other append-only tables and every UPDATE retain the ordinary mutation guard.\n  IF TG_OP = 'DELETE'\n    AND TG_TABLE_NAME IN (\n      'dynamic_configuration_revisions',\n      'rss_feed_setting_changes',\n      'fediverse_instance_integration_changes',\n      'community_agent_prompt_revisions',\n      'copyright_trusted_flagger_changes'\n    )\n    AND current_setting('app.history_retention_cleanup', true) = 'on'\n  THEN RETURN OLD; END IF;\n  -- Raw SES events remain append-only until this exact retention page has already folded\n  -- every suppressed recipient into the durable per-address summary.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'amazon_ses_bounce_events' THEN\n    IF uuid_extract_timestamp(OLD.id) < nullif(\n        current_setting('app.ses_bounce_retention_cutoff', true), ''\n      )::timestamptz\n      AND OLD.id::text = ANY(string_to_array(\n        current_setting('app.ses_bounce_retention_ids', true), ','\n      ))\n      AND (\n        (OLD.notification_type = 'bounce' AND OLD.bounce_type IS DISTINCT FROM 'permanent')\n        OR NOT EXISTS (\n          SELECT 1 FROM jsonb_array_elements_text(OLD.recipients) recipient(email_address)\n          WHERE NOT EXISTS (\n            SELECT 1 FROM amazon_ses_address_suppressions suppression\n            WHERE suppression.email_address = lower(trim(recipient.email_address))\n          )\n        )\n      )\n    THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  -- An accepted feed deletion drains this append-only child in bounded committed pages.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'rss_feed_setting_changes'\n    AND EXISTS (\n      SELECT 1 FROM public.rss_feeds\n      WHERE id = (to_jsonb(OLD) ->> 'rss_feed_id')::uuid\n        AND hard_delete_requested_at IS NOT NULL\n    ) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' THEN\n    old_row := to_jsonb(OLD);\n    new_row := to_jsonb(NEW);\n    IF (old_row - actor_columns) IS NOT DISTINCT FROM (new_row - actor_columns) THEN\n      FOREACH actor_column IN ARRAY actor_columns LOOP\n        IF new_row -> actor_column IS DISTINCT FROM old_row -> actor_column\n          AND new_row -> actor_column IS DISTINCT FROM 'null'::jsonb THEN\n          RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\n        END IF;\n      END LOOP;\n      RETURN NEW;\n    END IF;\n  END IF;\n  RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  actor_column TEXT;\n  actor_columns TEXT[] := COALESCE(TG_ARGV, ARRAY[]::TEXT[]);\n  old_row JSONB;\n  new_row JSONB;\n  partition_root REGCLASS;\nBEGIN\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND (to_jsonb(NEW) - 'reference_generation') IS NOT DISTINCT FROM\n      (to_jsonb(OLD) - 'reference_generation')\n    AND (to_jsonb(NEW) ->> 'reference_generation')::bigint =\n      (to_jsonb(OLD) ->> 'reference_generation')::bigint + 1\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND current_setting('app.copyright_case_purge_claim_objects', true) = 'on'\n    AND current_setting('app.copyright_case_purge_table', true) IN\n      ('copyright_notice_email_intakes', 'copyright_notice_evidence_artifacts')\n    AND (to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean = false\n    AND (to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean = true\n    AND (to_jsonb(NEW) ->> 'case_purge_key') =\n      current_setting('app.copyright_case_purge_notice_id', true)\n    AND (to_jsonb(OLD) - ARRAY['is_deletion_claimed', 'case_purge_key']) IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - ARRAY['is_deletion_claimed', 'case_purge_key'])\n  THEN RETURN NEW; END IF;\n  -- The row trigger fires on the partition, while the purge scopes its permit to the parent.\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND pg_catalog.pg_partition_root(TG_RELID) =\n      pg_catalog.to_regclass('public.copyright_territorial_decisions')\n    AND fn_copyright_case_purge_pointer_cut_permitted(\n      'copyright_territorial_decisions', to_jsonb(OLD), to_jsonb(NEW))\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND starts_with(TG_TABLE_NAME, 'copyright_') THEN\n    partition_root := pg_catalog.pg_partition_root(TG_RELID);\n    IF partition_root = pg_catalog.to_regclass('public.copyright_territorial_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_decisions')\n        AND OLD.copyright_notice_id =\n          NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n      THEN RETURN OLD; END IF;\n    ELSIF partition_root = pg_catalog.to_regclass('public.copyright_territorial_redress_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_redress_decisions')\n        AND EXISTS (\n          SELECT 1 FROM public.copyright_territorial_redress_requests request\n          WHERE request.id = OLD.copyright_territorial_redress_request_id\n            AND request.copyright_notice_id =\n              NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n        )\n      THEN RETURN OLD; END IF;\n    ELSIF fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1\n    AND NOT (TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'amazon_ses_bounce_events')\n  THEN RETURN OLD; END IF;\n  -- Only the bounded history-retention transaction may delete these five audit families.\n  -- Other append-only tables and every UPDATE retain the ordinary mutation guard.\n  IF TG_OP = 'DELETE'\n    AND TG_TABLE_NAME IN (\n      'dynamic_configuration_revisions',\n      'rss_feed_setting_changes',\n      'fediverse_instance_integration_changes',\n      'community_agent_prompt_revisions',\n      'copyright_trusted_flagger_changes'\n    )\n    AND current_setting('app.history_retention_cleanup', true) = 'on'\n  THEN RETURN OLD; END IF;\n  -- Raw SES events remain append-only until this exact retention page has already folded\n  -- every suppressed recipient into the durable per-address summary.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'amazon_ses_bounce_events' THEN\n    IF uuid_extract_timestamp(OLD.id) < nullif(\n        current_setting('app.ses_bounce_retention_cutoff', true), ''\n      )::timestamptz\n      AND OLD.id::text = ANY(string_to_array(\n        current_setting('app.ses_bounce_retention_ids', true), ','\n      ))\n      AND (\n        (OLD.notification_type = 'bounce' AND OLD.bounce_type IS DISTINCT FROM 'permanent')\n        OR NOT EXISTS (\n          SELECT 1 FROM jsonb_array_elements_text(OLD.recipients) recipient(email_address)\n          WHERE NOT EXISTS (\n            SELECT 1 FROM amazon_ses_address_suppressions suppression\n            WHERE suppression.email_address = lower(trim(recipient.email_address))\n          )\n        )\n      )\n    THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  -- An accepted feed deletion drains this append-only child in bounded committed pages.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'rss_feed_setting_changes'\n    AND EXISTS (\n      SELECT 1 FROM public.rss_feeds\n      WHERE id = (to_jsonb(OLD) ->> 'rss_feed_id')::uuid\n        AND hard_delete_requested_at IS NOT NULL\n    ) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' THEN\n    old_row := to_jsonb(OLD);\n    new_row := to_jsonb(NEW);\n    IF (old_row - actor_columns) IS NOT DISTINCT FROM (new_row - actor_columns) THEN\n      FOREACH actor_column IN ARRAY actor_columns LOOP\n        IF new_row -> actor_column IS DISTINCT FROM old_row -> actor_column\n          AND new_row -> actor_column IS DISTINCT FROM 'null'::jsonb THEN\n          RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\n        END IF;\n      END LOOP;\n      RETURN NEW;\n    END IF;\n  END IF;\n  RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_native_session_mint_mutation()": {
@@ -2231,7 +2231,7 @@
       "returnsSet": false
     },
     "fn_update_copyright_storage_reference_generation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_storage_reference_generation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  old_object_id uuid;\n  new_object_id uuid;\nBEGIN\n  IF TG_OP <> 'INSERT' THEN\n    old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;\n  END IF;\n  IF TG_OP <> 'DELETE' THEN\n    new_object_id := NULLIF(to_jsonb(NEW) ->> TG_ARGV[0], '')::uuid;\n  END IF;\n  IF old_object_id IS NOT NULL AND old_object_id IS DISTINCT FROM new_object_id THEN\n    UPDATE copyright_notice_storage_objects\n      SET reference_generation = reference_generation + 1 WHERE id = old_object_id;\n  END IF;\n  IF new_object_id IS NOT NULL AND new_object_id IS DISTINCT FROM old_object_id THEN\n    UPDATE copyright_notice_storage_objects\n      SET reference_generation = reference_generation + 1 WHERE id = new_object_id;\n  END IF;\n  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_storage_reference_generation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  old_object_id uuid;\n  new_object_id uuid;\nBEGIN\n  IF TG_OP <> 'INSERT' THEN\n    old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;\n  END IF;\n  IF TG_OP <> 'DELETE' THEN\n    new_object_id := NULLIF(to_jsonb(NEW) ->> TG_ARGV[0], '')::uuid;\n  END IF;\n  IF old_object_id IS NOT NULL AND old_object_id IS DISTINCT FROM new_object_id THEN\n    UPDATE copyright_notice_storage_objects\n      SET reference_generation = reference_generation + 1 WHERE id = old_object_id;\n    -- The reference-generation UPDATE owns the object row. A fresh statement sees all\n    -- committed reference changes from a competing unlink before claiming the orphan.\n    IF current_setting('app.copyright_case_purge_claim_objects', true) = 'on'\n      AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n      AND NOT EXISTS (SELECT 1 FROM copyright_notice_evidence_artifacts artifact\n        WHERE artifact.storage_object_id = old_object_id)\n      AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes intake\n        WHERE intake.raw_storage_object_id = old_object_id)\n    THEN\n      UPDATE copyright_notice_storage_objects\n      SET is_deletion_claimed = true,\n        case_purge_key = current_setting('app.copyright_case_purge_notice_id')::uuid\n      WHERE id = old_object_id AND NOT is_deletion_claimed;\n    END IF;\n  END IF;\n  IF new_object_id IS NOT NULL AND new_object_id IS DISTINCT FROM old_object_id THEN\n    UPDATE copyright_notice_storage_objects\n      SET reference_generation = reference_generation + 1 WHERE id = new_object_id;\n  END IF;\n  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_update_copyright_submission_party()": {
@@ -42914,6 +42914,10 @@
     },
     "copyright_notice_storage_objects": {
       "checkConstraints": {
+        "copyright_notice_storage_objects_check": {
+          "definition": "CHECK (((case_purge_key IS NULL) OR is_deletion_claimed))",
+          "validated": true
+        },
         "copyright_notice_storage_objects_reference_generation_check": {
           "definition": "CHECK ((reference_generation >= 0))",
           "validated": true
@@ -42924,6 +42928,17 @@
         }
       },
       "columns": {
+        "case_purge_key": {
+          "collation": null,
+          "comment": "Case purge job that owns the committed physical deletion claim. No FK: the case is deleted in the transaction that claims its orphaned evidence.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 4
+        },
         "created_at": {
           "collation": null,
           "comment": null,
@@ -42933,7 +42948,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 5
+          "ordinalPosition": 6
         },
         "id": {
           "collation": null,
@@ -42966,7 +42981,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
         },
         "storage_key": {
           "collation": null,
@@ -43030,6 +43045,39 @@
           "primary": false,
           "ready": true,
           "unique": true,
+          "valid": true
+        },
+        "idx_copyright_notice_storage_objects__purge_deletion": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_storage_objects__purge_deletion ON public.copyright_notice_storage_objects USING btree (case_purge_key, id) WHERE (case_purge_key IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "case_purge_key",
+              "descending": false,
+              "expression": "case_purge_key",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(case_purge_key IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
           "valid": true
         }
       },

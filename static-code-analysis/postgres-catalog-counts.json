@@ -2150,6 +2150,7 @@
     "copyright_notice_party_identities.idx_copyright_notice_party_identities__account",
     "copyright_notice_storage_objects.copyright_notice_storage_objects_pkey",
     "copyright_notice_storage_objects.copyright_notice_storage_objects_storage_key_key",
+    "copyright_notice_storage_objects.idx_copyright_notice_storage_objects__purge_deletion",
     "copyright_notice_submission_assessment_identities.copyright_notice_submission_assessment_identities_pkey",
     "copyright_notice_submission_assessment_identities.uq_copyright_assessment_identities__submission_identity",
     "copyright_notice_submission_assessment_identities.uq_copyright_notice_submission_assessment_identities__notice_id",
