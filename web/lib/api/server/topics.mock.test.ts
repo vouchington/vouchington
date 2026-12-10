@@ -5,6 +5,7 @@ import {
   getTopic,
   getTopicAliases,
   getTopicAdditionalHostnames,
+  getTopicExperienceSummary,
   getTopicSpendingCategoryAttributes,
   getTopicTypeAttributesServer,
 } from './topics'
@@ -84,6 +85,14 @@ describe('topics server api helpers', () => {
 
       expect(mockGet).toHaveBeenCalledWith('/api/v1/topics/topic-1/additional-hostnames')
     })
+  })
+
+  it('returns the public experience summary for the encoded topic slug', async () => {
+    const summary = { outcome_counts: { approved: 2 }, free_form_count: 1 }
+    mockGet.mockResolvedValue({ experience_summary: summary })
+
+    await expect(getTopicExperienceSummary('café')).resolves.toEqual(summary)
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/topics/caf%C3%A9/experience-summary')
   })
 
   describe('getTopicSpendingCategoryAttributes', () => {

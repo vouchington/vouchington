@@ -1,14 +1,16 @@
 import type { PostsResponseBody } from '@/types/api-responses'
 import { beforeEach, vi } from 'vitest'
 
-const { mockGetPosts, mockGetCurrentUser } = vi.hoisted(() => ({
+const { mockGetPosts, mockGetCurrentUser, mockGetTopicExperienceSummary } = vi.hoisted(() => ({
   mockGetPosts: vi.fn<VitestLooseMock>(),
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
+  mockGetTopicExperienceSummary:
+    vi.fn<typeof import('@/lib/api/server').getTopicExperienceSummary>(),
 }))
 
 vi.mock(import('@/lib/api/server'), () => ({
   getPosts: mockGetPosts,
-  getTopicExperienceSummary: async () => ({ outcome_counts: {}, free_form_count: 0 }),
+  getTopicExperienceSummary: mockGetTopicExperienceSummary,
 }))
 
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
@@ -49,6 +51,8 @@ function resetTopicPostListPageDoubles() {
   mockGetCurrentUser.mockReset()
   mockGetCurrentUser.mockResolvedValue(null)
   mockGetPosts.mockResolvedValue(emptyTopicPostListResponse())
+  mockGetTopicExperienceSummary.mockReset()
+  mockGetTopicExperienceSummary.mockResolvedValue({ outcome_counts: {}, free_form_count: 0 })
 }
 
 export function installTopicPostListPageDoubles() {
@@ -57,4 +61,4 @@ export function installTopicPostListPageDoubles() {
   })
 }
 
-export { mockGetPosts }
+export { mockGetPosts, mockGetTopicExperienceSummary }
