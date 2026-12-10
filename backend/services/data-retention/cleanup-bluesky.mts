@@ -32,7 +32,7 @@ export async function cleanupAbandonedBlueskyLinkSessions(
   options: CleanupOptions,
 ): Promise<CleanupResult> {
   const cutoffDate = options.now ?? new Date()
-  // no-mistakes-disable-next-line query-reached-per-item: Each page selects expired pending or claimed authorizations, locks their owners, and rechecks expiry before deleting.
+  // no-mistakes-disable-next-line query-reached-per-item: Each page locks the owners and rechecks expiry before marking authorizations expired, then deletes unowned linked accounts only for the authorizations it expired.
   return runBoundedBatches(options, async batchSize =>
     deleteAbandonedBlueskyLinkSessionBatch(cutoffDate, batchSize, options.lowerBoundDate),
   )
