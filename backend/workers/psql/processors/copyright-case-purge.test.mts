@@ -1,11 +1,11 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { insertTestLateCopyrightLift } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
 import { afterBoundedPostgresQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { useAutomaticProvisionalWithholding } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
 import { createRetentionEmailCase } from '@voucha/test-helpers/services/copyright-notices/retention-email-case'
 import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import {
+  insertTestLateCopyrightLift,
   publishCopyrightCasePurgeCoverage,
   readCopyrightCasePurgeFixture,
   settleCopyrightCasePurgeFixtureActions,

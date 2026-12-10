@@ -40,11 +40,11 @@ async function runOverlappingCaseTransactions<First, Second>(input: {
   )
   onTestFinished(restore)
   const first = input.first()
-  void first.then(
-    () => locked.reject(new Error('Case work finished before it reached the expected statement')),
-    () => {},
-  )
-  void first.catch(locked.reject)
+  void first
+    .then(() =>
+      locked.reject(new Error('Case work finished before it reached the expected statement')),
+    )
+    .catch(locked.reject)
   try {
     const holderProcessId = await locked.promise
     const [second] = await withTestOwnedPostgresWait(
@@ -56,9 +56,9 @@ async function runOverlappingCaseTransactions<First, Second>(input: {
         releaseHolder: async () => released.resolve(),
       },
       async waitForLock => {
-        const second = input.secondOutcome()
-        const settled = Promise.allSettled([second])
-        await waitForLock(second)
+        const waiting = input.secondOutcome()
+        const settled = Promise.allSettled([waiting])
+        await waitForLock(waiting)
         released.resolve()
         return settled
       },
