@@ -9,7 +9,6 @@ import {
   ACCOUNT_LIFECYCLE_CLEANUP_EXPORTS_JOB,
   ACCOUNT_LIFECYCLE_EXPORT_REQUEST_JOB,
   ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB,
-  ACCOUNT_LIFECYCLE_RECOVER_EXPORTS_JOB,
   ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB,
   ACCOUNT_LIFECYCLE_USER_DELETION_JOB,
 } from '@queues/background/enqueues/account-lifecycle-jobs'
@@ -27,6 +26,7 @@ import {
 } from '@voucha/test-helpers/services/user-deletions/user-deletion-lifecycle'
 // A relative import: @workers/background depends on this package, so a package dependency would cycle.
 import { createBackgroundProcessor } from '../background/processors.mts'
+import { recoverExportRequests } from './processors/account-data-request-recovery-cleanup.mts'
 import { accountLifecycleHandlers } from './workers.mts'
 
 // Keep the actual transport; only the external S3 provider call is replaced below.
@@ -131,7 +131,7 @@ describe('account-lifecycle real worker', () => {
     const deletionJobId = `user-deletion__${deletionRequest.id}__${deletionRequest.processingAttemptId}`
     let successorId: string | undefined
     try {
-      await runJob(ACCOUNT_LIFECYCLE_RECOVER_EXPORTS_JOB.name, {}, 100)
+      await recoverExportRequests([exportRequest.id], 1)
       expect((await background.getJob(exportJobId))?.data).toEqual({
         requestId: exportRequest.id,
         userId: exportUser.id,
