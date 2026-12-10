@@ -22,19 +22,15 @@ vi.mock(
     }) as unknown as typeof import('next/navigation'),
 )
 
-// PostSlugField (admin-only) reads useAuth; provide a non-admin user so it renders nothing.
-vi.mock(
-  import('@/lib/auth/context'),
-  () =>
-    ({
-      useAuth: () => ({
-        currentUser: { id: 'u1', roles: [] },
-        isAuthenticated: true,
-        logout: vi.fn<VitestLooseMock>(),
-        setUser: vi.fn<VitestLooseMock>(),
-      }),
-    }) as unknown as typeof import('@/lib/auth/context'),
-)
+vi.mock(import('@/lib/auth/context'), () => {
+  const useAuth = () => ({
+    currentUser: { id: 'u1', roles: [] },
+    isAuthenticated: true,
+    logout: vi.fn<VitestLooseMock>(),
+    setUser: vi.fn<VitestLooseMock>(),
+  })
+  return { useAuth, useOptionalAuth: useAuth } as unknown as typeof import('@/lib/auth/context')
+})
 
 vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   archivePost: vi.fn<VitestLooseMock>(),
