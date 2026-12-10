@@ -15,13 +15,8 @@ describe('getPartitionStatus', () => {
       }
     }
     const mcpAudit = result.tables.find(table => table.name === 'mcp_call_audit_events')
-    expect(mcpAudit?.partitions.length).toBeGreaterThan(0)
-    expect(
-      mcpAudit?.partitions.every(
-        partition =>
-          /^mcp_call_audit_events__p_\d{4}_\d{2}$/u.test(partition.name) &&
-          partition.drop_refusal === 'inside-retention',
-      ),
-    ).toBe(true)
+    expect(mcpAudit?.partitions).toMatchObject([
+      { name: 'mcp_call_audit_events_default', drop_refusal: 'no-declared-retention' },
+    ])
   })
 })

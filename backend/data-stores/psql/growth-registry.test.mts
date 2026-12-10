@@ -197,9 +197,9 @@ describe('schema growth registry', () => {
     })
     expect(PARTITION_POLICIES.get('ai_usage_records')).toMatchObject({
       key: 'id',
-      children: 'monthly',
+      children: 'default',
       accessClass: 'retention-window',
-      retentionOwner: 'cleanupPartitions',
+      retentionOwner: 'runDataRetentionCleanup',
     })
     expect(PARTITION_POLICIES.get('web_push_subscriptions')).toMatchObject({
       accessClass: 'retention-window',
