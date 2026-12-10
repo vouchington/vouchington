@@ -22,7 +22,7 @@ export async function getUrlEmbedByUrlId(
         rfi.media_type::text AS media_type, rfi.video_id, rfi.video_platform,
         rfi.enclosure_url, enclosure_media_type.mime_type AS enclosure_type, rfi.duration_seconds, rfi.thumbnail_url,
         NULLIF(TRIM(rfi.data->>'player_url'), '') AS rss_player_url, NULLIF(TRIM(rfi.data->>'title'), '') AS item_title
-      -- no-mistakes-disable-next-line postgres-required-predicates: RSS item URL can change on upsert, so an item may predate its current url_id
+      -- no-mistakes-disable-next-line postgres-required-predicates: upsert can link an older item to this URL; the (url_id, id) index finds the newest match across item partitions
       FROM rss_feed_items rfi
       LEFT JOIN media_types enclosure_media_type ON enclosure_media_type.id = rfi.enclosure_media_type_id
       WHERE rfi.url_id = ${urlId}
@@ -63,9 +63,9 @@ export async function getUrlEmbedByUrlId(
       FROM canonical_url cu
       CROSS JOIN LATERAL (
         SELECT c.url_id, c.title, c.meta_tags, c.markdown, c.embed_metadata, c.embed_oembed_url, c.embed_oembed_resolved_at
-        -- no-mistakes-disable-next-line postgres-required-predicates: canonical URL is derived through a join and may differ from the supplied URL; no bound canonical URL ID exists in this query
         FROM crawls c
         WHERE c.url_id = cu.id
+          AND c.id >= fn_min_child_uuidv7(cu.id)
           AND c.completed_at IS NOT NULL AND c.network_error IS NULL
           AND c.response_status_code BETWEEN 200 AND 299
         ORDER BY c.id DESC LIMIT 1
@@ -131,9 +131,9 @@ export async function getUrlEmbedByUrlId(
       FROM canonical_url cu
       CROSS JOIN LATERAL (
         SELECT c.url_id, c.title, c.meta_tags, c.markdown, c.embed_metadata, c.embed_oembed_url, c.embed_oembed_resolved_at
-        -- no-mistakes-disable-next-line postgres-required-predicates: canonical URL is derived through a join and may differ from the supplied URL; no bound canonical URL ID exists in this query
         FROM crawls c
         WHERE c.url_id = cu.id
+          AND c.id >= fn_min_child_uuidv7(cu.id)
           AND c.completed_at IS NOT NULL AND c.network_error IS NULL
           AND c.response_status_code BETWEEN 200 AND 299
           AND (

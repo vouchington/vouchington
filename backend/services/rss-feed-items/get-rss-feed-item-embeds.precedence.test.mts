@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { insertTestCrawl } from '@voucha/test-helpers/entities/crawls'
 import { insertTestRssFeedDirect } from '@voucha/test-helpers/entities/rss-feeds'
 import { insertTestRssFeedItem } from '@voucha/test-helpers/entities/rss-feed-items'
-import { createTestUrlWithHostname } from '@voucha/test-helpers/entities/urls'
+import { createTestUrlWithHostname, insertTestUrlDirect } from '@voucha/test-helpers/entities/urls'
 import { getRssFeedItemEmbedsByItems } from './get-rss-feed-item-embeds.mts'
 
 describe('getRssFeedItemEmbedsByItems safe text', () => {
@@ -73,7 +73,12 @@ describe('getRssFeedItemEmbedsByItems safe text', () => {
 
   it('keeps the preview crawl independent from the latest successful administrator raw snapshot', async () => {
     const feed = await insertTestRssFeedDirect({})
-    const urlId = await createTestUrlWithHostname()
+    const historicalAt = earlierCrawlInstant()
+    // The canonical URL already existed when the previous month's crawl was created.
+    const url = await insertTestUrlDirect(null, `https://${randomUUID()}.example.com/episode`, {
+      id: uuidv7({ msecs: historicalAt.getTime() - 1 }),
+    })
+    const urlId = url!.id
     const itemId = await insertTestRssFeedItem({
       rssFeedId: feed.id,
       urlId,
@@ -86,7 +91,6 @@ describe('getRssFeedItemEmbedsByItems safe text', () => {
       description: 'Historical normalized description',
       provider: 'Historical publisher',
     })
-    const historicalAt = earlierCrawlInstant()
     await insertTestCrawl({
       id: uuidv7({ msecs: historicalAt.getTime() }),
       urlId,
