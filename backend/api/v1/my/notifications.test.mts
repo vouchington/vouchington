@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, assertValidIsoDateString } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  assertValidIsoDateString,
+  insertTestCommunity,
+  insertTestCommunityMember,
+} from '@voucha/test-helpers'
 // Real, service-calling fixture (not the raw `@voucha/test-helpers` one) — this file waits on
 // the exact original `processPostCreated` admission and terminal event for posts created
 // through the actual `createPost` write path.
 import { createPostWithEntityListenerCompletion as createTestPost } from '@voucha/test-helpers/entity-listener-posts'
 import { deleteNotification } from '@services/notifications/mutations'
 import { reconcileNotificationsForPost } from '@services/notifications/reconcile-post'
+import { runDigestBatchForUser } from '@voucha/test-helpers/community-activity-digest-fixtures'
+import { withTestDigestClock } from '@voucha/test-helpers/community-activity-digest-clock'
 
 describe('GET /api/v1/my/notifications/push-subscriptions', () => {
   it('paginates the authenticated user subscriptions', async () => {
@@ -67,6 +74,42 @@ describe('DELETE /api/v1/my/notifications/push-subscriptions/:id', () => {
 })
 
 describe('GET /api/v1/my/notifications', () => {
+  it(
+    'returns the released native digest count name',
+    withTestDigestClock(async now => {
+      const user = await createTestUser()
+      const community = await insertTestCommunity({ createdById: user.id })
+      await insertTestCommunityMember({
+        communityId: community.id,
+        userId: user.id,
+        role: 'owner',
+        createdAt: now,
+      })
+      const window = {
+        windowStart: new Date(now.getTime() - 3_600_000),
+        windowEnd: new Date(now.getTime() + 3_600_000),
+      }
+      const batch = await runDigestBatchForUser(user.id, window, now)
+      expect(batch.created.some(item => item.userId === user.id)).toBe(true)
+
+      const request = createRequest()
+      request.setClientInfo({
+        'x-voucha-client': 'swift',
+        'x-voucha-platform': 'ios',
+        'x-voucha-app-version': 'test',
+      })
+      await request.authenticateAs(user)
+
+      const response = await request.get('/api/v1/my/notifications').expect(200)
+      const digest = Object.values(response.body.notifications).find(
+        (notification: { kind: string }) => notification.kind === 'community_activity_digest',
+      ) as { params: Record<string, unknown> } | undefined
+
+      expect(digest?.params.data_points).toBe(0)
+      expect(digest?.params).not.toHaveProperty('experiences')
+    }),
+  )
+
   it('returns notifications for the authenticated user', async () => {
     const author = await createTestUser()
     const replier = await createTestUser()

@@ -25,6 +25,10 @@ describe('native experience REST wire boundary', () => {
       experience_credit_score_range: '740-799',
       q: 'I mention data_point in ordinary search text',
     })
+    expect(normalizeNativeExperiencePostQuery({ post_types: ['data_point', 4, null] })).toEqual({
+      post_types: ['experience', 4, null],
+    })
+    expect(normalizeNativeExperiencePostQuery({ post_types: null })).toEqual({ post_types: null })
   })
 
   it('normalizes only top-level post write discriminators', () => {
@@ -41,6 +45,15 @@ describe('native experience REST wire boundary', () => {
       structured_data: { result: 'approved', note: 'data_point is user data' },
     })
     expect(body.post_type).toBe('data_point')
+    expect(normalizeNativeExperiencePostBody(null)).toBeNull()
+    expect(normalizeNativeExperiencePostBody(['data_point'])).toEqual(['data_point'])
+    expect(
+      normalizeNativeExperiencePostBody({
+        post_type: 'experience',
+        experience_template_key: 'bank_account',
+        data_point_vertical: 'credit_card',
+      }),
+    ).toEqual({ post_type: 'experience', experience_template_key: 'bank_account' })
   })
 
   it('restores legacy response names only on known post fields', () => {
@@ -64,6 +77,10 @@ describe('native experience REST wire boundary', () => {
         title: 'Experience',
         structured_data: { note: 'experience_template_key is user data' },
       },
+    })
+    expect(nativeExperiencePostResponse(null)).toBeNull()
+    expect(nativeExperiencePostResponse({ post_type: 'review' })).toEqual({
+      post_type: 'review',
     })
     expect(
       nativeExperiencePostResponse({ markdown: 'experience', structured_data: { result: 'ok' } }),
