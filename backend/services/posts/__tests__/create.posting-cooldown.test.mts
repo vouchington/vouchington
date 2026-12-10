@@ -3,6 +3,7 @@ import { rateLimitConfig } from '@services/user-rate-limits/config'
 import {
   createTestUser,
   createTestUserWithAge,
+  insertTestCard,
   insertTestTopic,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
@@ -90,6 +91,40 @@ describe('posting cooldown', () => {
     await expect(
       createPost(author, WEB_PROVENANCE, { ...input, review_topic_ratings: [secondRating] }),
     ).resolves.toMatchObject({ post_type: 'review' })
+  })
+
+  it('checks every experience topic for the subject after deletion', async () => {
+    restoreConfig = overrideDynamicConfigFieldsForTest(rateLimitConfig, {
+      post_type_cooldowns_enabled: true,
+    })
+    const author = await createTestUserWithAge(2 * 86_400_000)
+    const other = await createTestUserWithAge(2 * 86_400_000)
+    const firstTopic = await insertTestCard({ createdById: author.id })
+    const secondTopic = await insertTestCard({ createdById: author.id })
+    const input = (topicIds: string[]): CreatePostInput => ({
+      post_type: 'experience',
+      title: 'Approved for a credit card',
+      experience_template_key: 'credit_card',
+      structured_data: {
+        vertical: 'credit_card',
+        schema_version: 1,
+        currency: 'usd',
+        topic_ids: topicIds,
+        result: 'approved',
+        credit_score_range: '740-799',
+      },
+    })
+    const post = await createPost(author, WEB_PROVENANCE, input([firstTopic]))
+    await deletePost(author, post)
+    await expect(
+      createPost(author, WEB_PROVENANCE, input([secondTopic, firstTopic])),
+    ).rejects.toMatchObject({ code: POSTING_COOLDOWN })
+    await expect(createPost(other, WEB_PROVENANCE, input([firstTopic]))).resolves.toMatchObject({
+      post_type: 'experience',
+    })
+    await expect(createPost(author, WEB_PROVENANCE, input([secondTopic]))).resolves.toMatchObject({
+      post_type: 'experience',
+    })
   })
 
   it('shares the comment cooldown across replies in a thread and uses the root author gap', async () => {

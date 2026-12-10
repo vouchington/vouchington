@@ -23,7 +23,13 @@ export async function assertPostCreationCooldown(
 ): Promise<void> {
   if (rateLimitConfig.getFields().post_type_cooldowns_enabled !== true) return
   const { postId, postType, rootId, query } = input
-  if (postType !== 'comment' && postType !== 'review' && postType !== 'discussion') return
+  if (
+    postType !== 'comment' &&
+    postType !== 'review' &&
+    postType !== 'discussion' &&
+    postType !== 'experience'
+  )
+    return
   const tier = computeTrustTier(creator, { membershipPlan })
   const now = Date.now()
   let gapSeconds: number
@@ -48,11 +54,13 @@ export async function assertPostCreationCooldown(
       postedAt = await findPreviousReview(query, creator.id, postId, cooldownMinId(now, gapSeconds))
       break
     case 'discussion':
+    case 'experience':
       gapSeconds = getPostTypeGapSeconds(postType, tier)
-      postedAt = await findPreviousDiscussion(
+      postedAt = await findPreviousTaggedPost(
         query,
         creator.id,
         postId,
+        postType,
         cooldownMinId(now, gapSeconds),
       )
       break
@@ -121,16 +129,20 @@ async function findPreviousReview(
   return rows[0]?.created_at ?? null
 }
 
-async function findPreviousDiscussion(
+async function findPreviousTaggedPost(
   query: TransactionQuery,
   authorId: string,
   postId: string,
+  postType: 'discussion' | 'experience',
   minId: string,
 ): Promise<Date | null> {
+  // Until experiences can name a household member, the author is the sole possible subject.
   const { rows } = await query<{ created_at: Date }>(
-    sql`/* createPost.cooldownDiscussion */
+    sql`/* createPost.cooldownTaggedPost */
       WITH incoming_topics AS (
         SELECT topic_id FROM post_explicit_topic_categories WHERE post_id = ${postId}
+        UNION
+        SELECT topic_id FROM post_experience_topics WHERE post_id = ${postId}
         UNION
         SELECT alias.topic_id
         FROM post_topic_alias_sources source
@@ -140,13 +152,16 @@ async function findPreviousDiscussion(
       SELECT p.created_at
       FROM posts p
       WHERE p.created_by_id = ${authorId}
-        AND p.post_type = 'discussion'
+        AND p.post_type = ${postType}
         AND p.id >= ${minId}
         AND p.id <> ${postId}
         AND EXISTS (
           SELECT 1 FROM incoming_topics incoming
           WHERE EXISTS (
             SELECT 1 FROM post_explicit_topic_categories prior
+            WHERE prior.post_id = p.id AND prior.topic_id = incoming.topic_id
+          ) OR EXISTS (
+            SELECT 1 FROM post_experience_topics prior
             WHERE prior.post_id = p.id AND prior.topic_id = incoming.topic_id
           ) OR EXISTS (
             SELECT 1 FROM post_topic_alias_sources source
