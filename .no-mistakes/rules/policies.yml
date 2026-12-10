@@ -1439,6 +1439,18 @@
       - pg-copy-streams
       - pg-copy-streams/**
 
+- name: EXPLAIN domains run independently
+  rule: forbidden-dependencies
+  scope: repository
+  include:
+    - backend/scripts/explain-analyze/run-ordered-scenarios-*.mts
+  options:
+    roots:
+      - backend/scripts/explain-analyze
+    forbiddenFiles:
+      - backend/scripts/explain-analyze/run-ordered-scenarios-*.mts
+    relationships: [import]
+
 - name: api workspace closure excludes worker-only packages
   rule: forbidden-workspace-closure
   scope: repository
