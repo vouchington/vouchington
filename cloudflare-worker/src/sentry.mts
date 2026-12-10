@@ -1,7 +1,6 @@
 // Sentry error monitoring for the Cloudflare Worker edge router.
 // Uses withSentry() for per-request initialization and automatic flushing.
-// Disabled unless the shared fail-closed deployed-environment gate allowlists
-// ENVIRONMENT, so dev, CI, and test environments are always silent.
+// The shared Sentry options enable deployed reporting and opt-in CI loopback capture.
 //
 // Unexpected failures that return a response instead of throwing must call
 // captureWorkerException() themselves. Origin fetch 502s and cache-purge RPC
@@ -14,8 +13,6 @@ import type { BotTier } from './bot-tier.mts'
 import type { Env } from './types.mts'
 
 // Called by withSentry() on each request to build initialization options.
-// Disabled unless ENVIRONMENT is an allowlisted deployed environment
-// (staging/production).
 export function createSentryOptions(env: Env): CloudflareOptions {
   return createVouchaSentryInitOptions({
     dsn: env.SENTRY_DSN,

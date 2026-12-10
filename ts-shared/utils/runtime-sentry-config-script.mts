@@ -1,4 +1,4 @@
-import { getSentryDsnConfig } from './sentry-deployment-gate.mts'
+import { getSentryRuntimeDsn } from './sentry-deployment-gate.mts'
 
 export const RUNTIME_PUBLIC_CONFIG_READY_EVENT = 'voucha:runtime-public-config-ready'
 
@@ -8,7 +8,7 @@ export function buildRuntimeSentryConfigScript(
 ): string {
   const config = {
     environment,
-    sentryDsn: getSentryDsnConfig(sentryWebDsn)?.dsn,
+    sentryDsn: getSentryRuntimeDsn(sentryWebDsn, environment),
   }
   const serializedConfig = JSON.stringify(config)
     .replaceAll('\u2028', '\\u2028')
