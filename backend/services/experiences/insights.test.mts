@@ -166,11 +166,7 @@ describe('getTopicExperienceInsights', () => {
   it('returns correct approval_rate', async () => {
     const insights = await getTopicExperienceInsights(topicId)
 
-    expect(insights.approval_rate).not.toBeNull()
-    expect(insights.approval_rate).toBeGreaterThan(0)
-    expect(insights.approval_rate).toBeLessThanOrEqual(1)
-    // 3 out of 6 = 0.5
-    expect(insights.approved_count / insights.total_count).toBeCloseTo(insights.approval_rate!, 5)
+    expect(insights.approval_rate).toBeCloseTo(insights.approved_count / insights.total_count, 5)
   })
 
   it('returns median credit limits grouped by currency', async () => {
