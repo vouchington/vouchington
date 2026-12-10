@@ -2,11 +2,6 @@ import { beginTransaction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import {
-  copyrightEmailTokenGcCutoffId,
-  deleteOrphanCopyrightEmailThreadTokens,
-  isCopyrightEmailTokenGcConflict,
-} from './operational-retention-token-gc.mts'
 import { deleteAttemptBatch } from './operational-retention-attempt-batch.mts'
 import {
   deleteExpiredCopyrightGuestCapabilities,
@@ -20,7 +15,6 @@ const TABLES = {
   action_attempts: 'copyright_notice_action_attempts',
   delivery_attempts: 'copyright_notice_delivery_attempts',
   guest_capabilities: 'copyright_notice_guest_capabilities',
-  orphan_email_thread_tokens: 'copyright_notice_email_thread_tokens',
 } as const
 
 export type CopyrightOperationalSweepKind = keyof typeof TABLES
@@ -32,7 +26,6 @@ async function deleteSelected(
   kind: CopyrightOperationalSweepKind,
   ids: readonly string[],
   cutoff: Date,
-  tokenGcCutoffId: string,
 ): Promise<number> {
   if (kind === 'action_attempts' || kind === 'delivery_attempts') {
     return deleteAttemptBatch(transaction, kind, ids, cutoff)
@@ -52,9 +45,6 @@ async function deleteSelected(
             AND newer.attempt_number > attempt.attempt_number)`)
     return rowCount ?? 0
   }
-  if (kind === 'orphan_email_thread_tokens') {
-    return deleteOrphanCopyrightEmailThreadTokens(transaction, ids, tokenGcCutoffId)
-  }
   return deleteExpiredCopyrightGuestCapabilities(transaction, ids, cutoff)
 }
 
@@ -63,7 +53,6 @@ async function sweepPage(
   batchSize: number,
   cutoffId: string,
   cutoff: Date,
-  tokenGcCutoffId: string,
   recordIds?: readonly string[],
 ): Promise<SweepResult> {
   await using transaction = await beginTransaction()
@@ -117,7 +106,7 @@ async function sweepPage(
   if (ids.length > 0) {
     await transaction(sql`/* enableCopyrightOperationalRetention */
       SET LOCAL app.copyright_operational_retention = 'on'`)
-    deleted = await deleteSelected(transaction, kind, ids, cutoff, tokenGcCutoffId)
+    deleted = await deleteSelected(transaction, kind, ids, cutoff)
   }
   await transaction.commit()
   return { scanned: rawIds.length, deleted, hasMore }
@@ -137,28 +126,13 @@ export async function sweepCopyrightOperationalRetention(
   const now = options.now ?? new Date()
   const cutoff = new Date(now.getTime() - options.retentionDays * DAY_MS)
   const cutoffId = getMinUuidv7ForDate(cutoff)
-  const tokenGcCutoffId = copyrightEmailTokenGcCutoffId(now)
   let scanned = 0
   let deleted = 0
   let hasMore = false
   // oxlint-disable no-await-in-loop -- the committed cursor determines the next page.
   for (let batch = 0; batch < options.maxBatches; batch += 1) {
-    let page: SweepResult
-    try {
-      // no-mistakes-disable-next-line query-reached-per-item: each capped transaction commits its durable keyset cursor before the next page.
-      page = await sweepPage(
-        kind,
-        options.batchSize,
-        cutoffId,
-        cutoff,
-        tokenGcCutoffId,
-        options.recordIds,
-      )
-    } catch (err) {
-      if (kind !== 'orphan_email_thread_tokens' || !isCopyrightEmailTokenGcConflict(err)) throw err
-      // The aborted page did not advance its cursor; resume on the next scheduled run.
-      return { scanned, deleted, hasMore: false }
-    }
+    // no-mistakes-disable-next-line query-reached-per-item: each bounded transaction commits the cursor for the next page.
+    const page = await sweepPage(kind, options.batchSize, cutoffId, cutoff, options.recordIds)
     scanned += page.scanned
     deleted += page.deleted
     hasMore = page.hasMore

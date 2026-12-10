@@ -110,7 +110,7 @@ export async function insertTestCopyrightAiRun(
         ? `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_submission_guidance_runs
           (id, copyright_notice_submission_id, failed_at) VALUES ($1, $2, $3)`
         : `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_email_intake_recommendation_runs
-          (id, copyright_notice_email_intake_receipt_id, failed_at) VALUES ($1, $2, $3)`,
+          (id, copyright_notice_email_intake_id, failed_at) VALUES ($1, $2, $3)`,
     [id, subjectId, failed ? new Date() : null],
   )
 }
@@ -125,7 +125,7 @@ async function readLatestTestRunId(table: RunTable, subjectId: string) {
         ? `/* readLatestTestRunId */ SELECT id FROM copyright_notice_submission_guidance_runs
           WHERE copyright_notice_submission_id = $1 ORDER BY id DESC LIMIT 1`
         : `/* readLatestTestRunId */ SELECT id FROM copyright_notice_email_intake_recommendation_runs
-          WHERE copyright_notice_email_intake_receipt_id = $1 ORDER BY id DESC LIMIT 1`,
+          WHERE copyright_notice_email_intake_id = $1 ORDER BY id DESC LIMIT 1`,
     [subjectId],
   )
   return rows[0]?.id

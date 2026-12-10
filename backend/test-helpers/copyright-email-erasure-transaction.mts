@@ -4,7 +4,7 @@ import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 export async function withCopyrightEmailErasureTransaction<Result>(
   operation: (transaction: TransactionQuery) => Promise<Result>,
 ): Promise<Result> {
-  await using transaction = await beginTransaction({ isolationLevel: 'serializable' })
+  await using transaction = await beginTransaction()
   const result = await operation(transaction)
   await transaction.commit()
   return result

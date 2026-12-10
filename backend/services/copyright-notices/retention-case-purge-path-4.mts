@@ -43,20 +43,7 @@ export const COPYRIGHT_CASE_PURGE_PATH_4 = [
     ],
     null,
   ],
-  [
-    'copyright_notice_thread_retention_activities',
-    [
-      [
-        'copyright_notice_thread_retention_activities',
-        ['copyright_notice_id'],
-        ['id'],
-        ['copyright_notice_id'],
-        ['copyright_notice_id'],
-        ['copyright_notice_id'],
-      ],
-    ],
-    null,
-  ],
+
   [
     'copyright_notice_urgent_filings',
     [

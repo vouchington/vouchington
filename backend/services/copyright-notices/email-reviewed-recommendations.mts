@@ -29,7 +29,7 @@ export async function assertRecommendationScope(
   if (recommendationId === null) return
   const { rows } = await transaction(sql`/* checkReviewedCopyrightEmailRecommendationScope */
     SELECT id FROM copyright_notice_email_intake_recommendation_identities
-    WHERE id = ${recommendationId} AND copyright_notice_email_intake_receipt_id = ${intakeId}`)
+    WHERE id = ${recommendationId} AND copyright_notice_email_intake_id = ${intakeId}`)
   assertRecommendationAvailable(rows[0])
 }
 
@@ -51,12 +51,12 @@ export async function retainReviewedCopyrightEmailRecommendation(
           THEN intake.current_recommendation_output_ciphertext END
       ) AS ciphertext
       FROM copyright_notice_email_intakes intake
-      JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
+      JOIN copyright_notice_email_intakes receipt ON receipt.id = intake.id
       WHERE intake.id = ${intakeId}
         AND intake.raw_storage_object_id IS NOT NULL AND receipt.erased_at IS NULL
     )
     INSERT INTO copyright_notice_email_reviewed_recommendations (
-      copyright_notice_email_intake_receipt_id,
+      copyright_notice_email_intake_id,
       copyright_notice_email_intake_recommendation_id,
       structured_output_ciphertext
     )

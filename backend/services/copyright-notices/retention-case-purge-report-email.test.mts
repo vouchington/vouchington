@@ -146,7 +146,7 @@ describe('copyright case report coverage', () => {
     }
   })
 
-  it('removes one exclusive thread intake per page while retaining its delivery receipt', async () => {
+  it('clears one exclusive thread intake per page while retaining its SES replay key', async () => {
     const scene = await createRetentionMinimalCase()
     const first = await createUnparsedCopyrightEmailIntake()
     const second = await createUnparsedCopyrightEmailIntake()
@@ -166,12 +166,12 @@ describe('copyright case report coverage', () => {
     expect(await readCopyrightCaseThreadPurgeState(first.id)).toEqual({
       intake: false,
       link: false,
-      receipt: true,
+      replayKey: true,
     })
     expect(await readCopyrightCaseThreadPurgeState(second.id)).toEqual({
       intake: true,
       link: true,
-      receipt: true,
+      replayKey: true,
     })
     await using next = await beginTransaction()
     expect(await deleteCopyrightCaseEmailThreadLinkPage(next, scene.noticeId)).toBe(true)
@@ -180,11 +180,11 @@ describe('copyright case report coverage', () => {
     expect(await readCopyrightCaseThreadPurgeState(second.id)).toEqual({
       intake: false,
       link: false,
-      receipt: true,
+      replayKey: true,
     })
   })
 
-  it('propagates an intake deletion failure and lets the owner roll back both thread rows', async () => {
+  it('rolls back the pointer and case link if clearing the intake fails', async () => {
     const scene = await createRetentionMinimalCase()
     const intake = await createUnparsedCopyrightEmailIntake()
     expect(
@@ -194,13 +194,13 @@ describe('copyright case report coverage', () => {
         linkKind: 'thread',
       }),
     ).toBe(true)
-    const failure = new Error('injected final intake deletion failure')
+    const failure = new Error('injected final intake clear failure')
     await using query = await beginTransaction()
     await expect(
       deleteCopyrightCaseEmailThreadLinkPage(
         rejectQuery(
           query,
-          statement => statement.includes('/* deleteCopyrightCaseEmailThreadIntake */'),
+          statement => statement.includes('/* clearCopyrightCaseEmailIntake */'),
           failure,
         ),
         scene.noticeId,
@@ -210,7 +210,7 @@ describe('copyright case report coverage', () => {
     expect(await readCopyrightCaseThreadPurgeState(intake.id)).toEqual({
       intake: true,
       link: true,
-      receipt: true,
+      replayKey: true,
     })
   })
 })

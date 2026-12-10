@@ -76,20 +76,6 @@ export async function runCopyrightGuestRetentionScenario(): Promise<void> {
             [fixture.protectedSubmissionId, fixture.protectedId],
           )
           assert.deepEqual(submissions, [{ id: fixture.protectedSubmissionId }])
-          const { rows: activities } = await transaction<{
-            noticeId: string
-            lastActivityAt: Date
-          }>(
-            `/* readCopyrightGuestRetentionActivities */
-           SELECT copyright_notice_id AS "noticeId", last_activity_at AS "lastActivityAt"
-           FROM copyright_notice_thread_retention_activities
-           WHERE copyright_notice_id = ANY($1::uuid[]) ORDER BY copyright_notice_id`,
-            [fixture.noticeIds],
-          )
-          assert.deepEqual(
-            activities,
-            fixture.expectedActivities.toSorted((a, b) => a.noticeId.localeCompare(b.noticeId)),
-          )
         }),
       undefined,
       DELETE_MARKER,

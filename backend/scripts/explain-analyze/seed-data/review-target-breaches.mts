@@ -56,22 +56,14 @@ export async function seedReviewTargetBreaches(noticeId: string): Promise<string
     [emailStorageObjectId],
   )
   await write(
-    `/* seedExplainReviewTargetBreaches:emailReceipt */
-    INSERT INTO copyright_notice_email_intake_receipts
-      (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size)
-    VALUES ($1::uuid, 'explain-review-target-breach', decode(repeat('11', 32), 'hex'),
-      sha256(convert_to('explain-review-target-breach-email', 'UTF8')), 1)
-    ON CONFLICT (id) DO NOTHING`,
-    [emailId],
-  )
-  await write(
     `/* seedExplainReviewTargetBreaches:email */
     INSERT INTO copyright_notice_email_intakes
       (id, amazon_ses_message_id, received_at, raw_storage_object_id,
-       raw_sha256, raw_media_type_id,
+       raw_sha256, raw_storage_key_sha256, raw_media_type_id,
        raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict)
     VALUES ($1::uuid, 'explain-review-target-breach', NOW() - INTERVAL '3 hours',
-      $3::uuid, decode(repeat('11', 32), 'hex'), $2::bigint, 1,
+      $3::uuid, decode(repeat('11', 32), 'hex'),
+      sha256(convert_to('explain-review-target-breach-email', 'UTF8')), $2::bigint, 1,
       'pass', 'pass', 'pass', 'pass', 'pass') ON CONFLICT (id) DO NOTHING`,
     [emailId, rows[0].id, emailStorageObjectId],
   )

@@ -56,7 +56,7 @@ async function capturePage(
   registerScenarioContract(scenario, {
     allowEmptyResult: true, // DELETE without RETURNING.
     seededRows: {
-      copyright_notice_email_intake_receipts: oldReviewCount + recentReviewCount,
+      copyright_notice_email_intakes: oldReviewCount + recentReviewCount,
       [reviewedRecommendationRelation]: oldReviewCount + recentReviewCount,
       copyright_email_receipt_preservation_holds:
         observed.filter(candidate => candidate.holdId !== null).length + recentHoldCount,
@@ -67,13 +67,13 @@ async function capturePage(
       { kind: 'queryBinds', token: 'ANY', queryContains: retireQuery },
       {
         kind: 'usesIndexes',
-        indexes: ['copyright_notice_email_intake_receipts_pkey'],
+        indexes: ['copyright_notice_email_intakes_pkey'],
         queryContains: retireQuery,
         noSort: true,
       },
       {
         kind: 'maxProcessedRows',
-        relation: 'copyright_notice_email_intake_receipts',
+        relation: 'copyright_notice_email_intakes',
         captureIndex: 0,
         max: isContinuation ? remainingDue : pageSize,
       },
@@ -97,7 +97,7 @@ async function capturePage(
       // The gate counts the indexed target read and the UPDATE output.
       {
         kind: 'maxProcessedRows',
-        relation: 'copyright_notice_email_intake_receipts',
+        relation: 'copyright_notice_email_intakes',
         captureIndex: 3,
         max: 2 * pageSize,
       },
@@ -174,7 +174,7 @@ export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<voi
       candidates.filter(candidate => candidate.holdId !== null).length + recentHoldCount,
     )
     await write(
-      `/* analyzeCopyrightReceiptReviewCapacity */ ANALYZE copyright_notice_email_intake_receipts, copyright_email_receipt_preservation_holds, ${reviewedRecommendationRelation}`,
+      `/* analyzeCopyrightReceiptReviewCapacity */ ANALYZE copyright_notice_email_intakes, copyright_email_receipt_preservation_holds, ${reviewedRecommendationRelation}`,
     )
     await capturePage('copyright-receipt-review-retirement-first-page', firstPage, candidates, [])
     // Move the first page out of the due window through the real sweep before capturing the next.
@@ -185,7 +185,7 @@ export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<voi
     })
     // Exercise the post-autovacuum visibility-map and stats state directly (#6778).
     await write(
-      '/* vacuumAnalyzeCopyrightReceiptReviewContinuation */ VACUUM (ANALYZE) copyright_notice_email_intake_receipts',
+      '/* vacuumAnalyzeCopyrightReceiptReviewContinuation */ VACUUM (ANALYZE) copyright_notice_email_intakes',
     )
     await capturePage(
       'copyright-receipt-review-retirement-continuation',

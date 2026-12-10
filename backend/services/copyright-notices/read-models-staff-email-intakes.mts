@@ -7,7 +7,6 @@ import { assertNotSuspended } from '@services/users'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { buildCopyrightStaffEmailIntakeQueueTail } from './read-models-staff-email-intakes-sql.mts'
 import {
-  getCopyrightEmailThreadGraphMaxRows,
   getCopyrightStaffEmailQueueInspectedRowCap,
 } from './config.mts'
 import {
@@ -51,11 +50,9 @@ export async function searchCopyrightStaffEmailIntakes(
     return { intakes: [], hasNextPage: false, endCursor: null }
   }
   if (options.intakeIds?.length === 0) return { intakes: [], hasNextPage: false, endCursor: null }
-  const maxGraphRows = await getCopyrightEmailThreadGraphMaxRows()
   const inspectedRowCap = getCopyrightStaffEmailQueueInspectedRowCap()
   const { tail, afterParameterOffset } = buildCopyrightStaffEmailIntakeQueueTail({
     ...options,
-    maxGraphRows,
     inspectedRowCap,
   })
   const identity = Symbol('searchCopyrightStaffEmailIntakes')
@@ -75,12 +72,12 @@ export async function searchCopyrightStaffEmailIntakes(
     sqlLimit: tail.values.at(-1),
   })
   const query = sql`/* searchCopyrightStaffEmailIntakes */
-    SELECT intake.id, queued.received_at, COALESCE(parse.status::text, 'unparsed') AS parse_status,
+    SELECT intake.id, intake.received_at, COALESCE(intake.parse_status::text, 'unparsed') AS parse_status,
       intake.current_recommendation_identity_id AS recommendation_id,
-      link.link_kind, link.copyright_notice_id AS linked_notice_id,
+      intake.link_kind, intake.copyright_notice_id AS linked_notice_id,
       reply.state AS reply_state, COALESCE(reply.bounced_at, reply.failed_at, reply.updated_at) AS reply_since,
       to_char(
-        queued.received_at AT TIME ZONE 'UTC',
+        intake.received_at AT TIME ZONE 'UTC',
         'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
       ) AS cursor_received_at, `.append(tail)
   const { rows } = await write<{
@@ -93,8 +90,6 @@ export async function searchCopyrightStaffEmailIntakes(
     reply_state: 'failed' | 'bounced' | null
     reply_since: Date | null
     cursor_received_at: string
-    has_duplicate_message_id: boolean
-    has_ancestor_notice_conflict: boolean
     has_reply_reference: boolean
   }>(query, options)
   observeSharedDbScope('searchCopyrightStaffEmailIntakes', scope, {

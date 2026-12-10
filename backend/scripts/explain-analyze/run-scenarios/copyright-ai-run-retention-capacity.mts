@@ -47,7 +47,7 @@ export async function runCopyrightAiRunRetentionCapacityScenario(): Promise<void
     {
       kind: 'email_intake_recommendation',
       table: COPYRIGHT_AI_RUN_TABLES.email,
-      subjectColumn: 'copyright_notice_email_intake_receipt_id',
+      subjectColumn: 'copyright_notice_email_intake_id',
       subjectId: intake.id,
     },
   ] as const

@@ -14,13 +14,12 @@ export async function createEmailSubmitterOutcomeInTransaction(
     sender_email_ciphertext: string
     amazon_ses_message_id: string
   }>(sql`/* createEmailSubmitterOutcomeInTransaction:recipient */
-    SELECT parse.sender_email_ciphertext, intake.amazon_ses_message_id
+    SELECT intake.sender_email_ciphertext, intake.amazon_ses_message_id
     FROM copyright_notice_correspondence_messages correspondence
     JOIN copyright_notice_email_intakes intake
       ON intake.id = correspondence.copyright_notice_email_intake_id
-    JOIN copyright_notice_email_intake_parses parse
-      ON parse.copyright_notice_email_intake_id = intake.id AND parse.status = 'succeeded'
-    WHERE correspondence.copyright_notice_submission_id = ${input.submissionId}
+    WHERE intake.parse_status = 'succeeded'
+      AND correspondence.copyright_notice_submission_id = ${input.submissionId}
       AND correspondence.direction = 'inbound'
     ORDER BY correspondence.id
     LIMIT 1

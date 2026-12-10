@@ -58,10 +58,6 @@ export {
   recoverRejectedCopyrightFormReviewEffect,
   searchRecoverableCopyrightFormReviewIntakeIds,
 } from './form-reviews-recovery.mts'
-export {
-  reconcileCopyrightStaffEmailQueueStates,
-  searchCopyrightStaffEmailQueueIntakeIds,
-} from './staff-email-queue-reconcile.mts'
 export type { CopyrightSweepIdPage } from './sweep-id-pages.mts'
 export { reviewCopyrightAppeal } from './submission-reviews.mts'
 export { reviewCopyrightCounterNotice } from './counter-notice-reviews.mts'
@@ -105,7 +101,6 @@ export {
   placeCopyrightEmailReceiptPreservationHold,
   releaseCopyrightEmailReceiptPreservationHold,
 } from './retention-receipt-preservation.mts'
-export { sweepCopyrightCaseThreads } from './operational-retention-threading.mts'
 export {
   currentUserCanApproveCopyrightJurisdictionPolicy,
   getCopyrightJurisdictionAvailability,

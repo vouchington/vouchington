@@ -6,14 +6,10 @@ import { assertNotSuspended } from '@services/users'
 import { toCopyrightAiRun, type CopyrightAiRun } from './ai-run-types.mts'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { collectKeysetPages } from './bounded-reads.mts'
-import { getCopyrightEmailThreadGraphMaxRows } from './config.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import type { CopyrightEmailSesVerdict, CopyrightEmailSesVerdicts } from './email-ses-verdicts.mts'
 import {
-  copyrightEmailAncestorNoticeConflictSql,
-  copyrightEmailDuplicateMessageIdSql,
-  copyrightEmailReplyReferenceSql,
   copyrightEmailReviewPath,
   type CopyrightEmailReviewPath,
 } from './email-thread-review-path.mts'
@@ -41,33 +37,22 @@ export async function getCopyrightStaffEmailIntake(
 ): Promise<CopyrightStaffEmailIntake | null> {
   assertNotSuspended(currentUser)
   if (!currentUserCanReviewCopyrightNotices(currentUser)) return null
-  const maxGraphRows = await getCopyrightEmailThreadGraphMaxRows()
   const intakeQuery = sql`/* getCopyrightStaffEmailIntake */
     SELECT intake.id, intake.amazon_ses_message_id, intake.received_at, intake.raw_media_type_id,
         (SELECT mime_type FROM media_types WHERE id = intake.raw_media_type_id) AS raw_mime_type, intake.raw_byte_size, intake.raw_sha256,
       intake.spf_verdict, intake.dkim_verdict, intake.dmarc_verdict, intake.spam_verdict, intake.virus_verdict,
-      parse.sender_email_ciphertext, parse.subject_ciphertext, parse.body_ciphertext, parse.error_ciphertext,
+      intake.sender_email_ciphertext, intake.subject_ciphertext, intake.body_ciphertext, intake.error_ciphertext,
       intake.current_recommendation_identity_id AS recommendation_id,
       intake.current_recommendation_output_ciphertext AS structured_output_ciphertext,
-      link.link_kind, link.copyright_notice_id AS linked_notice_id,
-      run.id AS run_id, run.status AS run_status, `
-  intakeQuery.append(copyrightEmailDuplicateMessageIdSql())
-  intakeQuery.append(sql` AS has_duplicate_message_id, `)
-  intakeQuery.append(copyrightEmailAncestorNoticeConflictSql(maxGraphRows))
-  intakeQuery.append(sql` AS has_ancestor_notice_conflict, `)
-  intakeQuery.append(copyrightEmailReplyReferenceSql())
-  intakeQuery.append(sql` AS has_reply_reference
+      intake.link_kind, intake.copyright_notice_id AS linked_notice_id,
+      run.id AS run_id, run.status AS run_status,
+      intake.reply_references_ciphertext IS NOT NULL AS has_reply_reference
     FROM copyright_notice_email_intakes intake
-    JOIN copyright_notice_email_intake_receipts receipt
-      ON receipt.id = intake.id AND receipt.erased_at IS NULL
-    LEFT JOIN copyright_notice_email_intake_parses parse ON parse.copyright_notice_email_intake_id = intake.id
-    LEFT JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_email_intake_id = intake.id
     LEFT JOIN LATERAL (SELECT id, status FROM copyright_notice_email_intake_recommendation_runs
-      WHERE copyright_notice_email_intake_receipt_id = intake.id ORDER BY id DESC LIMIT 1) run ON true
+      WHERE copyright_notice_email_intake_id = intake.id ORDER BY id DESC LIMIT 1) run ON true
     WHERE intake.id = ${intakeId}
-      AND intake.raw_storage_object_id IS NOT NULL
-  `)
+      AND intake.raw_storage_object_id IS NOT NULL AND intake.erased_at IS NULL
+  `
   await using transaction = await beginTransaction()
   const { rows } = await transaction<{
     id: string
@@ -91,8 +76,6 @@ export async function getCopyrightStaffEmailIntake(
     linked_notice_id: string | null
     run_id: string | null
     run_status: CopyrightAiRun['status'] | null
-    has_duplicate_message_id: boolean
-    has_ancestor_notice_conflict: boolean
     has_reply_reference: boolean
   }>(intakeQuery)
   await transaction.commit()

@@ -8,7 +8,6 @@ import sql from 'sql-template-strings'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
-import { closeCopyrightStaffEmailQueueReviewSql } from './staff-email-queue-writes.mts'
 import { createCopyrightEmailIntakeResponseInTransaction } from './email-intake-reply.mts'
 import {
   assertEmailReviewSource,
@@ -73,13 +72,10 @@ export async function rejectCopyrightEmailIntake(input: {
     amazon_ses_message_id: string
     parsed_sender_ciphertext: string | null
   }>(sql`/* rejectCopyrightEmailIntake:lock */
-    SELECT intake.amazon_ses_message_id, parse.sender_email_ciphertext AS parsed_sender_ciphertext
+    SELECT intake.amazon_ses_message_id, intake.sender_email_ciphertext AS parsed_sender_ciphertext
     FROM copyright_notice_email_intakes intake
-    LEFT JOIN copyright_notice_email_intake_parses parse
-      ON parse.copyright_notice_email_intake_id = intake.id AND parse.status = 'succeeded'
     WHERE intake.id = ${input.intakeId} AND intake.raw_storage_object_id IS NOT NULL
-      AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
-        WHERE receipt.id = intake.id AND receipt.erased_at IS NULL)
+      AND intake.erased_at IS NULL
     FOR UPDATE OF intake
   `)
   const intake = rows[0]
@@ -89,9 +85,9 @@ export async function rejectCopyrightEmailIntake(input: {
   const { rows: decisions } = await transaction<{ decision: string; response_id: string | null }>(
     sql`/* rejectCopyrightEmailIntake:existing */
       SELECT receipt.review_decision AS decision, response.id AS response_id
-      FROM copyright_notice_email_intake_receipts receipt
+      FROM copyright_notice_email_intakes receipt
       LEFT JOIN copyright_notice_delivery_work_items response
-        ON response.copyright_notice_email_intake_receipt_id = receipt.id
+        ON response.copyright_notice_email_intake_id = receipt.id
         AND response.delivery_kind IN ('email_intake_rejected', 'email_intake_needs_information')
       WHERE receipt.id = ${input.intakeId} AND receipt.review_decision IS NOT NULL`,
   )
@@ -130,7 +126,7 @@ export async function rejectCopyrightEmailIntake(input: {
     () =>
       transaction(sql`/* rejectCopyrightEmailIntake */
     INSERT INTO copyright_notice_email_intake_reviews (
-      copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
+      copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id,
       reviewed_at, reviewed_by_id, decision, rationale_ciphertext
     ) VALUES (
       ${input.intakeId}, ${input.recommendationId}, CURRENT_TIMESTAMP, ${input.currentUser.id},
@@ -140,14 +136,13 @@ export async function rejectCopyrightEmailIntake(input: {
     () =>
       transaction(
         sql`/* rejectCopyrightEmailIntake:currentDecision */
-    WITH changed_intakes AS (
-    UPDATE copyright_notice_email_intake_receipts SET
+    UPDATE copyright_notice_email_intakes SET
       review_decision = 'rejected', reviewed_at = CURRENT_TIMESTAMP,
       reviewed_by_id = ${input.currentUser.id},
       review_rationale_ciphertext = ${rationaleCiphertext}
     WHERE id = ${input.intakeId}
     RETURNING id
-    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
+    `,
       ),
   ])
   const recipientEmail = parsedSender ?? replyEmail
@@ -180,14 +175,8 @@ async function assertNoThreadCorrespondenceDecision(
 ): Promise<void> {
   const { rows } = await transaction(sql`/* rejectCopyrightEmailIntake:threadReview */
     SELECT 1
-    FROM copyright_notice_email_intake_notice_links link
-    WHERE link.copyright_notice_email_intake_id = ${intakeId}
-      AND link.link_kind = 'thread'
-    UNION ALL
-    SELECT 1
-    FROM copyright_notice_email_intake_notice_links decided_link
-    WHERE decided_link.copyright_notice_email_intake_id = ${intakeId}
-      AND decided_link.correspondence_action IN ('admitted', 'rejected')
+    FROM copyright_notice_email_intakes
+    WHERE id = ${intakeId} AND link_kind = 'thread'
     LIMIT 1
   `)
   assert(!rows[0], 409, 'Thread-linked copyright email cannot be rejected as an initial intake')

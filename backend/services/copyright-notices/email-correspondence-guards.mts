@@ -35,7 +35,7 @@ export async function assertNoInitialIntakeReview(
   intakeId: string,
 ): Promise<void> {
   const { rows } = await transaction(sql`/* copyrightEmailIntake:noInitialReview */
-    SELECT 1 FROM copyright_notice_email_intake_receipts
+    SELECT 1 FROM copyright_notice_email_intakes
     WHERE id = ${intakeId} AND review_decision IS NOT NULL
   `)
   assert(!rows[0], 409, 'Thread-linked copyright email cannot receive an initial intake review')

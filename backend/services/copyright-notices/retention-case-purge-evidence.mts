@@ -3,7 +3,6 @@ import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
 import sql from 'sql-template-strings'
 import { retireCopyrightIntakeDeliveries } from './delivery-live-source.mts'
 import { deleteCopyrightEvidenceObjectVersionPage } from './evidence-object-version-page.mts'
-import { hideCopyrightStaffEmailQueueIntakesSql } from './staff-email-queue-writes.mts'
 
 type OwnerCursor = CopyrightCasePurgeJobData['evidenceOwner']
 type EvidenceSource = { id: string; intake_id: string | null; storage_object_id: string | null }
@@ -44,9 +43,8 @@ export async function eraseCopyrightCaseEvidencePage(
           .append(cursor)
           .append(sql` ORDER BY id LIMIT 1`)
       : sql`/* readCopyrightCaseEmailEvidence */
-        SELECT link.id, intake.id AS intake_id, intake.raw_storage_object_id AS storage_object_id
-        FROM copyright_notice_email_intake_notice_links link
-        JOIN copyright_notice_email_intakes intake ON intake.id = link.copyright_notice_email_intake_id
+        SELECT link.id, link.id AS intake_id, link.raw_storage_object_id AS storage_object_id
+        FROM copyright_notice_email_intakes link
         WHERE link.copyright_notice_id = ${noticeId}::uuid`
           .append(afterId === null ? sql`` : sql` AND link.id > ${afterId}::uuid`)
           .append(sql` ORDER BY link.id LIMIT 1`)
@@ -90,10 +88,8 @@ export async function eraseCopyrightCaseEvidencePage(
       ORDER BY id LIMIT ${workLimit}`)
     if (proof.family === 'intakes')
       ownerQuery = sql`/* readCopyrightEvidenceIntakeOwners */
-        SELECT intake.id, link.copyright_notice_id
+        SELECT intake.id, intake.copyright_notice_id
         FROM copyright_notice_email_intakes intake
-        LEFT JOIN copyright_notice_email_intake_notice_links link
-          ON link.copyright_notice_email_intake_id = intake.id
         WHERE intake.raw_storage_object_id = ${object.id}::uuid`
         .append(proof.afterId === null ? sql`` : sql` AND intake.id > ${proof.afterId}::uuid`)
         .append(sql` ORDER BY intake.id LIMIT ${workLimit}`)
@@ -138,15 +134,11 @@ export async function eraseCopyrightCaseEvidencePage(
       UPDATE copyright_notice_evidence_artifacts SET storage_object_id = NULL
       WHERE id = ${source.id}::uuid AND storage_object_id = ${object.id}::uuid`)
   } else if (source.intake_id) {
-    const { rows: unlinked } = await query<{ id: string }>(
-      sql`/* unlinkCopyrightCaseEmailEvidence */
-      WITH changed_intakes AS (
+    await retireCopyrightIntakeDeliveries(query, source.intake_id)
+    await query(sql`/* unlinkCopyrightCaseEmailEvidence */
       UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
       WHERE id = ${source.intake_id}::uuid AND raw_storage_object_id = ${object.id}::uuid
-      RETURNING id
-      )`.append(hideCopyrightStaffEmailQueueIntakesSql()),
-    )
-    if (unlinked.length === 1) await retireCopyrightIntakeDeliveries(query, source.intake_id)
+      `)
   }
   await query(sql`/* deleteUnreferencedCopyrightEvidenceRegistry */
     DELETE FROM copyright_notice_storage_objects object WHERE object.id = ${object.id}::uuid

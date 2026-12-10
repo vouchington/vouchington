@@ -1,128 +1,94 @@
+import { beginBoundedTransaction } from '@data-stores/psql'
 import type { QueryExecutor, TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { retireCopyrightIntakeDeliveries } from './delivery-live-source.mts'
-import { hideCopyrightStaffEmailQueueIntakesSql } from './staff-email-queue-writes.mts'
 import {
-  deleteChildPage,
-  deleteUnlinkedAncestorEdgePage,
+  copyrightUnlinkedEmailErasureEligibility,
+  deleteCopyrightEmailRecommendationPage,
   eraseStorage,
-  lastActivityAndBlockers,
 } from './operational-retention-email-intake-operations.mts'
 
-export type EdgeCursor = {
-  phase: 'unlinked_reply_edges' | 'unlinked_ancestor_edges' | null
-  edgeId: string | null
-}
-
-export async function eraseIntakePage(
+export async function markUnlinkedCopyrightEmailIntakeErased(
   transaction: TransactionQuery,
   intakeId: string,
   cutoff: Date,
-  childLimit: number,
-  edgeCursor: EdgeCursor,
-  queryAfterStorage?: (transaction: TransactionQuery) => QueryExecutor,
-): Promise<{ complete: boolean; erased: boolean; failure?: unknown }> {
-  const { rows: liveRows } = await transaction<{ raw_storage_object_id: string | null }>(
-    sql`/* inspectUnlinkedCopyrightEmailIntake */
-      SELECT raw_storage_object_id FROM copyright_notice_email_intakes
-      WHERE id = ${intakeId}`,
+): Promise<boolean> {
+  // lock-reason: stops a new preservation hold from falling between the eligibility check and
+  // private field erasure. Hold placement uses the same intake row before inserting a hold.
+  const { rows } = await transaction<{ erased_at: Date | null }>(sql`
+    /* markUnlinkedCopyrightEmailIntakeErased:lock */
+    SELECT erased_at FROM copyright_notice_email_intakes WHERE id = ${intakeId} FOR UPDATE
+  `)
+  if (!rows[0]) return false
+  if (rows[0].erased_at) return true
+  const result = await transaction(
+    sql`/* markUnlinkedCopyrightEmailIntakeErased */
+    UPDATE copyright_notice_email_intakes intake
+    SET erased_at = CURRENT_TIMESTAMP, parse_status = NULL, parsed_at = NULL,
+      sender_email_ciphertext = NULL, sender_name_ciphertext = NULL, subject_ciphertext = NULL,
+      body_ciphertext = NULL, message_id_ciphertext = NULL, reply_references_ciphertext = NULL,
+      error_ciphertext = NULL, attachments = NULL, current_recommendation_identity_id = NULL,
+      current_recommendation_output_ciphertext = NULL, recommendation_completed_at = NULL,
+      has_failed_rejection_reply = false, has_failed_information_reply = false
+    WHERE intake.id = ${intakeId} AND intake.erased_at IS NULL AND `.append(
+      copyrightUnlinkedEmailErasureEligibility(cutoff),
+    ),
   )
-  if (liveRows.length === 0) return { complete: true, erased: false }
-  const state = await lastActivityAndBlockers(transaction, intakeId)
-  if (
-    !state ||
-    state.is_linked ||
-    state.has_promoted_review ||
-    state.has_active_delivery ||
-    state.has_preservation_hold ||
-    (state.erased_at === null && state.last_activity_at > cutoff)
-  ) {
-    return { complete: true, erased: false }
-  }
+  return result.rowCount === 1
+}
+
+/** Delivery state writers update the work item before its intake. The committed marker
+ * closes delivery admission while this transaction records retirement without the intake lock. */
+export async function retireErasedCopyrightEmailIntakeDeliveries(intakeId: string): Promise<void> {
+  await using transaction = await beginBoundedTransaction({
+    connectionTimeoutMs: 5_000,
+    statementTimeoutMs: 20_000,
+  })
+  await transaction(sql`/* enableUnlinkedCopyrightIntakeDeliveryRetirement */
+    SET LOCAL app.copyright_retention_erasure = 'on'`)
+  await retireCopyrightIntakeDeliveries(transaction, intakeId)
+  await transaction.commit()
+}
+
+/** The committed erased marker fences readers and writers before object deletion begins. */
+export async function eraseCopyrightEmailIntakeEvidence(
+  intakeId: string,
+  childLimit: number,
+  queryAfterStorage?: (transaction: TransactionQuery) => QueryExecutor,
+): Promise<boolean> {
+  await using transaction = await beginBoundedTransaction({
+    connectionTimeoutMs: 5_000,
+    statementTimeoutMs: 20_000,
+  })
+  // lock-reason: prevents deleting an object while staff places an intake preservation hold;
+  // writer: placeCopyrightEmailReceiptPreservationHold acquires the intake before writing the hold.
+  const { rows } = await transaction<{ raw_storage_object_id: string | null }>(sql`
+    /* eraseCopyrightEmailIntakeEvidence:ownedObject */
+    SELECT raw_storage_object_id FROM copyright_notice_email_intakes
+    WHERE id = ${intakeId} AND erased_at IS NOT NULL FOR UPDATE
+  `)
+  if (!rows[0]) return true
+  const { rowCount: activeHold } =
+    await transaction(sql`/* eraseCopyrightEmailIntakeEvidence:hold */
+    SELECT 1 FROM copyright_email_receipt_preservation_holds
+    WHERE copyright_notice_email_intake_id = ${intakeId} AND released_at IS NULL`)
+  if (activeHold) return true
   await transaction(sql`/* enableUnlinkedCopyrightEmailRetention */
     SELECT set_config('app.copyright_retention_erasure', 'on', true),
       set_config('app.copyright_operational_retention', 'on', true)`)
-  // Commit the replay fence on its own bounded tick before any irreversible S3 call.
-  // A process crash or later database failure cannot make partly erased evidence admissible.
-  if (state.erased_at === null) {
-    await transaction(
-      sql`/* markUnlinkedCopyrightEmailReceiptErased */
-      WITH changed_intakes AS (
-      UPDATE copyright_notice_email_intake_receipts
-      SET erased_at = COALESCE(erased_at, CURRENT_TIMESTAMP)
-      WHERE id = ${intakeId}
-      RETURNING id
-      )`.append(hideCopyrightStaffEmailQueueIntakesSql()),
-    )
-  }
-  await retireCopyrightIntakeDeliveries(transaction, intakeId)
-  if (state.erased_at === null) return { complete: false, erased: true }
-  let storage: Awaited<ReturnType<typeof eraseStorage>>
-  try {
-    storage = await eraseStorage(
-      transaction,
-      intakeId,
-      liveRows[0]!.raw_storage_object_id,
-      childLimit,
-    )
-  } catch (err) {
-    if (['40001', '40P01'].includes((err as { code?: string } | null)?.code ?? '')) throw err
-    // S3 can delete some versions while refusing others. Commit the replay fence even then;
-    // the live pointer remains owned by the next bounded retry.
-    return { complete: false, erased: true, failure: err }
-  }
-  if (!storage.complete) {
-    return { complete: false, erased: true }
-  }
-  let remaining = childLimit - storage.scanned
-  if (remaining === 0) return { complete: false, erased: true }
-  const childQuery = queryAfterStorage?.(transaction) ?? transaction
-  const children = [
-    'copyright_notice_email_intake_recommendations',
-    'copyright_notice_email_intake_attachments',
-    'copyright_notice_email_intake_parses',
-  ] as const
-  for (const table of children) {
-    if (remaining === 0) return { complete: false, erased: true }
-    // oxlint-disable-next-line no-await-in-loop -- each FK child must be deleted before its parent.
-    remaining -= await deleteChildPage(childQuery, intakeId, remaining, table)
-  }
-  if (remaining === 0) return { complete: false, erased: true }
-  if (edgeCursor.phase !== 'unlinked_ancestor_edges') {
-    const page = await deleteUnlinkedAncestorEdgePage(
-      transaction,
-      intakeId,
-      'reply',
-      edgeCursor.edgeId,
-      remaining,
-    )
-    remaining -= page.scanned
-    edgeCursor.phase = page.done ? 'unlinked_ancestor_edges' : 'unlinked_reply_edges'
-    edgeCursor.edgeId = page.done ? null : page.lastId
-    if (!page.done || remaining === 0) return { complete: false, erased: true }
-  }
-  const edgePage = await deleteUnlinkedAncestorEdgePage(
+  const storage = await eraseStorage(
     transaction,
     intakeId,
-    'ancestor',
-    edgeCursor.edgeId,
-    remaining,
+    rows[0].raw_storage_object_id,
+    childLimit,
   )
-  remaining -= edgePage.scanned
-  edgeCursor.phase = 'unlinked_ancestor_edges'
-  edgeCursor.edgeId = edgePage.lastId
-  if (!edgePage.done || remaining === 0) return { complete: false, erased: true }
-  if (remaining === 0) return { complete: false, erased: true }
-  remaining -= await deleteChildPage(
-    transaction,
-    intakeId,
-    remaining,
-    'copyright_notice_email_thread_references',
-  )
-  if (remaining === 0) return { complete: false, erased: true }
-  // Child deletes are committed in bounded pages. The final parent delete is guarded by all FKs,
-  // including a late link or legal record that appeared after the eligibility check.
-  await transaction(sql`/* deleteUnlinkedCopyrightEmailIntake */
-    DELETE FROM copyright_notice_email_intakes WHERE id = ${intakeId}`)
-  return { complete: true, erased: true }
+  const remaining = childLimit - storage.scanned
+  let complete = false
+  if (storage.complete && remaining > 0) {
+    const childQuery = queryAfterStorage?.(transaction) ?? transaction
+    const deleted = await deleteCopyrightEmailRecommendationPage(childQuery, intakeId, remaining)
+    complete = deleted < remaining
+  }
+  await transaction.commit()
+  return complete
 }

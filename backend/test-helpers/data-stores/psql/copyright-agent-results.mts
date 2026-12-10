@@ -7,8 +7,8 @@ export async function countTestCopyrightEmailRecommendations(noticeId: string): 
     /* countTestCopyrightEmailRecommendations */
     SELECT count(*)::integer AS count
     FROM copyright_notice_email_intake_recommendations recommendation
-    JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_email_intake_id = recommendation.copyright_notice_email_intake_id
+    JOIN copyright_notice_email_intakes link
+      ON link.id = recommendation.copyright_notice_email_intake_id
     WHERE link.copyright_notice_id = ${noticeId}::uuid`)
   return rows[0]?.count ?? 0
 }

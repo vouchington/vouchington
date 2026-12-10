@@ -1,45 +1,26 @@
 import sql from 'sql-template-strings'
 
-function pendingEmailIntakeEligibility() {
-  return sql`intake.raw_storage_object_id IS NOT NULL
-    AND intake.recommendation_completed_at IS NULL
-    AND receipt.erased_at IS NULL
-    AND receipt.review_decision IS NULL
-    AND (
-      SELECT link.correspondence_action IN ('admitted', 'rejected') OR (
-        SELECT notice.evidence_erased_at IS NOT NULL
-        FROM copyright_notices notice WHERE notice.id = link.copyright_notice_id
-      )
-      FROM copyright_notice_email_intake_notice_links link
-      WHERE link.copyright_notice_email_intake_id = intake.id
-    ) IS NOT TRUE`
-}
-
 export function buildPendingCopyrightEmailDispatchWalk(
   after: string | undefined,
   inspectedRowCap: number,
   hardMax: number,
 ) {
-  // Walk parses in intake ID order. Only succeeded parses need the other eligibility checks.
-  // Resolve the limit once at execution so custom plans also favor the ordered index path.
   return sql`/* getPendingCopyrightAgentDispatches */
-    SELECT parse.copyright_notice_email_intake_id AS id,
-      CASE WHEN parse.status = 'succeeded' THEN (
-        SELECT true
-        FROM copyright_notice_email_intakes intake
-        JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
-        WHERE intake.id = parse.copyright_notice_email_intake_id
-          AND `
-    .append(pendingEmailIntakeEligibility())
-    .append(sql`
-      ) IS TRUE ELSE false END AS eligible
+    SELECT intake.id,
+      intake.parse_status = 'succeeded' AND intake.raw_storage_object_id IS NOT NULL
+        AND intake.recommendation_completed_at IS NULL AND intake.erased_at IS NULL
+        AND intake.is_awaiting_review
+        AND NOT EXISTS (SELECT 1 FROM copyright_notices erased
+          WHERE erased.id = intake.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL)
+        AS eligible
     FROM (
-      SELECT copyright_notice_email_intake_id, status
-      FROM copyright_notice_email_intake_parses`)
-    .append(after ? sql` WHERE copyright_notice_email_intake_id > ${after}::uuid` : sql``)
+      SELECT id, parse_status, raw_storage_object_id, recommendation_completed_at,
+        erased_at, is_awaiting_review, copyright_notice_id
+      FROM copyright_notice_email_intakes
+      WHERE parse_status IS NOT NULL`.append(after ? sql` AND id > ${after}::uuid` : sql``)
     .append(sql`
-      ORDER BY copyright_notice_email_intake_id
+      ORDER BY id
       LIMIT (SELECT LEAST(${inspectedRowCap}::integer, ${hardMax}::integer))
-    ) parse
-    ORDER BY id`)
+    ) intake
+    ORDER BY intake.id`)
 }

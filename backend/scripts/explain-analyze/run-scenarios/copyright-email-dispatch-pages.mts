@@ -42,7 +42,7 @@ export async function runCopyrightEmailDispatchPages(
         { kind: 'queryBinds', token: 'LEAST' },
         {
           kind: 'usesIndexes',
-          indexes: ['uq_copyright_notice_email_intake_parses__intake_id'],
+          indexes: ['idx_cpyrght_ntc_eml_intks__parsed_id'],
           noSort: true,
         },
         { kind: 'maxBitmapIndexRows', max: 0 },
@@ -53,10 +53,10 @@ export async function runCopyrightEmailDispatchPages(
         },
         {
           kind: 'maxProcessedRows',
-          relation: 'copyright_notice_email_intake_receipts',
+          relation: 'copyright_notice_email_intakes',
           max: eligibilityReads,
         },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intake_parses', max: 1_000 },
+        { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intakes', max: 1_000 },
       ],
     })
     await runAndCapture(

@@ -128,7 +128,7 @@ export async function recordMcpCallAudit(
       await query(
         `/* recordMcpCallAudit:legalRationales */
        INSERT INTO copyright_decision_rationales
-         (id, copyright_notice_id, copyright_notice_email_intake_receipt_id,
+         (id, copyright_notice_id, copyright_notice_email_intake_id,
           copyright_repeat_infringer_review_identity_id, account_user_id, recorded_by_id,
           tool_name, rationale_ciphertext)
        SELECT event.id,
@@ -163,10 +163,8 @@ export async function recordMcpCallAudit(
              notice.id, form_intake.copyright_notice_id, submission.copyright_notice_id,
              hold_assessment.copyright_notice_id, repeat_incident.copyright_notice_id)
              AND erased.evidence_erased_at IS NOT NULL)
-         AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
-           JOIN copyright_notices erased
-             ON erased.id = link.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-           WHERE link.copyright_notice_email_intake_id = email_intake.id)`,
+         AND NOT EXISTS (SELECT 1 FROM copyright_notices erased
+           WHERE erased.id = email_intake.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL)`,
         [
           context.actorUserId,
           rationales.map(row => row.id),

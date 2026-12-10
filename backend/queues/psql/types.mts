@@ -70,8 +70,6 @@ export const COPYRIGHT_RETENTION_FAMILIES = [
   'copyrightGuestCapabilities',
   'copyrightUnlinkedEmailIntakes',
   'copyrightReceiptReviews',
-  'copyrightCaseThreads',
-  'copyrightOrphanEmailThreadTokens',
   'copyrightAiRuns',
 ] as const
 

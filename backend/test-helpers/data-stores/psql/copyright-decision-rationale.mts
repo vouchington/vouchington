@@ -33,7 +33,7 @@ export async function insertTestCopyrightDecisionRationaleForIntake(
   await write(
     `/* insertTestCopyrightDecisionRationaleForIntake */
      INSERT INTO copyright_decision_rationales
-       (id, copyright_notice_email_intake_receipt_id, recorded_by_id, tool_name, rationale_ciphertext)
+       (id, copyright_notice_email_intake_id, recorded_by_id, tool_name, rationale_ciphertext)
      VALUES ($1, $2, $3, 'replay_copyright_intent', $4)`,
     [
       id,

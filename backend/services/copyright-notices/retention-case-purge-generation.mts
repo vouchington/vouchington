@@ -15,7 +15,7 @@ const generationProducers = new Set([
   'copyright_notice_legal_hold_resolutions',
   'copyright_notice_action_work_items',
   'copyright_notice_deadlines',
-  'copyright_notice_email_intake_notice_links',
+  'copyright_notice_email_intakes',
   'copyright_repeat_infringer_incidents',
   'copyright_notice_delivery_work_items',
   'copyright_notice_guest_capabilities',

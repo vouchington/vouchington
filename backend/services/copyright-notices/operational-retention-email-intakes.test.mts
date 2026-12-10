@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { rejectQuery } from '@voucha/test-helpers/injected-failures'
-import { positionCopyrightOperationalCursor } from '@voucha/test-helpers/copyright-operational-retention'
 import {
   linkTestCopyrightEmailIntake,
   readCopyrightIntakeLegalDelivery,
@@ -10,12 +9,8 @@ import {
   readCopyrightIntakeAuditRecommendation,
   seedCopyrightIntakeLegalDelivery,
   seedCopyrightIntakeAuditReview,
-  seedTestCopyrightAncestorEdge,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
-import {
-  readReviewedCopyrightEmailRecommendation,
-  reinsertCopyrightEmailRecommendationForTest,
-} from '@voucha/test-helpers/copyright-recommendation-page'
+import { readReviewedCopyrightEmailRecommendation } from '@voucha/test-helpers/copyright-recommendation-page'
 import {
   commitCopyrightEmailReceiptErasureMarker,
   readCopyrightIntakeRetentionState,
@@ -28,6 +23,7 @@ import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from '@voucha/test-helpers/servi
 import { declineTestCopyrightEmailIntake } from '@voucha/test-helpers/services/copyright-notices/declined-email-intake'
 import { failTestCopyrightDeliveryIntent } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
 import { readTestCopyrightDeliveryIntentReplayFacts } from '@voucha/test-helpers/data-stores/psql/copyright-email-intake-reply-replays'
+import { appendCopyrightEmailIntakeRecommendation } from './email-recommendations.mts'
 import { createCopyrightEmailIntake, ErasedCopyrightEmailIntakeReplay } from './email-intakes.mts'
 import { sweepUnlinkedCopyrightEmailIntakes } from './operational-retention-email-intakes.mts'
 import { placeCopyrightEmailReceiptPreservationHold } from './retention-receipt-preservation.mts'
@@ -40,13 +36,17 @@ describe('copyright operational email intake retention', () => {
   const bucket = useCopyrightEvidenceBucket()
   it('fences a failed reply in the same tick that erases the receipt', async () => {
     const { intakeId, intentId } = await declineTestCopyrightEmailIntake()
-    const options = { now: future(91), retentionDays: 90, childLimit: 20, maxBatches: 1 }
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', intakeId)
+    const options = {
+      now: future(91),
+      retentionDays: 90,
+      childLimit: 20,
+      maxBatches: 1,
+      intakeIds: [intakeId],
+    }
     await expect(sweepUnlinkedCopyrightEmailIntakes(options)).resolves.toMatchObject({ erased: 0 })
 
     await failTestCopyrightDeliveryIntent(intentId)
     const failed = await readTestCopyrightDeliveryIntentReplayFacts(intentId)
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', intakeId)
     await expect(sweepUnlinkedCopyrightEmailIntakes(options)).resolves.toMatchObject({ erased: 1 })
 
     await expect(readTestCopyrightDeliveryIntentReplayFacts(intentId)).resolves.toEqual({
@@ -54,7 +54,8 @@ describe('copyright operational email intake retention', () => {
       intake_source_retired_at: expect.any(Date),
     })
     await expect(readCopyrightIntakeRetentionState(intakeId)).resolves.toMatchObject({
-      hasRawObject: true,
+      intakeExists: true,
+      hasRawObject: false,
     })
   })
 
@@ -63,7 +64,6 @@ describe('copyright operational email intake retention', () => {
     const intake = await createRetentionParsedEmail('held-standalone-receipt')
     await seedCopyrightIntakeAuditReview(intake.id)
     await placeCopyrightEmailReceiptPreservationHold(reviewer, intake.id, 'court_request')
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
     await sweepCopyrightUnlinkedEmailUntilCommitted(intake.id, {
       now: future(91),
       retentionDays: 90,
@@ -80,7 +80,6 @@ describe('copyright operational email intake retention', () => {
     const intake = await createRetentionParsedEmail('post-s3-database-failure')
     await bucket.put(intake.raw_storage_key)
     await commitCopyrightEmailReceiptErasureMarker(intake.id)
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
     let reachedPostStorageWrite = false
     await expect(
       sweepCopyrightUnlinkedEmailUntilCommitted(intake.id, {
@@ -132,14 +131,12 @@ describe('copyright operational email intake retention', () => {
     const legalDelivery = await readCopyrightIntakeLegalDelivery(deliveryId)
     await bucket.put(linked.raw_storage_key)
     await bucket.put(legal.raw_storage_key, { versions: 2 })
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', linked.id)
     await sweepCopyrightUnlinkedEmailUntilCommitted(linked.id, {
       now: future(91),
       retentionDays: 90,
       childLimit: 20,
       maxTicks: 10,
     })
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', legal.id)
     await sweepCopyrightUnlinkedEmailUntilCommitted(legal.id, {
       now: future(91),
       retentionDays: 90,
@@ -154,7 +151,7 @@ describe('copyright operational email intake retention', () => {
       hasRawObject: true,
     })
     expect(await readCopyrightIntakeRetentionState(legal.id)).toMatchObject({
-      intakeExists: false,
+      intakeExists: true,
       receiptExists: true,
       hasRawObject: false,
       parseCount: 0,
@@ -163,60 +160,12 @@ describe('copyright operational email intake retention', () => {
     expect(await readCopyrightIntakeLegalDelivery(deliveryId)).toEqual(legalDelivery)
   })
 
-  it('erases an unlinked intake while keeping both directions of linked-case ancestry', async () => {
-    const notice = await createRetentionMinimalCase()
-    const linked = await createRetentionParsedEmail('linked-ancestry', {
-      sesMessageId: notice.initialEmailSesMessageId,
-    })
-    const unlinked = await createRetentionParsedEmail('unlinked-ancestry')
-    const other = await createRetentionParsedEmail('other-ancestry')
-    await linkTestCopyrightEmailIntake(linked.id, notice.noticeId)
-    await seedTestCopyrightAncestorEdge(unlinked.id, linked.id)
-    await seedTestCopyrightAncestorEdge(linked.id, unlinked.id)
-    await seedTestCopyrightAncestorEdge(unlinked.id, other.id)
-    await bucket.put(unlinked.raw_storage_key)
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', unlinked.id)
-    const injectedSerializationFailure = Object.assign(
-      new Error('owned unlinked email retention page serialization failure'),
-      { code: '40001' },
-    )
-    let reachedInjectedAbort = false
-    await sweepCopyrightUnlinkedEmailUntilCommitted(unlinked.id, {
-      now: future(91),
-      retentionDays: 90,
-      childLimit: 1,
-      // The original 30-page bound covers this fixture and its one forced aborted tick.
-      maxTicks: 30,
-      queryAfterStorage: transaction =>
-        reachedInjectedAbort
-          ? transaction
-          : rejectQuery(
-              transaction,
-              statement => {
-                if (!statement.includes('/* deleteUnlinkedCopyrightEmailRecommendations */'))
-                  return false
-                reachedInjectedAbort = true
-                return true
-              },
-              injectedSerializationFailure,
-            ),
-    })
-    expect(reachedInjectedAbort).toBe(true)
-    expect(await readCopyrightIntakeRetentionState(unlinked.id)).toMatchObject({
-      intakeExists: false,
-      receiptExists: true,
-      ancestorCount: 2,
-    })
-    expect(await bucket.countVersions(unlinked.raw_storage_key)).toBe(0)
-  })
-
   it('preserves an unlinked staff decision audit row while erasing its raw private intake', async () => {
     const intake = await createRetentionParsedEmail('reviewed')
     const { reviewId, recommendationId } = await seedCopyrightIntakeAuditReview(intake.id)
     const legalReview = await readCopyrightIntakeAuditReview(reviewId)
     const referencedRecommendation = await readCopyrightIntakeAuditRecommendation(recommendationId)
     await bucket.put(intake.raw_storage_key)
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
     await sweepCopyrightUnlinkedEmailUntilCommitted(intake.id, {
       now: future(91),
       retentionDays: 90,
@@ -225,7 +174,7 @@ describe('copyright operational email intake retention', () => {
     })
     expect(await bucket.countVersions(intake.raw_storage_key)).toBe(0)
     expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
-      intakeExists: false,
+      intakeExists: true,
       receiptExists: true,
       hasRawObject: false,
       parseCount: 0,
@@ -237,7 +186,13 @@ describe('copyright operational email intake retention', () => {
       structured_output_ciphertext: referencedRecommendation?.structured_output_ciphertext,
     })
     await expect(
-      reinsertCopyrightEmailRecommendationForTest(intake.id, recommendationId),
-    ).rejects.toThrow('copyright email intake is under retention erasure')
+      appendCopyrightEmailIntakeRecommendation({
+        intakeId: intake.id,
+        inputSha256: Buffer.alloc(32, 12),
+        promptVersion: 'erasure-late-write',
+        model: 'test-model',
+        structuredOutput: { classification: 'notice' },
+      }),
+    ).resolves.toBe(false)
   })
 })

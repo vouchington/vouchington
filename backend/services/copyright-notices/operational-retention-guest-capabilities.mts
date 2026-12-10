@@ -14,7 +14,7 @@ export async function lockCopyrightGuestCapabilityCases(
     ORDER BY notice.id FOR KEY SHARE OF notice`)
 }
 
-/** The original expiry clock survives removal of unused live authentication material. */
+/** Expired capabilities with no filing can be deleted. */
 export async function deleteExpiredCopyrightGuestCapabilities(
   transaction: TransactionQuery,
   ids: readonly string[],
@@ -32,19 +32,7 @@ export async function deleteExpiredCopyrightGuestCapabilities(
           WHERE submission.copyright_notice_guest_capability_id = capability.id
           LIMIT 1
         ) IS NULL
-      RETURNING copyright_notice_id, updated_at, expires_at, revoked_at
-    ), retained_clock AS (
-      INSERT INTO copyright_notice_thread_retention_activities
-        (copyright_notice_id, last_activity_at)
-      SELECT copyright_notice_id,
-        MAX(GREATEST(updated_at,
-          CASE WHEN revoked_at IS NULL THEN expires_at ELSE updated_at END))
-      FROM deleted GROUP BY copyright_notice_id ORDER BY copyright_notice_id
-      ON CONFLICT (copyright_notice_id) DO UPDATE
-        SET last_activity_at = GREATEST(
-          copyright_notice_thread_retention_activities.last_activity_at,
-          EXCLUDED.last_activity_at)
-      RETURNING copyright_notice_id
+      RETURNING 1
     )
     SELECT COUNT(*)::int AS deleted_count FROM deleted`)
   return rows[0]!.deleted_count

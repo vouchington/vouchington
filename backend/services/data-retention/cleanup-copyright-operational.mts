@@ -2,7 +2,6 @@ import {
   sweepCopyrightOperationalRetention,
   sweepUnlinkedCopyrightEmailIntakes,
   sweepCopyrightReceiptReviews,
-  sweepCopyrightCaseThreads,
 } from '@services/copyright-notices'
 import {
   getDataRetentionLimits,
@@ -19,8 +18,6 @@ export type CopyrightRetentionFamily =
   | 'copyrightGuestCapabilities'
   | 'copyrightUnlinkedEmailIntakes'
   | 'copyrightReceiptReviews'
-  | 'copyrightCaseThreads'
-  | 'copyrightOrphanEmailThreadTokens'
   | 'copyrightAiRuns'
 
 type CopyrightRetentionCleanupResult = Partial<
@@ -82,21 +79,6 @@ export async function runCopyrightOperationalRetentionCleanup(
     })
   if (active('copyrightReceiptReviews'))
     result.copyrightReceiptReviews = await sweepCopyrightReceiptReviews(limits)
-  if (active('copyrightCaseThreads'))
-    result.copyrightCaseThreads = await sweepCopyrightCaseThreads({
-      batchSize: limits.batchSize,
-      maxBatches: limits.maxBatches,
-      replyDays: readDataRetentionField('copyright_email_thread_reply_days'),
-      now: options.now,
-    })
-  if (active('copyrightOrphanEmailThreadTokens'))
-    result.copyrightOrphanEmailThreadTokens = await sweepCopyrightOperationalRetention(
-      'orphan_email_thread_tokens',
-      {
-        ...limits,
-        retentionDays: readDataRetentionField('copyright_unlinked_email_intake_days'),
-      },
-    )
   if (active('copyrightAiRuns'))
     result.copyrightAiRuns = await cleanupCopyrightAiRuns({
       ...limits,
