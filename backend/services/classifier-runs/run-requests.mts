@@ -28,7 +28,7 @@ export async function requestClassifierRuns(
   const slugs = [...input.classifierSlugs]
   await query(
     sql`/* markStaleClassifierRunRequests */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_classifier_run_requests__post or idx_classifier_run_requests__rss_feed_item; a LIMIT would leave stale rows. classifiers.slug selects one classifier per supplied slug and the subject identity indexes permit one request per classifier and digest.
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- The post or item index scopes invalidation to one subject and the requested classifiers. Every unsettled older digest must become stale before current work is armed.
     UPDATE classifier_run_requests request
     SET stale_at = clock_timestamp()
     FROM classifiers classifier
@@ -75,7 +75,7 @@ export async function requestRssFeedItemClassifierRuns(
   const ids = [...rssFeedItemIds]
   const slugs = [...classifierSlugs]
   await query(sql`/* markStaleRssFeedItemClassifierRunRequests */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_classifier_run_requests__rss_feed_item; a LIMIT would leave stale rows. classifiers.slug selects one classifier per supplied slug and uq_classifier_run_requests__identity_rss_feed_item permits one request per classifier, item, and digest.
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- The feed-item index scopes invalidation to the upserted IDs. Each can have multiple obsolete digests per classifier, and all must become stale before current work is armed.
     UPDATE classifier_run_requests request
     SET stale_at = clock_timestamp()
     FROM classifiers classifier, rss_feed_items item

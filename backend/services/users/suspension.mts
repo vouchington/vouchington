@@ -120,7 +120,7 @@ export async function unsuspendUser(
   }
 
   const { rowCount } = await query(sql`/* unsuspendUser */
-      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_user_suspensions__user with no row bound; a LIMIT would leave stale rows.
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- The user index scopes the account transition. Every unlifted suspension must be closed before publication and billing see the account as reinstated.
       UPDATE user_suspensions
       SET lifted_at = CURRENT_TIMESTAMP,
           lifted_by_id = ${currentUser!.id}
