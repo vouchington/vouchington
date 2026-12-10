@@ -67,7 +67,9 @@ CREATE TABLE experiences (
 
 ALTER TABLE experiences
   ADD CONSTRAINT fk_experiences__subject_membership_id
-  FOREIGN KEY (subject_membership_id) REFERENCES household_members(id) ON DELETE SET NULL;
+  FOREIGN KEY (subject_membership_id) REFERENCES household_members(id) ON DELETE SET NULL NOT VALID;
+
+ALTER TABLE experiences VALIDATE CONSTRAINT fk_experiences__subject_membership_id;
 
 CREATE INDEX idx_experiences__subject_membership_id
   ON experiences (subject_membership_id) WHERE subject_membership_id IS NOT NULL;

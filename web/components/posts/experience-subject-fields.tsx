@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -47,12 +48,7 @@ export function ExperienceSubjectFields({
     <>
       {showSubjectSelect && (
         <div className='space-y-1'>
-          <label
-            htmlFor='experience-subject'
-            className='text-sm font-medium'
-          >
-            {t('shared.experienceTemplate.form.subject')}
-          </label>
+          <Label htmlFor='experience-subject'>{t('shared.experienceTemplate.form.subject')}</Label>
           <Select
             value={activeSubjectId}
             onValueChange={onSubjectChange}
@@ -60,7 +56,7 @@ export function ExperienceSubjectFields({
           >
             <SelectTrigger
               id='experience-subject'
-              aria-label='Experience subject'
+              aria-label={t('shared.experienceTemplate.form.subject')}
               data-pw='experience-subject-select'
             >
               <SelectValue />

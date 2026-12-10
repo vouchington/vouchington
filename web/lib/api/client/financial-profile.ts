@@ -24,10 +24,12 @@ export function getMyFinancialProfileClient(
 
 export function updateMyFinancialProfile(
   body: FinancialProfileUpdateBody,
-  experiencePostId: string,
+  experiencePostId?: string,
 ): Promise<FinancialProfileResponseBody> {
-  return clientApi.put<FinancialProfileResponseBody>(
-    `/api/v1/my/financial-profile?experience_post_id=${encodeURIComponent(experiencePostId)}`,
-    body,
-  )
+  const path = '/api/v1/my/financial-profile'
+  const url =
+    experiencePostId === undefined
+      ? path
+      : `${path}?experience_post_id=${encodeURIComponent(experiencePostId)}`
+  return clientApi.put<FinancialProfileResponseBody>(url, body)
 }
