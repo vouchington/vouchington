@@ -49,7 +49,7 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   if (kind === 'review_dispute_lifecycle_changes') {
     await reviewDisputeHistoryRetentionConfig.waitForInitialization()
   }
-  const cutoff = historyCutoffFor(kind, now)
+  const cutoff = { date: historyCutoffFor(kind, now), now }
   const lowerBoundId = options.lowerBoundDate ? getMinUuidv7ForDate(options.lowerBoundDate) : null
   const upperBoundId = options.upperBoundDate ? getMinUuidv7ForDate(options.upperBoundDate) : null
   let scanned = 0
@@ -62,7 +62,6 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
       kind,
       batchSize,
       cutoff,
-      now,
       lowerBoundId,
       upperBoundId,
       testCursorId,
@@ -81,8 +80,7 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
 async function cleanupHistoryPage(
   kind: HistoryKind,
   batchSize: number,
-  cutoff: Date,
-  now: Date,
+  cutoff: { date: Date; now: Date },
   lowerBoundId: string | null,
   upperBoundId: string | null,
   testCursorId: string | null,
@@ -91,9 +89,10 @@ async function cleanupHistoryPage(
   await using transaction = await beginTransaction()
   const persistent = lowerBoundId === null || persistentCursorForTest
   let cursorId = testCursorId
-  let sweepCutoffId = getMinUuidv7ForDate(cutoff)
+  let sweepCutoffId = getMinUuidv7ForDate(cutoff.date)
   if (upperBoundId && upperBoundId < sweepCutoffId) sweepCutoffId = upperBoundId
   if (persistent) {
+    const { now } = cutoff
     await transaction(
       `/* ensureHistoryRetentionCursor */
        INSERT INTO history_retention_cursors (cleanup_name)
@@ -156,7 +155,7 @@ async function cleanupHistoryPage(
     await transaction(
       `/* enableHistoryRetentionDelete */ SELECT set_config('app.history_retention_cleanup', 'on', true)`,
     )
-    changed = await mutatePage(transaction, kind, pageIds, cutoff, now)
+    changed = await mutatePage(transaction, kind, pageIds, cutoff)
   }
   const nextCursorId = monotonic
     ? (forwardIds.at(-1) ?? cursorId)

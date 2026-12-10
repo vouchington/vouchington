@@ -20,8 +20,7 @@ export async function mutatePage(
   query: TransactionQuery,
   kind: HistoryKind,
   ids: string[],
-  cutoff: Date,
-  now: Date,
+  { date: cutoff, now }: { date: Date; now: Date },
 ): Promise<number> {
   switch (kind) {
     case 'dynamic_configuration_revisions': {
