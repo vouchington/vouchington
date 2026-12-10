@@ -75,6 +75,10 @@ the timeout as a query-plan failure or rerunning the job.
 
 ## Gates
 
+- The required plan verdict uses two captures on the regular seed. It flags large selective
+  sequential scans and full large inputs sorted or hashed for small results, in addition to
+  severe buffer overruns. A finding must appear in both captures. Near-cost access paths and
+  bounded operators can pass. [Scan and operator criteria](../../../../backend/scripts/explain-analyze/excessive-plan-work.mts)
 - **Shared buffers per returned row.** The check measures execution-root shared hits plus reads
   per returned row. Empty results and writes without `RETURNING` use one row. Both captures must
   exceed four times the greater of 128 buffers per row or the measured bound for that capture.
@@ -84,6 +88,9 @@ the timeout as a query-plan failure or rerunning the job.
 - **Plan mode in CI baseline identities.** CI runs compare mode, so an `auto` baseline key has no
   effect there. For the buffer baseline, record only the plan modes with confirmed overages.
   Copy each exact identity from a compare-mode capture.
+- Exact index and plan-shape expectations, timing, resource pressure, and the existing statistics
+  sample baseline provide diagnostics. Scenario result and capture integrity checks still verify
+  the fixture and its statements.
 - Materialized views cannot be explained through `REFRESH`, so their scenarios explain the defining
   query from `pg_get_viewdef`.
 
@@ -96,7 +103,7 @@ planner output also selects the full suite. An empty plan skips the EXPLAIN seed
 
 Every push to main runs the full suite. Each shard checks that it ran its complete scenario
 manifest. When adding or moving a scenario, declare its ID in the manifest owned by its runner.
-Full runs also check stale baseline entries across all shards.
+Full runs also report stale baseline entries across all shards.
 
 The [EXPLAIN ANALYZE workflow](../../../../.github/workflows/explain-analyze.yml) owns the seed-step
 timeout. Shrink fixtures or batch seed work to fit it; never raise that timeout to accommodate a

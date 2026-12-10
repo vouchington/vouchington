@@ -1,4 +1,4 @@
-import type { ExplainResult } from '@vouchington/explain-plan'
+import type { ExplainResult, PlanNode } from '@vouchington/explain-plan'
 import { describe, expect, it, vi } from 'vitest'
 import { analyzePairedResults } from './analyze-command.mts'
 import { assertNoGenericPlanRegressions } from './generic-plan-regressions.mts'
@@ -36,154 +36,128 @@ describe('explain analyze paired results', () => {
     )
   })
 
-  it('rejects disallowed resource pressure', () => {
-    const result = {
-      name: 'spilling-query',
-      // ast-grep-ignore: no-sql-in-backend-tests -- synthetic ExplainResult fixture for analyze-command unit test
-      query_text: 'SELECT 1',
-      plan: { Plan: { 'Node Type': 'Sort', 'Temp Written Blocks': 1 } },
-      execution_time_ms: 1,
-      planning_time_ms: 1,
-      timestamp: new Date().toISOString(),
+  it('reports resource pressure without failing a bounded plan', () => {
+    const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const spilling = measuredPlan({
+        'Node Type': 'Sort',
+        'Actual Rows': 25,
+        'Actual Loops': 1,
+        'Temp Written Blocks': 1,
+      })
+      expect(() => analyzePairedResults('fixture.json', [spilling], [spilling])).not.toThrow()
+      expect(diagnostic.mock.calls.flat().join(' ')).toContain('temp-written')
+    } finally {
+      diagnostic.mockRestore()
     }
-    expect(() => analyzePairedResults('fixture.json', [result], [result], {})).toThrow(
-      'spilling-query',
-    )
   })
 
-  it('allows only exact baseline pressure fingerprints', () => {
-    const pressureResult = {
-      name: 'known-query',
-      scenario_id: 'known-scenario',
-      capture_index: 0,
-      plan_cache_mode: 'auto' as const,
-      // ast-grep-ignore: no-sql-in-backend-tests -- synthetic ExplainResult fixture for analyze-command unit test
-      query_text: 'SELECT 1',
-      plan: {
-        Plan: { 'Node Type': 'Sort', 'Relation Name': 'posts', 'Temp Written Blocks': 1 },
-      },
-      execution_time_ms: 1,
-      planning_time_ms: 1,
-      timestamp: new Date().toISOString(),
+  it('accepts a different bounded plan and buffer count on the repeated capture', () => {
+    const first = measuredPlan({
+      'Node Type': 'Index Scan',
+      'Relation Name': 'posts',
+      'Actual Rows': 25,
+      'Actual Loops': 1,
+      'Shared Hit Blocks': 250,
+    })
+    const repeat = measuredPlan({
+      'Node Type': 'Hash',
+      'Actual Rows': 25,
+      'Actual Loops': 1,
+      'Shared Hit Blocks': 4_500,
+      Plans: [wholeScan(25)],
+    })
+    expect(() => analyzePairedResults('fixture.json', [first], [repeat])).not.toThrow()
+  })
+
+  it('rejects only sustained selective sequential scans of a large table', () => {
+    const filtered = {
+      ...wholeScan(25),
+      'Rows Removed by Filter': 49_975,
+      Filter: '(archived IS FALSE)',
     }
-    const identity = 'known-scenario|0|known-query|auto'
-    expect(() =>
-      analyzePairedResults('fixture.json', [pressureResult], [pressureResult], {
-        [identity]: ['Sort:posts:temp-written'],
+    const bad = measuredPlan(filtered)
+    const indexed = measuredPlan({ ...filtered, 'Node Type': 'Index Scan' })
+    expect(() => analyzePairedResults('fixture.json', [bad], [indexed])).not.toThrow()
+    expect(() => analyzePairedResults('fixture.json', [bad], [bad])).toThrow('scanned:posts')
+  })
+
+  it('accepts a selective scan when the index alternative costs about the same', () => {
+    const tied = {
+      ...measuredPlan({
+        ...wholeScan(25),
+        'Rows Removed by Filter': 49_975,
+        'Total Cost': 900,
+        Filter: '(archived IS FALSE)',
       }),
-    ).not.toThrow()
-    expect(() =>
-      analyzePairedResults('fixture.json', [pressureResult], [pressureResult], {
-        [identity]: ['Sort:posts:temp-read'],
-      }),
-    ).toThrow('temp-written')
-  })
-
-  it('rejects WAL pressure only when both captures show it', () => {
-    const cold = walResult(11)
-    const warm = walResult(1)
-    expect(() => analyzePairedResults('fixture.json', [cold], [warm], {})).not.toThrow()
-    expect(() => analyzePairedResults('fixture.json', [cold], [cold], {})).toThrow('Sort:-:wal')
-  })
-
-  it('rejects WAL pressure when a node fingerprint and the query aggregate trade places', () => {
-    const nodePressure = modifyTableWal(11, 5)
-    const aggregatePressure = modifyTableWal(9, 5)
-    expect(() =>
-      analyzePairedResults('fixture.json', [nodePressure], [aggregatePressure], {}),
-    ).toThrow('ModifyTable:-:wal')
-    expect(() =>
-      analyzePairedResults('fixture.json', [aggregatePressure], [nodePressure], {}),
-    ).toThrow('query:wal-aggregate')
-  })
-
-  it('allows one-capture aggregate WAL and pressure that moves between nodes', () => {
-    const aggregate = modifyTableWal(6, 6)
-    const calm = modifyTableWal(2, 2)
-    expect(() => analyzePairedResults('fixture.json', [aggregate], [calm], {})).not.toThrow()
-    expect(() =>
-      analyzePairedResults('fixture.json', [walResult(11)], [walResult(11, 'Hash')], {}),
-    ).not.toThrow()
-  })
-
-  it('still rejects first-capture temp pressure when the repeat is clean', () => {
-    const spilling = {
-      name: 'spilling-query',
-      // ast-grep-ignore: no-sql-in-backend-tests -- synthetic ExplainResult fixture for analyze-command unit test
-      query_text: 'SELECT 1',
-      plan: { Plan: { 'Node Type': 'Sort', 'Temp Written Blocks': 1 } },
-      execution_time_ms: 1,
-      planning_time_ms: 1,
-      timestamp: '2026-11-06T00:00:00.000Z',
+      no_seq_scan_total_cost: 880,
     }
-    const clean = {
-      ...spilling,
-      plan: { Plan: { 'Node Type': 'Sort' } },
+    expect(() => analyzePairedResults('fixture.json', [tied], [tied])).not.toThrow()
+  })
+
+  it.each([
+    ['Sort', 'sorted'],
+    ['Hash', 'hashed'],
+    ['Aggregate', 'hashed'],
+  ])('rejects a %s over a large relation for a small result', (type, operation) => {
+    const operator = {
+      'Node Type': type,
+      'Parent Relationship': 'Outer',
+      'Actual Rows': 25,
+      'Actual Loops': 1,
+      Strategy: type === 'Aggregate' ? 'Hashed' : undefined,
+      Plans: [
+        {
+          ...wholeScan(100_000),
+          Filter: '(deleted_at IS NULL)',
+          'Rows Removed by Filter': 9,
+        },
+      ],
     }
-    expect(() => analyzePairedResults('fixture.json', [spilling], [clean], {})).toThrow(
-      'temp-written',
+    const plan = measuredPlan({
+      'Node Type': 'Limit',
+      'Actual Rows': 25,
+      'Actual Loops': 1,
+      Plans: [operator],
+    })
+    expect(() => analyzePairedResults('fixture.json', [plan], [plan])).toThrow(`${operation}:posts`)
+  })
+
+  it('rejects sustained high buffer work even when the plan uses an index', () => {
+    const plan = measuredPlan({
+      'Node Type': 'Index Scan',
+      'Relation Name': 'posts',
+      'Actual Rows': 25,
+      'Actual Loops': 1,
+      'Shared Hit Blocks': 30_000,
+    })
+    expect(() => analyzePairedResults('fixture.json', [plan], [plan])).toThrow(
+      'EXPLAIN buffer budget exceeded',
     )
-  })
-
-  it('enforces the scoped WAL budget without allowing other pressure', () => {
-    const limit = 10 * 1024 * 1024
-    const result = {
-      name: 'capacity-query',
-      scenario_id: 'post-url-capacity-maximum-overcap',
-      // ast-grep-ignore: no-sql-in-backend-tests -- synthetic ExplainResult fixture for analyze-command unit test
-      query_text: 'UPDATE users SET markdown = markdown',
-      plan: { Plan: { 'Node Type': 'ModifyTable', 'WAL Bytes': limit - 1 } },
-      execution_time_ms: 1,
-      planning_time_ms: 1,
-      timestamp: new Date().toISOString(),
-    }
-    const analyze = (candidate: typeof result) =>
-      analyzePairedResults('fixture.json', [candidate], [candidate], {})
-    expect(() => analyze(JSON.parse(JSON.stringify(result)) as typeof result)).not.toThrow()
-    expect(() =>
-      analyze({ ...result, plan: { Plan: { 'Node Type': 'ModifyTable', 'WAL Bytes': limit } } }),
-    ).toThrow('wal')
-    for (const pressure of [
-      { 'Temp Read Blocks': 1 },
-      { 'Temp Written Blocks': 1 },
-      { 'Sort Space Type': 'Disk' },
-      { 'Hash Batches': 2 },
-    ]) {
-      expect(() =>
-        analyze({ ...result, plan: { Plan: { ...result.plan.Plan, ...pressure } } }),
-      ).toThrow('pressure')
-    }
   })
 })
 
-function walResult(megabytes: number, nodeType = 'Sort') {
+function wholeScan(rows: number) {
   return {
-    name: 'wal-query',
-    scenario_id: 'wal-scenario',
-    capture_index: 0,
-    plan_cache_mode: 'auto' as const,
-    // ast-grep-ignore: no-sql-in-backend-tests -- synthetic ExplainResult fixture for analyze-command unit test
-    query_text: 'UPDATE relation SET deleted_at = now()',
-    plan: {
-      Plan: { 'Node Type': nodeType, 'WAL Bytes': megabytes * 1024 * 1024 },
-    },
-    execution_time_ms: 1,
-    planning_time_ms: 1,
-    timestamp: '2026-11-06T00:00:00.000Z',
+    'Node Type': 'Seq Scan',
+    'Relation Name': 'posts',
+    'Parent Relationship': 'Outer',
+    'Actual Rows': rows,
+    'Actual Loops': 1,
   }
 }
 
-function modifyTableWal(exclusiveMegabytes: number, childMegabytes: number) {
-  const bytes = 1024 * 1024
+function measuredPlan(root: PlanNode): ExplainResult {
   return {
-    ...walResult(exclusiveMegabytes, 'ModifyTable'),
-    plan: {
-      Plan: {
-        'Node Type': 'ModifyTable',
-        'WAL Bytes': (exclusiveMegabytes + childMegabytes) * bytes,
-        Plans: [{ 'Node Type': 'Insert', 'WAL Bytes': childMegabytes * bytes }],
-      },
-    },
+    name: 'boundedPage:force_custom_plan',
+    scenario_id: 'bounded-page',
+    capture_index: 0,
+    plan_cache_mode: 'force_custom_plan',
+    query_text: '',
+    plan: { Plan: root },
+    execution_time_ms: 1,
+    planning_time_ms: 1,
+    timestamp: '2026-11-06T00:00:00.000Z',
   }
 }
 

@@ -20,29 +20,17 @@ function recordedScenarioError(run: () => Promise<void>): Promise<void> {
 }
 
 describe('writeResults', () => {
-  it('persists a gate-rejected captured plan', async () => {
+  it('persists a captured plan when the scenario produces no witness rows', async () => {
     vi.resetModules()
     vi.stubEnv('EXPLAIN_PLAN_CACHE_MODE', 'auto')
     const captured = await import('@voucha/test-helpers/query-capture')
-    const expectations = await import('./plan-expectations.mts')
     const failures = await import('./scenario-failures.mts')
     const support = await import('./run-support.mts')
-    expectations.registerScenarioContract('membership-refunds-already-refunded-batch', {
-      expectations: [
-        {
-          kind: 'usesIndexes',
-          indexes: [
-            'idx_membership_refunds__stripe_charge_id',
-            'idx_membership_refunds__stripe_payment_intent_id',
-          ],
-        },
-      ],
-    })
-    await support.runAndCapture('membership-refunds-already-refunded-batch', async () => {
-      await captured.executeCapturedStatement('/* postSearch */ SELECT 1')
+    await support.runAndCapture('post-search-new', async () => {
+      await captured.executeCapturedStatement('/* postSearch */ SELECT 1 WHERE false')
     })
     const failing = support.getResults().at(-1)
-    expect(failing?.query_text).toBe('/* postSearch */ SELECT 1')
+    expect(failing?.query_text).toBe('/* postSearch */ SELECT 1 WHERE false')
     let recorded: unknown
     expect(() => {
       try {
@@ -51,14 +39,10 @@ describe('writeResults', () => {
         recorded = err
         throw err
       }
-    }).toThrow(
-      '1 EXPLAIN scenario failure(s) [membership-refunds-already-refunded-batch] and 0 run check failure(s)',
-    )
+    }).toThrow('1 EXPLAIN scenario failure(s) [post-search-new] and 0 run check failure(s)')
     expect(() => {
       throw (recorded as AggregateError).errors[0]
-    }).toThrow(
-      'postSearch must use index(es) idx_membership_refunds__stripe_charge_id, idx_membership_refunds__stripe_payment_intent_id',
-    )
+    }).toThrow('postSearch (post-search-new) produced no analyzable plan with real rows')
     const outputDir = mkdtempSync(join(tmpdir(), 'explain-results-'))
     try {
       support.prepareOutputDir(outputDir)
