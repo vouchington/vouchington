@@ -95,13 +95,11 @@ describe('experience submission', () => {
     const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
     const authorRequest = createRequest()
     await authorRequest.authenticateAs(author)
-    const mismatch = await authorRequest
-      .post('/api/v1/posts')
-      .send({
-        ...post,
-        experience_template_key: 'university',
-        structured_data: { ...post.structured_data, result: 'approved' },
-      })
+    const mismatch = await authorRequest.post('/api/v1/posts').send({
+      ...post,
+      experience_template_key: 'university',
+      structured_data: { ...post.structured_data, result: 'approved' },
+    })
     expect({ status: mismatch.status, body: mismatch.body }).toMatchObject({ status: 422 })
     const created = await authorRequest.post('/api/v1/posts').send(post)
     expect({ status: created.status, body: created.body }).toMatchObject({ status: 201 })

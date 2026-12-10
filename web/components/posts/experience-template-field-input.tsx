@@ -1,13 +1,12 @@
 'use client'
 
-import { useState } from 'react'
-import { CURRENCIES, type CurrencyCode, type Money, type MoneyRange } from '@ts-shared/money'
+import type { CurrencyCode } from '@ts-shared/money'
 import type { ExperienceField } from '@ts-shared/experiences'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ExperienceFieldError } from './experience-field-error'
-import { experienceFieldAria, type ExperienceFieldErrors } from './experience-validation'
-import { BankAccountMoneyInput } from './bank-account-money-input'
+import { experienceFieldErrorId, type ExperienceFieldErrors } from './experience-validation'
+import { ExperienceTemplateMoneyField } from './experience-template-money-field'
 
 const selectClassName =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm'
@@ -36,7 +35,7 @@ export function ExperienceTemplateFieldInput({
   const label = translate(field.labelKey)
   if (field.kind === 'money' || field.kind === 'money_range') {
     return (
-      <MoneyField
+      <ExperienceTemplateMoneyField
         id={id}
         label={label}
         kind={field.kind}
@@ -49,14 +48,15 @@ export function ExperienceTemplateFieldInput({
     )
   }
   if (field.kind === 'choice' || field.kind === 'boolean') {
+    const hasError = field.id === 'credit_score_range' && !!errors.credit_score_range
     return (
       <div className='space-y-1'>
         <Label htmlFor={id}>{label}</Label>
         <select
           id={id}
           className={selectClassName}
-          {...(field.id === 'credit_score_range' &&
-            experienceFieldAria(errors, 'credit_score_range'))}
+          aria-invalid={hasError || undefined}
+          aria-describedby={hasError ? experienceFieldErrorId('credit_score_range') : undefined}
           disabled={disabled}
           value={typeof value === 'boolean' || typeof value === 'string' ? String(value) : ''}
           onChange={event =>
@@ -118,97 +118,5 @@ export function ExperienceTemplateFieldInput({
         }
       />
     </div>
-  )
-}
-
-type MoneyFieldProps = Omit<FieldProps, 'field' | 'errors'> & {
-  label: string
-  kind: 'money' | 'money_range'
-}
-
-function MoneyField({
-  id,
-  label,
-  kind,
-  value,
-  onChange,
-  translate,
-  defaultCurrency,
-  disabled,
-}: MoneyFieldProps) {
-  const money = kind === 'money' ? (value as Money | undefined) : undefined
-  const range = kind === 'money_range' ? (value as MoneyRange | undefined) : undefined
-  const [emptyCurrency, setEmptyCurrency] = useState(defaultCurrency)
-  const currency = money?.currency ?? range?.minimum.currency ?? emptyCurrency
-  return (
-    <fieldset className='space-y-2'>
-      <legend className='text-sm font-medium'>{label}</legend>
-      <div className='space-y-1'>
-        <Label htmlFor={`${id}-currency`}>
-          {translate('shared.experienceTemplate.form.currency')}
-        </Label>
-        <select
-          id={`${id}-currency`}
-          className={selectClassName}
-          disabled={disabled || !!money || !!range}
-          value={currency}
-          aria-describedby={money || range ? `${id}-currency-help` : undefined}
-          onChange={event => {
-            setEmptyCurrency(event.target.value as CurrencyCode)
-            onChange(undefined)
-          }}
-        >
-          {CURRENCIES.map(item => (
-            <option
-              key={item.code}
-              value={item.code}
-            >
-              {item.code.toUpperCase()}
-            </option>
-          ))}
-        </select>
-      </div>
-      {(money || range) && (
-        <p
-          id={`${id}-currency-help`}
-          className='text-sm text-muted-foreground'
-        >
-          {translate('shared.experienceTemplate.form.clearAmountToChangeCurrency')}
-        </p>
-      )}
-      {kind === 'money' ? (
-        <BankAccountMoneyInput
-          id={id}
-          label={label}
-          disabled={disabled}
-          currency={currency}
-          money={money}
-          onChange={next => onChange(next ?? undefined)}
-        />
-      ) : (
-        <div className='grid gap-3 sm:grid-cols-2'>
-          <BankAccountMoneyInput
-            id={`${id}-minimum`}
-            label={translate('shared.experienceTemplate.form.minimum')}
-            disabled={disabled}
-            currency={currency}
-            money={range?.minimum}
-            onChange={minimum =>
-              onChange(minimum ? { minimum, maximum: range?.maximum ?? null } : undefined)
-            }
-          />
-          <BankAccountMoneyInput
-            id={`${id}-maximum`}
-            label={translate('shared.experienceTemplate.form.maximum')}
-            disabled={disabled || !range}
-            currency={currency}
-            money={range?.maximum}
-            onChange={maximum => {
-              if (range) onChange({ ...range, maximum })
-            }}
-          />
-        </div>
-      )}
-    </fieldset>
   )
 }

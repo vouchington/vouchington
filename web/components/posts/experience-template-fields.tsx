@@ -6,7 +6,7 @@ import { EXPERIENCE_TEMPLATES, type BuiltInExperienceTemplateKey } from '@ts-sha
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ExperienceFieldError } from './experience-field-error'
-import { experienceFieldAria, type ExperienceFieldErrors } from './experience-validation'
+import { experienceFieldErrorId, type ExperienceFieldErrors } from './experience-validation'
 import { ExperienceTemplateFieldInput } from './experience-template-field-input'
 
 export type ExperienceTemplateValues = {
@@ -90,7 +90,8 @@ export function ExperienceTemplateFields({
               id={`${id}-outcome`}
               className={selectClassName}
               required
-              {...experienceFieldAria(errors, 'result')}
+              aria-invalid={errors.result ? true : undefined}
+              aria-describedby={errors.result ? experienceFieldErrorId('result') : undefined}
               disabled={disabled || !attempt}
               value={value.outcome}
               onChange={event => onChange({ ...value, outcome: event.target.value })}
