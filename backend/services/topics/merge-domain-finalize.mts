@@ -1,6 +1,5 @@
-import { assertWhitelistedSqlIdentifier, type TransactionQuery } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import type { TopicMergeOperationRow } from './merge-operation-types.mts'
-import { emptyTopicMergeMetricStats } from './merge-metrics-stats.mts'
 import { buildElectionStatsUpdateQuery } from '@services/elections-votes/shared/vote-stats-update-query'
 import { TOPIC_ELECTION_CONFIG } from '@services/elections-votes/topic/config'
 import { recordTopicMergePublicationChange } from '@services/post-publication/capture-topic-merge'
@@ -35,14 +34,8 @@ async function finalizeTopicMergeProjection(
   query: TransactionQuery,
   operation: TopicMergeOperationRow,
 ): Promise<void> {
-  const metricKeys = Object.keys(emptyTopicMergeMetricStats())
-  const statsKeys: string[] = []
-  for (const key of metricKeys) {
-    const valid = assertWhitelistedSqlIdentifier(key, metricKeys, 'topicMergeMetricStat')
-    if (!key.startsWith('votes_')) statsKeys.push(valid)
-  }
   await writeTopicMergeVoteProjection(query, operation)
-  await writeTopicMergeRatingsAndSource(query, operation, statsKeys)
+  await writeTopicMergeRatingsAndSource(query, operation)
 }
 
 async function writeTopicMergeVoteProjection(
@@ -77,15 +70,27 @@ async function writeTopicMergeVoteProjection(
 async function writeTopicMergeRatingsAndSource(
   query: TransactionQuery,
   operation: TopicMergeOperationRow,
-  statsKeys: string[],
 ): Promise<void> {
   const stats = operation.metric_stats
   await query(
-    `/* finalizeTopicMergeDomain metrics */ INSERT INTO topic_metrics(topic_id,ratings__revision,${statsKeys.join(', ')})
-    VALUES($1::uuid,1,${statsKeys.map((_, index) => `$${index + 2}`).join(', ')})
-    ON CONFLICT(topic_id) DO UPDATE SET ${statsKeys.map(key => `${key}=EXCLUDED.${key}`).join(', ')},
+    `/* finalizeTopicMergeDomain metrics */ INSERT INTO topic_metrics(topic_id,ratings__revision,ratings__score__1, ratings__score__2, ratings__score__3, ratings__score__4, ratings__score__5, ratings__count__1, ratings__count__2, ratings__count__3, ratings__count__4, ratings__count__5, bookmarks__follow_count)
+    VALUES($1::uuid,1,$2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+    ON CONFLICT(topic_id) DO UPDATE SET ratings__score__1=EXCLUDED.ratings__score__1, ratings__score__2=EXCLUDED.ratings__score__2, ratings__score__3=EXCLUDED.ratings__score__3, ratings__score__4=EXCLUDED.ratings__score__4, ratings__score__5=EXCLUDED.ratings__score__5, ratings__count__1=EXCLUDED.ratings__count__1, ratings__count__2=EXCLUDED.ratings__count__2, ratings__count__3=EXCLUDED.ratings__count__3, ratings__count__4=EXCLUDED.ratings__count__4, ratings__count__5=EXCLUDED.ratings__count__5, bookmarks__follow_count=EXCLUDED.bookmarks__follow_count,
       ratings__updated_at=CURRENT_TIMESTAMP,ratings__revision=topic_metrics.ratings__revision+1`,
-    [operation.destination_topic_id, ...statsKeys.map(key => stats[key as keyof typeof stats])],
+    [
+      operation.destination_topic_id,
+      stats.ratings__score__1,
+      stats.ratings__score__2,
+      stats.ratings__score__3,
+      stats.ratings__score__4,
+      stats.ratings__score__5,
+      stats.ratings__count__1,
+      stats.ratings__count__2,
+      stats.ratings__count__3,
+      stats.ratings__count__4,
+      stats.ratings__count__5,
+      stats.bookmarks__follow_count,
+    ],
   )
   await finalizeTopicMergeSource(query, operation)
 }

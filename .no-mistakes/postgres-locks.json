@@ -6621,12 +6621,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/topics/merge-cleanup-page.mts",
-      "key": "72c6f669d93256c7238c59eaae9ddbf1#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/topics/merge-derived.mts",
       "key": "5b06bcb89722c8212e7584b3442dd198#1",
       "reason": "executor SQL could not be resolved",
@@ -6635,18 +6629,6 @@
     {
       "file": "backend/services/topics/merge-domain-finalize.mts",
       "key": "bcf4e458392945d24cc9f0f22cb07b45#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/topics/merge-domain-finalize.mts",
-      "key": "f3135ea4a47fac4d0a17d49095ad42f7#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/topics/merge-effects-bookmarks.mts",
-      "key": "da978dd2eda82909ca51a6d2646225a4#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
