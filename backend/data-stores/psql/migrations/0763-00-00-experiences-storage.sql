@@ -51,7 +51,7 @@ CREATE TABLE experiences (
   occurred_precision experience_date_precisions,
   subject_individual_id UUID
     CONSTRAINT fk_experiences__subject_individual_id REFERENCES individuals(id) ON DELETE SET NULL,
-  subject_membership_id UUID,
+  subject_household_member_id UUID,
   details JSONB NOT NULL DEFAULT '{}'::jsonb,
   CONSTRAINT chk_experiences__outcome_shape CHECK (
     (template_key IS NULL AND outcome IS NULL AND attempt_key IS NULL
@@ -66,13 +66,13 @@ CREATE TABLE experiences (
 );
 
 ALTER TABLE experiences
-  ADD CONSTRAINT fk_experiences__subject_membership_id
-  FOREIGN KEY (subject_membership_id) REFERENCES household_members(id) ON DELETE SET NULL NOT VALID;
+  ADD CONSTRAINT fk_experiences__subject_household_member_id
+  FOREIGN KEY (subject_household_member_id) REFERENCES household_members(id) ON DELETE SET NULL NOT VALID;
 
-ALTER TABLE experiences VALIDATE CONSTRAINT fk_experiences__subject_membership_id;
+ALTER TABLE experiences VALIDATE CONSTRAINT fk_experiences__subject_household_member_id;
 
-CREATE INDEX idx_experiences__subject_membership_id
-  ON experiences (subject_membership_id) WHERE subject_membership_id IS NOT NULL;
+CREATE INDEX idx_experiences__subject_household_member_id
+  ON experiences (subject_household_member_id) WHERE subject_household_member_id IS NOT NULL;
 CREATE INDEX idx_experiences__subject_individual_id__post_id
   ON experiences (subject_individual_id, post_id DESC) WHERE subject_individual_id IS NOT NULL;
 CREATE INDEX idx_experiences__template_key__post_id
@@ -89,10 +89,10 @@ COMMENT ON COLUMN experiences.outcome_text IS 'Free-form outcome, displayed as n
 COMMENT ON COLUMN experiences.occurred_on IS 'Reported local calendar date, or first day of a month-only report.';
 COMMENT ON COLUMN experiences.occurred_precision IS 'Granularity of the reported calendar date.';
 COMMENT ON COLUMN experiences.subject_individual_id IS 'Individual whose first-hand experience is reported.';
-COMMENT ON COLUMN experiences.subject_membership_id IS 'Membership authorizing an experience about someone other than its author.';
+COMMENT ON COLUMN experiences.subject_household_member_id IS 'Membership authorizing an experience about someone other than its author.';
 COMMENT ON COLUMN experiences.details IS 'Display-only template values, validated against the selected JSON Schema.';
 
-CREATE FUNCTION clear_experience_subject_on_membership_removal() RETURNS trigger
+CREATE FUNCTION fn_update_experience_subject_on_membership_removal() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
   NEW.subject_individual_id := NULL;
@@ -101,10 +101,10 @@ END;
 $$;
 
 CREATE TRIGGER trigger_experiences_clear_subject_on_membership_removal
-  BEFORE UPDATE OF subject_membership_id ON experiences
+  BEFORE UPDATE OF subject_household_member_id ON experiences
   FOR EACH ROW
-  WHEN (OLD.subject_membership_id IS NOT NULL AND NEW.subject_membership_id IS NULL)
-  EXECUTE FUNCTION clear_experience_subject_on_membership_removal();
+  WHEN (OLD.subject_household_member_id IS NOT NULL AND NEW.subject_household_member_id IS NULL)
+  EXECUTE FUNCTION fn_update_experience_subject_on_membership_removal();
 
 CREATE TABLE financial_experiences (
   post_id UUID CONSTRAINT pk_financial_experiences PRIMARY KEY

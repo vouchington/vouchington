@@ -67,7 +67,7 @@ export async function getPrivateExperienceSubject(
   } = await write<SubjectLabel & { is_self: boolean }>(
     sql`/* getPrivateExperienceSubject */
       SELECT experience.subject_individual_id AS individual_id, subject.username AS name,
-        experience.subject_membership_id IS NULL AS is_self
+        experience.subject_household_member_id IS NULL AS is_self
       FROM experiences experience
       JOIN posts post ON post.id = experience.post_id
       LEFT JOIN users subject ON subject.individual_id = experience.subject_individual_id

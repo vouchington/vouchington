@@ -57,7 +57,6 @@ export function ExperienceSubjectFields({
             <SelectTrigger
               id='experience-subject'
               aria-label={t('shared.experienceTemplate.form.subject')}
-              data-pw='experience-subject-select'
             >
               <SelectValue />
             </SelectTrigger>

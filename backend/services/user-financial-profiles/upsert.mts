@@ -1,4 +1,4 @@
-import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { UserFinancialProfile } from './types.mts'
 import type { UserFinancialProfileInput } from './validate.mts'
@@ -14,15 +14,19 @@ export async function upsertUserFinancialProfile(
   experiencePostId?: string,
 ): Promise<UserFinancialProfile> {
   await using transactionQuery = await beginTransaction()
-  const ownerQuery =
+  const ownerResult =
     experiencePostId === undefined
-      ? sql`/* upsertUserFinancialProfile:getOwner */
+      ? await transactionQuery<{
+          individual_id: string
+        }>(sql`/* upsertUserFinancialProfile:getOwner */
         SELECT i.id AS individual_id
         FROM users u
         JOIN individuals i ON i.id = u.individual_id
         WHERE u.id = ${userId}
-      `
-      : sql`/* upsertUserFinancialProfile:getExperienceSubject */
+      `)
+      : await transactionQuery<{
+          individual_id: string
+        }>(sql`/* upsertUserFinancialProfile:getExperienceSubject */
         SELECT experience.subject_individual_id AS individual_id
         FROM experiences experience
         JOIN posts post ON post.id = experience.post_id
@@ -30,30 +34,13 @@ export async function upsertUserFinancialProfile(
           AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
           AND experience.subject_individual_id IS NOT NULL
           AND experience.template_key IN ('credit_card', 'bank_account')
-      `
-  const ownerResult = await transactionQuery<{ individual_id: string }>(ownerQuery)
+      `)
   const individualId = ownerResult.rows[0]?.individual_id
   assert(
     individualId,
     404,
     experiencePostId === undefined ? 'User not found' : 'Experience subject not found',
   )
-  const result = await upsertIndividualFinancialProfile(
-    individualId,
-    input,
-    transactionQuery,
-    experiencePostId,
-  )
-  await transactionQuery.commit()
-  return result
-}
-
-async function upsertIndividualFinancialProfile(
-  individualId: string,
-  input: UserFinancialProfileInput,
-  transactionQuery: TransactionQuery,
-  experiencePostId?: string,
-): Promise<UserFinancialProfile> {
   const existingResult = await transactionQuery<{
     currency_code: CurrencyCode
   }>(sql`/* upsertUserFinancialProfile */
@@ -180,5 +167,7 @@ async function upsertIndividualFinancialProfile(
       ? 'Financial profile currency changed concurrently. Reload the profile and try again.'
       : 'The experience subject or financial profile changed. Reload and try again.',
   )
-  return toUserFinancialProfile(row)
+  const result = toUserFinancialProfile(row)
+  await transactionQuery.commit()
+  return result
 }

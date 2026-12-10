@@ -44,7 +44,7 @@ export async function persistExperience(
     WITH saved AS (
       INSERT INTO experiences (
         post_id, template_key, attempt_key, outcome, outcome_text,
-        occurred_on, occurred_precision, subject_individual_id, subject_membership_id, details
+        occurred_on, occurred_precision, subject_individual_id, subject_household_member_id, details
       )
       VALUES (
         ${postId}, ${templateKey ?? null}, ${attempt ?? null}, ${result ?? null}, ${outcome_text ?? null},
