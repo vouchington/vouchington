@@ -1,10 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import {
-  test,
-  expect,
-  protectPlaywrightHookTimeouts,
-  withMonitoredPage,
-} from '../../helpers/test.mts'
+import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
@@ -84,8 +79,8 @@ test.beforeAll(async () => {
 test.describe('My Removed Posts — /my/removed-posts page', () => {
   test('community moderator unpublishes a member post; author sees it on /my/removed-posts, opens appeal dialog, and follows community link', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     await loginAsUser(page, moderatorUserId)
     await navigateTo(page, `/discussion/${postSlug}`)
 
@@ -105,7 +100,7 @@ test.describe('My Removed Posts — /my/removed-posts page', () => {
     expect(unpublishResponse.ok()).toBe(true)
     await expect(page.getByTestId('post-unpublish-from-community-trigger')).not.toBeAttached()
 
-    await withMonitoredPage(browser, testInfo, async authorPage => {
+    await withMonitoredPage(async authorPage => {
       await loginAsUser(authorPage, authorUserId)
       await navigateTo(authorPage, '/my/removed-posts')
 

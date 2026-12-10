@@ -26,10 +26,10 @@ test.describe('Topic Recommendations page', () => {
   let approvedTopicTitle = ''
   let rejectedTopicTitle = ''
 
-  test.beforeAll(async ({ browser }, testInfo) => {
+  test.beforeAll(async ({ withMonitoredPage }) => {
     protectPlaywrightHookTimeouts(test.info())
     ;({ topicSlug, topicTitle, approvedTopicTitle, rejectedTopicTitle } =
-      await seedTopicRecommendations(browser, testInfo))
+      await seedTopicRecommendations(withMonitoredPage))
   })
 
   test('unauthenticated users are redirected to login from /topic-recommendations', async ({

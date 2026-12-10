@@ -1,11 +1,5 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
-import {
-  expect,
-  test,
-  type Page,
-  withMonitoredPage,
-  protectPlaywrightHookTimeouts,
-} from '../../helpers/test.mts'
+import { expect, test, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { createTestUser, followUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { createDeviceAndSessionTokens } from '../../../backend/services/jwt-session/index.mts'
 import { processFollowerDistributionChunk } from '../../../backend/services/follower-distributions/index.mts'
@@ -109,9 +103,9 @@ test.beforeAll(async () => {
 
 test.describe('Feed Share And Send', () => {
   test('share with followers surfaces in the follower feed with attribution', async ({
-    browser,
-  }, testInfo) => {
-    await withMonitoredPage(browser, testInfo, async sharerPage => {
+    withMonitoredPage,
+  }) => {
+    await withMonitoredPage(async sharerPage => {
       await loginAsUser(sharerPage, sharerId)
       await navigateTo(sharerPage, `/discussion/${sharedPostSlug}`)
 
@@ -127,7 +121,7 @@ test.describe('Feed Share And Send', () => {
       .poll(() => countPostFeedShares(followerId, sharerId, sharedPostId))
       .toBeGreaterThan(0)
 
-    await withMonitoredPage(browser, testInfo, async followerPage => {
+    await withMonitoredPage(async followerPage => {
       await loginAsUser(followerPage, followerId)
       await navigateTo(followerPage, '/feed/posts/friends')
 
@@ -147,9 +141,9 @@ test.describe('Feed Share And Send', () => {
   })
 
   test('send to followers creates a notification for the follower', async ({
-    browser,
-  }, testInfo) => {
-    await withMonitoredPage(browser, testInfo, async sharerPage => {
+    withMonitoredPage,
+  }) => {
+    await withMonitoredPage(async sharerPage => {
       await loginAsUser(sharerPage, sharerId)
       await navigateTo(sharerPage, `/discussion/${sendPostSlug}`)
 

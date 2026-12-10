@@ -1,5 +1,5 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
-import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import {
@@ -99,8 +99,8 @@ test.describe('Community Join/Leave', () => {
 
   test('signed-in staff non-member applies to a private community and owner sees the application', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     const {
       suffix,
       slug: privateSlug,
@@ -132,7 +132,7 @@ test.describe('Community Join/Leave', () => {
     expect((await applyResponse).ok()).toBe(true)
     await expect(page).toHaveURL(`/communities/${privateSlug}`)
 
-    await withMonitoredPage(browser, testInfo, async ownerPage => {
+    await withMonitoredPage(async ownerPage => {
       await loginAsUser(ownerPage, owner.id)
       await navigateTo(ownerPage, `/communities/${privateSlug}/settings/applications`)
       await expect(ownerPage.getByTestId('community-applications-heading')).toBeVisible()

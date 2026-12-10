@@ -1,5 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expect, test, withMonitoredPage, type Page } from '../../helpers/test.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { submitPostReportViaDialog } from '../../helpers/report-post-dialog.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
@@ -91,8 +91,8 @@ function trackReactAndScriptConsoleIssues(page: Page): string[] {
 test.describe('Community moderation report loop', () => {
   test('member reports a post and owner dismisses it with feedback and clean console', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     const fixture = await createCommunityReportFixture()
     try {
       await loginAsUser(page, fixture.reporterId)
@@ -128,7 +128,7 @@ test.describe('Community moderation report loop', () => {
       ).toBeVisible()
       expect(consoleIssues).toStrictEqual([])
 
-      await withMonitoredPage(browser, testInfo, async reporterPage => {
+      await withMonitoredPage(async reporterPage => {
         await loginAsUser(reporterPage, fixture.reporterId)
         await navigateTo(reporterPage, '/my/reports')
         const reporterRow = reporterPage
@@ -144,8 +144,8 @@ test.describe('Community moderation report loop', () => {
 
   test('member reports a post and owner removes it with confirmation and feedback', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     const fixture = await createCommunityReportFixture()
     try {
       await loginAsUser(page, fixture.reporterId)
@@ -190,7 +190,7 @@ test.describe('Community moderation report loop', () => {
         page.locator('[data-sonner-toast]').filter({ hasText: 'Content removed' }),
       ).toBeVisible()
 
-      await withMonitoredPage(browser, testInfo, async memberPage => {
+      await withMonitoredPage(async memberPage => {
         await loginAsUser(memberPage, fixture.reporterId)
         await navigateTo(memberPage, `/discussion/${fixture.postSlug}`)
         await expect(memberPage.getByTestId('status-page-title')).toContainText('Page not found')

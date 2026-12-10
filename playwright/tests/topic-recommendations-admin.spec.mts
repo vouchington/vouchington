@@ -1,5 +1,5 @@
 import { navigateTo, reloadPage, waitForBelowFoldHydration } from '../helpers/hydration.mts'
-import { expect, test, withMonitoredPage, type Page } from '../helpers/test.mts'
+import { expect, test, type Page } from '../helpers/test.mts'
 import { loginAsTestUser as loginAsAdmin, loginAsUser } from '../helpers/auth.mts'
 import { searchRecommendations } from '../helpers/topic-recommendations.mts'
 import { openRadixDropdown, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
@@ -18,7 +18,7 @@ async function submitTopicRecommendation(page: Page): Promise<number> {
 }
 
 test.describe('Topic Recommendations — Admin', () => {
-  test('admin can reject a pending recommendation', async ({ page, browser }, testInfo) => {
+  test('admin can reject a pending recommendation', async ({ page, withMonitoredPage }) => {
     const user = requireTestValue(
       await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS, {
         username: `topic-rec-reject-${randomSuffix()}`,
@@ -43,7 +43,7 @@ test.describe('Topic Recommendations — Admin', () => {
     expect(await submitTopicRecommendation(page)).toBe(201)
     await expect(page).toHaveURL(/\/topic-recommendations$/)
 
-    await withMonitoredPage(browser, testInfo, async adminPage => {
+    await withMonitoredPage(async adminPage => {
       await loginAsAdmin(adminPage)
       await navigateTo(adminPage, '/topic-recommendations')
       await searchRecommendations(adminPage, topicTitle)
@@ -86,8 +86,8 @@ test.describe('Topic Recommendations — Admin', () => {
 
   test('admin can edit recommendation fields and save changes', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     const user = requireTestValue(
       await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS, {
         username: `topic-rec-save-${randomSuffix()}`,
@@ -112,7 +112,7 @@ test.describe('Topic Recommendations — Admin', () => {
     expect(await submitTopicRecommendation(page)).toBe(201)
     await expect(page).toHaveURL(/\/topic-recommendations$/)
 
-    await withMonitoredPage(browser, testInfo, async adminPage => {
+    await withMonitoredPage(async adminPage => {
       await loginAsAdmin(adminPage)
       await navigateTo(adminPage, '/topic-recommendations')
       await searchRecommendations(adminPage, topicTitle)
@@ -142,7 +142,7 @@ test.describe('Topic Recommendations — Admin', () => {
     })
   })
 
-  test('search filters recommendations by query string', async ({ page, browser }, testInfo) => {
+  test('search filters recommendations by query string', async ({ page, withMonitoredPage }) => {
     const userA = requireTestValue(
       await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS, {
         username: `topic-rec-search-a-${randomSuffix()}`,
@@ -179,7 +179,7 @@ test.describe('Topic Recommendations — Admin', () => {
     await expect(page).toHaveURL(/\/topic-recommendations$/)
 
     // User B creates recommendation B
-    await withMonitoredPage(browser, testInfo, async userBPage => {
+    await withMonitoredPage(async userBPage => {
       await loginAsUser(userBPage, userB.id)
       await navigateTo(userBPage, '/topic-recommendations/create')
       await userBPage.getByTestId('topic-recommendation-form-topic-title').fill(titleB)
@@ -195,7 +195,7 @@ test.describe('Topic Recommendations — Admin', () => {
     })
 
     // Login as admin and test search filtering
-    await withMonitoredPage(browser, testInfo, async adminPage => {
+    await withMonitoredPage(async adminPage => {
       await loginAsAdmin(adminPage)
       await navigateTo(adminPage, '/topic-recommendations')
 

@@ -1,32 +1,36 @@
+import { EventEmitter } from 'node:events'
 import { describe, expect, it } from 'vitest'
-import type { BrowserContext } from '@playwright/test'
+import {
+  withMonitoredPageFixture,
+  type Browser,
+  type BrowserContext,
+  type TestInfo,
+} from '../test.mts'
 import { monitorUiErrors, type UiErrorMonitorOptions } from '../ui-error-monitor.mts'
 
-type Listener = (response: unknown) => void
 type Binding = (source: unknown, record: unknown) => void
 
 function createFakeContext() {
-  const listeners = new Set<Listener>()
+  const events = new EventEmitter()
   let binding: Binding | undefined
-  const context = {
+  const context = Object.assign(events, {
     addInitScript: () => Promise.resolve(),
     exposeBinding: (_name: string, handler: Binding) => {
       binding = handler
       return Promise.resolve()
     },
-    off: (_event: string, listener: Listener) => listeners.delete(listener),
-    on: (_event: string, listener: Listener) => listeners.add(listener),
-  }
+    pages: () => [],
+    route: () => Promise.resolve(),
+    unroute: () => Promise.resolve(),
+  })
   return {
     context: context as unknown as BrowserContext,
     respond(status: number, url: string) {
-      for (const listener of listeners) {
-        listener({
-          request: () => ({ resourceType: () => 'fetch' }),
-          status: () => status,
-          url: () => url,
-        })
-      }
+      events.emit('response', {
+        request: () => ({ resourceType: () => 'fetch' }),
+        status: () => status,
+        url: () => url,
+      })
     },
     record(kind: string, text: string) {
       binding?.({}, { kind, text, url: 'http://localhost:3000/x' })
@@ -81,5 +85,48 @@ describe('monitorUiErrors', () => {
         record,
       ),
     ).toStrictEqual([])
+  })
+})
+
+async function showErrorsInSecondaryContext(options: UiErrorMonitorOptions) {
+  const fake = createFakeContext()
+  const browser = {
+    newPage: () => Promise.resolve({ context: () => fake.context, close: () => Promise.resolve() }),
+  } as unknown as Browser
+
+  await withMonitoredPageFixture(
+    {
+      browser,
+      allowErrorPage: options.allowErrorPage,
+      allowErrorToasts: options.allowErrorToasts,
+      expectedServerErrors: options.expectedServerErrors ?? [],
+    },
+    async withMonitoredPage => {
+      await withMonitoredPage(() => {
+        fake.record('error-page', 'Something went wrong')
+        fake.record('error-toast', 'Could not save')
+        fake.respond(503, 'http://localhost:2900/api/expected')
+        return Promise.resolve()
+      })
+    },
+    {} as TestInfo,
+  )
+}
+
+describe('withMonitoredPage', () => {
+  it('reports app errors from the secondary context', async () => {
+    await expect(showErrorsInSecondaryContext({})).rejects.toThrow(
+      /Same-origin 5xx response[\s\S]+Error boundary page rendered[\s\S]+Error toast shown/,
+    )
+  })
+
+  it('honors the fixture allowances in the secondary context', async () => {
+    await expect(
+      showErrorsInSecondaryContext({
+        allowErrorPage: 'Deliberate error page',
+        allowErrorToasts: 'Deliberate error toast',
+        expectedServerErrors: [{ pattern: /\/api\/expected$/, reason: 'Deliberate HTTP failure' }],
+      }),
+    ).resolves.toBeUndefined()
   })
 })

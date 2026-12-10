@@ -1,5 +1,5 @@
 import { navigateTo } from '../helpers/hydration.mts'
-import { expect, test, withMonitoredPage, type Page } from '../helpers/test.mts'
+import { expect, test, type Page } from '../helpers/test.mts'
 import { loginAsAdmin, loginAsTestUser, loginAsUser } from '../helpers/auth.mts'
 import { searchRecommendations } from '../helpers/topic-recommendations.mts'
 import {
@@ -149,8 +149,8 @@ test.describe('Topic Recommendations', () => {
 
   test('signed-in user can support a pending recommendation', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     const userA = requireTestValue(
       await createEligibleTestUser(`topic-rec-vouch-a-${randomSuffix()}`),
       'Failed to create test user A',
@@ -179,7 +179,7 @@ test.describe('Topic Recommendations', () => {
     await expect(page).toHaveURL(/\/topic-recommendations$/)
 
     // A different non-admin user vouches for the recommendation.
-    await withMonitoredPage(browser, testInfo, async voterPage => {
+    await withMonitoredPage(async voterPage => {
       await loginAsUser(voterPage, userB.id)
       await navigateTo(voterPage, '/topic-recommendations')
       await searchRecommendations(voterPage, topicTitle)

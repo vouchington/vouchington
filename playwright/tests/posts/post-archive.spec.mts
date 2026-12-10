@@ -1,5 +1,5 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
-import { test, expect, withMonitoredPage, type Page } from '../../helpers/test.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsTestUser, loginAsUser } from '../../helpers/auth.mts'
 import { openRadixDropdown, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
@@ -44,8 +44,8 @@ async function filterDiscussionsByNewestQuery(page: Page, query: string) {
 test.describe('Post Archive', () => {
   test('owner can archive and unarchive from the edit page Advanced section', async ({
     page,
-    browser,
-  }, testInfo) => {
+    withMonitoredPage,
+  }) => {
     const suffix = randomSuffix()
     const title = `Post Archive Owner ${suffix}`
     const slug = `pw-post-archive-owner-${suffix}`
@@ -88,7 +88,7 @@ test.describe('Post Archive', () => {
 
     // The archived post must be gone from the public list. Check it in a second page so this page
     // stays on the post detail and reaches the edit page through the overflow menu.
-    await withMonitoredPage(browser, testInfo, async listPage => {
+    await withMonitoredPage(async listPage => {
       await loginAsTestUser(listPage)
       await navigateTo(listPage, '/discussions')
       await filterDiscussionsByNewestQuery(listPage, suffix)
