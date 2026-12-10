@@ -804,6 +804,10 @@ do not gate this repository. Topic experience insights use MCP `read_topic` with
 `experience_insights` option and `topics:read`; experience search uses `posts:read`. Clients
 request those resource scopes.
 
+Swift and .NET adoption of the renamed post discriminator, search fields, template key, topic
+counts, and community settings is pending. Declared Swift and .NET REST transports use their
+released wire contract while the web, MCP, and general REST contracts use the experience names.
+
 ## Web search pages
 
 `GET /api/v1/web-search` and MCP `search_web` accept `after`, the opaque `page_info.end_cursor` of

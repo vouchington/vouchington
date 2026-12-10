@@ -2,6 +2,7 @@ import { hasAuthCookies, verifyBackendSessionTokens } from './auth/jwt.mts'
 import { ensureSession } from './auth/session-mint.mts'
 import type { BotTier } from './bot-tier.mts'
 import { getCachePolicy } from './cache-policy.mts'
+import { declaresNativeClient } from './client-info.mts'
 import { canUseCache, hasReferralAttributionSignal, isRscRequest } from './cache-route-policy.mts'
 import { dispatchToCachedOrigin } from './cache-dispatch.mts'
 import { getCacheDispatchUrl } from './cache-dispatch-url.mts'
@@ -106,8 +107,6 @@ export async function fetchInner(
   const sessionToken = cookies.get('st') ?? null
   const tokenPayloads = await verifyBackendSessionTokens(deviceToken, sessionToken, env)
   const { devicePayload, sessionPayload, sessionCachePayload } = tokenPayloads
-  // Access or refresh claims conservatively bypass cached HTML; the backend verifies authority.
-
   const cachePolicy = getCachePolicy({
     pathname,
     botTier,
@@ -131,6 +130,7 @@ export async function fetchInner(
     canUseCachedOriginForWeb &&
     !isNextImageOptimizerPath(pathname) &&
     !hasNonBasicBackendAuthorization &&
+    !(target === 'backend' && declaresNativeClient(request.headers)) &&
     !isRsc &&
     cachePolicy.audience !== null &&
     canUseCache(request, cachePolicy.mode) &&

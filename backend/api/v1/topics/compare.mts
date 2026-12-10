@@ -1,3 +1,4 @@
+import { experienceTopicWire } from '../../native-experience-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
@@ -90,7 +91,7 @@ app.route('/api/v1/topics/compare').get(async (ctx: Context) => {
   }
 
   ctx.setType('json')
-  await ctx.pipeline(streamJsonObject(output))
+  await ctx.pipeline(streamJsonObject(experienceTopicWire(ctx, output)))
 })
 
 function extractCategorySlugs(relations: EntityRelationResult[]): string[] {

@@ -1,3 +1,7 @@
+import {
+  experienceCommunityRequest,
+  experienceCommunityWire,
+} from '../../native-experience-response.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
@@ -15,7 +19,10 @@ app.route('/api/v1/communities/:idOrSlug/post-type-settings').patch(async (ctx: 
   )
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   const { community, membership } = await loadCommunityWithViewer(idOrSlug, currentUser.id)
-  const body = (await parseJsonBody(ctx, '1mb')) as UpdateCommunityPostTypeSettingsInput
+  const body = experienceCommunityRequest(
+    ctx,
+    await parseJsonBody(ctx, '1mb'),
+  ) as UpdateCommunityPostTypeSettingsInput
   validateRequestContract(ctx, 'PATCH:/api/v1/communities/:idOrSlug/post-type-settings', {
     path: ctx.params,
     body,
@@ -29,5 +36,10 @@ app.route('/api/v1/communities/:idOrSlug/post-type-settings').patch(async (ctx: 
     community,
   )
   const { owner: _owner, ...communityData } = updated
-  ctx.json({ community: await attachWrittenCommunityProvenance(communityData, currentUser) })
+  ctx.json({
+    community: experienceCommunityWire(
+      ctx,
+      await attachWrittenCommunityProvenance(communityData, currentUser),
+    ),
+  })
 })

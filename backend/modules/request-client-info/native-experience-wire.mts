@@ -43,7 +43,8 @@ export function normalizeNativeExperiencePostBody(body: unknown): unknown {
 /** Shape known post fields without transforming author text or nested data. */
 export function nativeExperiencePostResponse<T>(post: T): T {
   if (!isRecord(post)) return post
-  const { experience_template_key, ...compatible } = post
+  const wire: WireRecord = post
+  const { experience_template_key, ...compatible } = wire
   if (compatible.post_type === 'experience') compatible.post_type = LEGACY_POST_TYPE
   if (Object.hasOwn(post, 'experience_template_key')) {
     compatible.data_point_vertical = experience_template_key
