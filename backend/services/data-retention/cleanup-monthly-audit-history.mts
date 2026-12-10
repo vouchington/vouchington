@@ -31,12 +31,27 @@ export async function deleteExpiredMembershipChanges(
   return result.rowCount ?? 0
 }
 
-export async function deleteExpiredReviewDisputeChanges(
+async function lockReviewDisputePreservation(
   query: TransactionQuery,
   ids: string[],
-  cutoff: Date,
-  now: Date,
-): Promise<number> {
+  cutoffId: string,
+): Promise<void> {
+  await query(
+    `/* lockReviewDisputeCopyrightNotices */
+     SELECT notice.id FROM copyright_notices notice
+     WHERE notice.id IN (
+       SELECT target.copyright_notice_id
+       FROM review_dispute_lifecycle_changes change
+       JOIN review_disputes dispute ON dispute.id = change.review_dispute_id
+       JOIN image_placements placement ON placement.post_id = dispute.post_id
+       JOIN copyright_notice_targets target ON target.placement_id = placement.placement_id
+       WHERE change.id = ANY($1::uuid[]) AND change.id < $2::uuid
+     )
+     ORDER BY notice.id
+     -- lock-reason: prevents: deleting history during case hold placement; writer: lockCopyrightNoticeForLegalWrite (FOR NO KEY UPDATE).
+     FOR SHARE OF notice`,
+    [ids, cutoffId],
+  )
   await lockRetentionPreservationAccounts(
     query,
     sql`SELECT account.id
@@ -47,6 +62,17 @@ export async function deleteExpiredReviewDisputeChanges(
       ]) AS account(id)
       WHERE change.id = ANY(${ids}::uuid[])`,
   )
+}
+
+export async function deleteExpiredReviewDisputeChanges(
+  query: TransactionQuery,
+  ids: string[],
+  cutoff: Date,
+  now: Date,
+): Promise<number> {
+  const cutoffId = getMinUuidv7ForDate(cutoff)
+  // The DELETE rechecks holds in a fresh snapshot after both fences.
+  await lockReviewDisputePreservation(query, ids, cutoffId)
   const result = await query(
     `/* deleteExpiredReviewDisputeChanges */
      DELETE FROM review_dispute_lifecycle_changes AS change
@@ -84,7 +110,7 @@ export async function deleteExpiredReviewDisputeChanges(
          JOIN copyright_case_preservation_holds hold ON hold.copyright_notice_id = target.copyright_notice_id
          WHERE placement.post_id = dispute.post_id AND hold.released_at IS NULL
        )`,
-    [ids, getMinUuidv7ForDate(cutoff), now],
+    [ids, cutoffId, now],
   )
   return result.rowCount ?? 0
 }

@@ -1,4 +1,8 @@
 import { onTestFinished } from 'vitest'
+import {
+  placeCopyrightCasePreservationHold,
+  releaseCopyrightCasePreservationHold,
+} from '../services/copyright-notices/retention-review-closures.mts'
 import { placeUserPreservationHold } from '../services/users/preservation-holds.mts'
 import type { PrivateUser } from '../services/users/types.mts'
 import { releaseOpenPreservationHoldsForTest } from './entities/user-legal-preservation-holds.mts'
@@ -15,23 +19,66 @@ export async function runRetentionWithPendingHoldForTest(
   cleanup: () => Promise<unknown>,
 ) {
   onTestFinished(() => releaseOpenPreservationHoldsForTest([accountId], admin.id))
-  const accountLocked = Promise.withResolvers<number>()
+  return runRetentionWithPendingPreservationForTest({
+    holdMarker: '/* lockPreservationHoldUser:userExists */',
+    subjectId: accountId,
+    placeHold: () => placeUserPreservationHold(admin, accountId, 'matter-retention-race'),
+    waitMarker: 'lockRetentionPreservationAccounts',
+    deleteMarker,
+    retainedId,
+    cleanup,
+  })
+}
+
+/** Pause case hold placement after insert while the notice is locked. */
+export async function runRetentionWithPendingCopyrightHoldForTest(
+  admin: PrivateUser,
+  noticeId: string,
+  retainedId: string,
+  cleanup: () => Promise<unknown>,
+) {
+  await runRetentionWithPendingPreservationForTest({
+    holdMarker: '/* placeCopyrightCasePreservationHold */',
+    subjectId: noticeId,
+    placeHold: async () => {
+      const hold = await placeCopyrightCasePreservationHold(admin, noticeId, 'court_request')
+      onTestFinished(async () => {
+        await releaseCopyrightCasePreservationHold(admin, noticeId, hold.id)
+      })
+      return hold
+    },
+    waitMarker: 'lockReviewDisputeCopyrightNotices',
+    deleteMarker: 'deleteExpiredReviewDisputeChanges',
+    retainedId,
+    cleanup,
+  })
+}
+
+async function runRetentionWithPendingPreservationForTest<T>(input: {
+  holdMarker: string
+  subjectId: string
+  placeHold: () => Promise<T>
+  waitMarker: string
+  deleteMarker: string
+  retainedId: string
+  cleanup: () => Promise<unknown>
+}): Promise<T> {
+  const holderLocked = Promise.withResolvers<number>()
   const allowHoldCommit = Promise.withResolvers<void>()
   const restoreHold = afterPostgresTransactionQueryForTest(
-    '/* lockPreservationHoldUser:userExists */',
-    values => values.includes(accountId),
+    input.holdMarker,
+    values => values.includes(input.subjectId),
     async query => {
-      // Pause before the hold insert acquires the shared preservation generation.
-      accountLocked.resolve(await getTestPostgresBackendProcessId(query))
+      holderLocked.resolve(await getTestPostgresBackendProcessId(query))
       await allowHoldCommit.promise
     },
   )
-  const hold = placeUserPreservationHold(admin, accountId, 'matter-retention-race')
+  const hold = input.placeHold()
   try {
     const holderProcessId = await (async () => {
       try {
         return await Promise.race([
-          accountLocked.promise,
+          holderLocked.promise,
           hold.then(() => {
             throw new Error('Hold placement finished before reaching the race hook')
           }),
@@ -43,8 +90,8 @@ export async function runRetentionWithPendingHoldForTest(
     let deletedBeforeHoldCommit = false
     let committingHold = false
     const restoreDelete = afterPostgresTransactionQueryForTest(
-      deleteMarker,
-      values => values.some(value => Array.isArray(value) && value.includes(retainedId)),
+      input.deleteMarker,
+      values => values.some(value => Array.isArray(value) && value.includes(input.retainedId)),
       async () => {
         deletedBeforeHoldCommit = !committingHold
         allowHoldCommit.resolve()
@@ -58,11 +105,11 @@ export async function runRetentionWithPendingHoldForTest(
           holderProcessId,
           pool: 'write',
           lock: { kind: 'transaction' },
-          queryMarker: 'lockRetentionPreservationAccounts',
+          queryMarker: input.waitMarker,
           releaseHolder: async () => allowHoldCommit.resolve(),
         },
         async waitForLock => {
-          retention = cleanup()
+          retention = input.cleanup()
           await waitForLock(retention)
           committingHold = true
           allowHoldCommit.resolve()

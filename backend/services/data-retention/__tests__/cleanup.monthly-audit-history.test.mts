@@ -2,7 +2,9 @@ import { randomInt, randomUUID } from 'node:crypto'
 import {
   createTestMembership,
   createTestUser,
+  insertTestImage,
   insertTestPost,
+  insertTestPostImage,
   insertTestPostReview,
   insertTestTopic,
 } from '@voucha/test-helpers'
@@ -10,7 +12,11 @@ import { insertTestRefundSourceBoundaryChange } from '@voucha/test-helpers/entit
 import { resolveTestRetentionDispute } from '@voucha/test-helpers/entities/moderation-retention'
 import { insertTestReviewDispute } from '@voucha/test-helpers/entities/review-disputes'
 import { readTestReviewDisputeHistory } from '@voucha/test-helpers/entities/review-dispute-history-retention'
-import { runRetentionWithPendingHoldForTest } from '@voucha/test-helpers/preservation-hold-retention-race'
+import {
+  runRetentionWithPendingCopyrightHoldForTest,
+  runRetentionWithPendingHoldForTest,
+} from '@voucha/test-helpers/preservation-hold-retention-race'
+import { createCopyrightNoticeAggregate } from '@voucha/test-helpers/services/copyright-notices/create-notice-aggregate'
 import {
   positionHistoryCursorForTest,
   readRemainingHistoryIds,
@@ -19,6 +25,7 @@ import {
   reserveHistoryRetentionFixtureIds,
 } from '@voucha/test-helpers/history-retention-reads'
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { resolveCopyrightImagePlacement } from '../../copyright-notices/placement-resolution.mts'
 import { runDataRetentionCleanup } from '../cleanup.mts'
 
 describe('monthly audit history retention', () => {
@@ -189,5 +196,79 @@ describe('monthly audit history retention', () => {
     expect(await readRemainingHistoryIds(kind, ids)).toContain(current)
     expect((await run(new Date(Date.UTC(year, 7, 1)))).histories[kind].changed).toBe(1)
     expect(await readRemainingHistoryIds(kind, ids)).not.toContain(current)
+  })
+
+  it('preserves a dispute change when a copyright case hold commits before deletion', async () => {
+    const kind = 'review_dispute_lifecycle_changes'
+    const ids = await reserveHistoryRetentionFixtureIds(kind)
+    const year = randomInt(3000, 9000)
+    const now = new Date(Date.UTC(year, 6, 15))
+    const old = new Date(Date.UTC(year - 3, 6, 14))
+    const [author, claimant, admin] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestUser({ administrator: true }),
+    ])
+    const suffix = randomUUID()
+    const [postId, topicId, imageId] = await Promise.all([
+      insertTestPost({
+        title: 'Review with a copyright hold',
+        slug: `review-hold-${suffix}`,
+        markdown: 'Review dispute copyright hold fixture.',
+        postType: 'review',
+        createdById: author.id,
+      }),
+      insertTestTopic({
+        name: `Review hold ${suffix}`,
+        slug: `review-hold-${suffix}`,
+        createdById: author.id,
+      }),
+      insertTestImage(author.id),
+    ])
+    await insertTestPostImage({ postId, imageId })
+    const target = await resolveCopyrightImagePlacement({
+      surfaceKind: 'post-image',
+      postId,
+      imageId,
+      hostedUseUrl: `https://voucha.ai/unused/${suffix}`,
+    })
+    const notice = await createCopyrightNoticeAggregate({
+      jurisdiction: 'us_dmca',
+      receivedAt: old,
+      claimantUserId: null,
+      claimantDisplayName: 'Test claimant',
+      claimantContactCiphertext: `ciphertext-${suffix}`,
+      workDescription: `Test work ${suffix}`,
+      policyVersion: 'test-v1',
+      initialSubmission: { kind: 'notice', sourceKind: 'email', bodyCiphertext: `body-${suffix}` },
+      targets: [target],
+    })
+    await insertTestPostReview(postId, topicId)
+    const disputeId = await insertTestReviewDispute({
+      postId,
+      topicId,
+      disputantUserId: claimant.id,
+      createdAt: old,
+      lifecycleCreatedAt: old,
+    })
+    await resolveTestRetentionDispute(disputeId, old)
+    const [retainedId] = await readTestReviewDisputeHistory(disputeId)
+    if (!retainedId) throw new Error('Expected the dispute fixture to write history')
+    ids.push(retainedId)
+    await runRetentionWithPendingCopyrightHoldForTest(admin, notice.id, retainedId, () =>
+      runDataRetentionCleanup(
+        { batchSize: 1, maxBatches: 1 },
+        {
+          families: ['histories'],
+          histories: {
+            kinds: [kind],
+            now,
+            lowerBoundDate: old,
+            upperBoundDate: new Date(old.getTime() + 1),
+          },
+        },
+      ),
+    )
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([retainedId])
   })
 })
