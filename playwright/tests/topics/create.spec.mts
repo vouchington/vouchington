@@ -7,7 +7,6 @@ import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
 
 test.describe('Topics Create', () => {
   test.use({ storageState: AUTH_STATE })
-  test.describe.configure({ mode: 'serial' })
 
   test('should redirect unauthenticated users to home', async ({ page }) => {
     await page.context().clearCookies()

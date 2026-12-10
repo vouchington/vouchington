@@ -1,12 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
-import {
-  test,
-  expect,
-  type Locator,
-  type Page,
-  protectPlaywrightHookTimeouts,
-} from '../../helpers/test.mts'
+import { test, expect, type Locator, type Page } from '../../helpers/test.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
+import { insertTopicAliasForTest } from '@voucha/test-helpers/sql-topics'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
@@ -16,16 +11,6 @@ const SEEDED_TOPIC_ID = '019c64e6-f710-74cb-b36d-130af8ff1067'
 
 test.describe('Topic Aliases', () => {
   test.use({ storageState: AUTH_STATE })
-  test.describe.configure({ mode: 'serial' })
-
-  let topicId: string
-
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    const suffix = randomSuffix()
-    const topic = await insertTestTopic(`Alias Test Topic ${suffix}`, `alias-test-topic-${suffix}`)
-    topicId = topic.id
-  })
 
   test('should redirect unauthenticated users to home for aliases search', async ({ page }) => {
     await page.context().clearCookies()
@@ -41,18 +26,15 @@ test.describe('Topic Aliases', () => {
   })
 
   test('should search aliases and show results', async ({ page }) => {
-    const alias = `pw-alias-search-${randomSuffix()}`
+    const suffix = randomSuffix()
+    const alias = `pw-alias-search-${suffix}`
+    const topic = await insertTestTopic(
+      `Alias Search Topic ${suffix}`,
+      `alias-search-topic-${suffix}`,
+    )
+    await insertTopicAliasForTest(topic.id, alias)
 
-    await navigateTo(page, `/topic/${topicId}/settings/aliases`)
-    const aliasesInput = page.getByTestId('aliases-input')
-    await aliasesInput.scrollIntoViewIfNeeded()
-    await waitForBelowFoldHydration(page)
-    await aliasesInput.fill(alias)
-    await clickAfterHydration(page, page.getByTestId('add-aliases-submit'))
-    await expect(
-      page.locator('[data-sonner-toast]').filter({ hasText: 'Aliases added' }),
-    ).toBeVisible()
-
+    await navigateTo(page, `/topic/${topic.id}/settings/aliases`)
     await openTopicAliasesFromSidebar(page)
     const searchInput = page.getByTestId('client-search-input')
     await searchInput.scrollIntoViewIfNeeded()
@@ -72,7 +54,7 @@ test.describe('Topic Aliases', () => {
         ),
       )
       .toBe('topic-aliases-search')
-    await expect(page.locator('table')).toBeVisible()
+    await expect(page.getByRole('cell', { name: alias, exact: true })).toBeVisible()
   })
 
   test('should redirect unauthenticated users to home for topic aliases page', async ({ page }) => {
@@ -93,9 +75,11 @@ test.describe('Topic Aliases', () => {
   })
 
   test('should add an alias', async ({ page }) => {
-    await navigateTo(page, `/topic/${topicId}/settings/aliases`)
+    const suffix = randomSuffix()
+    const topic = await insertTestTopic(`Alias Add Topic ${suffix}`, `alias-add-topic-${suffix}`)
+    await navigateTo(page, `/topic/${topic.id}/settings/aliases`)
 
-    const testAlias = `pw-test-alias-add-${randomSuffix()}`
+    const testAlias = `pw-test-alias-add-${suffix}`
     const aliasesInput = page.getByTestId('aliases-input')
     await aliasesInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
@@ -110,17 +94,15 @@ test.describe('Topic Aliases', () => {
   })
 
   test('should remove an alias', async ({ page }) => {
-    await navigateTo(page, `/topic/${topicId}/settings/aliases`)
+    const suffix = randomSuffix()
+    const testAlias = `pw-test-alias-remove-${suffix}`
+    const topic = await insertTestTopic(
+      `Alias Remove Topic ${suffix}`,
+      `alias-remove-topic-${suffix}`,
+    )
+    await insertTopicAliasForTest(topic.id, testAlias)
 
-    const testAlias = `pw-test-alias-remove-${randomSuffix()}`
-    const aliasesInput = page.getByTestId('aliases-input')
-    await aliasesInput.scrollIntoViewIfNeeded()
-    await waitForBelowFoldHydration(page)
-    await aliasesInput.fill(testAlias)
-    await clickAfterHydration(page, page.getByTestId('add-aliases-submit'))
-    await expect(
-      page.locator('[data-sonner-toast]').filter({ hasText: 'Aliases added' }),
-    ).toBeVisible()
+    await navigateTo(page, `/topic/${topic.id}/settings/aliases`)
     await expect(page.getByTestId(`alias-row-${testAlias}`)).toBeVisible()
 
     await clickAfterHydration(page, page.getByTestId(`alias-remove-${testAlias}`))
@@ -132,32 +114,26 @@ test.describe('Topic Aliases', () => {
   })
 
   test('should navigate to topic aliases page from aliases search results', async ({ page }) => {
-    const alias = `pw-alias-link-${randomSuffix()}`
+    const suffix = randomSuffix()
+    const alias = `pw-alias-link-${suffix}`
+    const slug = `alias-link-topic-${suffix}`
+    const topic = await insertTestTopic(`Alias Link Topic ${suffix}`, slug)
+    await insertTopicAliasForTest(topic.id, alias)
 
-    // Add an alias so it shows up in search
-    await navigateTo(page, `/topic/${topicId}/settings/aliases`)
-    const aliasesInput = page.getByTestId('aliases-input')
-    await aliasesInput.scrollIntoViewIfNeeded()
-    await waitForBelowFoldHydration(page)
-    await aliasesInput.fill(alias)
-    await clickAfterHydration(page, page.getByTestId('add-aliases-submit'))
-    await expect(
-      page.locator('[data-sonner-toast]').filter({ hasText: 'Aliases added' }),
-    ).toBeVisible()
-
-    // Search for the alias and click "Edit Aliases"
-    await openTopicAliasesFromSidebar(page)
+    await navigateTo(page, '/topics/aliases')
     const searchInput = page.getByTestId('client-search-input')
     await searchInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
     await searchInput.pressSequentially(alias)
     await page.getByTestId('client-search-submit').click()
 
-    const editAliasesLink = page.locator('a').filter({ hasText: 'Edit Aliases' }).first()
+    const result = page.getByRole('row').filter({
+      has: page.getByRole('cell', { name: alias, exact: true }),
+    })
+    const editAliasesLink = result.getByRole('link', { name: 'Edit Aliases' })
     await editAliasesLink.click()
 
-    // Should navigate to the topic aliases management page
-    await expect(page).toHaveURL(/\/topic\/.+\/settings\/aliases$/)
+    await expect(page).toHaveURL(`/topic/${slug}/settings/aliases`)
   })
 
   test('should show merge page with form elements', async ({ page }) => {
