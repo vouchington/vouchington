@@ -88,15 +88,16 @@ export async function retireCopyrightReceiptReviewPage(
   // no-mistakes-disable-next-line query-reached-per-item: Each write deletes one bounded child page of the locked receipt batch.
   await drainBatchedWrite(batchSize, async limit => {
     const { rowCount } = await transaction(sql`/* deleteExpiredStandaloneCopyrightEmailReviews */
+      -- A bounded array keeps the target lookup on review IDs instead of joining the whole partition.
       DELETE FROM copyright_notice_email_intake_reviews
-      WHERE id IN (
+      WHERE id = ANY(ARRAY(
         SELECT review.id FROM copyright_notice_email_intake_reviews review
         WHERE review.copyright_notice_email_intake_id = ANY(${ids}::uuid[])
           AND review.id < fn_min_uuidv7(CURRENT_TIMESTAMP)
           AND review.promoted_copyright_notice_id IS NULL
           AND fn_copyright_receipt_review_retirement_eligible(review.copyright_notice_email_intake_id)
         ORDER BY review.id LIMIT ${limit}
-      )`)
+      ))`)
     return rowCount ?? 0
   })
   // Erase reviewed ciphertext while the intake still carries the facts checked by the trigger.
