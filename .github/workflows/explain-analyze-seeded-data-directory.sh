@@ -39,7 +39,8 @@ case "${1:-}" in
     echo "Stopped PostgreSQL and checkpointed in $((SECONDS - stop_started))s"
     mkdir -p "$archive_dir"
     archive_started=$SECONDS
-    docker run --rm --volumes-from "$POSTGRES_CONTAINER_ID" "$PG_IMAGE" \
+    # The tar stream goes directly to zstd. Skip Docker's second copy in the container log.
+    docker run --rm --log-driver none --volumes-from "$POSTGRES_CONTAINER_ID:ro" "$PG_IMAGE" \
       tar -C "$data_root" -cf - . | zstd -T0 -3 -q -o "$archive"
     echo "Archived the data directory in $((SECONDS - archive_started))s"
     ls -l "$archive"
