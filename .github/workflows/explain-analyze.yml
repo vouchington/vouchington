@@ -30,7 +30,7 @@ jobs:
     name: Plan EXPLAIN shards
     if: ${{ github.event_name == 'pull_request' && !inputs.skip_explain }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 9
     # An unavailable plan runs the full suite. An explicit [] is the only empty plan.
     continue-on-error: true
     outputs:
