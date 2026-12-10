@@ -107199,6 +107199,17 @@
         }
       },
       "columns": {
+        "created_at": {
+          "collation": null,
+          "comment": null,
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": "virtual",
+          "generatedExpression": "uuid_extract_timestamp(id)",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
+        },
         "id": {
           "collation": null,
           "comment": null,
@@ -107219,7 +107230,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 3
+          "ordinalPosition": 4
         },
         "post_id": {
           "collation": null,
@@ -107230,7 +107241,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 2
+          "ordinalPosition": 3
         },
         "released_at": {
           "collation": null,
@@ -107241,7 +107252,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
         },
         "released_by_id": {
           "collation": null,
@@ -107252,7 +107263,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 5
+          "ordinalPosition": 6
         }
       },
       "comment": "Post-scoped evidence preservation, following the open and released copyright hold lifecycle. Retained until the post is deleted.",
@@ -107446,6 +107457,17 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
+          "ordinalPosition": 4
+        },
+        "created_at": {
+          "collation": null,
+          "comment": null,
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": "virtual",
+          "generatedExpression": "uuid_extract_timestamp(id)",
+          "identity": null,
+          "nullable": true,
           "ordinalPosition": 3
         },
         "id": {
@@ -107479,7 +107501,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 5
+          "ordinalPosition": 6
         },
         "verified_by_id": {
           "collation": null,
@@ -107490,7 +107512,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
         }
       },
       "comment": "Private encrypted post evidence. Post deletion or author removal deletes the evidence unless an open legal hold preserves it.",

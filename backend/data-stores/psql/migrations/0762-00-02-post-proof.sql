@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS post_proofs (
   post_id uuid PRIMARY KEY REFERENCES posts (id) ON DELETE CASCADE,
   id uuid NOT NULL UNIQUE DEFAULT uuidv7(),
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   content_ciphertext text NOT NULL CHECK (char_length(content_ciphertext) BETWEEN 1 AND 1900000),
   verified_by_id uuid REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   verified_at timestamptz,
@@ -18,6 +19,7 @@ COMMENT ON COLUMN post_proofs.verified_at IS 'When an administrator verified thi
 
 CREATE TABLE IF NOT EXISTS post_proof_legal_holds (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   post_id uuid NOT NULL REFERENCES posts (id) ON DELETE CASCADE,
   placed_by_id uuid NOT NULL REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   released_at timestamptz,
