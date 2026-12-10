@@ -14,9 +14,9 @@ import {
 import { getCopyrightNoticePrivateAggregate } from './services/copyright-notices/private-aggregate.mts'
 
 export const COPYRIGHT_AI_RUN_TABLES = {
-  appeal: 'copyright_notice_appeal_recommendation_runs',
-  guidance: 'copyright_notice_submission_guidance_runs',
-  email: 'copyright_notice_email_intake_recommendation_runs',
+  appeal: 'copyright_notice_appeal_recommendations',
+  guidance: 'copyright_notice_submission_guidance',
+  email: 'copyright_notice_email_intake_recommendation_identities',
 } as const
 
 /** One case carrying an appeal and a counter-notice, the two subjects of per-submission AI runs. */
@@ -81,9 +81,9 @@ export async function createCopyrightCaseWithAiRunSubjects() {
 type RunTable = (typeof COPYRIGHT_AI_RUN_TABLES)[keyof typeof COPYRIGHT_AI_RUN_TABLES]
 
 const RESULT_COLUMNS: Record<RunTable, string> = {
-  [COPYRIGHT_AI_RUN_TABLES.appeal]: 'copyright_notice_appeal_recommendation_id',
-  [COPYRIGHT_AI_RUN_TABLES.guidance]: 'copyright_notice_submission_guidance_id',
-  [COPYRIGHT_AI_RUN_TABLES.email]: 'copyright_notice_email_intake_recommendation_id',
+  [COPYRIGHT_AI_RUN_TABLES.appeal]: 'rationale_ciphertext',
+  [COPYRIGHT_AI_RUN_TABLES.guidance]: 'guidance_ciphertext',
+  [COPYRIGHT_AI_RUN_TABLES.email]: 'structured_output_ciphertext',
 }
 
 export async function readTestCopyrightAiRun(table: RunTable, runId: string) {

@@ -27,11 +27,6 @@
       "category": "for-update"
     },
     {
-      "key": "041add1f3e8e1399f6223c985b67e3d8#1",
-      "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
-      "category": "advisory-lock"
-    },
-    {
       "key": "054a246644bfb48598389e7d9b05a566#1",
       "file": "backend/services/data-retention/security-record-page.mts",
       "category": "skip-locked"
@@ -347,11 +342,6 @@
       "category": "for-update"
     },
     {
-      "key": "390d2adb682473db429e8f6835733f6d#1",
-      "file": "backend/services/copyright-notices/appeal-recommendations.mts",
-      "category": "for-key-share"
-    },
-    {
       "key": "3a7a04be31dd3e698d59e2fb96cead74#1",
       "file": "backend/services/copyright-notices/retention-erasure-preservation.mts",
       "category": "for-update"
@@ -419,6 +409,11 @@
     {
       "key": "468acfd92884153c11239a2ca5ccc004#1",
       "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "475c6d74b5b933870a923392aaf0667f#1",
+      "file": "backend/services/copyright-notices/submission-guidance.mts",
       "category": "for-update"
     },
     {
@@ -567,11 +562,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "5cf48b34bb70351dffb71a13ab98cc3a#1",
-      "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
-      "category": "for-update"
-    },
-    {
       "key": "5e8063355c63f84325e460b5e950cfd7#1",
       "file": "backend/services/follower-distributions/process-state.mts",
       "category": "for-update"
@@ -630,11 +620,6 @@
       "key": "6a88bd6b3b1f5b0ad0ca8be6ef6ccb45#1",
       "file": "backend/services/topics/merge-reference-conflict-pages.mts",
       "category": "for-update"
-    },
-    {
-      "key": "6b62e42b7a9db11fb6fc3f6a9e941168#1",
-      "file": "backend/services/copyright-notices/form-screenings.mts",
-      "category": "advisory-lock"
     },
     {
       "key": "6b92e9325bc62f05b084e8a4d2933722#1",
@@ -757,11 +742,6 @@
       "category": "for-update"
     },
     {
-      "key": "7d706c296afa109e586a2c3ee6305ee6#1",
-      "file": "backend/services/copyright-notices/form-screening-executions.mts",
-      "category": "for-update"
-    },
-    {
       "key": "7e9d1f140d4263b2aab75d1c0fe04cd6#1",
       "file": "backend/services/rss-feeds/hard-delete-source-page.mts",
       "category": "for-update"
@@ -827,6 +807,11 @@
       "category": "for-update"
     },
     {
+      "key": "8b4598270618e63ccf9b8cedadb21732#1",
+      "file": "backend/services/copyright-notices/form-review-lock.mts",
+      "category": "for-update"
+    },
+    {
       "key": "8bdd17d3af27e3d98187b61309ba10de#1",
       "file": "backend/services/communities/publications/moderation-run.mts",
       "category": "for-update"
@@ -865,11 +850,6 @@
       "key": "93d81b601606f6b161472d00b268537c#1",
       "file": "backend/services/posts/review-successions/candidates.mts",
       "category": "for-update"
-    },
-    {
-      "key": "954edcf033dca43ee76dcb936cde815b#1",
-      "file": "backend/services/copyright-notices/form-reviews.mts",
-      "category": "advisory-lock"
     },
     {
       "key": "95d3662ec0af813b3a8d79f7614820a4#1",
@@ -987,11 +967,6 @@
       "category": "for-update"
     },
     {
-      "key": "a8d20441ce9d547ab4a708e7118cf8cc#1",
-      "file": "backend/services/copyright-notices/form-reviews.mts",
-      "category": "for-key-share"
-    },
-    {
       "key": "a9def9dfe999a1de91b953e1465ab5be#1",
       "file": "backend/services/posts/delegated-write-locks.mts",
       "category": "for-no-key-update"
@@ -1015,11 +990,6 @@
       "key": "acb952ba5de054e8f8a432dba98a4602#1",
       "file": "backend/services/moderation-reports/resolve-transactions.mts",
       "category": "for-update"
-    },
-    {
-      "key": "ad074ad9669916cf0196c20b0a1cfa69#1",
-      "file": "backend/services/copyright-notices/submission-guidance.mts",
-      "category": "for-key-share"
     },
     {
       "key": "ae0ff848e87682fcba6cd0d2b8e8f895#1",
@@ -1067,11 +1037,6 @@
       "category": "for-update"
     },
     {
-      "key": "b6505581e6742b05fc8a23f7a5b533a6#1",
-      "file": "backend/services/copyright-notices/form-screening-executions.mts",
-      "category": "for-key-share"
-    },
-    {
       "key": "b660d46f7fb4928197a9a95d91029464#1",
       "file": "backend/services/copyright-notices/email-legal-process.mts",
       "category": "for-update"
@@ -1084,6 +1049,11 @@
     {
       "key": "b7a671abd1dc31ca1cfd1990762d3872#1",
       "file": "backend/services/bluesky-accounts/native-user-state.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "b81095b227578ce2a2fe2a11a7e5954b#1",
+      "file": "backend/services/copyright-notices/appeal-recommendations.mts",
       "category": "for-update"
     },
     {
@@ -2194,12 +2164,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/copyright-notices/appeal-recommendations.mts",
-      "key": "a9a8d597c21e629cb77599b0d9e8b614#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/copyright-notices/case-collection-pages.mts",
       "key": "543b1dac23a51ff6e886c5eac4bb2b8a#1",
       "reason": "executor SQL could not be resolved",
@@ -2483,6 +2447,7 @@
     },
     {
       "file": "backend/services/copyright-notices/email-intake-parses.mts",
+      "key": "bf072198a878f909b7c403383549aa8c#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -2523,18 +2488,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/copyright-notices/email-recommendations.mts",
-      "key": "8c854efafcce4cc4dce1bba3b4eabe55#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/copyright-notices/email-recommendations.mts",
-      "key": "d1247af71812d8a6a2cbffb730c2ba95#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/copyright-notices/email-rejection.mts",
       "key": "51c92cabaf8b6f2cb9430299ff7f5c99#1",
       "reason": "executor SQL could not be resolved",
@@ -2548,8 +2501,15 @@
     },
     {
       "file": "backend/services/copyright-notices/email-threading.mts",
+      "key": "03cb9af22c3ef13b94344c60821cb5c0#1",
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-threading.mts",
+      "key": "0c1d13976957db2b5f2d4153fa35ec81#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/enforce-assessment.mts",
@@ -2685,6 +2645,12 @@
     },
     {
       "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
+      "key": "c8f9ccb1a5e4c5fb6e3d12fe0c6ecd0e#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
       "key": "f7a6085eab567f744d96ec8d0ffad576#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
@@ -2703,13 +2669,7 @@
     },
     {
       "file": "backend/services/copyright-notices/form-reviews.mts",
-      "key": "b67c1d3235a14337ebfebb2d6daa2af1#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/copyright-notices/form-reviews.mts",
-      "key": "d887ca828309bb4cf212f7264c5342de#1",
+      "key": "44949d71a0bc0e42ef282a11c616fa0d#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -2728,6 +2688,12 @@
     {
       "file": "backend/services/copyright-notices/form-screening-executions.mts",
       "key": "cebadbbaa972395a8b3e06f114615905#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-screenings.mts",
+      "key": "0243393f36be628d919848869ca77c3e#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -2871,8 +2837,21 @@
     },
     {
       "file": "backend/services/copyright-notices/operational-retention-email-intake-page.mts",
+      "key": "00ed44f200f78e60d7e66b694df1af09#1",
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-email-intake-page.mts",
+      "key": "743536fd9f2f9b10f2e7f068b2661f47#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-email-intake-page.mts",
+      "key": "a619d3bfe8a4afdcf4eb52f531030381#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/operational-retention-email-intakes.mts",
@@ -2882,13 +2861,13 @@
     },
     {
       "file": "backend/services/copyright-notices/operational-retention.mts",
-      "key": "8d12ed5616f030a38d1ce2c1dd7f627d#1",
+      "key": "366f6088a77b1636e33e2209178ee568#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/operational-retention.mts",
-      "key": "a0f29a5874e8c56e4b1b53add241ef49#1",
+      "key": "8d12ed5616f030a38d1ce2c1dd7f627d#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -3129,12 +3108,6 @@
     {
       "file": "backend/services/copyright-notices/statutory-restoration-schedule.mts",
       "key": "e7893679899b28e79e1d9ea373927be9#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/copyright-notices/submission-guidance.mts",
-      "key": "90ca013a899ac8cc51b4755ab2d1f1e0#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

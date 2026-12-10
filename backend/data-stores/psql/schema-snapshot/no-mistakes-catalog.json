@@ -448,7 +448,7 @@
       ]
     },
     "copyright_notice_operational_retention_kinds": {
-      "values": ["form_screening_attempts", "guest_capabilities"]
+      "values": ["guest_capabilities"]
     },
     "copyright_notice_submission_kinds": {
       "values": [
@@ -1515,7 +1515,7 @@
       "returnsSet": false
     },
     "fn_copyright_thread_blocker_case_id(source_table text, source_row jsonb)": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_thread_blocker_case_id(source_table text, source_row jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\nAS $function$\nDECLARE case_id uuid;\nBEGIN\n  IF source_row IS NULL THEN RETURN NULL; END IF;\n  IF source_table = 'copyright_notices' THEN\n    RETURN (source_row ->> 'id')::uuid;\n  ELSIF source_table = 'copyright_notice_target_images' THEN\n    SELECT target.copyright_notice_id INTO case_id FROM copyright_notice_targets target\n    WHERE target.id = (source_row ->> 'copyright_notice_target_id')::uuid;\n  ELSIF source_table IN (\n    'copyright_notice_form_screenings', 'copyright_notice_form_screening_attempts',\n    'copyright_notice_form_intake_reviews') THEN\n    SELECT intake.copyright_notice_id INTO case_id FROM copyright_notice_form_intakes intake\n    WHERE intake.id = (source_row ->> 'copyright_notice_form_intake_id')::uuid;\n  ELSIF source_table = 'copyright_territorial_redress_decisions' THEN\n    SELECT request.copyright_notice_id INTO case_id\n    FROM copyright_territorial_redress_requests request\n    WHERE request.id = (source_row ->> 'copyright_territorial_redress_request_id')::uuid;\n  ELSIF source_table IN ('copyright_notice_appeal_reviews', 'copyright_notice_counter_notice_reviews') THEN\n    SELECT submission.copyright_notice_id INTO case_id FROM copyright_notice_submissions submission\n    WHERE submission.id = (source_row ->> 'copyright_notice_submission_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_entries' THEN\n    SELECT restriction.copyright_notice_id INTO case_id FROM copyright_restrictions restriction\n    WHERE restriction.id = (source_row ->> 'copyright_restriction_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_matches' THEN\n    SELECT restriction.copyright_notice_id INTO case_id\n    FROM copyright_staydown_entries entry\n    JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id\n    WHERE entry.id = (source_row ->> 'copyright_staydown_entry_id')::uuid;\n  ELSIF source_table = 'copyright_notice_email_intake_reviews' THEN\n    SELECT link.copyright_notice_id INTO case_id\n    FROM copyright_notice_email_intakes link\n    WHERE link.id =\n      (source_row ->> 'copyright_notice_email_intake_id')::uuid;\n  ELSIF source_table = 'copyright_notice_delivery_recipients' THEN\n    SELECT work_item.copyright_notice_id INTO case_id\n    FROM copyright_notice_delivery_work_items work_item\n    WHERE work_item.id = (source_row ->> 'copyright_notice_delivery_work_item_id')::uuid;\n  ELSE\n    case_id := (source_row ->> 'copyright_notice_id')::uuid;\n  END IF;\n  RETURN case_id;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_thread_blocker_case_id(source_table text, source_row jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\nAS $function$\nDECLARE case_id uuid;\nBEGIN\n  IF source_row IS NULL THEN RETURN NULL; END IF;\n  IF source_table = 'copyright_notices' THEN\n    RETURN (source_row ->> 'id')::uuid;\n  ELSIF source_table = 'copyright_notice_target_images' THEN\n    SELECT target.copyright_notice_id INTO case_id FROM copyright_notice_targets target\n    WHERE target.id = (source_row ->> 'copyright_notice_target_id')::uuid;\n  ELSIF source_table IN (\n    'copyright_notice_form_screenings', 'copyright_notice_form_screening_work_items',\n    'copyright_notice_form_intake_reviews') THEN\n    SELECT intake.copyright_notice_id INTO case_id FROM copyright_notice_form_intakes intake\n    WHERE intake.id = (source_row ->> 'copyright_notice_form_intake_id')::uuid;\n  ELSIF source_table = 'copyright_territorial_redress_decisions' THEN\n    SELECT request.copyright_notice_id INTO case_id\n    FROM copyright_territorial_redress_requests request\n    WHERE request.id = (source_row ->> 'copyright_territorial_redress_request_id')::uuid;\n  ELSIF source_table IN ('copyright_notice_appeal_reviews', 'copyright_notice_counter_notice_reviews') THEN\n    SELECT submission.copyright_notice_id INTO case_id FROM copyright_notice_submissions submission\n    WHERE submission.id = (source_row ->> 'copyright_notice_submission_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_entries' THEN\n    SELECT restriction.copyright_notice_id INTO case_id FROM copyright_restrictions restriction\n    WHERE restriction.id = (source_row ->> 'copyright_restriction_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_matches' THEN\n    SELECT restriction.copyright_notice_id INTO case_id\n    FROM copyright_staydown_entries entry\n    JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id\n    WHERE entry.id = (source_row ->> 'copyright_staydown_entry_id')::uuid;\n  ELSIF source_table = 'copyright_notice_email_intake_reviews' THEN\n    SELECT link.copyright_notice_id INTO case_id\n    FROM copyright_notice_email_intakes link\n    WHERE link.id =\n      (source_row ->> 'copyright_notice_email_intake_id')::uuid;\n  ELSIF source_table = 'copyright_notice_delivery_recipients' THEN\n    SELECT work_item.copyright_notice_id INTO case_id\n    FROM copyright_notice_delivery_work_items work_item\n    WHERE work_item.id = (source_row ->> 'copyright_notice_delivery_work_item_id')::uuid;\n  ELSE\n    case_id := (source_row ->> 'copyright_notice_id')::uuid;\n  END IF;\n  RETURN case_id;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_create_domain_blocklist_hostname_blocks()": {
@@ -1563,7 +1563,7 @@
       "returnsSet": false
     },
     "fn_current_copyright_form_screening(submission_id uuid, screening_id uuid)": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_current_copyright_form_screening(submission_id uuid, screening_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  SELECT CASE WHEN submission_id IS NULL OR screening_id IS NULL THEN false ELSE EXISTS (\n    SELECT 1 FROM (\n      SELECT id, copyright_notice_id, copyright_notice_submission_id, requester_user_id,\n        has_good_faith_belief, has_accuracy_authority_under_penalty_of_perjury,\n        electronic_signature_ciphertext\n      FROM copyright_notice_form_intakes\n      WHERE copyright_notice_submission_id = submission_id\n      LIMIT 1\n    ) intake\n    JOIN LATERAL (SELECT * FROM copyright_notice_form_screening_attempts attempt WHERE attempt.copyright_notice_form_intake_id = intake.id ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON execution.state = 'completed'\n    JOIN copyright_notice_form_screenings screening\n      ON screening.id = execution.copyright_notice_form_screening_id\n    JOIN copyright_notice_submissions submission ON submission.id = intake.copyright_notice_submission_id\n    JOIN copyright_notices notice ON notice.id = intake.copyright_notice_id\n    WHERE submission.id = submission_id AND screening.id = screening_id\n      AND screening.recommendation = 'not_obviously_invalid'\n      AND submission.kind = 'notice' AND submission.source_kind = 'signed_in_form'\n      AND intake.requester_user_id IS NOT NULL AND notice.jurisdiction = 'us_dmca'\n      AND char_length(notice.claimant_contact_ciphertext) > 0\n      AND char_length(btrim(notice.work_description)) > 0\n      AND intake.has_good_faith_belief AND intake.has_accuracy_authority_under_penalty_of_perjury\n      AND char_length(intake.electronic_signature_ciphertext) > 0\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_targets target\n        JOIN copyright_notice_target_images image ON image.copyright_notice_target_id = target.id\n        WHERE target.copyright_notice_id = notice.id AND char_length(btrim(target.hosted_use_url)) > 0\n      )\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_delivery_work_items receipt\n        JOIN copyright_notice_delivery_recipients recipient ON recipient.copyright_notice_delivery_work_item_id = receipt.id\n        WHERE receipt.copyright_notice_id = notice.id AND receipt.recipient_role = 'claimant'\n          AND receipt.channel = 'email' AND receipt.delivery_kind = 'claimant_receipt'\n      )\n      AND NOT EXISTS (\n        SELECT 1 FROM copyright_notice_form_intake_reviews review\n        WHERE review.copyright_notice_form_intake_id = intake.id AND NOT review.is_accepted\n      )\n  ) END;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_current_copyright_form_screening(submission_id uuid, screening_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  SELECT CASE WHEN submission_id IS NULL OR screening_id IS NULL THEN false ELSE EXISTS (\n    SELECT 1 FROM (\n      SELECT id, copyright_notice_id, copyright_notice_submission_id, requester_user_id,\n        has_good_faith_belief, has_accuracy_authority_under_penalty_of_perjury,\n        electronic_signature_ciphertext\n      FROM copyright_notice_form_intakes\n      WHERE copyright_notice_submission_id = submission_id\n      LIMIT 1\n    ) intake\n    JOIN LATERAL (SELECT * FROM copyright_notice_form_screening_work_items attempt WHERE attempt.copyright_notice_form_intake_id = intake.id ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON execution.state = 'completed'\n    JOIN copyright_notice_form_screenings screening\n      ON screening.id = execution.copyright_notice_form_screening_id\n    JOIN copyright_notice_submissions submission ON submission.id = intake.copyright_notice_submission_id\n    JOIN copyright_notices notice ON notice.id = intake.copyright_notice_id\n    WHERE submission.id = submission_id AND screening.id = screening_id\n      AND screening.recommendation = 'not_obviously_invalid'\n      AND submission.kind = 'notice' AND submission.source_kind = 'signed_in_form'\n      AND intake.requester_user_id IS NOT NULL AND notice.jurisdiction = 'us_dmca'\n      AND char_length(notice.claimant_contact_ciphertext) > 0\n      AND char_length(btrim(notice.work_description)) > 0\n      AND intake.has_good_faith_belief AND intake.has_accuracy_authority_under_penalty_of_perjury\n      AND char_length(intake.electronic_signature_ciphertext) > 0\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_targets target\n        JOIN copyright_notice_target_images image ON image.copyright_notice_target_id = target.id\n        WHERE target.copyright_notice_id = notice.id AND char_length(btrim(target.hosted_use_url)) > 0\n      )\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_delivery_work_items receipt\n        JOIN copyright_notice_delivery_recipients recipient ON recipient.copyright_notice_delivery_work_item_id = receipt.id\n        WHERE receipt.copyright_notice_id = notice.id AND receipt.recipient_role = 'claimant'\n          AND receipt.channel = 'email' AND receipt.delivery_kind = 'claimant_receipt'\n      )\n      AND NOT EXISTS (\n        SELECT 1 FROM copyright_notice_form_intake_reviews review\n        WHERE review.copyright_notice_form_intake_id = intake.id AND NOT review.is_accepted\n      )\n  ) END;\n$function$\n",
       "returnsSet": false
     },
     "fn_ensure_active_topic_references()": {
@@ -1652,10 +1652,6 @@
     },
     "fn_project_community_image_placements()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_project_community_image_placements()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'UPDATE' AND NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL THEN\n    PERFORM fn_sync_image_surface_placement('community-profile-image', NULL, NULL, NULL, NEW.id, NULL);\n    PERFORM fn_sync_image_surface_placement('community-banner-image', NULL, NULL, NULL, NEW.id, NULL);\n    RETURN NEW;\n  END IF;\n  IF TG_OP = 'INSERT' OR NEW.profile_image_id IS DISTINCT FROM OLD.profile_image_id THEN\n    PERFORM fn_sync_image_surface_placement('community-profile-image', NEW.profile_image_id, NULL, NULL, NEW.id, NULL);\n  END IF;\n  IF TG_OP = 'INSERT' OR NEW.banner_image_id IS DISTINCT FROM OLD.banner_image_id THEN\n    PERFORM fn_sync_image_surface_placement('community-banner-image', NEW.banner_image_id, NULL, NULL, NEW.id, NULL);\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
-      "returnsSet": false
-    },
-    "fn_project_copyright_form_screening_work()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_copyright_form_screening_work()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'INSERT' AND NEW.completed_at IS NULL AND NEW.failed_at IS NULL THEN\n    INSERT INTO copyright_notice_form_screening_work_items(copyright_notice_form_intake_id, attempt_id)\n      VALUES (NEW.copyright_notice_form_intake_id, NEW.id)\n    ON CONFLICT (copyright_notice_form_intake_id) DO UPDATE SET attempt_id = EXCLUDED.attempt_id,\n      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL, attempt_count = 0, available_at = clock_timestamp();\n  ELSIF NEW.completed_at IS NOT NULL OR NEW.failed_at IS NOT NULL THEN\n    DELETE FROM copyright_notice_form_screening_work_items WHERE attempt_id = NEW.id;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_project_deleted_user_prompt_slot_counts()": {
@@ -1858,6 +1854,10 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_action_intent()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE next_state copyright_notice_action_intent_states;\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  next_state := CASE WHEN NEW.completed_at IS NOT NULL THEN NEW.completed_at_reason WHEN NEW.leased_at IS NOT NULL THEN 'claimed'::copyright_notice_action_intent_states ELSE 'pending'::copyright_notice_action_intent_states END;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright action intents are durable saga records' USING ERRCODE = 'check_violation';\n  END IF;\n  IF ROW(OLD.copyright_restriction_id, OLD.copyright_notice_deadline_id,\n      OLD.expected_placement_revision, OLD.action)\n    IS DISTINCT FROM ROW(NEW.copyright_restriction_id, NEW.copyright_notice_deadline_id,\n      NEW.expected_placement_revision, NEW.action) THEN\n    RAISE EXCEPTION 'copyright action intent identity and revision fence are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state IN ('completed', 'stale') AND next_state IS DISTINCT FROM OLD.state THEN\n    RAISE EXCEPTION 'terminal copyright action intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state IN ('blocked', 'failed') AND next_state IS DISTINCT FROM OLD.state\n    AND NOT (next_state = 'pending' AND NEW.completed_at IS NULL\n      AND NEW.completed_at_reason IS NULL AND NEW.leased_at IS NULL\n      AND NEW.attempt_count = 0) THEN\n    RAISE EXCEPTION 'blocked and failed copyright actions may only be explicitly replayed' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (NEW.attempt_count < OLD.attempt_count\n      AND NOT (OLD.state IN ('blocked', 'failed') AND next_state = 'pending'\n        AND NEW.attempt_count = 0))\n    OR NEW.attempt_count > OLD.attempt_count + 1 THEN\n    RAISE EXCEPTION 'copyright action intent attempts must advance one at a time' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.completed_at IS NOT NULL AND OLD.completed_at IS DISTINCT FROM NEW.completed_at\n    AND NOT (OLD.state IN ('blocked', 'failed') AND next_state = 'pending' AND NEW.completed_at IS NULL) THEN\n    RAISE EXCEPTION 'copyright action intent completion is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
+    "fn_reject_copyright_ai_output_mutation()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_ai_output_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n      OR (OLD.input_sha256 IS NULL AND current_setting('app.copyright_operational_retention', true) = 'on')\n    THEN RETURN OLD; END IF;\n  ELSIF OLD.status = 'active' AND NEW.id = OLD.id\n    AND NEW.copyright_notice_submission_id = OLD.copyright_notice_submission_id THEN\n    RETURN NEW;\n  END IF;\n  RAISE EXCEPTION 'copyright AI outcome is retained' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "returnsSet": false
+    },
     "fn_reject_copyright_assessment_source()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_assessment_source()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF EXISTS (\n    SELECT 1\n    FROM copyright_notice_submissions submission\n    WHERE submission.id = NEW.copyright_notice_submission_id\n      AND submission.source_kind IN ('guest_form', 'email')\n  ) AND NEW.assessed_by_id IS NULL THEN\n    RAISE EXCEPTION 'guest and email copyright assessments require a human assessor' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
@@ -1898,12 +1898,16 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_receipt_hold_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n      AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id) THEN\n      RETURN OLD;\n    END IF;\n    RAISE EXCEPTION 'copyright email receipt preservation holds are retained until the receipt review retires' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.released_at IS NOT NULL OR NEW.released_at IS NULL\n    OR (to_jsonb(OLD) - ARRAY['released_at', 'released_by_id']) IS DISTINCT FROM\n       (to_jsonb(NEW) - ARRAY['released_at', 'released_by_id']) THEN\n    RAISE EXCEPTION 'copyright email receipt preservation holds change only by a single release' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
+    "fn_reject_copyright_email_recommendation_mutation()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_recommendation_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n      OR (OLD.input_sha256 IS NULL AND current_setting('app.copyright_operational_retention', true) = 'on')\n    THEN RETURN OLD; END IF;\n  ELSIF NEW.id = OLD.id AND NEW.copyright_notice_email_intake_id = OLD.copyright_notice_email_intake_id THEN\n    IF OLD.status = 'active' THEN RETURN NEW; END IF;\n    IF OLD.structured_output_ciphertext IS NOT NULL\n      AND NOT OLD.retained_for_review AND NEW.retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['retained_for_review', 'status'])\n    THEN RETURN NEW; END IF;\n    IF NEW.structured_output_ciphertext IS NULL AND NOT NEW.retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['structured_output_ciphertext', 'retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['structured_output_ciphertext', 'retained_for_review', 'status'])\n      AND ((current_setting('app.copyright_operational_retention', true) = 'on' AND NOT OLD.retained_for_review)\n        OR (current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n          AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)))\n    THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright email recommendation outcome is retained' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "returnsSet": false
+    },
     "fn_reject_copyright_email_replay_and_review_mutation()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_replay_and_review_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright email intake keeps its SES replay identity' USING ERRCODE = 'check_violation';\n  END IF;\n  IF ROW(OLD.id, OLD.amazon_ses_message_id, OLD.raw_sha256, OLD.raw_storage_key_sha256, OLD.raw_byte_size)\n      IS DISTINCT FROM ROW(NEW.id, NEW.amazon_ses_message_id, NEW.raw_sha256, NEW.raw_storage_key_sha256, NEW.raw_byte_size)\n    OR (OLD.erased_at IS NOT NULL AND NEW.erased_at IS DISTINCT FROM OLD.erased_at) THEN\n    RAISE EXCEPTION 'copyright email SES replay identity is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF ROW(OLD.review_decision, OLD.reviewed_at, OLD.reviewed_by_id, OLD.review_rationale_ciphertext)\n      IS DISTINCT FROM ROW(NEW.review_decision, NEW.reviewed_at, NEW.reviewed_by_id, NEW.review_rationale_ciphertext)\n    AND (OLD.review_decision IS NOT NULL OR OLD.erased_at IS NOT NULL)\n    AND NOT fn_copyright_receipt_review_retirement_allowed(OLD, NEW)\n    AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n    RAISE EXCEPTION 'completed copyright email review requires retention retirement' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
-    "fn_reject_copyright_email_reviewed_recommendation_mutation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_reviewed_recommendation_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME) AND EXISTS (\n      SELECT 1 FROM copyright_notice_email_intakes link\n      WHERE link.id = OLD.copyright_notice_email_intake_id\n        AND link.copyright_notice_id = NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n    ) THEN RETURN OLD; END IF;\n    IF current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n      AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)\n    THEN RETURN OLD; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright reviewed recommendation is retained with its legal review' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+    "fn_reject_copyright_form_screening_work_mutation()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_form_screening_work_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  ELSIF OLD.id = NEW.id AND OLD.copyright_notice_form_intake_id = NEW.copyright_notice_form_intake_id\n    AND ((OLD.completed_at IS NULL AND NEW.attempt_number >= OLD.attempt_number)\n      OR (NEW.attempt_number > OLD.attempt_number AND NEW.execution_token IS DISTINCT FROM OLD.execution_token))\n  THEN RETURN NEW; END IF;\n  RAISE EXCEPTION 'copyright screening work is retained' USING ERRCODE = '23514';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_human_actor()": {
@@ -1927,7 +1931,7 @@
       "returnsSet": false
     },
     "fn_reject_copyright_notice_immutable_evidence()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_notice_immutable_evidence()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE logical_table_name text;\nBEGIN\n  SELECT relname INTO logical_table_name FROM pg_class\n    WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' AND current_setting('app.copyright_operational_retention', true) = 'on'\n    AND logical_table_name IN (\n      'copyright_notice_email_intake_recommendations'\n    ) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright legal receipt and evidence records are immutable' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_notice_immutable_evidence()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE logical_table_name text;\nBEGIN\n  SELECT relname INTO logical_table_name FROM pg_class\n    WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright legal receipt and evidence records are immutable' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_notice_lifecycle()": {
@@ -1952,10 +1956,6 @@
     },
     "fn_reject_copyright_restriction_lifecycle()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_restriction_lifecycle()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright restrictions are retained legal records' USING ERRCODE = 'check_violation';\n  END IF;\n  IF ROW(OLD.copyright_notice_target_id, OLD.imposed_at, OLD.is_authorizing_assessment_automated)\n    IS DISTINCT FROM ROW(NEW.copyright_notice_target_id, NEW.imposed_at, NEW.is_authorizing_assessment_automated)\n    OR (OLD.imposed_by_id IS DISTINCT FROM NEW.imposed_by_id AND NEW.imposed_by_id IS NOT NULL) THEN\n    RAISE EXCEPTION 'copyright restriction origin is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.lifted_at IS NOT NULL\n    AND (OLD.lifted_at IS DISTINCT FROM NEW.lifted_at\n      OR (OLD.lifted_by_id IS DISTINCT FROM NEW.lifted_by_id AND NEW.lifted_by_id IS NOT NULL)) THEN\n    RAISE EXCEPTION 'copyright restriction lift is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.administrator_lift_decided_at IS NOT NULL\n    AND ROW(OLD.administrator_lift_decided_at, OLD.administrator_lift_decided_by_id,\n      OLD.administrator_lift_rationale_ciphertext)\n      IS DISTINCT FROM ROW(NEW.administrator_lift_decided_at, NEW.administrator_lift_decided_by_id,\n        NEW.administrator_lift_rationale_ciphertext)\n    AND NOT fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RAISE EXCEPTION 'copyright administrator lift decision is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.administrator_lift_decided_at IS NULL\n    AND NEW.administrator_lift_decided_at IS NOT NULL\n    AND NEW.administrator_lift_rationale_ciphertext IS NULL THEN\n    RAISE EXCEPTION 'administrator lift decision requires rationale' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.human_reviewed_at IS NOT NULL\n    AND (ROW(OLD.human_reviewed_at, OLD.human_review_action)\n      IS DISTINCT FROM ROW(NEW.human_reviewed_at, NEW.human_review_action)\n      OR (OLD.human_reviewed_by_id IS DISTINCT FROM NEW.human_reviewed_by_id\n        AND NEW.human_reviewed_by_id IS NOT NULL)) THEN\n    RAISE EXCEPTION 'copyright restriction human review is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.human_reviewed_at IS NULL\n    AND NEW.human_reviewed_at IS NOT NULL\n    AND NEW.human_reviewed_by_id IS NULL\n    AND NOT (\n      NEW.human_review_action = 'reverse'\n      AND NEW.is_authorizing_assessment_automated\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_submission_assessment_identities assessment\n        JOIN copyright_notice_submissions submission\n          ON submission.id = assessment.copyright_notice_submission_id\n        JOIN copyright_notice_form_intakes intake\n          ON intake.copyright_notice_submission_id = submission.id\n        JOIN copyright_notice_form_intake_reviews review\n          ON review.copyright_notice_form_intake_id = intake.id\n        WHERE assessment.id = NEW.authorizing_assessment_id\n          AND assessment.copyright_notice_id = NEW.copyright_notice_id\n          AND NOT review.is_accepted AND review.reviewed_by_id IS NULL\n      )\n    ) THEN\n    RAISE EXCEPTION 'copyright restriction human review requires an identified actor' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
-      "returnsSet": false
-    },
-    "fn_reject_copyright_screening_attempt_rewind()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_screening_attempt_rewind()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' AND current_setting('app.copyright_operational_retention', true) = 'on' THEN\n    RETURN OLD;\n  END IF;\n  IF TG_OP = 'DELETE' OR OLD.completed_at IS NOT NULL OR OLD.failed_at IS NOT NULL\n    OR (to_jsonb(NEW) - ARRAY['execution_started_at', 'completed_at', 'failed_at', 'copyright_notice_form_screening_id', 'state', 'execution_token'])\n      IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['execution_started_at', 'completed_at', 'failed_at', 'copyright_notice_form_screening_id', 'state', 'execution_token'])\n    OR (OLD.execution_started_at IS NOT NULL AND NEW.execution_started_at IS DISTINCT FROM OLD.execution_started_at)\n    OR (OLD.execution_token IS DISTINCT FROM NEW.execution_token AND (OLD.execution_started_at IS NOT NULL OR NEW.execution_started_at IS NULL)) THEN\n    RAISE EXCEPTION 'copyright screening attempts cannot be rewritten or restarted' USING ERRCODE = '23514';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_territorial_acknowledgment_attempt()": {
@@ -33317,280 +33317,18 @@
         }
       }
     },
-    "copyright_notice_appeal_recommendation_runs": {
-      "checkConstraints": {
-        "copyright_notice_appeal_recommendation_runs_check": {
-          "definition": "CHECK (((completed_at IS NULL) = (copyright_notice_appeal_recommendation_id IS NULL)))",
-          "validated": true
-        },
-        "copyright_notice_appeal_recommendation_runs_check1": {
-          "definition": "CHECK ((num_nonnulls(completed_at, failed_at, expired_at) <= 1))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "completed_at": {
-          "collation": null,
-          "comment": "Committed with the immutable result; success wins over any delayed failure observation.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 4
-        },
-        "copyright_notice_appeal_recommendation_id": {
-          "collation": null,
-          "comment": "Immutable result written by the transaction that completed this run; null until success.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 3
-        },
-        "copyright_notice_submission_id": {
-          "collation": null,
-          "comment": "Appeal receipt this run evaluates; at most one run per submission is active.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "created_at": {
-          "collation": null,
-          "comment": "Admission time derived from the UUIDv7 identity.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": "virtual",
-          "generatedExpression": "uuid_extract_timestamp(id)",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 8
-        },
-        "expired_at": {
-          "collation": null,
-          "comment": "Worker finished without a result because the input no longer applies.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 6
-        },
-        "failed_at": {
-          "collation": null,
-          "comment": "Definitive terminal worker failure, excluding retries and provider deferrals.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 5
-        },
-        "id": {
-          "collation": null,
-          "comment": "UUIDv7 identity of this admitted run, returned to callers so clients can follow exactly this run.",
-          "dataType": "uuid",
-          "defaultExpression": "uuidv7()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "status": {
-          "collation": null,
-          "comment": "Outcome derived from the lifecycle timestamps; active until one is set.",
-          "dataType": "copyright_notice_ai_run_statuses",
-          "defaultExpression": null,
-          "generated": "stored",
-          "generatedExpression": "\nCASE\n    WHEN (completed_at IS NOT NULL) THEN 'succeeded'::copyright_notice_ai_run_statuses\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::copyright_notice_ai_run_statuses\n    WHEN (expired_at IS NOT NULL) THEN 'expired'::copyright_notice_ai_run_statuses\n    ELSE 'active'::copyright_notice_ai_run_statuses\nEND",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 7
-        }
-      },
-      "comment": "Per-attempt AI appeal recommendation runs; the immutable recommendation stays success-only evidence and terminal runs expire under bounded operational retention.",
-      "foreignKeys": {
-        "fk_copyright_notice_appeal_recommendation_runs__result": {
-          "columns": ["copyright_notice_appeal_recommendation_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_appeal_recommendation_id) REFERENCES copyright_notice_appeal_recommendations(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_appeal_recommendations",
-          "validated": true
-        },
-        "fk_copyright_notice_appeal_recommendation_runs__submission": {
-          "columns": ["copyright_notice_submission_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_submission_id) REFERENCES copyright_notice_submissions(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_submissions",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_appeal_recommendation_runs_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_appeal_recommendation_runs_pkey ON public.copyright_notice_appeal_recommendation_runs USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "idx_copyright_notice_appeal_recommendation_runs__active_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_appeal_recommendation_runs__active_id ON public.copyright_notice_appeal_recommendation_runs USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(status = 'active'::copyright_notice_ai_run_statuses)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_copyright_notice_appeal_recommendation_runs__result": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_appeal_recommendation_runs__result ON public.copyright_notice_appeal_recommendation_runs USING btree (copyright_notice_appeal_recommendation_id) WHERE (copyright_notice_appeal_recommendation_id IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_appeal_recommendation_id",
-              "descending": false,
-              "expression": "copyright_notice_appeal_recommendation_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(copyright_notice_appeal_recommendation_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_copyright_notice_appeal_recommendation_runs__submission": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_appeal_recommendation_runs__submission ON public.copyright_notice_appeal_recommendation_runs USING btree (copyright_notice_submission_id, id DESC)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_submission_id",
-              "descending": false,
-              "expression": "copyright_notice_submission_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": true,
-              "expression": "id",
-              "nullsFirst": true,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "uq_copyright_notice_appeal_recommendation_runs__active": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_notice_appeal_recommendation_runs__active ON public.copyright_notice_appeal_recommendation_runs USING btree (copyright_notice_submission_id) WHERE ((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_submission_id",
-              "descending": false,
-              "expression": "copyright_notice_submission_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {},
-      "uniqueConstraints": {}
-    },
     "copyright_notice_appeal_recommendations": {
       "checkConstraints": {
         "chk_copyright_notice_appeal_recommendatio__rationale_ciphertext": {
           "definition": "CHECK (((char_length(rationale_ciphertext) >= 1) AND (char_length(rationale_ciphertext) <= 1048576)))",
+          "validated": true
+        },
+        "copyright_notice_appeal_recommendations_check": {
+          "definition": "CHECK ((num_nonnulls(completed_at, failed_at, expired_at) <= 1))",
+          "validated": true
+        },
+        "copyright_notice_appeal_recommendations_check1": {
+          "definition": "CHECK (((num_nonnulls(input_sha256, prompt_version, model, recommendation, rationale_ciphertext) = 0) OR ((completed_at IS NOT NULL) AND (num_nonnulls(input_sha256, prompt_version, model, recommendation, rationale_ciphertext) = 5))))",
           "validated": true
         },
         "copyright_notice_appeal_recommendations_input_sha256_check": {
@@ -33611,6 +33349,17 @@
         }
       },
       "columns": {
+        "completed_at": {
+          "collation": null,
+          "comment": "Committed with the advisory output or when an identical output was already stored.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 8
+        },
         "copyright_notice_submission_id": {
           "collation": null,
           "comment": "The immutable ordinary appeal receipt evaluated by the agent.",
@@ -33631,7 +33380,29 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 12
+        },
+        "expired_at": {
+          "collation": null,
+          "comment": "Worker finished without a result because the input no longer applies.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 10
+        },
+        "failed_at": {
+          "collation": null,
+          "comment": "Definitive terminal worker failure, excluding retries and deferrals.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 9
         },
         "id": {
           "collation": null,
@@ -33652,7 +33423,7 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 3
         },
         "model": {
@@ -33663,7 +33434,7 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 5
         },
         "prompt_version": {
@@ -33674,7 +33445,7 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 4
         },
         "rationale_ciphertext": {
@@ -33685,7 +33456,7 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 7
         },
         "recommendation": {
@@ -33696,11 +33467,22 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 6
+        },
+        "status": {
+          "collation": null,
+          "comment": "Worker admission status derived from lifecycle timestamps. A replay can complete without storing another copy of an existing result.",
+          "dataType": "copyright_notice_ai_run_statuses",
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "\nCASE\n    WHEN (completed_at IS NOT NULL) THEN 'succeeded'::copyright_notice_ai_run_statuses\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::copyright_notice_ai_run_statuses\n    WHEN (expired_at IS NOT NULL) THEN 'expired'::copyright_notice_ai_run_statuses\n    ELSE 'active'::copyright_notice_ai_run_statuses\nEND",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 11
         }
       },
-      "comment": "Immutable advisory recommendations for a moderator evaluating an ordinary copyright appeal; never an authorization to alter material availability.",
+      "comment": "Lifecycle and advisory recommendations for a moderator evaluating an ordinary copyright appeal; never an authorization to alter material availability.",
       "foreignKeys": {
         "fk_copyright_notice_appeal_recommendations__submission": {
           "columns": ["copyright_notice_submission_id"],
@@ -33805,6 +33587,54 @@
           "unique": false,
           "valid": true
         },
+        "idx_cpyrght_ntc_appl_rcmmndtns__active_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_cpyrght_ntc_appl_rcmmndtns__active_id ON public.copyright_notice_appeal_recommendations USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(status = 'active'::copyright_notice_ai_run_statuses)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_cpyrght_ntc_appl_rcmmndtns__payloadless_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_cpyrght_ntc_appl_rcmmndtns__payloadless_id ON public.copyright_notice_appeal_recommendations USING btree (id) WHERE (input_sha256 IS NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(input_sha256 IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "uq_cop_not_app_rec__submission_id__input_sha256__prompt_version": {
           "accessMethod": "btree",
           "constraintBacked": true,
@@ -33846,6 +33676,30 @@
           "ready": true,
           "unique": true,
           "valid": true
+        },
+        "uq_cpyrght_ntc_appl_rcmmndtns__active": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX uq_cpyrght_ntc_appl_rcmmndtns__active ON public.copyright_notice_appeal_recommendations USING btree (copyright_notice_submission_id) WHERE ((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "copyright_notice_submission_id",
+              "descending": false,
+              "expression": "copyright_notice_submission_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
         }
       },
       "physicalPartition": null,
@@ -33861,7 +33715,7 @@
       },
       "triggers": {
         "trigger_copyright_appeal_recommendations_immutable": {
-          "definition": "CREATE TRIGGER trigger_copyright_appeal_recommendations_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_appeal_recommendations FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
+          "definition": "CREATE TRIGGER trigger_copyright_appeal_recommendations_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_appeal_recommendations FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_ai_output_mutation()"
         }
       },
       "uniqueConstraints": {
@@ -37150,8 +37004,28 @@
     },
     "copyright_notice_email_intake_recommendation_identities": {
       "checkConstraints": {
+        "copyright_notice_email_intak_structured_output_ciphertext_check": {
+          "definition": "CHECK (((char_length(structured_output_ciphertext) >= 1) AND (char_length(structured_output_ciphertext) <= 1048576)))",
+          "validated": true
+        },
         "copyright_notice_email_intake_recommendati_prompt_version_check": {
           "definition": "CHECK (((char_length(prompt_version) >= 1) AND (char_length(prompt_version) <= 100)))",
+          "validated": true
+        },
+        "copyright_notice_email_intake_recommendation_identi_model_check": {
+          "definition": "CHECK (((char_length(model) >= 1) AND (char_length(model) <= 255)))",
+          "validated": true
+        },
+        "copyright_notice_email_intake_recommendation_identities_check": {
+          "definition": "CHECK ((num_nonnulls(completed_at, failed_at, expired_at) <= 1))",
+          "validated": true
+        },
+        "copyright_notice_email_intake_recommendation_identities_check1": {
+          "definition": "CHECK (((structured_output_ciphertext IS NULL) OR ((completed_at IS NOT NULL) AND (input_sha256 IS NOT NULL) AND (prompt_version IS NOT NULL) AND (model IS NOT NULL))))",
+          "validated": true
+        },
+        "copyright_notice_email_intake_recommendation_identities_check2": {
+          "definition": "CHECK (((NOT retained_for_review) OR (structured_output_ciphertext IS NOT NULL)))",
           "validated": true
         },
         "copyright_notice_email_intake_recommendation_input_sha256_check": {
@@ -37160,6 +37034,17 @@
         }
       },
       "columns": {
+        "completed_at": {
+          "collation": null,
+          "comment": "Time the active recommendation finished or reused an existing result.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 8
+        },
         "copyright_notice_email_intake_id": {
           "collation": null,
           "comment": "Receipt whose agent input yielded this recommendation identity.",
@@ -37180,7 +37065,29 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 5
+          "ordinalPosition": 12
+        },
+        "expired_at": {
+          "collation": null,
+          "comment": "Time the source was determined ineligible.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 10
+        },
+        "failed_at": {
+          "collation": null,
+          "comment": "Time the active recommendation failed definitively.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 9
         },
         "id": {
           "collation": null,
@@ -37201,8 +37108,19 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 3
+        },
+        "model": {
+          "collation": null,
+          "comment": "Model identifier recorded with a successfully generated result.",
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5
         },
         "prompt_version": {
           "collation": null,
@@ -37212,11 +37130,44 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 4
+        },
+        "retained_for_review": {
+          "collation": null,
+          "comment": "True while an exact staff decision requires retaining this recommendation ciphertext.",
+          "dataType": "boolean",
+          "defaultExpression": "false",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 7
+        },
+        "status": {
+          "collation": null,
+          "comment": "Current outcome of the worker admission associated with this row.",
+          "dataType": "copyright_notice_ai_run_statuses",
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "\nCASE\n    WHEN (completed_at IS NOT NULL) THEN 'succeeded'::copyright_notice_ai_run_statuses\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::copyright_notice_ai_run_statuses\n    WHEN (expired_at IS NOT NULL) THEN 'expired'::copyright_notice_ai_run_statuses\n    ELSE 'active'::copyright_notice_ai_run_statuses\nEND",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 11
+        },
+        "structured_output_ciphertext": {
+          "collation": null,
+          "comment": "Single encrypted agent output, nullable after operational or legal erasure.",
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6
         }
       },
-      "comment": "Minimal durable recommendation identity for exact replay and reviewed provenance; no advisory output or authorization.",
+      "comment": "AI lifecycle and the sole ciphertext for each email recommendation. Reviewed output is retained with the decision.",
       "foreignKeys": {
         "copyright_notice_email_intake_copyright_notice_email_intak_fkey": {
           "columns": ["copyright_notice_email_intake_id"],
@@ -37253,6 +37204,87 @@
           "primary": true,
           "ready": true,
           "unique": true,
+          "valid": true
+        },
+        "idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__active_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__active_id ON public.copyright_notice_email_intake_recommendation_identities USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(status = 'active'::copyright_notice_ai_run_statuses)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__intake_output": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__intake_output ON public.copyright_notice_email_intake_recommendation_identities USING btree (copyright_notice_email_intake_id, id) WHERE (structured_output_ciphertext IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "copyright_notice_email_intake_id",
+              "descending": false,
+              "expression": "copyright_notice_email_intake_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(structured_output_ciphertext IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__payloadless_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__payloadless_id ON public.copyright_notice_email_intake_recommendation_identities USING btree (id) WHERE (input_sha256 IS NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(input_sha256 IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
           "valid": true
         },
         "uq_copyright_email_recommendation_identities__dedup": {
@@ -37329,267 +37361,11 @@
           "ready": true,
           "unique": true,
           "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {},
-      "uniqueConstraints": {
-        "uq_copyright_email_recommendation_identities__dedup": {
-          "columns": ["copyright_notice_email_intake_id", "input_sha256", "prompt_version"]
         },
-        "uq_copyright_email_recommendation_identities__receipt_id": {
-          "columns": ["copyright_notice_email_intake_id", "id"]
-        }
-      }
-    },
-    "copyright_notice_email_intake_recommendation_runs": {
-      "checkConstraints": {
-        "copyright_notice_email_intake_recommendation_runs_check": {
-          "definition": "CHECK (((completed_at IS NULL) = (copyright_notice_email_intake_recommendation_id IS NULL)))",
-          "validated": true
-        },
-        "copyright_notice_email_intake_recommendation_runs_check1": {
-          "definition": "CHECK ((num_nonnulls(completed_at, failed_at, expired_at) <= 1))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "completed_at": {
-          "collation": null,
-          "comment": "Committed with the immutable result; success wins over any delayed failure observation.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 4
-        },
-        "copyright_notice_email_intake_id": {
-          "collation": null,
-          "comment": "Retained intake receipt this run evaluates; at most one run per receipt is active.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "copyright_notice_email_intake_recommendation_id": {
-          "collation": null,
-          "comment": "Immutable result written by the transaction that completed this run; null until success.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 3
-        },
-        "created_at": {
-          "collation": null,
-          "comment": "Admission time derived from the UUIDv7 identity.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": "virtual",
-          "generatedExpression": "uuid_extract_timestamp(id)",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 8
-        },
-        "expired_at": {
-          "collation": null,
-          "comment": "Worker finished without a result because the input no longer applies.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 6
-        },
-        "failed_at": {
-          "collation": null,
-          "comment": "Definitive terminal worker failure, excluding retries and provider deferrals.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 5
-        },
-        "id": {
-          "collation": null,
-          "comment": "UUIDv7 identity of this admitted run, returned to callers so clients can follow exactly this run.",
-          "dataType": "uuid",
-          "defaultExpression": "uuidv7()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "status": {
-          "collation": null,
-          "comment": "Outcome derived from the lifecycle timestamps; active until one is set.",
-          "dataType": "copyright_notice_ai_run_statuses",
-          "defaultExpression": null,
-          "generated": "stored",
-          "generatedExpression": "\nCASE\n    WHEN (completed_at IS NOT NULL) THEN 'succeeded'::copyright_notice_ai_run_statuses\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::copyright_notice_ai_run_statuses\n    WHEN (expired_at IS NOT NULL) THEN 'expired'::copyright_notice_ai_run_statuses\n    ELSE 'active'::copyright_notice_ai_run_statuses\nEND",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 7
-        }
-      },
-      "comment": "Per-attempt AI email-intake recommendation runs; the immutable recommendation stays success-only evidence and terminal runs expire under bounded operational retention.",
-      "foreignKeys": {
-        "fk_copyright_email_recommendation_runs__intake_receipt": {
-          "columns": ["copyright_notice_email_intake_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_email_intakes",
-          "validated": true
-        },
-        "fk_copyright_email_recommendation_runs__recommendation": {
-          "columns": [
-            "copyright_notice_email_intake_id",
-            "copyright_notice_email_intake_recommendation_id"
-          ],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id) REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_id, id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["copyright_notice_email_intake_id", "id"],
-          "referencedTable": "copyright_notice_email_intake_recommendation_identities",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_email_intake_recommendation_runs_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_email_intake_recommendation_runs_pkey ON public.copyright_notice_email_intake_recommendation_runs USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "idx_copyright_notice_email_intake_recommend_runs__active_id": {
+        "uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__active": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_email_intake_recommend_runs__active_id ON public.copyright_notice_email_intake_recommendation_runs USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(status = 'active'::copyright_notice_ai_run_statuses)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_copyright_notice_email_intake_recommendation_runs__receipt": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_email_intake_recommendation_runs__receipt ON public.copyright_notice_email_intake_recommendation_runs USING btree (copyright_notice_email_intake_id, id DESC)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_email_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_email_intake_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": true,
-              "expression": "id",
-              "nullsFirst": true,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_copyright_notice_email_intake_recommendation_runs__result": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_email_intake_recommendation_runs__result ON public.copyright_notice_email_intake_recommendation_runs USING btree (copyright_notice_email_intake_recommendation_id) WHERE (copyright_notice_email_intake_recommendation_id IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_email_intake_recommendation_id",
-              "descending": false,
-              "expression": "copyright_notice_email_intake_recommendation_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(copyright_notice_email_intake_recommendation_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "uq_copyright_notice_email_intake_recommendation_runs__active": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_notice_email_intake_recommendation_runs__active ON public.copyright_notice_email_intake_recommendation_runs USING btree (copyright_notice_email_intake_id) WHERE ((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
+          "definition": "CREATE UNIQUE INDEX uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__active ON public.copyright_notice_email_intake_recommendation_identities USING btree (copyright_notice_email_intake_id) WHERE ((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -37622,245 +37398,16 @@
         "forced": false,
         "policies": {}
       },
-      "triggers": {},
-      "uniqueConstraints": {}
-    },
-    "copyright_notice_email_intake_recommendations": {
-      "checkConstraints": {
-        "chk_copyr_notic_email_intak_recom__structured_output_ciphertext": {
-          "definition": "CHECK (((char_length(structured_output_ciphertext) >= 1) AND (char_length(structured_output_ciphertext) <= 1048576)))",
-          "validated": true
-        },
-        "chk_copyright_notice_email_intake_recommendatio__prompt_version": {
-          "definition": "CHECK (((char_length(prompt_version) >= 1) AND (char_length(prompt_version) <= 100)))",
-          "validated": true
-        },
-        "chk_copyright_notice_email_intake_recommendations__input_sha256": {
-          "definition": "CHECK ((octet_length(input_sha256) = 32))",
-          "validated": true
-        },
-        "copyright_notice_email_intake_recommendations_model_check": {
-          "definition": "CHECK (((char_length(model) >= 1) AND (char_length(model) <= 255)))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "copyright_notice_email_intake_id": {
-          "collation": null,
-          "comment": "Live intake that owns this operational output. The same ID scopes its retained recommendation identity.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "created_at": {
-          "collation": null,
-          "comment": null,
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": "virtual",
-          "generatedExpression": "uuid_extract_timestamp(id)",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 7
-        },
-        "id": {
-          "collation": null,
-          "comment": null,
-          "dataType": "uuid",
-          "defaultExpression": "uuidv7()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "input_sha256": {
-          "collation": null,
-          "comment": "Digest of the exact sanitized extraction input.",
-          "dataType": "bytea",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 3
-        },
-        "model": {
-          "collation": null,
-          "comment": "Model identifier recorded for recommendation provenance.",
-          "dataType": "text",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 5
-        },
-        "prompt_version": {
-          "collation": null,
-          "comment": "Versioned extraction and recommendation prompt.",
-          "dataType": "text",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 4
-        },
-        "structured_output_ciphertext": {
-          "collation": null,
-          "comment": "Encrypted bounded agent extraction and recommendation.",
-          "dataType": "text",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 6
-        }
-      },
-      "comment": "Immutable operational agent output owned by a live intake. Staff review retains the selected ciphertext separately as legal evidence.",
-      "foreignKeys": {
-        "fk_copyright_email_recommendations__identity": {
-          "columns": ["copyright_notice_email_intake_id", "id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_id, id) REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_id, id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["copyright_notice_email_intake_id", "id"],
-          "referencedTable": "copyright_notice_email_intake_recommendation_identities",
-          "validated": true
-        },
-        "fk_copyright_email_recommendations__live_intake": {
-          "columns": ["copyright_notice_email_intake_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_email_intakes",
-          "validated": true
-        }
-      },
-      "hasDescendants": true,
-      "indexes": {
-        "copyright_notice_email_intake_recommendations_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_email_intake_recommendations_pkey ON ONLY public.copyright_notice_email_intake_recommendations USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "idx_copyright_notice_email_intake_recommendations__intake": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_email_intake_recommendations__intake ON ONLY public.copyright_notice_email_intake_recommendations USING btree (copyright_notice_email_intake_id, id DESC)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_email_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_email_intake_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": true,
-              "expression": "id",
-              "nullsFirst": true,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "uq_copyright_notice_email_intake_recommendations__intake_id__id": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_notice_email_intake_recommendations__intake_id__id ON ONLY public.copyright_notice_email_intake_recommendations USING btree (copyright_notice_email_intake_id, id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_email_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_email_intake_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "omittedPartitionLeaves": 15,
-      "physicalPartition": {
-        "defaultOnly": false,
-        "key": "RANGE (id)"
-      },
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "partitioned table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
       "triggers": {
-        "trigger_copyright_email_recommendations_immutable": {
-          "definition": "CREATE TRIGGER trigger_copyright_email_recommendations_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_intake_recommendations FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
+        "trigger_copyright_email_recommendation_immutable": {
+          "definition": "CREATE TRIGGER trigger_copyright_email_recommendation_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_intake_recommendation_identities FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_email_recommendation_mutation()"
         }
       },
       "uniqueConstraints": {
-        "uq_copyright_notice_email_intake_recommendations__intake_id__id": {
+        "uq_copyright_email_recommendation_identities__dedup": {
+          "columns": ["copyright_notice_email_intake_id", "input_sha256", "prompt_version"]
+        },
+        "uq_copyright_email_recommendation_identities__receipt_id": {
           "columns": ["copyright_notice_email_intake_id", "id"]
         }
       }
@@ -38212,7 +37759,7 @@
           "validated": true
         },
         "chk_copyright_email_intakes__current_recommendation": {
-          "definition": "CHECK ((((current_recommendation_identity_id IS NULL) AND (current_recommendation_output_ciphertext IS NULL) AND (recommendation_completed_at IS NULL)) OR ((current_recommendation_identity_id IS NOT NULL) AND (recommendation_completed_at IS NOT NULL))))",
+          "definition": "CHECK ((((current_recommendation_identity_id IS NULL) AND (recommendation_completed_at IS NULL)) OR ((current_recommendation_identity_id IS NOT NULL) AND (recommendation_completed_at IS NOT NULL))))",
           "validated": true
         },
         "chk_copyright_email_intakes__parse": {
@@ -38221,10 +37768,6 @@
         },
         "chk_copyright_email_intakes__review_result": {
           "definition": "CHECK ((((review_decision IS NULL) AND (reviewed_at IS NULL) AND (reviewed_by_id IS NULL) AND (review_rationale_ciphertext IS NULL)) OR ((review_decision IS NOT NULL) AND (reviewed_at IS NOT NULL) AND (reviewed_by_id IS NOT NULL) AND (review_rationale_ciphertext IS NOT NULL))))",
-          "validated": true
-        },
-        "copyright_notice_email_intak_current_recommendation_outpu_check": {
-          "definition": "CHECK (((char_length(current_recommendation_output_ciphertext) >= 1) AND (char_length(current_recommendation_output_ciphertext) <= 1048576)))",
           "validated": true
         },
         "copyright_notice_email_intake_reply_references_ciphertext_check": {
@@ -38321,7 +37864,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 40
+          "ordinalPosition": 39
         },
         "body_ciphertext": {
           "collation": null,
@@ -38332,7 +37875,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 36
+          "ordinalPosition": 35
         },
         "copyright_notice_id": {
           "collation": null,
@@ -38343,7 +37886,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 14
+          "ordinalPosition": 13
         },
         "correspondence_action": {
           "collation": null,
@@ -38354,7 +37897,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 16
+          "ordinalPosition": 15
         },
         "correspondence_kind": {
           "collation": null,
@@ -38365,7 +37908,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 17
+          "ordinalPosition": 16
         },
         "correspondence_manual_fallback_reason_ciphertext": {
           "collation": null,
@@ -38376,7 +37919,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 23
+          "ordinalPosition": 22
         },
         "correspondence_message_id": {
           "collation": null,
@@ -38387,7 +37930,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 19
+          "ordinalPosition": 18
         },
         "correspondence_rationale_ciphertext": {
           "collation": null,
@@ -38398,7 +37941,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 22
+          "ordinalPosition": 21
         },
         "correspondence_reviewed_at": {
           "collation": null,
@@ -38409,7 +37952,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 20
+          "ordinalPosition": 19
         },
         "correspondence_reviewed_by_id": {
           "collation": null,
@@ -38420,7 +37963,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 21
+          "ordinalPosition": 20
         },
         "correspondence_submission_id": {
           "collation": null,
@@ -38431,7 +37974,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 18
+          "ordinalPosition": 17
         },
         "created_at": {
           "collation": null,
@@ -38442,7 +37985,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 46
+          "ordinalPosition": 45
         },
         "current_recommendation_identity_id": {
           "collation": null,
@@ -38455,17 +37998,6 @@
           "nullable": true,
           "ordinalPosition": 8
         },
-        "current_recommendation_output_ciphertext": {
-          "collation": null,
-          "comment": "Encrypted current advisory result; detailed agent history may expire independently.",
-          "dataType": "text",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 9
-        },
         "dkim_verdict": {
           "collation": null,
           "comment": "SES DKIM verdict from the amazonses.com Authentication-Results header; pass means a DKIM signature validated, not that the signing domain aligns with the From domain. unknown when SES reported none. Advisory risk signal only.",
@@ -38475,7 +38007,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 42
+          "ordinalPosition": 41
         },
         "dmarc_verdict": {
           "collation": null,
@@ -38486,7 +38018,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 43
+          "ordinalPosition": 42
         },
         "erased_at": {
           "collation": null,
@@ -38497,7 +38029,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "error_ciphertext": {
           "collation": null,
@@ -38508,7 +38040,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 39
+          "ordinalPosition": 38
         },
         "has_failed_information_reply": {
           "collation": null,
@@ -38519,7 +38051,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 32
+          "ordinalPosition": 31
         },
         "has_failed_rejection_reply": {
           "collation": null,
@@ -38530,7 +38062,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 31
+          "ordinalPosition": 30
         },
         "id": {
           "collation": null,
@@ -38552,7 +38084,7 @@
           "generatedExpression": "((review_decision IS NULL) AND (((link_kind <> 'thread'::copyright_notice_email_intake_link_kinds) OR (correspondence_action = ANY (ARRAY['admitted'::copyright_notice_email_correspondence_review_actions, 'rejected'::copyright_notice_email_correspondence_review_actions]))) IS NOT TRUE))",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 30
+          "ordinalPosition": 29
         },
         "link_kind": {
           "collation": null,
@@ -38563,7 +38095,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 15
+          "ordinalPosition": 14
         },
         "message_id_ciphertext": {
           "collation": null,
@@ -38574,7 +38106,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 37
+          "ordinalPosition": 36
         },
         "parse_status": {
           "collation": null,
@@ -38585,7 +38117,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 28
+          "ordinalPosition": 27
         },
         "parsed_at": {
           "collation": null,
@@ -38596,7 +38128,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 29
+          "ordinalPosition": 28
         },
         "raw_byte_size": {
           "collation": null,
@@ -38640,7 +38172,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "raw_storage_object_id": {
           "collation": null,
@@ -38673,7 +38205,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "reply_references_ciphertext": {
           "collation": null,
@@ -38684,7 +38216,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 38
+          "ordinalPosition": 37
         },
         "review_decision": {
           "collation": null,
@@ -38695,7 +38227,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13
+          "ordinalPosition": 12
         },
         "review_rationale_ciphertext": {
           "collation": null,
@@ -38706,7 +38238,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 25
+          "ordinalPosition": 24
         },
         "review_retirement_check_at": {
           "collation": null,
@@ -38717,7 +38249,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 24
+          "ordinalPosition": 23
         },
         "reviewed_at": {
           "collation": null,
@@ -38728,7 +38260,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 26
+          "ordinalPosition": 25
         },
         "reviewed_by_id": {
           "collation": null,
@@ -38739,7 +38271,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 27
+          "ordinalPosition": 26
         },
         "sender_email_ciphertext": {
           "collation": null,
@@ -38750,7 +38282,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 33
+          "ordinalPosition": 32
         },
         "sender_name_ciphertext": {
           "collation": null,
@@ -38761,7 +38293,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 34
+          "ordinalPosition": 33
         },
         "spam_verdict": {
           "collation": null,
@@ -38772,7 +38304,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 44
+          "ordinalPosition": 43
         },
         "spf_verdict": {
           "collation": null,
@@ -38783,7 +38315,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 41
+          "ordinalPosition": 40
         },
         "subject_ciphertext": {
           "collation": null,
@@ -38794,7 +38326,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 35
+          "ordinalPosition": 34
         },
         "virus_verdict": {
           "collation": null,
@@ -38805,7 +38337,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 45
+          "ordinalPosition": 44
         }
       },
       "comment": "One row per designated-agent email. Operational retention erases private content. Six-year retirement clears eligible final review facts while the unique SES replay identity remains.",
@@ -39326,119 +38858,6 @@
           "columns": ["copyright_notice_id", "id"]
         }
       }
-    },
-    "copyright_notice_email_reviewed_recommendations": {
-      "checkConstraints": {
-        "copyright_notice_email_revie_structured_output_ciphertext_check": {
-          "definition": "CHECK (((char_length(structured_output_ciphertext) >= 1) AND (char_length(structured_output_ciphertext) <= 1048576)))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "copyright_notice_email_intake_id": {
-          "collation": null,
-          "comment": "The retained identity of the intake whose one final review selected this advisory output.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "copyright_notice_email_intake_recommendation_id": {
-          "collation": null,
-          "comment": "Identity of the exact AI recommendation the reviewer relied on.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "structured_output_ciphertext": {
-          "collation": null,
-          "comment": "Original encrypted advisory output copied at review without decryption or re-encryption.",
-          "dataType": "text",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 3
-        }
-      },
-      "comment": "Exact encrypted AI output selected in the intake or correspondence review, retained with that legal decision until receipt review retirement or case purge.",
-      "foreignKeys": {
-        "copyright_notice_email_review_copyright_notice_email_intak_fkey": {
-          "columns": ["copyright_notice_email_intake_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_email_intakes",
-          "validated": true
-        },
-        "fk_copyright_email_reviewed_recommendations__identity": {
-          "columns": [
-            "copyright_notice_email_intake_id",
-            "copyright_notice_email_intake_recommendation_id"
-          ],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id) REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_id, id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["copyright_notice_email_intake_id", "id"],
-          "referencedTable": "copyright_notice_email_intake_recommendation_identities",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_email_reviewed_recommendations_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_email_reviewed_recommendations_pkey ON public.copyright_notice_email_reviewed_recommendations USING btree (copyright_notice_email_intake_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_email_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_email_intake_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["copyright_notice_email_intake_id"],
-        "definition": "PRIMARY KEY (copyright_notice_email_intake_id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {
-        "trigger_copyright_email_reviewed_recommendation_immutable": {
-          "definition": "CREATE TRIGGER trigger_copyright_email_reviewed_recommendation_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_reviewed_recommendations FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_email_reviewed_recommendation_mutation()"
-        }
-      },
-      "uniqueConstraints": {}
     },
     "copyright_notice_evidence_artifacts": {
       "checkConstraints": {
@@ -40316,37 +39735,41 @@
         }
       }
     },
-    "copyright_notice_form_screening_attempts": {
+    "copyright_notice_form_screening_work_items": {
       "checkConstraints": {
-        "copyright_notice_form_screening_attempts_attempt_number_check": {
+        "copyright_notice_form_screening_work_items_attempt_number_check": {
           "definition": "CHECK ((attempt_number > 0))",
           "validated": true
         },
-        "copyright_notice_form_screening_attempts_check": {
+        "copyright_notice_form_screening_work_items_check": {
           "definition": "CHECK (((completed_at IS NULL) = (copyright_notice_form_screening_id IS NULL)))",
           "validated": true
         },
-        "copyright_notice_form_screening_attempts_check1": {
+        "copyright_notice_form_screening_work_items_check1": {
           "definition": "CHECK ((num_nonnulls(completed_at, failed_at) <= 1))",
           "validated": true
         },
-        "copyright_notice_form_screening_attempts_check2": {
+        "copyright_notice_form_screening_work_items_check2": {
           "definition": "CHECK (((completed_at IS NULL) OR (completed_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_attempts_check3": {
+        "copyright_notice_form_screening_work_items_check3": {
           "definition": "CHECK (((failed_at IS NULL) OR (failed_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_attempts_check4": {
+        "copyright_notice_form_screening_work_items_check4": {
           "definition": "CHECK (((execution_started_at IS NULL) OR (execution_started_at >= started_at)))",
+          "validated": true
+        },
+        "copyright_notice_form_screening_work_items_check5": {
+          "definition": "CHECK (((lease_expires_at IS NULL) OR ((execution_started_at IS NOT NULL) AND (lease_expires_at > execution_started_at))))",
           "validated": true
         }
       },
       "columns": {
         "attempt_number": {
           "collation": null,
-          "comment": "Monotonic intake-local attempt number; retries append rather than reset earlier attempts.",
+          "comment": "Intake-local attempt number used with the token to reject superseded work.",
           "dataType": "integer",
           "defaultExpression": null,
           "generated": null,
@@ -40364,11 +39787,11 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 9
         },
         "copyright_notice_form_intake_id": {
           "collation": null,
-          "comment": "Concrete intake whose screening attempts share the form-review fence.",
+          "comment": "Structured form intake whose screening is serialized on its case.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
@@ -40379,7 +39802,7 @@
         },
         "copyright_notice_form_screening_id": {
           "collation": null,
-          "comment": "Immutable result selected on successful completion of this attempt.",
+          "comment": "Immutable result selected on successful completion.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
@@ -40397,11 +39820,11 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 12
         },
         "execution_started_at": {
           "collation": null,
-          "comment": "First provider claim; an expired claim is failed and replaced by a new attempt.",
+          "comment": "Time the worker took the lease and began execution.",
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
           "generated": null,
@@ -40412,7 +39835,7 @@
         },
         "execution_token": {
           "collation": null,
-          "comment": "Opaque equality-only worker ownership token for this attempt.",
+          "comment": "Opaque worker ownership token for the current attempt.",
           "dataType": "uuid",
           "defaultExpression": "uuidv7()",
           "generated": null,
@@ -40423,14 +39846,14 @@
         },
         "failed_at": {
           "collation": null,
-          "comment": "Failed or superseded terminal completion time.",
+          "comment": "Time the current attempt failed.",
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 10
         },
         "id": {
           "collation": null,
@@ -40443,9 +39866,20 @@
           "nullable": false,
           "ordinalPosition": 1
         },
+        "lease_expires_at": {
+          "collation": null,
+          "comment": "Deadline after which the current worker cannot finalize its result.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 8
+        },
         "started_at": {
           "collation": null,
-          "comment": "Time the attempt removed automatic authority.",
+          "comment": "Time the current attempt was created.",
           "dataType": "timestamp with time zone",
           "defaultExpression": "clock_timestamp()",
           "generated": null,
@@ -40463,22 +39897,12 @@
           "generatedExpression": "\nCASE\n    WHEN (completed_at IS NOT NULL) THEN 'completed'::copyright_notice_form_screening_attempt_states\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::copyright_notice_form_screening_attempt_states\n    ELSE 'pending'::copyright_notice_form_screening_attempt_states\nEND",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 11
         }
       },
-      "comment": "Monotonic screening executions; current authority and numbering come from the latest attempt, while older terminal attempts expire under bounded operational retention.\nRetention window: 180 days by default (copyright_form_screening_attempt_days, at most 3650) after a non-pending attempt completed or failed, and only when a newer attempt exists for the same intake and no work item references it. The latest attempt stays.\nRetention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention form_screening_attempts)",
+      "comment": "Current screening work and outcome, one row per intake. A retry rotates the token and advances the attempt number.",
       "foreignKeys": {
-        "fk_copyright_notice_form_screening_attempts__intake": {
-          "columns": ["copyright_notice_form_intake_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_form_intake_id) REFERENCES copyright_notice_form_intakes(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_form_intakes",
-          "validated": true
-        },
-        "fk_copyright_notice_form_screening_attempts__intake__screening": {
+        "fk_cop_not_for_scr_wor__intake_id__screening_id": {
           "columns": ["copyright_notice_form_intake_id", "copyright_notice_form_screening_id"],
           "deferrable": false,
           "definition": "FOREIGN KEY (copyright_notice_form_intake_id, copyright_notice_form_screening_id) REFERENCES copyright_notice_form_screenings(copyright_notice_form_intake_id, id) ON DELETE RESTRICT",
@@ -40487,47 +39911,24 @@
           "referencedColumns": ["copyright_notice_form_intake_id", "id"],
           "referencedTable": "copyright_notice_form_screenings",
           "validated": true
+        },
+        "fk_copyright_notice_form_screening_work_items__intake": {
+          "columns": ["copyright_notice_form_intake_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (copyright_notice_form_intake_id) REFERENCES copyright_notice_form_intakes(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "copyright_notice_form_intakes",
+          "validated": true
         }
       },
       "hasDescendants": false,
       "indexes": {
-        "copyright_notice_form_screeni_copyright_notice_form_intake__key": {
+        "copyright_notice_form_screening_work_items_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_form_screeni_copyright_notice_form_intake__key ON public.copyright_notice_form_screening_attempts USING btree (copyright_notice_form_intake_id, id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_form_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_form_intake_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "copyright_notice_form_screening_attempts_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_form_screening_attempts_pkey ON public.copyright_notice_form_screening_attempts USING btree (id)",
+          "definition": "CREATE UNIQUE INDEX copyright_notice_form_screening_work_items_pkey ON public.copyright_notice_form_screening_work_items USING btree (id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -40548,43 +39949,10 @@
           "unique": true,
           "valid": true
         },
-        "idx_copyright_notice_form_screening_attempts__latest": {
+        "idx_copyright_notice_form_screening_work_items__result": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_form_screening_attempts__latest ON public.copyright_notice_form_screening_attempts USING btree (copyright_notice_form_intake_id, attempt_number DESC)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_form_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_form_intake_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "attempt_number",
-              "descending": true,
-              "expression": "attempt_number",
-              "nullsFirst": true,
-              "opclass": "pg_catalog.int4_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_copyright_notice_form_screening_attempts__result": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_form_screening_attempts__result ON public.copyright_notice_form_screening_attempts USING btree (copyright_notice_form_screening_id) WHERE (copyright_notice_form_screening_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_copyright_notice_form_screening_work_items__result ON public.copyright_notice_form_screening_work_items USING btree (copyright_notice_form_screening_id) WHERE (copyright_notice_form_screening_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -40605,10 +39973,10 @@
           "unique": false,
           "valid": true
         },
-        "uq_copyri_notice_form_screen_attempt__intake_id__attempt_number": {
+        "uq_copyri_notice_form_screen_work__intake_id": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyri_notice_form_screen_attempt__intake_id__attempt_number ON public.copyright_notice_form_screening_attempts USING btree (copyright_notice_form_intake_id, attempt_number)",
+          "definition": "CREATE UNIQUE INDEX uq_copyri_notice_form_screen_work__intake_id ON public.copyright_notice_form_screening_work_items USING btree (copyright_notice_form_intake_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -40619,15 +39987,6 @@
               "expression": "copyright_notice_form_intake_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "attempt_number",
-              "descending": false,
-              "expression": "attempt_number",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.int4_ops",
               "orderingSupported": true
             }
           ],
@@ -40651,244 +40010,18 @@
         "policies": {}
       },
       "triggers": {
-        "trigger_copyright_form_screening_work": {
-          "definition": "CREATE TRIGGER trigger_copyright_form_screening_work AFTER INSERT OR UPDATE ON public.copyright_notice_form_screening_attempts FOR EACH ROW EXECUTE FUNCTION fn_project_copyright_form_screening_work()"
-        },
-        "trigger_copyright_screening_attempts_monotonic": {
-          "definition": "CREATE TRIGGER trigger_copyright_screening_attempts_monotonic BEFORE DELETE OR UPDATE ON public.copyright_notice_form_screening_attempts FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_screening_attempt_rewind()"
+        "trigger_copyright_screening_work_monotonic": {
+          "definition": "CREATE TRIGGER trigger_copyright_screening_work_monotonic BEFORE DELETE OR UPDATE ON public.copyright_notice_form_screening_work_items FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_form_screening_work_mutation()"
         },
         "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_form_screening_attempts FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
+          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_form_screening_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {
-        "copyright_notice_form_screeni_copyright_notice_form_intake__key": {
-          "columns": ["copyright_notice_form_intake_id", "id"]
-        },
-        "uq_copyri_notice_form_screen_attempt__intake_id__attempt_number": {
-          "columns": ["copyright_notice_form_intake_id", "attempt_number"]
+        "uq_copyri_notice_form_screen_work__intake_id": {
+          "columns": ["copyright_notice_form_intake_id"]
         }
       }
-    },
-    "copyright_notice_form_screening_work_items": {
-      "checkConstraints": {
-        "copyright_notice_form_screening_work_items_attempt_count_check": {
-          "definition": "CHECK (((attempt_count >= 0) AND (attempt_count <= 1)))",
-          "validated": true
-        },
-        "copyright_notice_form_screening_work_items_check": {
-          "definition": "CHECK ((((lease_token IS NULL) AND (leased_at IS NULL) AND (lease_expires_at IS NULL)) OR ((lease_token IS NOT NULL) AND (leased_at IS NOT NULL) AND (lease_expires_at > leased_at))))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "attempt_count": {
-          "collation": null,
-          "comment": "Claims of this exact numbered attempt; retries create a new immutable attempt.",
-          "dataType": "integer",
-          "defaultExpression": "0",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 6
-        },
-        "attempt_id": {
-          "collation": null,
-          "comment": "Exact numbered execution; replacement invalidates prior work.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "available_at": {
-          "collation": null,
-          "comment": "Earliest idle screening claim time.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": "clock_timestamp()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
-        "copyright_notice_form_intake_id": {
-          "collation": null,
-          "comment": "Concrete intake whose current screening is executed.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "lease_expires_at": {
-          "collation": null,
-          "comment": "Deadline after which current output cannot finalize.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 5
-        },
-        "lease_token": {
-          "collation": null,
-          "comment": "Opaque worker ownership token, not an entity reference.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 3
-        },
-        "leased_at": {
-          "collation": null,
-          "comment": "Database time this screening claim began.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 4
-        }
-      },
-      "comment": "One current screening task; terminal attempts delete work while numbered screening history remains.",
-      "foreignKeys": {
-        "copyright_notice_form_screen_copyright_notice_form_intake_fkey1": {
-          "columns": ["copyright_notice_form_intake_id", "attempt_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_form_intake_id, attempt_id) REFERENCES copyright_notice_form_screening_attempts(copyright_notice_form_intake_id, id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["copyright_notice_form_intake_id", "id"],
-          "referencedTable": "copyright_notice_form_screening_attempts",
-          "validated": true
-        },
-        "copyright_notice_form_screeni_copyright_notice_form_intake_fkey": {
-          "columns": ["copyright_notice_form_intake_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_form_intake_id) REFERENCES copyright_notice_form_intakes(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_form_intakes",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_form_screening_work_items_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_form_screening_work_items_pkey ON public.copyright_notice_form_screening_work_items USING btree (copyright_notice_form_intake_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_form_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_form_intake_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "idx_copyright_notice_form_screening_work_items__available": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_form_screening_work_items__available ON public.copyright_notice_form_screening_work_items USING btree (available_at, copyright_notice_form_intake_id) WHERE (lease_token IS NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "available_at",
-              "descending": false,
-              "expression": "available_at",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.timestamptz_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "copyright_notice_form_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_form_intake_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(lease_token IS NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_copyright_notice_form_screening_work_items__expired": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_form_screening_work_items__expired ON public.copyright_notice_form_screening_work_items USING btree (lease_expires_at, copyright_notice_form_intake_id) WHERE (lease_token IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "lease_expires_at",
-              "descending": false,
-              "expression": "lease_expires_at",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.timestamptz_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "copyright_notice_form_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_form_intake_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(lease_token IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["copyright_notice_form_intake_id"],
-        "definition": "PRIMARY KEY (copyright_notice_form_intake_id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {},
-      "uniqueConstraints": {}
     },
     "copyright_notice_form_screenings": {
       "checkConstraints": {
@@ -44592,6 +43725,14 @@
     },
     "copyright_notice_submission_guidance": {
       "checkConstraints": {
+        "copyright_notice_submission_guidance_check": {
+          "definition": "CHECK ((num_nonnulls(completed_at, failed_at, expired_at) <= 1))",
+          "validated": true
+        },
+        "copyright_notice_submission_guidance_check1": {
+          "definition": "CHECK (((num_nonnulls(input_sha256, prompt_version, model, guidance_ciphertext) = 0) OR ((completed_at IS NOT NULL) AND (num_nonnulls(input_sha256, prompt_version, model, guidance_ciphertext) = 4))))",
+          "validated": true
+        },
         "copyright_notice_submission_guidance_guidance_ciphertext_check": {
           "definition": "CHECK (((char_length(guidance_ciphertext) >= 1) AND (char_length(guidance_ciphertext) <= 1048576)))",
           "validated": true
@@ -44610,6 +43751,17 @@
         }
       },
       "columns": {
+        "completed_at": {
+          "collation": null,
+          "comment": "Committed with the advisory output or when an identical output was already stored.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 7
+        },
         "copyright_notice_submission_id": {
           "collation": null,
           "comment": "The immutable counter-notice or court/CCB receipt evaluated by the agent.",
@@ -44630,7 +43782,29 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 11
+        },
+        "expired_at": {
+          "collation": null,
+          "comment": "Worker finished without a result because the input no longer applies.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 9
+        },
+        "failed_at": {
+          "collation": null,
+          "comment": "Definitive terminal worker failure, excluding retries and deferrals.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 8
         },
         "guidance_ciphertext": {
           "collation": null,
@@ -44640,7 +43814,7 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 6
         },
         "id": {
@@ -44662,7 +43836,7 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 3
         },
         "model": {
@@ -44673,7 +43847,7 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 5
         },
         "prompt_version": {
@@ -44684,11 +43858,22 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 4
+        },
+        "status": {
+          "collation": null,
+          "comment": "Worker admission status derived from lifecycle timestamps. A replay can complete without storing another copy of an existing result.",
+          "dataType": "copyright_notice_ai_run_statuses",
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "\nCASE\n    WHEN (completed_at IS NOT NULL) THEN 'succeeded'::copyright_notice_ai_run_statuses\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::copyright_notice_ai_run_statuses\n    WHEN (expired_at IS NOT NULL) THEN 'expired'::copyright_notice_ai_run_statuses\n    ELSE 'active'::copyright_notice_ai_run_statuses\nEND",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 10
         }
       },
-      "comment": "Immutable advisory AI guidance for a filed counter-notice or court/CCB filing; never an authorization to decide or alter material availability.",
+      "comment": "Lifecycle and advisory AI guidance for a filed counter-notice or court/CCB filing; never an authorization to decide or alter material availability.",
       "foreignKeys": {
         "fk_copyright_notice_submission_guidance__submission": {
           "columns": ["copyright_notice_submission_id"],
@@ -44725,6 +43910,54 @@
           "primary": true,
           "ready": true,
           "unique": true,
+          "valid": true
+        },
+        "idx_copyright_notice_submission_guidance__active_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_submission_guidance__active_id ON public.copyright_notice_submission_guidance USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(status = 'active'::copyright_notice_ai_run_statuses)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_copyright_notice_submission_guidance__payloadless_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_submission_guidance__payloadless_id ON public.copyright_notice_submission_guidance USING btree (id) WHERE (input_sha256 IS NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(input_sha256 IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
           "valid": true
         },
         "idx_copyright_notice_submission_guidance__submission": {
@@ -44801,265 +44034,11 @@
           "ready": true,
           "unique": true,
           "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {
-        "trigger_copyright_submission_guidance_immutable": {
-          "definition": "CREATE TRIGGER trigger_copyright_submission_guidance_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_submission_guidance FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
-        }
-      },
-      "uniqueConstraints": {
-        "uq_cop_not_sub_gui__submission_id__input_sha256__prompt_version": {
-          "columns": ["copyright_notice_submission_id", "input_sha256", "prompt_version"]
-        }
-      }
-    },
-    "copyright_notice_submission_guidance_runs": {
-      "checkConstraints": {
-        "copyright_notice_submission_guidance_runs_check": {
-          "definition": "CHECK (((completed_at IS NULL) = (copyright_notice_submission_guidance_id IS NULL)))",
-          "validated": true
         },
-        "copyright_notice_submission_guidance_runs_check1": {
-          "definition": "CHECK ((num_nonnulls(completed_at, failed_at, expired_at) <= 1))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "completed_at": {
-          "collation": null,
-          "comment": "Committed with the immutable result; success wins over any delayed failure observation.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 4
-        },
-        "copyright_notice_submission_guidance_id": {
-          "collation": null,
-          "comment": "Immutable result written by the transaction that completed this run; null until success.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 3
-        },
-        "copyright_notice_submission_id": {
-          "collation": null,
-          "comment": "Counter-notice or court/CCB receipt this run evaluates; at most one run per submission is active.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "created_at": {
-          "collation": null,
-          "comment": "Admission time derived from the UUIDv7 identity.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": "virtual",
-          "generatedExpression": "uuid_extract_timestamp(id)",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 8
-        },
-        "expired_at": {
-          "collation": null,
-          "comment": "Worker finished without a result because the input no longer applies.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 6
-        },
-        "failed_at": {
-          "collation": null,
-          "comment": "Definitive terminal worker failure, excluding retries and provider deferrals.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 5
-        },
-        "id": {
-          "collation": null,
-          "comment": "UUIDv7 identity of this admitted run, returned to callers so clients can follow exactly this run.",
-          "dataType": "uuid",
-          "defaultExpression": "uuidv7()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "status": {
-          "collation": null,
-          "comment": "Outcome derived from the lifecycle timestamps; active until one is set.",
-          "dataType": "copyright_notice_ai_run_statuses",
-          "defaultExpression": null,
-          "generated": "stored",
-          "generatedExpression": "\nCASE\n    WHEN (completed_at IS NOT NULL) THEN 'succeeded'::copyright_notice_ai_run_statuses\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::copyright_notice_ai_run_statuses\n    WHEN (expired_at IS NOT NULL) THEN 'expired'::copyright_notice_ai_run_statuses\n    ELSE 'active'::copyright_notice_ai_run_statuses\nEND",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 7
-        }
-      },
-      "comment": "Per-attempt AI submission guidance runs; the immutable guidance stays success-only evidence and terminal runs expire under bounded operational retention.",
-      "foreignKeys": {
-        "fk_copyright_notice_submission_guidance_runs__result": {
-          "columns": ["copyright_notice_submission_guidance_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_submission_guidance_id) REFERENCES copyright_notice_submission_guidance(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_submission_guidance",
-          "validated": true
-        },
-        "fk_copyright_notice_submission_guidance_runs__submission": {
-          "columns": ["copyright_notice_submission_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (copyright_notice_submission_id) REFERENCES copyright_notice_submissions(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_submissions",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_submission_guidance_runs_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_submission_guidance_runs_pkey ON public.copyright_notice_submission_guidance_runs USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "idx_copyright_notice_submission_guidance_runs__active_id": {
+        "uq_copyright_notice_submission_guidance__active": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_submission_guidance_runs__active_id ON public.copyright_notice_submission_guidance_runs USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(status = 'active'::copyright_notice_ai_run_statuses)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_copyright_notice_submission_guidance_runs__result": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_submission_guidance_runs__result ON public.copyright_notice_submission_guidance_runs USING btree (copyright_notice_submission_guidance_id) WHERE (copyright_notice_submission_guidance_id IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_submission_guidance_id",
-              "descending": false,
-              "expression": "copyright_notice_submission_guidance_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(copyright_notice_submission_guidance_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_copyright_notice_submission_guidance_runs__submission": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_submission_guidance_runs__submission ON public.copyright_notice_submission_guidance_runs USING btree (copyright_notice_submission_id, id DESC)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_submission_id",
-              "descending": false,
-              "expression": "copyright_notice_submission_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": true,
-              "expression": "id",
-              "nullsFirst": true,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "uq_copyright_notice_submission_guidance_runs__active": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_notice_submission_guidance_runs__active ON public.copyright_notice_submission_guidance_runs USING btree (copyright_notice_submission_id) WHERE ((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
+          "definition": "CREATE UNIQUE INDEX uq_copyright_notice_submission_guidance__active ON public.copyright_notice_submission_guidance USING btree (copyright_notice_submission_id) WHERE ((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -45092,8 +44071,16 @@
         "forced": false,
         "policies": {}
       },
-      "triggers": {},
-      "uniqueConstraints": {}
+      "triggers": {
+        "trigger_copyright_submission_guidance_immutable": {
+          "definition": "CREATE TRIGGER trigger_copyright_submission_guidance_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_submission_guidance FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_ai_output_mutation()"
+        }
+      },
+      "uniqueConstraints": {
+        "uq_cop_not_sub_gui__submission_id__input_sha256__prompt_version": {
+          "columns": ["copyright_notice_submission_id", "input_sha256", "prompt_version"]
+        }
+      }
     },
     "copyright_notice_submission_requests": {
       "checkConstraints": {

@@ -32,7 +32,7 @@ function screeningPlanCaps(first: boolean): PlanExpectation[] {
     { kind: 'maxProcessedRows', relation: 'copyright_notice_form_intakes', max: inspected },
     {
       kind: 'maxProcessedRows',
-      relation: 'copyright_notice_form_screening_attempts',
+      relation: 'copyright_notice_form_screening_work_items',
       max: inspected,
     },
     { kind: 'maxProcessedRows', relation: 'copyright_notices', max: first ? 0 : inspected },
@@ -124,7 +124,7 @@ export async function runCopyrightEmailFormDispatchCapacityScenarios() {
 async function analyzeCopyrightEmailFormDispatch(query: QueryExecutor) {
   await query(`/* analyzeCopyrightEmailFormDispatch */
     ANALYZE copyright_notice_email_intakes, copyright_notices, copyright_notice_submissions,
-      copyright_notice_form_intakes, copyright_notice_form_screening_attempts,
+      copyright_notice_form_intakes, copyright_notice_form_screening_work_items,
       copyright_notice_form_screening_work_items, copyright_notice_form_screenings,
       copyright_notice_targets, copyright_notice_target_images,
       copyright_notice_delivery_work_items, copyright_notice_delivery_recipients`)

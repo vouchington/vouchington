@@ -8,28 +8,17 @@ export async function deleteCopyrightEmailRecommendationPage(
   intakeId: string,
   remaining: number,
 ): Promise<number> {
-  // Every payload has a receipt-owned identity. Retained identities may widen the
-  // partition bounds after payload deletion, but cannot exclude any live payload.
   const { rowCount } = await transaction(sql`/* deleteUnlinkedCopyrightEmailRecommendations */
-    WITH owner AS MATERIALIZED (SELECT ${intakeId}::uuid AS intake_id), deletable AS MATERIALIZED (
-      SELECT id FROM copyright_notice_email_intake_recommendations
-      WHERE copyright_notice_email_intake_id = (SELECT intake_id FROM owner)
-        AND id >= (SELECT id FROM copyright_notice_email_intake_recommendation_identities
-          WHERE copyright_notice_email_intake_id = (SELECT intake_id FROM owner)
-          ORDER BY id LIMIT 1)
-        AND id <= (SELECT id FROM copyright_notice_email_intake_recommendation_identities
-          WHERE copyright_notice_email_intake_id = (SELECT intake_id FROM owner)
-          ORDER BY id DESC LIMIT 1)
+    WITH page AS MATERIALIZED (
+      SELECT id FROM copyright_notice_email_intake_recommendation_identities
+      WHERE copyright_notice_email_intake_id = ${intakeId}
+        AND structured_output_ciphertext IS NOT NULL AND NOT retained_for_review
       ORDER BY id LIMIT ${remaining}
-    ), bounds AS MATERIALIZED (
-      SELECT min(id::text)::uuid AS min_id, max(id::text)::uuid AS max_id FROM deletable
     )
-    DELETE FROM copyright_notice_email_intake_recommendations recommendation
-    USING deletable
-    WHERE recommendation.copyright_notice_email_intake_id = (SELECT intake_id FROM owner)
-      AND recommendation.id >= (SELECT min_id FROM bounds)
-      AND recommendation.id <= (SELECT max_id FROM bounds)
-      AND recommendation.id = deletable.id`)
+    UPDATE copyright_notice_email_intake_recommendation_identities recommendation
+    SET structured_output_ciphertext = NULL
+    FROM page
+    WHERE recommendation.id = page.id AND recommendation.copyright_notice_email_intake_id = ${intakeId}`)
   return rowCount ?? 0
 }
 
@@ -37,12 +26,9 @@ export function copyrightUnlinkedEmailErasureEligibility(cutoff: Date) {
   return sql`intake.copyright_notice_id IS NULL
     AND intake.review_decision IS DISTINCT FROM 'approved'
     AND (intake.raw_storage_object_id IS NOT NULL OR (intake.erased_at IS NOT NULL AND EXISTS (
-      SELECT 1 FROM copyright_notice_email_intake_recommendations recommendation
+      SELECT 1 FROM copyright_notice_email_intake_recommendation_identities recommendation
       WHERE recommendation.copyright_notice_email_intake_id = intake.id
-        AND recommendation.id >= (
-          SELECT id FROM copyright_notice_email_intake_recommendation_identities
-          WHERE copyright_notice_email_intake_id = intake.id ORDER BY id LIMIT 1
-        )
+        AND recommendation.structured_output_ciphertext IS NOT NULL AND NOT recommendation.retained_for_review
     )))
     AND NOT EXISTS (
       SELECT 1 FROM copyright_email_receipt_preservation_holds hold

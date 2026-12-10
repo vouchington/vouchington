@@ -47,9 +47,9 @@ export async function selectStaffLegalHolds(
       FROM copyright_notice_submissions submission
       LEFT JOIN LATERAL (
         SELECT guidance_ciphertext FROM copyright_notice_submission_guidance
-        WHERE copyright_notice_submission_id = submission.id ORDER BY id DESC LIMIT 1
+        WHERE copyright_notice_submission_id = submission.id AND guidance_ciphertext IS NOT NULL ORDER BY id DESC LIMIT 1
       ) guidance ON true
-      LEFT JOIN LATERAL (SELECT id, status FROM copyright_notice_submission_guidance_runs WHERE copyright_notice_submission_id = submission.id ORDER BY id DESC LIMIT 1) run ON true
+      LEFT JOIN LATERAL (SELECT id, status FROM copyright_notice_submission_guidance WHERE copyright_notice_submission_id = submission.id ORDER BY id DESC LIMIT 1) run ON true
       WHERE submission.copyright_notice_id = ANY(${noticeIds}::uuid[])
         AND submission.kind = 'court_or_ccb_hold'
       ORDER BY submission.received_at ASC, submission.id ASC

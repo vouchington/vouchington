@@ -18,7 +18,6 @@ export const COPYRIGHT_HISTORY_PARTITION_TABLES: MonthlyPartitionTableConfig[] =
   'copyright_territorial_decisions',
   'copyright_territorial_redress_decisions',
   'copyright_notice_submission_assessments',
-  'copyright_notice_email_intake_recommendations',
   'copyright_notice_email_intake_reviews',
   'copyright_notice_email_correspondence_reviews',
   'copyright_restriction_administrator_lifts',

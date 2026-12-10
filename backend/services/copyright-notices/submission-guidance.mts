@@ -6,7 +6,6 @@ import type {
   CopyrightLegalHoldGuidance,
 } from '@ts-shared/utils/copyright-submission-guidance'
 import { selectNoticeTargetUrls } from './bounded-reads.mts'
-import { completeCopyrightSubmissionGuidanceRun } from './submission-guidance-runs.mts'
 import { copyrightSubmissionPurpose } from './submissions.mts'
 import { stripPersonalDetails } from './contact-redaction.mts'
 
@@ -145,42 +144,35 @@ export async function appendCopyrightSubmissionGuidance(input: {
   model: string
   guidance: CopyrightCounterNoticeGuidance | CopyrightLegalHoldGuidance
 }): Promise<boolean> {
+  const guidance = encryptSecret(
+    JSON.stringify(input.guidance),
+    `copyright-submission-guidance:${input.submissionId}`,
+  )
   await using transaction = await beginTransaction()
-  await transaction(sql`/* appendCopyrightSubmissionGuidance:lockNotice */
+  // lock-reason: serialize callers publishing the same result and fence case erasure.
+  const { rows: live } = await transaction(sql`/* appendCopyrightSubmissionGuidance:lockNotice */
     SELECT notice.id FROM copyright_notice_submissions submission
     JOIN copyright_notices notice ON notice.id = submission.copyright_notice_id
-    WHERE submission.id = ${input.submissionId}
-    FOR KEY SHARE OF notice`)
-  const { rows } = await transaction<{ id: string }>(sql`/* appendCopyrightSubmissionGuidance */
-    WITH inserted AS (
-      INSERT INTO copyright_notice_submission_guidance (
-        copyright_notice_submission_id, input_sha256, prompt_version, model,
-        guidance_ciphertext
-      ) SELECT submission.id, ${input.inputSha256}, ${input.promptVersion}, ${input.model},
-        ${encryptSecret(JSON.stringify(input.guidance), `copyright-submission-guidance:${input.submissionId}`)}
-      FROM copyright_notice_submissions submission
-      WHERE submission.id = ${input.submissionId}
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notices erased
-          WHERE erased.id = submission.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-        )
-      ON CONFLICT (copyright_notice_submission_id, input_sha256, prompt_version) DO NOTHING
-      RETURNING id
-    )
-    SELECT id FROM inserted
-    UNION ALL
-    SELECT id FROM copyright_notice_submission_guidance
-    WHERE copyright_notice_submission_id = ${input.submissionId}
-      AND input_sha256 = ${input.inputSha256} AND prompt_version = ${input.promptVersion}
-    LIMIT 1
-  `)
-  const resultId = rows[0]?.id
-  if (!resultId) return false
-  if (
-    input.runId &&
-    !(await completeCopyrightSubmissionGuidanceRun(transaction, input.runId, resultId))
-  )
-    return false
+    WHERE submission.id = ${input.submissionId} AND notice.evidence_erased_at IS NULL
+    FOR UPDATE OF notice`)
+  if (!live[0]) return false
+  const result = input.runId
+    ? await transaction(sql`/* completeCopyrightSubmissionGuidanceRun */
+      UPDATE copyright_notice_submission_guidance target SET completed_at = clock_timestamp(),
+        input_sha256 = CASE WHEN existing.id IS NULL THEN ${input.inputSha256}::bytea END,
+        prompt_version = CASE WHEN existing.id IS NULL THEN ${input.promptVersion} END,
+        model = CASE WHEN existing.id IS NULL THEN ${input.model} END,
+        guidance_ciphertext = CASE WHEN existing.id IS NULL THEN ${guidance} END
+      FROM (SELECT (SELECT id FROM copyright_notice_submission_guidance
+        WHERE copyright_notice_submission_id = ${input.submissionId}
+          AND input_sha256 = ${input.inputSha256} AND prompt_version = ${input.promptVersion}) AS id) existing
+      WHERE target.id = ${input.runId} AND target.copyright_notice_submission_id = ${input.submissionId}
+        AND target.status = 'active'`)
+    : await transaction(sql`/* appendCopyrightSubmissionGuidance */
+      INSERT INTO copyright_notice_submission_guidance
+        (copyright_notice_submission_id, input_sha256, prompt_version, model, guidance_ciphertext, completed_at)
+      VALUES (${input.submissionId}, ${input.inputSha256}, ${input.promptVersion}, ${input.model}, ${guidance}, clock_timestamp())
+      ON CONFLICT (copyright_notice_submission_id, input_sha256, prompt_version) DO NOTHING`)
   await transaction.commit()
-  return true
+  return input.runId === undefined || result.rowCount === 1
 }

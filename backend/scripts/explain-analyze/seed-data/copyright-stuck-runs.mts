@@ -12,7 +12,7 @@ const cutoffAt = Date.parse('1970-05-01T00:00:00.000Z')
 
 const kinds = {
   email: {
-    relation: 'copyright_notice_email_intake_recommendation_runs',
+    relation: 'copyright_notice_email_intake_recommendation_identities',
     subjectColumn: 'copyright_notice_email_intake_id',
     resultColumn: 'copyright_notice_email_intake_recommendation_id',
     seedResult: `/* seedCopyrightStuckEmailResult */
@@ -22,7 +22,7 @@ const kinds = {
     offset: 70_000_000,
   },
   appeal: {
-    relation: 'copyright_notice_appeal_recommendation_runs',
+    relation: 'copyright_notice_appeal_recommendations',
     subjectColumn: 'copyright_notice_submission_id',
     resultColumn: 'copyright_notice_appeal_recommendation_id',
     seedResult: `/* seedCopyrightStuckAppealResult */
@@ -34,7 +34,7 @@ const kinds = {
     offset: 80_000_000,
   },
   guidance: {
-    relation: 'copyright_notice_submission_guidance_runs',
+    relation: 'copyright_notice_submission_guidance',
     subjectColumn: 'copyright_notice_submission_id',
     resultColumn: 'copyright_notice_submission_guidance_id',
     seedResult: `/* seedCopyrightStuckGuidanceResult */

@@ -48,9 +48,9 @@ export async function seedCopyrightAgentDispatch(
     `/* seedCopyrightAgentDispatchAppealHistory */
      INSERT INTO copyright_notice_appeal_recommendations
        (copyright_notice_submission_id, input_sha256, prompt_version, model,
-        recommendation, rationale_ciphertext)
+        recommendation, rationale_ciphertext, completed_at)
      SELECT id, sha256(uuid_send(id)), 'explain-v1', 'explain-model',
-       'uncertain', 'v1:explain-result'
+       'uncertain', 'v1:explain-result', clock_timestamp()
      FROM unnest($1::uuid[]) AS appeal(id)`,
     [appealIds.slice(0, historyPerStage)],
   )
@@ -58,8 +58,8 @@ export async function seedCopyrightAgentDispatch(
   const resolvedGuidance = await transaction(
     `/* seedCopyrightAgentDispatchGuidanceHistory */
      INSERT INTO copyright_notice_submission_guidance
-       (copyright_notice_submission_id, input_sha256, prompt_version, model, guidance_ciphertext)
-     SELECT id, sha256(uuid_send(id)), 'explain-v1', 'explain-model', 'v1:explain-result'
+       (copyright_notice_submission_id, input_sha256, prompt_version, model, guidance_ciphertext, completed_at)
+     SELECT id, sha256(uuid_send(id)), 'explain-v1', 'explain-model', 'v1:explain-result', clock_timestamp()
      FROM unnest($1::uuid[]) AS guidance(id)`,
     [guidanceIds.slice(0, historyPerStage)],
   )

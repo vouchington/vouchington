@@ -62,7 +62,6 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
   ['copyright_territorial_decisions', monthlyRange('id')],
   ['copyright_territorial_redress_decisions', monthlyRange('id')],
   ['copyright_notice_submission_assessments', monthlyRange('id')],
-  ['copyright_notice_email_intake_recommendations', monthlyRange('id')],
   ['copyright_notice_email_intake_reviews', monthlyRange('id')],
   ['copyright_notice_email_correspondence_reviews', monthlyRange('id')],
   ['copyright_restriction_administrator_lifts', monthlyRange('id')],

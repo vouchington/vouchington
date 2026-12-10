@@ -6,7 +6,6 @@ import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
 import {
   positionCopyrightOperationalCursor,
   readCopyrightOperationalRow,
-  seedCopyrightFormScreeningAttemptPair,
 } from '@voucha/test-helpers/copyright-operational-retention'
 import {
   readCopyrightGuestCapabilityIdentity,
@@ -18,7 +17,6 @@ import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyrigh
 import { sweepCopyrightUnlinkedEmailUntilCommitted } from '@voucha/test-helpers/copyright-unlinked-email-retention-ticks'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
 import { createRetentionParsedEmail } from '@voucha/test-helpers/services/copyright-notices/retention-parsed-email'
-import { createRetentionSignedInForm } from '@voucha/test-helpers/services/copyright-notices/retention-signed-in-form'
 import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
 import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from '@voucha/test-helpers/services/copyright-notices/email-ses-verdicts'
 import { createCopyrightEmailIntake, ErasedCopyrightEmailIntakeReplay } from './email-intakes.mts'
@@ -44,26 +42,6 @@ describe('copyright operational retention', () => {
     expect(new Set(ids).size).toBe(2)
   })
 
-  it('retains recent or latest form screening attempts and deletes an old superseded attempt', async () => {
-    const notice = await createRetentionMinimalCase()
-    const intake = await createRetentionSignedInForm(notice.posterId)
-    const { priorId, latestId } = await seedCopyrightFormScreeningAttemptPair(intake.id, {
-      priorTerminalAt: future(100),
-    })
-    await positionCopyrightOperationalCursor('form_screening_attempts', priorId)
-    const options = { now: future(181), retentionDays: 180, batchSize: 10, maxBatches: 10 }
-    await sweepCopyrightOperationalRetention('form_screening_attempts', options)
-    expect(await readCopyrightOperationalRow('form_screening_attempts', priorId)).toBe(true)
-
-    await positionCopyrightOperationalCursor('form_screening_attempts', priorId)
-    await sweepCopyrightOperationalRetention('form_screening_attempts', {
-      ...options,
-      now: future(281),
-    })
-    expect(await readCopyrightOperationalRow('form_screening_attempts', priorId)).toBe(false)
-    expect(await readCopyrightOperationalRow('form_screening_attempts', latestId)).toBe(true)
-  })
-
   it('retires an expired used-in-history capability while preserving its legal identity', async () => {
     const notice = await createRetentionMinimalCase()
     const unused = await seedUnusedCopyrightGuestCapability(notice.noticeId, future(20))
@@ -74,7 +52,7 @@ describe('copyright operational retention', () => {
     await positionCopyrightOperationalCursor('guest_capabilities', unused)
     const options = { now: future(91), retentionDays: 90, batchSize: 10, maxBatches: 10 }
     await sweepCopyrightOperationalRetention('guest_capabilities', options)
-    expect(await readCopyrightOperationalRow('guest_capabilities', unused)).toBe(true)
+    expect(await readCopyrightOperationalRow(unused)).toBe(true)
 
     for (const candidate of [unused, submitted, issued]) {
       await positionCopyrightOperationalCursor('guest_capabilities', candidate)
@@ -83,9 +61,9 @@ describe('copyright operational retention', () => {
         now: future(111),
       })
     }
-    expect(await readCopyrightOperationalRow('guest_capabilities', unused)).toBe(false)
-    expect(await readCopyrightOperationalRow('guest_capabilities', submitted)).toBe(true)
-    expect(await readCopyrightOperationalRow('guest_capabilities', issued)).toBe(false)
+    expect(await readCopyrightOperationalRow(unused)).toBe(false)
+    expect(await readCopyrightOperationalRow(submitted)).toBe(true)
+    expect(await readCopyrightOperationalRow(issued)).toBe(false)
     expect(await readCopyrightGuestCapabilityIdentity(issued)).toBe(true)
   })
 

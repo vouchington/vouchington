@@ -35,16 +35,12 @@ export function buildPendingFormScreeningDispatchesQuery(
     ) intake
     LEFT JOIN LATERAL (
       SELECT CASE WHEN attempt.state = 'failed' OR (attempt.state = 'pending' AND (
-        attempt.execution_started_at IS NULL OR EXISTS (
-          SELECT 1 FROM copyright_notice_form_screening_work_items work
-          WHERE work.copyright_notice_form_intake_id = intake.id
-            AND work.attempt_id = attempt.id AND work.lease_expires_at <= clock_timestamp()
-        )
+        attempt.execution_started_at IS NULL OR attempt.lease_expires_at <= clock_timestamp()
       )) THEN (
         SELECT notice.evidence_erased_at IS NULL
         FROM copyright_notices notice WHERE notice.id = intake.copyright_notice_id
       ) ELSE false END AS is_pending
-      FROM copyright_notice_form_screening_attempts attempt
+      FROM copyright_notice_form_screening_work_items attempt
       WHERE attempt.copyright_notice_form_intake_id = intake.id
       ORDER BY attempt.attempt_number DESC LIMIT 1
     ) execution ON true

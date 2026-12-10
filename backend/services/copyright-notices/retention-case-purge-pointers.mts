@@ -5,9 +5,7 @@ import sql from 'sql-template-strings'
  * FK cycles cut after report and evidence proof, before child-first deletion. Most current-result
  * fields have an append-only history row that survives the cut and is deleted in the child pages:
  * submission assessments live in `copyright_notice_submission_assessments`, staff redress results
- * in `copyright_territorial_redress_decisions`, and recommendations in
- * `copyright_notice_email_intake_recommendations`. The exact reviewed ciphertext stays in
- * `copyright_notice_email_reviewed_recommendations` until its legal purge page. Two cuts lose
+ * in `copyright_territorial_redress_decisions`, and recommendations retain their ciphertext on their identity until legal purge. Two cuts lose
  * information. On a case a hold keeps, `supersedes_decision_id` is the decision supersession chain
  * being cut: the decision rows
  * survive and order by id and `decided_at`, but the explicit link is gone. And
@@ -115,7 +113,7 @@ export async function cutCopyrightCasePointerPage(
     await query(sql`/* cutCopyrightCaseIntakeRecommendationPointers */
       UPDATE copyright_notice_email_intakes SET
         current_recommendation_identity_id = NULL,
-        current_recommendation_output_ciphertext = NULL,
+
         recommendation_completed_at = NULL
       WHERE id = ANY(${intakeIds}::uuid[])
         AND current_recommendation_identity_id IS NOT NULL`)

@@ -20,7 +20,7 @@ export function buildPendingCopyrightFormEffectDispatchesQuery(
           FROM copyright_notice_submissions submission
           JOIN copyright_notices notice ON notice.id = intake.copyright_notice_id
           JOIN LATERAL (SELECT attempt.state, attempt.copyright_notice_form_screening_id
-            FROM copyright_notice_form_screening_attempts attempt WHERE attempt.copyright_notice_form_intake_id = intake.id
+            FROM copyright_notice_form_screening_work_items attempt WHERE attempt.copyright_notice_form_intake_id = intake.id
             ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON execution.state = 'completed'
           JOIN copyright_notice_form_screenings screening
             ON screening.id = execution.copyright_notice_form_screening_id
