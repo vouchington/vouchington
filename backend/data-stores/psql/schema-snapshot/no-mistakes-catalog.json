@@ -1482,7 +1482,7 @@
     },
     "vector": {
       "schema": "public",
-      "version": "1.0.0"
+      "version": "0.8.7"
     }
   },
   "formatVersion": 2,
