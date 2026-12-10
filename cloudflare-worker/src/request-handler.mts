@@ -4,16 +4,13 @@ import type { BotTier } from './bot-tier.mts'
 import { getCachePolicy } from './cache-policy.mts'
 import { canUseCache, hasReferralAttributionSignal, isRscRequest } from './cache-route-policy.mts'
 import { dispatchToCachedOrigin } from './cache-dispatch.mts'
-import {
-  DEFAULT_NO_VARY_SEARCH_PARAM_NAMES,
-  normalizeCacheUrl,
-  parseCookies,
-  withHeaders,
-} from '@vouchington/edge'
+import { getCacheDispatchUrl } from './cache-dispatch-url.mts'
+import { parseCookies, withHeaders } from '@vouchington/edge'
 import { handleCachePurgeRequest } from './cache-purge-route.mts'
 import { omitAtDefaultLocale, resolveEdgeUiLocale } from './edge-ui-locale.mts'
 import {
   getIdentityRateLimitRejection,
+  getUnknownBotRateLimitRejection,
   getServerActionRateLimitRejection,
 } from './identity-rate-limit-rejection.mts'
 import { getBasicAuthRateLimitRejection, getBasicAuthResponse } from './basic-auth.mts'
@@ -22,6 +19,7 @@ import { isExternalServerToServerIngress } from './external-server-ingress.mts'
 import {
   getGeoBlockedResponse,
   getStaticInlineResponse,
+  getUnservableSitemapResponse,
   handleWebSocketRequest,
 } from './inline-responses.mts'
 import { getMaintenanceResponse } from './maintenance.mts'
@@ -89,6 +87,15 @@ export async function fetchInner(
     return handleCachePurgeRequest(request, env, context, canaryFault)
   }
   const target = getRouteTarget(url.pathname)
+  const unservableSitemap = getUnservableSitemapResponse(pathname)
+  if (unservableSitemap) {
+    const rejection = await getRejection(false)
+    return (
+      rejection ??
+      (await getUnknownBotRateLimitRejection(env, method, pathname, ip, botTier)) ??
+      unservableSitemap
+    )
+  }
   const authorization = request.headers.get('authorization')
   const hasNonBasicBackendAuthorization =
     target === 'backend' && authorization !== null && !/^basic\s/i.test(authorization)
@@ -143,12 +150,7 @@ export async function fetchInner(
   const isProduction = isProductionMode(env)
 
   if (canDispatchToCache && cachePolicy.audience) {
-    // Normalize URL params so marketing-only differences share one cache entry.
-    const dispatchUrl = new URL(
-      normalizeCacheUrl((canonicalSitemapUrl ?? url).toString(), {
-        stripParams: [...DEFAULT_NO_VARY_SEARCH_PARAM_NAMES, '_rsc'],
-      }),
-    )
+    const dispatchUrl = getCacheDispatchUrl(canonicalSitemapUrl ?? url)
     // `lang` partitions only the anon audience — bots/static never vary by UI locale (#6994).
     const lang =
       cachePolicy.audience === 'anon'

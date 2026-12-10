@@ -6,6 +6,7 @@ import {
   getIdentityRateLimitBuckets,
   getServerActionRateLimitBuckets,
 } from './identity-rate-limit.mts'
+import { checkBotRateLimit } from './rate-limit.mts'
 import type { Env } from './types.mts'
 
 const RATE_LIMIT_BINDING_NAMES = [
@@ -67,4 +68,16 @@ export async function getServerActionRateLimitRejection(
     missingIp,
     limited,
   })
+}
+
+// The unknown-bot bucket runOriginBypass applies; for early returns that skip origin dispatch.
+export async function getUnknownBotRateLimitRejection(
+  env: Env,
+  method: string,
+  pathname: string,
+  ip: string | null,
+  botTier: BotTier | null,
+): Promise<Response | null> {
+  if (botTier !== 'unknown') return null
+  return (await checkBotRateLimit({ env, method, pathname, ip })) ? null : limited()
 }
