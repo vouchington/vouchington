@@ -1,8 +1,4 @@
-export {
-  COMMUNITY_OWNER_SETTINGS_PATTERNS,
-  KNOWN_390PX_OVERFLOW_BUG_PATTERNS,
-  KNOWN_BARE_TITLE_BUG_PATTERNS,
-} from './aliases.mts'
+export { COMMUNITY_OWNER_SETTINGS_PATTERNS } from './aliases.mts'
 export {
   ROUTE_SWEEP_PERSONAS,
   SEEDED_ROUTE_SWEEP_DEFAULTS,
@@ -12,7 +8,6 @@ export {
 export {
   buildPersonaSweepPlan,
   chunkItems,
-  classifyAppRoutePattern,
   discoverAppRoutePatterns,
   pageFileToRoutePattern,
   type SweepRouteEntry,
