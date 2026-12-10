@@ -85,9 +85,7 @@
     "user_rss_feed_import_row_discoveries.generation"
   ],
   "fenceColumns": [],
-  "latestPointerColumns": [
-    "membership_refund_attributions.latest_change_id"
-  ],
+  "latestPointerColumns": ["membership_refund_attributions.latest_change_id"],
   "crossTableTriggerFunctions": [
     "fn_create_domain_blocklist_hostname_blocks()",
     "fn_create_google_play_acknowledgment_work()",
