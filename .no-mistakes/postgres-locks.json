@@ -1292,6 +1292,11 @@
       "category": "for-update"
     },
     {
+      "key": "e102e1c89a477be1a1c7ac2bae1afb1e#1",
+      "file": "backend/services/copyright-notices/case-write-lock.mts",
+      "category": "for-update"
+    },
+    {
       "key": "e18065390008df035ac32b51722b8c0c#1",
       "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
       "category": "for-update"

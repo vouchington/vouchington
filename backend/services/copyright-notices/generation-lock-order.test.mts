@@ -21,9 +21,8 @@ import { recoverMissingDecisionAssessments } from './enforcement-recovery.mts'
 import type { CopyrightDeliveryIntentInput } from './delivery-types.mts'
 
 /**
- * Every writer owns its case generation row first. Each test holds the generation like such a
- * writer, proves the operation queues on it before any notice, submission or link lock, then
- * locks those rows itself. Any other acquisition order is a lock cycle.
+ * Each test holds a case row, waits for the contender there, and then locks the associated
+ * submission or intake itself. Acquiring those rows before the case would create a lock cycle.
  */
 describe('copyright case-first lock order', () => {
   useCopyrightIntakeEnvironment()
@@ -127,7 +126,7 @@ describe('copyright case-first lock order', () => {
     const { moderator, noticeId, submissionId } = await createAcceptedFormDecision()
     const assessment = await runWhileCopyrightCasesLocked({
       heldNoticeIds: [noticeId],
-      waitMarker: '/* lockCopyrightFormReview */',
+      waitMarker: '/* lockCopyrightCaseForSubmission */',
       start: () =>
         appendCopyrightSubmissionAssessment({
           submissionId,

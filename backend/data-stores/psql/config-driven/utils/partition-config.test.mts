@@ -48,7 +48,7 @@ describe('partition drop policy coverage', () => {
           'membership_changes',
         ].includes(config.table)
           ? null
-          : config.retentionDays,
+          : (config.retentionDays ?? null),
       )
     }
     expect(MCP_CALL_AUDIT_PARTITION_TABLES).toContainEqual(
