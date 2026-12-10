@@ -11054,6 +11054,9 @@
                   "type": "string",
                   "description": "Community id or slug"
                 },
+                "follow_up_to_post_id": {
+                  "$ref": "#/$defs/S3"
+                },
                 "experience_template_key": {
                   "anyOf": [
                     {
@@ -11100,8 +11103,7 @@
                   "type": "string"
                 },
                 "parent_post_id": {
-                  "type": "string",
-                  "description": "Post id or slug"
+                  "$ref": "#/$defs/S3"
                 },
                 "post_type": {
                   "type": "string",
@@ -11203,6 +11205,10 @@
                     "type": "string"
                   },
                   "type": "array"
+                },
+                "S3": {
+                  "type": "string",
+                  "description": "Post id or slug"
                 }
               }
             },
@@ -18768,13 +18774,13 @@
                             "$ref": "#/$defs/S3"
                           },
                           "categories": {
-                            "$ref": "#/$defs/S11"
+                            "$ref": "#/$defs/S12"
                           },
                           "community_id": {
                             "type": "string"
                           },
                           "confidence_score": {
-                            "$ref": "#/$defs/S10"
+                            "$ref": "#/$defs/S11"
                           },
                           "created_at": {
                             "type": "string"
@@ -19144,7 +19150,7 @@
                           "type": "number"
                         },
                         "success_rate": {
-                          "$ref": "#/$defs/S10"
+                          "$ref": "#/$defs/S11"
                         },
                         "total_closed": {
                           "type": "number"
@@ -19182,7 +19188,7 @@
                           "type": "number"
                         },
                         "false_positive_rate": {
-                          "$ref": "#/$defs/S10"
+                          "$ref": "#/$defs/S11"
                         },
                         "reviewed_count": {
                           "type": "number"
@@ -19267,7 +19273,7 @@
                           "type": "number"
                         },
                         "rejection_rate": {
-                          "$ref": "#/$defs/S10"
+                          "$ref": "#/$defs/S11"
                         }
                       },
                       "required": ["first_posts", "rejected_first_posts", "rejection_rate"],
@@ -19905,6 +19911,28 @@
                           "created_by_id": {
                             "$ref": "#/$defs/S2"
                           },
+                          "can_add_experience_follow_up": {
+                            "type": "boolean"
+                          },
+                          "experience_series_anonymity_locked": {
+                            "type": "boolean"
+                          },
+                          "experience_series_preview": {
+                            "$ref": "#/$defs/S8"
+                          },
+                          "experience_series_neighbors": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "previous": {
+                                "$ref": "#/$defs/S8"
+                              },
+                              "next": {
+                                "$ref": "#/$defs/S8"
+                              }
+                            },
+                            "required": ["previous", "next"],
+                            "type": "object"
+                          },
                           "experience_template_key": {
                             "$ref": "#/$defs/S2"
                           },
@@ -20269,7 +20297,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "aliases": {
-                                    "$ref": "#/$defs/S11"
+                                    "$ref": "#/$defs/S12"
                                   },
                                   "approval_error_message": {
                                     "$ref": "#/$defs/S2"
@@ -20286,7 +20314,7 @@
                                   "hostname": {
                                     "anyOf": [
                                       {
-                                        "$ref": "#/$defs/S9"
+                                        "$ref": "#/$defs/S10"
                                       },
                                       {
                                         "type": "null"
@@ -20298,12 +20326,12 @@
                                   },
                                   "hostnames": {
                                     "items": {
-                                      "$ref": "#/$defs/S9"
+                                      "$ref": "#/$defs/S10"
                                     },
                                     "type": "array"
                                   },
                                   "landing_page_urls": {
-                                    "$ref": "#/$defs/S11"
+                                    "$ref": "#/$defs/S12"
                                   },
                                   "post_id": {
                                     "type": "string"
@@ -20508,7 +20536,7 @@
                             "type": "string"
                           },
                           "player": {
-                            "$ref": "#/$defs/S8"
+                            "$ref": "#/$defs/S9"
                           },
                           "provider": {
                             "anyOf": [
@@ -20543,7 +20571,7 @@
                             "type": "string"
                           },
                           "thumbnail": {
-                            "$ref": "#/$defs/S8"
+                            "$ref": "#/$defs/S9"
                           },
                           "title": {
                             "$ref": "#/$defs/S3"
@@ -20677,7 +20705,7 @@
                                     "type": "boolean"
                                   },
                                   "judged_report_count": {
-                                    "$ref": "#/$defs/S10"
+                                    "$ref": "#/$defs/S11"
                                   },
                                   "judged_report_count_capped": {
                                     "type": "boolean"
@@ -21521,6 +21549,27 @@
                   ]
                 },
                 "S8": {
+                  "type": "array",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "slug": {
+                        "$ref": "#/$defs/S3"
+                      },
+                      "title": {
+                        "$ref": "#/$defs/S3"
+                      }
+                    },
+                    "required": ["id", "slug", "title"],
+                    "type": "object"
+                  },
+                  "maxItems": 5
+                },
+                "S9": {
                   "anyOf": [
                     {
                       "additionalProperties": false,
@@ -21557,7 +21606,7 @@
                     }
                   ]
                 },
-                "S9": {
+                "S10": {
                   "additionalProperties": false,
                   "properties": {
                     "__entity_type": {
@@ -21573,7 +21622,7 @@
                   "required": ["__entity_type", "hostname", "id"],
                   "type": "object"
                 },
-                "S10": {
+                "S11": {
                   "anyOf": [
                     {
                       "type": "null"
@@ -21583,7 +21632,7 @@
                     }
                   ]
                 },
-                "S11": {
+                "S12": {
                   "items": {
                     "type": "string"
                   },

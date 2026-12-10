@@ -10,8 +10,25 @@ import { getPostNotificationSnapshot } from '@services/notifications/reconcile-p
 import { insertPostNotificationBatch } from '@services/notifications/reconcile-post-writes'
 import { approveTestPost } from '@voucha/test-helpers/entities/post-clearance'
 import { insertTestPostSlugsInOneMillisecond } from '@voucha/test-helpers/entities/posts'
+import { seedExperienceSeriesMembers } from '@voucha/test-helpers/experience-series-members'
 
 describe('experience series', () => {
+  it('rejects a follow-up ID for the RSS-backed link workflow before resolving its source', async () => {
+    const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    const request = createRequest()
+    await request.authenticateAs(author)
+
+    const response = await request
+      .post('/api/v1/posts')
+      .send({
+        post_type: 'link',
+        rss_feed_item_id: crypto.randomUUID(),
+        follow_up_to_post_id: crypto.randomUUID(),
+      })
+      .expect(422)
+    expect(response.body.message).toBe('Unsupported fields for this post workflow')
+  })
+
   it('appends across topics, omits deleted members, and reads five entries in each direction', async () => {
     const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
     const [firstTopic, secondTopic] = await Promise.all([
@@ -53,12 +70,11 @@ describe('experience series', () => {
     const saverRequest = createRequest()
     await saverRequest.authenticateAs(saver)
     await saverRequest.put(`/api/v1/bookmarks/post/${first}/save`).expect(200)
-    const members = [first]
-    for (let number = 1; number <= 12; number++) {
-      members.push(await createExperience(number, first))
-    }
+    const second = await createExperience(1, first)
+    const members = [first, second, ...(await seedExperienceSeriesMembers(first, author.id, 11))]
     // The author can pick any earlier member. It still appends to the existing series.
-    members.push(await createExperience(13, members[4]))
+    const followUp = await createExperience(13, second)
+    members.push(followUp)
     await request.delete(`/api/v1/posts/${members[3]}`).expect(204)
     const anchor = members[7]
     const latestNextSlug = await insertTestPostSlugsInOneMillisecond(members[8])
@@ -84,7 +100,7 @@ describe('experience series', () => {
     expect(neighborIds(search.body.posts[anchor].experience_series_preview)).toEqual(
       members.slice(-5).toReversed(),
     )
-    const snapshot = await getPostNotificationSnapshot(anchor)
+    const snapshot = await getPostNotificationSnapshot(followUp)
     expect(snapshot).not.toBeNull()
     const recipients = await insertPostNotificationBatch(snapshot!, { afterUserId: null, limit: 5 })
     expect(recipients.map(row => row.user_id)).toEqual([saver.id])
