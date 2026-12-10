@@ -23,6 +23,7 @@ export function usePostFormController({
   isAdmin = false,
   initialReviewTopic,
   initialExperienceTopic,
+  experienceFollowUp,
   initialDiscussionCategories,
   communityId,
   communitySlug,
@@ -67,7 +68,9 @@ export function usePostFormController({
   const [experienceFieldErrors, setExperienceFieldErrors] = useState<ExperienceFieldErrors>({})
   const [broadcast, setBroadcast] = useState(audience.initialBroadcast)
   const [privacy, setPrivacy] = useState(audience.initialPrivacy)
-  const [isAnonymous, setIsAnonymous] = useState(post?.is_anonymous ?? false)
+  const [isAnonymous, setIsAnonymous] = useState(
+    experienceFollowUp?.isAnonymous ?? post?.is_anonymous ?? false,
+  )
   const [language, setLanguage] = useState<string | null>(post?.declared_language ?? null)
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [saveToProfile, setSaveToProfile] = useState(false)
@@ -85,6 +88,7 @@ export function usePostFormController({
     broadcast,
     contentLocked,
     experienceTemplateKey,
+    followUpToPostId: experienceFollowUp?.id,
     discussions,
     effectiveCommunityId,
     effectiveCommunitySlug,
@@ -146,6 +150,8 @@ export function usePostFormController({
     initialRelatedUrls,
     isAdvancedOpen,
     isAnonymous,
+    anonymityLocked:
+      experienceFollowUp !== undefined || post?.experience_series_anonymity_locked === true,
     isEdit,
     language,
     markdown,

@@ -1,10 +1,12 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { PageWithAside } from '@/components/page-with-aside'
 import { PostDetailAside } from '@/components/posts/post-detail-aside'
 import { PostComments } from '@/components/posts/post-comments'
 import { PostDetail } from '@/components/posts/post-detail'
+import { ExperienceSeriesLinks } from '@/components/posts/experience-series-links'
 import { PostDetailTabs } from '@/components/posts/post-detail-tabs'
 import { ReviewReferralPrograms } from '@/components/posts/review-referral-programs'
 import { ReviewDisputeEntry } from '@/components/disputes/review-dispute-entry'
@@ -157,6 +159,32 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             t={t}
             post={post}
           />
+          {post.can_add_experience_follow_up && (
+            <Link
+              className='text-sm font-medium underline underline-offset-2'
+              href={{
+                pathname: '/experiences/create',
+                query: { follow_up_to: post.slug ?? post.id },
+              }}
+              data-pw='experience-add-follow-up'
+            >
+              {t('experience.series.addFollowUp')}
+            </Link>
+          )}
+          {post.experience_series_neighbors && (
+            <div className='grid gap-4 sm:grid-cols-2'>
+              <ExperienceSeriesLinks
+                label={t('experience.series.previous')}
+                untitled={t('experience.series.untitled')}
+                members={post.experience_series_neighbors.previous}
+              />
+              <ExperienceSeriesLinks
+                label={t('experience.series.next')}
+                untitled={t('experience.series.untitled')}
+                members={post.experience_series_neighbors.next}
+              />
+            </div>
+          )}
           {currentUser != null && reviewedTopics.length > 0 && (
             <Suspense fallback={null}>
               <ReviewDisputeEntry

@@ -2161,10 +2161,9 @@
     plural:
       enabled: true
       objects: [table, enum]
-      uncountable: [data, metadata, feedback, media, evidence, information]
+      uncountable: [data, metadata, feedback, media, evidence, information, series]
       # Preserve provider acronyms.
-      nonPluralTokens:
-        [rewards, status, analysis, sms, news, series, bonus, alias, census, ses, itunes]
+      nonPluralTokens: [rewards, status, analysis, sms, news, bonus, alias, census, ses, itunes]
       ignorePatterns: ['^(retained_)?relation__']
     deniedTokens:
       - { token: ap, replacement: activitypub }
@@ -3032,6 +3031,7 @@
       targetNames:
         - { tablePattern: '^retained_(.+)_identities$', name: '$1' }
         - { tablePattern: '^oauth_grant_retention_anchors$', name: grant }
+        - { tablePattern: '^experience_series$', name: experience_series }
       reservedSuffixes:
         - { suffix: _user_id, types: [uuid], tables: [users, retained_user_identities] }
         - { suffix: _by_id, types: [uuid], tables: [users, retained_user_identities] }

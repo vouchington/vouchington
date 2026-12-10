@@ -24,6 +24,15 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 [Client Intent Parity](./navigation/CLIENT-INTENT-PARITY.md), and
 [Native Parity Interactions](../checklists/native-parity-interactions.md).
 
+## Experience series
+
+Web can create a follow-up using `follow_up_to_post_id` and shows the latest five members on
+search, feed, and community cards and up to five earlier and five later members on an experience page. MCP accepts
+the same follow-up input. Saving an experience uses the existing bookmark write on all clients.
+The server applies series notification eligibility using the existing subscription delivery type.
+Swift and .NET series composition and navigation are pending producer adoption. Released native
+clients keep their existing experience representation and can open follow-ups as ordinary posts.
+
 ## Community restriction history
 
 Community restriction lists separate active and past history, with active as the default and an

@@ -33,6 +33,7 @@ import {
   getPostElectionVotesWithModerations,
 } from '../admin-moderation-data.mts'
 import type { PostsResponseInput } from './posts-response-types.mts'
+import { attachExperienceSeriesPreviews } from '@services/posts/experience-series-read'
 
 app.route('/api/v1/posts').get(async (ctx: Context) => {
   const { isNative, query, response } = resolvePostsWire(ctx)
@@ -41,8 +42,6 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts')
   const preparedSearchParams = preparePostsSearchParams(query, getPaginationLimits(25))
   validateRequestContract(ctx, 'GET:/api/v1/posts', { query: preparedSearchParams.validationQuery })
-  if (!currentUser && !isNative) setPublicCacheHeaders(ctx)
-
   const parsedSearchParams = await resolvePostsSearchParams(preparedSearchParams)
   const { shouldReturnEmpty, searchOptions } = parsedSearchParams
   if (!currentUser) {
@@ -111,6 +110,13 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
     ...posts,
     ...rootPosts,
   ])
+  const postsWithPreviewsPromise = isNative
+    ? postsWithRootsPromise
+    : postsWithRootsPromise.then(posts => attachExperienceSeriesPreviews(currentUser, posts))
+  if (!currentUser && !isNative) {
+    const containsExperiences = anonymousRows?.some(row => row.post?.post_type === 'experience')
+    if (!containsExperiences) setPublicCacheHeaders(ctx)
+  }
 
   const { moderations: moderationsPromise, elections: electionsPromise } = getPostElectionSidecars(
     currentUser,
@@ -119,7 +125,7 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
   const output: PostsResponseInput = {
     results: result.results,
     page_info: result.page_info,
-    posts: postsWithRootsPromise.then(indexById),
+    posts: postsWithPreviewsPromise.then(indexById),
     users: postsPromise.then(getRecommendationReviewerUsers),
     posts_metrics: getPostMetricsByAnyCachedBatch(postIds).then(indexById),
     post_elections: electionsPromise

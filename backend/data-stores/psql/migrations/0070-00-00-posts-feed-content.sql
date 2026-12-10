@@ -20,6 +20,26 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
+CREATE TABLE IF NOT EXISTS experience_series (
+  id UUID CONSTRAINT pk_experience_series PRIMARY KEY,
+  author_user_id UUID NOT NULL
+    CONSTRAINT fk_experience_series__author_user_id REFERENCES users(id) ON DELETE CASCADE,
+  subject_individual_id UUID
+    CONSTRAINT fk_experience_series__subject_individual_id REFERENCES individuals(id) ON DELETE SET NULL,
+  is_anonymous BOOLEAN NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_experience_series__author_user_id
+  ON experience_series (author_user_id);
+CREATE INDEX IF NOT EXISTS idx_experience_series__subject_individual_id
+  ON experience_series (subject_individual_id) WHERE subject_individual_id IS NOT NULL;
+
+COMMENT ON TABLE experience_series IS 'Groups follow-up experiences for reading and saved-post notifications. The scheduled series cleanup retires rows with no live members.';
+COMMENT ON COLUMN experience_series.id IS 'UUIDv7 of the first experience. Also bounds the post partitions a series can occupy.';
+COMMENT ON COLUMN experience_series.author_user_id IS 'Only this author may add follow-ups.';
+COMMENT ON COLUMN experience_series.subject_individual_id IS 'Subject shared by each member of the series.';
+COMMENT ON COLUMN experience_series.is_anonymous IS 'Anonymity shared by each member of the series.';
+
 CREATE TABLE IF NOT EXISTS posts (
   id UUID NOT NULL DEFAULT uuidv7() REFERENCES retained_post_identities (id) ON DELETE RESTRICT,
   created_via content_creation_channels NOT NULL,
@@ -96,6 +116,12 @@ CREATE TABLE IF NOT EXISTS posts (
   structured_data JSONB,
   CONSTRAINT chk_structured_data_post_type CHECK (structured_data IS NULL OR post_type = 'data_point'),
   CONSTRAINT chk_data_point_vertical_consistency CHECK ((data_point_vertical IS NULL) = (structured_data IS NULL)),
+
+  experience_series_id UUID
+    CONSTRAINT fk_posts__experience_series_id REFERENCES experience_series(id) ON DELETE SET NULL,
+  CONSTRAINT chk_posts__experience_series_type CHECK (
+    experience_series_id IS NULL OR (post_type = 'data_point' AND deleted_at IS NULL AND id >= experience_series_id)
+  ),
 
   -- link post: single external URL (FK to urls created in 0050; ON DELETE RESTRICT because the
   -- biconditional CHECK below forbids a NULL url_id on link posts, so SET NULL would violate it)
@@ -286,6 +312,23 @@ ON posts (created_by_id, id);
 
 -- Profile counts prove post_type and deleted_at from the query text. is_anonymous = false is a
 -- range on the second column for a stranger or anonymous viewer.
+COMMENT ON COLUMN posts.experience_series_id IS 'Optional series membership. Members are ordered by post id.';
+CREATE INDEX IF NOT EXISTS idx_posts__experience_series_id__id
+  ON posts (experience_series_id, id) WHERE experience_series_id IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION fn_update_deleted_experience_series()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.experience_series_id := NULL;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trigger_posts_detach_deleted_experience_from_series
+  BEFORE UPDATE OF deleted_at ON posts
+  FOR EACH ROW WHEN (NEW.deleted_at IS NOT NULL AND NEW.experience_series_id IS NOT NULL)
+  EXECUTE FUNCTION fn_update_deleted_experience_series();
+
 CREATE INDEX IF NOT EXISTS idx_posts__created_by_id__is_anonymous__review
 ON posts (created_by_id, is_anonymous)
 WHERE post_type = 'review' AND deleted_at IS NULL;

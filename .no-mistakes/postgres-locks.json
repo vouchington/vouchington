@@ -57,6 +57,11 @@
       "category": "skip-locked"
     },
     {
+      "key": "07c7cbb9b79df2c4ad858d545f7df00b#1",
+      "file": "backend/services/data-retention/cleanup-experience-series.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "0831f9c8074d042bb93e6bd16655765c#1",
       "file": "backend/services/copyright-notices/retention-case-purge-evidence.mts",
       "category": "nowait"
@@ -1255,6 +1260,11 @@
       "key": "d412a7064c71c2eb5d733046a88480fb#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-recovery-scan.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "d493ba683e5b4c0a3e1914a962f2870b#1",
+      "file": "backend/services/posts/experience-series-write.mts",
+      "category": "for-no-key-update"
     },
     {
       "key": "d4bb58223cc06be5f250d801f3002058#1",
@@ -5896,6 +5906,12 @@
     {
       "file": "backend/services/posts/check-privacy-access-batch.mts",
       "key": "f8ef6769fa23b9eae08a4f4dcfdad4bd#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/experience-series-read.mts",
+      "key": "experience-series-window",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

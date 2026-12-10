@@ -14,6 +14,7 @@ import type { UrlEmbed } from '@/types/api-responses'
 import { LinkPostMedia } from './link-post-media'
 import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
 import { ExperienceDetail } from './experience-detail'
+import { ExperienceSeriesLinks } from './experience-series-links'
 import { canSharePost } from './shareability'
 import { PostCardBadges } from './post-card/post-card-badges'
 import { PostCardContent } from './post-card/post-card-content'
@@ -147,6 +148,14 @@ export function PostCard({
               }}
             />
           ) : null}
+          {post.experience_series_preview && (!isRejected || isStaff) && (
+            <ExperienceSeriesLinks
+              label={t('experience.series.latest')}
+              untitled={t('experience.series.untitled')}
+              members={post.experience_series_preview}
+              currentPostId={post.id}
+            />
+          )}
           {view === 'card' && (!isRejected || isStaff) ? (
             <PostCardImages
               post={post}

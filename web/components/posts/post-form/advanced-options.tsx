@@ -10,6 +10,7 @@ import { AudienceField, PostLanguageField, VisibilityField } from './advanced-op
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function AdvancedOptions({
+  anonymityLocked,
   broadcast,
   isAdvancedOpen,
   isAnonymous,
@@ -24,6 +25,7 @@ export function AdvancedOptions({
   setLanguage,
   setPrivacy,
 }: {
+  anonymityLocked?: boolean
   broadcast: PostBroadcast
   isAdvancedOpen: boolean
   isAnonymous: boolean
@@ -82,6 +84,7 @@ export function AdvancedOptions({
         <CheckboxCard
           id='is-anonymous'
           checked={isAnonymous}
+          disabled={anonymityLocked}
           onCheckedChange={setIsAnonymous}
           label={t('extracted.postForm.advancedOptions.postAnonymously_fa5c7ddd')}
           description={t('extracted.postForm.advancedOptions.onlyYouAndAdminsWillSee_ee1dabb3')}

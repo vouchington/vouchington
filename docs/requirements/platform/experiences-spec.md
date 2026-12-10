@@ -48,3 +48,18 @@ analysis. Schemas and validation live in `ts-shared/experiences` and
 - **Insights sample the latest public points.** Topic insights aggregate the latest public data
   points inside a configured year window, capped per topic. REST and MCP read that same sample.
   Empty topics stay at zero.
+
+## Experience series
+
+Authors can add a follow-up from an earlier experience. The first follow-up starts a series.
+Later follow-ups join the same series and can use different topics and templates. The author,
+subject, and anonymity must match throughout the series. Post IDs provide the order.
+
+Search, feed, and community cards show up to five recent members. An experience page shows up to five earlier
+and five later members. Each read applies the viewer's access rules to each member. Deleting
+an experience removes it from the series. The daily database retention job removes empty
+series in bounded pages and resumes its scan across runs.
+
+Saving an experience makes the viewer eligible for notifications about future follow-ups.
+The ordinary subscription delivery path checks access and deduplicates recipients who saved
+more than one member or also subscribed through a topic.

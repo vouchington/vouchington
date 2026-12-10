@@ -19,6 +19,7 @@ import type {
   PostMetrics as BackendPostMetrics,
   PostElection as BackendPostElection,
   RecommendationStatus as BackendRecommendationStatus,
+  ExperienceSeriesMember,
 } from '@voucha/types/entities/post'
 
 // Re-export enums and simple types from canonical backend definitions
@@ -160,6 +161,13 @@ export interface Post {
     landing_page_urls: string[]
   } | null
   experience_template_key?: string | null
+  experience_series_preview?: ExperienceSeriesMember[]
+  experience_series_neighbors?: {
+    previous: ExperienceSeriesMember[]
+    next: ExperienceSeriesMember[]
+  }
+  can_add_experience_follow_up?: boolean
+  experience_series_anonymity_locked?: boolean
   structured_data?: unknown
   declared_language?: string | null
   lingua_rs_detected_language?: string | null

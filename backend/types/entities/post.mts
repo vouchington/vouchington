@@ -129,6 +129,13 @@ export type Post = {
   } | null
   experience_template_key?: string | null
   structured_data?: unknown
+  experience_series_preview?: ExperienceSeriesMember[]
+  experience_series_neighbors?: {
+    previous: ExperienceSeriesMember[]
+    next: ExperienceSeriesMember[]
+  }
+  can_add_experience_follow_up?: boolean
+  experience_series_anonymity_locked?: boolean
   declared_language?: string | null
   lingua_rs_detected_language?: string | null
   url_id?: string | null
@@ -187,7 +194,10 @@ export type UpdatePostChanges = CreatePostUpdates & {
   ai_summary_markdown?: string
 }
 
+export type ExperienceSeriesMember = { id: string; title: string; slug: string | null }
+
 export type CreatePostInput = Omit<CreatePostUpdates, 'archive'> & {
+  follow_up_to_post_id?: string
   story_id?: string
   rss_feed_item_id?: string
   review_topic_ratings?: Array<{

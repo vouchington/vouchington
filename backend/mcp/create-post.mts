@@ -102,6 +102,10 @@ const tool: Tool<Args, { success: true; post: McpPost }> = {
       body.parent_post_id =
         (await canonicalEntityId('post', body.parent_post_id)) ?? MISSING_REFERENCE_ID
     }
+    if (body.follow_up_to_post_id) {
+      body.follow_up_to_post_id =
+        (await canonicalEntityId('post', body.follow_up_to_post_id)) ?? MISSING_REFERENCE_ID
+    }
     if (body.review_topic_ratings?.length) {
       const topicIds = await canonicalEntityIds(
         'topic',

@@ -15,6 +15,8 @@ import {
 import { getPostFeedIds } from '@services/feeds'
 import { VALID_POST_FEED_TYPES, type PostFeedType } from '@services/feeds/types'
 import { labelAndMaskPosts } from '@services/content-provenance'
+import { attachExperienceSeriesPreviews } from '@services/posts/experience-series-read'
+import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
 import { getUrlEmbedsByUrlIds } from '@services/rss-feed-items/get-url-embed'
 import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
@@ -78,6 +80,9 @@ app.route('/api/v1/feeds/posts/:feed_type').get(async (ctx: Context) => {
   // Keep raw posts for internal lookups (bookmarks need unmasked created_by_id)
   const rawPostsPromise = getPostByAnyCachedBatch(postIds)
   const postsPromise = rawPostsPromise.then(posts => labelAndMaskPosts(posts, currentUser))
+  const postsWithPreviews = isNativeClientTransportRequest(ctx.req)
+    ? postsPromise
+    : postsPromise.then(posts => attachExperienceSeriesPreviews(currentUser, posts))
   const usersPromise =
     sharedByUserIds.length > 0 ? getPublicUsersByAnyBatch(sharedByUserIds) : Promise.resolve([])
   const electionsPromise = getPostElectionByIdCachedBatch(postIds).then(indexById)
@@ -85,7 +90,7 @@ app.route('/api/v1/feeds/posts/:feed_type').get(async (ctx: Context) => {
   const output: Record<string, unknown> = {
     results: result.results,
     page_info: result.page_info,
-    posts: postsPromise.then(indexById),
+    posts: postsWithPreviews.then(indexById),
     users: usersPromise.then(users => indexById(users.filter(Boolean))),
     posts_metrics: getPostMetricsByAnyCachedBatch(postIds).then(indexById),
     communities: rawPostsPromise.then(posts => getPostCommunitiesRecord(posts)),

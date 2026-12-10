@@ -20,6 +20,8 @@ import {
   shouldIncludeCommunityPinnedPosts,
 } from '@services/communities/publications/pinned-post-filter'
 import { getPostIds } from '@services/posts/search/get-ids'
+import { attachExperienceSeriesPreviews } from '@services/posts/experience-series-read'
+import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import { preparePostsSearchParams, resolvePostsSearchParams } from '@services/search-params'
 import { resolveHashtagTopicSearch } from '@services/search-params/hashtag-topic-search'
 import { VALID_FILTERABLE_POST_TYPES } from '@ts-shared/feed-capabilities'
@@ -63,7 +65,6 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   )
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   const { community } = await loadCommunityForViewer(currentUser, idOrSlug)
-  if (!currentUser && community.visibility === 'public') setPublicCacheHeaders(ctx)
   validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/posts', {
     path: ctx.params,
   })
@@ -117,13 +118,23 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   const rawPostsPromise = getPostByAnyCachedBatch(allPostIds).then(posts =>
     attachPostProvenance(posts, currentUser),
   )
+  const isNative = isNativeClientTransportRequest(ctx.req)
+  if (!isNative && !currentUser && community.visibility === 'public') {
+    const containsExperiences = (await rawPostsPromise).some(
+      post => post?.post_type === 'experience',
+    )
+    if (!containsExperiences) setPublicCacheHeaders(ctx)
+  }
+  const postsWithPreviews = isNative
+    ? rawPostsPromise
+    : rawPostsPromise.then(posts => attachExperienceSeriesPreviews(currentUser, posts))
   const embedAccess = isAdminUser(currentUser) ? 'administrator' : 'public'
 
   const output: Record<string, unknown> = {
     pinned_post_ids: pinnedPostIds,
     results: resultPostIds.map(id => ({ __entity_type: 'post' as const, id })),
     page_info: result.page_info,
-    posts: rawPostsPromise.then(indexById),
+    posts: postsWithPreviews.then(indexById),
     posts_metrics: getPostMetricsByAnyCachedBatch(allPostIds).then(indexById),
     communities: {
       [community.id]: { id: community.id, name: community.name, slug: community.slug },

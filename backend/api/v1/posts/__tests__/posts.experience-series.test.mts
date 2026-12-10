@@ -1,0 +1,136 @@
+import { expect, it } from 'vitest'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import {
+  CONTRIBUTING_USER_AGE_MS,
+  createTestUserWithAge,
+  insertTestTopic,
+} from '@voucha/test-helpers'
+import type { ExperienceSeriesMember } from '@voucha/types/entities/post'
+import { getPostNotificationSnapshot } from '@services/notifications/reconcile-post-snapshot'
+import { insertPostNotificationBatch } from '@services/notifications/reconcile-post-writes'
+import { approveTestPost } from '@voucha/test-helpers/entities/post-clearance'
+import { insertTestPostSlugsInOneMillisecond } from '@voucha/test-helpers/entities/posts'
+
+it('appends across topics, omits deleted members, and reads five entries in each direction', async () => {
+  const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+  const [firstTopic, secondTopic] = await Promise.all([
+    insertTestTopic({
+      name: `First series topic ${author.id}`,
+      slug: `series-first-${author.id}`,
+      createdById: author.id,
+    }),
+    insertTestTopic({
+      name: `Second series topic ${author.id}`,
+      slug: `series-second-${author.id}`,
+      createdById: author.id,
+    }),
+  ])
+  const request = createRequest()
+  await request.authenticateAs(author)
+
+  async function createExperience(number: number, anchor?: string) {
+    const response = await request.post('/api/v1/posts').send({
+      post_type: 'experience',
+      title: `Series experience ${number}`,
+      markdown: 'I received an update and checked the status of my application.',
+      experience_template_key: null,
+      follow_up_to_post_id: anchor,
+      structured_data: {
+        topic_ids: [number % 2 ? firstTopic : secondTopic],
+        outcome_text: 'Received an update',
+        application_date: '2026-11-02',
+      },
+    })
+    expect(response.status, JSON.stringify(response.body)).toBe(201)
+    const postId = response.body.post.id as string
+    await approveTestPost(postId)
+    return postId
+  }
+
+  const first = await createExperience(0)
+  const saver = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+  const saverRequest = createRequest()
+  await saverRequest.authenticateAs(saver)
+  await saverRequest.put(`/api/v1/bookmarks/post/${first}/save`).expect(200)
+  const members = [first]
+  for (let number = 1; number <= 12; number++) {
+    members.push(await createExperience(number, first))
+  }
+  // The author can pick any earlier member. It still appends to the existing series.
+  members.push(await createExperience(13, members[4]))
+  await request.delete(`/api/v1/posts/${members[3]}`).expect(204)
+  const anchor = members[7]
+  const latestNextSlug = await insertTestPostSlugsInOneMillisecond(members[8])
+  const anonymous = createRequest()
+  const detail = await anonymous.get(`/api/v1/posts/${anchor}`).expect(200)
+  const neighborIds = (rows: ExperienceSeriesMember[]) => rows.map(row => row.id)
+  expect(neighborIds(detail.body.post.experience_series_neighbors.previous)).toEqual([
+    members[6],
+    members[5],
+    members[4],
+    members[2],
+    members[1],
+  ])
+  expect(neighborIds(detail.body.post.experience_series_neighbors.next)).toEqual(
+    members.slice(8, 13),
+  )
+  expect(detail.body.post.experience_series_neighbors.next[0].slug).toBe(latestNextSlug)
+  expect(detail.body.post.can_add_experience_follow_up).toBeUndefined()
+
+  const search = await request
+    .get(`/api/v1/posts?post_types=experience&creator=${author.id}`)
+    .expect(200)
+  expect(neighborIds(search.body.posts[anchor].experience_series_preview)).toEqual(
+    members.slice(-5).reverse(),
+  )
+  const snapshot = await getPostNotificationSnapshot(anchor)
+  expect(snapshot).not.toBeNull()
+  const recipients = await insertPostNotificationBatch(snapshot!, { afterUserId: null, limit: 5 })
+  expect(recipients.map(row => row.user_id)).toEqual([saver.id])
+  await request.patch(`/api/v1/posts/${first}`).send({ is_anonymous: true }).expect(422)
+})
+
+it('restricts follow-ups to the author and preserves anonymity', async () => {
+  const [author, stranger] = await Promise.all([
+    createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+    createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+  ])
+  const topic = await insertTestTopic({
+    name: `Anonymous series ${author.id}`,
+    slug: `series-anonymous-${author.id}`,
+    createdById: author.id,
+  })
+  const authorRequest = createRequest()
+  const strangerRequest = createRequest()
+  await Promise.all([
+    authorRequest.authenticateAs(author),
+    strangerRequest.authenticateAs(stranger),
+  ])
+  const experience = {
+    post_type: 'experience',
+    title: 'Anonymous series experience',
+    markdown: 'I received an update about my application.',
+    is_anonymous: true,
+    experience_template_key: null,
+    structured_data: {
+      topic_ids: [topic],
+      outcome_text: 'Received an update',
+      application_date: '2026-11-02',
+    },
+  }
+  const first = await authorRequest.post('/api/v1/posts').send(experience)
+  expect(first.status, JSON.stringify(first.body)).toBe(201)
+  const followUp = { ...experience, follow_up_to_post_id: first.body.post.id }
+  await strangerRequest.post('/api/v1/posts').send(followUp).expect(404)
+  await authorRequest
+    .post('/api/v1/posts')
+    .send({ ...followUp, is_anonymous: false })
+    .expect(422)
+  const second = await authorRequest.post('/api/v1/posts').send(followUp).expect(201)
+  await Promise.all([approveTestPost(first.body.post.id), approveTestPost(second.body.post.id)])
+  const detail = await createRequest().get(`/api/v1/posts/${second.body.post.id}`).expect(200)
+  expect(detail.body.post.created_by_id).toBeNull()
+  expect(detail.body.post.experience_series_neighbors.previous).toEqual([
+    { id: first.body.post.id, title: experience.title, slug: expect.any(String) },
+  ])
+})
