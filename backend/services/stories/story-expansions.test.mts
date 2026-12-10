@@ -11,6 +11,7 @@ import {
   setTestItemStoryId,
   setTestRssFeedItemVotes,
 } from '@voucha/test-helpers'
+import { addRssFeedItemSource } from '@voucha/test-helpers/entities/rss-feed-items'
 import { setTestRssFeedDiscoverable } from '@voucha/test-helpers/entities/rss-feeds-discovery'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { storyRelatedItemsConfig } from './story-related-items-config.mts'
@@ -166,6 +167,20 @@ describe('getFeedStoryExpansions', () => {
     await followRssFeed(user, otherFeed)
     expect((await getFeedStoryExpansions(user, request, feedOptions))[story.id]!.item_ids).toEqual([
       official.id,
+      followed[0]!.id,
+    ])
+  })
+
+  it('requires one official source to be both unmuted and discoverable or followed', async () => {
+    const { user, story, official, followed, otherFeed } = await createStory({ followed: 1 })
+    // Source one is unmuted but neither discoverable nor followed; source two is discoverable but
+    // muted. Neither source alone qualifies, so the official item stays hidden.
+    await setTestRssFeedDiscoverable(otherFeed, false)
+    const mutedFeed = await createTestRssFeedWithTiming((await createTestTopic()).id)
+    await addRssFeedItemSource(mutedFeed, official.id)
+    await muteRssFeed(user, mutedFeed)
+    const request = [row(story.id, followed[0]!.id)]
+    expect((await getFeedStoryExpansions(user, request, feedOptions))[story.id]!.item_ids).toEqual([
       followed[0]!.id,
     ])
   })

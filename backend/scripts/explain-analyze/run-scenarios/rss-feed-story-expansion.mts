@@ -6,6 +6,7 @@ import { read } from '@data-stores/psql'
 import { resolveRssFeedItemFeedPageOptions } from '@services/feeds/rss-feed-items/get-ids/page-options'
 import { encodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import { runAndCapture } from '../run-support.mts'
+import { withSeedAnchorClock } from '../seed-clock.mts'
 import { getFeedStoryExpansions, getRssFeedItemFeedIds } from '../run-services.mts'
 import {
   RSS_FEED_STORY_EXPANSION_USER_ID,
@@ -110,29 +111,10 @@ async function runExpansionScenario(
     ],
     crossPartition: { rss_feed_items: 'The window walks the week across id ranges.' },
   })
-  // Walk the viewer's pages to the one that places the story; its request cursor starts the
-  // window. The siblings scenario requests the page that starts at the story's newest member.
-  let after = expectSiblings
-    ? await cursorAtNewestMember(storyId, {
-        feed_type: 'follow_rss_feeds',
-        limit,
-        time_range: '1w',
-      })
-    : undefined
-  let options: RssFeedItemFeedOptions = {}
-  let placed: Awaited<ReturnType<typeof getRssFeedItemFeedIds>>['results'] = []
-  for (let pageNumber = 0; pageNumber < MAX_PAGES_TO_STORY; pageNumber += 1) {
-    options = { feed_type: 'follow_rss_feeds', limit, time_range: '1w', after }
-    const page = await getRssFeedItemFeedIds(viewer, options)
-    if (page.results.some(result => result.story_id === storyId)) {
-      placed = page.results
-      break
-    }
-    after = page.page_info.end_cursor ?? undefined
-    if (!after) break
-  }
-  if (placed.length === 0) throw new Error(`The story ${storyId} must be placed on a page`)
-  await logRowsToReachSiblings(scenarioId, options, placed, storyId, feed_expansion_limit)
+  // On the seed anchor clock, as in capture, so a seed restored days later keeps its cutoff.
+  const { options, placed } = await withSeedAnchorClock(() =>
+    placeStory(scenarioId, limit, storyId, expectSiblings, feed_expansion_limit),
+  )
   await runAndCapture(
     scenarioId,
     async () => {
@@ -146,6 +128,32 @@ async function runExpansionScenario(
     undefined,
     'getFeedStoryExpansions',
   )
+}
+
+/**
+ * Walks the viewer's pages to the one that places the story; its request cursor starts the window.
+ * The siblings scenario requests the page that starts at the story's newest member.
+ */
+async function placeStory(
+  scenarioId: string,
+  limit: number,
+  storyId: string,
+  expectSiblings: boolean,
+  siblingCount: number,
+) {
+  const base = { feed_type: 'follow_rss_feeds', limit, time_range: '1w' } as const
+  let after = expectSiblings ? await cursorAtNewestMember(storyId, base) : undefined
+  for (let pageNumber = 0; pageNumber < MAX_PAGES_TO_STORY; pageNumber += 1) {
+    const options: RssFeedItemFeedOptions = { ...base, after }
+    const page = await getRssFeedItemFeedIds(viewer, options)
+    if (page.results.some(result => result.story_id === storyId)) {
+      await logRowsToReachSiblings(scenarioId, options, page.results, storyId, siblingCount)
+      return { options, placed: page.results }
+    }
+    after = page.page_info.end_cursor ?? undefined
+    if (!after) break
+  }
+  throw new Error(`The story ${storyId} must be placed on a page`)
 }
 
 /** Logs how many rows of the viewer's stream, from the page cursor, hold K followed siblings. */

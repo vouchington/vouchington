@@ -9,10 +9,10 @@ import { appendCandidatePredicate, type FeedPageQueryOptions } from './build-pag
  *
  * The page walk is bounded by the seven-day horizon and by its page size of kept rows, with no
  * cap on rows read, so a sparsely following viewer in a busy stream reads far more rows than the
- * page keeps. The window adds its own explicit bound: the inner query reads at most `scanLimit`
- * ids from the `published_at, id` index in walk order, an index-only scan, and only those rows are
- * fetched and tested for eligibility, so a window cut short by the
- * scan limit yields fewer siblings. A member beyond the window or the scan is not seen.
+ * page keeps. The window adds its own explicit bound: the inner index-only scan of the
+ * `published_at, id` index keeps at most `scanLimit` candidate ids in walk order (index entries its
+ * cutoff check rejects do not count), and only those rows are fetched and tested for eligibility,
+ * so a window cut short by the scan limit yields fewer siblings. A member beyond the window or the scan is not seen.
  * `windowLimit` and `scanLimit` are trusted code, never user text.
  */
 export function buildFeedStoryWindowCte(

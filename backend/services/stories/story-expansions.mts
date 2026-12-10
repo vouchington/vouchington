@@ -1,6 +1,5 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
-import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
 import { storyOfficialItemIdSql } from '@modules/feed-query-builders/story-official-item-sql'
 import { getStoryRelatedItemsConfig } from './story-related-items-config.mts'
 import type { PrivateUser } from '@services/users/types'
@@ -10,7 +9,8 @@ import { resolveRssFeedItemFeedPageOptions } from '@services/feeds/rss-feed-item
 import type { FeedPageQueryOptions } from '@services/feeds/rss-feed-items/get-ids/build-page-query'
 import { buildFeedStoryWindowCte } from '@services/feeds/rss-feed-items/get-ids/story-window'
 import { appendRssFeedItemEligibilityFilters } from '@services/feeds/rss-feed-items/get-ids/eligibility-filters'
-import { buildFollowedSourceMatch } from '@services/feeds/rss-feed-items/get-ids/follow-membership'
+import { buildRssFeedItemSourceMuteFilter } from '@services/feeds/rss-feed-items/get-ids/viewer-eligibility'
+import { buildViewerMembership } from '@services/feeds/rss-feed-items/get-ids/viewer-membership'
 import { appendPersonalizedExclusionCTEs } from '@services/feeds/rss-feed-items/get-ids/personalized-exclusions'
 
 export type FeedStoryExpansionRow = {
@@ -27,15 +27,17 @@ export type FeedStoryExpansions = Record<string, { item_ids: string[] }>
  * - `X` is the feed's matched item, always present.
  * - `official` is `stories.official_rss_feed_item_id`, read by key. It is shown even when the
  *   viewer does not follow its source, but it must pass the viewer's mutes, hidden items and
- *   blocked or excluded hostnames and have a discoverable source or one the viewer follows. It is
- *   omitted when it equals `X`.
+ *   blocked or excluded hostnames, and one of its sources must be both unmuted and discoverable or
+ *   followed by the viewer. It is omitted when it equals `X`.
  * - The others come from the feed's own walk window: the next `feed_expansion_window_pages` pages
  *   of the viewer's eligible items from the page cursor, read with the page's own predicate. Each
  *   placed story's members in that window, excluding `X` and the official item, are ranked
  *   `COALESCE(votes_score_sort, 0) DESC, id DESC` and the first K (`feed_expansion_limit`, may be
- *   0) are kept. The window is a fixed multiple of the page, never the whole story, and reads at
- *   most `feed_expansion_window_scan_limit` feed rows, so a followed member outside it does not
- *   appear.
+ *   0) are kept. The window is a fixed multiple of the page, never the whole story, and fetches
+ *   at most `feed_expansion_window_scan_limit` candidate feed rows, so a followed member outside it
+ *   does not appear.
+ * - Only direct deliveries are expanded: a story that reaches the page only through a share has no
+ *   entry.
  */
 export async function getFeedStoryExpansions(
   currentUser: PrivateUser | null,
@@ -71,6 +73,27 @@ export async function getFeedStoryExpansions(
   const expansions: FeedStoryExpansions = {}
   for (const row of rows) (expansions[row.story_id] ??= { item_ids: [] }).item_ids.push(row.id)
   return expansions
+}
+
+/** One enabled, unmuted source of the item that is discoverable or that the viewer follows. */
+function officialSourceEligibility(itemId: SQLStatement): SQLStatement {
+  return sql`EXISTS (
+    SELECT 1
+    FROM rss_feed_item_sources rfis
+    JOIN rss_feeds rf ON rf.id = rfis.rss_feed_id
+      AND rf.is_enabled = TRUE AND rf.deleted_at IS NULL
+    WHERE rfis.rss_feed_item_id = `
+    .append(itemId)
+    .append(buildRssFeedItemSourceMuteFilter())
+    .append(
+      sql`
+      AND (COALESCE((SELECT current_state.is_enabled AND current_state.is_discoverable
+        FROM view_rss_feed_current_states current_state
+        WHERE current_state.rss_feed_id = rf.id), FALSE)
+        OR `,
+    )
+    .append(buildViewerMembership(sql`rfis.rss_feed_id`, 'follow', 'rss_feed'))
+    .append(sql`))`)
 }
 
 function buildFeedStoryExpansionQuery({
@@ -125,15 +148,13 @@ function buildFeedStoryExpansionQuery({
       storyIdSql: sql`requested.story_id`,
       memberAlias: 'official_member',
       // The official item may come from a source the viewer does not follow, so besides the
-      // viewer's mutes, hides and blocks its source must be discoverable, as in search, unless the
-      // viewer follows that source.
+      // viewer's mutes, hides and blocks, one and the same source must be unmuted and either
+      // discoverable, as in search, or followed by the viewer.
       memberEligibility: sql`(`
         .append(officialEligibility('official_member'))
-        .append(sql` AND (`)
-        .append(itemHasDiscoverableSourceSql('official_member.id'))
-        .append(sql` OR `)
-        .append(buildFollowedSourceMatch(sql`official_member.id`))
-        .append(sql`))`),
+        .append(sql` AND `)
+        .append(officialSourceEligibility(sql`official_member.id`))
+        .append(sql`)`),
     }),
   )
   query.append(sql` AS official_item_id
