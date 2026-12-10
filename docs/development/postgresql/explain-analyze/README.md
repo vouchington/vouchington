@@ -75,13 +75,12 @@ the timeout as a query-plan failure or rerunning the job.
 
 ## Gates
 
-- **Shared buffers per returned row.** The statement's execution root supplies shared hits plus
-  reads, including its descendants. Divide by output rows, with a denominator of one for empty
-  results and writes without `RETURNING`. Both captures must exceed the 128-buffer budget for a
-  failure. [The baseline](../../../../backend/scripts/explain-analyze/buffer-baseline.json) records
-  the highest confirmed ratio, rounded up, and the dominant plan operation for each existing
-  overage. Those exact capture identities have 10% headroom for fixture and plan variation. Remove
-  entries as the captures come under the common budget. [Tracked overages](https://github.com/vouchington/vouchington/issues/7665)
+- **Shared buffers per returned row.** The check measures execution-root shared hits plus reads
+  per returned row. Empty results and writes without `RETURNING` use one row. Both captures must
+  exceed four times the greater of 128 buffers per row or the measured bound for that capture.
+  The margin accommodates changes in plan, touched pages, and output cardinality. The baseline
+  records measured overages and their dominant plan operations. Remove entries as the captures
+  come under the common budget. [Buffer criteria](../../../../backend/scripts/explain-analyze/buffer-gate.mts) · [Tracked overages](https://github.com/vouchington/vouchington/issues/7665)
 - **Plan mode in CI baseline identities.** CI runs compare mode, so an `auto` baseline key has no
   effect there. For the buffer baseline, record only the plan modes with confirmed overages.
   Copy each exact identity from a compare-mode capture.

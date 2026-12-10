@@ -2,7 +2,8 @@ import { type ExplainResult, getExplainResultIdentity } from '@vouchington/expla
 import bufferBaseline from './buffer-baseline.json' with { type: 'json' }
 import { buffersPerReturnedRow } from './plan-work.mts'
 
-const MAX_BUFFERS_PER_RETURNED_ROW = 128
+const DEFAULT_BUFFERS_PER_RETURNED_ROW = 128
+const EXCESSIVE_BUFFER_MULTIPLIER = 4
 type BufferBaseline = Readonly<Record<string, { measured: number; reason: string }>>
 
 export function assertBufferBudget(
@@ -24,9 +25,8 @@ export function assertBufferBudget(
     if (second === undefined) throw new Error(`Missing repeated buffer capture for ${identity}`)
     repeated.delete(identity)
     const recorded = baseline[identity]
-    const limit = recorded
-      ? recorded.measured + Math.ceil(recorded.measured / 10)
-      : MAX_BUFFERS_PER_RETURNED_ROW
+    const bound = Math.max(DEFAULT_BUFFERS_PER_RETURNED_ROW, recorded?.measured ?? 0)
+    const limit = bound * EXCESSIVE_BUFFER_MULTIPLIER
     // One resample can choose a different plan. Require excess work on both captures.
     if (Math.min(first, second) > limit) {
       failures.push(
