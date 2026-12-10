@@ -1,4 +1,4 @@
-// no-mistakes-disable-file playwright-unique-test-ids -- ScoreVote's mutually exclusive signed-out, group, binary, and compact branches share one caller-owned test namespace
+// no-mistakes-disable-file playwright-unique-test-ids -- the score-vote default and caller-provided data-pw identify the same vote across mutually exclusive signed-out, clear-only, group, binary, and compact branches
 'use client'
 
 import Link from 'next/link'
