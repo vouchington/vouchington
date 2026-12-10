@@ -37,20 +37,17 @@ export async function analyzeRouteDependencies(
     files: [...new Set([...discovered.flatMap(route => route.files), ...globalFiles])],
     relationships: DEPENDENCY_RELATIONSHIPS,
   }
+  const resolveCheck = {
+    id: 'resolve-check',
+    type: 'resolveCheckDependencies' as const,
+    dependencyReportIds: [resolveClosure.id],
+  }
   return withI18nAnalysisBudget(
     'analyzeProject',
     analyzeProject({
       root: repoRoot,
       jobs: 0,
-      reports: [
-        ...dependencyReports,
-        resolveClosure,
-        {
-          id: 'resolve-check',
-          type: 'resolveCheckDependencies' as const,
-          dependencyReportIds: [resolveClosure.id],
-        },
-      ],
+      reports: [...dependencyReports, resolveClosure, resolveCheck],
     }),
     budget,
   )
