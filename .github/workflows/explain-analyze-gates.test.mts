@@ -43,6 +43,7 @@ describe('EXPLAIN change selection and required result', () => {
     ['ts-shared/utils/package.json', true],
     ['api-contracts/package.json', true],
     ['email-templates/package.json', true],
+    ['articles/why-voucha.md', true],
     ['seed/software-engineering-topics.csv', true],
     ['pnpm-lock.yaml', true],
     ['.github/workflows/prepare-postgres.yml', true],

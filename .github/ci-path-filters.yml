@@ -371,6 +371,7 @@ explain-analyze:
   - 'email-templates/**'
   - 'localization/**'
   - 'dev/localization/**'
+  - 'articles/*.md'
   - 'seed/*-topics.csv'
   - 'ts-shared/**'
 build-backend:
