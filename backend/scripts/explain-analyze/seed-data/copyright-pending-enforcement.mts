@@ -142,9 +142,11 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
 
     const superseded = await query(
       `/* seedCopyrightPendingEnforcementSupersededScreenings */
-     INSERT INTO copyright_notice_form_screening_work_items
-       (copyright_notice_form_intake_id, attempt_number, started_at)
-     SELECT id, 2, CURRENT_TIMESTAMP FROM unnest($1::uuid[]) AS input(id)`,
+     UPDATE copyright_notice_form_screening_work_items
+     SET attempt_number = 2, started_at = CURRENT_TIMESTAMP,
+       execution_token = uuidv7(), execution_started_at = NULL, completed_at = NULL,
+       copyright_notice_form_screening_id = NULL
+     WHERE copyright_notice_form_intake_id = ANY($1::uuid[])`,
       [automaticIntakes.slice(PENDING_ENFORCEMENT_DECOYS, 2 * PENDING_ENFORCEMENT_DECOYS)],
     )
     assert.equal(superseded.rowCount, PENDING_ENFORCEMENT_DECOYS)
@@ -163,7 +165,7 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
       copyright_notice_target_images: count,
       copyright_notice_form_intakes: count,
       copyright_notice_form_screenings: automaticCount,
-      copyright_notice_form_screening_work_items: automaticCount + PENDING_ENFORCEMENT_DECOYS,
+      copyright_notice_form_screening_work_items: automaticCount,
       copyright_notice_submission_assessment_identities: count,
       copyright_notice_submission_assessments: count,
       copyright_notice_delivery_work_items: automaticCount,
