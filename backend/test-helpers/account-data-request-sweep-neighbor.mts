@@ -14,6 +14,7 @@ import sql from 'sql-template-strings'
 /** An equally eligible row excluded from the caller's owned-ID sweep. */
 export async function createTestDataRequestSweepNeighbor(
   mode: 'unstarted' | 'stale' | 'expired' | 'orphan' = 'unstarted',
+  ageMinutes?: number,
 ) {
   const user = await createTestUser()
   const request = await createDataRequest(user.id, user.id)
@@ -24,7 +25,7 @@ export async function createTestDataRequestSweepNeighbor(
   } else if (mode === 'orphan') {
     await orphanTestDataRequest(request.id)
   } else {
-    await makeUserDataRequestRecoverableForTest(request.id, mode)
+    await makeUserDataRequestRecoverableForTest(request.id, mode, ageMinutes)
   }
   const state = await readState()
   if (!state) throw new Error('Expected the eligible sweep neighbor to exist')
