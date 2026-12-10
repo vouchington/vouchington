@@ -1,7 +1,3 @@
-import {
-  readTestCopyrightDeliveryAttempts,
-  rewriteTestCopyrightDeliveryAttempt,
-} from '@voucha/test-helpers/copyright-attempt-history'
 import { countCopyrightActiveRestrictionsForNotice } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { interceptCopyrightImpositionForTest } from '@voucha/test-helpers/copyright-imposition-intercept'
@@ -77,13 +73,6 @@ describe('copyright queue lease fencing', () => {
         error: 'late',
       }),
     ).toBe(false)
-    expect(await readTestCopyrightDeliveryAttempts(intent.id)).toEqual([
-      { attempt_number: 1, generation: '1', sent: false, failed: false, abandoned: true },
-      { attempt_number: 2, generation: '1', sent: true, failed: false, abandoned: false },
-    ])
-    await expect(rewriteTestCopyrightDeliveryAttempt(intent.id)).rejects.toMatchObject({
-      code: '23514',
-    })
   })
 
   it('rejects the reclaimed intake reply owner completion and failure', async () => {

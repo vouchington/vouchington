@@ -2,7 +2,6 @@ import { beginTransaction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { deleteAttemptBatch } from './operational-retention-attempt-batch.mts'
 import {
   deleteExpiredCopyrightGuestCapabilities,
   lockCopyrightGuestCapabilityCases,
@@ -12,8 +11,6 @@ type SweepResult = { scanned: number; deleted: number; hasMore: boolean }
 
 const TABLES = {
   form_screening_attempts: 'copyright_notice_form_screening_attempts',
-  action_attempts: 'copyright_notice_action_attempts',
-  delivery_attempts: 'copyright_notice_delivery_attempts',
   guest_capabilities: 'copyright_notice_guest_capabilities',
 } as const
 
@@ -27,9 +24,6 @@ async function deleteSelected(
   ids: readonly string[],
   cutoff: Date,
 ): Promise<number> {
-  if (kind === 'action_attempts' || kind === 'delivery_attempts') {
-    return deleteAttemptBatch(transaction, kind, ids, cutoff)
-  }
   if (kind === 'form_screening_attempts') {
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightFormScreeningAttempts */
       DELETE FROM copyright_notice_form_screening_attempts attempt

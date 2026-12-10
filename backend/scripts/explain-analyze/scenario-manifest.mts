@@ -120,8 +120,6 @@ export const EXPLAIN_SCENARIO_MANIFEST = [
   'moderation-report-post-context-at-cap',
   'moderation-report-post-indicators-at-cap',
   'copyright-ai-run-retention-at-cap',
-  'copyright-action-attempt-retention-at-cap',
-  'copyright-delivery-attempt-retention-at-cap',
   'rss-feed-dedup-by-url',
   'rss-feed-dedup-by-url-id',
   'rss-crawl-feed-lookup-at-cap',

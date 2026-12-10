@@ -606,7 +606,6 @@ CREATE TABLE copyright_notice_action_work_items (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   state copyright_notice_action_intent_states GENERATED ALWAYS AS (CASE WHEN completed_at IS NOT NULL THEN completed_at_reason WHEN leased_at IS NOT NULL THEN 'claimed'::copyright_notice_action_intent_states ELSE 'pending'::copyright_notice_action_intent_states END) STORED NOT NULL,
   attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 5),
-  generation bigint NOT NULL DEFAULT 1 CHECK (generation >= 1),
   lease_token uuid,
   lease_expires_at timestamptz,
   leased_at timestamptz,
@@ -637,64 +636,11 @@ CREATE TABLE copyright_notice_action_work_items (
   UNIQUE (copyright_notice_id, id)
 );
 
-CREATE FUNCTION fn_reject_copyright_operational_retention()
-RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;
-  IF TG_OP = 'DELETE' AND
-    current_setting('app.copyright_operational_retention', true) = 'on' THEN
-    RETURN OLD;
-  END IF;
-  RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';
-END;
-$$;
-COMMENT ON FUNCTION fn_reject_copyright_operational_retention() IS 'Allows deletion of named copyright operational rows only inside a retention transaction; updates remain forbidden.';
-
 CREATE TYPE copyright_notice_operational_retention_kinds AS ENUM (
-  'form_screening_attempts', 'action_attempts', 'delivery_attempts',
-  'guest_capabilities'
+  'form_screening_attempts', 'guest_capabilities'
 );
-CREATE TABLE copyright_notice_action_attempts (
-  id uuid PRIMARY KEY DEFAULT uuidv7(),
-  work_item_id uuid NOT NULL REFERENCES copyright_notice_action_work_items(id) ON DELETE CASCADE,
-  generation bigint NOT NULL CHECK (generation >= 1),
-  attempt_number integer NOT NULL CHECK (attempt_number >= 1),
-  lease_token uuid NOT NULL,
-  started_at timestamptz NOT NULL,
-  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  UNIQUE(work_item_id, attempt_number), UNIQUE(work_item_id, lease_token)
-);
-CREATE TABLE copyright_notice_action_attempt_results (
-  attempt_id uuid PRIMARY KEY REFERENCES copyright_notice_action_attempts(id) ON DELETE CASCADE,
-  completed_at timestamptz,
-  stale_at timestamptz,
-  blocked_at timestamptz, -- moderation-history-guard-allow: immutable action-attempt outcome; restriction state stays in copyright_restrictions.
-  failed_at timestamptz,
-  abandoned_at timestamptz,
-  CHECK (num_nonnulls(completed_at, stale_at, blocked_at, failed_at, abandoned_at) = 1)
-);
-CREATE TRIGGER trigger_copyright_action_attempts_immutable BEFORE UPDATE OR DELETE ON copyright_notice_action_attempts
-FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention();
-CREATE TRIGGER trigger_copyright_action_attempt_results_immutable BEFORE UPDATE OR DELETE ON copyright_notice_action_attempt_results
-FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention();
-COMMENT ON TABLE copyright_notice_action_attempts IS 'Numbered execution history across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.
-Retention window: 180 days by default (copyright_action_attempt_days, at most 3650) after the attempt reached a terminal result, and only when a newer attempt exists for the same work item. The latest and non-terminal attempts stay.
-Retention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention action_attempts)';
-COMMENT ON COLUMN copyright_notice_action_attempts.work_item_id IS 'Concrete copyright delivery work whose execution this records.';
-COMMENT ON COLUMN copyright_notice_action_attempts.generation IS 'Replay generation captured before external execution.';
-COMMENT ON COLUMN copyright_notice_action_attempts.attempt_number IS 'Monotonically increasing ordinal across retries and replay generations.';
-COMMENT ON COLUMN copyright_notice_action_attempts.lease_token IS 'Opaque execution ownership token, not an entity reference.';
-COMMENT ON COLUMN copyright_notice_action_attempts.started_at IS 'Database time this execution acquired its lease.';
-COMMENT ON TABLE copyright_notice_action_attempt_results IS 'Exactly one terminal result for each claimed execution, including abandonment on takeover; deleted with an expired nonlatest attempt.';
-COMMENT ON COLUMN copyright_notice_action_attempt_results.attempt_id IS 'Execution finalized by this immutable result.';
-COMMENT ON COLUMN copyright_notice_action_attempt_results.completed_at IS 'Database time this execution ended as completed.';
-COMMENT ON COLUMN copyright_notice_action_attempt_results.stale_at IS 'Database time this execution ended as stale.';
-COMMENT ON COLUMN copyright_notice_action_attempt_results.blocked_at IS 'Database time this execution ended as blocked.';
-COMMENT ON COLUMN copyright_notice_action_attempt_results.failed_at IS 'Database time this execution ended as failed.';
-COMMENT ON COLUMN copyright_notice_action_attempt_results.abandoned_at IS 'Database time this execution ended as abandoned.';
 CREATE FUNCTION fn_update_copyright_action_work() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF TG_OP = 'UPDATE' AND (OLD.completed_at_reason IN ('blocked', 'failed') AND NEW.completed_at IS NULL) THEN NEW.generation := OLD.generation + 1; END IF;
   IF NEW.completed_at IS NOT NULL OR NEW.leased_at IS NULL THEN
     NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;
   ELSE
@@ -706,28 +652,8 @@ END;
 $$;
 CREATE TRIGGER trigger_00_copyright_action_work_lease BEFORE INSERT OR UPDATE ON copyright_notice_action_work_items
 FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_action_work();
-CREATE FUNCTION fn_create_copyright_action_attempt() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF TG_OP = 'UPDATE' AND OLD.lease_token IS NOT NULL
-    AND OLD.lease_token IS DISTINCT FROM NEW.lease_token THEN
-    INSERT INTO copyright_notice_action_attempt_results(attempt_id, completed_at, stale_at, blocked_at, failed_at, abandoned_at)
-    SELECT id, CASE WHEN NEW.completed_at_reason = 'completed' THEN clock_timestamp() ELSE NULL END, CASE WHEN NEW.completed_at_reason = 'stale' THEN clock_timestamp() ELSE NULL END, CASE WHEN NEW.completed_at_reason = 'blocked' THEN clock_timestamp() ELSE NULL END, CASE WHEN NEW.completed_at_reason = 'failed' OR (NEW.lease_token IS NULL AND NEW.failure_message IS NOT NULL AND NOT (NEW.completed_at IS NOT NULL)) THEN clock_timestamp() ELSE NULL END, CASE WHEN (NEW.completed_at_reason = 'completed' OR NEW.completed_at_reason = 'stale' OR NEW.completed_at_reason = 'blocked' OR NEW.completed_at_reason = 'failed' OR NEW.lease_token IS NULL AND NEW.failure_message IS NOT NULL) IS NOT TRUE THEN clock_timestamp() ELSE NULL END
-    FROM copyright_notice_action_attempts WHERE work_item_id = OLD.id AND lease_token = OLD.lease_token
-    ON CONFLICT (attempt_id) DO NOTHING;
-  END IF;
-  IF NEW.lease_token IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.lease_token IS DISTINCT FROM OLD.lease_token) THEN
-    INSERT INTO copyright_notice_action_attempts(work_item_id, generation, attempt_number, lease_token, started_at)
-      SELECT NEW.id, NEW.generation, COALESCE(MAX(attempt_number), 0) + 1, NEW.lease_token, NEW.leased_at
-      FROM copyright_notice_action_attempts WHERE work_item_id = NEW.id;
-  END IF;
-  RETURN NEW;
-END;
-$$;
-CREATE TRIGGER trigger_copyright_action_work_attempt AFTER INSERT OR UPDATE ON copyright_notice_action_work_items
-FOR EACH ROW EXECUTE FUNCTION fn_create_copyright_action_attempt();
 CREATE INDEX idx_copyright_notice_action_work_items__available ON copyright_notice_action_work_items(available_at, id) WHERE lease_token IS NULL AND state = 'pending';
 CREATE INDEX idx_copyright_notice_action_work_items__expired ON copyright_notice_action_work_items(lease_expires_at, id) WHERE lease_token IS NOT NULL;
-COMMENT ON COLUMN copyright_notice_action_work_items.generation IS 'Explicit replay cycle; clearing failed or blocked current-cycle outcomes increments it while execution history remains immutable.';
 COMMENT ON COLUMN copyright_notice_action_work_items.lease_expires_at IS 'Current worker ownership deadline; every owner mutation checks it.';
 
 CREATE TRIGGER trigger_update_copyright_action_intents_scope

@@ -21,8 +21,15 @@ CREATE TABLE copyright_notice_delivery_recipients (
 -- Current automatic authority depends on the receipt and its retained recipient above.
 CREATE OR REPLACE FUNCTION fn_current_copyright_form_screening(submission_id uuid, screening_id uuid)
 RETURNS boolean LANGUAGE sql STABLE AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM copyright_notice_form_intakes intake
+  SELECT CASE WHEN submission_id IS NULL OR screening_id IS NULL THEN false ELSE EXISTS (
+    SELECT 1 FROM (
+      SELECT id, copyright_notice_id, copyright_notice_submission_id, requester_user_id,
+        has_good_faith_belief, has_accuracy_authority_under_penalty_of_perjury,
+        electronic_signature_ciphertext
+      FROM copyright_notice_form_intakes
+      WHERE copyright_notice_submission_id = submission_id
+      LIMIT 1
+    ) intake
     JOIN LATERAL (SELECT * FROM copyright_notice_form_screening_attempts attempt WHERE attempt.copyright_notice_form_intake_id = intake.id ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON execution.state = 'completed'
     JOIN copyright_notice_form_screenings screening
       ON screening.id = execution.copyright_notice_form_screening_id
@@ -51,7 +58,7 @@ RETURNS boolean LANGUAGE sql STABLE AS $$
         SELECT 1 FROM copyright_notice_form_intake_reviews review
         WHERE review.copyright_notice_form_intake_id = intake.id AND NOT review.is_accepted
       )
-  );
+  ) END;
 $$;
 
 CREATE OR REPLACE FUNCTION fn_reject_copyright_automated_assessment_screening()

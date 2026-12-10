@@ -8,31 +8,21 @@ import {
   createCopyrightInactiveRetentionFixture,
 } from '@voucha/test-helpers/copyright-retention-continuation'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
-import {
-  readCopyrightExecutionResult,
-  readCopyrightOperationalRow,
-} from '@voucha/test-helpers/copyright-operational-retention'
+import { readCopyrightOperationalRow } from '@voucha/test-helpers/copyright-operational-retention'
 import { loseNextPsqlJobAddReplyForTest } from '@voucha/test-helpers/injected-failures'
 import processPsql from '../processors.mts'
 
 describe('copyright retention continuation', () => {
   useCopyrightOperationalCursorReservation()
-  it('reuses an admitted child after enqueue failure and drains only pending families', async () => {
+  it('reuses an admitted child after enqueue failure and drains only the selected screening attempts', async () => {
     const fixture = await createCopyrightRetentionContinuationFixture()
     expect(fixture.firstId.localeCompare(fixture.outsideId)).toBeLessThan(0)
     expect(fixture.outsideId.localeCompare(fixture.secondId)).toBeLessThan(0)
     const outsideBefore = await fixture.readOutsideState()
-    expect(outsideBefore).toMatchObject([
-      {
-        action_attempt: { id: fixture.outsideId },
-        action_result: { attempt_id: fixture.outsideId },
-        form_attempt: { id: fixture.formOutsideId, state: 'failed' },
-      },
-    ])
+    expect(outsideBefore).toMatchObject([{ id: fixture.outsideId, state: 'failed' }])
     const options = {
       copyright: {
-        formScreeningAttemptIds: [],
-        actionAttemptIds: [fixture.firstId, fixture.secondId],
+        formScreeningAttemptIds: [fixture.firstId, fixture.secondId],
         now: fixture.now,
         limits: { batchSize: 1, maxBatches: 1 },
       },
@@ -48,7 +38,7 @@ describe('copyright retention continuation', () => {
       activeClassifierSweeps: [],
       activeMembershipFamilies: [],
       activePostModerationKinds: [],
-      copyrightFamilies: ['copyrightFormScreeningAttempts', 'copyrightActionAttempts'],
+      copyrightFamilies: ['copyrightFormScreeningAttempts'],
     })
     const first = await psql.getJob(copyrightIds[0]!)
     expect(initial[0]?.id).toBe(first?.id)
@@ -66,12 +56,15 @@ describe('copyright retention continuation', () => {
         options,
       ),
     ).rejects.toThrow('enqueue acknowledgement failed')
-    expect(await readCopyrightOperationalRow('action_attempts', fixture.firstId)).toBe(false)
-    expect(await readCopyrightExecutionResult('action', fixture.firstId)).toBe(false)
-    expect(await readCopyrightOperationalRow('action_attempts', fixture.secondId)).toBe(true)
+    expect(await readCopyrightOperationalRow('form_screening_attempts', fixture.firstId)).toBe(
+      false,
+    )
+    expect(await readCopyrightOperationalRow('form_screening_attempts', fixture.secondId)).toBe(
+      true,
+    )
     const admitted = await psql.getJob(copyrightIds[1]!)
     expect(admitted?.data).toMatchObject({
-      continuation: { copyrightFamilies: ['copyrightActionAttempts'] },
+      continuation: { copyrightFamilies: ['copyrightFormScreeningAttempts'] },
     })
 
     expect(
@@ -83,8 +76,7 @@ describe('copyright retention continuation', () => {
         options,
       ),
     ).toEqual({
-      copyrightFormScreeningAttempts: { scanned: 0, deleted: 0, hasMore: false },
-      copyrightActionAttempts: { scanned: 1, deleted: 1, hasMore: true },
+      copyrightFormScreeningAttempts: { scanned: 1, deleted: 1, hasMore: true },
     })
     const second = await psql.getJob(copyrightIds[1]!)
     expect(second?.id).toBe(admitted?.id)
@@ -96,11 +88,14 @@ describe('copyright retention continuation', () => {
         second!.id,
         options,
       ),
-    ).toEqual({ copyrightActionAttempts: { scanned: 0, deleted: 0, hasMore: false } })
+    ).toEqual({ copyrightFormScreeningAttempts: { scanned: 0, deleted: 0, hasMore: false } })
     expect(await psql.getJob(copyrightIds[2]!)).toBeNull()
-    expect(await readCopyrightOperationalRow('action_attempts', fixture.secondId)).toBe(false)
-    expect(await readCopyrightExecutionResult('action', fixture.secondId)).toBe(false)
-    expect(await readCopyrightOperationalRow('action_attempts', fixture.latestId)).toBe(true)
+    expect(await readCopyrightOperationalRow('form_screening_attempts', fixture.secondId)).toBe(
+      false,
+    )
+    expect(await readCopyrightOperationalRow('form_screening_attempts', fixture.latestId)).toBe(
+      true,
+    )
     expect(await fixture.readOutsideState()).toEqual(outsideBefore)
   })
   it('returns no families with default options when the continuation selects none', async () => {
@@ -108,8 +103,9 @@ describe('copyright retention continuation', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       vi.setSystemTime(outside.now)
-      expect(await readCopyrightOperationalRow('action_attempts', outside.outsideId)).toBe(true)
-      expect(await readCopyrightExecutionResult('action', outside.outsideId)).toBe(true)
+      expect(await readCopyrightOperationalRow('form_screening_attempts', outside.outsideId)).toBe(
+        true,
+      )
 
       await expect(
         processPsql('dataRetentionCleanup', {
@@ -123,8 +119,9 @@ describe('copyright retention continuation', () => {
           },
         }),
       ).resolves.toEqual({})
-      expect(await readCopyrightOperationalRow('action_attempts', outside.outsideId)).toBe(true)
-      expect(await readCopyrightExecutionResult('action', outside.outsideId)).toBe(true)
+      expect(await readCopyrightOperationalRow('form_screening_attempts', outside.outsideId)).toBe(
+        true,
+      )
     } finally {
       vi.useRealTimers()
     }

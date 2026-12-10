@@ -34,19 +34,6 @@ async function cleanupCopyrightRecoveryNotices(
     BEGIN
       FOREACH notice_id IN ARRAY current_setting('app.explain_copyright_recovery_notice_ids')::uuid[] LOOP
         PERFORM set_config('app.copyright_case_purge_notice_id', notice_id::text, true);
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_delivery_recipients', true);
-        DELETE FROM copyright_notice_delivery_recipients WHERE copyright_notice_delivery_work_item_id IN (
-          SELECT id FROM copyright_notice_delivery_work_items WHERE copyright_notice_id = notice_id);
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_delivery_attempts', true);
-        DELETE FROM copyright_notice_delivery_attempts WHERE work_item_id IN (
-          SELECT id FROM copyright_notice_delivery_work_items WHERE copyright_notice_id = notice_id);
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_delivery_work_items', true);
-        DELETE FROM copyright_notice_delivery_work_items WHERE copyright_notice_id = notice_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_correspondence_messages', true);
-        DELETE FROM copyright_notice_correspondence_messages WHERE copyright_notice_id = notice_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_action_attempts', true);
-        DELETE FROM copyright_notice_action_attempts
-        WHERE work_item_id IN (SELECT id FROM copyright_notice_action_work_items WHERE copyright_notice_id = notice_id);
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_action_work_items', true);
         DELETE FROM copyright_notice_action_work_items WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_deadlines', true);
@@ -55,12 +42,14 @@ async function cleanupCopyrightRecoveryNotices(
         DELETE FROM copyright_notice_counter_notice_assessment_targets WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_restrictions', true);
         DELETE FROM copyright_restrictions WHERE copyright_notice_id = notice_id;
+        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submissions', true);
         UPDATE copyright_notice_submissions SET current_assessment_identity_id = NULL,
           current_assessment_is_substantially_compliant = NULL, current_assessed_at = NULL,
           current_assessed_by_id = NULL, current_assessment_form_screening_id = NULL
         WHERE copyright_notice_id = notice_id AND current_assessment_identity_id IS NOT NULL;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submission_assessments', true);
         DELETE FROM copyright_notice_submission_assessments WHERE copyright_notice_id = notice_id;
+        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submission_assessment_identities', true);
         DELETE FROM copyright_notice_submission_assessment_identities WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_form_screening_attempts', true);
         DELETE FROM copyright_notice_form_screening_attempts WHERE copyright_notice_form_intake_id IN (
@@ -70,6 +59,13 @@ async function cleanupCopyrightRecoveryNotices(
           SELECT id FROM copyright_notice_form_intakes WHERE copyright_notice_id = notice_id);
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_form_intakes', true);
         DELETE FROM copyright_notice_form_intakes WHERE copyright_notice_id = notice_id;
+        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_delivery_recipients', true);
+        DELETE FROM copyright_notice_delivery_recipients WHERE copyright_notice_delivery_work_item_id IN (
+          SELECT id FROM copyright_notice_delivery_work_items WHERE copyright_notice_id = notice_id);
+        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_delivery_work_items', true);
+        DELETE FROM copyright_notice_delivery_work_items WHERE copyright_notice_id = notice_id;
+        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_correspondence_messages', true);
+        DELETE FROM copyright_notice_correspondence_messages WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submissions', true);
         DELETE FROM copyright_notice_submissions WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_target_images', true);
