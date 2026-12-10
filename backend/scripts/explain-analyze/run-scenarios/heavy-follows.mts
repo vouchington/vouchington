@@ -1,3 +1,4 @@
+import { write } from '@data-stores/psql'
 import { heavyFollowUser, runAndCapture, seedUser } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { getPostFeedIds, getPostIds, getRssFeedItemFeedIds } from '../run-services.mts'
@@ -148,6 +149,7 @@ export async function runHeavyFollowScenarios() {
       throw new Error('RSS story-skew scenario must return one canonical direct representative')
     }
   })
+  await write('/* flushWeeklyRssSearchPendingList */ VACUUM rss_feed_items')
   registerRssFeedPageScenario('rss-feed-item-feed-weekly-selective-text')
   await runAndCapture('rss-feed-item-feed-weekly-selective-text', async () => {
     const page = await getRssFeedItemFeedIds(heavyFollowUser, {
