@@ -5,7 +5,7 @@ import {
 } from '@services/contribution-gating/limits-config'
 import { validateContributionLimitConfig } from '@services/contribution-gating/limit-validation'
 import { routeRateLimitConfig } from '@services/route-rate-limits/config'
-import { rateLimitConfig } from '@services/user-rate-limits/config'
+import { MAX_POST_TYPE_GAP_SECONDS, rateLimitConfig } from '@services/user-rate-limits/config'
 import { voteWeightConfig } from '@services/vote-weight/config'
 import {
   DynamicConfigValidationError,
@@ -137,6 +137,26 @@ function userRateLimitFields() {
   )
   return {
     ...fields,
+    post_type_cooldowns_enabled: {
+      description: 'Enable minimum gaps between posts by type and trust tier.',
+    },
+    ...Object.fromEntries(
+      Object.keys(rateLimitConfig.fieldTypes).flatMap(name =>
+        name.endsWith('_gap_seconds')
+          ? [
+              [
+                name,
+                {
+                  description: `Minimum posting gap in seconds for ${name.replaceAll('_', ' ')}.`,
+                  minValue: 1,
+                  maxValue: MAX_POST_TYPE_GAP_SECONDS,
+                  integer: true,
+                },
+              ],
+            ]
+          : [],
+      ),
+    ),
     read_ttl: rateLimitTtlField('Read'),
     write_ttl: rateLimitTtlField('Write'),
     sensitive_ttl: rateLimitTtlField('Sensitive action'),

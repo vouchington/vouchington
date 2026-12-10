@@ -10,6 +10,7 @@ import {
   CONTRIBUTION_ADMISSION_IN_PROGRESS,
   COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED,
   CONTRIBUTION_QUOTA_EXCEEDED,
+  POSTING_COOLDOWN,
 } from '@modules/on-error/error-codes'
 import { MCP_DOMAIN_ERROR_CODES } from './domain-error-codes.mts'
 import type { BasicUser } from '@services/users/types'
@@ -94,7 +95,12 @@ export async function callMcpTool(
     // Services shared with REST can reject through http-assert (vote and follower distribution
     // limits do this). Treat their 429s like typed tool limits so the MCP audit records the
     // refusal. Contribution capacity is a distinct, coded domain outcome.
-    if (isHttpError(err) && err.status === 429 && err['code'] !== CONTRIBUTION_QUOTA_EXCEEDED) {
+    if (
+      isHttpError(err) &&
+      err.status === 429 &&
+      err['code'] !== CONTRIBUTION_QUOTA_EXCEEDED &&
+      err['code'] !== POSTING_COOLDOWN
+    ) {
       await rateLimitContext?.onRateLimited()
       const retryAfterSeconds = err['retryAfterSeconds']
       return buildRateLimitedToolResult(
@@ -125,7 +131,8 @@ export async function callMcpTool(
         status: err.status,
         code: domainCode ?? code,
         message: err.message,
-        retryable: domainCode === CONTRIBUTION_ADMISSION_IN_PROGRESS,
+        retryable:
+          domainCode === CONTRIBUTION_ADMISSION_IN_PROGRESS || domainCode === POSTING_COOLDOWN,
         ...(domainCode && Number.isInteger(retryAfterSeconds) && retryAfterSeconds > 0
           ? { retryAfterSeconds }
           : {}),

@@ -5,7 +5,11 @@ import {
 import type { DynamicConfigFields } from '@vouchington/dynamic-config'
 
 export function validateRateLimitThresholdConfig(next: DynamicConfigFields): void {
-  validatePositiveNumberFields(next)
+  validatePositiveNumberFields(
+    Object.fromEntries(
+      Object.entries(next).filter(([name]) => name !== 'post_type_cooldowns_enabled'),
+    ),
+  )
 
   let hasPaidCapacityIncrease = false
   for (const category of ['read', 'write', 'sensitive'] as const) {

@@ -52,7 +52,9 @@ app.route('/api/v1/communities/:idOrSlug/posts').post(async (ctx: Context) => {
         ],
       },
       429: {
+        headers: { 'Retry-After': { type: 'integer' } },
         errors: [
+          { code: 'POSTING_COOLDOWN', message: 'Please wait before posting again.' },
           {
             code: 'CONTRIBUTION_QUOTA_EXCEEDED',
             message: 'Contribution limit exceeded. Please try again later.',

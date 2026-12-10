@@ -23,6 +23,7 @@ import { lockActivePostAuthorImageAdmission } from './create/active-author.mts'
 import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
 import { assertDelegatedPostActorActive } from './authorization.mts'
 import { finalizePreparedPost } from './create/finalize.mts'
+import { assertPostCreationCooldown } from './create/posting-cooldown.mts'
 export const preparePostWithCommunityReviews = async (
   creator: PrivateUser,
   provenance: ContentProvenance,
@@ -138,6 +139,12 @@ export const preparePostWithCommunityReviews = async (
       post: insertedPost,
       postType: defaults.postType,
       updates,
+    })
+    await assertPostCreationCooldown(creator, membershipPlan, {
+      postId: insertedPost.id,
+      postType: defaults.postType,
+      rootId: scope.rootId,
+      query,
     })
     communityReviews = sideEffects.communityReviews
     await recordCreatedPostPublicationChange(

@@ -6,6 +6,7 @@ type Translate = ReturnType<typeof useTranslations>
 
 const CONTRIBUTION_QUOTA_EXCEEDED = 'CONTRIBUTION_QUOTA_EXCEEDED'
 const CONTRIBUTION_LIMIT_EXCEEDED = 'CONTRIBUTION_LIMIT_EXCEEDED'
+const POSTING_COOLDOWN = 'POSTING_COOLDOWN'
 
 export type ContributionLimitKind = 'post' | 'comment' | 'source' | 'community'
 
@@ -127,6 +128,7 @@ export function readContributionQuotaError(
   if (
     !(error instanceof ApiError) ||
     (error.code !== CONTRIBUTION_QUOTA_EXCEEDED &&
+      !((kind === 'post' || kind === 'comment') && error.code === POSTING_COOLDOWN) &&
       !(kind === 'source' && error.code === CONTRIBUTION_LIMIT_EXCEEDED))
   ) {
     return null
@@ -143,7 +145,7 @@ export function readContributionQuotaError(
         : null
   return {
     message: getContributionLimitSentence(t, locale, kind, retryAfter),
-    canUpgrade: data?.can_upgrade === true,
+    canUpgrade: error.code !== POSTING_COOLDOWN && data?.can_upgrade === true,
   }
 }
 
@@ -159,5 +161,5 @@ export function getContributionLimitDisplayMessages(
 ): Record<string, string> {
   const quota = readContributionQuotaError(t, locale, error, kind)
   if (!quota) return {}
-  return { [CONTRIBUTION_QUOTA_EXCEEDED]: quota.message }
+  return error instanceof ApiError && error.code ? { [error.code]: quota.message } : {}
 }

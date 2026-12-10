@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import { createCodedError } from '@vouchington/sentry'
-import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
+import { CONTRIBUTION_QUOTA_EXCEEDED, POSTING_COOLDOWN } from '@modules/on-error/error-codes'
 import app from '@voucha/api/app'
 
 app.route('/api/v1/__tests__/error-handler-boom').get(() => {
@@ -37,9 +37,25 @@ app.route('/api/v1/__tests__/error-handler-quota').get(async ctx => {
   )
 })
 
+app.route('/api/v1/__tests__/error-handler-cooldown').get(() => {
+  throw Object.assign(
+    createCodedError(429, 'Please wait before posting again.', POSTING_COOLDOWN),
+    {
+      retryAfterSeconds: 420,
+    },
+  )
+})
+
 describe('app error handler', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
+  })
+
+  it('returns the cooldown code and retry time in the body and header', async () => {
+    const res = await createRequest().get('/api/v1/__tests__/error-handler-cooldown').expect(429)
+    expect(res.headers['retry-after']).toBe('420')
+    expect(res.body).toMatchObject({ code: POSTING_COOLDOWN, retry_after_seconds: 420 })
+    expect(res.body).not.toHaveProperty('can_upgrade')
   })
 
   it('sanitizes 5xx bodies in production', async () => {
