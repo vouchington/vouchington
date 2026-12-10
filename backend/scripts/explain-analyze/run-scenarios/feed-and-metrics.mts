@@ -1,4 +1,5 @@
 import { runCommunityDigestRecipientScenarios } from './community-digest-recipients.mts'
+import { read } from '@data-stores/psql'
 import { readPostSearchQuery } from './read-post-search-query.mts'
 import { SEED_PREFIX, runAndCapture, seedUser } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
