@@ -4,6 +4,7 @@ import { reviewDisputeHistoryRetentionConfig } from './review-dispute-history-co
 import { historyCutoffFor } from './cleanup-history-cutoffs.mts'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
+import { dataRetentionConfig } from './config.mts'
 import {
   HISTORY_KINDS,
   hasMonotonicEligibility,
@@ -48,6 +49,8 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   const now = options.now ?? new Date()
   if (kind === 'review_dispute_lifecycle_changes') {
     await reviewDisputeHistoryRetentionConfig.waitForInitialization()
+  } else if (kind === 'ai_usage_records' || kind === 'mcp_call_audit_events') {
+    await dataRetentionConfig.waitForInitialization()
   }
   const cutoff = { date: historyCutoffFor(kind, now), now }
   const lowerBoundId = options.lowerBoundDate ? getMinUuidv7ForDate(options.lowerBoundDate) : null

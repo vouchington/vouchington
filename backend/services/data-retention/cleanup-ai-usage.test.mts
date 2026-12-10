@@ -11,7 +11,9 @@ import {
   readRemainingHistoryIds,
   reserveHistoryRetentionFixtureIds,
 } from '@voucha/test-helpers/history-retention-reads'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { runDataRetentionCleanup } from './cleanup.mts'
+import { dataRetentionConfig } from './config.mts'
 
 const DAY_MS = 86_400_000
 
@@ -63,6 +65,17 @@ describe('AI usage row retention', () => {
           },
         },
       )
+
+    await dataRetentionConfig.waitForInitialization()
+    const restore = overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      ai_usage_raw_retention_days: 365,
+    })
+    try {
+      expect((await run(now)).histories[kind].changed).toBe(0)
+      expect(await readTestAiUsageRollups(community.id, month)).toEqual(before)
+    } finally {
+      restore()
+    }
 
     expect((await run(now)).histories[kind].changed).toBe(1)
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([protectedUsage, current])
