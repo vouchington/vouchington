@@ -26,7 +26,7 @@ function capturedGuidPlan(scenario: string, node: Record<string, unknown>): Expl
   return {
     name: 'upsertRssFeedItems',
     scenario_id: scenario,
-    query_text: 'SELECT id FROM rss_feed_item_guids',
+    query_text: 'RSS item GUID lookup fixture',
     plan: { Plan: { 'Node Type': 'Result', 'Actual Rows': 1, 'Actual Loops': 1, Plans: [node] } },
     execution_time_ms: 1,
     planning_time_ms: 1,
