@@ -1,3 +1,4 @@
+import onError from '@modules/on-error'
 import { getContentVisibilityPageLimit, getNotificationsWorkLimit } from './work-limits.mts'
 
 export type CreatedNotification = { user_id: string; id: string }
@@ -56,27 +57,42 @@ export async function reconcileNotificationBatches(
   let recipients = 0
   let created = 0
   const createdNotifications: CreatedNotification[] = []
-  while (recipients < pageSize) {
-    const limit = Math.min(batchSize, pageSize - recipients)
-    // oxlint-disable-next-line no-await-in-loop -- each statement returns the cursor for the next batch
-    const rows = await insertBatch({ afterUserId, limit })
-    for (const { user_id, id } of rows) {
-      if (id === null) continue
-      created++
-      if (options.onCreatedNotifications) createdNotifications.push({ user_id, id })
+  let writeFailure: { error: unknown } | undefined
+  try {
+    while (recipients < pageSize) {
+      const limit = Math.min(batchSize, pageSize - recipients)
+      // oxlint-disable-next-line no-await-in-loop -- each statement returns the cursor for the next batch
+      const rows = await insertBatch({ afterUserId, limit })
+      for (const { user_id, id } of rows) {
+        if (id === null) continue
+        created++
+        if (options.onCreatedNotifications) createdNotifications.push({ user_id, id })
+      }
+      recipients += rows.length
+      afterUserId = rows.at(-1)?.user_id ?? afterUserId
+      if (rows.length < limit) break
     }
-    recipients += rows.length
-    afterUserId = rows.at(-1)?.user_id ?? afterUserId
-    if (rows.length < limit) break
+  } catch (err) {
+    writeFailure = { error: err }
   }
 
-  // As before, finish writing this page before dispatching its newly inserted rows.
-  if (options.onCreatedNotifications) {
-    for (let offset = 0; offset < createdNotifications.length; offset += batchSize) {
-      // oxlint-disable-next-line no-await-in-loop -- the callback applies backpressure between delivery batches
-      await options.onCreatedNotifications(createdNotifications.slice(offset, offset + batchSize))
+  // Every returned batch has committed and released its connection, even on a partial page.
+  try {
+    if (options.onCreatedNotifications) {
+      for (let offset = 0; offset < createdNotifications.length; offset += batchSize) {
+        // oxlint-disable-next-line no-await-in-loop -- the callback applies backpressure between delivery batches
+        await options.onCreatedNotifications(createdNotifications.slice(offset, offset + batchSize))
+      }
     }
+  } catch (err) {
+    if (!writeFailure) throw err
+    onError(
+      new Error('Failed to enqueue pushes for a partially committed notification page', {
+        cause: err,
+      }),
+    )
   }
+  if (writeFailure) throw writeFailure.error
   return {
     created,
     pruned: 0,
