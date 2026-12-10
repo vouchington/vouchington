@@ -1,4 +1,4 @@
-// no-mistakes-disable-file playwright-unique-test-ids -- single-action and multi-action branches are mutually exclusive; same data-pw literals appear in each branch
+// no-mistakes-disable-file playwright-unique-test-ids -- news-discuss-button identifies the action in mutually exclusive direct-button, direct-link, and dropdown branches; callers need the same selector in each
 // oxlint-disable no-mistakes/playwright-unique -- single-action and multi-action branches are mutually exclusive; same data-pw literals appear in each branch
 'use client'
 import Link from 'next/link'
