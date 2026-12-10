@@ -27,7 +27,7 @@
     "@modules/on-error": "workspace:^",
     "@services/data-retention": "workspace:^",
     "@services/users": "workspace:^",
-    "@vouchington/postgres": "^0.6.2"
+    "@vouchington/postgres": "^0.6.3"
   },
   "devDependencies": {}
 }
