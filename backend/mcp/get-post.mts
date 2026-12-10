@@ -9,7 +9,7 @@ import { pickProperties } from './read-tool-output-schema.mts'
 import { componentSchema } from './route-response-schema.mts'
 import { getReviewLinkedExperiences } from '@services/posts/review-experience-links'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
-import { sanitizePromptInjection } from '@jongleberry/vurst-prompt'
+import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst-prompt'
 
 type ToolArgs = {
   post_id: string
@@ -89,16 +89,23 @@ async function sanitizeLinkedExperience(
   experience: ReviewLinkedExperience,
 ): Promise<ReviewLinkedExperience> {
   const [title, seriesPreview] = await Promise.all([
-    sanitizePromptInjection(experience.title, { isTitle: true }),
+    sanitizeExperienceTitle(experience.title),
     experience.series_preview &&
       Promise.all(
         experience.series_preview.map(async member => ({
           ...member,
-          title: await sanitizePromptInjection(member.title, { isTitle: true }),
+          title: await sanitizeExperienceTitle(member.title),
         })),
       ),
   ])
   return { ...experience, title, ...(seriesPreview && { series_preview: seriesPreview }) }
+}
+
+async function sanitizeExperienceTitle(title: string): Promise<string> {
+  return wrapExternalContent(await sanitizePromptInjection(title, { isTitle: true }), {
+    source: 'post',
+    contentType: 'title',
+  })
 }
 
 export default tool

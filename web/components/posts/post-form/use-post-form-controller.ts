@@ -78,7 +78,7 @@ export function usePostFormController({
   >({})
   const reviewExperienceAudience = isAnonymous ? 'anonymous' : 'named'
   const reviewExperiences = reviewExperienceSelections[reviewExperienceAudience]
-  const initialSelection = isAnonymous === post?.is_anonymous ? initialReviewExperiences : undefined
+  const initialSelection = initialReviewExperiences?.[reviewExperienceAudience]
   const selectedReviewExperiences = reviewExperiences ?? initialSelection ?? []
   const [language, setLanguage] = useState<string | null>(post?.declared_language ?? null)
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)

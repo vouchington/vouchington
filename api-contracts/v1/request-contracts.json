@@ -54166,6 +54166,9 @@
       "properties": {
         "review_linked_experiences": {
           "$ref": "#/components/schemas/ReviewLinkedExperiences"
+        },
+        "review_other_anonymity_experiences": {
+          "$ref": "#/components/schemas/ReviewLinkedExperiences"
         }
       },
       "type": "object"

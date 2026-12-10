@@ -5,6 +5,7 @@ import { persistExperience } from '@services/experiences/persist'
 import sql from 'sql-template-strings'
 import { createPostModerationContent, createPostTextEmbeddingContent } from '../content.mts'
 import type { Post, UpdatePostChanges } from '../types.mts'
+import type { PrivateUser } from '@services/users/types'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { invalidatePostProofVerification } from '../invalidate-proof-verification.mts'
 import assert from 'http-assert'
@@ -12,27 +13,26 @@ import assert from 'http-assert'
 export async function writePostUpdates(params: {
   changed: boolean
   contentChanged: boolean
-  creatorId: string
+  creator: PrivateUser
   changes: UpdatePostChanges
   query: TransactionQuery
   post: Post
 }) {
-  const { changed, changes, contentChanged, creatorId, query, post } = params
+  const { changed, changes, contentChanged, creator, query, post } = params
   const hasStructuredDataUpdates = changes.structured_data !== undefined
   if (changes.review_experience_ids !== undefined) {
-    assert(creatorId === post.created_by_id, 403, 'Only the author can change linked experiences')
+    assert(creator.id === post.created_by_id, 403, 'Only the author can change linked experiences')
     await replaceReviewExperienceLinks(
       post.id,
-      creatorId,
+      creator,
       changes.is_anonymous ?? post.is_anonymous,
       changes.review_experience_ids,
       { query },
-      post.is_anonymous,
     )
   }
   if (!contentChanged && !hasStructuredDataUpdates && !changed) return
 
-  const updateQuery = sql`/* updatePost */ UPDATE posts SET updated_by_id = ${creatorId}`
+  const updateQuery = sql`/* updatePost */ UPDATE posts SET updated_by_id = ${creator.id}`
   appendFieldUpdates(updateQuery, post, changes)
   if (contentChanged) appendContentHashes(updateQuery, post, changes)
   updateQuery.append(sql` WHERE id = ${post.id}`)

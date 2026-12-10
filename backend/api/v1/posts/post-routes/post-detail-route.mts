@@ -32,7 +32,7 @@ import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/rou
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
 import { nativePostResponse } from '../../../native-experience-response.mts'
 import { postDetailWithExperienceSeries } from '../../../experience-series-response.mts'
-import { getReviewLinkedExperiences } from '@services/posts/review-experience-links'
+import { reviewExperienceSidecars } from '@services/posts/review-experience-links'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')
@@ -175,7 +175,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
       .then(election => maybeSanitizeElection(currentUser, election)),
     communities: getPostCommunitiesRecord([post]),
     post_hacker_news_references: getPostHackerNewsDetails([post.id]),
-    review_linked_experiences: getReviewLinkedExperiences(currentUser, post),
+    ...reviewExperienceSidecars(currentUser, post, canUpdatePost),
     users: getRecommendationReviewerUsers([post]),
   }
   if (currentUser) {

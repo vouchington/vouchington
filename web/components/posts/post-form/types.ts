@@ -17,7 +17,7 @@ export interface PostFormProps {
   userFinancialProfile?: FinancialProfile | null
   isAdmin?: boolean
   initialReviewTopic?: { id: string; name: string }
-  initialReviewExperiences?: ReviewLinkedExperience[]
+  initialReviewExperiences?: Record<'anonymous' | 'named', ReviewLinkedExperience[]>
   initialExperienceTopic?: { id: string; name: string; vertical: ExperienceTemplateKey | null }
   experienceFollowUp?: { id: string; isAnonymous: boolean }
   initialDiscussionCategories?: Array<{ id: string; name: string; hashtag?: string }>

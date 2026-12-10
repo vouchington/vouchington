@@ -96,7 +96,7 @@ export async function insertPost({
   if (updates.review_experience_ids?.length) {
     await replaceReviewExperienceLinks(
       post.id,
-      creator.id,
+      creator,
       defaults.isAnonymous,
       updates.review_experience_ids,
       options,

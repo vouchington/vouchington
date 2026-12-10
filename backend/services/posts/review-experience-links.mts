@@ -30,13 +30,13 @@ export function assertReviewExperienceLinkInput(postType: PostType, ids: unknown
 
 export async function replaceReviewExperienceLinks(
   reviewPostId: string,
-  authorId: string,
+  author: PrivateUser,
   isAnonymous: boolean,
   ids: string[],
   options: QueryOptions,
-  previousAnonymity = isAnonymous,
 ): Promise<void> {
-  // The editor can remove the links it could see in the review's original audience.
+  const viewer = { currentUserId: author.id, isModerationStaff: isModerationStaff(author) }
+  // Preserve links outside the editor's selected anonymity and its view of the posts.
   await write(
     sql`/* replaceReviewExperienceLinks.delete */ DELETE FROM review_experience_links
       WHERE (review_post_id, experience_post_id) IN (
@@ -47,12 +47,8 @@ export async function replaceReviewExperienceLinks(
         WHERE link.review_post_id = ${reviewPostId}
           AND NOT (link.experience_post_id = ANY(${ids}::uuid[]))
           AND (candidate_post.deleted_at IS NOT NULL OR
-            (${previousAnonymity === isAnonymous}
-              AND candidate_post.is_anonymous = ${previousAnonymity} AND `.append(
-      buildDirectPostEligibilityFilter('candidate_post', 'access_post', {
-        currentUserId: authorId,
-        isModerationStaff: false,
-      }),
+            (candidate_post.is_anonymous = ${isAnonymous} AND `.append(
+      buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer),
     ).append(sql`))
         ORDER BY link.experience_post_id ASC NULLS LAST
         LIMIT ${REVIEW_EXPERIENCE_LINK_MAX}
@@ -67,7 +63,7 @@ export async function replaceReviewExperienceLinks(
         FROM experiences experience
         JOIN posts ON posts.id = experience.post_id
         WHERE experience.post_id = ANY(${ids}::uuid[])
-          AND posts.created_by_id = ${authorId}
+          AND posts.created_by_id = ${author.id}
           AND posts.is_anonymous = ${isAnonymous}
           AND posts.deleted_at IS NULL
       ), existing_links AS (
@@ -100,19 +96,46 @@ export async function replaceReviewExperienceLinks(
   assert(rows[0].within_limit, 422, 'A review can link up to 20 experiences')
 }
 
+type ReviewLinkPost = Pick<Post, 'id' | 'post_type' | 'clearance_status' | 'created_by_id'>
+
+export function reviewExperienceSidecars(
+  currentUser: PrivateUser | null,
+  post: ReviewLinkPost,
+  canUpdatePost: boolean,
+) {
+  const includeOtherAnonymity =
+    canUpdatePost && !!currentUser && currentUser.id === post.created_by_id
+  const links = readReviewLinkedExperiences(currentUser, post, includeOtherAnonymity)
+  return {
+    review_linked_experiences: links.then(result => result?.linkedExperiences),
+    review_other_anonymity_experiences: includeOtherAnonymity
+      ? links.then(result => result?.otherAnonymityExperiences)
+      : undefined,
+  }
+}
+
 export async function getReviewLinkedExperiences(
   currentUser: PrivateUser | null,
-  post: Pick<Post, 'id' | 'post_type' | 'clearance_status'>,
+  post: ReviewLinkPost,
 ): Promise<ReviewLinkedExperience[] | undefined> {
+  return (await readReviewLinkedExperiences(currentUser, post, false))?.linkedExperiences
+}
+
+async function readReviewLinkedExperiences(
+  currentUser: PrivateUser | null,
+  post: ReviewLinkPost,
+  includeOtherAnonymity: boolean,
+) {
   if (post.post_type !== 'review' || post.clearance_status === 'rejected') return undefined
   const viewer = {
     currentUserId: currentUser?.id ?? null,
     isModerationStaff: isModerationStaff(currentUser),
   }
-  const { rows } = await write<ReviewLinkedExperience>(
+  const { rows } = await write<ReviewLinkedExperience & { other_anonymity: boolean }>(
     sql`/* getReviewLinkedExperiences */
       SELECT candidate_post.id, candidate_post.title,
-        candidate_post.lingua_rs_detected_language
+        candidate_post.lingua_rs_detected_language,
+        candidate_post.is_anonymous <> review.is_anonymous AS other_anonymity
       FROM review_experience_links link
       JOIN posts review ON review.id = link.review_post_id
       JOIN posts review_access ON review_access.id = COALESCE(review.root_post_id, review.id)
@@ -121,19 +144,28 @@ export async function getReviewLinkedExperiences(
       WHERE link.review_post_id = ${post.id}
         AND review.rejected_at IS NULL
         AND candidate_post.created_by_id = review.created_by_id
-        AND candidate_post.is_anonymous = review.is_anonymous
+        AND (candidate_post.is_anonymous = review.is_anonymous OR ${includeOtherAnonymity})
         AND `
       .append(buildDirectPostEligibilityFilter('review', 'review_access', viewer))
       .append(sql` AND `)
       .append(buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer))
       .append(sql` ORDER BY link.experience_post_id DESC LIMIT ${REVIEW_EXPERIENCE_LINK_MAX}`),
   )
+  const linkedExperiences: ReviewLinkedExperience[] = []
+  const otherAnonymityExperiences: ReviewLinkedExperience[] = []
+  for (const { other_anonymity, ...experience } of rows) {
+    const matchingExperiences = other_anonymity ? otherAnonymityExperiences : linkedExperiences
+    matchingExperiences.push(experience)
+  }
   const previews = await getExperienceSeriesPreviews(
     currentUser,
-    rows.map(row => row.id),
+    linkedExperiences.map(experience => experience.id),
   )
-  return rows.map(row => {
-    const seriesPreview = previews.get(row.id)
-    return seriesPreview ? { ...row, series_preview: seriesPreview } : row
-  })
+  return {
+    linkedExperiences: linkedExperiences.map(experience => {
+      const seriesPreview = previews.get(experience.id)
+      return seriesPreview ? { ...experience, series_preview: seriesPreview } : experience
+    }),
+    otherAnonymityExperiences,
+  }
 }
