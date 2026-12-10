@@ -8,7 +8,7 @@ import type { CleanupResult, ExpiryCleanupOptions } from './cleanup-run-shapes.m
 export async function cleanupExpiredContributionAdmissions(
   options: ExpiryCleanupOptions,
 ): Promise<CleanupResult> {
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: One transaction locks and deletes a capped expiry page of reservations without a live claim, then releases the reservation locks.
   return runBoundedBatches(options, async batchSize =>
     pruneExpiredContributionAdmissions(options.now, batchSize, options.lowerBoundDate),
   )
@@ -17,7 +17,7 @@ export async function cleanupExpiredContributionAdmissions(
 export async function cleanupExpiredContributionQuotaConsumptions(
   options: ExpiryCleanupOptions,
 ): Promise<CleanupResult> {
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: Each DELETE takes one capped page in consumption commit order. The deleted count determines whether to select another page.
   return runBoundedBatches(options, async batchSize =>
     pruneExpiredContributionAdmissionConsumptions(options.now, batchSize, options.lowerBoundDate),
   )
@@ -26,7 +26,7 @@ export async function cleanupExpiredContributionQuotaConsumptions(
 export async function cleanupExpiredTopicImportAttempts(
   options: ExpiryCleanupOptions,
 ): Promise<CleanupResult> {
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: Each DELETE takes one capped page of expired topic import attempts. A full page is the signal to repeat.
   return runBoundedBatches(
     {
       batchSize: options.batchSize ?? getTopicImportAttemptDeletionBatchSize(),

@@ -35,7 +35,7 @@ export async function cleanupOAuthFriendEdgeWork(
   /* oxlint-disable no-await-in-loop -- each iteration commits one bounded edge page. */
   for (let index = 0; index < limits.maxBatches && empty < buckets.length; index++) {
     const bucket = buckets[(start + index) % buckets.length]!
-    // no-mistakes-disable-next-line query-reached-per-item: configured maxBatches caps one indexed edge page per fixed provider/phase bucket
+    // no-mistakes-disable-next-line query-reached-per-item: Each transaction locks one account, applies one edge page and updates its generation marker before the scheduler can revisit that bucket.
     const page = await cleanupOAuthFriendEdgePage(
       bucket.provider,
       bucket.phase,

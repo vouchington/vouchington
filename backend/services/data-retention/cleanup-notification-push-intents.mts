@@ -56,7 +56,7 @@ export async function cleanupOldPendingNotificationPushIntents(
   }
   // oxlint-disable no-await-in-loop -- the committed cursor determines the next page
   for (let batch = 0; batch < maxBatches; batch += 1) {
-    // no-mistakes-disable-next-line query-reached-per-item: each committed, runtime-capped page advances one durable cursor; pages cannot run concurrently
+    // no-mistakes-disable-next-line query-reached-per-item: Pending-intent cleanup commits each bounded deletion with the durable cursor needed to select the next page.
     const page = await deleteOldPendingNotificationPushIntentPage(cutoff, batchSize, options)
     result = {
       deleted: result.deleted + page.deleted,
@@ -130,7 +130,7 @@ export async function cleanupTerminalNotificationPushIntents(
 ): Promise<TerminalNotificationPushIntentCleanupResult> {
   const retentionDays = normalizeRetentionDays(options.retentionDays, 90)
   const cutoffDate = getRetentionCutoffDate(retentionDays, options.now)
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: Each DELETE caps delivered or suppressed intents in terminal timestamp order. A full page is the signal to repeat.
   return runBoundedBatches(options, async batchSize =>
     deleteTerminalNotificationPushIntentBatch(cutoffDate, batchSize, options),
   )

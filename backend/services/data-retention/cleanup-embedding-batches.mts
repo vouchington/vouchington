@@ -22,7 +22,7 @@ export async function cleanupTerminalEmbeddingBatches(
   if (options.lowerBoundDate && options.lowerBoundDate >= cutoff) {
     return { deleted: 0, hasMore: false, continuation: null }
   }
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches pages of at most batchSize rows, both capped by the retention page ceiling; a page reporting no more rows ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: Each transaction clears the selected terminal batch entities before deleting their parents. The capped page bounds both steps.
   return runPersistedRetentionPages(options, batchSize =>
     deleteTerminalEmbeddingBatchPage(cutoff, batchSize, options),
   )

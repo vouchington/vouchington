@@ -19,7 +19,7 @@ type CleanupResult = {
 export async function cleanupExpiredBlueskyLinkCompletions(
   options: CleanupOptions,
 ): Promise<CleanupResult> {
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: One page spends its row budget on expired completions first, then gives the remainder to handoff-ready authorizations.
   return runBoundedBatches(options, async batchSize =>
     deleteExpiredBlueskyHandoffBatch(batchSize, {
       lowerBoundDate: options.lowerBoundDate,
@@ -32,7 +32,7 @@ export async function cleanupAbandonedBlueskyLinkSessions(
   options: CleanupOptions,
 ): Promise<CleanupResult> {
   const cutoffDate = options.now ?? new Date()
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: Each page selects expired pending or claimed authorizations, locks their owners, and rechecks expiry before deleting.
   return runBoundedBatches(options, async batchSize =>
     deleteAbandonedBlueskyLinkSessionBatch(cutoffDate, batchSize, options.lowerBoundDate),
   )

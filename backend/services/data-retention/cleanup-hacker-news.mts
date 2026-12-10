@@ -19,7 +19,7 @@ export async function cleanupHackerNewsReferences(
   const cutoff = new Date(
     (options.now ?? new Date()).getTime() - getHackerNewsWorkLimit('retention_days') * 86_400_000,
   )
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: Each page locks URL totals against refresh, then deletes their stories, comments and totals as sets under those locks.
   return runBoundedBatches(
     {
       batchSize: getHackerNewsWorkLimit('retention_batch_size'),

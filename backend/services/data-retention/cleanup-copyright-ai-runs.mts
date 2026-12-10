@@ -27,7 +27,7 @@ export async function cleanupCopyrightAiRuns(
   )
   const results = await Promise.all(
     COPYRIGHT_AI_RUN_KINDS.map(kind =>
-      // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches pages of batchSize rows for each run kind, so at most COPYRIGHT_AI_RUN_KINDS.length * maxBatches pages per cleanup; a short page ends only its kind
+      // no-mistakes-disable-next-line query-reached-per-item: Each run kind has a separate table and drains its own capped UUID-ordered DELETE pages. A short page ends only that table's pass.
       runBoundedBatches(options, batchSize =>
         deleteExpiredCopyrightAiRunBatch(kind, cutoffId, batchSize),
       ),
