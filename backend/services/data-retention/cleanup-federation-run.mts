@@ -25,7 +25,7 @@ export async function cleanupSweepWithQuery(
       continuationPosition = null
       break
     }
-    // no-mistakes-disable-next-line query-reached-per-item: One set-based DELETE rechecks terminal state for the selected parent IDs. The page limit bounds each statement's cascade work.
+    // no-mistakes-disable-next-line query-reached-per-item: One set-based DELETE rechecks terminal state and caps the parent rows. Cascades remove recipient and delivery rows outside that limit.
     deleted += await deleteRetentionCandidates(query, cutoff, page, options.batchSize)
     hasMore = candidates.length > options.batchSize
     continuationPosition = hasMore ? page.at(-1)! : null
