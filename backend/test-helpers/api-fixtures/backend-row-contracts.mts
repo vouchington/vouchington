@@ -50,8 +50,6 @@ export function assertBackendRowContracts(program: Program): void {
     broadcast: 'PostBroadcast',
     privacy: 'PostPrivacy',
     is_anonymous: 'boolean',
-    structured_data: 'unknown',
-    experience_template_key: 'string | null',
     declared_language: 'string | null',
     deleted_at: 'Date | null',
     archived_at: 'Date | null',
@@ -69,11 +67,15 @@ export function assertBackendRowContracts(program: Program): void {
     {
       path: 'backend/services/posts/create/insert-post.mts',
       expected: { ...consumed, root_post_id: 'string | null', community_id: 'string | null' },
-      omitted: absent,
+      omitted: [...absent, 'structured_data', 'experience_template_key'],
     },
     {
       path: 'backend/services/posts/create-story-post.mts',
-      expected: consumed,
+      expected: {
+        ...consumed,
+        structured_data: 'unknown',
+        experience_template_key: 'string | null',
+      },
       omitted: [...absent, 'root_post_id', 'community_id'],
     },
   ]) {

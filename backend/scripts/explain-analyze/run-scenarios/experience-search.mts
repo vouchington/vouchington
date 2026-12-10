@@ -33,6 +33,10 @@ const CREDIT_POST_MAX = Math.max(CREDIT_IN_WINDOW * 2, (PAGE_LIMIT + 1) * JOIN_S
 const VERTICAL_INDEXES = ['idx_experiences__template_key__post_id'] as const
 const RESULT_INDEXES = ['idx_experiences__outcome__post_id'] as const
 const CREDIT_INDEXES = ['idx_financial_experiences__credit_score_range__post_id'] as const
+const CREDIT_NEW_INDEXES = [...CREDIT_INDEXES, 'pk_financial_experiences'] as const
+// In newest-first order, a primary-key scan can stop after the page. Every fifth
+// financial fixture matches the bracket. Allow another page of join-filter slack.
+const CREDIT_NEW_FINANCIAL_MAX = (PAGE_LIMIT + 1) * 5 * 2
 
 type ExperienceSort = 'new' | 'best' | 'hot'
 
@@ -73,7 +77,7 @@ export async function runExperienceSearchScenarios(): Promise<void> {
     'new',
     { experience_credit_score_range: '300-579' },
     SELECTIVE_POST_MAX,
-    CREDIT_INDEXES,
+    CREDIT_NEW_INDEXES,
   )
   await capture(
     transaction,
@@ -118,6 +122,12 @@ async function capture(
     { kind: 'maxProcessedRows', relation: 'posts', max: maxPosts },
   ]
   if (indexes) expectations.push({ kind: 'usesIndexes', indexes, anyOf: true })
+  if (sort === 'new' && filters.experience_credit_score_range)
+    expectations.push({
+      kind: 'maxProcessedRows',
+      relation: 'financial_experiences',
+      max: CREDIT_NEW_FINANCIAL_MAX,
+    })
   if (filters.experience_topic_ids)
     expectations.push({
       kind: 'maxProcessedRows',

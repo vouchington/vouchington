@@ -80,6 +80,11 @@ CREATE TABLE financial_experiences (
 CREATE INDEX idx_financial_experiences__credit_score_range__post_id
   ON financial_experiences (credit_score_range, post_id DESC);
 
+-- Search combines score selectivity with an ordered post-id window.
+ALTER TABLE financial_experiences
+  ALTER COLUMN credit_score_range SET STATISTICS 200,
+  ALTER COLUMN post_id SET STATISTICS 200;
+
 COMMENT ON TABLE financial_experiences IS 'Optional score bracket for credit card and bank account insights. Retired with the owning experience.';
 COMMENT ON COLUMN financial_experiences.post_id IS 'The financial experience supplying this score bracket.';
 COMMENT ON COLUMN financial_experiences.credit_score_range IS 'Credit score bracket recorded at the time of the experience.';
