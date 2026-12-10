@@ -17,7 +17,7 @@ const scenarios = [
     kind: 'email',
     id: 'copyright-stuck-email-runs-at-cap',
     relation: 'copyright_notice_email_intake_recommendation_identities',
-    index: 'idx_copyright_notice_email_intake_recommend_runs__active_id',
+    index: 'idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__active_id',
     queryName: 'expireStuckCopyrightEmailRecommendationRuns',
     expire: expireStuckCopyrightEmailRecommendationRunPage,
   },
@@ -25,7 +25,7 @@ const scenarios = [
     kind: 'appeal',
     id: 'copyright-stuck-appeal-runs-at-cap',
     relation: 'copyright_notice_appeal_recommendations',
-    index: 'idx_copyright_notice_appeal_recommendations__active_id',
+    index: 'idx_cpyrght_ntc_appl_rcmmndtns__active_id',
     queryName: 'expireStuckCopyrightAppealRecommendationRuns',
     expire: expireStuckCopyrightAppealRecommendationRunPage,
   },
@@ -86,6 +86,7 @@ async function runCopyrightStuckRunCapacityScenario(scenario: (typeof scenarios)
     await runAndCapture(
       scenario.id,
       async () => {
+        await transaction('/* saveCopyrightStuckRunCapacityPage */ SAVEPOINT stuck_run_capture')
         assert.equal(
           await scenario.expire(fixture.cutoffId, PAGE_SIZE, undefined, { query: transaction }),
           PAGE_SIZE,
@@ -102,9 +103,7 @@ async function runCopyrightStuckRunCapacityScenario(scenario: (typeof scenarios)
         transaction,
         afterCapture: async () => {
           await transaction(
-            `/* restoreCopyrightStuckRunCapacityPage */
-             UPDATE ${relation} SET failed_at = NULL WHERE id = ANY($1::uuid[])`,
-            [fixture.firstIds],
+            '/* restoreCopyrightStuckRunCapacityPage */ ROLLBACK TO SAVEPOINT stuck_run_capture',
           )
         },
       },

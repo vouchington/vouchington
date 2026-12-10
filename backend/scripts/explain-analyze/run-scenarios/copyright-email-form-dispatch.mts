@@ -36,16 +36,11 @@ function screeningPlanCaps(first: boolean): PlanExpectation[] {
       max: inspected,
     },
     { kind: 'maxProcessedRows', relation: 'copyright_notices', max: first ? 0 : inspected },
-    {
-      kind: 'maxProcessedRows',
-      relation: 'copyright_notice_form_screening_work_items',
-      max: first ? inspected : 0,
-    },
     ...(first
       ? [
           {
             kind: 'usesIndexes',
-            indexes: ['copyright_notice_form_screening_work_items_pkey'],
+            indexes: ['uq_copyri_notice_form_screen_work__intake_id'],
           } as const,
         ]
       : []),

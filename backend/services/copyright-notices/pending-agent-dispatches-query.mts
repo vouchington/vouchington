@@ -42,7 +42,7 @@ export function buildPendingFormScreeningDispatchesQuery(
       ) ELSE false END AS is_pending
       FROM copyright_notice_form_screening_work_items attempt
       WHERE attempt.copyright_notice_form_intake_id = intake.id
-      ORDER BY attempt.attempt_number DESC LIMIT 1
+      LIMIT 1
     ) execution ON true
     WHERE execution.is_pending OR intake.reached_scan_cap
     ORDER BY intake.copyright_notice_submission_id

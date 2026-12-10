@@ -12,6 +12,7 @@ export async function copyrightSubmissionHasGuidance(
     SELECT EXISTS (
       SELECT 1 FROM copyright_notice_submission_guidance guidance
       WHERE guidance.copyright_notice_submission_id = ${submissionId}
+        AND guidance.guidance_ciphertext IS NOT NULL
     ) AS assisted
   `)
   return rows[0]?.assisted ?? false
@@ -31,7 +32,8 @@ export async function copyrightInAppDecisionWasAiAssisted(intentId: string): Pro
         AND intent.delivery_kind = 'status_update'
         AND intent.recipient_role = 'poster'
         AND review.id <= intent.id
-        AND guidance.id <= review.id
+        AND guidance.guidance_ciphertext IS NOT NULL
+        AND guidance.completed_at <= review.reviewed_at
     ) AS assisted
   `)
   return rows[0]?.assisted ?? false

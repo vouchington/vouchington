@@ -24,11 +24,13 @@ export function aiGuidanceSql(noticeAlias = 'notice'): SQLStatement {
         AND guidance_intake.recommendation_completed_at IS NOT NULL)
     OR EXISTS (SELECT 1 FROM copyright_notice_submissions guidance_appeal
       JOIN copyright_notice_appeal_recommendations guidance_recommendation ON guidance_recommendation.copyright_notice_submission_id = guidance_appeal.id
-      WHERE guidance_appeal.copyright_notice_id = ${notice}.id)
+      WHERE guidance_appeal.copyright_notice_id = ${notice}.id
+        AND guidance_recommendation.rationale_ciphertext IS NOT NULL)
     OR EXISTS (SELECT 1 FROM copyright_notice_submissions guidance_submission
       JOIN copyright_notice_submission_guidance guidance_result
         ON guidance_result.copyright_notice_submission_id = guidance_submission.id
-      WHERE guidance_submission.copyright_notice_id = ${notice}.id))`)
+      WHERE guidance_submission.copyright_notice_id = ${notice}.id
+        AND guidance_result.guidance_ciphertext IS NOT NULL))`)
 }
 
 function checkedAlias(alias: string): string {

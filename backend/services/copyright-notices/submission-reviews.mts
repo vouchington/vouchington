@@ -69,6 +69,7 @@ export async function reviewCopyrightAppeal(
       SELECT id FROM copyright_notice_appeal_recommendations
       WHERE id = ${input.recommendationId}
         AND copyright_notice_submission_id = ${input.submissionId}
+        AND rationale_ciphertext IS NOT NULL
     `)
     assert(rows[0], 422, 'Appeal recommendation does not belong to this appeal')
   }
