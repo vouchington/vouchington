@@ -66,18 +66,15 @@ export async function rebuildHeldMonthlyPartition(
   )
   const { rows: countRows } = await transaction<{ held: number }>(
     `/* rebuildHeldPartition:countProtected */
-    SELECT count(*)::int AS held FROM ${PROTECTED_ROWS_TABLE}`,
+    SELECT count(*)::int AS held FROM rebuild_held_partition_rows`,
   )
   const held = countRows[0]!.held
   if (held > maxHeldRows) return 'held-rows-over-cap'
 
   if (table === AI_USAGE_RECORDS)
-    await prepareAiUsagePartitionRetirement(
-      transaction,
-      partition,
-      referenceDate,
-      PROTECTED_ROWS_TABLE,
-    )
+    await prepareAiUsagePartitionRetirement(transaction, partition, referenceDate, {
+      preserveReplayKeys: true,
+    })
   await retireMonthlyPartition(
     transaction,
     {

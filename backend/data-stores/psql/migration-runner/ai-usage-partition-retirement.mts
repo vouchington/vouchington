@@ -7,7 +7,6 @@ import {
 import type { QueryExecutor } from '../types.mts'
 import type { OwnedTransaction } from '../setup.mts'
 
-const SAVED_RESPONSE_KEYS = 'rebuild_ai_usage_response_keys'
 const REPLAY_RETENTION_DAYS = 90
 
 /** PostgreSQL terminates this session on deadline expiry, even between queries. */
@@ -97,15 +96,14 @@ export async function prepareAiUsagePartitionRetirement(
   query: QueryExecutor,
   partitionName: string,
   referenceDate: Date,
-  protectedRowsTable?: string,
+  { preserveReplayKeys = false } = {},
 ): Promise<void> {
   const partition = assertSafeSqlIdentifier(partitionName)
   const { startOn, lower, upper } = usageMonth(partition)
-  const protectedRows = protectedRowsTable && assertSafeSqlIdentifier(protectedRowsTable)
-  if (protectedRows) {
+  if (preserveReplayKeys) {
     await query(`/* retireAiUsagePartition:saveReplayKeys */
-      CREATE TEMP TABLE ${SAVED_RESPONSE_KEYS} ON COMMIT DROP AS
-      SELECT key.id, key.response_id, key.ai_usage_record_id FROM ${protectedRows} AS protected
+      CREATE TEMP TABLE rebuild_ai_usage_response_keys ON COMMIT DROP AS
+      SELECT key.id, key.response_id, key.ai_usage_record_id FROM rebuild_held_partition_rows AS protected
       JOIN ai_usage_provider_response_keys AS key ON key.ai_usage_record_id = protected.id`)
   }
 
@@ -171,5 +169,5 @@ export async function prepareAiUsagePartitionRetirement(
 export async function restoreAiUsageReplayKeys(query: QueryExecutor): Promise<void> {
   await query(`/* retireAiUsagePartition:restoreReplayKeys */
     INSERT INTO ai_usage_provider_response_keys (id, response_id, ai_usage_record_id)
-    SELECT id, response_id, ai_usage_record_id FROM ${SAVED_RESPONSE_KEYS}`)
+    SELECT id, response_id, ai_usage_record_id FROM rebuild_ai_usage_response_keys`)
 }

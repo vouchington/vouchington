@@ -53,12 +53,12 @@ export async function guardAndCreateUserDataRequestRange(
   // bounds ATTACH validation if rows arrive after this sample.
   const { rows: defaultRows } = await query<{ parent_table: string }>(
     `/* createUserDataRequestRange:defaultBudget */
-     SELECT '${REQUESTS}'::text AS parent_table FROM (
-       SELECT id FROM ONLY ${REQUESTS}__default ORDER BY id LIMIT $1
+     SELECT 'user_data_requests'::text AS parent_table FROM (
+       SELECT id FROM ONLY user_data_requests__default ORDER BY id LIMIT $1
      ) requests
      UNION ALL
-     SELECT '${ATTEMPTS}'::text AS parent_table FROM (
-       SELECT request_id FROM ONLY ${ATTEMPTS}__default ORDER BY request_id LIMIT $1
+     SELECT 'user_data_request_attempts'::text AS parent_table FROM (
+       SELECT request_id FROM ONLY user_data_request_attempts__default ORDER BY request_id LIMIT $1
      ) attempts`,
     [range.maxDefaultRows + 1],
   )
