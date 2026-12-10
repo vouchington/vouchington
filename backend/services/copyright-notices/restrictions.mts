@@ -8,7 +8,6 @@ import sql from 'sql-template-strings'
 import type { CopyrightRestrictionRecord } from './types.mts'
 import { createCopyrightRestrictionDecisionNoticesInTransaction } from './restriction-outcome-notices.mts'
 import { enqueueApplyCopyrightAction } from '@queues/notifications/enqueues'
-import { lockAssessmentForm } from './compliance.mts'
 import {
   applyCopyrightConfirmationConsequencesInTransaction,
   enqueueCopyrightStaydownHashes,
@@ -33,13 +32,6 @@ export async function acceptCopyrightNoticeAndImposeRestriction(input: {
   const target = targetRows[0]
   assert(target, 404, 'Copyright notice target not found')
   await lockCopyrightRepeatInfringerReviewAccounts(input.noticeId, transaction)
-  const { rows: formAuthorities } = await transaction<{
-    copyright_notice_submission_id: string
-  }>(sql`/* acceptCopyrightNoticeAndImposeRestriction:formAuthority */
-    SELECT copyright_notice_submission_id FROM copyright_notice_submission_assessment_identities WHERE id = ${input.assessmentId}
-  `)
-  if (formAuthorities[0])
-    await lockAssessmentForm(formAuthorities[0].copyright_notice_submission_id, transaction)
   await lockCopyrightCaseForWrite(input.noticeId, transaction)
   const { rows: currentTargets } = await transaction<{ id: string; placement_revision: number }>(
     sql`/* acceptCopyrightNoticeAndImposeRestriction:recheckTarget */
