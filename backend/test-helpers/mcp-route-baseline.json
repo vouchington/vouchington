@@ -1312,6 +1312,7 @@
         "declared_language",
         "example_referral_link",
         "experience_template_key",
+        "follow_up_to_post_id",
         "idempotency_key",
         "images",
         "is_anonymous",
