@@ -48,7 +48,8 @@ export function DuplicateClusterCard({
   return (
     <div
       className='rounded-md border border-destructive/30 bg-destructive/5 p-4'
-      data-report-duplicate-cluster-id={duplicate.id}
+      data-pw='report-duplicate-cluster-card'
+      id={`report-duplicate-cluster-${duplicate.id}`}
     >
       <div className='flex flex-wrap items-start justify-between gap-3'>
         <div className='space-y-2'>

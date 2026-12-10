@@ -93,7 +93,9 @@ test.describe('Admin moderation reports', () => {
     const duplicateClusterId = await seedDuplicateCluster(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
-    const cluster = page.locator(`[data-report-duplicate-cluster-id="${duplicateClusterId}"]`)
+    const cluster = page
+      .getByTestId('report-duplicate-cluster-card')
+      .and(page.locator(`[id="report-duplicate-cluster-${duplicateClusterId}"]`))
     const remove = cluster.getByTestId('report-duplicate-cluster-card-remove-all')
     await expect(remove).toBeVisible()
     await remove.click()
