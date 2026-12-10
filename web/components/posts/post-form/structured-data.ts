@@ -1,12 +1,16 @@
 import type { StructuredDataState } from '../experience-fields-state'
+import type { Post } from '@/types/posts'
 
-export function getPostStructuredData(input: {
+type ExperienceSubmission = {
   structuredData: StructuredDataState
   experienceTemplateKey: string | null
-}) {
+}
+
+export function getPostStructuredData(input: ExperienceSubmission) {
   const {
     topic_name: _topicName,
     topic_names: _topicNames,
+    pending_topic_ids: _pendingTopicIds,
     vertical: _vertical,
     schema_version: _schemaVersion,
     ...fields
@@ -17,5 +21,27 @@ export function getPostStructuredData(input: {
         value != null &&
         !(input.experienceTemplateKey === 'bank_account' && key === 'total_credit_limit_all_cards'),
     ),
+  )
+}
+
+export function hasExperienceSubmissionChanged(input: ExperienceSubmission, post: Post): boolean {
+  const savedTemplateKey = post.experience_template_key ?? null
+  if (input.experienceTemplateKey !== savedTemplateKey) return true
+
+  const current = getPostStructuredData(input)
+  const saved = getPostStructuredData({
+    experienceTemplateKey: savedTemplateKey,
+    structuredData: (post.structured_data as StructuredDataState | null) ?? {},
+  })
+  return JSON.stringify(sortJsonValue(current)) !== JSON.stringify(sortJsonValue(saved))
+}
+
+function sortJsonValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortJsonValue)
+  if (value === null || typeof value !== 'object') return value
+  return Object.fromEntries(
+    Object.entries(value)
+      .toSorted(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+      .map(([key, child]) => [key, sortJsonValue(child)]),
   )
 }

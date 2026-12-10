@@ -72,10 +72,20 @@ describe('experience template fields', () => {
     expect(incomeMaximum).toBeDisabled()
     expect(onChange.mock.lastCall?.[0].details).toEqual({
       bonus_amount: { amount: 12_300, currency: 'usd' },
+      stated_income_range: null,
     })
 
     fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'cad' } })
     expect(onCurrencyChange).toHaveBeenCalledWith('cad')
+  })
+
+  it('keeps explicit profile clears through later edits', () => {
+    const { onChange } = renderFields('credit_card')
+    const score = screen.getByLabelText('Credit score range')
+    fireEvent.change(score, { target: { value: '740-799' } })
+    fireEvent.change(score, { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Attempt'), { target: { value: 'apply' } })
+    expect(onChange.mock.lastCall?.[0].typedFields.credit_score_range).toBeNull()
   })
 
   it('stores a free-form outcome and month date together', () => {

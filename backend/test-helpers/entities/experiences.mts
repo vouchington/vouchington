@@ -112,15 +112,18 @@ export async function insertTestExperienceDetails(
     credit_limit,
     bonus_requirements,
     application_date,
+    occurred_precision,
+    outcome_text,
     ...details
   } = (input ?? {}) as Record<string, unknown>
   const credit = credit_limit as Money | undefined
   await write(
     sql`/* insertTestExperienceDetails */
     WITH inserted AS (
-      INSERT INTO experiences (post_id, template_key, outcome, occurred_on, occurred_precision, details)
-      VALUES (${postId}, ${templateKey}, ${result ?? 'approved'}, ${application_date ?? null},
-        ${application_date == null ? null : 'day'}, ${JSON.stringify(details)}::jsonb)
+      INSERT INTO experiences (post_id, template_key, outcome, outcome_text, occurred_on, occurred_precision, details)
+      VALUES (${postId}, ${templateKey}, ${result ?? (templateKey === null ? null : 'approved')},
+        ${outcome_text ?? null}, ${application_date ?? null},
+        ${application_date == null ? null : (occurred_precision ?? 'day')}, ${JSON.stringify(details)}::jsonb)
       RETURNING post_id
     ), tags AS (
       INSERT INTO post_experience_topics (post_id, topic_id, order_index)

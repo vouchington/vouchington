@@ -13,7 +13,7 @@ import type { ImageEntry } from '../post-form-images-fieldset'
 import { linkRelatedUrls } from './related-url-links'
 import { updateProfileFromStructuredData } from './profile-sync'
 import { syncReviewRatings } from './rating-sync'
-import { getPostStructuredData } from './structured-data'
+import { getPostStructuredData, hasExperienceSubmissionChanged } from './structured-data'
 import type { RelatedUrl } from './types'
 import type { FinancialProfile } from '@/types/my'
 import { getPostImageUpdateFailureMessage } from '@/lib/api/image-placement-limit'
@@ -98,7 +98,8 @@ async function updateExistingPost(
       !input.contentLocked &&
       (input.discussionCategoriesChanged ?? true) && { categories }),
     ...(input.postType === 'experience' &&
-      !input.contentLocked && {
+      !input.contentLocked &&
+      hasExperienceSubmissionChanged(input, post) && {
         experience_template_key: input.experienceTemplateKey,
         structured_data: getPostStructuredData(input),
       }),

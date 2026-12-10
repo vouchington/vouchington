@@ -107,7 +107,7 @@ export function toTemplateValues(
   const template = templateKey ? EXPERIENCE_TEMPLATES[templateKey] : undefined
   const values = (fields: readonly { id: string }[]) =>
     Object.fromEntries(
-      fields.filter(field => data[field.id] != null).map(field => [field.id, data[field.id]]),
+      fields.filter(field => data[field.id] !== undefined).map(field => [field.id, data[field.id]]),
     )
   return {
     templateKey,
@@ -118,5 +118,74 @@ export function toTemplateValues(
     occurredPrecision: data.occurred_precision === 'month' ? 'month' : 'day',
     details: values(template?.fields ?? []),
     typedFields: values(template?.typedFields ?? []),
+  }
+}
+
+const PROFILE_FIELDS = new Set([
+  'credit_score_range',
+  'stated_income_range',
+  'total_credit_limit_all_cards',
+  'years_of_credit_history',
+  'hard_inquiries_12m',
+  'cards_opened_24m',
+])
+
+export function updateExperienceTemplateField(
+  value: ExperienceTemplateValues,
+  group: 'details' | 'typedFields',
+  fieldId: string,
+  fieldValue: unknown,
+): ExperienceTemplateValues {
+  const { [fieldId]: _previous, ...remaining } = value[group]
+  const nextValue = fieldValue === undefined && PROFILE_FIELDS.has(fieldId) ? null : fieldValue
+  return {
+    ...value,
+    [group]: nextValue === undefined ? remaining : { ...remaining, [fieldId]: nextValue },
+  }
+}
+
+export function selectExperiencePrimaryTopic(
+  data: StructuredDataState,
+  templateKey: BuiltInExperienceTemplateKey | null,
+  id: string,
+  name: string,
+  topicTemplateKey: string | null | undefined,
+  profile: FinancialProfile | null | undefined,
+): { templateKey: BuiltInExperienceTemplateKey | null; data: StructuredDataState } {
+  const tags = (data.topic_ids ?? []) as string[]
+  if (!id)
+    return {
+      templateKey,
+      data: {
+        ...data,
+        topic_name: name,
+        topic_ids: [],
+        pending_topic_ids: tags.length > 0 ? tags.slice(1) : data.pending_topic_ids,
+      },
+    }
+  const nextKey =
+    topicTemplateKey && Object.hasOwn(EXPERIENCE_TEMPLATES, topicTemplateKey)
+      ? (topicTemplateKey as BuiltInExperienceTemplateKey)
+      : null
+  const additionalTags =
+    tags.length > 0 ? tags.slice(1) : ((data.pending_topic_ids as string[] | undefined) ?? [])
+  const { pending_topic_ids: _pendingTopicIds, ...current } = data
+  const selected = {
+    topic_name: name,
+    topic_ids: [id, ...additionalTags.filter(tag => tag !== id)],
+    topic_names: data.topic_names ?? {},
+  }
+  if (nextKey === templateKey) return { templateKey: nextKey, data: { ...current, ...selected } }
+  const next = {
+    ...selected,
+    application_date: data.application_date,
+    occurred_precision: data.occurred_precision,
+  }
+  return {
+    templateKey: nextKey,
+    data:
+      nextKey === 'credit_card' || nextKey === 'bank_account'
+        ? prepareDataForVertical(nextKey, next, profile)
+        : next,
   }
 }

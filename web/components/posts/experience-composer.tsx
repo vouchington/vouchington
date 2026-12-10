@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { TopicAutocomplete } from './topic-autocomplete'
 import {
   changeStructuredDataCurrency,
-  prepareDataForVertical,
+  selectExperiencePrimaryTopic,
   toTemplateValues,
   type StructuredDataState,
 } from './experience-fields-state'
@@ -69,22 +69,16 @@ export function ExperienceComposer({
           inputAria={experienceFieldAria(errors, 'topic_ids')}
           onChange={(id, name, topic) => {
             clearErrors()
-            const key = topic?.experience_template_key
-            const nextKey =
-              key && Object.hasOwn(EXPERIENCE_TEMPLATES, key)
-                ? (key as BuiltInExperienceTemplateKey)
-                : null
-            onTemplateChange(nextKey)
-            const selected = {
-              topic_name: name,
-              topic_ids: id ? [id, ...tags.slice(1).filter(tag => tag !== id)] : [],
-              topic_names: topicNames,
-            }
-            onChange(
-              nextKey === 'credit_card' || nextKey === 'bank_account'
-                ? prepareDataForVertical(nextKey, selected, profile)
-                : selected,
+            const selected = selectExperiencePrimaryTopic(
+              data,
+              templateKey,
+              id,
+              name,
+              topic?.experience_template_key,
+              profile,
             )
+            if (id) onTemplateChange(selected.templateKey)
+            onChange(selected.data)
           }}
         />
         {errors.topic_ids && (
@@ -163,6 +157,9 @@ export function ExperienceComposer({
                 topic_ids: tags,
                 topic_names: topicNames,
                 currency: data.currency,
+                ...(data.total_credit_limit_all_cards === null
+                  ? { total_credit_limit_all_cards: null }
+                  : {}),
                 ...next.details,
                 ...next.typedFields,
                 ...(next.templateKey

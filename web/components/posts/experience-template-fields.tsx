@@ -6,7 +6,10 @@ import { EXPERIENCE_TEMPLATES } from '@ts-shared/experiences'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
-import type { ExperienceTemplateValues } from './experience-fields-state'
+import {
+  updateExperienceTemplateField,
+  type ExperienceTemplateValues,
+} from './experience-fields-state'
 import { ExperienceFieldError } from './experience-field-error'
 import { experienceFieldErrorId, type ExperienceFieldErrors } from './experience-validation'
 import { ExperienceTemplateFieldInput } from './experience-template-field-input'
@@ -36,13 +39,6 @@ export function ExperienceTemplateFields({
   const id = useId()
   const template = value.templateKey === null ? null : EXPERIENCE_TEMPLATES[value.templateKey]
   const attempt = template?.attempts.find(item => item.id === value.attempt)
-  function updateField(group: 'details' | 'typedFields', fieldId: string, fieldValue: unknown) {
-    const { [fieldId]: _previous, ...remaining } = value[group]
-    onChange({
-      ...value,
-      [group]: fieldValue === undefined ? remaining : { ...remaining, [fieldId]: fieldValue },
-    })
-  }
   return (
     <div className='space-y-4'>
       {template ? (
@@ -188,7 +184,7 @@ export function ExperienceTemplateFields({
             id={`${id}-${group}-${field.id}`}
             field={field}
             value={value[group][field.id]}
-            onChange={next => updateField(group, field.id, next)}
+            onChange={next => onChange(updateExperienceTemplateField(value, group, field.id, next))}
             translate={translate}
             defaultCurrency={defaultCurrency}
             disabled={disabled}

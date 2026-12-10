@@ -13,6 +13,7 @@ import {
   insertTestReportJudgement,
 } from '@voucha/test-helpers'
 import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
+import { insertTestExperienceDetails } from '@voucha/test-helpers/entities/experiences'
 import { getTestModerationReportCaseId } from '@voucha/test-helpers/entities/moderation-reports'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import {
@@ -66,6 +67,26 @@ describe('community moderation MCP pending report reads — real PostgreSQL and 
         postId: post.id,
         submittedById: author.id,
       })
+      const freeFormTopic = await createTestTopic({ user: author, topic_type: 'topic' })
+      const freeFormId = await insertTestPost({
+        title: 'Free-form experience awaiting moderation',
+        markdown: 'A note about the outcome.',
+        slug: `pending-experience-${crypto.randomUUID()}`,
+        createdById: author.id,
+        communityId: community.id,
+        postType: 'experience',
+      })
+      await insertTestExperienceDetails(freeFormId, null, {
+        topic_ids: [freeFormTopic.id],
+        outcome_text: hostile,
+        application_date: '2026-11-01',
+        occurred_precision: 'month',
+      })
+      await insertTestPendingCommunityPostReview({
+        communityId: community.id,
+        postId: freeFormId,
+        submittedById: author.id,
+      })
 
       const page = await callStructuredMcpTool(
         moderator,
@@ -88,6 +109,14 @@ describe('community moderation MCP pending report reads — real PostgreSQL and 
       })
       expect(data.bonus_requirements).toMatch(/^<external-content source="post"/)
       expect(JSON.stringify(data)).not.toContain(injection)
+      const freeFormData = (page.posts as Record<string, Record<string, unknown>>)[freeFormId]!
+        .structured_data
+      expect(freeFormData).toMatchObject({
+        outcome_text: expect.stringMatching(/^<external-content source="post"/),
+        topic_ids: [freeFormTopic.id],
+        occurred_precision: 'month',
+      })
+      expect(JSON.stringify(freeFormData)).not.toContain(injection)
       const images = received.images as Array<{ caption: string }>
       expect(images).toHaveLength(1)
       expect(images[0]!.caption).not.toContain(injection)
