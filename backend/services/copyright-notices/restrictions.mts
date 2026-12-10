@@ -1,3 +1,4 @@
+import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { lockCopyrightPlacementTransitions } from './action-delivery-placement-locking.mts'
 import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { insertCopyrightActionIntent } from './action-intent-insertion.mts'
@@ -31,6 +32,7 @@ export async function acceptCopyrightNoticeAndImposeRestriction(input: {
   )
   const target = targetRows[0]
   assert(target, 404, 'Copyright notice target not found')
+  await lockCopyrightRepeatInfringerReviewAccounts(input.noticeId, transaction)
   const { rows: formAuthorities } = await transaction<{
     copyright_notice_submission_id: string
   }>(sql`/* acceptCopyrightNoticeAndImposeRestriction:formAuthority */

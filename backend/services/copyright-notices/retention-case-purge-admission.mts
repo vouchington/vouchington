@@ -49,6 +49,15 @@ export async function admitCopyrightCasePurgePage(data: CopyrightCasePurgeAdmiss
   const depth = (counts.waiting ?? 0) + (counts.active ?? 0) + (counts.delayed ?? 0)
   if (depth >= getCopyrightCasePurgeMaxPending())
     return { hasMore: true, next: data, admitted: 0, stalled: true }
+  if (!data.after) {
+    const { rows: claims } = await read<{
+      notice_id: string
+    }>(sql`/* admitCopyrightCaseObjectClaimRecovery */
+      SELECT DISTINCT case_purge_key AS notice_id FROM copyright_notice_storage_objects
+      WHERE case_purge_key IS NOT NULL
+      ORDER BY case_purge_key LIMIT ${pageSize}`)
+    if (claims.length > 0) await enqueueCopyrightCasePurgeBatch(claims.map(row => row.notice_id))
+  }
   const after = data.after
   const { rows } = await read<{
     id: string

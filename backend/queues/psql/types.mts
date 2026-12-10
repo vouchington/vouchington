@@ -76,22 +76,9 @@ export type CopyrightCasePurgeJobData = { noticeId: string }
 
 export type CopyrightCasePurgeState = {
   noticeId: string
-  phase:
-    | 'verify_children'
-    | 'coverage'
-    | 'evidence'
-    | 'pointers'
-    | 'children'
-    | 'final'
-    | 'residual_parties'
+  phase: 'verify_children' | 'coverage' | 'pointers' | 'children' | 'final' | 'residual_parties'
   phaseIndex: number
   afterId: string | null
-  evidenceOwner?: {
-    objectId: string
-    generation: string
-    family: 'artifacts' | 'intakes'
-    afterId: string | null
-  }
   /** The selected FK ancestors and primary-key cursors for one child path. */
   childFrames?: Array<{
     values: Record<string, string | number>

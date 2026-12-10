@@ -1,8 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
-import sql from 'sql-template-strings'
 import { verifyCopyrightCaseReportCoveragePage } from './retention-case-purge-coverage.mts'
-import { eraseCopyrightCaseEvidencePage } from './retention-case-purge-evidence.mts'
 import {
   COPYRIGHT_CASE_POINTER_PHASE_COUNT,
   cutCopyrightCasePointerPage,
@@ -48,31 +46,6 @@ export async function runLockedPage(
     }
     case 'coverage':
       return verifyCopyrightCaseReportCoveragePage(query, data, notice.jurisdiction, pageSize)
-    case 'evidence': {
-      if (data.phaseIndex > 1) {
-        await query(sql`/* finishCopyrightCaseEvidenceErasure */
-          UPDATE copyright_notices SET evidence_erased_at = COALESCE(evidence_erased_at, clock_timestamp())
-          WHERE id = ${data.noticeId}::uuid`)
-        return { data: enterCopyrightCasePurgePhase(data, 'pointers'), hasMore: true }
-      }
-      const page = await eraseCopyrightCaseEvidencePage(
-        query,
-        data.noticeId,
-        data.phaseIndex,
-        data.afterId,
-        data.evidenceOwner,
-        pageSize,
-      )
-      return {
-        data: {
-          ...data,
-          phaseIndex: page.nextSourceIndex,
-          afterId: page.nextId,
-          evidenceOwner: page.evidenceOwner,
-        },
-        hasMore: page.hasMore,
-      }
-    }
     case 'pointers': {
       if (data.phaseIndex >= COPYRIGHT_CASE_POINTER_PHASE_COUNT)
         return { data: enterCopyrightCasePurgePhase(data, 'children'), hasMore: true }

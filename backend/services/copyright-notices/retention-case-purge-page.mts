@@ -8,13 +8,21 @@ import {
   recheckCopyrightCasePurgeParties,
 } from './retention-case-purge-parties.mts'
 import { lockCopyrightNoticeForLegalWrite } from './last-legal-activity.mts'
+import sql from 'sql-template-strings'
+import { deleteClaimedCopyrightCaseObjects } from './retention-case-purge-evidence.mts'
 import { runLockedPage } from './retention-case-purge-phases.mts'
 
 type EligibleNotice = { id: string; jurisdiction: string; last_legal_activity_at: Date }
 
-/** A case purge owns the parties and case throughout evidence erasure and relational deletion. */
+/** Commit case erasure before issuing any object-storage deletes. */
 export async function purgeCopyrightCase(noticeId: string, now = new Date()): Promise<boolean> {
   if (!(await isCopyrightEvidenceRetentionDeletionEnabled())) return false
+  const purged = await commitCopyrightCasePurge(noticeId, now)
+  await deleteClaimedCopyrightCaseObjects(noticeId, getCopyrightCasePurgePageSize())
+  return purged
+}
+
+async function commitCopyrightCasePurge(noticeId: string, now: Date): Promise<boolean> {
   await using query = await beginBoundedTransaction({
     connectionTimeoutMs: 5_000,
     statementTimeoutMs: 20_000,
@@ -35,6 +43,8 @@ export async function purgeCopyrightCase(noticeId: string, now = new Date()): Pr
     return false
   }
 
+  await query(sql`/* enableCopyrightCaseObjectClaims */
+    SET LOCAL app.copyright_case_purge_claim_objects = 'on'`)
   const pageSize = getCopyrightCasePurgePageSize()
   let state: CopyrightCasePurgeState = {
     noticeId,
@@ -48,6 +58,7 @@ export async function purgeCopyrightCase(noticeId: string, now = new Date()): Pr
     if (!result.hasMore) return false
     state = result.data
   }
+  if (!(await isCopyrightEvidenceRetentionDeletionEnabled())) return false
   await query.commit()
   return true
 }

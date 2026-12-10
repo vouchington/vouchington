@@ -1,3 +1,4 @@
+import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets'
@@ -23,6 +24,7 @@ export async function liftCopyrightRestrictionWithoutSetter(input: {
   assert(currentUserCanLiftCopyrightRestriction(input.currentUser), 403, 'Forbidden')
   assert(input.rationale.trim() && input.rationale.length <= 10_000, 422, 'rationale is required')
   await using transaction = await beginTransaction()
+  await lockCopyrightRepeatInfringerReviewAccounts(input.noticeId, transaction)
   await lockCopyrightCaseForWrite(input.noticeId, transaction)
   const rationaleCiphertext = encryptSecret(
     input.rationale,

@@ -234,12 +234,13 @@ GDPR and UK GDPR need real deletion or anonymisation when the legal period ends.
 keep records while repeat-infringer review, restoration, limitation, or litigation work remains.
 The approved case clock retains each jurisdiction for six calendar years after its latest legal
 activity, including the final decision's complaint window. A new legal fact or hold release advances
-that clock. A monthly job checks the parties and case under lock, removes eligible evidence objects,
-and deletes the case records in child-first order.
+that clock. A monthly job checks the parties and case under lock. It deletes case records in child-first
+order and commits claims for evidence objects whose last references it removes. It deletes the
+claimed object versions after that commit. A failed deletion leaves its claim available for retry.
 
 - Staff may preserve a case for overlapping written litigation threats or court and regulator
-  requests. Hold placement waits for an active purge on the same case. A hold requested after object
-  deletion has begun cannot restore objects already removed.
+  requests. Hold placement waits for an active purge on the same case. A hold that wins the lock keeps the
+  case and its objects. Once the case purge commits, the case is gone and object deletion can finish.
 - A party account's hold release and final deletion extend the case clock even after the account's
   shorter audit history has expired. The retained account identity carries these dates without
   granting access to the deleted account.

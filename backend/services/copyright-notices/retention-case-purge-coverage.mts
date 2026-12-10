@@ -20,7 +20,7 @@ export async function verifyCopyrightCaseReportCoveragePage(
   const euIndex = data.phaseIndex - COPYRIGHT_CASE_GLOBAL_REPORT_FAMILIES.length
   const euFamily = EU_REPORT_FACT_FAMILIES[euIndex]
   if (!globalFamily && (!euFamily || jurisdiction !== 'eu_dsa'))
-    return { data: enterCopyrightCasePurgePhase(data, 'evidence'), hasMore: true }
+    return { data: enterCopyrightCasePurgePhase(data, 'pointers'), hasMore: true }
   const page = globalFamily
     ? await readCopyrightCaseGlobalReportCoveragePage(
         query,

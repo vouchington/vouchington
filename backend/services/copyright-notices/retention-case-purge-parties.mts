@@ -5,7 +5,11 @@ import sql from 'sql-template-strings'
 type CaseParty = { user_id: string; is_incident_party: boolean }
 
 /** Include durable parties and all live sources that can add a preservation interest. */
-async function readCopyrightCaseParties(query: TransactionQuery, noticeId: string) {
+async function readCopyrightCasePartyPage(
+  query: TransactionQuery,
+  noticeId: string,
+  afterId: string | null,
+) {
   const statement = sql`/* readCopyrightCasePurgeParties */
     WITH parties AS (
       SELECT account_user_id AS user_id, is_incident_party
@@ -23,8 +27,22 @@ async function readCopyrightCaseParties(query: TransactionQuery, noticeId: strin
       CROSS JOIN LATERAL `.append(copyrightPlacementPartiesSql('retain'))
     .append(sql` party WHERE target.copyright_notice_id = ${noticeId}
     ) SELECT user_id, bool_or(is_incident_party) AS is_incident_party
-    FROM parties WHERE user_id IS NOT NULL GROUP BY user_id ORDER BY user_id`)
+    FROM parties
+    WHERE user_id IS NOT NULL AND (${afterId}::uuid IS NULL OR user_id > ${afterId}::uuid)
+    GROUP BY user_id ORDER BY user_id LIMIT 100`)
   return (await query<CaseParty>(statement)).rows
+}
+
+async function readCopyrightCaseParties(query: TransactionQuery, noticeId: string) {
+  const parties: CaseParty[] = []
+  let afterId: string | null = null
+  // no-mistakes-disable-next-line query-reached-per-item: The keyset page includes every case party for preservation and user-lock ordering.
+  for (;;) {
+    const page = await readCopyrightCasePartyPage(query, noticeId, afterId) // oxlint-disable-line no-await-in-loop -- Each indexed case page advances from the previous cursor.
+    parties.push(...page)
+    if (page.length < 100) return parties
+    afterId = page.at(-1)!.user_id
+  }
 }
 
 export async function lockCopyrightCasePurgeParties(query: TransactionQuery, noticeId: string) {
