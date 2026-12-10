@@ -1,5 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 import { requireTestValue } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { selectIntegrityPenaltyStatus } from '../../helpers/integrity-penalties.mts'
@@ -10,17 +10,25 @@ import {
   getTestReportAbusePenaltiesByFlagId,
 } from '../../../backend/test-helpers/index.mts'
 
-// Pagination fixtures share the global list with tests asserting their target is on page one.
-test.describe.configure({ mode: 'serial' })
+import { deleteTestReportIntegrityFixtures } from '@voucha/test-helpers/entities/report-integrity-cleanup'
+
+function reportIntegrityUserFactory(cleanup: AsyncDisposableStack) {
+  const userIds: string[] = []
+  cleanup.defer(() => deleteTestReportIntegrityFixtures(userIds))
+  return async () => {
+    const user = await createTestUser()
+    userIds.push(user.id)
+    return user
+  }
+}
 
 test.describe('Admin Report Integrity', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
   test('browses and revokes report integrity penalties', async ({ page }) => {
-    const penalizedUser = requireTestValue(
-      await createTestUser(),
-      'Failed to create penalized user',
-    )
+    await using cleanup = new AsyncDisposableStack()
+    const createUser = reportIntegrityUserFactory(cleanup)
+    const penalizedUser = requireTestValue(await createUser(), 'Failed to create penalized user')
     const flagId = await insertTestReportIntegrityFlag({ reportedUserId: penalizedUser.id })
     const penaltyId = await insertTestReportAbusePenalty({
       userId: penalizedUser.id,
@@ -65,34 +73,26 @@ test.describe('Admin Report Integrity', () => {
     await expect(row).toBeVisible()
   })
 
-  test.describe('uncertain penalty revoke', () => {
-    let penaltyId = ''
-
-    test.beforeAll(async () => {
-      protectPlaywrightHookTimeouts(test.info())
-      const user = requireTestValue(await createTestUser(), 'Failed to create penalized user')
-      const flagId = await insertTestReportIntegrityFlag({ reportedUserId: user.id })
-      penaltyId = await insertTestReportAbusePenalty({
-        userId: user.id,
-        createdById: '019f0000-0000-7000-8000-000000000000',
-        sourceFlagId: flagId,
-      })
+  test('shows reconciliation after an uncertain revoke and failed exact read', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const createUser = reportIntegrityUserFactory(cleanup)
+    const user = requireTestValue(await createUser(), 'Failed to create penalized user')
+    const flagId = await insertTestReportIntegrityFlag({ reportedUserId: user.id })
+    const penaltyId = await insertTestReportAbusePenalty({
+      userId: user.id,
+      createdById: '019f0000-0000-7000-8000-000000000000',
+      sourceFlagId: flagId,
     })
-
-    test('shows reconciliation after an uncertain revoke and failed exact read', async ({
-      page,
-    }) => {
-      await page.route(`**/api/v1/report-integrity/penalties/${penaltyId}`, route =>
-        route.abort('aborted'),
-      )
-      await navigateTo(page, '/report-integrity/penalties')
-      const row = page.locator(`[data-integrity-penalty-id="${penaltyId}"]`)
-      const revoke = row.getByTestId('report-integrity-penalty-revoke')
-      await expect(revoke).toBeVisible()
-      await revoke.click()
-      await revoke.click()
-      await expect(row.getByTestId('integrity-penalty-row-reconcile')).toBeVisible()
-    })
+    await page.route(`**/api/v1/report-integrity/penalties/${penaltyId}`, route =>
+      route.abort('aborted'),
+    )
+    await navigateTo(page, '/report-integrity/penalties')
+    const row = page.locator(`[data-integrity-penalty-id="${penaltyId}"]`)
+    const revoke = row.getByTestId('report-integrity-penalty-revoke')
+    await expect(revoke).toBeVisible()
+    await revoke.click()
+    await revoke.click()
+    await expect(row.getByTestId('integrity-penalty-row-reconcile')).toBeVisible()
   })
 
   test('should redirect unauthenticated users to home', async ({ page }) => {
@@ -121,22 +121,21 @@ test.describe('Admin Report Integrity', () => {
 test.describe('Admin Report Integrity — pagination failure', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    await Promise.all(
-      Array.from({ length: 26 }, async () => {
-        const user = requireTestValue(await createTestUser(), 'Failed to create penalized user')
-        await insertTestReportAbusePenalty({
-          userId: user.id,
-          createdById: '019f0000-0000-7000-8000-000000000000',
-          revokedAt: new Date('2026-01-01T00:00:00.000Z'),
-          revokedById: '019f0000-0000-7000-8000-000000000000',
-        })
-      }),
-    )
-  })
-
   test('shows retry after the next penalty page fails', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const createUser = reportIntegrityUserFactory(cleanup)
+    // Keep this batch behind fresh penalties when other tests switch to Revoked or All.
+    const createdAt = new Date(Date.now() - 24 * 60 * 60 * 1000)
+    const user = await createUser()
+    for (let index = 0; index < 26; index++) {
+      await insertTestReportAbusePenalty({
+        userId: user.id,
+        createdById: '019f0000-0000-7000-8000-000000000000',
+        createdAt,
+        revokedAt: new Date(),
+        revokedById: '019f0000-0000-7000-8000-000000000000',
+      })
+    }
     await page.route('**/api/v1/report-integrity/penalties?*', route => {
       if (new URL(route.request().url()).searchParams.has('after')) return route.abort('aborted')
       return route.continue()
@@ -157,37 +156,28 @@ test.describe('Admin Report Integrity — pagination failure', () => {
 test.describe('Admin Report Integrity — flag actions', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
-  test.describe('uncertain flag mutation', () => {
-    let flagId = ''
-
-    test.beforeAll(async () => {
-      protectPlaywrightHookTimeouts(test.info())
-      const reportedUser = requireTestValue(
-        await createTestUser(),
-        'Failed to create reported user',
-      )
-      flagId = await insertTestReportIntegrityFlag({ reportedUserId: reportedUser.id })
-    })
-
-    test('shows reconciliation after an uncertain flag mutation and failed exact read', async ({
-      page,
-    }) => {
-      await page.route(`**/api/v1/report-integrity/flags/${flagId}`, route =>
-        route.abort('aborted'),
-      )
-      await navigateTo(page, '/report-integrity/flags')
-      const row = page.locator(`[data-report-integrity-flag-id="${flagId}"]`)
-      await expect(row).toBeVisible()
-      await row.getByTestId('report-integrity-resolution-select').click()
-      await page.getByRole('listbox').getByRole('option', { name: 'Dismiss' }).click()
-      await row.getByTestId('report-integrity-resolve').click()
-      await expect(row.getByTestId('integrity-flag-action-row-reconcile')).toBeVisible()
-    })
+  test('shows reconciliation after an uncertain flag mutation and failed exact read', async ({
+    page,
+  }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const createUser = reportIntegrityUserFactory(cleanup)
+    const reportedUser = requireTestValue(await createUser(), 'Failed to create reported user')
+    const flagId = await insertTestReportIntegrityFlag({ reportedUserId: reportedUser.id })
+    await page.route(`**/api/v1/report-integrity/flags/${flagId}`, route => route.abort('aborted'))
+    await navigateTo(page, '/report-integrity/flags')
+    const row = page.locator(`[data-report-integrity-flag-id="${flagId}"]`)
+    await expect(row).toBeVisible()
+    await row.getByTestId('report-integrity-resolution-select').click()
+    await page.getByRole('listbox').getByRole('option', { name: 'Dismiss' }).click()
+    await row.getByTestId('report-integrity-resolve').click()
+    await expect(row.getByTestId('integrity-flag-action-row-reconcile')).toBeVisible()
   })
 
   test('admin can resolve/dismiss a report integrity flag', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const createUser = reportIntegrityUserFactory(cleanup)
     // Seed a fresh user and flag — report_integrity_flags requires exactly one entity FK (num_nonnulls = 1)
-    const reportedUser = requireTestValue(await createTestUser(), 'Failed to create reported user')
+    const reportedUser = requireTestValue(await createUser(), 'Failed to create reported user')
     const flagId = await insertTestReportIntegrityFlag({
       reportedUserId: reportedUser.id,
       reporterCount: 3,
@@ -224,10 +214,12 @@ test.describe('Admin Report Integrity — flag actions', () => {
   })
 
   test('admin can investigate a report integrity flag', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const createUser = reportIntegrityUserFactory(cleanup)
     // Seed reporter users — applyReportAbusePenalty penalizes the flag's reporter rows
-    const reporter1 = await createTestUser()
-    const reporter2 = await createTestUser()
-    const reportedUser = requireTestValue(await createTestUser(), 'Failed to create reported user')
+    const reporter1 = await createUser()
+    const reporter2 = await createUser()
+    const reportedUser = requireTestValue(await createUser(), 'Failed to create reported user')
     const flagId = await insertTestReportIntegrityFlag({
       reportedUserId: reportedUser.id,
       reporterCount: 2,

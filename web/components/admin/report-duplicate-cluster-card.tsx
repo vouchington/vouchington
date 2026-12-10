@@ -46,7 +46,11 @@ export function DuplicateClusterCard({
   )
   const exactNumberFormat = useMemo(() => new Intl.NumberFormat(uiLocale), [uiLocale])
   return (
-    <div className='rounded-md border border-destructive/30 bg-destructive/5 p-4'>
+    <div
+      className='rounded-md border border-destructive/30 bg-destructive/5 p-4'
+      data-pw='report-duplicate-cluster-card'
+      id={`report-duplicate-cluster-${duplicate.id}`}
+    >
       <div className='flex flex-wrap items-start justify-between gap-3'>
         <div className='space-y-2'>
           <div className='flex flex-wrap items-center gap-2'>

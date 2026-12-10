@@ -1,22 +1,42 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
-import { expect, test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
+import {
+  backdateTestOAuthClient,
+  revokeTestOAuthClient,
+} from '@voucha/test-helpers/entities/oauth-client-management'
 import {
   createOwnedOAuthApp,
   updateOwnedOAuthApp,
 } from '../../../backend/services/oauth-authorization-server/app-management.mts'
 import { randomTestOAuthRedirectUri } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 
-async function registerOwnedApp() {
-  const owner = await createTestUser()
-  const { oauth_app } = await createOwnedOAuthApp(owner.id, {
+async function registerOwnedApp(ownerId: string) {
+  const { oauth_app } = await createOwnedOAuthApp(ownerId, {
     client_name: `Playwright OAuth app ${randomSuffix()}`,
     redirect_uris: [randomTestOAuthRedirectUri()],
     scopes: ['mcp.user:read'],
   })
-  return { owner, app: oauth_app }
+  return oauth_app
+}
+
+async function createOwnedApps(cleanup: AsyncDisposableStack) {
+  const owner = await createTestUser()
+  const appIds: string[] = []
+  cleanup.defer(async () => {
+    await Promise.all(appIds.map(revokeTestOAuthClient))
+  })
+  return {
+    ownerId: owner.id,
+    async register(backdate = false) {
+      const app = await registerOwnedApp(owner.id)
+      const index = appIds.push(app.id) - 1
+      if (backdate) appIds[index] = await backdateTestOAuthClient(app.id)
+      return app
+    },
+  }
 }
 
 // Key rows on the client id: the name can change, and a list refresh then re-renders the row.
@@ -34,15 +54,15 @@ function waitForVerificationChange(page: Page, method: 'PUT' | 'DELETE') {
 }
 
 test.describe('Admin OAuth Clients', () => {
-  test.describe.configure({ mode: 'serial' })
   test.use({ storageState: ADMIN_AUTH_STATE })
 
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    await Promise.all(Array.from({ length: 26 }, () => registerOwnedApp()))
-  })
-
   test('shows both pagination links for an owned-app list spanning pages', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const ownedApps = await createOwnedApps(cleanup)
+    // Put pagination rows behind fresh action fixtures. Age each app before creating the next.
+    for (let index = 0; index < 26; index++) {
+      await ownedApps.register(true)
+    }
     await navigateTo(page, '/admin/oauth-clients')
     const allFilter = page
       .getByRole('group', { name: 'Verification status' })
@@ -60,7 +80,9 @@ test.describe('Admin OAuth Clients', () => {
   })
 
   test('verifies an owned app and removes the verification', async ({ page }) => {
-    const { app } = await registerOwnedApp()
+    await using cleanup = new AsyncDisposableStack()
+    const ownedApps = await createOwnedApps(cleanup)
+    const app = await ownedApps.register()
     await navigateTo(page, '/admin/oauth-clients')
     await expect(page.getByTestId('admin-oauth-clients-heading')).toContainText('OAuth')
 
@@ -105,7 +127,9 @@ test.describe('Admin OAuth Clients', () => {
     })
 
     test('refuses to verify an app renamed after the page loaded', async ({ page }) => {
-      const { owner, app } = await registerOwnedApp()
+      await using cleanup = new AsyncDisposableStack()
+      const ownedApps = await createOwnedApps(cleanup)
+      const app = await ownedApps.register()
       await navigateTo(page, '/admin/oauth-clients')
       await expect(page.getByTestId('admin-oauth-clients-filter-unverified')).toBeVisible()
       await page
@@ -119,7 +143,7 @@ test.describe('Admin OAuth Clients', () => {
       await expect(row).toBeVisible()
 
       const renamed = `Renamed Playwright OAuth app ${randomSuffix()}`
-      await updateOwnedOAuthApp(owner.id, app.id, { client_name: renamed })
+      await updateOwnedOAuthApp(ownedApps.ownerId, app.id, { client_name: renamed })
 
       const verification = waitForVerificationChange(page, 'PUT')
       await row.getByTestId('admin-oauth-client-verification-button').click()
