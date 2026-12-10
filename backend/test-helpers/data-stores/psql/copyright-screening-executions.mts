@@ -17,7 +17,7 @@ export async function selectTestCopyrightScreeningResult(
   screeningId: string,
 ): Promise<void> {
   await write(sql`/* selectTestCopyrightScreeningResult */
-    UPDATE copyright_notice_form_screening_work_items
+    UPDATE copyright_notice_form_screening_executions
     SET attempt_number = attempt_number + 1, execution_token = uuidv7(),
       copyright_notice_form_screening_id = ${screeningId},
       started_at = CURRENT_TIMESTAMP, completed_at = CURRENT_TIMESTAMP,
@@ -47,7 +47,7 @@ export async function appendTestReplacementClearCopyrightScreening(input: {
   `)
   const screeningId = rows[0]!.id
   await transaction(sql`/* appendTestReplacementClearCopyrightScreening:attempt */
-    UPDATE copyright_notice_form_screening_work_items
+    UPDATE copyright_notice_form_screening_executions
     SET attempt_number = attempt_number + 1, execution_token = uuidv7(),
       copyright_notice_form_screening_id = ${screeningId},
       started_at = CURRENT_TIMESTAMP, completed_at = CURRENT_TIMESTAMP,
@@ -70,7 +70,7 @@ export async function readTestCopyrightScreeningExecution(intakeId: string) {
   }>(sql`/* readTestCopyrightScreeningExecution */
     SELECT attempt_number, state, copyright_notice_form_screening_id,
       started_at, execution_started_at AS claimed_at, completed_at, failed_at
-    FROM copyright_notice_form_screening_work_items
+    FROM copyright_notice_form_screening_executions
     WHERE copyright_notice_form_intake_id = ${intakeId} ORDER BY attempt_number DESC LIMIT 1
   `)
   if (!rows[0]) throw new Error('Expected owned screening execution')
@@ -89,7 +89,7 @@ export async function readTestCopyrightStaffScreening(noticeId: string) {
 export async function getTestExpiredCopyrightScreeningClaimTime(intakeId: string): Promise<Date> {
   const { rows } = await write<{ cutoff: Date }>(sql`/* getTestExpiredCopyrightScreeningClaimTime */
     SELECT execution_started_at + INTERVAL '16 minutes' AS cutoff
-    FROM copyright_notice_form_screening_work_items WHERE copyright_notice_form_intake_id = ${intakeId}
+    FROM copyright_notice_form_screening_executions WHERE copyright_notice_form_intake_id = ${intakeId}
     ORDER BY attempt_number DESC LIMIT 1
   `)
   return rows[0]!.cutoff

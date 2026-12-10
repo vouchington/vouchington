@@ -33,7 +33,7 @@ export async function claimCopyrightFormScreening(
   const leaseMinutes = getCopyrightNoticesWorkLimit('screening_lease_minutes')
   const { rows } = await transaction<{ attempt_number: number; execution_token: string }>(sql`
     /* claimCopyrightFormScreening */
-    UPDATE copyright_notice_form_screening_work_items
+    UPDATE copyright_notice_form_screening_executions
     SET attempt_number = CASE WHEN state = 'failed' OR execution_started_at IS NOT NULL
         THEN attempt_number + 1 ELSE attempt_number END,
       started_at = CASE WHEN state = 'failed' OR execution_started_at IS NOT NULL
@@ -66,7 +66,7 @@ export async function completeCopyrightFormScreening(
     copyright_notice_form_screening_id: string | null
   }>(sql`/* completeCopyrightFormScreening:attempt */
     SELECT state, copyright_notice_form_screening_id
-    FROM copyright_notice_form_screening_work_items
+    FROM copyright_notice_form_screening_executions
     WHERE copyright_notice_form_intake_id = ${attempt.intakeId} AND attempt_number = ${attempt.attemptNumber} AND execution_token = ${attempt.leaseToken}
       AND (state = 'completed' OR (state = 'pending' AND lease_expires_at > clock_timestamp()))
   `)
@@ -106,7 +106,7 @@ export async function completeCopyrightFormScreening(
     return null
   }
   const { rowCount } = await transaction(sql`/* completeCopyrightFormScreening */
-    UPDATE copyright_notice_form_screening_work_items
+    UPDATE copyright_notice_form_screening_executions
     SET copyright_notice_form_screening_id = ${id}, completed_at = clock_timestamp(), lease_expires_at = NULL
     WHERE copyright_notice_form_intake_id = ${attempt.intakeId} AND attempt_number = ${attempt.attemptNumber} AND execution_token = ${attempt.leaseToken}
       AND state = 'pending' AND lease_expires_at > clock_timestamp()
@@ -122,7 +122,7 @@ export async function failCopyrightFormScreening(
   await using transaction = await beginTransaction()
   if (!(await lockCopyrightFormReview(attempt.intakeId, transaction))) return
   await transaction(sql`/* failCopyrightFormScreening */
-    UPDATE copyright_notice_form_screening_work_items
+    UPDATE copyright_notice_form_screening_executions
     SET failed_at = clock_timestamp(), lease_expires_at = NULL
     WHERE copyright_notice_form_intake_id = ${attempt.intakeId}
       AND attempt_number = ${attempt.attemptNumber} AND execution_token = ${attempt.leaseToken}

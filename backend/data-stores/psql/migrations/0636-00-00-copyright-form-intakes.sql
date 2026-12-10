@@ -33,9 +33,9 @@ CREATE TABLE copyright_notice_form_screenings (
 );
 
 CREATE TYPE copyright_notice_form_screening_attempt_states AS ENUM ('pending', 'failed', 'completed');
-CREATE TABLE copyright_notice_form_screening_work_items (
+CREATE TABLE copyright_notice_form_screening_executions (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
-  copyright_notice_form_intake_id uuid NOT NULL CONSTRAINT fk_copyright_notice_form_screening_work_items__intake REFERENCES copyright_notice_form_intakes(id) ON DELETE RESTRICT,
+  copyright_notice_form_intake_id uuid NOT NULL CONSTRAINT fk_copyright_notice_form_screening_executions__intake REFERENCES copyright_notice_form_intakes(id) ON DELETE RESTRICT,
   attempt_number integer NOT NULL CHECK (attempt_number > 0),
   copyright_notice_form_screening_id uuid,
   started_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -60,7 +60,7 @@ CREATE TABLE copyright_notice_form_screening_work_items (
   CHECK (execution_started_at IS NULL OR execution_started_at >= started_at),
   CHECK (lease_expires_at IS NULL OR (execution_started_at IS NOT NULL AND lease_expires_at > execution_started_at))
 );
-CREATE INDEX idx_copyright_notice_form_screening_work_items__result ON copyright_notice_form_screening_work_items(copyright_notice_form_screening_id) WHERE copyright_notice_form_screening_id IS NOT NULL;
+CREATE INDEX idx_copyright_notice_form_screening_executions__result ON copyright_notice_form_screening_executions(copyright_notice_form_screening_id) WHERE copyright_notice_form_screening_id IS NOT NULL;
 
 CREATE FUNCTION fn_reject_copyright_form_screening_work_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -74,7 +74,7 @@ BEGIN
 END;
 $$;
 CREATE TRIGGER trigger_copyright_screening_work_monotonic
-  BEFORE UPDATE OR DELETE ON copyright_notice_form_screening_work_items
+  BEFORE UPDATE OR DELETE ON copyright_notice_form_screening_executions
   FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_form_screening_work_mutation();
 
 CREATE TABLE copyright_notice_form_intake_reviews (
@@ -120,14 +120,14 @@ COMMENT ON COLUMN copyright_notice_form_screenings.rationale_ciphertext IS 'Encr
 COMMENT ON COLUMN copyright_notice_form_screenings.guidance_ciphertext IS 'Encrypted strictly validated moderator guidance: summary, section 512(c)(3) element checklist, risk notes, and advisory suggested action. Staff-visible only; no workflow predicate reads it.';
 
 
-COMMENT ON TABLE copyright_notice_form_screening_work_items IS 'Current screening work and outcome, one row per intake. A retry rotates the token and advances the attempt number.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.copyright_notice_form_intake_id IS 'Structured form intake whose screening is serialized on its case.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.attempt_number IS 'Intake-local attempt number used with the token to reject superseded work.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.copyright_notice_form_screening_id IS 'Immutable result selected on successful completion.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.execution_token IS 'Opaque worker ownership token for the current attempt.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.started_at IS 'Time the current attempt was created.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.execution_started_at IS 'Time the worker took the lease and began execution.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.lease_expires_at IS 'Deadline after which the current worker cannot finalize its result.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.completed_at IS 'Successful terminal completion time.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.failed_at IS 'Time the current attempt failed.';
-COMMENT ON COLUMN copyright_notice_form_screening_work_items.state IS 'Current attempt state derived from its terminal facts.';
+COMMENT ON TABLE copyright_notice_form_screening_executions IS 'Current screening work and outcome, one row per intake. A retry rotates the token and advances the attempt number.';
+COMMENT ON COLUMN copyright_notice_form_screening_executions.copyright_notice_form_intake_id IS 'Structured form intake whose screening is serialized on its case.';
+COMMENT ON COLUMN copyright_notice_form_screening_executions.attempt_number IS 'Intake-local attempt number used with the token to reject superseded work.';
+COMMENT ON COLUMN copyright_notice_form_screening_executions.copyright_notice_form_screening_id IS 'Immutable result selected on successful completion.';
+COMMENT ON COLUMN copyright_notice_form_screening_executions.execution_token IS 'Opaque worker ownership token for the current attempt.';
+COMMENT ON COLUMN copyright_notice_form_screening_executions.started_at IS 'Time the current attempt was created.';
+COMMENT ON COLUMN copyright_notice_form_screening_executions.execution_started_at IS 'Time the worker took the lease and began execution.';
+COMMENT ON COLUMN copyright_notice_form_screening_executions.lease_expires_at IS 'Deadline after which the current worker cannot finalize its result.';
+COMMENT ON COLUMN copyright_notice_form_screening_executions.completed_at IS 'Successful terminal completion time.';
+COMMENT ON COLUMN copyright_notice_form_screening_executions.failed_at IS 'Time the current attempt failed.';
+COMMENT ON COLUMN copyright_notice_form_screening_executions.state IS 'Current attempt state derived from its terminal facts.';

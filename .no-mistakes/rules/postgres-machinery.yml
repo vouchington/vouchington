@@ -76,8 +76,6 @@
         reason: The existing work item fences an action against stale placement revisions.
       - object: table:copyright_notice_delivery_work_items
         reason: The existing delivery intent preserves legal-notice obligations for transport retries.
-      - object: table:copyright_notice_form_screening_work_items
-        reason: The existing current task supports screening retries while terminal attempts remain in history.
       - object: table:media_delivery_registry_projection_work_items
         reason: The existing work item records current-generation projection ownership and failed replay membership.
       - object: table:membership_google_play_acknowledgment_work_items

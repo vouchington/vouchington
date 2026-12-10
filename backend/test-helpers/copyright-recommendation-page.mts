@@ -29,7 +29,7 @@ export async function readReviewedCopyrightEmailRecommendation(intakeId: string)
   }>(sql`/* readReviewedCopyrightEmailRecommendation */
     SELECT id AS recommendation_id, structured_output_ciphertext
     FROM copyright_notice_email_intake_recommendation_identities
-    WHERE copyright_notice_email_intake_id = ${intakeId} AND retained_for_review`)
+    WHERE copyright_notice_email_intake_id = ${intakeId} AND is_retained_for_review`)
   return rows[0] ?? null
 }
 
@@ -39,7 +39,7 @@ export async function seedReviewedCopyrightEmailRecommendation(intakeId: string)
   await transaction(sql`/* seedReviewedCopyrightEmailRecommendation */
     INSERT INTO copyright_notice_email_intake_recommendation_identities (
       copyright_notice_email_intake_id, input_sha256, prompt_version, model,
-      structured_output_ciphertext, completed_at, retained_for_review
+      structured_output_ciphertext, completed_at, is_retained_for_review
     ) VALUES (${intakeId}, ${randomBytes(32)}, 'retention-test-v1', 'test-model',
       'v1:advisory', CURRENT_TIMESTAMP, true)`)
   await transaction.commit()

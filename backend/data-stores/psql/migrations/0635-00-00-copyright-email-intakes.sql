@@ -228,7 +228,7 @@ CREATE TABLE copyright_notice_email_intake_recommendation_identities (
   prompt_version text CHECK (char_length(prompt_version) BETWEEN 1 AND 100),
   model text CHECK (char_length(model) BETWEEN 1 AND 255),
   structured_output_ciphertext text CHECK (char_length(structured_output_ciphertext) BETWEEN 1 AND 1048576),
-  retained_for_review boolean NOT NULL DEFAULT false,
+  is_retained_for_review boolean NOT NULL DEFAULT false,
   completed_at timestamptz,
   failed_at timestamptz,
   expired_at timestamptz,
@@ -242,7 +242,7 @@ CREATE TABLE copyright_notice_email_intake_recommendation_identities (
   CHECK (num_nonnulls(completed_at, failed_at, expired_at) <= 1),
   CHECK (structured_output_ciphertext IS NULL OR (
     completed_at IS NOT NULL AND input_sha256 IS NOT NULL AND prompt_version IS NOT NULL AND model IS NOT NULL)),
-  CHECK (NOT retained_for_review OR structured_output_ciphertext IS NOT NULL),
+  CHECK (NOT is_retained_for_review OR structured_output_ciphertext IS NOT NULL),
   CONSTRAINT uq_copyright_email_recommendation_identities__receipt_id UNIQUE (copyright_notice_email_intake_id, id),
   CONSTRAINT uq_copyright_email_recommendation_identities__dedup UNIQUE (copyright_notice_email_intake_id, input_sha256, prompt_version)
 );
@@ -262,7 +262,7 @@ CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__payloadless_id
 CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__intake_output
   ON copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_id, id)
   WHERE structured_output_ciphertext IS NOT NULL;
-COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.retained_for_review IS 'True while an exact staff decision requires retaining this recommendation ciphertext.';
+COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.is_retained_for_review IS 'True while an exact staff decision requires retaining this recommendation ciphertext.';
 COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.structured_output_ciphertext IS 'Single encrypted agent output, nullable after operational or legal erasure.';
 COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.model IS 'Model identifier recorded with a successfully generated result.';
 COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.status IS 'Current outcome of the worker admission associated with this row.';
@@ -279,14 +279,14 @@ BEGIN
   ELSIF NEW.id = OLD.id AND NEW.copyright_notice_email_intake_id = OLD.copyright_notice_email_intake_id THEN
     IF OLD.status = 'active' THEN RETURN NEW; END IF;
     IF OLD.structured_output_ciphertext IS NOT NULL
-      AND NOT OLD.retained_for_review AND NEW.retained_for_review
-      AND (to_jsonb(NEW) - ARRAY['retained_for_review', 'status']) =
-          (to_jsonb(OLD) - ARRAY['retained_for_review', 'status'])
+      AND NOT OLD.is_retained_for_review AND NEW.is_retained_for_review
+      AND (to_jsonb(NEW) - ARRAY['is_retained_for_review', 'status']) =
+          (to_jsonb(OLD) - ARRAY['is_retained_for_review', 'status'])
     THEN RETURN NEW; END IF;
-    IF NEW.structured_output_ciphertext IS NULL AND NOT NEW.retained_for_review
-      AND (to_jsonb(NEW) - ARRAY['structured_output_ciphertext', 'retained_for_review', 'status']) =
-          (to_jsonb(OLD) - ARRAY['structured_output_ciphertext', 'retained_for_review', 'status'])
-      AND ((current_setting('app.copyright_operational_retention', true) = 'on' AND NOT OLD.retained_for_review)
+    IF NEW.structured_output_ciphertext IS NULL AND NOT NEW.is_retained_for_review
+      AND (to_jsonb(NEW) - ARRAY['structured_output_ciphertext', 'is_retained_for_review', 'status']) =
+          (to_jsonb(OLD) - ARRAY['structured_output_ciphertext', 'is_retained_for_review', 'status'])
+      AND ((current_setting('app.copyright_operational_retention', true) = 'on' AND NOT OLD.is_retained_for_review)
         OR (current_setting('app.copyright_receipt_review_retirement', true) = 'on'
           AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)))
     THEN RETURN NEW; END IF;

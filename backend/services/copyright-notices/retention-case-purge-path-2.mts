@@ -96,11 +96,11 @@ export const COPYRIGHT_CASE_PURGE_PATH_2 = [
     null,
   ],
   [
-    'copyright_notice_form_screening_work_items',
+    'copyright_notice_form_screening_executions',
     [
       ['copyright_notice_form_intakes', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']],
       [
-        'copyright_notice_form_screening_work_items',
+        'copyright_notice_form_screening_executions',
         ['copyright_notice_form_intake_id'],
         ['id'],
         ['id'],

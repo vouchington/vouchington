@@ -1515,7 +1515,7 @@
       "returnsSet": false
     },
     "fn_copyright_thread_blocker_case_id(source_table text, source_row jsonb)": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_thread_blocker_case_id(source_table text, source_row jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\nAS $function$\nDECLARE case_id uuid;\nBEGIN\n  IF source_row IS NULL THEN RETURN NULL; END IF;\n  IF source_table = 'copyright_notices' THEN\n    RETURN (source_row ->> 'id')::uuid;\n  ELSIF source_table = 'copyright_notice_target_images' THEN\n    SELECT target.copyright_notice_id INTO case_id FROM copyright_notice_targets target\n    WHERE target.id = (source_row ->> 'copyright_notice_target_id')::uuid;\n  ELSIF source_table IN (\n    'copyright_notice_form_screenings', 'copyright_notice_form_screening_work_items',\n    'copyright_notice_form_intake_reviews') THEN\n    SELECT intake.copyright_notice_id INTO case_id FROM copyright_notice_form_intakes intake\n    WHERE intake.id = (source_row ->> 'copyright_notice_form_intake_id')::uuid;\n  ELSIF source_table = 'copyright_territorial_redress_decisions' THEN\n    SELECT request.copyright_notice_id INTO case_id\n    FROM copyright_territorial_redress_requests request\n    WHERE request.id = (source_row ->> 'copyright_territorial_redress_request_id')::uuid;\n  ELSIF source_table IN ('copyright_notice_appeal_reviews', 'copyright_notice_counter_notice_reviews') THEN\n    SELECT submission.copyright_notice_id INTO case_id FROM copyright_notice_submissions submission\n    WHERE submission.id = (source_row ->> 'copyright_notice_submission_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_entries' THEN\n    SELECT restriction.copyright_notice_id INTO case_id FROM copyright_restrictions restriction\n    WHERE restriction.id = (source_row ->> 'copyright_restriction_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_matches' THEN\n    SELECT restriction.copyright_notice_id INTO case_id\n    FROM copyright_staydown_entries entry\n    JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id\n    WHERE entry.id = (source_row ->> 'copyright_staydown_entry_id')::uuid;\n  ELSIF source_table = 'copyright_notice_email_intake_reviews' THEN\n    SELECT link.copyright_notice_id INTO case_id\n    FROM copyright_notice_email_intakes link\n    WHERE link.id =\n      (source_row ->> 'copyright_notice_email_intake_id')::uuid;\n  ELSIF source_table = 'copyright_notice_delivery_recipients' THEN\n    SELECT work_item.copyright_notice_id INTO case_id\n    FROM copyright_notice_delivery_work_items work_item\n    WHERE work_item.id = (source_row ->> 'copyright_notice_delivery_work_item_id')::uuid;\n  ELSE\n    case_id := (source_row ->> 'copyright_notice_id')::uuid;\n  END IF;\n  RETURN case_id;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_thread_blocker_case_id(source_table text, source_row jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\nAS $function$\nDECLARE case_id uuid;\nBEGIN\n  IF source_row IS NULL THEN RETURN NULL; END IF;\n  IF source_table = 'copyright_notices' THEN\n    RETURN (source_row ->> 'id')::uuid;\n  ELSIF source_table = 'copyright_notice_target_images' THEN\n    SELECT target.copyright_notice_id INTO case_id FROM copyright_notice_targets target\n    WHERE target.id = (source_row ->> 'copyright_notice_target_id')::uuid;\n  ELSIF source_table IN (\n    'copyright_notice_form_screenings', 'copyright_notice_form_screening_executions',\n    'copyright_notice_form_intake_reviews') THEN\n    SELECT intake.copyright_notice_id INTO case_id FROM copyright_notice_form_intakes intake\n    WHERE intake.id = (source_row ->> 'copyright_notice_form_intake_id')::uuid;\n  ELSIF source_table = 'copyright_territorial_redress_decisions' THEN\n    SELECT request.copyright_notice_id INTO case_id\n    FROM copyright_territorial_redress_requests request\n    WHERE request.id = (source_row ->> 'copyright_territorial_redress_request_id')::uuid;\n  ELSIF source_table IN ('copyright_notice_appeal_reviews', 'copyright_notice_counter_notice_reviews') THEN\n    SELECT submission.copyright_notice_id INTO case_id FROM copyright_notice_submissions submission\n    WHERE submission.id = (source_row ->> 'copyright_notice_submission_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_entries' THEN\n    SELECT restriction.copyright_notice_id INTO case_id FROM copyright_restrictions restriction\n    WHERE restriction.id = (source_row ->> 'copyright_restriction_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_matches' THEN\n    SELECT restriction.copyright_notice_id INTO case_id\n    FROM copyright_staydown_entries entry\n    JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id\n    WHERE entry.id = (source_row ->> 'copyright_staydown_entry_id')::uuid;\n  ELSIF source_table = 'copyright_notice_email_intake_reviews' THEN\n    SELECT link.copyright_notice_id INTO case_id\n    FROM copyright_notice_email_intakes link\n    WHERE link.id =\n      (source_row ->> 'copyright_notice_email_intake_id')::uuid;\n  ELSIF source_table = 'copyright_notice_delivery_recipients' THEN\n    SELECT work_item.copyright_notice_id INTO case_id\n    FROM copyright_notice_delivery_work_items work_item\n    WHERE work_item.id = (source_row ->> 'copyright_notice_delivery_work_item_id')::uuid;\n  ELSE\n    case_id := (source_row ->> 'copyright_notice_id')::uuid;\n  END IF;\n  RETURN case_id;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_create_domain_blocklist_hostname_blocks()": {
@@ -1563,7 +1563,7 @@
       "returnsSet": false
     },
     "fn_current_copyright_form_screening(submission_id uuid, screening_id uuid)": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_current_copyright_form_screening(submission_id uuid, screening_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  SELECT CASE WHEN submission_id IS NULL OR screening_id IS NULL THEN false ELSE EXISTS (\n    SELECT 1 FROM (\n      SELECT id, copyright_notice_id, copyright_notice_submission_id, requester_user_id,\n        has_good_faith_belief, has_accuracy_authority_under_penalty_of_perjury,\n        electronic_signature_ciphertext\n      FROM copyright_notice_form_intakes\n      WHERE copyright_notice_submission_id = submission_id\n      LIMIT 1\n    ) intake\n    JOIN LATERAL (SELECT * FROM copyright_notice_form_screening_work_items attempt WHERE attempt.copyright_notice_form_intake_id = intake.id ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON execution.state = 'completed'\n    JOIN copyright_notice_form_screenings screening\n      ON screening.id = execution.copyright_notice_form_screening_id\n    JOIN copyright_notice_submissions submission ON submission.id = intake.copyright_notice_submission_id\n    JOIN copyright_notices notice ON notice.id = intake.copyright_notice_id\n    WHERE submission.id = submission_id AND screening.id = screening_id\n      AND screening.recommendation = 'not_obviously_invalid'\n      AND submission.kind = 'notice' AND submission.source_kind = 'signed_in_form'\n      AND intake.requester_user_id IS NOT NULL AND notice.jurisdiction = 'us_dmca'\n      AND char_length(notice.claimant_contact_ciphertext) > 0\n      AND char_length(btrim(notice.work_description)) > 0\n      AND intake.has_good_faith_belief AND intake.has_accuracy_authority_under_penalty_of_perjury\n      AND char_length(intake.electronic_signature_ciphertext) > 0\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_targets target\n        JOIN copyright_notice_target_images image ON image.copyright_notice_target_id = target.id\n        WHERE target.copyright_notice_id = notice.id AND char_length(btrim(target.hosted_use_url)) > 0\n      )\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_delivery_work_items receipt\n        JOIN copyright_notice_delivery_recipients recipient ON recipient.copyright_notice_delivery_work_item_id = receipt.id\n        WHERE receipt.copyright_notice_id = notice.id AND receipt.recipient_role = 'claimant'\n          AND receipt.channel = 'email' AND receipt.delivery_kind = 'claimant_receipt'\n      )\n      AND NOT EXISTS (\n        SELECT 1 FROM copyright_notice_form_intake_reviews review\n        WHERE review.copyright_notice_form_intake_id = intake.id AND NOT review.is_accepted\n      )\n  ) END;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_current_copyright_form_screening(submission_id uuid, screening_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  SELECT CASE WHEN submission_id IS NULL OR screening_id IS NULL THEN false ELSE EXISTS (\n    SELECT 1 FROM (\n      SELECT id, copyright_notice_id, copyright_notice_submission_id, requester_user_id,\n        has_good_faith_belief, has_accuracy_authority_under_penalty_of_perjury,\n        electronic_signature_ciphertext\n      FROM copyright_notice_form_intakes\n      WHERE copyright_notice_submission_id = submission_id\n      LIMIT 1\n    ) intake\n    JOIN LATERAL (SELECT * FROM copyright_notice_form_screening_executions attempt WHERE attempt.copyright_notice_form_intake_id = intake.id ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON execution.state = 'completed'\n    JOIN copyright_notice_form_screenings screening\n      ON screening.id = execution.copyright_notice_form_screening_id\n    JOIN copyright_notice_submissions submission ON submission.id = intake.copyright_notice_submission_id\n    JOIN copyright_notices notice ON notice.id = intake.copyright_notice_id\n    WHERE submission.id = submission_id AND screening.id = screening_id\n      AND screening.recommendation = 'not_obviously_invalid'\n      AND submission.kind = 'notice' AND submission.source_kind = 'signed_in_form'\n      AND intake.requester_user_id IS NOT NULL AND notice.jurisdiction = 'us_dmca'\n      AND char_length(notice.claimant_contact_ciphertext) > 0\n      AND char_length(btrim(notice.work_description)) > 0\n      AND intake.has_good_faith_belief AND intake.has_accuracy_authority_under_penalty_of_perjury\n      AND char_length(intake.electronic_signature_ciphertext) > 0\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_targets target\n        JOIN copyright_notice_target_images image ON image.copyright_notice_target_id = target.id\n        WHERE target.copyright_notice_id = notice.id AND char_length(btrim(target.hosted_use_url)) > 0\n      )\n      AND EXISTS (\n        SELECT 1 FROM copyright_notice_delivery_work_items receipt\n        JOIN copyright_notice_delivery_recipients recipient ON recipient.copyright_notice_delivery_work_item_id = receipt.id\n        WHERE receipt.copyright_notice_id = notice.id AND receipt.recipient_role = 'claimant'\n          AND receipt.channel = 'email' AND receipt.delivery_kind = 'claimant_receipt'\n      )\n      AND NOT EXISTS (\n        SELECT 1 FROM copyright_notice_form_intake_reviews review\n        WHERE review.copyright_notice_form_intake_id = intake.id AND NOT review.is_accepted\n      )\n  ) END;\n$function$\n",
       "returnsSet": false
     },
     "fn_ensure_active_topic_references()": {
@@ -1899,7 +1899,7 @@
       "returnsSet": false
     },
     "fn_reject_copyright_email_recommendation_mutation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_recommendation_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n      OR (OLD.input_sha256 IS NULL AND current_setting('app.copyright_operational_retention', true) = 'on')\n    THEN RETURN OLD; END IF;\n  ELSIF NEW.id = OLD.id AND NEW.copyright_notice_email_intake_id = OLD.copyright_notice_email_intake_id THEN\n    IF OLD.status = 'active' THEN RETURN NEW; END IF;\n    IF OLD.structured_output_ciphertext IS NOT NULL\n      AND NOT OLD.retained_for_review AND NEW.retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['retained_for_review', 'status'])\n    THEN RETURN NEW; END IF;\n    IF NEW.structured_output_ciphertext IS NULL AND NOT NEW.retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['structured_output_ciphertext', 'retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['structured_output_ciphertext', 'retained_for_review', 'status'])\n      AND ((current_setting('app.copyright_operational_retention', true) = 'on' AND NOT OLD.retained_for_review)\n        OR (current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n          AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)))\n    THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright email recommendation outcome is retained' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_recommendation_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n      OR (OLD.input_sha256 IS NULL AND current_setting('app.copyright_operational_retention', true) = 'on')\n    THEN RETURN OLD; END IF;\n  ELSIF NEW.id = OLD.id AND NEW.copyright_notice_email_intake_id = OLD.copyright_notice_email_intake_id THEN\n    IF OLD.status = 'active' THEN RETURN NEW; END IF;\n    IF OLD.structured_output_ciphertext IS NOT NULL\n      AND NOT OLD.is_retained_for_review AND NEW.is_retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['is_retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['is_retained_for_review', 'status'])\n    THEN RETURN NEW; END IF;\n    IF NEW.structured_output_ciphertext IS NULL AND NOT NEW.is_retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['structured_output_ciphertext', 'is_retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['structured_output_ciphertext', 'is_retained_for_review', 'status'])\n      AND ((current_setting('app.copyright_operational_retention', true) = 'on' AND NOT OLD.is_retained_for_review)\n        OR (current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n          AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)))\n    THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright email recommendation outcome is retained' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_email_replay_and_review_mutation()": {
@@ -37025,7 +37025,7 @@
           "validated": true
         },
         "copyright_notice_email_intake_recommendation_identities_check2": {
-          "definition": "CHECK (((NOT retained_for_review) OR (structured_output_ciphertext IS NOT NULL)))",
+          "definition": "CHECK (((NOT is_retained_for_review) OR (structured_output_ciphertext IS NOT NULL)))",
           "validated": true
         },
         "copyright_notice_email_intake_recommendation_input_sha256_check": {
@@ -37111,6 +37111,17 @@
           "nullable": true,
           "ordinalPosition": 3
         },
+        "is_retained_for_review": {
+          "collation": null,
+          "comment": "True while an exact staff decision requires retaining this recommendation ciphertext.",
+          "dataType": "boolean",
+          "defaultExpression": "false",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 7
+        },
         "model": {
           "collation": null,
           "comment": "Model identifier recorded with a successfully generated result.",
@@ -37132,17 +37143,6 @@
           "identity": null,
           "nullable": true,
           "ordinalPosition": 4
-        },
-        "retained_for_review": {
-          "collation": null,
-          "comment": "True while an exact staff decision requires retaining this recommendation ciphertext.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
         },
         "status": {
           "collation": null,
@@ -39735,33 +39735,33 @@
         }
       }
     },
-    "copyright_notice_form_screening_work_items": {
+    "copyright_notice_form_screening_executions": {
       "checkConstraints": {
-        "copyright_notice_form_screening_work_items_attempt_number_check": {
+        "copyright_notice_form_screening_executions_attempt_number_check": {
           "definition": "CHECK ((attempt_number > 0))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check": {
+        "copyright_notice_form_screening_executions_check": {
           "definition": "CHECK (((completed_at IS NULL) = (copyright_notice_form_screening_id IS NULL)))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check1": {
+        "copyright_notice_form_screening_executions_check1": {
           "definition": "CHECK ((num_nonnulls(completed_at, failed_at) <= 1))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check2": {
+        "copyright_notice_form_screening_executions_check2": {
           "definition": "CHECK (((completed_at IS NULL) OR (completed_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check3": {
+        "copyright_notice_form_screening_executions_check3": {
           "definition": "CHECK (((failed_at IS NULL) OR (failed_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check4": {
+        "copyright_notice_form_screening_executions_check4": {
           "definition": "CHECK (((execution_started_at IS NULL) OR (execution_started_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check5": {
+        "copyright_notice_form_screening_executions_check5": {
           "definition": "CHECK (((lease_expires_at IS NULL) OR ((execution_started_at IS NOT NULL) AND (lease_expires_at > execution_started_at))))",
           "validated": true
         }
@@ -39912,7 +39912,7 @@
           "referencedTable": "copyright_notice_form_screenings",
           "validated": true
         },
-        "fk_copyright_notice_form_screening_work_items__intake": {
+        "fk_copyright_notice_form_screening_executions__intake": {
           "columns": ["copyright_notice_form_intake_id"],
           "deferrable": false,
           "definition": "FOREIGN KEY (copyright_notice_form_intake_id) REFERENCES copyright_notice_form_intakes(id) ON DELETE RESTRICT",
@@ -39925,10 +39925,10 @@
       },
       "hasDescendants": false,
       "indexes": {
-        "copyright_notice_form_screening_work_items_pkey": {
+        "copyright_notice_form_screening_executions_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_form_screening_work_items_pkey ON public.copyright_notice_form_screening_work_items USING btree (id)",
+          "definition": "CREATE UNIQUE INDEX copyright_notice_form_screening_executions_pkey ON public.copyright_notice_form_screening_executions USING btree (id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -39949,10 +39949,10 @@
           "unique": true,
           "valid": true
         },
-        "idx_copyright_notice_form_screening_work_items__result": {
+        "idx_copyright_notice_form_screening_executions__result": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_form_screening_work_items__result ON public.copyright_notice_form_screening_work_items USING btree (copyright_notice_form_screening_id) WHERE (copyright_notice_form_screening_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_copyright_notice_form_screening_executions__result ON public.copyright_notice_form_screening_executions USING btree (copyright_notice_form_screening_id) WHERE (copyright_notice_form_screening_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -39976,7 +39976,7 @@
         "uq_copyri_notice_form_screen_work__intake_id": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyri_notice_form_screen_work__intake_id ON public.copyright_notice_form_screening_work_items USING btree (copyright_notice_form_intake_id)",
+          "definition": "CREATE UNIQUE INDEX uq_copyri_notice_form_screen_work__intake_id ON public.copyright_notice_form_screening_executions USING btree (copyright_notice_form_intake_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -40011,10 +40011,10 @@
       },
       "triggers": {
         "trigger_copyright_screening_work_monotonic": {
-          "definition": "CREATE TRIGGER trigger_copyright_screening_work_monotonic BEFORE DELETE OR UPDATE ON public.copyright_notice_form_screening_work_items FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_form_screening_work_mutation()"
+          "definition": "CREATE TRIGGER trigger_copyright_screening_work_monotonic BEFORE DELETE OR UPDATE ON public.copyright_notice_form_screening_executions FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_form_screening_work_mutation()"
         },
         "trigger_copyright_thread_blocker_generation": {
-          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_form_screening_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
+          "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_form_screening_executions FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
         }
       },
       "uniqueConstraints": {

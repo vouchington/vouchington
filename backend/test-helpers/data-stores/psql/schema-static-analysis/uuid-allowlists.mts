@@ -95,7 +95,7 @@ export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
     'R4 decision 16 opaque worker ownership fence, not a joined entity or durable relation.',
   ],
   [
-    'copyright_notice_form_screening_work_items.execution_token',
+    'copyright_notice_form_screening_executions.execution_token',
     'Opaque worker fencing token, not a durable relation.',
   ],
   [

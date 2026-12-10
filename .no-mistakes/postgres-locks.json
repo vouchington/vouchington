@@ -2220,7 +2220,13 @@
     },
     {
       "file": "backend/services/copyright-notices/compliance.mts",
-      "key": "2ca69f8e9562e9645a516f53ccb9c2e6#1",
+      "key": "4f4ed7d5b5011972decd341182b7a19f#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/compliance.mts",
+      "key": "9db728d15ced581a195af67ce749882e#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -2669,6 +2675,12 @@
       "count": 1
     },
     {
+      "file": "backend/services/copyright-notices/form-reviews.mts",
+      "key": "b67c1d3235a14337ebfebb2d6daa2af1#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
       "file": "backend/services/copyright-notices/form-screening-executions.mts",
       "key": "ae06b1216fb2a27390290e19b3ec99da#1",
       "reason": "executor SQL could not be resolved",
@@ -2689,12 +2701,6 @@
     {
       "file": "backend/services/copyright-notices/form-screenings.mts",
       "key": "0243393f36be628d919848869ca77c3e#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/copyright-notices/form-screenings.mts",
-      "key": "081f22133ba1fc2f956183d4595233e9#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -2989,12 +2995,6 @@
     {
       "file": "backend/services/copyright-notices/restriction-lifts.mts",
       "key": "d904cba06521fe1d72bd8a56053c94d0#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/copyright-notices/restrictions.mts",
-      "key": "0183eeb92da7ed2a57acf56b23b83abe#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
