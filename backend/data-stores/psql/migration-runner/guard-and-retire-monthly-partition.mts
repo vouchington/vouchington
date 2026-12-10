@@ -15,7 +15,6 @@ import {
 } from './ai-usage-partition-retirement.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
 import { rebuildHeldMonthlyPartition } from './rebuild-held-monthly-partition.mts'
-import { clearBoundedFeedbackReferences } from './feedback-reference-retirement.mts'
 import {
   canRebuildHeldPartition,
   inFlightSources,
@@ -37,7 +36,6 @@ export async function guardAndRetireMonthlyPartition(
   candidate: PartitionDropCandidate,
   policy: PartitionDropPolicy | undefined,
   referenceDate: Date,
-  feedbackBatchSize: number,
   /** Most protected rows a held partition may carry into its rebuild; absent keeps it whole. */
   maxHeldRows?: number,
 ): Promise<PartitionDropRefusal | 'compacted' | 'held-rows-over-cap' | null> {
@@ -106,14 +104,6 @@ export async function guardAndRetireMonthlyPartition(
     if (rebuilt) return rebuilt
   }
   if (reason) return reason
-  if (candidate.table === 'post_clearance_changes') {
-    const feedbackPending = await clearBoundedFeedbackReferences(
-      transaction,
-      candidate,
-      feedbackBatchSize,
-    )
-    if (feedbackPending) return 'feedback-references-pending'
-  }
   if (candidate.table === AI_USAGE_RECORDS)
     await prepareAiUsagePartitionRetirement(transaction, partition, referenceDate)
   const parsed = parseMonthlyPartitionName(candidate.partition)!

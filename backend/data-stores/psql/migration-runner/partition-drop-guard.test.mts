@@ -224,7 +224,7 @@ describe('partition drop guard', () => {
     }
     const policy = { minimumRetentionDays: 30, inFlightPredicates: ['id IS NOT NULL'] }
     await expect(
-      guardAndRetireMonthlyPartition(transaction, oldCandidate, policy, now, 500),
+      guardAndRetireMonthlyPartition(transaction, oldCandidate, policy, now),
     ).resolves.toBe('in-flight')
     expect(statements.map(statement => statement.match(/\/\* ([^*]+) \*\//)?.[1])).toEqual([
       'cleanupPartitions:lockParent',
@@ -239,7 +239,6 @@ describe('partition drop guard', () => {
         oldCandidate,
         { ...policy, legalHoldAccountColumn: 'id' },
         new Date('1900-01-01T00:00:00.000Z'),
-        500,
       ),
     ).resolves.toBe('inside-retention')
     expect(statements).toEqual([
@@ -255,7 +254,6 @@ describe('partition drop guard', () => {
         oldCandidate,
         { ...policy, legalHoldAccountColumn: 'id' },
         now,
-        500,
       ),
     ).resolves.toBe('legal-hold')
     expect(statements.map(statement => statement.match(/\/\* ([^*]+) \*\//)?.[1])).toEqual([
@@ -268,7 +266,7 @@ describe('partition drop guard', () => {
     legalHold = false
     inFlight = false
     await expect(
-      guardAndRetireMonthlyPartition(transaction, oldCandidate, policy, now, 500),
+      guardAndRetireMonthlyPartition(transaction, oldCandidate, policy, now),
     ).resolves.toBeNull()
     expect(statements.map(statement => statement.match(/\/\* ([^*]+) \*\//)?.[1])).toEqual([
       'cleanupPartitions:lockParent',

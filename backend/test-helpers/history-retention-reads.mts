@@ -105,6 +105,18 @@ export async function readRemainingHistoryIds(kind: HistoryKind, ids: string[]):
     review_dispute_lifecycle_changes: () =>
       write<{ id: string }>(sql`/* listTestReviewDisputeChanges */
         SELECT id FROM review_dispute_lifecycle_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    post_revisions: () =>
+      write(sql`/* readRemainingPostRevisions */
+        SELECT id FROM post_revisions WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    topic_revisions: () =>
+      write(sql`/* readRemainingTopicRevisions */
+        SELECT id FROM topic_revisions WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    post_clearance_changes: () =>
+      write(sql`/* readRemainingPostClearanceChanges */
+        SELECT id FROM post_clearance_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    community_post_review_changes: () =>
+      write(sql`/* readRemainingCommunityPostReviewChanges */
+        SELECT id FROM community_post_review_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
     membership_changes: () =>
       write(sql`/* readRemainingMembershipChanges */
         SELECT id FROM membership_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),

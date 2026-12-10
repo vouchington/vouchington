@@ -1,3 +1,4 @@
+import { deleteExpiredContentHistory } from './cleanup-monthly-content-history.mts'
 import {
   deleteExpiredMembershipChanges,
   deleteExpiredReviewDisputeChanges,
@@ -103,6 +104,11 @@ export async function mutatePage(
       )
       return result.rowCount ?? 0
     }
+    case 'post_revisions':
+    case 'topic_revisions':
+    case 'post_clearance_changes':
+    case 'community_post_review_changes':
+      return deleteExpiredContentHistory(query, kind, ids, cutoff)
     case 'membership_changes':
       return deleteExpiredMembershipChanges(query, ids, cutoff)
     case 'review_dispute_lifecycle_changes':

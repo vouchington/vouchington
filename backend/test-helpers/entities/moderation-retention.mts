@@ -120,3 +120,11 @@ export async function approveTestRetentionApplication(id: string, at: Date): Pro
     WHERE id = ${id}::uuid
   `)
 }
+
+export async function readTestFeedbackClearanceChange(id: string) {
+  const { rows } = await write<{ post_clearance_change_id: string | null }>(sql`
+    /* readTestFeedbackClearanceChange */
+    SELECT post_clearance_change_id FROM moderation_training_feedbacks WHERE id = ${id}::uuid
+  `)
+  return rows[0]
+}

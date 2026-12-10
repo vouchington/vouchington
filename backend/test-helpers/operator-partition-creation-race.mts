@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
-import sql from 'sql-template-strings'
 import { onTestFinished, vi } from 'vitest'
 import * as setup from '../data-stores/psql/setup.mts'
-import { updatePostTitleMarkdown } from './entities/posts.mts'
 
 const beginBoundedTransaction = setup.beginBoundedTransaction
 type TransactionBudget = Parameters<typeof beginBoundedTransaction>[0]
@@ -70,20 +68,4 @@ export async function readAttachedDefaults(query: QueryExecutor, parents: readon
     [parents],
   )
   return rows.map(row => row.name)
-}
-
-export async function updatePostWhileCheckingClearancePartition(
-  postId: string,
-  checkPartition: () => Promise<void>,
-): Promise<string | undefined> {
-  const title = 'Post edited during clearance partition check'
-  await using writer = await beginTransaction()
-  await updatePostTitleMarkdown(postId, title, 'Concurrent post edit.', { query: writer })
-  await checkPartition()
-  await writer.commit()
-  const { rows } = await write<{ title: string }>(sql`
-    /* updatePostWhileCheckingClearancePartition */
-    SELECT title FROM posts WHERE id = ${postId}
-  `)
-  return rows[0]?.title
 }

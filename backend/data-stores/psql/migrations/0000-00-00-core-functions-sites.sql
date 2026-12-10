@@ -121,6 +121,10 @@ BEGIN
   -- Other append-only tables and every UPDATE retain the ordinary mutation guard.
   IF TG_OP = 'DELETE'
     AND COALESCE(pg_partition_root(TG_RELID), TG_RELID::regclass)::text IN (
+      'post_revisions',
+      'topic_revisions',
+      'post_clearance_changes',
+      'community_post_review_changes',
       'membership_changes',
       'review_dispute_lifecycle_changes',
       'dynamic_configuration_revisions',

@@ -123,7 +123,6 @@ describe('monthly partition cleanup continuation', () => {
       'partition-cleanup-current',
     )
     expect(cleanup).toHaveBeenCalledExactlyOnceWith(new Date(continuation.referenceDate), {
-      feedbackBatchSize: expect.any(Number),
       maxHeldRows: expect.any(Number),
       scheduledAiUsageRebuild: true,
       limit: 1,

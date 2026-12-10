@@ -17,6 +17,10 @@ export function historyCutoffFor(kind: HistoryKind, now: Date): Date {
       rss_feed_setting_changes: getRetentionCutoffDate(90, now),
       followed_user_import_requests: now,
       pending_user_import_requests: getRetentionCutoffDate(180, now),
+      post_revisions: subtractUtcMonths(now, 72),
+      topic_revisions: subtractUtcMonths(now, 12),
+      post_clearance_changes: subtractUtcMonths(now, 72),
+      community_post_review_changes: subtractUtcMonths(now, 72),
       membership_changes: fiscalCutoff,
       review_dispute_lifecycle_changes: shiftUtcCalendarMonths(
         now,

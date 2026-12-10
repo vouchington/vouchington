@@ -155,7 +155,6 @@ async function retireOwnedAiUsagePartitionInTransaction(
     candidate,
     policy,
     new Date('9999-01-01T00:00:00Z'),
-    1,
   )
   if (refusal) {
     throw new Error(`Owned AI usage partition ${candidate.partition} was not retired: ${refusal}`)
@@ -182,7 +181,6 @@ export async function probeBlockedAiUsageRetirement(
       candidate,
       PARTITION_DROP_POLICIES.ai_usage_records,
       new Date(),
-      1,
     )
     return 'unexpected-retirement'
   } catch (err) {

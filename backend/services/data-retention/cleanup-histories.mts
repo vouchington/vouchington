@@ -93,7 +93,13 @@ async function cleanupHistoryPage(
     kind === 'membership_lineage_bindings' ? cutoff.now : cutoff.date,
   )
   if (upperBoundId && upperBoundId < sweepCutoffId) sweepCutoffId = upperBoundId
-  const monthly = kind === 'membership_changes' || kind === 'review_dispute_lifecycle_changes'
+  const monthly =
+    kind === 'membership_changes' ||
+    kind === 'review_dispute_lifecycle_changes' ||
+    kind === 'post_revisions' ||
+    kind === 'topic_revisions' ||
+    kind === 'post_clearance_changes' ||
+    kind === 'community_post_review_changes'
   const referenceMonth = monthly ? `${cutoff.now.toISOString().slice(0, 7)}-01` : null
   let sweepMonth = referenceMonth
   if (persistent) {

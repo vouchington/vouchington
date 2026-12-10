@@ -4,8 +4,6 @@ import {
   CLASSIFIER_RESULT_PARTITION_TABLES,
   MCP_CALL_AUDIT_PARTITION_TABLES,
   POST_PARTITION_TABLES,
-  POST_REVISION_PARTITION_TABLES,
-  TOPIC_REVISION_PARTITION_TABLES,
   USER_KEY_PARTITION_TABLES,
   USER_SESSION_PARTITION_TABLES,
   USER_DATA_REQUEST_PARTITION_TABLES,
@@ -37,15 +35,7 @@ describe('partition drop policy coverage', () => {
     }
     for (const config of ALL_MONTHLY_PARTITION_TABLES) {
       expect(PARTITION_DROP_POLICIES[config.table]?.minimumRetentionDays).toBe(
-        [
-          'topic_revisions',
-          'post_revisions',
-          'post_clearance_changes',
-          'community_post_review_changes',
-          'mcp_call_audit_events',
-        ].includes(config.table)
-          ? null
-          : config.retentionDays,
+        ['mcp_call_audit_events'].includes(config.table) ? null : config.retentionDays,
       )
     }
     expect(MCP_CALL_AUDIT_PARTITION_TABLES).toContainEqual(
@@ -75,28 +65,5 @@ describe('partition drop policy coverage', () => {
       expect(resolvePartitionDropPolicy(table, overrides)).toEqual(resolvedMap[table])
     }
     expect(resolvedMap[MCP_CALL_AUDIT]?.minimumRetentionDays).toBe(180)
-    for (const table of ['post_clearance_changes', 'community_post_review_changes']) {
-      expect(PARTITION_DROP_POLICIES[table]?.minimumRetentionMonths).toBe(72)
-      expect(PARTITION_DROP_POLICIES[table]?.legalHoldAccountColumn).toBe('post_author_user_id')
-    }
-    expect(PARTITION_DROP_POLICIES.post_clearance_changes?.retirementReferenceTables).toEqual([
-      'moderation_training_feedbacks',
-      'posts',
-      'retained_user_identities',
-    ])
-    expect(
-      PARTITION_DROP_POLICIES.community_post_review_changes?.retirementReferenceTables,
-    ).toEqual(['communities', 'community_post_reviews', 'retained_user_identities'])
-    expect(TOPIC_REVISION_PARTITION_TABLES).toContainEqual(
-      expect.objectContaining({ table: 'topic_revisions', retentionDays: 0 }),
-    )
-    expect(PARTITION_DROP_POLICIES.topic_revisions?.minimumRetentionMonths).toBe(12)
-    expect(POST_REVISION_PARTITION_TABLES).toContainEqual(
-      expect.objectContaining({ table: 'post_revisions', retentionDays: 0 }),
-    )
-    expect(PARTITION_DROP_POLICIES.post_revisions).toMatchObject({
-      minimumRetentionMonths: 72,
-      retirementReferenceTables: ['posts', 'users'],
-    })
   })
 })

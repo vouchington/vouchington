@@ -1,3 +1,4 @@
+import { listRawContentHistoryCandidates } from './cleanup-content-history-candidates.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 
 export const HISTORY_KINDS = [
@@ -8,6 +9,10 @@ export const HISTORY_KINDS = [
   'followed_user_import_requests',
   'pending_user_import_requests',
   'copyright_trusted_flagger_changes',
+  'post_revisions',
+  'topic_revisions',
+  'post_clearance_changes',
+  'community_post_review_changes',
   'membership_changes',
   'review_dispute_lifecycle_changes',
   'membership_refund_attributions',
@@ -105,6 +110,11 @@ export async function listRawCandidates(
       )
       return rows
     }
+    case 'post_revisions':
+    case 'topic_revisions':
+    case 'post_clearance_changes':
+    case 'community_post_review_changes':
+      return listRawContentHistoryCandidates(query, kind, params)
     case 'membership_changes': {
       const { rows } = await query<Candidate>(
         `/* listRawMembershipChangeCandidates */

@@ -11,7 +11,7 @@ import { retireMonthlyPartitionCandidate } from './monthly-partitions.mts'
 import type { PartitionDropCandidate } from './partition-drop-guard.mts'
 
 async function cleanupOwnedMonth(candidate: PartitionDropCandidate, referenceDate: Date) {
-  const outcome = await retireMonthlyPartitionCandidate(candidate, referenceDate, 500)
+  const outcome = await retireMonthlyPartitionCandidate(candidate, referenceDate)
   expect(outcome).toMatchObject({ outcome: 'dropped' })
 }
 
@@ -80,7 +80,6 @@ describe('concurrent monthly partition retirement', () => {
       retireMonthlyPartitionCandidate(
         fixture.candidate,
         fixture.referenceDate,
-        500,
         undefined,
         undefined,
         undefined,
@@ -104,7 +103,6 @@ describe('concurrent monthly partition retirement', () => {
       retireMonthlyPartitionCandidate(
         candidate,
         referenceDate,
-        500,
         undefined,
         undefined,
         undefined,
@@ -119,9 +117,7 @@ describe('concurrent monthly partition retirement', () => {
         partition: candidate.partition.replace(/01$/u, '00'),
       }),
     ).resolves.toMatchObject({ candidates: [candidate] })
-    await expect(
-      retireMonthlyPartitionCandidate(candidate, referenceDate, 500),
-    ).resolves.toMatchObject({
+    await expect(retireMonthlyPartitionCandidate(candidate, referenceDate)).resolves.toMatchObject({
       outcome: 'dropped',
     })
     await expect(fixture.retiredTableExists()).resolves.toBe(false)

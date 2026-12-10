@@ -195,7 +195,7 @@ describe('backdated AI usage on retired monthly history', () => {
       createdAt.toISOString().slice(0, 10),
     )
     const responseId = await insertTestAiUsageResponseKey(mintUuidv7(), ids[0]!)
-    expect(await retireMonthlyPartitionCandidate(candidate, new Date(), 1)).toMatchObject({
+    expect(await retireMonthlyPartitionCandidate(candidate, new Date())).toMatchObject({
       outcome: 'refused',
       reason: 'in-flight',
     })

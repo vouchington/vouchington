@@ -23,7 +23,7 @@ import {
 } from '@voucha/test-helpers/entities/ai-usage-rollups'
 import {
   cleanupPartitions,
-  retireMonthlyDropCandidates,
+  retirePartitionsSequentially,
   retireMonthlyPartitionCandidate,
 } from '@data-stores/psql/migration-runner/monthly-partitions'
 import type { PartitionDropCandidate } from '@data-stores/psql/migration-runner/partition-drop-guard'
@@ -81,7 +81,6 @@ describe('AI usage monthly fold overflow', () => {
     const captureOffset = sentryCaptureExceptionMock.mock.calls.length
     await expect(
       cleanupPartitions(new Date(eligibleAt), {
-        feedbackBatchSize: 1,
         maxHeldRows: 1,
         scheduledAiUsageRebuild: true,
         target: { table: 'ai_usage_records', monthStart: january },
@@ -127,7 +126,6 @@ describe('AI usage monthly fold overflow', () => {
         retireMonthlyPartitionCandidate(
           { table: 'ai_usage_records', partition: misnamed, upperBound: january },
           new Date(january.getTime() + 180 * DAY_MS),
-          1,
         ),
       ).resolves.toMatchObject({ outcome: 'refused', reason: 'retirement-error' })
       expect(await isTestAiUsagePartitionAttached(misnamed)).toBe(true)
@@ -184,13 +182,10 @@ describe('AI usage monthly fold overflow', () => {
         retireMonthlyPartitionCandidate(
           candidate,
           now,
-          1,
           candidate === candidates[0] ? beginExpiring : beginTransaction,
         ),
       )
-    await expect(
-      retireMonthlyDropCandidates(candidates, now, 1, retireWithPasses),
-    ).resolves.toEqual([
+    await expect(retirePartitionsSequentially(candidates, retireWithPasses)).resolves.toEqual([
       expect.objectContaining({ outcome: 'refused', reason: 'retirement-error' }),
       expect.objectContaining({ outcome: 'dropped' }),
     ])
