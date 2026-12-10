@@ -5,6 +5,7 @@ import {
   registerRssFeedPageScenario,
   runRssFeedFirstAndContinuationScenarios,
 } from './rss-feed-pages.mts'
+import { runRssFeedSparseFollowScenarios } from './rss-feed-sparse-follows.mts'
 import { getPostIds, getRssFeedItemFeedIds, searchRssFeedItems } from '../run-services.mts'
 
 export async function runFeedRssScenarios(): Promise<void> {
@@ -37,6 +38,7 @@ export async function runFeedRssScenarios(): Promise<void> {
       topic_ids: [seedUuid(0, '04')],
     },
   )
+  await runRssFeedSparseFollowScenarios()
   registerScenarioContract('rss-feed-items-search', {
     expectations: [],
     crossPartition: {

@@ -57,10 +57,18 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
       sum + Number(node['Rows Removed by Join Filter'] ?? 0) * Number(node['Actual Loops'] ?? 1),
     0,
   )
-  const directWalkExecuted = nodes.some(
+  const directWalk = nodes.filter(
     node =>
       /^feed_item(?:_\d+)?$/.test(String(node['Alias'])) && Number(node['Actual Loops'] ?? 0) > 0,
   )
+  const followedItemLookup =
+    result.query_text.includes('use_follow_links') &&
+    directWalk.length > 0 &&
+    directWalk.every(
+      node =>
+        /^(?:idx_)?rss_feed_items.*_pkey$/.test(String(node['Index Name'])) &&
+        /\bid = /.test(String(node['Index Cond'])),
+    )
 
   if (rssItemsProcessed > TOTAL_RSS_ITEM_ROWS * 2)
     throw new Error(
@@ -124,7 +132,8 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
         `${result.name} must probe source membership through idx_rss_feed_item_sources__item_feed`,
       )
     if (
-      directWalkExecuted &&
+      directWalk.length > 0 &&
+      !followedItemLookup &&
       !result.query_text.includes('search_vector @@') &&
       !nodes.some(node => {
         const indexName = node['Index Name']
