@@ -53,8 +53,11 @@ export async function expirePostProofRequest(postId: string, reportId: string): 
       },
       { query },
     )
-    if (post.created_by_id && change?.entered_rejection) {
-      await createPostRemovedNotification(post.created_by_id, postId, change.id, query)
+    if (post.created_by_id && change) {
+      await createPostRemovedNotification(post.created_by_id, postId, {
+        clearanceChangeId: change.id,
+        query,
+      })
     }
     await query.commit()
     return true

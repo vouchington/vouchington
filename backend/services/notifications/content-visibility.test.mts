@@ -156,7 +156,7 @@ describe('content notification visibility reconciliation', () => {
   it('keeps post removal notifications visible during content reconciliation', async () => {
     const author = await createTestUser()
     const post = await createTestPost({ user: author, privacy: 'public' })
-    await createPostRemovedNotification(author.id, post.id, crypto.randomUUID())
+    await createPostRemovedNotification(author.id, post.id)
 
     await setPostModerationFlaggedForTest({ postId: post.id, flagged: true })
     await reconcileNotificationsForPost(post.id)

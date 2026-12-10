@@ -453,12 +453,13 @@ COMMENT ON COLUMN community_activity_digest_cursors.updated_at IS 'Time the dige
 COMMENT ON COLUMN community_activity_digest_cursors.is_singleton IS 'Only one community activity digest progress row may exist.';
 COMMENT ON COLUMN community_activity_digest_cursors.sent_through_at IS 'Exclusive end of the latest completed digest window; advances only after every recipient page and its durable delivery intents are admitted.';
 
+-- Proof expiry notices use their clearance event key, independently of post subscriptions.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__user_id__post_id
 ON notifications (user_id, post_id)
 WHERE post_id IS NOT NULL
   AND deleted_at IS NULL
   AND delivery_type = 'subscription'
-  AND kind <> 'post_removed';
+  AND (kind <> 'post_removed' OR event_key IS NULL);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__user_id__rss_feed_item
 ON notifications (user_id, rss_feed_item_id)

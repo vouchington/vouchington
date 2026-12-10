@@ -19,6 +19,8 @@ import { expirePostProofRequest } from '@services/posts/proof-expiry'
 import { getPostByAny } from '@services/posts/get'
 import { listNotifications } from '@services/notifications'
 import { updateClearanceStatus } from '@services/post-clearance/update-status'
+import { setPostClearanceStatus } from '@services/post-clearance/set-status'
+import { getModerationSystemUserId } from '@services/users/system-users'
 
 const examplePdf = Buffer.from('%PDF-1.7\n% example evidence\n%%EOF\n')
 
@@ -153,6 +155,7 @@ describe('post proof', () => {
       .expect(204)
     // Move only this fixture's deadline past the clock to exercise elapsed-request processing.
     await elapseTestPostProofDeadline(report.id)
+    await setPostClearanceStatus(postId, 'rejected', await getModerationSystemUserId())
     await updateClearanceStatus(postId, 'rejected', admin.id, 'staff_or_user')
     await updateClearanceStatus(postId, 'rejected', admin.id, 'staff_or_user')
     await expect(expirePostProofRequest(postId, report.id)).resolves.toBe(false)

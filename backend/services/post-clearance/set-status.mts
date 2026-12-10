@@ -26,12 +26,6 @@ export interface ClearanceCompensationMetadata extends Record<string, unknown> {
   restores_clearance_version: string | null
 }
 
-interface PostClearanceChange {
-  id: string
-  community_id: string | null
-  entered_rejection: boolean
-}
-
 export async function setPostClearanceStatus(
   postId: string,
   status: ClearanceStatus,
@@ -39,7 +33,7 @@ export async function setPostClearanceStatus(
   options?: QueryOptions,
   metadata: Record<string, unknown> = {},
   decision: ClearanceDecisionContext = {},
-): Promise<PostClearanceChange | null> {
+): Promise<{ id: string; community_id: string | null } | null> {
   return writePostClearanceStatus(postId, status, updatedById, options, metadata, decision, false)
 }
 
@@ -50,7 +44,7 @@ export async function restorePostClearanceStatus(
   options: QueryOptions,
   metadata: ClearanceCompensationMetadata,
   decision: ClearanceDecisionContext = {},
-): Promise<PostClearanceChange | null> {
+): Promise<{ id: string; community_id: string | null } | null> {
   return writePostClearanceStatus(postId, status, changedById, options, metadata, decision, true)
 }
 
@@ -62,7 +56,7 @@ async function writePostClearanceStatus(
   metadata: Record<string, unknown>,
   decision: ClearanceDecisionContext,
   isCompensation: boolean,
-): Promise<PostClearanceChange | null> {
+): Promise<{ id: string; community_id: string | null } | null> {
   if (decision.platformOverride && !decision.reasonCode) {
     throw new Error('Platform clearance overrides require a reason code')
   }
@@ -75,11 +69,11 @@ async function writePostClearanceStatus(
     if (decision.platformOverride) {
       await ensureCurrentPostModerationVersion(postId, { query })
     }
-    const { rows } = await query<
-      PostClearanceChange & {
-        input_sha256: Buffer
-      }
-    >(
+    const { rows } = await query<{
+      id: string
+      community_id: string | null
+      input_sha256: Buffer
+    }>(
       `/* setPostClearanceStatus */
       WITH inserted_change AS (
         INSERT INTO post_clearance_changes (
@@ -138,7 +132,6 @@ async function writePostClearanceStatus(
       FROM inserted_change
       WHERE posts.id = inserted_change.post_id
       RETURNING inserted_change.id, posts.community_id,
-        old.rejected_at IS NULL AND new.rejected_at IS NOT NULL AS entered_rejection,
         posts.llm_moderation_content_sha256 AS input_sha256`,
       [
         postId,
@@ -165,7 +158,7 @@ async function writePostClearanceStatus(
       })
     }
     await recordPostClearancePublicationChange(query, postId, row.community_id)
-    return { id: row.id, community_id: row.community_id, entered_rejection: row.entered_rejection }
+    return { id: row.id, community_id: row.community_id }
   }
   const change = await runPostClearanceTransaction(transactionOptions, run)
   const ownsCommit = !transactionOptions.query && !transactionOptions.client
