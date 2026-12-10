@@ -37362,30 +37362,6 @@
           "unique": true,
           "valid": true
         },
-        "uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__retained_receipt": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__retained_receipt ON public.copyright_notice_email_intake_recommendation_identities USING btree (copyright_notice_email_intake_id) WHERE is_retained_for_review",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_email_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_email_intake_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "is_retained_for_review",
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
         "uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__active": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -37405,6 +37381,30 @@
           ],
           "live": true,
           "predicate": "((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__retained_receipt": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__retained_receipt ON public.copyright_notice_email_intake_recommendation_identities USING btree (copyright_notice_email_intake_id) WHERE is_retained_for_review",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "copyright_notice_email_intake_id",
+              "descending": false,
+              "expression": "copyright_notice_email_intake_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "is_retained_for_review",
           "primary": false,
           "ready": true,
           "unique": true,
