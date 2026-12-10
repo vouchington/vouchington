@@ -8,9 +8,15 @@ import { BankAccountMoneyInput } from './bank-account-money-input'
 const selectClassName =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm'
 
-type MoneyFieldProps = Omit<FieldProps, 'field' | 'errors'> & {
+type MoneyFieldProps = {
+  id: string
   label: string
   kind: 'money' | 'money_range'
+  value: unknown
+  onChange: (value: unknown) => void
+  translate: (key: string) => string
+  defaultCurrency: CurrencyCode
+  disabled?: boolean
 }
 
 export function ExperienceTemplateMoneyField({
