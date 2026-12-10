@@ -1,0 +1,3 @@
+ALTER TABLE review_experience_links
+  VALIDATE CONSTRAINT review_experience_links_review_post_id_fkey,
+  VALIDATE CONSTRAINT review_experience_links_experience_post_id_fkey;

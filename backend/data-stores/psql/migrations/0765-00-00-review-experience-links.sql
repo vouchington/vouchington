@@ -7,9 +7,9 @@ CREATE TABLE IF NOT EXISTS review_experience_links (
 
 ALTER TABLE review_experience_links
   ADD CONSTRAINT review_experience_links_review_post_id_fkey
-  FOREIGN KEY (review_post_id) REFERENCES posts (id) ON DELETE CASCADE,
+  FOREIGN KEY (review_post_id) REFERENCES posts (id) ON DELETE CASCADE NOT VALID,
   ADD CONSTRAINT review_experience_links_experience_post_id_fkey
-  FOREIGN KEY (experience_post_id) REFERENCES experiences (post_id) ON DELETE CASCADE;
+  FOREIGN KEY (experience_post_id) REFERENCES experiences (post_id) ON DELETE CASCADE NOT VALID;
 
 CREATE INDEX IF NOT EXISTS idx_review_experience_links__experience_post_id
 ON review_experience_links (experience_post_id);
