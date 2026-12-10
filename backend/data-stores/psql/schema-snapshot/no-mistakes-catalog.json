@@ -448,12 +448,7 @@
       ]
     },
     "copyright_notice_operational_retention_kinds": {
-      "values": [
-        "form_screening_attempts",
-        "action_attempts",
-        "delivery_attempts",
-        "guest_capabilities"
-      ]
+      "values": ["form_screening_attempts", "guest_capabilities"]
     },
     "copyright_notice_submission_kinds": {
       "values": [
@@ -1523,14 +1518,6 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_thread_blocker_case_id(source_table text, source_row jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\nAS $function$\nDECLARE case_id uuid;\nBEGIN\n  IF source_row IS NULL THEN RETURN NULL; END IF;\n  IF source_table = 'copyright_notices' THEN\n    RETURN (source_row ->> 'id')::uuid;\n  ELSIF source_table = 'copyright_notice_target_images' THEN\n    SELECT target.copyright_notice_id INTO case_id FROM copyright_notice_targets target\n    WHERE target.id = (source_row ->> 'copyright_notice_target_id')::uuid;\n  ELSIF source_table IN (\n    'copyright_notice_form_screenings', 'copyright_notice_form_screening_attempts',\n    'copyright_notice_form_intake_reviews') THEN\n    SELECT intake.copyright_notice_id INTO case_id FROM copyright_notice_form_intakes intake\n    WHERE intake.id = (source_row ->> 'copyright_notice_form_intake_id')::uuid;\n  ELSIF source_table = 'copyright_territorial_redress_decisions' THEN\n    SELECT request.copyright_notice_id INTO case_id\n    FROM copyright_territorial_redress_requests request\n    WHERE request.id = (source_row ->> 'copyright_territorial_redress_request_id')::uuid;\n  ELSIF source_table IN ('copyright_notice_appeal_reviews', 'copyright_notice_counter_notice_reviews') THEN\n    SELECT submission.copyright_notice_id INTO case_id FROM copyright_notice_submissions submission\n    WHERE submission.id = (source_row ->> 'copyright_notice_submission_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_entries' THEN\n    SELECT restriction.copyright_notice_id INTO case_id FROM copyright_restrictions restriction\n    WHERE restriction.id = (source_row ->> 'copyright_restriction_id')::uuid;\n  ELSIF source_table = 'copyright_staydown_matches' THEN\n    SELECT restriction.copyright_notice_id INTO case_id\n    FROM copyright_staydown_entries entry\n    JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id\n    WHERE entry.id = (source_row ->> 'copyright_staydown_entry_id')::uuid;\n  ELSIF source_table = 'copyright_notice_email_intake_reviews' THEN\n    SELECT link.copyright_notice_id INTO case_id\n    FROM copyright_notice_email_intakes link\n    WHERE link.id =\n      (source_row ->> 'copyright_notice_email_intake_id')::uuid;\n  ELSIF source_table = 'copyright_notice_delivery_recipients' THEN\n    SELECT work_item.copyright_notice_id INTO case_id\n    FROM copyright_notice_delivery_work_items work_item\n    WHERE work_item.id = (source_row ->> 'copyright_notice_delivery_work_item_id')::uuid;\n  ELSE\n    case_id := (source_row ->> 'copyright_notice_id')::uuid;\n  END IF;\n  RETURN case_id;\nEND;\n$function$\n",
       "returnsSet": false
     },
-    "fn_create_copyright_action_attempt()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_create_copyright_action_attempt()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'UPDATE' AND OLD.lease_token IS NOT NULL\n    AND OLD.lease_token IS DISTINCT FROM NEW.lease_token THEN\n    INSERT INTO copyright_notice_action_attempt_results(attempt_id, completed_at, stale_at, blocked_at, failed_at, abandoned_at)\n    SELECT id, CASE WHEN NEW.completed_at_reason = 'completed' THEN clock_timestamp() ELSE NULL END, CASE WHEN NEW.completed_at_reason = 'stale' THEN clock_timestamp() ELSE NULL END, CASE WHEN NEW.completed_at_reason = 'blocked' THEN clock_timestamp() ELSE NULL END, CASE WHEN NEW.completed_at_reason = 'failed' OR (NEW.lease_token IS NULL AND NEW.failure_message IS NOT NULL AND NOT (NEW.completed_at IS NOT NULL)) THEN clock_timestamp() ELSE NULL END, CASE WHEN (NEW.completed_at_reason = 'completed' OR NEW.completed_at_reason = 'stale' OR NEW.completed_at_reason = 'blocked' OR NEW.completed_at_reason = 'failed' OR NEW.lease_token IS NULL AND NEW.failure_message IS NOT NULL) IS NOT TRUE THEN clock_timestamp() ELSE NULL END\n    FROM copyright_notice_action_attempts WHERE work_item_id = OLD.id AND lease_token = OLD.lease_token\n    ON CONFLICT (attempt_id) DO NOTHING;\n  END IF;\n  IF NEW.lease_token IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.lease_token IS DISTINCT FROM OLD.lease_token) THEN\n    INSERT INTO copyright_notice_action_attempts(work_item_id, generation, attempt_number, lease_token, started_at)\n      SELECT NEW.id, NEW.generation, COALESCE(MAX(attempt_number), 0) + 1, NEW.lease_token, NEW.leased_at\n      FROM copyright_notice_action_attempts WHERE work_item_id = NEW.id;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
-      "returnsSet": false
-    },
-    "fn_create_copyright_delivery_attempt()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_create_copyright_delivery_attempt()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'UPDATE' AND OLD.lease_token IS NOT NULL\n    AND OLD.lease_token IS DISTINCT FROM NEW.lease_token THEN\n    INSERT INTO copyright_notice_delivery_attempt_results(attempt_id, sent_at, failed_at, bounced_at, abandoned_at)\n    SELECT id, CASE WHEN NEW.sent_at IS NOT NULL THEN clock_timestamp() ELSE NULL END, CASE WHEN NEW.failed_at IS NOT NULL OR (NEW.lease_token IS NULL AND NEW.failure_ciphertext IS NOT NULL AND NOT (NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.bounced_at IS NOT NULL)) THEN clock_timestamp() ELSE NULL END, CASE WHEN NEW.bounced_at IS NOT NULL THEN clock_timestamp() ELSE NULL END, CASE WHEN (NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.lease_token IS NULL AND NEW.failure_ciphertext IS NOT NULL) IS NOT TRUE THEN clock_timestamp() ELSE NULL END\n    FROM copyright_notice_delivery_attempts WHERE work_item_id = OLD.id AND lease_token = OLD.lease_token\n    ON CONFLICT (attempt_id) DO NOTHING;\n  END IF;\n  IF NEW.lease_token IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.lease_token IS DISTINCT FROM OLD.lease_token) THEN\n    INSERT INTO copyright_notice_delivery_attempts(work_item_id, generation, attempt_number, lease_token, started_at)\n      SELECT NEW.id, NEW.generation, COALESCE(MAX(attempt_number), 0) + 1, NEW.lease_token, NEW.leased_at\n      FROM copyright_notice_delivery_attempts WHERE work_item_id = NEW.id;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
-      "returnsSet": false
-    },
     "fn_create_domain_blocklist_hostname_blocks()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_create_domain_blocklist_hostname_blocks()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  INSERT INTO url_hostname_blocks (\n    url_hostname_id, domain_blocklist_source_id, blocked_source\n  )\n  SELECT inserted.url_hostname_id, inserted.source_id,\n    CASE source.type\n      WHEN 'email' THEN 'email_blocklist'::url_hostname_block_sources\n      ELSE 'url_blocklist'::url_hostname_block_sources\n    END\n  FROM inserted_domains inserted\n  JOIN domain_blocklist_sources source ON source.id = inserted.source_id\n  ORDER BY inserted.url_hostname_id, inserted.source_id\n  ON CONFLICT DO NOTHING;\n  RETURN NULL;\nEND;\n$function$\n",
       "returnsSet": false
@@ -1951,10 +1938,6 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_notice_submission()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND fn_copyright_case_purge_pointer_cut_permitted(\n    TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright legal receipt records are retained' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (NEW.submitted_by_id IS NOT DISTINCT FROM OLD.submitted_by_id\n      OR (OLD.submitted_by_id IS NOT NULL AND NEW.submitted_by_id IS NULL))\n    AND (to_jsonb(OLD) - ARRAY['submitted_by_id', 'current_assessment_identity_id',\n      'current_assessment_is_substantially_compliant', 'current_assessed_at',\n      'current_assessed_by_id', 'current_assessment_form_screening_id'])\n      IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - ARRAY['submitted_by_id', 'current_assessment_identity_id',\n      'current_assessment_is_substantially_compliant', 'current_assessed_at',\n      'current_assessed_by_id', 'current_assessment_form_screening_id']) THEN\n    RETURN NEW;\n  END IF;\n  RAISE EXCEPTION 'copyright legal receipt records are immutable' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
-    "fn_reject_copyright_operational_retention()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_operational_retention()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' AND\n    current_setting('app.copyright_operational_retention', true) = 'on' THEN\n    RETURN OLD;\n  END IF;\n  RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
-      "returnsSet": false
-    },
     "fn_reject_copyright_redress_request_result()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_redress_request_result()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND fn_copyright_case_purge_pointer_cut_permitted(\n    TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright redress requests are retained' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (to_jsonb(OLD) - ARRAY['staff_disposition', 'current_staff_decision_identity_id',\n      'decided_at', 'decided_by_id', 'rationale_ciphertext'])\n    IS DISTINCT FROM\n     (to_jsonb(NEW) - ARRAY['staff_disposition', 'current_staff_decision_identity_id',\n      'decided_at', 'decided_by_id', 'rationale_ciphertext'])\n    OR (OLD.staff_disposition IS NOT NULL AND to_jsonb(NEW) IS DISTINCT FROM to_jsonb(OLD)) THEN\n    RAISE EXCEPTION 'copyright redress request identity and final result are immutable'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
@@ -2232,7 +2215,7 @@
       "returnsSet": false
     },
     "fn_update_copyright_action_work()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_action_work()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'UPDATE' AND (OLD.completed_at_reason IN ('blocked', 'failed') AND NEW.completed_at IS NULL) THEN NEW.generation := OLD.generation + 1; END IF;\n  IF NEW.completed_at IS NOT NULL OR NEW.leased_at IS NULL THEN\n    NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;\n  ELSE\n    NEW.lease_token := COALESCE(NEW.lease_token, uuidv7());\n    NEW.lease_expires_at := COALESCE(NEW.lease_expires_at, NEW.leased_at + interval '5 minutes');\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_action_work()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.completed_at IS NOT NULL OR NEW.leased_at IS NULL THEN\n    NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;\n  ELSE\n    NEW.lease_token := COALESCE(NEW.lease_token, uuidv7());\n    NEW.lease_expires_at := COALESCE(NEW.lease_expires_at, NEW.leased_at + interval '5 minutes');\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_update_copyright_case_lifecycle_activity()": {
@@ -2240,7 +2223,7 @@
       "returnsSet": false
     },
     "fn_update_copyright_delivery_work()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_delivery_work()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'UPDATE' AND (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NULL) THEN NEW.generation := OLD.generation + 1; END IF;\n  IF NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.leased_at IS NULL THEN\n    NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;\n  ELSE\n    NEW.lease_token := COALESCE(NEW.lease_token, uuidv7());\n    NEW.lease_expires_at := COALESCE(NEW.lease_expires_at, NEW.leased_at + interval '15 minutes');\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_delivery_work()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.leased_at IS NULL THEN\n    NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;\n  ELSE\n    NEW.lease_token := COALESCE(NEW.lease_token, uuidv7());\n    NEW.lease_expires_at := COALESCE(NEW.lease_expires_at, NEW.leased_at + interval '15 minutes');\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_update_copyright_email_intake_case_link()": {
@@ -32830,360 +32813,6 @@
         }
       }
     },
-    "copyright_notice_action_attempt_results": {
-      "checkConstraints": {
-        "copyright_notice_action_attempt_results_check": {
-          "definition": "CHECK ((num_nonnulls(completed_at, stale_at, blocked_at, failed_at, abandoned_at) = 1))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "abandoned_at": {
-          "collation": null,
-          "comment": "Database time this execution ended as abandoned.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 6
-        },
-        "attempt_id": {
-          "collation": null,
-          "comment": "Execution finalized by this immutable result.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "blocked_at": {
-          "collation": null,
-          "comment": "Database time this execution ended as blocked.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 4
-        },
-        "completed_at": {
-          "collation": null,
-          "comment": "Database time this execution ended as completed.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 2
-        },
-        "failed_at": {
-          "collation": null,
-          "comment": "Database time this execution ended as failed.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 5
-        },
-        "stale_at": {
-          "collation": null,
-          "comment": "Database time this execution ended as stale.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 3
-        }
-      },
-      "comment": "Exactly one terminal result for each claimed execution, including abandonment on takeover; deleted with an expired nonlatest attempt.",
-      "foreignKeys": {
-        "copyright_notice_action_attempt_results_attempt_id_fkey": {
-          "columns": ["attempt_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (attempt_id) REFERENCES copyright_notice_action_attempts(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_action_attempts",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_action_attempt_results_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_action_attempt_results_pkey ON public.copyright_notice_action_attempt_results USING btree (attempt_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "attempt_id",
-              "descending": false,
-              "expression": "attempt_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["attempt_id"],
-        "definition": "PRIMARY KEY (attempt_id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {
-        "trigger_copyright_action_attempt_results_immutable": {
-          "definition": "CREATE TRIGGER trigger_copyright_action_attempt_results_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_action_attempt_results FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention()"
-        }
-      },
-      "uniqueConstraints": {}
-    },
-    "copyright_notice_action_attempts": {
-      "checkConstraints": {
-        "copyright_notice_action_attempts_attempt_number_check": {
-          "definition": "CHECK ((attempt_number >= 1))",
-          "validated": true
-        },
-        "copyright_notice_action_attempts_generation_check": {
-          "definition": "CHECK ((generation >= 1))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "attempt_number": {
-          "collation": null,
-          "comment": "Monotonically increasing ordinal across retries and replay generations.",
-          "dataType": "integer",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 4
-        },
-        "created_at": {
-          "collation": null,
-          "comment": null,
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": "virtual",
-          "generatedExpression": "uuid_extract_timestamp(id)",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 7
-        },
-        "generation": {
-          "collation": null,
-          "comment": "Replay generation captured before external execution.",
-          "dataType": "bigint",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 3
-        },
-        "id": {
-          "collation": null,
-          "comment": null,
-          "dataType": "uuid",
-          "defaultExpression": "uuidv7()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "lease_token": {
-          "collation": null,
-          "comment": "Opaque execution ownership token, not an entity reference.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 5
-        },
-        "started_at": {
-          "collation": null,
-          "comment": "Database time this execution acquired its lease.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 6
-        },
-        "work_item_id": {
-          "collation": null,
-          "comment": "Concrete copyright delivery work whose execution this records.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        }
-      },
-      "comment": "Numbered execution history across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.\nRetention window: 180 days by default (copyright_action_attempt_days, at most 3650) after the attempt reached a terminal result, and only when a newer attempt exists for the same work item. The latest and non-terminal attempts stay.\nRetention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention action_attempts)",
-      "foreignKeys": {
-        "copyright_notice_action_attempts_work_item_id_fkey": {
-          "columns": ["work_item_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (work_item_id) REFERENCES copyright_notice_action_work_items(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_action_work_items",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_action_attempt_work_item_id_attempt_number_key": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_action_attempt_work_item_id_attempt_number_key ON public.copyright_notice_action_attempts USING btree (work_item_id, attempt_number)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "work_item_id",
-              "descending": false,
-              "expression": "work_item_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "attempt_number",
-              "descending": false,
-              "expression": "attempt_number",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.int4_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "copyright_notice_action_attempts_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_action_attempts_pkey ON public.copyright_notice_action_attempts USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "copyright_notice_action_attempts_work_item_id_lease_token_key": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_action_attempts_work_item_id_lease_token_key ON public.copyright_notice_action_attempts USING btree (work_item_id, lease_token)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "work_item_id",
-              "descending": false,
-              "expression": "work_item_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "lease_token",
-              "descending": false,
-              "expression": "lease_token",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {
-        "trigger_copyright_action_attempts_immutable": {
-          "definition": "CREATE TRIGGER trigger_copyright_action_attempts_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_action_attempts FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention()"
-        }
-      },
-      "uniqueConstraints": {
-        "copyright_notice_action_attempt_work_item_id_attempt_number_key": {
-          "columns": ["work_item_id", "attempt_number"]
-        },
-        "copyright_notice_action_attempts_work_item_id_lease_token_key": {
-          "columns": ["work_item_id", "lease_token"]
-        }
-      }
-    },
     "copyright_notice_action_work_items": {
       "checkConstraints": {
         "chk_copyrigh_notice_action_intents__expected_placement_revision": {
@@ -33221,10 +32850,6 @@
         "copyright_notice_action_work_items_failure_message_check": {
           "definition": "CHECK (((failure_message IS NULL) OR ((char_length(failure_message) >= 1) AND (char_length(failure_message) <= 4096))))",
           "validated": true
-        },
-        "copyright_notice_action_work_items_generation_check": {
-          "definition": "CHECK ((generation >= 1))",
-          "validated": true
         }
       },
       "columns": {
@@ -33237,7 +32862,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 15
+          "ordinalPosition": 14
         },
         "attempt_count": {
           "collation": null,
@@ -33259,7 +32884,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "completed_at": {
           "collation": null,
@@ -33270,7 +32895,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 16
+          "ordinalPosition": 15
         },
         "completed_at_reason": {
           "collation": null,
@@ -33281,7 +32906,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "copyright_notice_deadline_id": {
           "collation": null,
@@ -33292,7 +32917,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13
+          "ordinalPosition": 12
         },
         "copyright_notice_id": {
           "collation": null,
@@ -33314,7 +32939,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "created_at": {
           "collation": null,
@@ -33325,7 +32950,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 17
+          "ordinalPosition": 16
         },
         "expected_placement_revision": {
           "collation": null,
@@ -33336,7 +32961,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 14
+          "ordinalPosition": 13
         },
         "failure_message": {
           "collation": null,
@@ -33347,18 +32972,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
-        },
-        "generation": {
-          "collation": null,
-          "comment": "Explicit replay cycle; clearing failed or blocked current-cycle outcomes increments it while execution history remains immutable.",
-          "dataType": "bigint",
-          "defaultExpression": "1",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 5
+          "ordinalPosition": 9
         },
         "id": {
           "collation": null,
@@ -33380,7 +32994,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 6
         },
         "lease_token": {
           "collation": null,
@@ -33391,7 +33005,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 6
+          "ordinalPosition": 5
         },
         "leased_at": {
           "collation": null,
@@ -33402,7 +33016,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "state": {
           "collation": null,
@@ -33424,7 +33038,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 18
+          "ordinalPosition": 17
         }
       },
       "comment": "Revision-fenced delivery action intent; workers must not apply a stale placement revision.",
@@ -33686,9 +33300,6 @@
         },
         "trigger_copyright_action_intents_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_action_intents_updated_at BEFORE UPDATE ON public.copyright_notice_action_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-        },
-        "trigger_copyright_action_work_attempt": {
-          "definition": "CREATE TRIGGER trigger_copyright_action_work_attempt AFTER INSERT OR UPDATE ON public.copyright_notice_action_work_items FOR EACH ROW EXECUTE FUNCTION fn_create_copyright_action_attempt()"
         },
         "trigger_copyright_thread_blocker_generation": {
           "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_action_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
@@ -35965,382 +35576,6 @@
         }
       }
     },
-    "copyright_notice_delivery_attempt_results": {
-      "checkConstraints": {
-        "copyright_notice_delivery_attempt_results_check": {
-          "definition": "CHECK ((num_nonnulls(sent_at, failed_at, bounced_at, abandoned_at) = 1))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "abandoned_at": {
-          "collation": null,
-          "comment": "Database time this execution ended as abandoned.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 5
-        },
-        "attempt_id": {
-          "collation": null,
-          "comment": "Execution finalized by this immutable result.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "bounced_at": {
-          "collation": null,
-          "comment": "Database time this execution ended as bounced.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 4
-        },
-        "failed_at": {
-          "collation": null,
-          "comment": "Database time this execution ended as failed.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 3
-        },
-        "sent_at": {
-          "collation": null,
-          "comment": "Database time this execution ended as sent.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 2
-        }
-      },
-      "comment": "Exactly one terminal result for each claimed execution, including abandonment on takeover; deleted with an expired nonlatest attempt.",
-      "foreignKeys": {
-        "copyright_notice_delivery_attempt_results_attempt_id_fkey": {
-          "columns": ["attempt_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (attempt_id) REFERENCES copyright_notice_delivery_attempts(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_delivery_attempts",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_delivery_attempt_results_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_delivery_attempt_results_pkey ON public.copyright_notice_delivery_attempt_results USING btree (attempt_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "attempt_id",
-              "descending": false,
-              "expression": "attempt_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["attempt_id"],
-        "definition": "PRIMARY KEY (attempt_id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {
-        "trigger_copyright_delivery_attempt_results_immutable": {
-          "definition": "CREATE TRIGGER trigger_copyright_delivery_attempt_results_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_delivery_attempt_results FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention()"
-        }
-      },
-      "uniqueConstraints": {}
-    },
-    "copyright_notice_delivery_attempts": {
-      "checkConstraints": {
-        "copyright_notice_delivery_attempts_attempt_number_check": {
-          "definition": "CHECK ((attempt_number >= 1))",
-          "validated": true
-        },
-        "copyright_notice_delivery_attempts_generation_check": {
-          "definition": "CHECK ((generation >= 1))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "attempt_number": {
-          "collation": null,
-          "comment": "Monotonically increasing ordinal across retries and replay generations.",
-          "dataType": "integer",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 4
-        },
-        "created_at": {
-          "collation": null,
-          "comment": null,
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": "virtual",
-          "generatedExpression": "uuid_extract_timestamp(id)",
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 7
-        },
-        "generation": {
-          "collation": null,
-          "comment": "Replay generation captured before external execution.",
-          "dataType": "bigint",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 3
-        },
-        "id": {
-          "collation": null,
-          "comment": null,
-          "dataType": "uuid",
-          "defaultExpression": "uuidv7()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "lease_token": {
-          "collation": null,
-          "comment": "Opaque execution ownership token, not an entity reference.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 5
-        },
-        "started_at": {
-          "collation": null,
-          "comment": "Database time this execution acquired its lease.",
-          "dataType": "timestamp with time zone",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 6
-        },
-        "work_item_id": {
-          "collation": null,
-          "comment": "Concrete copyright delivery work whose execution this records.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        }
-      },
-      "comment": "Numbered transport executions across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.\nRetention window: 180 days by default (copyright_delivery_attempt_days, at most 3650) after the attempt reached a terminal result, and only when a newer attempt exists for the same work item. The latest and non-terminal attempts stay.\nRetention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention delivery_attempts)",
-      "foreignKeys": {
-        "copyright_notice_delivery_attempts_work_item_id_fkey": {
-          "columns": ["work_item_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (work_item_id) REFERENCES copyright_notice_delivery_work_items(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_delivery_work_items",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "copyright_notice_delivery_attem_work_item_id_attempt_number_key": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_delivery_attem_work_item_id_attempt_number_key ON public.copyright_notice_delivery_attempts USING btree (work_item_id, attempt_number)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "work_item_id",
-              "descending": false,
-              "expression": "work_item_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "attempt_number",
-              "descending": false,
-              "expression": "attempt_number",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.int4_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "copyright_notice_delivery_attempts_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_delivery_attempts_pkey ON public.copyright_notice_delivery_attempts USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "copyright_notice_delivery_attempts_work_item_id_lease_token_key": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_delivery_attempts_work_item_id_lease_token_key ON public.copyright_notice_delivery_attempts USING btree (work_item_id, lease_token)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "work_item_id",
-              "descending": false,
-              "expression": "work_item_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "lease_token",
-              "descending": false,
-              "expression": "lease_token",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "idx_copyright_notice_delivery_attempts__work_item_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_delivery_attempts__work_item_id ON public.copyright_notice_delivery_attempts USING btree (work_item_id, id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "work_item_id",
-              "descending": false,
-              "expression": "work_item_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {
-        "trigger_copyright_delivery_attempts_immutable": {
-          "definition": "CREATE TRIGGER trigger_copyright_delivery_attempts_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_delivery_attempts FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention()"
-        }
-      },
-      "uniqueConstraints": {
-        "copyright_notice_delivery_attem_work_item_id_attempt_number_key": {
-          "columns": ["work_item_id", "attempt_number"]
-        },
-        "copyright_notice_delivery_attempts_work_item_id_lease_token_key": {
-          "columns": ["work_item_id", "lease_token"]
-        }
-      }
-    },
     "copyright_notice_delivery_recipients": {
       "checkConstraints": {
         "copyright_notice_delivery_recipients_email_ciphertext_check": {
@@ -36585,10 +35820,6 @@
           "definition": "CHECK (((failure_ciphertext IS NULL) OR ((char_length(failure_ciphertext) >= 1) AND (char_length(failure_ciphertext) <= 1048576))))",
           "validated": true
         },
-        "copyright_notice_delivery_work_items_generation_check": {
-          "definition": "CHECK ((generation >= 1))",
-          "validated": true
-        },
         "copyright_notice_delivery_work_items_idempotency_key_check": {
           "definition": "CHECK (((char_length(idempotency_key) >= 1) AND (char_length(idempotency_key) <= 512)))",
           "validated": true
@@ -36612,7 +35843,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 26
+          "ordinalPosition": 25
         },
         "attempt_count": {
           "collation": null,
@@ -36634,7 +35865,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 24
+          "ordinalPosition": 23
         },
         "body_ciphertext": {
           "collation": null,
@@ -36645,7 +35876,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 28
+          "ordinalPosition": 27
         },
         "bounced_at": {
           "collation": null,
@@ -36656,7 +35887,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 25
+          "ordinalPosition": 24
         },
         "channel": {
           "collation": null,
@@ -36733,7 +35964,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 29
+          "ordinalPosition": 28
         },
         "delivery_attempted_at": {
           "collation": null,
@@ -36744,7 +35975,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 20
+          "ordinalPosition": 19
         },
         "delivery_kind": {
           "collation": null,
@@ -36766,7 +35997,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 22
+          "ordinalPosition": 21
         },
         "failure_ciphertext": {
           "collation": null,
@@ -36777,18 +36008,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 27
-        },
-        "generation": {
-          "collation": null,
-          "comment": "Explicit replay cycle; clearing failed or blocked current-cycle outcomes increments it while execution history remains immutable.",
-          "dataType": "bigint",
-          "defaultExpression": "1",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 16
+          "ordinalPosition": 26
         },
         "id": {
           "collation": null,
@@ -36814,14 +36034,14 @@
         },
         "intake_source_retired_at": {
           "collation": null,
-          "comment": "Terminal transport outcome when private intake erasure prevents further sending. Retains the original attempt and failure facts and forbids replay.",
+          "comment": "Terminal transport outcome when private intake erasure prevents further sending. Retains the attempt count and failure details and forbids replay.",
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 23
+          "ordinalPosition": 22
         },
         "lease_expires_at": {
           "collation": null,
@@ -36832,7 +36052,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 18
+          "ordinalPosition": 17
         },
         "lease_token": {
           "collation": null,
@@ -36843,7 +36063,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 17
+          "ordinalPosition": 16
         },
         "leased_at": {
           "collation": null,
@@ -36854,7 +36074,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 19
+          "ordinalPosition": 18
         },
         "recipient_role": {
           "collation": null,
@@ -36898,7 +36118,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 21
+          "ordinalPosition": 20
         },
         "state": {
           "collation": null,
@@ -36931,7 +36151,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 30
+          "ordinalPosition": 29
         }
       },
       "comment": "Durable, idempotent legal-notice delivery obligations, including statements of reasons, decision notices, authenticated arrival receipts, and private replies to rejected email intakes. Transport workers claim and transition intents; they cannot alter case facts.",
@@ -37464,9 +36684,6 @@
         },
         "trigger_copyright_delivery_intents_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_delivery_intents_updated_at BEFORE UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-        },
-        "trigger_copyright_delivery_work_attempt": {
-          "definition": "CREATE TRIGGER trigger_copyright_delivery_work_attempt AFTER INSERT OR UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_create_copyright_delivery_attempt()"
         },
         "trigger_copyright_thread_blocker_generation": {
           "definition": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"

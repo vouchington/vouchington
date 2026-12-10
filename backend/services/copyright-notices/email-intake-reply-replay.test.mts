@@ -1,4 +1,3 @@
-import { readTestCopyrightDeliveryAttempts } from '@voucha/test-helpers/copyright-attempt-history'
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
@@ -174,10 +173,6 @@ describe('replaying the failed reply to a declined email intake', () => {
       },
     ])
     const resend = await prepareCopyrightEmailDelivery(declined.intentId)
-    expect(await readTestCopyrightDeliveryAttempts(declined.intentId)).toEqual([
-      { attempt_number: 1, generation: '1', sent: false, failed: true, abandoned: false },
-      { attempt_number: 2, generation: '2', sent: false, failed: false, abandoned: false },
-    ])
     expect(resend).toMatchObject({
       text: firstSend.text,
       subject: firstSend.subject,

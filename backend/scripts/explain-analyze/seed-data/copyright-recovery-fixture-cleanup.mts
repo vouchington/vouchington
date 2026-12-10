@@ -33,20 +33,6 @@ async function cleanupCopyrightRecoveryNotices(
     DECLARE notice_id uuid;
     BEGIN
       FOREACH notice_id IN ARRAY current_setting('app.explain_copyright_recovery_notice_ids')::uuid[] LOOP
-        PERFORM set_config('app.copyright_case_purge_notice_id', notice_id::text, true);
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_delivery_recipients', true);
-        DELETE FROM copyright_notice_delivery_recipients WHERE copyright_notice_delivery_work_item_id IN (
-          SELECT id FROM copyright_notice_delivery_work_items WHERE copyright_notice_id = notice_id);
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_delivery_attempts', true);
-        DELETE FROM copyright_notice_delivery_attempts WHERE work_item_id IN (
-          SELECT id FROM copyright_notice_delivery_work_items WHERE copyright_notice_id = notice_id);
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_delivery_work_items', true);
-        DELETE FROM copyright_notice_delivery_work_items WHERE copyright_notice_id = notice_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_correspondence_messages', true);
-        DELETE FROM copyright_notice_correspondence_messages WHERE copyright_notice_id = notice_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_action_attempts', true);
-        DELETE FROM copyright_notice_action_attempts
-        WHERE work_item_id IN (SELECT id FROM copyright_notice_action_work_items WHERE copyright_notice_id = notice_id);
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_action_work_items', true);
         DELETE FROM copyright_notice_action_work_items WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_deadlines', true);

@@ -2870,18 +2870,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/copyright-notices/operational-retention-attempt-batch.mts",
-      "key": "477e6a7c1efaa373db3ca54e3299d789#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/copyright-notices/operational-retention-attempt-batch.mts",
-      "key": "a286885971aa0f4f648d6d28eaa94fcd#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/copyright-notices/operational-retention-email-intake-page.mts",
       "reason": "executor SQL could not be resolved",
       "count": 3

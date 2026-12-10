@@ -143,34 +143,4 @@ export const COPYRIGHT_CASE_PURGE_PATH_1 = [
     ],
     null,
   ],
-  [
-    'copyright_notice_action_attempt_results',
-    [
-      [
-        'copyright_notice_action_work_items',
-        ['copyright_notice_id'],
-        ['id'],
-        ['id'],
-        ['id'],
-        ['id'],
-      ],
-      [
-        'copyright_notice_action_attempts',
-        ['work_item_id'],
-        ['id'],
-        ['id'],
-        ['id', 'attempt_number'],
-        ['attempt_number'],
-      ],
-      [
-        'copyright_notice_action_attempt_results',
-        ['attempt_id'],
-        ['id'],
-        ['attempt_id'],
-        ['attempt_id'],
-        ['attempt_id'],
-      ],
-    ],
-    null,
-  ],
 ] as const

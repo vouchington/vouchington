@@ -40,14 +40,6 @@ export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
     'Opaque current screening ownership fence.',
   ],
   [
-    'copyright_notice_action_attempts.lease_token',
-    'Immutable opaque execution fence; not a relationship.',
-  ],
-  [
-    'copyright_notice_delivery_attempts.lease_token',
-    'Immutable opaque execution fence; not a relationship.',
-  ],
-  [
     'media_delivery_registry_projection_work_items.lease_token',
     'Opaque projection ownership token; not a relationship.',
   ],

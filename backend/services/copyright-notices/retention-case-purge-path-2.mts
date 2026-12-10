@@ -45,58 +45,6 @@ export const COPYRIGHT_CASE_PURGE_PATH_2 = [
     null,
   ],
   [
-    'copyright_notice_delivery_attempt_results',
-    [
-      [
-        'copyright_notice_delivery_work_items',
-        ['copyright_notice_id'],
-        ['id'],
-        ['id'],
-        ['id'],
-        ['id'],
-      ],
-      [
-        'copyright_notice_delivery_attempts',
-        ['work_item_id'],
-        ['id'],
-        ['id'],
-        ['id', 'attempt_number'],
-        ['attempt_number'],
-      ],
-      [
-        'copyright_notice_delivery_attempt_results',
-        ['attempt_id'],
-        ['id'],
-        ['attempt_id'],
-        ['attempt_id'],
-        ['attempt_id'],
-      ],
-    ],
-    null,
-  ],
-  [
-    'copyright_notice_delivery_attempts',
-    [
-      [
-        'copyright_notice_delivery_work_items',
-        ['copyright_notice_id'],
-        ['id'],
-        ['id'],
-        ['id'],
-        ['id'],
-      ],
-      [
-        'copyright_notice_delivery_attempts',
-        ['work_item_id'],
-        ['id'],
-        ['id'],
-        ['id', 'attempt_number'],
-        ['attempt_number'],
-      ],
-    ],
-    null,
-  ],
-  [
     'copyright_notice_delivery_recipients',
     [
       [

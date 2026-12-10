@@ -65,8 +65,6 @@ export type AIRetentionContinuationData = { family: AIRetentionFamily }
 
 export const COPYRIGHT_RETENTION_FAMILIES = [
   'copyrightFormScreeningAttempts',
-  'copyrightActionAttempts',
-  'copyrightDeliveryAttempts',
   'copyrightGuestCapabilities',
   'copyrightUnlinkedEmailIntakes',
   'copyrightReceiptReviews',
