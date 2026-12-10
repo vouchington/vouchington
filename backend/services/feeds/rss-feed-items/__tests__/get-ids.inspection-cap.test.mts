@@ -90,6 +90,29 @@ describe('RSS feed inspected-row continuation', () => {
       expect(last.results).toEqual(wholePage.results.slice(2))
       expect(last.page_info).toMatchObject({ has_next_page: false, end_cursor: null })
       expect(first.page_info.end_cursor).not.toBe(secondPage.page_info.end_cursor)
+
+      const unknownHashtag = { ...filters, has_unknown_hashtag: true }
+      const { cursorScope: unknownHashtagScope } = resolveRssFeedItemFeedPageOptions(
+        viewer,
+        unknownHashtag,
+        asOf,
+      )
+      const empty = await getRssFeedItemFeedIds(
+        viewer,
+        {
+          ...unknownHashtag,
+          after: encodeScopedPreciseTimestampCursor(
+            newest.toISOString().replace('Z', '000Z'),
+            direct.id,
+            unknownHashtagScope,
+          ),
+        },
+        asOf,
+      )
+      expect(empty).toEqual({
+        results: [],
+        page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+      })
     } finally {
       restore()
     }

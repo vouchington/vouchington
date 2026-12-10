@@ -13,6 +13,12 @@ export async function getRssFeedItemFeedIds(
   queryOptions: QueryOptions = {},
 ): Promise<RssFeedItemFeedResponse> {
   const { pageOptions, cursorScope } = resolveRssFeedItemFeedPageOptions(currentUser, options, asOf)
+  if (options.has_unknown_hashtag) {
+    return {
+      results: [],
+      page_info: buildRssFeedItemFeedPageInfo([], false, cursorScope),
+    }
+  }
   const { safeLimit } = pageOptions
   const query = buildRssFeedItemPageQuery({
     ...pageOptions,
