@@ -22,7 +22,8 @@ flowchart TD
     end
 
     subgraph RSS["RSS item feed - getRssFeedItemFeedIds"]
-        RM["Cursor-relative walk of recent direct item keys"] --> RCombined
+        RM["Recent followed links for sparse follows, publication index otherwise"] --> RDirect
+        RDirect["Cursor-relative direct item keys in publication order"] --> RCombined
         RS["Cursor-relative walk of recent recipient share keys"] --> RCombined
         RCombined["Merge by delivery order"] --> RCap["Apply one shared inspection cap"]
         RCap --> RE["Check delivery eligibility and direct story placement"]

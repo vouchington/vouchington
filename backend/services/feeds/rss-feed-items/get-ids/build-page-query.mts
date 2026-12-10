@@ -1,33 +1,18 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import type { RssFeedItemFeedOptions, RssFeedItemFeedType } from '../../types.mts'
 import { appendPersonalizedExclusionCTEs } from './personalized-exclusions.mts'
 import {
   appendRssFeedItemRelatedFilters,
   appendRssFeedItemLocalFilters,
 } from './eligibility-filters.mts'
 import { appendFollowMembershipFilter } from './follow-membership.mts'
-import { buildFollowedItemLinks } from './followed-item-links.mts'
+import {
+  appendDeliveryWalk,
+  appendFollowWalkStrategy,
+  type FeedPageQueryOptions,
+} from './page-deliveries.mts'
 import { rssFeedItemsWorkMaxValues } from '@services/rss-feed-items/work-limits'
 
-export type FeedPageQueryOptions = {
-  communityId?: string
-  currentUserId?: string
-  currentUserIsAdministrator: boolean
-  feedType: RssFeedItemFeedType
-  filters: RssFeedItemFeedOptions
-  cutoffDate: Date
-  itemCutoffId: string
-  cursorSortAt?: string
-  cursorId?: string
-  safeLimit: number
-  minScoreFollowRssFeeds: number
-  minScoreFollowTopics: number
-  includeDirectItems: boolean
-  includeSharedItems: boolean
-}
-
-// Use keyed item lookups only when the follow indexes expose a small week of links.
-const FOLLOW_WALK_LINK_THRESHOLD = 100
+export type { FeedPageQueryOptions } from './page-deliveries.mts'
 
 export type RssFeedItemPageRow = {
   result_id: string
@@ -49,22 +34,7 @@ export function buildRssFeedItemPageQuery(
     ${options.inspectedRowCap}::integer, ${rssFeedItemsWorkMaxValues.feed_inspected_row_cap}::integer
   )`
   const query = appendPersonalizedExclusionCTEs(sql``, options.currentUserId, options.communityId)
-  const canUseFollowLinks = options.includeDirectItems && options.currentUserId && !options.communityId
-  if (canUseFollowLinks) {
-    const probeLimit = FOLLOW_WALK_LINK_THRESHOLD + 1
-    // The probe chooses a walk without dropping links from the keyed path.
-    query
-      .append(sql`, follow_walk AS (
-      SELECT CASE WHEN has_proxy_follow THEN FALSE ELSE (
-        SELECT count(*) <= ${FOLLOW_WALK_LINK_THRESHOLD}
-        FROM (`)
-      .append(buildFollowedItemLinks(options.feedType, itemCutoffId, probeLimit)).append(sql`
-          LIMIT ${probeLimit}
-        ) recent_links
-      ) END AS use_follow_links
-      FROM viewer_scope
-    )`)
-  }
+  const canUseFollowLinks = appendFollowWalkStrategy(query, options)
   query.append(sql`
   SELECT walk.result_id, walk.entity_id, matched.published_at, matched.story_id, walk.delivery_type,
     walk.shared_by_id, walk.shared_at,
@@ -77,7 +47,7 @@ export function buildRssFeedItemPageQuery(
       delivery.shared_at, delivery.sort_at,
       row_number() OVER (ORDER BY delivery.sort_at DESC, delivery.result_id DESC) AS inspected_position
     FROM (`)
-  appendDeliveryWalk(query, options, cap, Boolean(canUseFollowLinks))
+  appendDeliveryWalk(query, options, cap, canUseFollowLinks)
   query
     .append(sql`
     ) delivery
@@ -132,49 +102,6 @@ export function buildRssFeedItemPageQuery(
   return query
 }
 
-function appendDeliveryWalk(
-  query: SQLStatement,
-  options: FeedPageQueryOptions,
-  cap: SQLStatement,
-  canUseFollowLinks: boolean,
-): void {
-  const { cutoffDate, itemCutoffId, cursorSortAt, cursorId } = options
-  if (canUseFollowLinks) {
-    appendDirectDeliveries(
-      query,
-      options,
-      cap,
-      sql` AND NOT (SELECT use_follow_links FROM follow_walk)`,
-    )
-    query.append(sql` UNION ALL `)
-    appendDirectDeliveries(
-      query,
-      options,
-      cap,
-      sql` AND (SELECT use_follow_links FROM follow_walk)
-        AND feed_item.id IN (`
-        .append(buildFollowedItemLinks(options.feedType, itemCutoffId))
-        .append(sql`)`),
-    )
-  } else {
-    appendDirectDeliveries(query, options, cap)
-  }
-  query.append(sql` UNION ALL
-    (SELECT share.id AS result_id, share.rss_feed_item_id AS entity_id,
-      share.sort_at, 'share'::text AS delivery_type, share.shared_by_id, share.created_at AS shared_at
-    FROM rss_feed_item_feed_shares share
-    WHERE ${options.includeSharedItems}
-      AND share.recipient_user_id = ${options.currentUserId ?? '00000000-0000-0000-0000-000000000000'}
-      AND share.sort_at >= ${cutoffDate}`)
-  if (cursorSortAt && cursorId)
-    query.append(sql` AND (share.sort_at, share.id)
-      < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
-  query
-    .append(sql` ORDER BY share.sort_at DESC, share.id DESC LIMIT `)
-    .append(cap)
-    .append(sql`)`)
-}
-
 function appendRelatedEligibility(
   query: SQLStatement,
   item: SQLStatement,
@@ -191,33 +118,6 @@ function appendRelatedEligibility(
     rssFeedItemId: sql``.append(item).append(sql`.id`),
     rssFeedItemUrlId: sql``.append(item).append(sql`.url_id`),
   })
-}
-
-function appendDirectDeliveries(
-  query: SQLStatement,
-  options: FeedPageQueryOptions,
-  cap: SQLStatement,
-  strategy?: SQLStatement,
-): void {
-  const { cutoffDate, itemCutoffId, cursorSortAt, cursorId } = options
-  query.append(sql`
-    (SELECT feed_item.id AS result_id, feed_item.id AS entity_id,
-      feed_item.published_at AS sort_at, 'direct'::text AS delivery_type,
-      NULL::uuid AS shared_by_id, NULL::timestamptz AS shared_at
-    FROM rss_feed_items feed_item
-    WHERE ${options.includeDirectItems}
-      AND feed_item.deleted_at IS NULL
-      AND feed_item.published_at >= ${cutoffDate}
-      AND feed_item.id >= ${itemCutoffId}::uuid`)
-  if (strategy) query.append(strategy)
-  if (cursorSortAt && cursorId)
-    query.append(sql` AND (feed_item.published_at, feed_item.id)
-      < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
-  // Keep each input bounded before the ordered merge.
-  query
-    .append(sql` ORDER BY feed_item.published_at DESC, feed_item.id DESC LIMIT `)
-    .append(cap)
-    .append(sql`)`)
 }
 
 export function appendCandidatePredicate(

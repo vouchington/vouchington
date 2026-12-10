@@ -7,6 +7,7 @@ import {
   createTestUser,
   followRssFeed,
   followUser,
+  hideRssFeedItem,
   setRssFeedItemShareSortAtForTest,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -23,7 +24,6 @@ describe('RSS feed inspected-row continuation', () => {
     const viewer = await createTestUser()
     const sharer = await createTestUser()
     const followed = await createTestRssFeedWithTiming((await createTestTopic()).id)
-    const unfollowed = await createTestRssFeedWithTiming((await createTestTopic()).id)
     await followRssFeed(viewer, followed)
     await followUser(viewer, sharer)
 
@@ -32,12 +32,15 @@ describe('RSS feed inspected-row continuation', () => {
     const newest = new Date(Date.now() + 10 * dayMs)
     const asOf = new Date(newest.getTime() + dayMs - 6)
     const at = (millisecondsAgo: number) => new Date(newest.getTime() - millisecondsAgo)
-    const [, , direct, shared] = await Promise.all([
-      createTestRssFeedItemWithUrl(unfollowed, { createdAt: at(1) }),
-      createTestRssFeedItemWithUrl(unfollowed, { createdAt: at(2) }),
+    const [firstHidden, secondHidden, direct, shared] = await Promise.all([
+      createTestRssFeedItemWithUrl(followed, { createdAt: at(1) }),
+      createTestRssFeedItemWithUrl(followed, { createdAt: at(2) }),
       createTestRssFeedItemWithUrl(followed, { createdAt: at(4) }),
       createTestRssFeedItemWithUrl(followed, { createdAt: at(5) }),
     ])
+    // Both items enter the sparse follow walk and are rejected after inspection.
+    await hideRssFeedItem(viewer, firstHidden)
+    await hideRssFeedItem(viewer, secondHidden)
     await processFollowerDistributionChunk(
       (await shareRssFeedItemWithFollowers(sharer, shared.id)).distribution_id,
     )

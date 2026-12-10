@@ -18,7 +18,10 @@ import {
   RSS_FEED_WEEKLY_WORKLOAD_SOURCE_COUNT,
 } from '../seed-data/rss-feed-weekly-workload.mts'
 import { HOSTNAME_COUNT, RSS_FEED_SEED_COUNT } from '../seed-data/common.mts'
-import { RSS_FEED_PAGE_CEILINGS } from './rss-feed-page-workload-ceilings.mts'
+import {
+  assertRssFeedPageBlocks,
+  RSS_FEED_PAGE_CEILINGS,
+} from './rss-feed-page-workload-ceilings.mts'
 
 const TOTAL_RSS_ITEM_ROWS = SEEDED_ROWS_BY_RELATION.rss_feed_items!
 const INSPECTED_ROW_CAP = rssFeedItemsWorkMaxValues.feed_inspected_row_cap
@@ -80,6 +83,8 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
         /^(?:idx_)?rss_feed_items.*_pkey$/.test(String(node['Index Name'])) &&
         /\bid = /.test(String(node['Index Cond'])),
     )
+  if (scenarioId.startsWith('rss-feed-item-feed-sparse-follows-') && !followedItemLookup)
+    throw new Error(`${scenarioId} must look up followed items by primary key`)
   const deliveryRows = nodes
     .filter(
       node =>
@@ -100,12 +105,7 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
       `${scenarioId} inspected ${inspectedRows} deliveries in ${inspection.length} streams and read ${deliveryRows} driver rows; expected one stream of at most ${maxInspectedRows} and at most ${maxDeliveryRows} driver rows`,
     )
   }
-  const sharedBlocks =
-    Number(nodes[0]?.['Shared Hit Blocks'] ?? 0) + Number(nodes[0]?.['Shared Read Blocks'] ?? 0)
-  if (sharedBlocks > maxSharedBlocks)
-    throw new Error(
-      `${scenarioId} used ${sharedBlocks} shared blocks; expected at most ${maxSharedBlocks}`,
-    )
+  assertRssFeedPageBlocks(scenarioId, nodes, maxSharedBlocks)
   if (
     scenarioId === 'rss-feed-item-feed-weekly-selective-text' &&
     inspectedRows !== getRssFeedItemsWorkLimit('feed_inspected_row_cap')
