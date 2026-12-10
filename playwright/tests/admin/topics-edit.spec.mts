@@ -1,5 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
@@ -10,22 +10,10 @@ const SEEDED_TOPIC_TYPE = 'card'
 
 test.describe('Admin Topics Edit', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
-  test.describe.configure({ mode: 'serial' })
-
-  let topicId: string
-  let topicType: string
 
   async function waitForTopicEditHydration(page: Page) {
     await expect(page.getByTestId('topic-settings-about')).toHaveAttribute('data-hydrated', 'true')
   }
-
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    const suffix = randomSuffix()
-    const topic = await insertTestTopic(`Edit Test Topic ${suffix}`, `edit-test-topic-${suffix}`)
-    topicId = topic.id
-    topicType = topic.urlSlug
-  })
 
   test('should redirect unauthenticated users to home', async ({ page }) => {
     await page.context().clearCookies()
@@ -47,10 +35,12 @@ test.describe('Admin Topics Edit', () => {
   })
 
   test('should update basic info (name and markdown)', async ({ page }) => {
-    await navigateTo(page, `/${topicType}/${topicId}/settings/about`)
+    const suffix = randomSuffix()
+    const topic = await insertTestTopic(`Edit Test Topic ${suffix}`, `edit-test-topic-${suffix}`)
+    await navigateTo(page, `/${topic.urlSlug}/${topic.id}/settings/about`)
     await waitForTopicEditHydration(page)
 
-    await page.getByTestId('topic-edit-name-input').fill(`Edit Test Topic ${topicId} Updated`)
+    await page.getByTestId('topic-edit-name-input').fill(`Edit Test Topic ${suffix} Updated`)
     await page.getByTestId('topic-edit-markdown-input').fill('Updated markdown content for testing')
 
     await page.getByTestId('save-basic-info').click()
@@ -61,7 +51,9 @@ test.describe('Admin Topics Edit', () => {
   })
 
   test('should show behavior page sections', async ({ page }) => {
-    await navigateTo(page, `/${topicType}/${topicId}/settings/behavior`)
+    const suffix = randomSuffix()
+    const topic = await insertTestTopic(`Behavior Topic ${suffix}`, `behavior-topic-${suffix}`)
+    await navigateTo(page, `/${topic.urlSlug}/${topic.id}/settings/behavior`)
     await page.getByTestId('topic-settings-behavior').waitFor()
 
     await expect(page.getByTestId('topic-type-heading')).toBeVisible()
@@ -69,7 +61,9 @@ test.describe('Admin Topics Edit', () => {
   })
 
   test('should update spending category info on behavior page', async ({ page }) => {
-    await navigateTo(page, `/${topicType}/${topicId}/settings/behavior`)
+    const suffix = randomSuffix()
+    const topic = await insertTestTopic(`Spending Topic ${suffix}`, `spending-topic-${suffix}`)
+    await navigateTo(page, `/${topic.urlSlug}/${topic.id}/settings/behavior`)
     await page.getByTestId('topic-settings-behavior').waitFor()
 
     await page.getByTestId('default-spending-frequency-trigger').click()
