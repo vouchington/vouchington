@@ -213,7 +213,7 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION fn_guard_copyright_repeat_infringer_review()
+CREATE FUNCTION fn_reject_copyright_repeat_infringer_review_mutation()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE'
@@ -231,7 +231,7 @@ $$;
 
 CREATE TRIGGER trigger_copyright_repeat_infringer_reviews_guard
   BEFORE UPDATE OR DELETE ON copyright_repeat_infringer_reviews
-  FOR EACH ROW EXECUTE FUNCTION fn_guard_copyright_repeat_infringer_review();
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_repeat_infringer_review_mutation();
 
 COMMENT ON TABLE copyright_repeat_infringer_incidents IS 'One account incident per copyright notice. Operative means a human confirm or modify still stands and no withdrawal, duplicate, or abusive disposition exists.';
 COMMENT ON COLUMN copyright_repeat_infringer_incidents.account_user_id IS 'Retained identity of the post author who owned the confirmed placement. Guest placements do not create an incident.';

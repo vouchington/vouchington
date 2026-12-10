@@ -1598,10 +1598,6 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_field_changes(before_fields jsonb, after_fields jsonb)\n RETURNS jsonb\n LANGUAGE sql\n IMMUTABLE\nAS $function$\n  SELECT COALESCE(jsonb_object_agg(field, jsonb_build_object(\n    'before', before_fields -> field, 'after', after_fields -> field)), '{}'::jsonb)\n  FROM (SELECT jsonb_object_keys(before_fields || after_fields) AS field) fields\n  WHERE before_fields -> field IS DISTINCT FROM after_fields -> field\n$function$\n",
       "returnsSet": false
     },
-    "fn_guard_copyright_repeat_infringer_review()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_guard_copyright_repeat_infringer_review()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE'\n    AND current_setting('app.copyright_repeat_review_retirement', true) = 'on'\n    AND fn_copyright_repeat_review_retirement_eligible(OLD.id, OLD.account_user_id, OLD.outcome_at)\n  THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND OLD.outcome IS NULL AND NEW.outcome IS NOT NULL\n    AND (to_jsonb(OLD) - ARRAY['outcome', 'outcome_at', 'outcome_by_id', 'rationale_ciphertext', 'updated_at', 'created_at'])\n      IS NOT DISTINCT FROM\n        (to_jsonb(NEW) - ARRAY['outcome', 'outcome_at', 'outcome_by_id', 'rationale_ciphertext', 'updated_at', 'created_at'])\n  THEN RETURN NEW; END IF;\n  RAISE EXCEPTION 'completed copyright repeat-infringer review history is immutable' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
-      "returnsSet": false
-    },
     "fn_lock_active_user_for_mutation(target_user_id uuid, for_update boolean)": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_lock_active_user_for_mutation(target_user_id uuid, for_update boolean DEFAULT false)\n RETURNS void\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  user_deleted_at TIMESTAMPTZ;\nBEGIN\n  -- lock-reason: prevents: committing a user-owned write after that account has entered erasure.\n  -- Writer: deleteUser sets users.deleted_at under the account-deletion privacy fence.\n  -- Lock by id only and branch on the locked row version: a writer that waited on deletion must\n  -- see the committed deleted_at, which a filtered or EXISTS-wrapped lock would not re-evaluate.\n  -- Writers that also UPDATE the users row pass for_update so two same-user transactions cannot\n  -- deadlock upgrading a shared lock; both modes conflict with deletion's FOR NO KEY UPDATE.\n  IF for_update THEN\n    SELECT deleted_at INTO user_deleted_at FROM users WHERE id = target_user_id FOR NO KEY UPDATE;\n  ELSE\n    SELECT deleted_at INTO user_deleted_at FROM users WHERE id = target_user_id FOR SHARE;\n  END IF;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'user % does not exist', target_user_id\n      USING ERRCODE = 'no_data_found';\n  ELSIF user_deleted_at IS NOT NULL THEN\n    RAISE EXCEPTION 'user % cannot own new data after deletion', target_user_id\n      USING ERRCODE = 'check_violation';\n  END IF;\nEND;\n$function$\n",
       "returnsSet": false
@@ -1956,6 +1952,10 @@
     },
     "fn_reject_copyright_repeat_infringer_incident()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_repeat_infringer_incident()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright repeat-infringer incidents are retained' USING ERRCODE = 'check_violation';\n  END IF;\n  IF NEW.account_user_id IS DISTINCT FROM OLD.account_user_id\n    OR NEW.copyright_notice_id IS DISTINCT FROM OLD.copyright_notice_id THEN\n    RAISE EXCEPTION 'copyright repeat-infringer incident identity is immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "returnsSet": false
+    },
+    "fn_reject_copyright_repeat_infringer_review_mutation()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_repeat_infringer_review_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE'\n    AND current_setting('app.copyright_repeat_review_retirement', true) = 'on'\n    AND fn_copyright_repeat_review_retirement_eligible(OLD.id, OLD.account_user_id, OLD.outcome_at)\n  THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND OLD.outcome IS NULL AND NEW.outcome IS NOT NULL\n    AND (to_jsonb(OLD) - ARRAY['outcome', 'outcome_at', 'outcome_by_id', 'rationale_ciphertext', 'updated_at', 'created_at'])\n      IS NOT DISTINCT FROM\n        (to_jsonb(NEW) - ARRAY['outcome', 'outcome_at', 'outcome_by_id', 'rationale_ciphertext', 'updated_at', 'created_at'])\n  THEN RETURN NEW; END IF;\n  RAISE EXCEPTION 'completed copyright repeat-infringer review history is immutable' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_restriction_assessment_scope()": {
@@ -47666,7 +47666,7 @@
       },
       "triggers": {
         "trigger_copyright_repeat_infringer_reviews_guard": {
-          "definition": "CREATE TRIGGER trigger_copyright_repeat_infringer_reviews_guard BEFORE DELETE OR UPDATE ON public.copyright_repeat_infringer_reviews FOR EACH ROW EXECUTE FUNCTION fn_guard_copyright_repeat_infringer_review()"
+          "definition": "CREATE TRIGGER trigger_copyright_repeat_infringer_reviews_guard BEFORE DELETE OR UPDATE ON public.copyright_repeat_infringer_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_repeat_infringer_review_mutation()"
         },
         "trigger_copyright_repeat_infringer_reviews_updated_at": {
           "definition": "CREATE TRIGGER trigger_copyright_repeat_infringer_reviews_updated_at BEFORE UPDATE ON public.copyright_repeat_infringer_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
