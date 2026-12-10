@@ -82,9 +82,9 @@ the timeout as a query-plan failure or rerunning the job.
   the highest confirmed ratio, rounded up, and the dominant plan operation for each existing
   overage. Those exact capture identities have 10% headroom for fixture and plan variation. Remove
   entries as the captures come under the common budget. [Tracked overages](https://github.com/vouchington/vouchington/issues/7665)
-- **CI identity gotcha.** CI always runs compare mode, so identities carry the plan mode suffix and
-  a baseline key ending in `auto` is silently inert in CI. A real entry needs both the custom and
-  generic keys; copy the identity from a CI artifact rather than local output.
+- **Plan mode in CI baseline identities.** CI runs compare mode, so an `auto` baseline key has no
+  effect there. For the buffer baseline, record only the plan modes with confirmed overages.
+  Copy each exact identity from a compare-mode capture.
 - Materialized views cannot be explained through `REFRESH`, so their scenarios explain the defining
   query from `pg_get_viewdef`.
 
