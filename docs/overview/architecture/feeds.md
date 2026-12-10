@@ -22,14 +22,12 @@ flowchart TD
     end
 
     subgraph RSS["RSS item feed - getRssFeedItemFeedIds"]
-        RR["Follow and exclusion relations"] --> RM
-        RR --> RE
-        RM["Cursor-relative RSS item walk with indexed source OR topic membership"] --> RD
-        RD["Visibility, score, search, media and related-post filters"] --> RW
-        RW["Indexed check for a newer matching story member, then ordered page + lookahead"] --> RCombined
-        RE["Eligible recent recipient shares, ordered page + lookahead"] --> RCombined
-        RCombined["Direct and shared deliveries = UNION ALL"] --> RFinal
-        RFinal["Delivery order -> page + lookahead"]
+        RM["Cursor-relative walk of recent direct item keys"] --> RCombined
+        RS["Cursor-relative walk of recent recipient share keys"] --> RCombined
+        RCombined["Merge by delivery order"] --> RCap["Apply one shared inspection cap"]
+        RCap --> RE["Check delivery eligibility and direct story placement"]
+        RR["Follow and exclusion relations"] --> RE
+        RE --> RFinal["Return page and lookahead or continue after the last inspected key, even on an empty page"]
     end
 ```
 
