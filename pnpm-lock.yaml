@@ -2360,6 +2360,9 @@ importers:
 
   backend/modules/feed-query-builders:
     dependencies:
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../utils
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types

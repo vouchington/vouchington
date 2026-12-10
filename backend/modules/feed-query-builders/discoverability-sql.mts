@@ -1,11 +1,8 @@
+import { assertSafeSqlAlias } from '@modules/utils/sql-alias'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
-const SAFE_SQL_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/
-
 export function feedIsEnabledAndDiscoverableSql(feedAlias: string): SQLStatement {
-  if (!SAFE_SQL_IDENTIFIER.test(feedAlias)) {
-    throw new Error(`Unsafe SQL alias: ${feedAlias}`)
-  }
+  assertSafeSqlAlias(feedAlias)
 
   return sql``.append(`${feedAlias}.is_enabled = TRUE AND ${feedAlias}.is_discoverable = TRUE`)
 }

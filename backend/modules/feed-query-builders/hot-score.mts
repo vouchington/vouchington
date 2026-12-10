@@ -1,13 +1,10 @@
+import { assertSafeSqlAlias } from '@modules/utils/sql-alias'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 export const HOT_SORT_HALF_LIFE_SECONDS = 3.0 * 86400.0
 
-const SAFE_SQL_ALIAS = /^[A-Za-z_][A-Za-z0-9_]*$/
-
 export function buildHotScoreExpression(postsAlias = 'posts', referenceDate?: Date): SQLStatement {
-  if (!SAFE_SQL_ALIAS.test(postsAlias)) {
-    throw new Error(`Unsafe SQL alias: ${postsAlias}`)
-  }
+  assertSafeSqlAlias(postsAlias)
 
   const idColumn = `${postsAlias}.id`
   const votesScoreColumn = `${postsAlias}.votes_score_sort`

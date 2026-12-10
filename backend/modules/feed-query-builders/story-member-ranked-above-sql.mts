@@ -1,5 +1,5 @@
+import { assertSafeSqlAlias } from '@modules/utils/sql-alias'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { assertSafeSqlAlias } from './story-sql-alias.mts'
 
 /**
  * Boolean subquery: whether the story has a live member passing `memberEligibility` that ranks

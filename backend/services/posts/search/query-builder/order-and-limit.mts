@@ -1,4 +1,5 @@
 import { assertNever } from '@modules/utils/assert-never'
+import { assertSafeSqlAlias } from '@modules/utils/sql-alias'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { PostSearchSort } from '../types.mts'
 import { buildStablePostHotRankExpression } from '../stable-hot-rank.mts'
@@ -87,7 +88,7 @@ function orderByClause({
   idRelation: string
   outputColumns: boolean
 }): SQLStatement {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(idRelation)) throw new Error('Unsafe post relation')
+  assertSafeSqlAlias(idRelation, 'Unsafe post relation')
   const id = `${idRelation}.id`
   const score = (column: string) => (outputColumns ? column : `${idRelation}.${column}`)
   switch (sort) {

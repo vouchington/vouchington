@@ -1,6 +1,6 @@
+import { assertSafeSqlAlias } from '@modules/utils/sql-alias'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import {
-  assertSafeSqlAlias,
   buildClearanceClause,
   buildCommunityAccessClause,
   buildNonDeletedClause,

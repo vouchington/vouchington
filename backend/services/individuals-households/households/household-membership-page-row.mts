@@ -1,5 +1,6 @@
 import { isPreciseTimestampString } from '@modules/pagination'
 import { isUUID } from '@modules/utils/ids'
+import { assertSafeSqlAlias } from '@modules/utils/sql-alias'
 import type { HouseholdMembershipRow } from '../types.mts'
 
 /** Precise membership timestamp shared by the list query and membership create. */
@@ -15,9 +16,7 @@ export function membershipIndividualSql(individualAlias: string, userAlias: stri
 }
 
 function sqlIdentifier(alias: string): string {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(alias)) {
-    throw new Error(`Invalid SQL identifier: ${alias}`)
-  }
+  assertSafeSqlAlias(alias, `Invalid SQL identifier: ${alias}`)
   return alias
 }
 
