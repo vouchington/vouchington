@@ -8,7 +8,8 @@ export const HISTORY_KINDS = [
   'followed_user_import_requests',
   'pending_user_import_requests',
   'copyright_trusted_flagger_changes',
-  'membership_change_replay_keys',
+  'membership_changes',
+  'review_dispute_lifecycle_changes',
   'membership_refund_attributions',
 ] as const
 
@@ -103,10 +104,22 @@ export async function listRawCandidates(
       )
       return rows
     }
-    case 'membership_change_replay_keys': {
+    case 'membership_changes': {
       const { rows } = await query<Candidate>(
-        `/* listRawMembershipChangeReplayKeyCandidates */
-         SELECT id FROM membership_change_replay_keys
+        `/* listRawMembershipChangeCandidates */
+         SELECT id FROM membership_changes
+         WHERE id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+           AND id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+           AND id < $2::uuid
+         ORDER BY id LIMIT $4`,
+        params,
+      )
+      return rows
+    }
+    case 'review_dispute_lifecycle_changes': {
+      const { rows } = await query<Candidate>(
+        `/* listRawReviewDisputeChangeCandidates */
+         SELECT id FROM review_dispute_lifecycle_changes
          WHERE id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
            AND id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
            AND id < $2::uuid

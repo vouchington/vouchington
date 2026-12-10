@@ -54,24 +54,11 @@ export function buildMembershipChangesInsert(
         provider_evidence_id, cancelled_at, expired_at, past_due_at, paused_at,
         should_cancel_at_period_end, position
       )
-    ), replay_keys AS (
-      INSERT INTO membership_change_replay_keys (
-        id, stripe_event_id, membership_provider_evidence_record_id
-      )
-      SELECT id, stripe_event_id, provider_evidence_id FROM input
-      WHERE stripe_event_id IS NOT NULL OR provider_evidence_id IS NOT NULL
-      ORDER BY stripe_event_id ASC NULLS LAST, position`
-  if (ignoreDuplicateStripeEvent) {
-    statement.append(
-      sql` ON CONFLICT (stripe_event_id) WHERE stripe_event_id IS NOT NULL DO NOTHING`,
-    )
-  }
-  statement.append(sql` RETURNING id
     ), inserted AS (
       INSERT INTO membership_changes (
         id, membership_id, user_id, membership_source_id, membership_grant_id, change_type,
         from_membership_product_id, to_membership_product_id, changed_by_id, note,
-        membership_change_replay_key_id,
+        stripe_event_id, membership_provider_evidence_record_id,
         cancelled_at, expired_at, past_due_at, paused_at, should_cancel_at_period_end
       )
       SELECT input.id, input.membership_id, input.user_id,
@@ -90,14 +77,17 @@ export function buildMembershipChangesInsert(
           )
         ),
         input.change_type, input.from_product_id, input.to_product_id, input.changed_by_id,
-        input.note, replay_keys.id,
+        input.note, input.stripe_event_id, input.provider_evidence_id,
         input.cancelled_at, input.expired_at, input.past_due_at, input.paused_at,
         input.should_cancel_at_period_end
       FROM input
-      LEFT JOIN replay_keys ON replay_keys.id = input.id
-      WHERE replay_keys.id IS NOT NULL
-        OR (input.stripe_event_id IS NULL AND input.provider_evidence_id IS NULL)
-      ORDER BY input.position
+      ORDER BY input.stripe_event_id ASC NULLS LAST, input.position`
+  if (ignoreDuplicateStripeEvent) {
+    statement.append(
+      sql` ON CONFLICT (stripe_event_id) WHERE stripe_event_id IS NOT NULL DO NOTHING`,
+    )
+  }
+  statement.append(sql`
       RETURNING id, user_id
     )
     SELECT inserted.id, inserted.user_id, input.position::integer AS position

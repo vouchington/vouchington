@@ -26,7 +26,6 @@ function sharedParentUuidv7(parentTable: string) {
 }
 
 const COMPANION_ID_POLICIES = [
-  ['membership_change_replay_keys', sharedParentUuidv7('membership_changes')],
   ['copyright_notice_email_intakes', sharedParentUuidv7('copyright_notice_email_intake_receipts')],
   [
     'copyright_notice_email_intake_queue_states',

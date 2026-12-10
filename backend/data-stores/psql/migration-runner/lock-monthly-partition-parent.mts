@@ -1,7 +1,6 @@
 import { assertSafeSqlIdentifier } from '@vouchington/postgres/partitions'
 import type { QueryExecutor } from '../types.mts'
 import { lockCopyrightMonthlyParent } from './lock-copyright-partition-parent.mts'
-import { lockMembershipChangesParent } from './lock-membership-changes-parent.mts'
 
 export type UnsupportedMonthlyPartitionLockCode =
   | 'unsupported_monthly_partition_parent'
@@ -52,11 +51,6 @@ export async function lockRetirementReferenceTables(
     case 'posts, users':
       await transaction(
         '/* cleanupPartitions:lockReference */ LOCK TABLE posts, users IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
-    case 'review_disputes, retained_user_identities':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE review_disputes, retained_user_identities IN ACCESS EXCLUSIVE MODE NOWAIT',
       )
       return
     default:
@@ -130,13 +124,6 @@ async function lockModerationMonthlyParent(
           : '/* cleanupPartitions:lockParent */ LOCK TABLE community_post_review_changes IN ACCESS EXCLUSIVE MODE',
       )
       return true
-    case 'review_dispute_lifecycle_changes':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE review_dispute_lifecycle_changes IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE review_dispute_lifecycle_changes IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
     default:
       return false
   }
@@ -148,9 +135,6 @@ async function lockOperationalMonthlyParent(
   useNowait: boolean,
 ): Promise<boolean> {
   switch (table) {
-    case 'membership_changes':
-      await lockMembershipChangesParent(transaction, useNowait)
-      return true
     case 'mcp_call_audit_events':
       await transaction(
         useNowait

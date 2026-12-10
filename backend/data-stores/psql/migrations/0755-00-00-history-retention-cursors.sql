@@ -9,7 +9,8 @@ CREATE TYPE history_retention_cleanup_names AS ENUM (
   'followed_user_import_requests',
   'pending_user_import_requests',
   'copyright_trusted_flagger_changes',
-  'membership_change_replay_keys',
+  'membership_changes',
+  'review_dispute_lifecycle_changes',
   'membership_refund_attributions'
 );
 

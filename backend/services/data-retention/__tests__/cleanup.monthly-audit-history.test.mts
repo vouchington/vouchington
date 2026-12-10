@@ -1,0 +1,130 @@
+import { randomInt, randomUUID } from 'node:crypto'
+import {
+  createTestMembership,
+  createTestUser,
+  insertTestPost,
+  insertTestPostReview,
+  insertTestTopic,
+} from '@voucha/test-helpers'
+import { insertTestRefundSourceBoundaryChange } from '@voucha/test-helpers/entities/membership-source-rebinding'
+import { resolveTestRetentionDispute } from '@voucha/test-helpers/entities/moderation-retention'
+import { insertTestReviewDispute } from '@voucha/test-helpers/entities/review-disputes'
+import { readTestReviewDisputeHistory } from '@voucha/test-helpers/entities/review-dispute-history-retention'
+import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
+import {
+  readRemainingHistoryIds,
+  reserveHistoryRetentionFixtureIds,
+} from '@voucha/test-helpers/history-retention-reads'
+import { describe, expect, it } from 'vitest'
+import { runDataRetentionCleanup } from '../cleanup.mts'
+
+describe('monthly audit history retention', () => {
+  it('expires membership changes at the fiscal boundary and preserves held members', async () => {
+    const kind = 'membership_changes'
+    const ids = await reserveHistoryRetentionFixtureIds(kind)
+    const year = randomInt(3000, 9000)
+    const boundary = new Date(Date.UTC(year, 0, 1))
+    const old = new Date(boundary.getTime() - 1)
+    const member = await createTestMembership({ user_id: (await createTestUser()).id })
+    const held = await createTestMembership({ user_id: (await createTestUser()).id })
+    const placer = await createTestUser({ administrator: true })
+    await createTestPreservationHold(held.user_id, placer.id, 'retention test')
+    const [expired, current, preserved] = await Promise.all([
+      insertTestRefundSourceBoundaryChange({
+        userId: member.user_id,
+        sourceId: member.membership_source_id,
+        at: old,
+      }),
+      insertTestRefundSourceBoundaryChange({
+        userId: member.user_id,
+        sourceId: member.membership_source_id,
+        at: boundary,
+      }),
+      insertTestRefundSourceBoundaryChange({
+        userId: held.user_id,
+        sourceId: held.membership_source_id,
+        at: old,
+      }),
+    ])
+    ids.push(expired.targetId, current.targetId, preserved.targetId)
+    await runDataRetentionCleanup(
+      { batchSize: 1, maxBatches: 3 },
+      {
+        families: ['histories'],
+        histories: {
+          kinds: [kind],
+          now: new Date(Date.UTC(year + 7, 0, 1)),
+          lowerBoundDate: old,
+          upperBoundDate: new Date(boundary.getTime() + 1),
+        },
+      },
+    )
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([preserved.targetId, current.targetId])
+  })
+
+  it('keeps recent changes, open disputes, recent dispositions and held post authors', async () => {
+    const kind = 'review_dispute_lifecycle_changes'
+    const ids = await reserveHistoryRetentionFixtureIds(kind)
+    const year = randomInt(3000, 9000)
+    const now = new Date(Date.UTC(year, 6, 15))
+    const cutoff = new Date(Date.UTC(year - 3, 6, 15))
+    const old = new Date(cutoff.getTime() - 1)
+    const author = await createTestUser()
+    const heldAuthor = await createTestUser()
+    const claimant = await createTestUser()
+    const placer = await createTestUser({ administrator: true })
+    await createTestPreservationHold(heldAuthor.id, placer.id, 'retention test')
+
+    async function dispute(authorId: string, at: Date, resolvedAt?: Date): Promise<string> {
+      const suffix = randomUUID()
+      const postId = await insertTestPost({
+        title: 'Review dispute retention',
+        slug: `review-retention-${suffix}`,
+        markdown: 'Review dispute retention fixture.',
+        postType: 'review',
+        createdById: authorId,
+      })
+      const topicId = await insertTestTopic({
+        name: `Review retention ${suffix}`,
+        slug: `review-retention-${suffix}`,
+        createdById: authorId,
+      })
+      await insertTestPostReview(postId, topicId, 3)
+      const disputeId = await insertTestReviewDispute({
+        postId,
+        topicId,
+        disputantUserId: claimant.id,
+        createdAt: at,
+        lifecycleCreatedAt: at,
+      })
+      if (resolvedAt) await resolveTestRetentionDispute(disputeId, resolvedAt)
+      const [id] = await readTestReviewDisputeHistory(disputeId)
+      if (!id) throw new Error('Expected the dispute fixture to write history')
+      ids.push(id)
+      return id
+    }
+
+    const [expired, current, open, recent, held] = await Promise.all([
+      dispute(author.id, old, old),
+      dispute(author.id, cutoff, cutoff),
+      dispute(author.id, old),
+      dispute(author.id, old, new Date(Date.UTC(year, 2, 15))),
+      dispute(heldAuthor.id, old, old),
+    ])
+    await runDataRetentionCleanup(
+      { batchSize: 2, maxBatches: 4 },
+      {
+        families: ['histories'],
+        histories: {
+          kinds: [kind],
+          now,
+          lowerBoundDate: old,
+          upperBoundDate: new Date(cutoff.getTime() + 1),
+        },
+      },
+    )
+    const remaining = await readRemainingHistoryIds(kind, ids)
+    expect(remaining).toEqual([current, open, recent, held].toSorted())
+    expect(remaining).not.toContain(expired)
+  })
+})

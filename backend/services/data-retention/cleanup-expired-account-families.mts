@@ -71,7 +71,8 @@ export async function cleanupExpiredAccountFamilies(
         followed_user_import_requests: { scanned: 0, changed: 0, hasMore: false },
         pending_user_import_requests: { scanned: 0, changed: 0, hasMore: false },
         copyright_trusted_flagger_changes: { scanned: 0, changed: 0, hasMore: false },
-        membership_change_replay_keys: { scanned: 0, changed: 0, hasMore: false },
+        review_dispute_lifecycle_changes: { scanned: 0, changed: 0, hasMore: false },
+        membership_changes: { scanned: 0, changed: 0, hasMore: false },
         membership_refund_attributions: { scanned: 0, changed: 0, hasMore: false },
       }
   const oauthFriendEdges = active('oauthFriendEdges')

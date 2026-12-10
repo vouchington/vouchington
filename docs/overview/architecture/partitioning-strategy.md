@@ -55,6 +55,25 @@ allowances in the [registry test](../../../backend/data-stores/psql/__tests__/sc
 Each conversion removes its allowance. Until conversion, those tables still use the existing
 monthly lifecycle in [partition retirement](../../../backend/data-stores/psql/migration-runner/).
 
+## Audit history row retention
+
+Membership changes and review-dispute changes retire through bounded monthly row sweeps in
+`runDataRetentionCleanup`. Membership changes use a regular table to enforce provider event
+uniqueness, with a cutoff seven years after the end of the change's UTC calendar year.
+Review-dispute changes start with one DEFAULT partition. The configured 36-month default,
+legal holds, and the six-month complaint-access window after disposition govern expiry.
+
+Whole-range age retirement is unsuitable for
+[`moderation_appeal_resolution_runs`](https://github.com/vouchington/vouchington/pull/5884) and
+[review-dispute resolution runs](https://github.com/vouchington/vouchington/pull/5783): references
+to a latest requested or draft-producing run can remain in any age range, so dropping a range
+would discard a result still in use.
+
+When enabling partition retirement for another parent, check inbound keys against the cleanup
+and the point at which producers can create references. The schema guard checks ordinary-table
+references against the effective retirement policy and rejects unused retained exceptions.
+[Schema guard](../../../backend/data-stores/psql/__tests__/schema-partition-foreign-keys.test.mts)
+
 ## Operating Explicit Ranges
 
 A populated default overlaps every prospective range. Create a standalone matching table, move the

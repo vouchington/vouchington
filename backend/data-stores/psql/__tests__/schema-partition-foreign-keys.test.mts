@@ -17,8 +17,6 @@ function retires(policy: PartitionDropPolicy | undefined): policy is PartitionDr
     policy !== undefined &&
     (policy.minimumRetentionDays !== null ||
       policy.minimumRetentionMonths !== undefined ||
-      policy.minimumRetentionCalendarYears !== undefined ||
-      policy.reviewDisputeHistory === true ||
       policy.retirementReferenceTables !== undefined ||
       policy.preDetachReferenceCleanups !== undefined)
   )

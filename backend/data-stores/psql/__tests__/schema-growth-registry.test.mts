@@ -23,7 +23,6 @@ const temporaryMonthlyAllowances = {
     'copyright_territorial_decisions',
     'copyright_territorial_redress_decisions',
   ],
-  7498: ['membership_changes', 'review_dispute_lifecycle_changes'],
   7499: [
     'community_post_review_changes',
     'post_clearance_changes',

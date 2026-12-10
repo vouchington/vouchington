@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { getDynamicConfigAuditRowId } from '@voucha/test-helpers/sql-dynamic-config'
-import { cleanupHistoryFixtureIds } from '@voucha/test-helpers/history-retention-reads'
+import { cleanupHistoryFixtureIds } from '@voucha/test-helpers/history-retention-cleanup'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { recordDynamicConfigChange } from '@services/dynamic-config-audit'
 import { listDynamicConfigNamespaceHistory } from './service.mts'

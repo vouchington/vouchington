@@ -77,7 +77,6 @@ describe('monthly partition retirement locks', () => {
       'communities, community_post_reviews, retained_user_identities',
     ],
     ['post_revisions', 'posts, users'],
-    ['review_dispute_lifecycle_changes', 'review_disputes, retained_user_identities'],
   ])('locks %s referenced tables, parent, and child without waiting', async (table, references) => {
     const statements: string[] = []
     const transaction = (async (statement: string) => {

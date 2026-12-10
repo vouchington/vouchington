@@ -19,15 +19,9 @@ export type PartitionDropPolicy = {
   minimumRetentionDays: number | null
   /** Calendar-month minimum for monthly legal history; overrides approximate day windows. */
   minimumRetentionMonths?: number
-  /** Full UTC calendar years after the year containing the last row in the range. */
-  minimumRetentionCalendarYears?: number
-  /** Bound waits in the existing retirement transaction, including FK teardown during DDL. */
-  retirementLockTimeoutMs?: number
   legalBasis?: string
   /** A partition-column FK to the held account's retained user identity. */
   legalHoldAccountColumn?: string
-  /** Review dispute evidence is also protected by a party's hold or a proceeding on the post. */
-  reviewDisputeHistory?: true
   /** History row is preserved by a legal hold on a copyright case party or review account. */
   copyrightHistory?: true
   /** Referenced tables whose FK teardown locks precede the history parent lock. */
@@ -40,9 +34,6 @@ export type PartitionDropPolicy = {
 
 type PolicyEntry = [string, PartitionDropPolicy]
 
-export const REVIEW_DISPUTE_HISTORY = 'review_dispute_lifecycle_changes'
-export const MEMBERSHIP_HISTORY_RETENTION_YEARS = 7
-export const REVIEW_DISPUTE_HISTORY_RETENTION = { minimum: 6, default: 36, maximum: 120 } as const
 export const MCP_CALL_AUDIT = 'mcp_call_audit_events'
 // 365-day ("up to 12 months") ceiling - 31-day max month - 1-day daily cleanup cadence = 333.
 export const MCP_CALL_AUDIT_RETENTION = { minimum: 90, default: 333, maximum: 333 } as const
@@ -176,24 +167,4 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
     },
   ],
   ...TRANSITION_HISTORY_POLICIES,
-  [
-    'membership_changes',
-    {
-      minimumRetentionDays: null,
-      minimumRetentionCalendarYears: MEMBERSHIP_HISTORY_RETENTION_YEARS,
-      retirementLockTimeoutMs: 250,
-      legalBasis: 'articles/privacy-policy.md',
-      legalHoldAccountColumn: 'user_id',
-    },
-  ],
-  [
-    REVIEW_DISPUTE_HISTORY,
-    {
-      minimumRetentionDays: null,
-      legalBasis: 'EU Regulation 2022/2065 Article 20(1)–(2)',
-      legalHoldAccountColumn: 'changed_by_id',
-      reviewDisputeHistory: true,
-      retirementReferenceTables: ['review_disputes', 'retained_user_identities'],
-    },
-  ],
 ])

@@ -13,7 +13,6 @@ import {
   getAiUsageReplayRefusal,
   prepareAiUsagePartitionRetirement,
 } from './ai-usage-partition-retirement.mts'
-import { applyRetirementLockBudget } from './apply-retirement-lock-budget.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
 import { rebuildHeldMonthlyPartition } from './rebuild-held-monthly-partition.mts'
 import { clearBoundedFeedbackReferences } from './feedback-reference-retirement.mts'
@@ -49,7 +48,7 @@ export async function guardAndRetireMonthlyPartition(
     if (refusal) {
       if (maxHeldRows === undefined || !policy) return refusal
       const { rows } = await transaction(
-        unprotectedRowProbeSql(partition, inFlightSources(policy, referenceDate, candidate)),
+        unprotectedRowProbeSql(partition, inFlightSources(referenceDate, candidate)),
       )
       if (rows.length === 0) return refusal
     }
@@ -58,7 +57,6 @@ export async function guardAndRetireMonthlyPartition(
       "/* retireAiUsagePartition:transactionBudget */ SELECT set_config('transaction_timeout', '2s', true)",
     )
   }
-  await applyRetirementLockBudget(transaction, policy?.retirementLockTimeoutMs)
   // Party writers update this generation before appending history. Fence them first so the
   // final hold probe cannot miss an already-held account newly joining a case.
   if (policy?.copyrightHistory) {
@@ -83,11 +81,7 @@ export async function guardAndRetireMonthlyPartition(
     `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE${historyLockNowait}`,
   )
   if (table === AI_USAGE_RECORDS) await assertAiUsageRetirementBounds(transaction, partition)
-  // Review-dispute retirement already locks retained identities, which every new account hold references.
-  if (
-    policy?.copyrightHistory ||
-    (policy?.legalHoldAccountColumn && !policy.reviewDisputeHistory)
-  ) {
+  if (policy?.copyrightHistory || policy?.legalHoldAccountColumn) {
     // Refuse immediately if a hold writer is active while we own the history locks.
     await transaction(
       '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',

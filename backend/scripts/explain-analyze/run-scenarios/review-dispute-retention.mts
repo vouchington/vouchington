@@ -4,7 +4,6 @@ import { getMinUuidv7ForDate } from '@modules/utils'
 import { cleanupReviewDisputeResolutionRuns } from '@services/data-retention/cleanup-ai-rerun-outcomes'
 import { getRetentionCutoffDate } from '@services/data-retention/cleanup-options'
 import { getReviewDisputeByIdFromPrimary, listDisputesForPost } from '@services/review-disputes'
-import { captureHeldRowCopy } from './review-dispute-held-row-copy.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
@@ -77,7 +76,6 @@ export async function runReviewDisputeRetentionScenario(): Promise<void> {
     const otherDisputeIds = await seedDisputeLifecycleNoise(disputeId)
     try {
       await captureDisputeLifecycleRead(disputeId)
-      await captureHeldRowCopy(disputeId)
     } finally {
       await write(
         '/* cleanupDisputeLifecycleNoise */ DELETE FROM review_disputes WHERE id = ANY($1::uuid[])',

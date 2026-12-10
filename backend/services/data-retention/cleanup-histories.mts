@@ -1,10 +1,9 @@
 import { beginTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { MEMBERSHIP_HISTORY_RETENTION_YEARS } from '@data-stores/psql/config-driven/utils/partition-drop-policies'
+import { reviewDisputeHistoryRetentionConfig } from './review-dispute-history-config.mts'
+import { historyCutoffFor } from './cleanup-history-cutoffs.mts'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
-import { getRetentionCutoffDate } from './cleanup-options.mts'
-import { getCopyrightTrustedFlaggerChangeRetentionDays } from './config.mts'
 import {
   HISTORY_KINDS,
   hasMonotonicEligibility,
@@ -47,7 +46,10 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   const batchSize = normalizePositiveInteger(options.batchSize, DEFAULT_BATCH_SIZE, 'batchSize')
   const maxBatches = assertPositiveInteger(options.maxBatches, 'maxBatches')
   const now = options.now ?? new Date()
-  const cutoff = cutoffFor(kind, now)
+  if (kind === 'review_dispute_lifecycle_changes') {
+    await reviewDisputeHistoryRetentionConfig.waitForInitialization()
+  }
+  const cutoff = historyCutoffFor(kind, now)
   const lowerBoundId = options.lowerBoundDate ? getMinUuidv7ForDate(options.lowerBoundDate) : null
   const upperBoundId = options.upperBoundDate ? getMinUuidv7ForDate(options.upperBoundDate) : null
   let scanned = 0
@@ -60,6 +62,7 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
       kind,
       batchSize,
       cutoff,
+      now,
       lowerBoundId,
       upperBoundId,
       testCursorId,
@@ -75,44 +78,11 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   return { scanned, changed, hasMore }
 }
 
-function cutoffFor(kind: HistoryKind, now: Date): Date {
-  const fiscalYear = now.getUTCFullYear() - MEMBERSHIP_HISTORY_RETENTION_YEARS
-  const fiscalCutoff = new Date(Date.UTC(fiscalYear, 0, 1))
-  const trustedDays = getCopyrightTrustedFlaggerChangeRetentionDays()
-  return (
-    {
-      dynamic_configuration_revisions: subtractUtcMonths(now, 12),
-      fediverse_instance_integration_changes: subtractUtcMonths(now, 12),
-      rss_feed_setting_changes: getRetentionCutoffDate(90, now),
-      followed_user_import_requests: now,
-      pending_user_import_requests: getRetentionCutoffDate(180, now),
-      membership_change_replay_keys: fiscalCutoff,
-      membership_refund_attributions: fiscalCutoff,
-      community_agent_prompt_revisions: now,
-      copyright_trusted_flagger_changes: getRetentionCutoffDate(trustedDays, now),
-    } satisfies Record<HistoryKind, Date>
-  )[kind]
-}
-
-function subtractUtcMonths(now: Date, months: number): Date {
-  const firstOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, 1))
-  const daysInMonth = new Date(
-    Date.UTC(firstOfMonth.getUTCFullYear(), firstOfMonth.getUTCMonth() + 1, 0),
-  ).getUTCDate()
-  firstOfMonth.setUTCDate(Math.min(now.getUTCDate(), daysInMonth))
-  firstOfMonth.setUTCHours(
-    now.getUTCHours(),
-    now.getUTCMinutes(),
-    now.getUTCSeconds(),
-    now.getUTCMilliseconds(),
-  )
-  return firstOfMonth
-}
-
 async function cleanupHistoryPage(
   kind: HistoryKind,
   batchSize: number,
   cutoff: Date,
+  now: Date,
   lowerBoundId: string | null,
   upperBoundId: string | null,
   testCursorId: string | null,
@@ -134,15 +104,24 @@ async function cleanupHistoryPage(
       cursor_id: string | null
       sweep_cutoff_id: string | null
       is_sweep_complete: boolean
+      updated_at: Date
     }>(
       `/* readHistoryRetentionCursor */
-       SELECT cursor_id, sweep_cutoff_id, is_sweep_complete FROM history_retention_cursors
+       SELECT cursor_id, sweep_cutoff_id, is_sweep_complete, updated_at FROM history_retention_cursors
        WHERE cleanup_name = $1::history_retention_cleanup_names`,
       [kind],
     )
     if (!rows[0]) throw new Error(`${kind} history retention cursor is missing`)
     cursorId = rows[0].cursor_id
     const sweepComplete = rows[0].is_sweep_complete
+    if (
+      lowerBoundId === null &&
+      sweepComplete &&
+      (kind === 'membership_changes' || kind === 'review_dispute_lifecycle_changes') &&
+      rows[0].updated_at >= new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+    ) {
+      return { scanned: 0, changed: 0, hasMore: false, cursorId: null }
+    }
     const priorCutoffId = rows[0].sweep_cutoff_id
     if (priorCutoffId && (!sweepComplete || priorCutoffId > sweepCutoffId)) {
       sweepCutoffId = priorCutoffId
@@ -172,12 +151,12 @@ async function cleanupHistoryPage(
   const hasMore = residual.length > 0 || rows.length > forwardBudget
   let changed = 0
   if (pageIds.length > 0) {
-    // This transaction-local flag is accepted only by the five named immutable history
+    // This transaction-local flag is accepted only by the named immutable history
     // tables; updates and all other tables still reject mutation.
     await transaction(
       `/* enableHistoryRetentionDelete */ SELECT set_config('app.history_retention_cleanup', 'on', true)`,
     )
-    changed = await mutatePage(transaction, kind, pageIds, cutoff)
+    changed = await mutatePage(transaction, kind, pageIds, cutoff, now)
   }
   const nextCursorId = monotonic
     ? (forwardIds.at(-1) ?? cursorId)
