@@ -11,27 +11,6 @@ const slotStepMs = 60_000
 const receiptRelation = 'copyright_notice_email_intakes'
 export const reviewedRecommendationRelation = 'copyright_notice_email_reviewed_recommendations'
 
-export function seedReviews(candidates: readonly Candidate[], recentIds: string[]) {
-  const oldIds = candidates.map(candidate => candidate.id)
-  const oldReviewedAts = candidates.map(candidate => candidate.reviewedAt)
-  return timeSeed('seedReviews', [receiptRelation], () =>
-    write(sql`/* seedCopyrightReceiptReviewCapacity */
-    INSERT INTO copyright_notice_email_intakes
-      (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size, received_at, raw_media_type_id,
-       spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict, erased_at, review_decision, reviewed_at, reviewed_by_id, review_rationale_ciphertext)
-    SELECT id, 'explain-retirement-' || id::text, sha256(id::text::bytea), sha256(id::text::bytea), 12,
-      reviewed_at, (SELECT id FROM media_types WHERE mime_type = 'message/rfc822'),
-      'pass', 'pass', 'pass', 'pass', 'pass', reviewed_at, 'rejected', reviewed_at, ${seedUser.id}::uuid, 'v1:fixture'
-    FROM (
-      SELECT id, reviewed_at
-      FROM unnest(${oldIds}::uuid[], ${oldReviewedAts}::timestamptz[]) AS old(id, reviewed_at)
-      UNION ALL
-      SELECT id, CURRENT_TIMESTAMP - interval '1 year' FROM unnest(${recentIds}::uuid[]) AS recent(id)
-    ) AS fixture
-    ORDER BY hashtext(id::text)`),
-  )
-}
-
 export function makeOldCandidates(timestamp: number, count: number, oldStride: number) {
   const reviewedBaseMs = timestamp + count * oldStride * slotStepMs + 86_400_000
   const holdBaseMs = reviewedBaseMs + 86_400_000
