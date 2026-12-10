@@ -76,7 +76,7 @@ ON posts (id DESC)
 WHERE deleted_at IS NULL AND (rejected_at IS NOT NULL OR in_review_at IS NOT NULL);
 
 COMMENT ON TABLE post_clearance_changes IS 'Append-only audit log of post clearance transitions.
-Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers the post author account.
+Retention window: 72 calendar months. The retention sweep deletes rows past that minimum, and never while an open legal preservation hold covers the post author account.
 Retention owner: runDataRetentionCleanup, moderation clearance';
 COMMENT ON COLUMN post_clearance_changes.post_id IS 'The post whose clearance state changed.';
 COMMENT ON COLUMN post_clearance_changes.post_author_user_id IS 'Retained identity of the post author when this decision occurred, or NULL for an authorless post; populated from posts by the insert trigger.';

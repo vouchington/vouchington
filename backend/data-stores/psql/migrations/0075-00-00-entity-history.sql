@@ -24,7 +24,7 @@ CREATE INDEX IF NOT EXISTS idx_post_revisions__revised_by_id
   ON post_revisions (revised_by_id) WHERE revised_by_id IS NOT NULL;
 
 COMMENT ON TABLE post_revisions IS 'Append-only revision log for posts. Stores per-field before/after diffs.
-Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire.
+Retention window: 72 calendar months. The retention sweep deletes rows past that minimum.
 Retention owner: runDataRetentionCleanup, post revisions';
 COMMENT ON COLUMN post_revisions.post_id IS 'The post this revision is for.';
 COMMENT ON COLUMN post_revisions.revision_type IS 'Type of change: create, update, or delete.';
@@ -54,7 +54,7 @@ CREATE INDEX IF NOT EXISTS idx_topic_revisions__revised_by_id
   ON topic_revisions (revised_by_id) WHERE revised_by_id IS NOT NULL;
 
 COMMENT ON TABLE topic_revisions IS 'Append-only revision log for topics. Stores per-field before/after diffs.
-Retention window: 12 calendar months. Only whole monthly partitions past that minimum retire.
+Retention window: 12 calendar months. The retention sweep deletes rows past that minimum.
 Retention owner: runDataRetentionCleanup, topic revisions';
 COMMENT ON COLUMN topic_revisions.topic_id IS 'The topic this revision is for.';
 COMMENT ON COLUMN topic_revisions.revision_type IS 'Type of change: create, update, or delete.';

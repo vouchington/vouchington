@@ -24729,7 +24729,7 @@
           "ordinalPosition": 8
         }
       },
-      "comment": "Append-only audit history for community publication decisions and platform overrides.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers the post author account.\nRetention owner: runDataRetentionCleanup, community publication review",
+      "comment": "Append-only audit history for community publication decisions and platform overrides.\nRetention window: 72 calendar months. The retention sweep deletes rows past that minimum, and never while an open legal preservation hold covers the post author account.\nRetention owner: runDataRetentionCleanup, community publication review",
       "foreignKeys": {
         "community_post_review_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -104056,7 +104056,7 @@
           "ordinalPosition": 6
         }
       },
-      "comment": "Append-only audit log of post clearance transitions.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers the post author account.\nRetention owner: runDataRetentionCleanup, moderation clearance",
+      "comment": "Append-only audit log of post clearance transitions.\nRetention window: 72 calendar months. The retention sweep deletes rows past that minimum, and never while an open legal preservation hold covers the post author account.\nRetention owner: runDataRetentionCleanup, moderation clearance",
       "foreignKeys": {
         "post_clearance_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -107664,7 +107664,7 @@
           "ordinalPosition": 3
         }
       },
-      "comment": "Append-only revision log for posts. Stores per-field before/after diffs.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire.\nRetention owner: runDataRetentionCleanup, post revisions",
+      "comment": "Append-only revision log for posts. Stores per-field before/after diffs.\nRetention window: 72 calendar months. The retention sweep deletes rows past that minimum.\nRetention owner: runDataRetentionCleanup, post revisions",
       "foreignKeys": {
         "post_revisions_post_id_fkey": {
           "columns": ["post_id"],
@@ -166127,7 +166127,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Append-only revision log for topics. Stores per-field before/after diffs.\nRetention window: 12 calendar months. Only whole monthly partitions past that minimum retire.\nRetention owner: runDataRetentionCleanup, topic revisions",
+      "comment": "Append-only revision log for topics. Stores per-field before/after diffs.\nRetention window: 12 calendar months. The retention sweep deletes rows past that minimum.\nRetention owner: runDataRetentionCleanup, topic revisions",
       "foreignKeys": {
         "topic_revisions_revised_by_id_fkey": {
           "columns": ["revised_by_id"],

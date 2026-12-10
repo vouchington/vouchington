@@ -3,13 +3,13 @@ import { createTestUser, insertTestPost } from '@voucha/test-helpers'
 import { readTestPostRevisionChild } from '@voucha/test-helpers/entities/post-revisions'
 import { createPostRevision } from './index.mts'
 
-describe('monthly post revisions', () => {
-  it('routes a new revision to a bootstrap child', async () => {
+describe('post revision storage', () => {
+  it('routes a new revision to the default child', async () => {
     const user = await createTestUser({ administrator: true })
     const suffix = crypto.randomUUID()
     const postId = await insertTestPost({
-      title: `Monthly revision ${suffix}`,
-      slug: `monthly-revision-${suffix}`,
+      title: `Post revision ${suffix}`,
+      slug: `default-revision-${suffix}`,
       createdById: user.id,
       markdown: 'Current post',
     })
@@ -19,10 +19,6 @@ describe('monthly post revisions', () => {
       { title: { before: 'Before', after: 'After' } },
       user.id,
     )
-    expect(await readTestPostRevisionChild(revision.id)).toBe(
-      `post_revisions__p_${revision.created_at.getUTCFullYear()}_${String(
-        revision.created_at.getUTCMonth() + 1,
-      ).padStart(2, '0')}`,
-    )
+    expect(await readTestPostRevisionChild(revision.id)).toBe('post_revisions_default')
   })
 })
