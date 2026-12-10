@@ -30,16 +30,15 @@ test.describe('Experience Create — submit redirects to post detail', () => {
 
     const suffix = randomSuffix()
 
-    await page.getByTestId('experience-template-key-trigger').press(' ')
-    await page.getByTestId('experience-template-key-option-bank-account').click()
-
-    await page.getByTestId('topic-autocomplete-input').pressSequentially(bankTopicName)
+    await page.getByRole('combobox', { name: 'Primary topic', exact: true }).fill(bankTopicName)
     await page.getByTestId('topic-autocomplete-item').filter({ hasText: bankTopicName }).click()
 
-    await page.getByLabel('Result *').click()
-    await page.getByRole('listbox').getByRole('option', { name: 'Approved' }).click()
+    await page.getByLabel('Attempt').selectOption('apply')
+    await page.getByLabel('Outcome', { exact: true }).selectOption('approved')
+    await page.getByLabel('Date', { exact: true }).fill('2026-11-08')
+    await page.getByLabel('Bonus requirements').fill('Three monthly deposits')
 
-    await page.getByTestId('post-form-title-input').pressSequentially(`Test Experience ${suffix}`)
+    await page.getByTestId('post-form-title-input').fill(`Test Experience ${suffix}`)
     await page
       .getByTestId('post-form-content-textarea')
       .pressSequentially('Test experience content.')
@@ -48,5 +47,11 @@ test.describe('Experience Create — submit redirects to post detail', () => {
     await page.getByTestId('post-form-submit').click()
 
     await expect(page).toHaveURL(/\/experience\/[^/]+$/)
+    const detail = page.getByTestId('experience-row')
+    await expect(detail.filter({ hasText: 'Outcome' })).toContainText('Approved')
+    await expect(detail.filter({ hasText: 'Date' })).toContainText('November 8, 2026')
+    await expect(detail.filter({ hasText: 'Bonus requirements' })).toContainText(
+      'Three monthly deposits',
+    )
   })
 })

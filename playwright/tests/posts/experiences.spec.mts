@@ -76,7 +76,7 @@ test.describe('Create Experience Page', () => {
     await expect(page.getByLabel('Account type')).toBeVisible()
   })
 
-  test('uses a neutral outcome and accepts month precision on an untemplated topic', async ({
+  test('publishes a month-precision free-form experience with the selected topics', async ({
     page,
   }) => {
     await loginAsUser(page, contributorId)
@@ -84,9 +84,28 @@ test.describe('Create Experience Page', () => {
 
     await page.getByRole('combobox', { name: 'Primary topic', exact: true }).fill(untemplatedName)
     await page.getByTestId('topic-autocomplete-item').filter({ hasText: untemplatedName }).click()
+    const additionalTopics = page.getByRole('combobox', { name: 'Additional topics' })
+    await additionalTopics.fill(bankAccountName)
+    await page.getByTestId('topic-autocomplete-item').filter({ hasText: bankAccountName }).click()
+    await page.getByRole('button', { name: 'Remove topic' }).click()
+    await additionalTopics.fill(creditCardName)
+    await page.getByTestId('topic-autocomplete-item').filter({ hasText: creditCardName }).click()
     await page.getByLabel('What happened?').fill('The group found a new trail')
     await page.getByLabel('Date precision').selectOption('month')
     await page.getByLabel('Date', { exact: true }).fill('2026-11')
-    await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2026-11')
+    await page
+      .getByTestId('post-form-content-textarea')
+      .pressSequentially('We hiked the trail as a group.')
+    await page.getByTestId('post-form-submit').click()
+
+    await expect(page).toHaveURL(/\/experience\/[^/]+$/)
+    await expect(page.getByTestId('experience-row').filter({ hasText: 'Outcome' })).toContainText(
+      'The group found a new trail',
+    )
+    await expect(page.getByTestId('experience-row').filter({ hasText: 'Date' })).toHaveText(
+      'DateNovember 2026',
+    )
+    const topicLabels = page.getByTestId('topic-label')
+    await expect(topicLabels).toHaveText([untemplatedName, creditCardName])
   })
 })
