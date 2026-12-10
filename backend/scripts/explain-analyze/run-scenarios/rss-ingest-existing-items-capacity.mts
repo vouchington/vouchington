@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { beginTransaction, write } from '@data-stores/psql'
-import { getExistingRssFeedItems } from '@services/rss-feed-items/upsert-existing'
+import { buildExistingRssFeedItemsQuery } from '@services/rss-feed-items/upsert-existing'
+import type { ExistingRssFeedItemRow } from '@services/rss-feed-items/upsert-queries'
+import { chunkArray } from '@services/rss-feed-items/processing-limits'
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -79,12 +81,13 @@ export async function runRssIngestExistingItemsCapacity(): Promise<void> {
     await runAndCapture(
       scenario,
       async () => {
-        const rows = await getExistingRssFeedItems(
-          fixture.feedId,
-          fixture.hostnameId,
-          guids,
-          transaction,
-        )
+        const rows: ExistingRssFeedItemRow[] = []
+        for (const chunk of chunkArray(guids, chunkSize)) {
+          const batch = await transaction<ExistingRssFeedItemRow>(
+            buildExistingRssFeedItemsQuery(fixture.feedId, fixture.hostnameId, chunk),
+          )
+          rows.push(...batch.rows)
+        }
         const actual = rows
           .map(({ id, guid, is_linked_to_current_feed, has_eligible_source }) => ({
             id,
