@@ -13,6 +13,8 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { createPageMetadata } from '@/lib/seo/metadata'
 
+export const dynamic = 'force-dynamic'
+
 interface PageProps {
   params: Promise<{ vertical: string }>
 }
