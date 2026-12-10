@@ -115,6 +115,25 @@ describe('Valkey workflow policy', () => {
   })
 
   it.each([
+    ['matching', sharedImage, []],
+    [
+      'stale',
+      `${valkeyRepository}:9.1.0@sha256:${'c'.repeat(64)}`,
+      [`${candidatePath}#smoke must use the shared digest-pinned Valkey image`],
+    ],
+  ])('checks a pull-only service with a %s pin', async (_name, image, expected) => {
+    const candidate = `jobs:
+  smoke:
+    services:
+      valkey-image:
+        image: ${image}
+    steps:
+      - run: ./dev/initialize backend
+`
+    expect(await valkeyViolations(candidate)).toEqual(expected)
+  })
+
+  it.each([
     ['a different digest', `image: ${valkeyRepository}:9.1.0@sha256:${'c'.repeat(64)}`],
     ['a digest without a tag', `image: ${valkeyRepository}@sha256:${valkeyDigest}`],
     ['an expression', 'image: ${{ vars.VALKEY_IMAGE }}'],

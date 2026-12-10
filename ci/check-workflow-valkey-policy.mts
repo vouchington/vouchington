@@ -60,9 +60,13 @@ export function checkWorkflowValkeyPolicy(
         step => step.uses === './.github/actions/configure-valkey',
       )
       const service = job.services?.valkey
-      if (service !== undefined || configuresValkey) {
+      const prePullService = job.services?.['valkey-image']
+      const images: unknown[] = []
+      if (service !== undefined || configuresValkey) images.push(service?.image)
+      if (prePullService !== undefined) images.push(prePullService?.image)
+      if (images.length > 0) {
         serviceWorkflows.add(path)
-        if (typeof service?.image !== 'string' || service.image !== sharedImage) {
+        if (images.some(image => typeof image !== 'string' || image !== sharedImage)) {
           violations.push(`${label} must use the shared digest-pinned Valkey image`)
         }
       }
