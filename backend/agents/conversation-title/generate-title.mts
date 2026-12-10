@@ -33,7 +33,8 @@ const callConversationTitleModel: ConversationTitleModelCaller = (
     schemaName: 'conversation_title',
     schema: TITLE_SCHEMA,
     parse: value => value as { title: string },
-    maxOutputTokens: 100,
+    maxOutputTokens: 1_000,
+    effort: 'low',
     safetyIdentifier,
     maxRetries: SYNCHRONOUS_REQUEST_RETRY_POLICY.maxRetries,
   })

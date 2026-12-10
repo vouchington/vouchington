@@ -5,7 +5,7 @@ import { runAutotaggerAgentLoop, type AutotaggerAgentBounds } from './agent-loop
 import { buildAutotaggerAgentTools, type SearchTopics } from './agent-tools.mts'
 
 const CANDIDATES = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']
-const BOUNDS: AutotaggerAgentBounds = { maxTurns: 4, maxToolCalls: 2, maxOutputTokens: 100 }
+const BOUNDS: AutotaggerAgentBounds = { maxTurns: 4, maxToolCalls: 2, maxOutputTokens: 10_000 }
 
 const submit = (...ids: string[]) => ({ name: 'submit_topics', input: { topic_ids: ids } })
 const search = (query: string) => ({ name: 'lookup_candidate_topics', input: { query } })
@@ -127,7 +127,7 @@ describe('runAutotaggerAgentLoop', () => {
     })
   })
 
-  it('caps each turn at the output tokens left and stops when none are', async () => {
+  it('caps each turn at the output tokens left and stops below the per-turn floor', async () => {
     const turn = (outputTokens: number) =>
       makeToolTurnResult([search(`q${outputTokens}`)], {
         usage: {
@@ -139,11 +139,48 @@ describe('runAutotaggerAgentLoop', () => {
           reasoningOutputTokens: 0,
         },
       })
-    const { result, requests } = run([turn(60), turn(40)], {
-      bounds: { maxTurns: 5, maxToolCalls: 9, maxOutputTokens: 100 },
+    const { result, requests } = run([turn(1_200), turn(400)], {
+      bounds: { maxTurns: 5, maxToolCalls: 9, maxOutputTokens: 2_500 },
     })
     await expect(result).resolves.toMatchObject({ topicIds: [], end: 'output-budget-exhausted' })
-    expect(requests.map(request => request.maxOutputTokens)).toEqual([100, 40])
+    expect(requests.map(request => request.maxOutputTokens)).toEqual([2_500, 1_300])
+  })
+
+  it('tells the model to submit after a turn with no tool call, then accepts the submission', async () => {
+    const { result, requests } = run([
+      makeToolTurnResult([]),
+      makeToolTurnResult([submit(CANDIDATES[0]!)]),
+    ])
+    await expect(result).resolves.toMatchObject({ topicIds: [CANDIDATES[0]], end: 'submitted' })
+    expect(requests[1]!.messages.at(-1)).toEqual({
+      role: 'user',
+      text: expect.stringContaining('submit_topics'),
+    })
+  })
+
+  it('stops with no topics after two turns in a row with no tool call', async () => {
+    const { result, callTurn } = run([makeToolTurnResult([]), makeToolTurnResult([])])
+    await expect(result).resolves.toMatchObject({ topicIds: [], end: 'stalled', turns: 2 })
+    expect(callTurn).toHaveBeenCalledTimes(2)
+  })
+
+  it("replays the model's provider items on the next turn", async () => {
+    const providerItems = [
+      { type: 'thinking', thinking: 'Rust fits.', signature: 'sig-1' },
+      {
+        type: 'tool_use',
+        id: 'toolu_1',
+        name: 'lookup_candidate_topics',
+        input: { query: 'rust' },
+      },
+    ]
+    const first = makeToolTurnResult([search('rust')])
+    const { result, requests } = run([
+      { ...first, output: { ...first.output, providerItems } },
+      makeToolTurnResult([submit()]),
+    ])
+    await expect(result).resolves.toMatchObject({ end: 'submitted' })
+    expect(requests[1]!.messages[1]).toMatchObject({ role: 'assistant', providerItems })
   })
 
   it('stops with no topics when the model repeats the same calls', async () => {

@@ -31,7 +31,7 @@ const DEFAULTS: AutotaggerPaidLimitsFields = {
   rss_collaborative_pro_max_topics: 4,
   agent_max_turns: 6,
   agent_max_tool_calls: 8,
-  agent_max_output_tokens: 3000,
+  agent_max_output_tokens: 8000,
 }
 
 export const AUTOTAGGER_PAID_LIMITS_CONFIG_KEY = 'autotagger-paid-limits'

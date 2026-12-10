@@ -38,10 +38,11 @@ describe('callAppealModel against a recorded Anthropic response', () => {
     const body = replay.requests[0]?.json() as Record<string, unknown> | undefined
     expect(body).toMatchObject({
       model: 'claude-haiku-5-5',
-      max_tokens: 1500,
+      max_tokens: 4000,
       messages: [{ role: 'user', content: INPUT }],
       metadata: { user_id: 'appellant-hash' },
       output_config: {
+        effort: 'medium',
         format: {
           type: 'json_schema',
           schema: {

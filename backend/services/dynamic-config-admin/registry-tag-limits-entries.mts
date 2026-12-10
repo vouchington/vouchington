@@ -73,8 +73,9 @@ export const tagLimitsDynamicConfigRegistryEntries = [
         50,
       ),
       agent_max_output_tokens: agentBoundField(
-        'Most output tokens one reasoning autotagger run may spend across all turns; also caps each turn.',
+        'Most output tokens one reasoning autotagger run may spend across all turns, thinking included; also caps each turn. A run stops when under 1,000 remain.',
         20_000,
+        1_000,
       ),
     },
   }),
@@ -89,6 +90,6 @@ function tagLimitField(description: string, maxValue = MAX_MANUAL_TAGS) {
   }
 }
 
-function agentBoundField(description: string, maxValue: number) {
-  return { description, minValue: 1, maxValue: maxValue, integer: true }
+function agentBoundField(description: string, maxValue: number, minValue = 1) {
+  return { description, minValue, maxValue, integer: true }
 }

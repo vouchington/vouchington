@@ -44,10 +44,11 @@ describe('callCopyrightAppealRecommendationModel against a recorded Anthropic re
 
     expect(replay.requests[0]?.json()).toMatchObject({
       model: 'claude-haiku-5-5',
-      max_tokens: 2000,
+      max_tokens: 4000,
       messages: [{ role: 'user', content: INPUT }],
       metadata: { user_id: 'appeal-hash' },
       output_config: {
+        effort: 'medium',
         format: {
           type: 'json_schema',
           schema: {

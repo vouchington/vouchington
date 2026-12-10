@@ -51,7 +51,7 @@ describe('callCopyrightSubmissionGuidanceModel against recorded Anthropic respon
       | undefined
     expect(body).toMatchObject({
       model: 'claude-haiku-5-5',
-      max_tokens: 2000,
+      max_tokens: 4000,
       messages: [{ role: 'user', content: INPUT }],
       metadata: { user_id: 'guidance-hash' },
     })

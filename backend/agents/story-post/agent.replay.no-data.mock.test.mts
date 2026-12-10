@@ -37,10 +37,11 @@ describe('callStoryPostModel against a recorded Anthropic response', () => {
 
     expect(replay.requests[0]?.json()).toMatchObject({
       model: 'claude-haiku-5-5',
-      max_tokens: 800,
+      max_tokens: 2000,
       messages: [{ role: 'user', content: INPUT }],
       metadata: { user_id: 'story-id' },
       output_config: {
+        effort: 'low',
         format: {
           type: 'json_schema',
           schema: { required: ['title', 'ai_summary_markdown'], additionalProperties: false },

@@ -59,7 +59,8 @@ export const callDisputeModel: DisputeModelCaller = (input, safetyIdentifier, { 
     schema: DISPUTE_JSON_SCHEMA,
     // The schema (enum included) already validated the answer.
     parse: value => value as DisputeOutput,
-    maxOutputTokens: 1500,
+    maxOutputTokens: 4_000,
+    effort: 'medium',
     safetyIdentifier,
     // SYSTEM_PROMPT embeds the full content policy, a stable large static prefix. Versioned so a
     // prompt edit can be paired with a key bump to invalidate.

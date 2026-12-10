@@ -136,7 +136,7 @@
     "@voucha/mcp": "workspace:^",
     "@voucha/test-helpers": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/ai": "^0.4.1",
+    "@vouchington/ai": "^0.5.0",
     "@vouchington/mcp-server": "^0.2.1",
     "@vouchington/postgres": "^0.6.2",
     "@vouchington/rss-parser": "^0.1.0",

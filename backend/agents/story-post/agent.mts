@@ -47,7 +47,8 @@ export const callStoryPostModel: StoryPostModelCaller = (input, safetyIdentifier
     schemaName: 'story_post_generation',
     schema: STORY_POST_SCHEMA,
     parse: parseStoryPostOutput,
-    maxOutputTokens: 800,
+    maxOutputTokens: 2_000,
+    effort: 'low',
     safetyIdentifier,
     // SYSTEM_INSTRUCTIONS is a static prefix shared by every story-post call. Versioned so a
     // prompt edit can be paired with a key bump to invalidate.

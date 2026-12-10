@@ -50,6 +50,7 @@ describe('callCopyrightEmailIntakeModel against a recorded Anthropic response', 
       messages: [{ role: 'user', content: INPUT }],
       metadata: { user_id: 'intake-hash' },
       output_config: {
+        effort: 'medium',
         format: {
           type: 'json_schema',
           schema: {

@@ -56,7 +56,7 @@ const dependencies = (callTurn: AgentToolTurnCaller) => ({
   selection: TEST_MODEL_SELECTION,
   callTurn,
   search: () => Promise.resolve([]),
-  bounds: { maxTurns: 4, maxToolCalls: 2, maxOutputTokens: 1000 },
+  bounds: { maxTurns: 4, maxToolCalls: 2, maxOutputTokens: 10_000 },
 })
 
 describe.each([

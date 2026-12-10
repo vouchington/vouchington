@@ -41,10 +41,11 @@ describe('generateChatTitleFromInput against a recorded Anthropic response', () 
 
     expect(replay.requests[0]?.json()).toMatchObject({
       model: 'claude-haiku-5-5',
-      max_tokens: 100,
+      max_tokens: 1000,
       messages: [{ role: 'user', content: INPUT }],
       metadata: { user_id: 'user-hash' },
       output_config: {
+        effort: 'low',
         format: {
           type: 'json_schema',
           schema: { required: ['title'], additionalProperties: false },

@@ -39,7 +39,7 @@ const dependencies = (callTurn: AgentToolTurnCaller) => ({
   selection: TEST_MODEL_SELECTION,
   callTurn,
   search: () => Promise.resolve([]),
-  bounds: { maxTurns: 4, maxToolCalls: 4, maxOutputTokens: 1000 },
+  bounds: { maxTurns: 4, maxToolCalls: 4, maxOutputTokens: 10_000 },
 })
 
 const search = () =>
@@ -293,7 +293,7 @@ describe('executeAutotaggerAgentRun failures (real PG)', () => {
     ).resolves.toBe('persisted')
 
     expect(callTurn).toHaveBeenCalledTimes(2)
-    expect(callTurn.mock.calls[0]![0].maxOutputTokens).toBe(3000)
+    expect(callTurn.mock.calls[0]![0].maxOutputTokens).toBe(8000)
     expect(JSON.stringify(callTurn.mock.calls[1]![0].messages.at(-1))).toContain('topics')
     expect(await runFacts(fixture.subject)).toMatchObject({ provider_attempts_started: 1 })
   })

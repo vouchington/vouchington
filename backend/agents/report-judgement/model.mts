@@ -64,7 +64,8 @@ export const callJudgementModel: JudgementModelCaller = (input, safetyIdentifier
     schema: JUDGEMENT_JSON_SCHEMA,
     // The schema (enum included) already validated the answer.
     parse: value => value as JudgementOutput,
-    maxOutputTokens: 2_000,
+    maxOutputTokens: 4_000,
+    effort: 'medium',
     safetyIdentifier,
     // SYSTEM_PROMPT embeds the full content policy + report-reason coverage -- the largest
     // static prefix of any agent in the repo, and cached input is 10x cheaper. Versioned so a

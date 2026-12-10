@@ -123,6 +123,7 @@ export const callCopyrightEmailIntakeModel: CopyrightEmailIntakeModelCaller = (
     schema: OUTPUT_SCHEMA,
     parse: parseCopyrightEmailIntakeOutput,
     maxOutputTokens: 4_000,
+    effort: 'medium',
     safetyIdentifier,
     promptCacheKey: 'copyright-email-intake-v2',
     flex: true,

@@ -27,6 +27,6 @@
     "@anthropic-ai/sdk": "^1.16.0",
     "@modules/openai-utils": "workspace:^",
     "@modules/utils": "workspace:^",
-    "@vouchington/ai": "^0.4.1"
+    "@vouchington/ai": "^0.5.0"
   }
 }

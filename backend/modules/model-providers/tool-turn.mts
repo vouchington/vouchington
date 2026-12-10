@@ -19,9 +19,10 @@ export type GenerateToolTurnOptions = {
 }
 
 /**
- * One turn of a tool-using agent on whichever provider the caller selected. Every result requires
- * at least one tool call; a billed turn that cannot be used is a `ModelProviderError` carrying its
- * billed response.
+ * One turn of a tool-using agent on whichever provider the caller selected. Anthropic turns let the
+ * model choose (`tool_choice: auto`, so Haiku 5.5 can think), and a completed turn may return no
+ * tool calls: the caller must handle an empty `toolCalls`. OpenAI turns still require a call. A
+ * billed turn that cannot be used is a `ModelProviderError` carrying its billed response.
  */
 /* no-mistakes: integration=anthropic */
 /* no-mistakes: integration=openai */
