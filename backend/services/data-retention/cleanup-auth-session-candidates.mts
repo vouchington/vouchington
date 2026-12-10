@@ -74,22 +74,64 @@ export async function deleteExpiredLoginTokens(
   lowerBoundDate: Date | undefined,
 ): Promise<{ page: Candidate[]; deleted: number }> {
   const parameters: unknown[] = [getMinUuidv7ForDate(sweepCutoff)]
-  let predicate = `id < $1::uuid`
-  if (lowerBoundDate) {
-    parameters.push(getMinUuidv7ForDate(lowerBoundDate))
-    predicate += ` AND id >= $${parameters.length}::uuid`
-  }
-  if (cursor?.cursor_id) {
-    parameters.push(cursor.cursor_id)
-    predicate += ` AND id > $${parameters.length}::uuid`
-  }
+  if (lowerBoundDate) parameters.push(getMinUuidv7ForDate(lowerBoundDate))
+  if (cursor?.cursor_id) parameters.push(cursor.cursor_id)
   parameters.push(batchSize)
   const { rows } = await query<{ id: string }>(
-    `/* deleteAuthSessionRetentionTokenPage */
-     DELETE FROM ${name}
+    name === 'email_address_login_tokens'
+      ? lowerBoundDate
+        ? cursor?.cursor_id
+          ? `/* deleteAuthSessionRetentionTokenPage */
+     DELETE FROM email_address_login_tokens
      WHERE id = ANY(ARRAY(
-       SELECT id FROM ${name} WHERE ${predicate} ORDER BY id LIMIT $${parameters.length}
-     )) AND ${predicate}
+       SELECT id FROM email_address_login_tokens WHERE id < $1::uuid AND id >= $2::uuid AND id > $3::uuid ORDER BY id LIMIT $4
+     )) AND id < $1::uuid AND id >= $2::uuid AND id > $3::uuid
+     RETURNING id`
+          : `/* deleteAuthSessionRetentionTokenPage */
+     DELETE FROM email_address_login_tokens
+     WHERE id = ANY(ARRAY(
+       SELECT id FROM email_address_login_tokens WHERE id < $1::uuid AND id >= $2::uuid ORDER BY id LIMIT $3
+     )) AND id < $1::uuid AND id >= $2::uuid
+     RETURNING id`
+        : cursor?.cursor_id
+          ? `/* deleteAuthSessionRetentionTokenPage */
+     DELETE FROM email_address_login_tokens
+     WHERE id = ANY(ARRAY(
+       SELECT id FROM email_address_login_tokens WHERE id < $1::uuid AND id > $2::uuid ORDER BY id LIMIT $3
+     )) AND id < $1::uuid AND id > $2::uuid
+     RETURNING id`
+          : `/* deleteAuthSessionRetentionTokenPage */
+     DELETE FROM email_address_login_tokens
+     WHERE id = ANY(ARRAY(
+       SELECT id FROM email_address_login_tokens WHERE id < $1::uuid ORDER BY id LIMIT $2
+     )) AND id < $1::uuid
+     RETURNING id`
+      : lowerBoundDate
+        ? cursor?.cursor_id
+          ? `/* deleteAuthSessionRetentionTokenPage */
+     DELETE FROM phone_number_login_tokens
+     WHERE id = ANY(ARRAY(
+       SELECT id FROM phone_number_login_tokens WHERE id < $1::uuid AND id >= $2::uuid AND id > $3::uuid ORDER BY id LIMIT $4
+     )) AND id < $1::uuid AND id >= $2::uuid AND id > $3::uuid
+     RETURNING id`
+          : `/* deleteAuthSessionRetentionTokenPage */
+     DELETE FROM phone_number_login_tokens
+     WHERE id = ANY(ARRAY(
+       SELECT id FROM phone_number_login_tokens WHERE id < $1::uuid AND id >= $2::uuid ORDER BY id LIMIT $3
+     )) AND id < $1::uuid AND id >= $2::uuid
+     RETURNING id`
+        : cursor?.cursor_id
+          ? `/* deleteAuthSessionRetentionTokenPage */
+     DELETE FROM phone_number_login_tokens
+     WHERE id = ANY(ARRAY(
+       SELECT id FROM phone_number_login_tokens WHERE id < $1::uuid AND id > $2::uuid ORDER BY id LIMIT $3
+     )) AND id < $1::uuid AND id > $2::uuid
+     RETURNING id`
+          : `/* deleteAuthSessionRetentionTokenPage */
+     DELETE FROM phone_number_login_tokens
+     WHERE id = ANY(ARRAY(
+       SELECT id FROM phone_number_login_tokens WHERE id < $1::uuid ORDER BY id LIMIT $2
+     )) AND id < $1::uuid
      RETURNING id`,
     parameters,
   )

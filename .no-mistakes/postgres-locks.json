@@ -3473,12 +3473,6 @@
     },
     {
       "file": "backend/services/data-retention/cleanup-auth-session-candidates.mts",
-      "key": "4bd0912510fcd54701491d3225b2410d#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/data-retention/cleanup-auth-session-candidates.mts",
       "key": "e9bf8dbb2983fa32e007b6e4448cda43#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
@@ -3683,25 +3677,7 @@
     },
     {
       "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
-      "key": "37976437cbeb38b8091294375e390a4e#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
-      "key": "7077fbebd880470f5166d3d0239297e8#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
       "key": "7b34fae4bdeac24a3fe6042269a760c0#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
-      "key": "9462ca1730aef8f654763cae61b69efe#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
