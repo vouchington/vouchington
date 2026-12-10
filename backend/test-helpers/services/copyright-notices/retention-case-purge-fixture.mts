@@ -7,6 +7,18 @@ import { overrideDynamicConfigFieldsForTest } from '../../dynamic-config.mts'
 import { psqlQueueConfig } from '../../../queues/psql/enqueues/ordering-config.mts'
 import { processCopyrightActionIntent } from '../../../services/copyright-notices/index.mts'
 
+export async function seedCopyrightCasePurgeRecoveryClaims(noticeIds: readonly string[]) {
+  await write(sql`/* seedCopyrightCasePurgeRecoveryClaims */
+    INSERT INTO copyright_notice_storage_objects (storage_key, is_deletion_claimed, case_purge_key)
+    SELECT 'test-case-purge-claim/' || notice_id::text, true, notice_id
+    FROM unnest(${noticeIds}::uuid[]) notice_id`)
+}
+
+export async function clearCopyrightCasePurgeRecoveryClaims(noticeIds: readonly string[]) {
+  await write(sql`/* clearCopyrightCasePurgeRecoveryClaims */
+    DELETE FROM copyright_notice_storage_objects WHERE case_purge_key = ANY(${noticeIds}::uuid[])`)
+}
+
 /** One fork-local page limit. Never changes the shared Valkey configuration. */
 export function useCopyrightCasePurgePageSize() {
   let restore: (() => void) | undefined
