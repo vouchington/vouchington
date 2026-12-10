@@ -101,9 +101,13 @@ describe('GET /api/v1/my/notifications', () => {
       await request.authenticateAs(user)
 
       const response = await request.get('/api/v1/my/notifications').expect(200)
-      const digest = Object.values(response.body.notifications).find(
-        (notification: { kind: string }) => notification.kind === 'community_activity_digest',
-      ) as { params: Record<string, unknown> } | undefined
+      const notifications = response.body.notifications as Record<
+        string,
+        { kind: string; params: Record<string, unknown> }
+      >
+      const digest = Object.values(notifications).find(
+        notification => notification.kind === 'community_activity_digest',
+      )
 
       expect(digest?.params.data_points).toBe(0)
       expect(digest?.params).not.toHaveProperty('experiences')

@@ -103,7 +103,7 @@ describe('native experience REST response adapters', () => {
       viewer_count_capped: [],
     })
     await expect(partialMetrics.topics_metrics).resolves.toBe('no mapped metrics')
-    expect(partialMetrics.data_point_insights).toBeNull()
+    expect(partialMetrics).toHaveProperty('data_point_insights', null)
     const scalarMetrics = experienceTopicWire(ctx, { topic_metrics: 'no mapped metrics' })
     await expect(scalarMetrics.topic_metrics).resolves.toBe('no mapped metrics')
     expect(experienceTopicWire(requestContext('web'), output)).toBe(output)
