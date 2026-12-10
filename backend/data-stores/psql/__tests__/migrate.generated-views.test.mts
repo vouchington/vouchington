@@ -14,7 +14,7 @@ describe('generated managed views', () => {
     const logger = { error: vi.fn<() => void>(), log: vi.fn<() => void>() }
     const userViews = ['view_embedded_users', 'view_users_public', 'view_users_private']
     let paidMembershipViewExists = false
-    let userViewAttempts = 0
+    const dependencyOrder: string[] = []
 
     try {
       await runViews({
@@ -23,38 +23,38 @@ describe('generated managed views', () => {
         writer: recordStatements(outerStatements),
         withTransaction: async handler => {
           const statements: string[] = []
-          const write = recordStatements(statements)
-          const result = await handler((statement, values) => {
-            if (typeof statement === 'string') {
+          const result = await handler(
+            recordStatements(statements, statement => {
               if (statement.includes('CREATE OR REPLACE VIEW view_current_paid_memberships')) {
+                dependencyOrder.push('paid memberships')
                 paidMembershipViewExists = true
               }
               if (statement.includes('CREATE OR REPLACE VIEW view_users_private')) {
-                userViewAttempts++
-                if (!paidMembershipViewExists)
-                  return Promise.reject(new Error('Missing dependency'))
+                dependencyOrder.push('private users')
+                if (!paidMembershipViewExists) throw new Error('Missing dependency')
               }
-            }
-            return write(statement, values)
-          })
+            }),
+          )
           transactions.push(statements)
           return result
         },
       })
 
-      const rebuilt = transactions.find(statements =>
+      const rebuilt = transactions.filter(statements =>
         statements.some(statement =>
           statement.includes('CREATE OR REPLACE VIEW view_embedded_users'),
         ),
       )
-      expect(userViewAttempts).toBe(2)
+      expect(dependencyOrder).toEqual(['private users', 'paid memberships', 'private users'])
       expect(rebuilt).toEqual([
-        expect.stringContaining('CREATE OR REPLACE VIEW view_embedded_users'),
-        expect.stringContaining('COMMENT ON VIEW view_embedded_users'),
-        expect.stringContaining('/* shared projection */ AS verified_display_name'),
-        expect.stringContaining('COMMENT ON VIEW view_users_public'),
-        expect.stringContaining('/* shared projection */ AS verified_display_name'),
-        expect.stringContaining('COMMENT ON VIEW view_users_private'),
+        [
+          expect.stringContaining('CREATE OR REPLACE VIEW view_embedded_users'),
+          expect.stringContaining('COMMENT ON VIEW view_embedded_users'),
+          expect.stringContaining('/* shared projection */ AS verified_display_name'),
+          expect.stringContaining('COMMENT ON VIEW view_users_public'),
+          expect.stringContaining('/* shared projection */ AS verified_display_name'),
+          expect.stringContaining('COMMENT ON VIEW view_users_private'),
+        ],
       ])
       expect(sharedProjection.mock.calls).toEqual([['u'], ['users']])
       expect(outerStatements).toEqual([expect.stringContaining('/* dropManagedViews */')])
@@ -62,6 +62,37 @@ describe('generated managed views', () => {
     } finally {
       sharedProjection.mockRestore()
     }
+  })
+
+  it('stops when a generated view still fails after the raw views have been applied', async () => {
+    const cause = new Error('Private user view cannot be created')
+    const statements: string[] = []
+    const writer = recordStatements(statements, statement => {
+      if (statement.includes('CREATE OR REPLACE VIEW view_users_private')) throw cause
+    })
+    const logger = { error: vi.fn<() => void>(), log: vi.fn<() => void>() }
+
+    await expect(
+      runViews({
+        logger,
+        writer,
+        withTransaction: handler => handler(writer),
+      }),
+    ).rejects.toMatchObject({
+      message: `${cause.message}\nBlocked views: 2025-01-01-view-users.mts`,
+      cause,
+    })
+
+    expect(
+      statements.filter(statement =>
+        statement.includes('CREATE OR REPLACE VIEW view_users_private'),
+      ),
+    ).toHaveLength(2)
+    expect(
+      statements.filter(statement =>
+        statement.includes('CREATE OR REPLACE VIEW view_current_paid_memberships'),
+      ),
+    ).toHaveLength(1)
   })
 
   it('surfaces the failing file and cause when view retries are disabled', async () => {
@@ -103,10 +134,14 @@ describe('generated managed views', () => {
   })
 })
 
-function recordStatements(statements: string[]): QueryExecutor {
+function recordStatements(
+  statements: string[],
+  onStatement?: (statement: string) => void,
+): QueryExecutor {
   return input => {
     if (typeof input !== 'string') throw new TypeError('Expected migration SQL text')
     statements.push(input)
+    onStatement?.(input)
     return Promise.resolve({ command: '', fields: [], oid: 0, rowCount: 0, rows: [] })
   }
 }
