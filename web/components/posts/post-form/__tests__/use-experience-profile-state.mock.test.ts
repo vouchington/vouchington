@@ -57,4 +57,18 @@ describe('experience subject prefill', () => {
     expect(result.current.structuredData.credit_score_range).toBe('740-799')
     expect(result.current.subjectIndividualId).toBeUndefined()
   })
+
+  it('allows the selected member’s profile to be retried after a failed request', async () => {
+    vi.mocked(getMyFinancialProfileClient).mockRejectedValueOnce(new Error('Profile unavailable'))
+    const { result } = renderHook(() => useProfileForm(false))
+
+    act(() => result.current.handleSubjectChange('member-individual'))
+    await waitFor(() => expect(result.current.error).toBe(true))
+    expect(result.current.profile).toBeNull()
+
+    act(() => result.current.handleRetry())
+    await waitFor(() => expect(result.current.profile).toBe(memberProfile))
+    expect(result.current.error).toBe(false)
+    expect(getMyFinancialProfileClient).toHaveBeenLastCalledWith('member-individual')
+  })
 })

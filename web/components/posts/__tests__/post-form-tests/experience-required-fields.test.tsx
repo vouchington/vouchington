@@ -1,6 +1,10 @@
 import {
   mockCreatePost,
+  mockDiscussion,
+  mockGetMyFinancialProfileClient,
+  mockRouterPush,
   mockToastError,
+  mockUpdateMyFinancialProfile,
 } from '@/test-helpers/components/posts/post-form.mock-support'
 
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -54,7 +58,49 @@ describe('PostForm experience required fields', () => {
     expect(screen.getByLabelText('Date')).toBeRequired()
   })
 
-  it('marks a missing primary topic inline and blocks the request', async () => {
+  it('saves an opted-in member profile against the published experience', async () => {
+    mockGetMyFinancialProfileClient.mockResolvedValueOnce({ financial_profile: profile })
+    mockCreatePost.mockResolvedValueOnce({
+      post: { ...mockDiscussion, id: 'experience-1', post_type: 'experience' },
+    })
+    mockUpdateMyFinancialProfile.mockRejectedValueOnce(new Error('Profile unavailable'))
+    render(
+      <PostForm
+        postType='experience'
+        initialExperienceTopic={cardTopic}
+        currentUserId='author-1'
+        experienceSubjectOptions={[{ individual_id: 'member-1', name: 'Casey' }]}
+      />,
+    )
+
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Experience subject' }), {
+      key: 'ArrowDown',
+    })
+    fireEvent.click(await screen.findByRole('option', { name: 'Casey' }))
+    const saveProfile = screen.getByRole('checkbox', {
+      name: 'Save these details to their financial profile',
+    })
+    await waitFor(() => expect(saveProfile).toBeEnabled())
+    fireEvent.click(saveProfile)
+    fillContent()
+    fillRequiredFields()
+    fireEvent.click(screen.getByText('Post'))
+
+    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith('/experience/experience-1'))
+    expect(mockGetMyFinancialProfileClient).toHaveBeenCalledWith('member-1')
+    expect(mockCreatePost).toHaveBeenCalledWith(
+      expect.objectContaining({ subject_individual_id: 'member-1' }),
+    )
+    expect(mockUpdateMyFinancialProfile).toHaveBeenCalledWith(
+      { currency: 'usd', credit_score_range: '740-799' },
+      'experience-1',
+    )
+    expect(mockToastError).toHaveBeenCalledWith(
+      'The post was saved. The financial profile could not be updated.',
+    )
+  })
+
+  it('blocks submission until a primary topic is selected', async () => {
     render(<PostForm postType='experience' />)
     fillContent()
     fireEvent.click(screen.getByText('Post'))
@@ -65,6 +111,26 @@ describe('PostForm experience required fields', () => {
       'true',
     )
     expect(mockCreatePost).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByTestId('topic-autocomplete'))
+    expect(screen.queryByText('Select a primary topic.')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('What happened?')).toBeEnabled()
+  })
+
+  it('keeps the primary topic when an additional topic is removed', () => {
+    render(
+      <PostForm
+        postType='experience'
+        initialExperienceTopic={cardTopic}
+      />,
+    )
+
+    fireEvent.click(screen.getAllByTestId('topic-autocomplete')[1]!)
+    expect(screen.getByText('Test Topic')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove topic' }))
+
+    expect(screen.queryByText('Test Topic')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Attempt')).toBeRequired()
   })
 
   it('shows a field the API names inline, never the validator text', async () => {

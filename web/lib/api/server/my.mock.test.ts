@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getMyExperienceSubjects } from './financial-profile'
 import {
   getMyNotifications,
   getMyCards,
@@ -106,6 +107,21 @@ describe('my server api helpers', () => {
   it('getMyFinancialProfile calls the financial-profile endpoint', async () => {
     await getMyFinancialProfile()
     expect(mockGet).toHaveBeenCalledWith('/api/v1/my/financial-profile', undefined)
+  })
+
+  it('forwards the selected subject and request headers when reading a profile', async () => {
+    const headers = { cookie: 'session=example' }
+    await getMyFinancialProfile({ subjectIndividualId: 'member-1', headers })
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/my/financial-profile', {
+      headers,
+      searchParams: { subject_individual_id: 'member-1' },
+    })
+  })
+
+  it('reads the subjects available to the signed-in user', async () => {
+    const options = { headers: { cookie: 'session=example' } }
+    await getMyExperienceSubjects(options)
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/my/experience-subjects', options)
   })
 
   it('getMyIdentityVerification calls the identity-verification endpoint', async () => {

@@ -158,4 +158,28 @@ describe('CreateExperiencePage', () => {
       undefined,
     )
   })
+
+  it('allows composing when the profile, member list and requested topic cannot load', async () => {
+    mockGetCurrentUser.mockResolvedValue(createPostPageUser)
+    mockGetMyContributionStatus.mockResolvedValueOnce({
+      contribution_status: { allowed: true },
+      admission: { allowed: true },
+    })
+    mockGetMyFinancialProfile.mockRejectedValueOnce(new Error('Profile unavailable'))
+    mockGetMyExperienceSubjects.mockRejectedValueOnce(new Error('Members unavailable'))
+    mockGetTopic.mockRejectedValueOnce(new Error('Topic unavailable'))
+
+    render(await CreateExperiencePage({ searchParams: Promise.resolve({ topic_id: 'card-1' }) }))
+
+    expect(mockGetTopic).toHaveBeenCalledWith('card-1')
+    expect(mockPostForm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userFinancialProfile: null,
+        initialFinancialProfileLoadFailed: true,
+        experienceSubjectOptions: [],
+        initialExperienceTopic: undefined,
+      }),
+      undefined,
+    )
+  })
 })
