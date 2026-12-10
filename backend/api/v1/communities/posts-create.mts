@@ -1,6 +1,6 @@
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import { normalizeNativeExperiencePostBody } from '@modules/request-client-info/native-experience-wire'
-import { nativePostResponse } from '../posts/posts-routes/posts-native-wire.mts'
+import { nativePostResponse } from '../../native-experience-response.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'

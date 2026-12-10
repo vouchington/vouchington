@@ -30,7 +30,7 @@ import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/route-access'
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
-import { nativePostResponse } from '../posts-routes/posts-native-wire.mts'
+import { nativePostResponse } from '../../../native-experience-response.mts'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')

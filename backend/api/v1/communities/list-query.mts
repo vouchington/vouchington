@@ -26,7 +26,7 @@ export function parseEligiblePostType(
     rawType === 'data_point' && isNativeClientTransportRequest(ctx.req) ? 'experience' : rawType
   if (eligiblePostTypeParam === undefined) return undefined
   ctx.assert(
-    isCommunityRootPostType(eligiblePostTypeParam),
+    typeof eligiblePostTypeParam === 'string' && isCommunityRootPostType(eligiblePostTypeParam),
     400,
     'Invalid eligible_post_type value',
   )
