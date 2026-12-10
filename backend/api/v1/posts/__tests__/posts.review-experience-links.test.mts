@@ -8,6 +8,7 @@ import {
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { createPost } from '@services/posts/create'
+import getPostTool from '@voucha/mcp/get-post'
 
 describe('review experience links', () => {
   it('persists multiple links and rejects replacements that cross ownership or anonymity', async () => {
@@ -77,6 +78,20 @@ describe('review experience links', () => {
         }),
       ]),
     )
+    expect(await getPostTool.function(other)({ post_id: created.body.post.id })).toMatchObject({
+      success: true,
+      review_linked_experiences: expect.arrayContaining([
+        expect.objectContaining({ id: second.id, title: second.title }),
+        expect.objectContaining({
+          id: first.id,
+          title: first.title,
+          series_preview: [
+            expect.objectContaining({ id: followUp.id, title: followUp.title }),
+            expect.objectContaining({ id: first.id, title: first.title }),
+          ],
+        }),
+      ]),
+    })
 
     await editor
       .patch(path)
