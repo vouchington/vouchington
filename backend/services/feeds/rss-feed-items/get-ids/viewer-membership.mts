@@ -80,14 +80,12 @@ export function buildViewerMembership(
 }
 
 export function buildActiveFollowedTopic(topicId: SQLStatement): SQLStatement {
-  return sql`(COALESCE((SELECT TRUE FROM topics active_topic
-    WHERE active_topic.id = `
-    .append(topicId)
-    .append(sql`
-      AND active_topic.deleted_at IS NULL
-      AND active_topic.merged_into_topic_id IS NULL), FALSE) AND `)
+  return sql`(CASE WHEN `
     .append(buildViewerMembership(topicId, 'follow', 'topic'))
-    .append(sql`)`)
+    .append(sql` THEN COALESCE((SELECT TRUE FROM topics active_topic WHERE active_topic.id = `)
+    .append(topicId).append(sql`
+      AND active_topic.deleted_at IS NULL
+      AND active_topic.merged_into_topic_id IS NULL), FALSE) ELSE FALSE END)`)
 }
 
 export function buildActiveFollowedRssFeed(feedId: SQLStatement): SQLStatement {
