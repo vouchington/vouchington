@@ -1,6 +1,7 @@
 import type { TopicRecommendationInputFields } from './topic-recommendation-input.mts'
 import type { PublicContentProvenance, StaffContentProvenance } from './content-provenance.mts'
 import type { BasicUser } from './user.mts'
+import type { ExperienceSeriesPostFields } from './experience.mts'
 
 export type ClearanceStatus = 'pending' | 'approved' | 'rejected' | 'in_review'
 export type RecommendationStatus = 'pending' | 'approved' | 'rejected'
@@ -26,7 +27,7 @@ export type CommentPlaceholderState = 'deleted' | 'unmoderated'
 export type PostBroadcast = 'everyone' | 'users' | 'followers' | 'mutual_followers'
 export type PostPrivacy = 'public' | 'private'
 
-export type Post = {
+export type Post = ExperienceSeriesPostFields & {
   __entity_type: 'post'
   id: string
   slug?: string | null
@@ -129,13 +130,6 @@ export type Post = {
   } | null
   experience_template_key?: string | null
   structured_data?: unknown
-  experience_series_preview?: ExperienceSeriesMember[]
-  experience_series_neighbors?: {
-    previous: ExperienceSeriesMember[]
-    next: ExperienceSeriesMember[]
-  }
-  can_add_experience_follow_up?: boolean
-  experience_series_anonymity_locked?: boolean
   declared_language?: string | null
   lingua_rs_detected_language?: string | null
   url_id?: string | null
@@ -193,8 +187,6 @@ export type CreatePostUpdates = TopicRecommendationInputFields & {
 export type UpdatePostChanges = CreatePostUpdates & {
   ai_summary_markdown?: string
 }
-
-export type ExperienceSeriesMember = { id: string; title: string; slug: string | null }
 
 export type CreatePostInput = Omit<CreatePostUpdates, 'archive'> & {
   follow_up_to_post_id?: string

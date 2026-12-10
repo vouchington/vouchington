@@ -21,11 +21,10 @@ import {
 import { isAdminUser } from '@services/users'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
 import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
-import { getUrlEmbedsByUrlIds, type UrlEmbed } from '@services/rss-feed-items/get-url-embed'
+import { buildLinkEmbedsSidecar } from '../../../post-link-embeds.mts'
 import { resolvePostsWire } from '../../../native-experience-response.mts'
 import app from '../../../app.mts'
 import { apiQuery } from '../../../api-query-contract.mts'
-import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import {
   getPostElectionSidecars,
@@ -33,7 +32,7 @@ import {
   getPostElectionVotesWithModerations,
 } from '../admin-moderation-data.mts'
 import type { PostsResponseInput } from './posts-response-types.mts'
-import { attachExperienceSeriesPreviews } from '@services/posts/experience-series-read'
+import { postListWithExperienceSeries } from '../../../experience-series-response.mts'
 
 app.route('/api/v1/posts').get(async (ctx: Context) => {
   const { isNative, query, response } = resolvePostsWire(ctx)
@@ -110,13 +109,12 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
     ...posts,
     ...rootPosts,
   ])
-  const postsWithPreviewsPromise = isNative
-    ? postsWithRootsPromise
-    : postsWithRootsPromise.then(posts => attachExperienceSeriesPreviews(currentUser, posts))
-  if (!currentUser && !isNative) {
-    const containsExperiences = anonymousRows?.some(row => row.post?.post_type === 'experience')
-    if (!containsExperiences) setPublicCacheHeaders(ctx)
-  }
+  const { posts: postsWithPreviews } = await postListWithExperienceSeries(
+    ctx,
+    currentUser,
+    postsWithRootsPromise,
+    !isNative,
+  )
 
   const { moderations: moderationsPromise, elections: electionsPromise } = getPostElectionSidecars(
     currentUser,
@@ -125,7 +123,7 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
   const output: PostsResponseInput = {
     results: result.results,
     page_info: result.page_info,
-    posts: postsWithPreviewsPromise.then(indexById),
+    posts: postsWithPreviews.then(indexById),
     users: postsPromise.then(getRecommendationReviewerUsers),
     posts_metrics: getPostMetricsByAnyCachedBatch(postIds).then(indexById),
     post_elections: electionsPromise
@@ -144,24 +142,9 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
     }),
     communities: rawPostsPromise.then(posts => getPostCommunitiesRecord(posts)),
     post_hacker_news_references: getPostHackerNewsSummaries(postIds),
-    post_link_embeds: rawPostsPromise.then(async posts => {
-      const urlIds = [
-        ...new Set(posts.flatMap(p => (p?.post_type === 'link' && p.url_id ? [p.url_id] : []))),
-      ]
-      if (urlIds.length === 0) return undefined
-      const embedsByUrlId = await getUrlEmbedsByUrlIds(
-        urlIds,
-        {},
-        isAdminUser(currentUser) ? 'administrator' : 'public',
-      )
-      const record: Record<string, UrlEmbed> = {}
-      for (const post of posts) {
-        if (post?.post_type === 'link' && post.url_id && embedsByUrlId[post.url_id]) {
-          record[post.id] = embedsByUrlId[post.url_id]
-        }
-      }
-      return record
-    }),
+    post_link_embeds: rawPostsPromise.then(posts =>
+      buildLinkEmbedsSidecar(posts, isAdminUser(currentUser) ? 'administrator' : 'public'),
+    ),
   }
 
   if (currentUser) {

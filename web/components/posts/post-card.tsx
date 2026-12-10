@@ -12,9 +12,7 @@ import type { PublicUser } from '@/types/user'
 import type { ElectionVote, Post, PostCommunity, PostElection, PostMetrics } from '@/types/posts'
 import type { UrlEmbed } from '@/types/api-responses'
 import { LinkPostMedia } from './link-post-media'
-import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
-import { ExperienceDetail } from './experience-detail'
-import { ExperienceSeriesLinks } from './experience-series-links'
+import { PostCardExperience } from './post-card/post-card-experience'
 import { canSharePost } from './shareability'
 import { PostCardBadges } from './post-card/post-card-badges'
 import { PostCardContent } from './post-card/post-card-content'
@@ -136,24 +134,10 @@ export function PostCard({
             currentUserId={currentUserId}
             isStaff={isStaff}
           />
-          {post.post_type === 'experience' &&
-          post.experience_template_key &&
-          (!isRejected || isStaff) ? (
-            <ExperienceDetail
-              vertical={post.experience_template_key as ExperienceTemplateKey}
-              structuredData={post.structured_data}
-              labels={{
-                creditCard: t('extracted.posts.experienceDetail.creditCardExperience_7ab2e7d7'),
-                bankAccount: t('extracted.posts.experienceDetail.bankAccountExperience_06847f5e'),
-              }}
-            />
-          ) : null}
-          {post.experience_series_preview && (!isRejected || isStaff) && (
-            <ExperienceSeriesLinks
-              label={t('shared.experienceSeries.latest')}
-              untitled={t('shared.experienceSeries.untitled')}
-              members={post.experience_series_preview}
-              currentPostId={post.id}
+          {post.post_type === 'experience' && (!isRejected || isStaff) && (
+            <PostCardExperience
+              post={post}
+              t={t}
             />
           )}
           {view === 'card' && (!isRejected || isStaff) ? (

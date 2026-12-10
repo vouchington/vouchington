@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
-import type { ExperienceSeriesMember } from '@voucha/types/entities/post'
+import type { ExperienceSeriesMember } from '@voucha/types/entities/experience'
 
 export function ExperienceSeriesLinks({
   label,
