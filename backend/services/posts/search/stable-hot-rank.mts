@@ -1,8 +1,9 @@
+import { assertSafeSqlAlias } from '@modules/utils/sql-alias'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 /** Stable log rank. The epoch avoids exponent overflow and keeps the B-tree expression immutable. */
 export function buildStablePostHotRankExpression(alias = 'posts'): SQLStatement {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(alias)) throw new Error('Unsafe post alias')
+  assertSafeSqlAlias(alias, 'Unsafe post alias')
   const score = `${alias}.votes_score_sort`
   const id = `${alias}.id`
   return sql`(CASE WHEN `

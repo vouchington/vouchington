@@ -1,8 +1,6 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { itemHasDiscoverableSourceSql } from './discoverability-sql.mts'
 
-const SAFE_SQL_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/
-
 export { buildNonDeletedClause } from './post-publication-live-author-clause.mts'
 
 export function buildClearanceClause(alias: string, currentUserId: string | null): SQLStatement {
@@ -188,8 +186,4 @@ export function buildStorySourceAccessClause(rootAlias: string): SQLStatement {
     .append(itemHasDiscoverableSourceSql('story_item.id')).append(sql`
     )
   )`)
-}
-
-export function assertSafeSqlAlias(alias: string): void {
-  if (!SAFE_SQL_IDENTIFIER.test(alias)) throw new Error(`Unsafe SQL alias: ${alias}`)
 }

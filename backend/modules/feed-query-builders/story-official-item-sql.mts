@@ -1,5 +1,5 @@
+import { assertSafeSqlAlias } from '@modules/utils/sql-alias'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { assertSafeSqlAlias } from './story-sql-alias.mts'
 
 /**
  * Scalar subquery: the id of the story's official item when it is live and passes
