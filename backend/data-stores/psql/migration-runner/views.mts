@@ -49,7 +49,7 @@ export async function runViewSources(
         // oxlint-disable-next-line no-await-in-loop -- each file can depend on views installed earlier in the pass
         await inTransaction(async query => {
           for (const statement of splitSqlStatements(source.sql)) {
-            // no-mistakes-disable-next-line query-reached-per-item: the bounded schema source can define a view before its dependent views, indexes, and comments in one transaction.
+            // no-mistakes-disable-next-line query-reached-per-item: each schema source can mix dependent views, indexes, and comments. The annotated executor prepares one statement at a time, so run them in source order.
             await query(`/* runViews */ ${statement}`) // oxlint-disable-line no-await-in-loop -- the next statement can depend on this one
           }
         })
