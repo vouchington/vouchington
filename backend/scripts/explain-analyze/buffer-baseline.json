@@ -1480,20 +1480,20 @@
     "reason": "Most execution buffers came from Index Scan rss_feeds"
   },
   "rss-feed-item-feed-story-expansion-siblings|0|getFeedStoryExpansions:force_custom_plan|force_custom_plan": {
-    "measured": 1725,
-    "reason": "Most execution buffers came from CTE Scan"
+    "measured": 2345,
+    "reason": "The sibling feed window issued more primary-key and follow-eligibility probes across recent items"
   },
   "rss-feed-item-feed-story-expansion-siblings|0|getFeedStoryExpansions:force_generic_plan|force_generic_plan": {
-    "measured": 1725,
-    "reason": "Most execution buffers came from CTE Scan"
+    "measured": 2345,
+    "reason": "The sibling feed window issued more primary-key and follow-eligibility probes across recent items"
   },
   "rss-feed-item-feed-story-expansion|0|getFeedStoryExpansions:force_custom_plan|force_custom_plan": {
-    "measured": 1967,
-    "reason": "Most execution buffers came from CTE Scan"
+    "measured": 3441,
+    "reason": "The weekly feed window issued more primary-key and follow-eligibility probes across recent items"
   },
   "rss-feed-item-feed-story-expansion|0|getFeedStoryExpansions:force_generic_plan|force_generic_plan": {
-    "measured": 1967,
-    "reason": "Most execution buffers came from CTE Scan"
+    "measured": 3441,
+    "reason": "The weekly feed window issued more primary-key and follow-eligibility probes across recent items"
   },
   "rss-feed-item-feed-weekly-selective-text|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
     "measured": 185,
@@ -1520,8 +1520,8 @@
     "reason": "Most execution buffers came from CTE Scan"
   },
   "rss-feed-items-search-by-topic|0|searchRssFeedItems:force_custom_plan|force_custom_plan": {
-    "measured": 186,
-    "reason": "Most execution buffers came from CTE Scan"
+    "measured": 212,
+    "reason": "The RSS story-ID index scan handled more probes for the same output page"
   },
   "rss-feed-items-search-by-topic|0|searchRssFeedItems:force_generic_plan|force_generic_plan": {
     "measured": 358,
