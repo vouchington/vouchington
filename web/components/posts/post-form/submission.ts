@@ -162,9 +162,8 @@ async function createNewPost(
   } else {
     response = await createPost(createInput)
   }
-  const { post: saved } = response
-  await linkRelatedUrls(saved, input.initialRelatedUrls)
-  return { post: saved, communityPostReview: response.community_post_review }
+  await linkRelatedUrls(response.post, input.initialRelatedUrls)
+  return { post: response.post, communityPostReview: response.community_post_review }
 }
 
 function serializeDiscussionCategories(
