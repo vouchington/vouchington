@@ -82,7 +82,7 @@ async function deleteCompletedImportPage(
     cursor.phase = family === 'rss' ? 'discoveries' : 'rows'
     cursor.cursor_row_id = null
     cursor.cursor_discovery_url_id = null
-    await updateCursor(query, family, batchId, cursor)
+    await updateCursor(query, family, batchColumn, batchId, cursor)
   }
   let deleted = 0
   if (cursor.phase === 'discoveries') {
@@ -165,7 +165,7 @@ async function deleteCompletedImportPage(
     cursor.cursor_row_id = null
     cursor.cursor_discovery_url_id = null
   }
-  await updateCursor(query, family, batchId, cursor)
+  await updateCursor(query, family, batchColumn, batchId, cursor)
   let hasMore = batchId !== null
   if (!hasMore) {
     const { rows } = await query(
