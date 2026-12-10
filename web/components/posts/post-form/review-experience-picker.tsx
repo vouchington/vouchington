@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import { REVIEW_EXPERIENCE_LINK_MAX } from '@ts-shared/utils/post-content-limits'
 import { Button } from '@/components/ui/button'
 import { fetchPosts } from '@/lib/api/client/posts'

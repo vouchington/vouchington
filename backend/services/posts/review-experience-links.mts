@@ -1,7 +1,7 @@
 import { write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { isUUID } from '@modules/utils'
-import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import { REVIEW_EXPERIENCE_LINK_MAX } from '@ts-shared/utils/post-content-limits'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'

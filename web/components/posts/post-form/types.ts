@@ -1,5 +1,7 @@
-import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
-import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
+import type {
+  ExperienceTemplateKey,
+  ReviewLinkedExperience,
+} from '@voucha/types/entities/experience'
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
 import type { FinancialProfile } from '@/types/my'
 

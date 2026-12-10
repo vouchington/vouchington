@@ -8,7 +8,7 @@ import { outcomeSchema } from '@vouchington/mcp-server/schema'
 import { pickProperties } from './read-tool-output-schema.mts'
 import { componentSchema } from './route-response-schema.mts'
 import { getReviewLinkedExperiences } from '@services/posts/review-experience-links'
-import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 
 type ToolArgs = {
   post_id: string

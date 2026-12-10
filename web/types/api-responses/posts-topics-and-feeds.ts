@@ -1,7 +1,7 @@
 import type * as Api from './shared'
 import type { PaginatedResponse } from './pagination-and-entities'
 import type { HackerNewsReferenceCounts, HackerNewsReferenceDetail } from '../hacker-news'
-import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 
 type Post = Api.Post
 type PostMetrics = Api.PostMetrics

@@ -1,7 +1,7 @@
 import type { TopicRecommendationInputFields } from './topic-recommendation-input.mts'
 import type { PublicContentProvenance, StaffContentProvenance } from './content-provenance.mts'
 import type { BasicUser } from './user.mts'
-import type { ExperienceSeriesMember, ExperienceSeriesPostFields } from './experience.mts'
+import type { ExperienceSeriesPostFields } from './experience.mts'
 
 export type ClearanceStatus = 'pending' | 'approved' | 'rejected' | 'in_review'
 export type RecommendationStatus = 'pending' | 'approved' | 'rejected'
@@ -26,10 +26,6 @@ export const BLOCKED_POST_TYPES: ReadonlySet<PostType> = new Set(['topic_recomme
 export type CommentPlaceholderState = 'deleted' | 'unmoderated'
 export type PostBroadcast = 'everyone' | 'users' | 'followers' | 'mutual_followers'
 export type PostPrivacy = 'public' | 'private'
-
-export type ReviewLinkedExperience = Pick<Post, 'id' | 'title' | 'lingua_rs_detected_language'> & {
-  series_preview?: ExperienceSeriesMember[]
-}
 
 export type Post = ExperienceSeriesPostFields & {
   __entity_type: 'post'

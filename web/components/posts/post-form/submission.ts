@@ -78,9 +78,8 @@ export async function submitPost(
     ? await updateExistingPost(input, uploadedImages, postImageLimitMessage)
     : await createNewPost(input, uploadedImages)
 
-  if (input.postType === 'experience' && input.saveToProfile) {
+  if (input.postType === 'experience' && input.saveToProfile)
     await updateProfileFromStructuredData(input.structuredData, input.userFinancialProfile)
-  }
   return result
 }
 

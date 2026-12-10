@@ -102,6 +102,13 @@ export type BankAccountExperience = {
 
 export type StructuredExperience = CreditCardExperience | BankAccountExperience
 
+export type ReviewLinkedExperience = {
+  id: string
+  title: string
+  lingua_rs_detected_language?: string | null
+  series_preview?: ExperienceSeriesMember[]
+}
+
 export type UserFinancialProfile = {
   individual_id: string
   credit_score_range: CreditScoreRange | null

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { ReviewLinkedExperience } from '@voucha/types/entities/post'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import type { Translator } from '@ts-shared/ui-messages'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
 import { ExperienceSeriesLinks } from './experience-series-links'
