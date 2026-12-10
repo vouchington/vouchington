@@ -8,9 +8,8 @@ export async function cleanupExperienceSeries({ batchSize, maxBatches }: DataRet
   let scanned = 0
   let deleted = 0
   for (let batch = 0; batch < maxBatches; batch++) {
-    // no-mistakes-disable-next-line query-reached-per-item: each capped page commits its own progress before reading the next page.
     // oxlint-disable-next-line no-await-in-loop -- each page commits its cursor before the next reads it.
-    const page = await cleanupPage(batchSize)
+    const page = await cleanupPage(batchSize) // no-mistakes-disable-line query-reached-per-item: each capped page commits its own progress before reading the next page.
     scanned += page.scanned
     deleted += page.deleted
     if (page.scanned < batchSize) break

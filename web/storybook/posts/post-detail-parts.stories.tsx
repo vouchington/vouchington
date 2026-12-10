@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { PostDetailBody } from '@/components/posts/post-detail-body'
 import { PostDetailHeading } from '@/components/posts/post-detail-heading'
+import { ExperienceSeriesPanel } from '@/components/posts/experience-series-panel'
+import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
 import { posts } from '@/storybook/entities/fixtures/posts'
 import { StoryFrame } from '@/storybook/story-frame'
 
@@ -47,6 +49,27 @@ export const Discussion: Story = {
         labels={labels}
         isOwner={false}
         isAdmin={false}
+      />
+    </StoryFrame>
+  ),
+}
+
+export const ExperienceSeries: Story = {
+  render: () => (
+    <StoryFrame width='max-w-2xl'>
+      <ExperienceSeriesPanel
+        t={defaultTranslator}
+        post={{
+          ...post,
+          post_type: 'experience',
+          can_add_experience_follow_up: true,
+          experience_series_neighbors: {
+            previous: [
+              { id: 'application', slug: 'my-card-application', title: 'My card application' },
+            ],
+            next: [{ id: 'decision', slug: 'my-card-decision', title: 'I received a decision' }],
+          },
+        }}
       />
     </StoryFrame>
   ),
