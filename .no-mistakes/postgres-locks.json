@@ -5367,6 +5367,18 @@
       "count": 1
     },
     {
+      "file": "backend/services/moderation-reports/dismiss-deleted.mts",
+      "key": "34258f42ebbabbfe80725e976c5a99d0#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/dismiss-deleted.mts",
+      "key": "f1bf071838c0f88191f0c2b2528d0d70#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
       "file": "backend/services/moderation-reports/get.mts",
       "key": "e0840985fc147eb5c64b11ed4d921d32#1",
       "reason": "executor SQL could not be resolved",
@@ -5441,18 +5453,6 @@
     {
       "file": "backend/services/moderation-reports/resolve-transactions.mts",
       "key": "5bda472eb032f8df3a722118c085f05a#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/moderation-reports/resolve.mts",
-      "key": "34258f42ebbabbfe80725e976c5a99d0#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/moderation-reports/resolve.mts",
-      "key": "f1bf071838c0f88191f0c2b2528d0d70#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -5895,6 +5895,11 @@
       "count": 1
     },
     {
+      "file": "backend/services/posts/delete.mts",
+      "reason": "Transaction executor passed to existing post-row locking, publication, or notification helper",
+      "count": 1
+    },
+    {
       "file": "backend/services/posts/get-visible-collection-rows.mts",
       "key": "8a93666d04699ec5301cd6252b9fbe38#1",
       "reason": "executor SQL could not be resolved",
@@ -5941,6 +5946,21 @@
       "key": "d99951f4c889deb0046c8beb586c6768#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
+    },
+    {
+      "file": "backend/services/posts/proof-files.mts",
+      "reason": "Transaction executor passed to existing post-row locking, publication, or notification helper",
+      "count": 3
+    },
+    {
+      "file": "backend/services/posts/proof-holds.mts",
+      "reason": "Transaction executor passed to existing post-row locking, publication, or notification helper",
+      "count": 2
+    },
+    {
+      "file": "backend/services/posts/proof-requests.mts",
+      "reason": "Transaction executor passed to existing post-row locking, publication, or notification helper",
+      "count": 3
     },
     {
       "file": "backend/services/posts/review-successions/candidates.mts",
