@@ -9,7 +9,7 @@ import {
 const sparseViewer = {
   ...seedUser,
   id: RSS_FEED_SPARSE_VIEWER_ID,
-  username: 'seeduser19990',
+  username: 'seeduser2451',
 }
 
 const FEED_TYPES = ['follow_rss_feeds', 'follow_topics', 'any'] as const

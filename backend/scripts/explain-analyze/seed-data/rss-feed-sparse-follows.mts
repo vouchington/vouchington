@@ -8,13 +8,15 @@ import {
 } from './common.mts'
 import { RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT } from './rss-feed-weekly-workload.mts'
 
-export const RSS_FEED_SPARSE_VIEWER_ID = seedUuid(19_990, '01')
+const viewerIndex = 2_451
+export const RSS_FEED_SPARSE_VIEWER_ID = seedUuid(viewerIndex, '01')
 export const RSS_FEED_SPARSE_MATCH_COUNT = 7
 
 const sourceId = seedUuid(RSS_FEED_SEED_COUNT + 1, '08')
-const topicId = seedUuid(TOPIC_SEED_COUNT - 1, '04')
+const feedTopicId = seedUuid(TOPIC_SEED_COUNT - 1, '04')
+const followedTopicId = seedUuid(viewerIndex, '04')
 const sourceUrlId = seedUuid(FEED_URL_COUNT + ITEM_URL_POOL - 1, '03')
-const categoryText = 'sparse explain topic'
+const categoryText = 'sparse followed items'
 
 export async function seedRssFeedSparseFollows(): Promise<void> {
   await using transaction = await beginTransaction()
@@ -23,7 +25,7 @@ export async function seedRssFeedSparseFollows(): Promise<void> {
      INSERT INTO rss_feeds (id, rss_feed_url_id, topic_id, title, created_via)
      VALUES ($1, $2, $3, 'Sparse EXPLAIN source', 'system')
      ON CONFLICT DO NOTHING`,
-    [sourceId, sourceUrlId, topicId],
+    [sourceId, sourceUrlId, feedTopicId],
   )
   await transaction(
     `/* seedRssFeedSparseFollows.enable */
@@ -32,17 +34,17 @@ export async function seedRssFeedSparseFollows(): Promise<void> {
      FROM rss_feeds WHERE id = $1 AND NOT is_enabled`,
     [sourceId],
   )
+  // The viewer already follows one source and one topic. Keep the shared follow table
+  // cardinalities and redirect just this viewer's source follow to the quiet fixture.
   await transaction(
-    `/* seedRssFeedSparseFollows.follows */
-     WITH source_follow AS (
-       INSERT INTO relation__user__follow__rss_feed (subject_id, object_id, created_by_id)
-       VALUES ($1, $2, $1)
-       ON CONFLICT DO NOTHING
+    `/* seedRssFeedSparseFollows.sourceFollow */
+     WITH base_follow AS (
+       DELETE FROM relation__user__follow__rss_feed WHERE subject_id = $1 AND object_id = $3
      )
-     INSERT INTO relation__user__follow__topic (subject_id, object_id, created_by_id)
-     VALUES ($1, $3, $1)
+     INSERT INTO relation__user__follow__rss_feed (subject_id, object_id, created_by_id)
+     VALUES ($1, $2, $1)
      ON CONFLICT DO NOTHING`,
-    [RSS_FEED_SPARSE_VIEWER_ID, sourceId, topicId],
+    [RSS_FEED_SPARSE_VIEWER_ID, sourceId, seedUuid(viewerIndex, '08')],
   )
 
   // Give both follows the same seven older items so "any" also exercises overlapping matches.
@@ -75,7 +77,7 @@ export async function seedRssFeedSparseFollows(): Promise<void> {
      JOIN rss_category_identities identity ON identity.category_text = $3
      WHERE source.rss_feed_id = $1
      ON CONFLICT DO NOTHING`,
-    [sourceId, topicId, categoryText],
+    [sourceId, followedTopicId, categoryText],
   )
   await transaction.commit()
 }
