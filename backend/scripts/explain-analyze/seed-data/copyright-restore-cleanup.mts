@@ -1,10 +1,14 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+
+export function analyzeCopyrightRestoreIntents(transaction: TransactionQuery) {
+  return transaction(`/* analyzeCopyrightRestoreIntents */ ANALYZE
+  copyright_notice_targets, copyright_restrictions, copyright_notice_action_work_items`)
+}
 
 export async function cleanupCopyrightRestoreFixtures(
   notices: string[],
   placements: string[],
   imageId: string,
-  analyzeSql: string,
 ): Promise<void> {
   await using transaction = await beginTransaction()
   await transaction(
@@ -47,6 +51,6 @@ export async function cleanupCopyrightRestoreFixtures(
       DELETE FROM retained_image_identities WHERE id = $1::uuid`,
     [imageId],
   )
-  await transaction(analyzeSql)
+  await analyzeCopyrightRestoreIntents(transaction)
   await transaction.commit()
 }

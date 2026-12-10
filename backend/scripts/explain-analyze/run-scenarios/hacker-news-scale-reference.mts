@@ -97,7 +97,7 @@ export function buildHackerNewsScaleReference(
     hasTextSearch: hasText,
     hasSemanticSearch: hasSemantic,
   })
-  const query = sql`/* buildHackerNewsScaleJoinReference */\n`
+  const query = sql``
 
   appendCtes(query, ctes)
   appendPostSearchSelectAndJoins(query, {

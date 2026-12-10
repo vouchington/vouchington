@@ -2,15 +2,16 @@ import { randomInt } from 'node:crypto'
 import { beginTransaction } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
-import { cleanupCopyrightRestoreFixtures } from './copyright-restore-cleanup.mts'
+import {
+  analyzeCopyrightRestoreIntents,
+  cleanupCopyrightRestoreFixtures,
+} from './copyright-restore-cleanup.mts'
 
 const caseCount = 21
 const targetsPerCase = 40
 const intentsPerTarget = 5
 const targetCount = caseCount * targetsPerCase
 const intentCount = targetCount * intentsPerTarget
-const analyzeSql = `/* analyzeCopyrightRestoreIntents */ ANALYZE
-  copyright_notice_targets, copyright_restrictions, copyright_notice_action_work_items`
 
 export async function seedCopyrightRestoreIntents() {
   const timestamp = Date.UTC(2000, 0, 1) + randomInt(86_400_000)
@@ -85,7 +86,7 @@ export async function seedCopyrightRestoreIntents() {
       ) AS fixture`,
     [intents, intentRestrictions, intentsPerTarget],
   )
-  await transaction(analyzeSql)
+  await analyzeCopyrightRestoreIntents(transaction)
   await transaction.commit()
 
   return {
@@ -95,6 +96,6 @@ export async function seedCopyrightRestoreIntents() {
       .filter((_, index) => [1, 3, 4].includes(index % intentsPerTarget)),
     targetCount,
     intentCount,
-    cleanup: () => cleanupCopyrightRestoreFixtures(notices, placements, imageId!, analyzeSql),
+    cleanup: () => cleanupCopyrightRestoreFixtures(notices, placements, imageId!),
   }
 }

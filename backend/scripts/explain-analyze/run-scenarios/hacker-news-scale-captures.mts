@@ -1,5 +1,6 @@
 import type { ExplainResult } from '@vouchington/explain-plan'
 import assert from 'node:assert/strict'
+import sql from 'sql-template-strings'
 import { read } from '@data-stores/psql'
 import { explainAnalyze } from '@voucha/test-helpers/explain-analyze'
 import { buildPostSearchQuery } from '@services/posts/search/query-builder'
@@ -115,7 +116,8 @@ export async function captureHackerNewsScaleReference(
 ): Promise<void> {
   const reference = buildHackerNewsScaleReference(page.options, context.fixture.decisionInstant)
   const { rows } = await withSeedAnchorClock(
-    () => read<HackerNewsScaleRow>(reference),
+    () =>
+      read<HackerNewsScaleRow>(sql`/* buildHackerNewsScaleJoinReference */\n`.append(reference)),
     context.fixture.decisionInstant.getTime(),
   )
   assert.deepEqual(
