@@ -33,10 +33,6 @@ export async function runCopyrightStaffCaseQueueScenarios(): Promise<void> {
     await seedCopyrightFormReviewRecovery(transaction, retiredReviewCount, {
       retirePendingReviews: true,
     })
-    // Sample all rows in the combined recovery fixture before applying the existing plan gates.
-    await transaction(
-      `/* sampleCopyrightStaffQueueFixture */ SET LOCAL default_statistics_target = 150`,
-    )
     await analyzeCopyrightStaffCaseQueue(transaction)
     await transaction(
       '/* analyzeStaffQueueReviewedForms */ ANALYZE copyright_notice_form_intake_reviews, copyright_notice_submission_assessment_identities',
