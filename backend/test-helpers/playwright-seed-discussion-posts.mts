@@ -38,6 +38,20 @@ async function seedPlaywrightDiscussionPosts(
     `/* seedPlaywrightDiscussionPosts */ INSERT INTO post_experience_topics (post_id, topic_id, order_index) VALUES ('019c64e6-f720-7003-a003-000000000001', '019c64e6-f710-74cb-b36d-130af8ff1067', 0), ('019c64e6-f720-7003-a003-000000000002', '019c64e6-f710-74cb-b36d-130af8ff1067', 1) ON CONFLICT (post_id, topic_id) DO NOTHING`,
   )
   await query(
+    `/* seedPlaywrightDiscussionPosts */ INSERT INTO experiences
+      (post_id, template_key, attempt_key, outcome, outcome_text, occurred_on, occurred_precision)
+    VALUES
+      ('019c64e6-f720-7003-a003-000000000001', 'credit_card', 'apply', 'approved', NULL, '2026-01-15', 'day'),
+      ('019c64e6-f720-7003-a003-000000000002', NULL, NULL, NULL, 'Credit posted', '2026-02-01', 'month')
+    ON CONFLICT (post_id) DO NOTHING`,
+  )
+  await query(
+    `/* seedPlaywrightDiscussionPosts */ INSERT INTO post_slugs (post_id, slug) VALUES
+      ('019c64e6-f720-7003-a003-000000000001', 'approval-experience'),
+      ('019c64e6-f720-7003-a003-000000000002', 'doordash-credit-timing')
+    ON CONFLICT (slug) DO NOTHING`,
+  )
+  await query(
     `/* seedPlaywrightDiscussionPosts */ INSERT INTO post_review_topic_ratings (post_id, topic_id, rating, order_index) VALUES ('019c64e6-f720-7002-a002-000000000001', '019c64e6-f710-74cb-b36d-130af8ff1067', 5, 0), ('019c64e6-f720-7002-a002-000000000002', '019c64e6-f710-74cb-b36d-130af8ff1067', 4, 0) ON CONFLICT (post_id, topic_id) DO UPDATE SET rating = EXCLUDED.rating, order_index = EXCLUDED.order_index`,
   )
   await query(

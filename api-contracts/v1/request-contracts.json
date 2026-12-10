@@ -48102,6 +48102,17 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/topics/:idOrSlug/experience-summary": {
+      "path": {
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
     "GET:/api/v1/topics/:idOrSlug/follow-context": {
       "path": {
         "properties": {
@@ -54258,6 +54269,25 @@
         }
       },
       "required": ["claim"],
+      "type": "object"
+    },
+    "GET:/api/v1/topics/:idOrSlug/experience-summary": {
+      "additionalProperties": false,
+      "properties": {
+        "experience_summary": {
+          "additionalProperties": false,
+          "properties": {
+            "free_form_count": { "minimum": 0, "type": "integer" },
+            "outcome_counts": {
+              "additionalProperties": { "minimum": 1, "type": "integer" },
+              "type": "object"
+            }
+          },
+          "required": ["free_form_count", "outcome_counts"],
+          "type": "object"
+        }
+      },
+      "required": ["experience_summary"],
       "type": "object"
     },
     "GET:/api/v1/topics/compare": {

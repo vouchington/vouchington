@@ -8,6 +8,7 @@ const { mockGetPosts, mockGetCurrentUser } = vi.hoisted(() => ({
 
 vi.mock(import('@/lib/api/server'), () => ({
   getPosts: mockGetPosts,
+  getTopicExperienceSummary: async () => ({ outcome_counts: {}, free_form_count: 0 }),
 }))
 
 vi.mock(import('@/lib/auth/get-current-user'), () => ({

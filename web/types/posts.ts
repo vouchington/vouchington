@@ -1,4 +1,5 @@
 import type { AccountType } from '@ts-shared/utils/account-type'
+import type { Topic } from './topics'
 /**
  * Post types for frontend rendering.
  *
@@ -161,6 +162,9 @@ export interface Post extends ExperienceSeriesPostFields {
     landing_page_urls: string[]
   } | null
   experience_template_key?: string | null
+  experience_referral_topics?: Array<
+    Pick<Topic, 'id' | 'slug' | 'topic_type' | 'referral_program_id' | 'referral_program_slug'>
+  >
   structured_data?: unknown
   declared_language?: string | null
   lingua_rs_detected_language?: string | null

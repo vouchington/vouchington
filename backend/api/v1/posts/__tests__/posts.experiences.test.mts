@@ -49,6 +49,14 @@ describe('posts.experiences', () => {
       })
       .expect(200)
     expect(response.body.results.map((row: { id: string }) => row.id)).toEqual([approvedId])
+    expect(response.body.post_experience_facts).toEqual({
+      [approvedId]: {
+        outcome: 'approved',
+        outcome_text: null,
+        occurred_on: null,
+        occurred_precision: null,
+      },
+    })
     const empty = await createRequest()
       .get('/api/v1/posts')
       .query({

@@ -4,7 +4,11 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
-import { getTopicExperienceInsights, getTopicExperienceInsightsBatch } from './insights.mts'
+import {
+  getTopicExperienceInsights,
+  getTopicExperienceInsightsBatch,
+  getTopicExperienceSummary,
+} from './insights.mts'
 import { topicExperienceInsightsConfig } from './insights-config.mts'
 import type { PrivateUser } from '@services/users/types'
 import { MAX_MONEY_AMOUNT } from '@ts-shared/money'
@@ -104,6 +108,13 @@ describe('getTopicExperienceInsights', () => {
     const insights = await getTopicExperienceInsights(topicId, { vertical: 'unknown-template' })
 
     expect(insights).toMatchObject({ total_count: 0, pending_count: 0, outcome_counts: {} })
+  })
+
+  it('excludes pending outcomes from the public tab summary', async () => {
+    await expect(getTopicExperienceSummary(topicId)).resolves.toEqual({
+      outcome_counts: { approved: 3, denied: 2 },
+      free_form_count: 0,
+    })
   })
 
   it('keeps populated and empty topic aggregates separate in a batch', async () => {

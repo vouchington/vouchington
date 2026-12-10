@@ -15,6 +15,7 @@ describe('TopicExperiencesPage', () => {
   it('uses URL sort and query params for topic experiences', async () => {
     await TopicExperiencesPage({
       id: 'topic-1',
+      slug: 'test-topic',
       searchParams: { q: 'balance #cards', sort: 'hot' },
     })
 
@@ -32,6 +33,7 @@ describe('TopicExperiencesPage', () => {
   it('normalizes unsupported URL sorts for topic experiences', async () => {
     await TopicExperiencesPage({
       id: 'topic-1',
+      slug: 'test-topic',
       searchParams: { sort: 'unsupported' },
     })
 
@@ -50,7 +52,11 @@ describe('TopicExperiencesPage', () => {
       new ApiError('Bad Request', 400, { error: 'Topic #missing was not found' }),
     )
 
-    const ui = await TopicExperiencesPage({ id: 'topic-1', searchParams: { q: '#missing' } })
+    const ui = await TopicExperiencesPage({
+      id: 'topic-1',
+      slug: 'test-topic',
+      searchParams: { q: '#missing' },
+    })
     render(ui)
 
     expect(screen.getByText('Topic #missing was not found')).toBeInTheDocument()

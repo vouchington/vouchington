@@ -1,7 +1,7 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render } from '@testing-library/react'
-import { PostReviewReferralLinksAside } from '../post-review-referral-links-aside'
+import { PostReferralLinksAside } from '../post-referral-links-aside'
 import type { Post } from '@/types/posts'
 
 const { mockGetCurrentUser, mockGetPrioritizedReferralLinks } = vi.hoisted(() => ({
@@ -69,28 +69,48 @@ function makeReviewPost(overrides?: Partial<Post>): Post {
 
 const mockResponse = { results: [], referral_links: {}, topics: {} }
 
-describe('PostReviewReferralLinksAside', () => {
+describe('PostReferralLinksAside', () => {
   beforeEach(() => {
     mockGetCurrentUser.mockResolvedValue(null)
     mockGetPrioritizedReferralLinks.mockResolvedValue(mockResponse)
   })
 
-  it('renders nothing for non-review posts', async () => {
-    const result = await PostReviewReferralLinksAside({
+  it('renders nothing for discussions', async () => {
+    const result = await PostReferralLinksAside({
       post: makeReviewPost({ post_type: 'discussion' }),
     })
     expect(result).toBeNull()
   })
 
+  it('shows the referral program attached to an experience topic', async () => {
+    const result = await PostReferralLinksAside({
+      post: makeReviewPost({
+        post_type: 'experience',
+        experience_referral_topics: [
+          {
+            id: 'card-1',
+            slug: 'chase-card',
+            topic_type: 'card',
+            referral_program_id: 'rp-1',
+            referral_program_slug: 'chase-referral',
+          },
+        ],
+      }),
+    })
+    const { getByTestId } = render(result as React.ReactElement)
+    expect(getByTestId('aside-content')).toHaveAttribute('data-topic-slug', 'chase-referral')
+    expect(mockGetPrioritizedReferralLinks).toHaveBeenCalledWith('rp-1')
+  })
+
   it('renders nothing when no review_topic_ratings', async () => {
-    const result = await PostReviewReferralLinksAside({
+    const result = await PostReferralLinksAside({
       post: makeReviewPost({ review_topic_ratings: [] }),
     })
     expect(result).toBeNull()
   })
 
   it('uses topic.slug when topic_type is referral_program', async () => {
-    const result = await PostReviewReferralLinksAside({
+    const result = await PostReferralLinksAside({
       post: makeReviewPost({
         review_topic_ratings: [
           {
@@ -118,7 +138,7 @@ describe('PostReviewReferralLinksAside', () => {
   })
 
   it('uses referral_program_slug when topic has referral_program_id', async () => {
-    const result = await PostReviewReferralLinksAside({
+    const result = await PostReferralLinksAside({
       post: makeReviewPost({
         review_topic_ratings: [
           {
@@ -147,7 +167,7 @@ describe('PostReviewReferralLinksAside', () => {
   })
 
   it('falls back to null slug when referral_program_slug is absent', async () => {
-    const result = await PostReviewReferralLinksAside({
+    const result = await PostReferralLinksAside({
       post: makeReviewPost({
         review_topic_ratings: [
           {

@@ -3,7 +3,7 @@ import type { Alias } from 'vite'
 
 export const postDetailAsideAliases: Alias[] = [
   '@/components/posts/post-follow-context',
-  '@/components/posts/post-review-referral-links-aside',
+  '@/components/posts/post-referral-links-aside',
   '@/components/tags/post-related-topics-aside',
   '@/components/tags/post-related-posts-aside',
   '@/components/tags/post-related-urls-aside',

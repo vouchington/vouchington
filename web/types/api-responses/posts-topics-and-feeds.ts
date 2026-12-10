@@ -23,6 +23,7 @@ type RssFeedItemElection = Api.RssFeedItemElection
 type Community = Api.BackendCommunity
 
 import type { UrlEmbed } from './url-embed'
+import type { PostExperienceFacts } from '@voucha/types/entities/experience'
 export type { CrawlerHtmlStructuredObject, ResolvedEmbed, UrlEmbed } from './url-embed'
 
 /**
@@ -41,6 +42,7 @@ export type PostsResponseBody = PaginatedResponse<PostSearchResult> & {
   users?: Record<string, PublicUser>
   post_link_embeds?: Record<string, UrlEmbed>
   post_hacker_news_references?: Record<string, HackerNewsReferenceCounts>
+  post_experience_facts?: Record<string, PostExperienceFacts>
 }
 
 /**

@@ -92,7 +92,7 @@ export function PostRelatedUrlsAside({ post }: { post: Post }) {
   )
 }
 
-export function PostReviewReferralLinksAside({ post }: { post: Post }) {
+export function PostReferralLinksAside({ post }: { post: Post }) {
   if (post.post_type !== 'review') return null
   for (const rating of post.review_topic_ratings ?? []) {
     const topic = rating.topic

@@ -95,8 +95,10 @@ describe('getDefaultTopicSubpage', () => {
     expect(getDefaultTopicSubpage(makeMetrics({ reviews: 1 }), baseTopic)).toBe('posts')
   })
 
-  it('returns posts when experiences count > 0', () => {
-    expect(getDefaultTopicSubpage(makeMetrics({ experiences: 1 }), baseTopic)).toBe('posts')
+  it('opens experiences before other populated tabs', () => {
+    expect(getDefaultTopicSubpage(makeMetrics({ discussions: 1, experiences: 1 }), baseTopic)).toBe(
+      'experiences',
+    )
   })
 
   it('returns referral-links for referral_program topic type', () => {

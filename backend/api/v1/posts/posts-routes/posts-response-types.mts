@@ -6,6 +6,7 @@ import type { Post, PostElection, PostMetrics, PostSearchResult } from '@service
 import type { UrlEmbed } from '@services/rss-feed-items/get-url-embed'
 import type { HackerNewsReferenceCounts } from '@services/urls/hacker-news-references-types'
 import type { PageInfo } from '@voucha/types/pagination'
+import type { PostExperienceFacts } from '@voucha/types/entities/experience'
 import type { StreamJsonObjectInput } from '@jongleberry/api-server'
 
 export type PostsResponseBody = {
@@ -19,6 +20,7 @@ export type PostsResponseBody = {
   communities?: Record<string, { id: string; name: string; slug: string }>
   post_link_embeds?: Record<string, UrlEmbed>
   post_hacker_news_references?: Record<string, HackerNewsReferenceCounts>
+  post_experience_facts?: Record<string, PostExperienceFacts>
   bookmarks?: Record<string, Record<string, boolean>>
   election_votes?: Record<string, ElectionVote>
   post_moderations?: Record<string, AgentModerationResult[]>

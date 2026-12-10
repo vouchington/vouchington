@@ -70,7 +70,7 @@ describe('topic factory functions', () => {
       await expect(RootPage({ params: Promise.resolve({ id: 'topic-1' }) })).rejects.toThrow(
         'redirect',
       )
-      expect(mockRedirect).toHaveBeenCalledWith('/topic/topic-1/posts')
+      expect(mockRedirect).toHaveBeenCalledWith('/topic/test-topic/posts')
     })
 
     it('calls notFound when topic is not found', async () => {

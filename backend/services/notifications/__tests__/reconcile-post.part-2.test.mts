@@ -7,6 +7,7 @@ import {
 } from '../../../test-helpers/services/notifications/notification-test-posts.mts'
 
 import { bookmarkEntity, unbookmarkEntity } from '@services/bookmarks/upsert'
+import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 
 import { listNotifications } from '../list.mts'
 
@@ -168,6 +169,27 @@ describe('reconcile-post', () => {
       pruned: 1,
     })
     expect((await listNotifications(subscriber.id)).results).toHaveLength(0)
+  })
+
+  it('notifies topic subscribers about reports tagged with their topic', async () => {
+    const subscriber = await createTestUser()
+    const author = await createTestUser()
+    const topic = await createTestTopic({ user: author })
+    const slug = `experience-${crypto.randomUUID()}`
+    await bookmarkEntity(subscriber, 'topic', topic, 'subscribe_posts')
+    const postId = await insertTestExperience({
+      createdById: author.id,
+      title: 'Tagged experience',
+      topicId: topic.id,
+      slug,
+      result: 'approved',
+    })
+
+    await expect(reconcileNotificationsForPost(postId)).resolves.toMatchObject({ created: 1 })
+    const notifications = await listNotifications(subscriber.id)
+    expect(Object.values(notifications.notifications)).toEqual([
+      expect.objectContaining({ post_id: postId, target_path: `/experience/${slug}` }),
+    ])
   })
 
   it('prunes topic-subscription notifications when a linked hashtag owner is deleted', async () => {

@@ -4,7 +4,7 @@ import PostFollowContext from '@/components/posts/post-follow-context'
 import { PostRelatedTopicsAside } from '@/components/tags/post-related-topics-aside'
 import { PostRelatedPostsAside } from '@/components/tags/post-related-posts-aside'
 import { PostRelatedUrlsAside } from '@/components/tags/post-related-urls-aside'
-import { PostReviewReferralLinksAside } from '@/components/posts/post-review-referral-links-aside'
+import { PostReferralLinksAside } from '@/components/posts/post-referral-links-aside'
 import { HackerNewsReferencesAside } from '@/components/hacker-news/hacker-news-references-aside'
 import { StoryFrame } from '@/storybook/story-frame'
 import { posts } from '@/storybook/entities/fixtures/posts'
@@ -69,7 +69,7 @@ export const AuthenticatedRelatedContent: Story = {
 export const ReviewReferralContent: Story = {
   render: () => (
     <StoryFrame>
-      <PostReviewReferralLinksAside post={referralReview} />
+      <PostReferralLinksAside post={referralReview} />
     </StoryFrame>
   ),
   play: async ({ canvasElement }) => {
@@ -85,7 +85,7 @@ export const ReviewReferralContent: Story = {
 export const NonReviewHasNoReferral: Story = {
   render: () => (
     <StoryFrame>
-      <PostReviewReferralLinksAside post={discussion} />
+      <PostReferralLinksAside post={discussion} />
     </StoryFrame>
   ),
   play: async ({ canvasElement }) => {
@@ -96,7 +96,7 @@ export const NonReviewHasNoReferral: Story = {
 export const ReviewWithoutProgramHasNoReferral: Story = {
   render: () => (
     <StoryFrame>
-      <PostReviewReferralLinksAside post={{ ...review, review_topic_ratings: [] }} />
+      <PostReferralLinksAside post={{ ...review, review_topic_ratings: [] }} />
     </StoryFrame>
   ),
   play: async ({ canvasElement }) => {

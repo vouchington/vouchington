@@ -51,6 +51,13 @@ export function postRecipientCtes(mode: 'first' | 'continuation' | 'membership')
       AND post_alias.deleted_at IS NULL
       AND post_alias.votes_score_net > 0
       AND $10 = 'approve'
+    UNION
+    SELECT experience_topic.topic_id
+    FROM post_experience_topics experience_topic
+    JOIN topics topic ON topic.id = experience_topic.topic_id AND topic.deleted_at IS NULL
+    WHERE experience_topic.post_id = $1
+      AND $6 = 'experience'
+      AND $10 = 'approve'
   ), recipients AS MATERIALIZED (
     SELECT user_id
     FROM (

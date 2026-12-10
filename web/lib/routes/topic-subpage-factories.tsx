@@ -36,7 +36,7 @@ export function createTopicRootPage(slug: string) {
     const topicData = await getTopic(id)
     if (!topicData) notFound()
     const defaultSubpage = getDefaultTopicSubpage(topicData.topic_metrics, topicData.topic)
-    redirect(`/${slug}/${id}/${defaultSubpage}`)
+    redirect(`/${slug}/${topicData.topic.slug}/${defaultSubpage}`)
   }
 
   return { generateMetadata: createNoIndexMetadata, default: TopicRootPage }
@@ -183,7 +183,8 @@ export function createTopicExperiencesPage(slug: string) {
         <AnonymousStructuredDataScript data={structuredData.topic} />
         <AnonymousStructuredDataScript data={structuredData.breadcrumbs} />
         <TopicExperiencesPage
-          id={id}
+          id={topicData.topic.id}
+          slug={topicData.topic.slug}
           searchParams={resolvedSearchParams}
         />
       </>
