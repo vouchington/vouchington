@@ -89,23 +89,31 @@ describe('notification reconciliation and the write pool', () => {
     expect(checkoutsBeforeDelivery).toEqual([3, 4])
   })
 
-  it('surfaces an RSS batch checkout timeout to the worker after one attempt', async () => {
+  it('reports the checkout failure after one attempt when push admission also fails', async () => {
     const { itemId } = await insertSubscribedFeedItem()
     const timeout = new Error('timeout exceeded when trying to connect')
+    const admissionError = new Error('push admission unavailable')
     const checkouts: number[] = []
+    const attemptedBatchSizes: number[] = []
     await expect(
       beforeWritePoolCheckout(
         () =>
-          processReconcileRssFeedItemNotifications({
-            rssFeedItemId: itemId,
+          reconcileNotificationsForRssFeedItem(itemId, {
+            batchSize: 1,
+            pageSize: 2,
+            onCreatedNotifications: batch => {
+              attemptedBatchSizes.push(batch.length)
+              throw admissionError
+            },
           }),
         checkout => {
           checkouts.push(checkout)
-          if (checkout === 2) throw timeout
+          if (checkout === 3) throw timeout
         },
       ),
     ).rejects.toBe(timeout)
-    expect(checkouts).toEqual([1, 2])
+    expect(checkouts).toEqual([1, 2, 3])
+    expect(attemptedBatchSizes).toEqual([1])
   })
 
   it('admits pushes for the committed RSS batch before reporting the next checkout failure', async () => {
