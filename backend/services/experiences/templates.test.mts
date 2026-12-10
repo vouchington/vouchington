@@ -2,6 +2,7 @@ import * as AjvModule from 'ajv'
 import * as addFormatsModule from 'ajv-formats'
 import { describe, expect, it } from 'vitest'
 import { EXPERIENCE_TEMPLATES } from '@ts-shared/experiences'
+import { validateExperienceSubmission } from './validate-submission.mts'
 
 const AjvCtor = (AjvModule.default ?? AjvModule) as unknown as typeof AjvModule.Ajv
 const addFormats = (addFormatsModule.default ?? addFormatsModule) as unknown as (
@@ -32,5 +33,52 @@ describe('experience template details', () => {
     expect(validate({ application_method: 'unknown' })).toBe(false)
     expect(validate({ hard_inquiries_12m: -1 })).toBe(false)
     expect(validate({ credit_score_range: '670-739' })).toBe(false)
+  })
+})
+
+describe('financial experience submission', () => {
+  const submission = {
+    topic_ids: ['019f0000-0000-7000-8000-000000000001'],
+    attempt: 'apply',
+    result: 'approved',
+    application_date: '2026-11-08',
+    currency: 'usd',
+    credit_limit: { amount: 500_000, currency: 'usd' },
+    stated_income_range: {
+      minimum: { amount: 4_500_000, currency: 'usd' },
+      maximum: { amount: 6_500_000, currency: 'usd' },
+    },
+  }
+
+  it('accepts money and a range denominated in the experience currency', () => {
+    expect(validateExperienceSubmission('credit_card', submission, 1)).toEqual(submission.topic_ids)
+  })
+
+  it.each([
+    ['credit limit', { credit_limit: { amount: 500_000, currency: 'cad' } }],
+    [
+      'income range',
+      { stated_income_range: { minimum: { amount: 4_500_000, currency: 'cad' }, maximum: null } },
+    ],
+  ])('rejects a %s in a different currency', (_field, changes) => {
+    expect(() =>
+      validateExperienceSubmission('credit_card', { ...submission, ...changes }, 1),
+    ).toThrow('Experience money must use its currency')
+  })
+
+  it('rejects a range whose bounds use different currencies', () => {
+    expect(() =>
+      validateExperienceSubmission(
+        'credit_card',
+        {
+          ...submission,
+          stated_income_range: {
+            ...submission.stated_income_range,
+            maximum: { amount: 6_500_000, currency: 'cad' },
+          },
+        },
+        1,
+      ),
+    ).toThrow('Invalid experience money range')
   })
 })

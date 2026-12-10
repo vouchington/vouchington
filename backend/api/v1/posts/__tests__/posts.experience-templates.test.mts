@@ -99,5 +99,12 @@ describe('experience submission', () => {
       experience_template_key: 'employer',
       structured_data: { attempt: 'apply', result: 'offer', occurred_precision: 'day' },
     })
+
+    authorRequest.setClientInfo({ 'x-voucha-client': 'swift', 'x-voucha-platform': 'ios' })
+    const native = await authorRequest.get(`/api/v1/posts/${created.body.post.id}`).expect(200)
+    expect(native.body.post).toMatchObject({ post_type: 'discussion', markdown: post.markdown })
+    expect(native.body.post).not.toHaveProperty('structured_data')
+    expect(native.body.post).not.toHaveProperty('experience_template_key')
+    expect(native.body.post).not.toHaveProperty('data_point_vertical')
   })
 })

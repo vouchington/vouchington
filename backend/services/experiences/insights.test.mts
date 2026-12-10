@@ -100,6 +100,12 @@ describe('getTopicExperienceInsights', () => {
     expect(insights.credit_score_distribution).toEqual({})
   })
 
+  it('returns an empty summary for an unknown template on a populated topic', async () => {
+    const insights = await getTopicExperienceInsights(topicId, { vertical: 'unknown-template' })
+
+    expect(insights).toMatchObject({ total_count: 0, pending_count: 0, outcome_counts: {} })
+  })
+
   it('keeps populated and empty topic aggregates separate in a batch', async () => {
     const emptyTopicId = await insertTestTopic({
       name: `Batch Empty ${suffix}`,

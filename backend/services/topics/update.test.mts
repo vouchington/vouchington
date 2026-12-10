@@ -11,6 +11,26 @@ import { mergeTopicForTest } from '@voucha/test-helpers/entities/topics/deletion
 import { settleTopicMergeOperationForTest } from '@voucha/test-helpers/merge-topics'
 import { createTopicMergeOperation } from './merge-operations.mts'
 describe('updateTopic', () => {
+  it('sets and clears the experience template facet independently of the topic type', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const suffix = randomUUID()
+    const topicId = await insertTestTopic({
+      name: `Template facet ${suffix}`,
+      slug: `template-facet-${suffix}`,
+      createdById: admin.id,
+    })
+    const topic = (await getTopicByAny(topicId))!
+
+    const configured = (await updateTopic(admin, topic, { experience_template_key: 'employer' }))!
+    expect(configured).toMatchObject({ topic_type: 'topic', experience_template_key: 'employer' })
+
+    await updateTopic(admin, configured, { experience_template_key: null })
+    expect(await getTopicByAny(topicId)).toMatchObject({
+      topic_type: 'topic',
+      experience_template_key: null,
+    })
+  })
+
   it('rejects image placement changes when a read topic was merged before the update', async () => {
     const user = await createTestUser({ administrator: true })
     const suffix = randomUUID()
