@@ -59324,6 +59324,16 @@
           "referencedTable": "users",
           "validated": true
         },
+        "fk_experience_series__id": {
+          "columns": ["id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (id) REFERENCES retained_post_identities(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "retained_post_identities",
+          "validated": true
+        },
         "fk_experience_series__subject_individual_id": {
           "columns": ["subject_individual_id"],
           "deferrable": false,

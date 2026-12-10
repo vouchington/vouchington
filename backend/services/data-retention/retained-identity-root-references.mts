@@ -54,6 +54,7 @@ export const ROOT_FAMILIES = {
     references: [
       ['posts', 'id'],
       ['post_proof_legal_holds', 'post_id'],
+      ['experience_series', 'id'],
       ['activitypub_post_like_activities', 'post_id'],
       ['notifications', 'publication_post_id'],
       ['post_admission_reservations', 'committed_post_id'],

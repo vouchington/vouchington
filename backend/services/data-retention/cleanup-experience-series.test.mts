@@ -14,6 +14,9 @@ describe('empty experience series cleanup', () => {
     const empty = `${prefix}2`
     const end = `${prefix}3`
     await using query = await beginTransaction()
+    await query(
+      sql`/* seedSeriesCleanupRoots */ INSERT INTO retained_post_identities (id) VALUES (${live}), (${empty})`,
+    )
     await query(sql`/* seedSeriesCleanup */
     INSERT INTO experience_series (id, author_user_id, is_anonymous)
     VALUES (${live}, ${author.id}, false), (${empty}, ${author.id}, false)

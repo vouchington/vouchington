@@ -21,7 +21,8 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 CREATE TABLE IF NOT EXISTS experience_series (
-  id UUID CONSTRAINT pk_experience_series PRIMARY KEY,
+  id UUID CONSTRAINT pk_experience_series PRIMARY KEY
+    CONSTRAINT fk_experience_series__id REFERENCES retained_post_identities(id) ON DELETE RESTRICT,
   author_user_id UUID NOT NULL
     CONSTRAINT fk_experience_series__author_user_id REFERENCES users(id) ON DELETE CASCADE,
   subject_individual_id UUID
