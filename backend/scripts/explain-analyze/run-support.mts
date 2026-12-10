@@ -78,9 +78,10 @@ export function getCompletedScenarioIds(): readonly string[] {
 
 export function getExplainPlanCacheModes(): ExplainPlanCacheMode[] {
   const mode = process.env.EXPLAIN_PLAN_CACHE_MODE
-  if (mode === undefined || mode === '' || mode === 'auto') return ['auto']
-  if (mode === 'compare') return ['force_custom_plan', 'force_generic_plan']
-  if (mode === 'force_custom_plan' || mode === 'force_generic_plan') return [mode]
+  if (mode === undefined || mode === '' || mode === 'compare')
+    return ['force_custom_plan', 'force_generic_plan']
+  if (mode === 'auto' || mode === 'force_custom_plan' || mode === 'force_generic_plan')
+    return [mode]
   throw new Error(`Invalid EXPLAIN_PLAN_CACHE_MODE: "${mode}"`)
 }
 

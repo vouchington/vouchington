@@ -22,8 +22,9 @@ the timeout as a query-plan failure or rerunning the job.
 - **Application-like settings.** JIT is off (it is off in application OLTP sessions, and compilation
   time otherwise dwarfs execution on heavy feed queries; `EXPLAIN_JIT_MODE=on` is the diagnostic
   comparison). `work_mem` is pinned so a local run reaches the same disk-spill verdict as CI.
-- **Custom and generic plans.** CI runs with `EXPLAIN_PLAN_CACHE_MODE=compare`, forcing both
-  prepared-plan modes for every query, because production hits whichever the plan cache picks.
+- **Custom and generic plans.** Local runs and CI default to `EXPLAIN_PLAN_CACHE_MODE=compare`,
+  which forces both prepared-plan modes and matches the baseline identities. Use
+  `EXPLAIN_PLAN_CACHE_MODE=auto` to capture PostgreSQL's choice for a diagnostic run.
   The [slowdown gate](../../../../backend/scripts/explain-analyze/generic-plan-regressions.mts)
   requires a material increase in execution time on both capture passes so a single noisy timing
   sample or a large ratio on a tiny query does not block CI.

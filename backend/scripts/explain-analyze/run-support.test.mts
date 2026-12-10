@@ -22,7 +22,7 @@ function recordedScenarioError(run: () => Promise<void>): Promise<void> {
 describe('writeResults', () => {
   it('persists a gate-rejected captured plan', async () => {
     vi.resetModules()
-    vi.stubEnv('EXPLAIN_PLAN_CACHE_MODE', '')
+    vi.stubEnv('EXPLAIN_PLAN_CACHE_MODE', 'auto')
     const captured = await import('@voucha/test-helpers/query-capture')
     const expectations = await import('./plan-expectations.mts')
     const failures = await import('./scenario-failures.mts')
@@ -116,7 +116,7 @@ describe('EXPLAIN query capture', () => {
   })
 
   it('accepts captured SELECT 1 and explains it in auto mode', async () => {
-    vi.stubEnv('EXPLAIN_PLAN_CACHE_MODE', '')
+    vi.stubEnv('EXPLAIN_PLAN_CACHE_MODE', 'auto')
     const before = getResults().length
     await runAndCapture('post-search-new', async () => {
       await executeCapturedStatement('/* postSearch */ SELECT 1')
@@ -126,8 +126,8 @@ describe('EXPLAIN query capture', () => {
     expect(explained.map(result => result.plan_cache_mode)).toEqual(['auto'])
   })
 
-  it('explains compare mode as forced custom and generic plans', async () => {
-    vi.stubEnv('EXPLAIN_PLAN_CACHE_MODE', 'compare')
+  it('captures forced custom and generic plans by default', async () => {
+    vi.stubEnv('EXPLAIN_PLAN_CACHE_MODE', undefined)
     const before = getResults().length
     await runAndCapture('post-search-new', async () => {
       await executeCapturedStatement('/* postSearch */ SELECT 1')
