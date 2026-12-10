@@ -10,28 +10,38 @@ type ValkeyWorkflow = {
   jobs?: Record<
     string,
     {
-      services?: Record<string, { options?: string; ports?: unknown[] }>
+      services?: Record<string, { image?: unknown; options?: string; ports?: unknown[] }>
       steps?: OpsWorkflowStep[]
     }
   >
 }
 
-function valkeyRefs(source: string): string[] {
-  return Array.from(
-    source.matchAll(/ghcr\.io\/vouchington\/dependency-valkey:([^\s'"\\)]+)/gu),
-    ([, ref]) => ref,
-  )
-}
-
-export function checkWorkflowValkeyPolicy(root: string): string[] {
+export function checkWorkflowValkeyPolicy(
+  root: string,
+  paths = trackedFiles(root, ['.github/workflows']),
+): string[] {
   const violations: string[] = []
-  const workflowRefs = new Map<string, string[]>()
+  const localSetup = readFileSync(join(root, 'dev/initialize'), 'utf8')
+  const localImages = new Set(
+    Array.from(
+      localSetup.matchAll(/ghcr\.io\/vouchington\/dependency-valkey:[^\s'"\\)]+/gu),
+      ([image]) => image,
+    ),
+  )
+  const [sharedImage] = localImages
+  if (
+    localImages.size !== 1 ||
+    !/^ghcr\.io\/vouchington\/dependency-valkey:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/u.test(
+      sharedImage,
+    )
+  ) {
+    violations.push('dev/initialize must use one digest-pinned Valkey reference')
+  }
+  const serviceWorkflows = new Set<string>()
   let serviceJobs = 0
-  for (const path of trackedFiles(root, ['.github/workflows'])) {
+  for (const path of paths) {
     if (!/^\.github\/workflows\/[^/]+\.ya?ml$/u.test(path)) continue
     const source = readFileSync(join(root, path), 'utf8')
-    const refs = valkeyRefs(source)
-    if (refs.length > 0) workflowRefs.set(path, refs)
     const { jobs } = parse(source) as ValkeyWorkflow
     for (const [id, job] of Object.entries(jobs ?? {})) {
       const steps = job.steps ?? []
@@ -39,9 +49,25 @@ export function checkWorkflowValkeyPolicy(root: string): string[] {
       if (steps.some(step => step.uses === './.github/actions/start-valkey')) {
         violations.push(`${label} must start Valkey as a job service`)
       }
-      if (!steps.some(step => step.uses === './.github/actions/configure-valkey')) continue
-      serviceJobs++
+      if (
+        steps.some(
+          step => step.env?.VALKEY_IMAGE !== undefined && step.env.VALKEY_IMAGE !== sharedImage,
+        )
+      ) {
+        violations.push(`${label} must use the shared digest-pinned Valkey image in VALKEY_IMAGE`)
+      }
+      const configuresValkey = steps.some(
+        step => step.uses === './.github/actions/configure-valkey',
+      )
       const service = job.services?.valkey
+      if (service !== undefined || configuresValkey) {
+        serviceWorkflows.add(path)
+        if (typeof service?.image !== 'string' || service.image !== sharedImage) {
+          violations.push(`${label} must use the shared digest-pinned Valkey image`)
+        }
+      }
+      if (!configuresValkey) continue
+      serviceJobs++
       if (service?.ports?.length !== 1 || service.ports[0] !== 6379) {
         violations.push(`${label} must publish Valkey on a dynamically assigned host port`)
       }
@@ -67,19 +93,8 @@ export function checkWorkflowValkeyPolicy(root: string): string[] {
   }
 
   if (serviceJobs === 0) violations.push('No tracked workflow jobs configure the Valkey service')
-  const refs = new Set([...workflowRefs.values()].flat())
-  const [ref] = refs
-  if (
-    workflowRefs.size < 2 ||
-    refs.size !== 1 ||
-    !/^\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/u.test(ref)
-  ) {
+  if (serviceWorkflows.size < 2) {
     violations.push('Expected multiple workflows to share one digest-pinned Valkey reference')
-  } else {
-    const localRefs = valkeyRefs(readFileSync(join(root, 'dev/initialize'), 'utf8'))
-    if (localRefs.length === 0 || localRefs.some(localRef => localRef !== ref)) {
-      violations.push('dev/initialize must use the shared workflow Valkey reference')
-    }
   }
   return violations
 }

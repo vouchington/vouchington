@@ -30,11 +30,14 @@ function isCheckout(step: CheckoutStep): boolean {
   return step.uses?.startsWith('actions/checkout@') === true
 }
 
-export function checkWorkflowCheckoutPolicy(root: string): string[] {
+export function checkWorkflowCheckoutPolicy(
+  root: string,
+  paths = trackedFiles(root, ['.github/workflows', '.github/actions']),
+): string[] {
   const violations: string[] = []
   let checkoutCount = 0
   let fullHistoryFound = false
-  for (const path of trackedFiles(root, ['.github/workflows', '.github/actions'])) {
+  for (const path of paths) {
     if (!/\.ya?ml$/u.test(path)) continue
     const doc = parse(readFileSync(join(root, path), 'utf8')) as CheckoutDocument
     const jobs = Object.entries(doc.jobs ?? {})

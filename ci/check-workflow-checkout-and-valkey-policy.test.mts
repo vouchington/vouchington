@@ -1,0 +1,143 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+
+import { describe, expect, it, onTestFinished } from 'vitest'
+
+import { checkWorkflowCheckoutPolicy } from './check-workflow-checkout-policy.mts'
+import { checkWorkflowValkeyPolicy } from './check-workflow-valkey-policy.mts'
+
+async function writeFixture(files: Record<string, string>) {
+  const root = await mkdtemp(join(tmpdir(), 'workflow-service-policy-'))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  for (const [path, source] of Object.entries(files)) {
+    const target = join(root, path)
+    await mkdir(dirname(target), { recursive: true })
+    await writeFile(target, source)
+  }
+  return { root, paths: Object.keys(files).filter(path => path.startsWith('.github/')) }
+}
+
+const checkoutPath = '.github/workflows/checks.yml'
+const checkoutAction = `actions/checkout@${'a'.repeat(40)}`
+const initialCheckout = `      - uses: ${checkoutAction}
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          persist-credentials: false
+`
+const retryCheckout = `      - uses: ${checkoutAction}
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 2
+        with:
+          persist-credentials: false
+`
+
+async function checkoutViolations(steps: string) {
+  const { root, paths } = await writeFixture({
+    [checkoutPath]: `jobs:
+  tests:
+    steps:
+${steps}`,
+    '.github/workflows/publish-backend-images.yml': `jobs:
+  publish:
+    steps:
+      - uses: ${checkoutAction}
+`,
+    '.github/workflows/ghcr-cleanup.yml': `jobs:
+  cleanup:
+    steps:
+      - uses: ${checkoutAction}
+        with:
+          fetch-depth: 0
+          filter: 'tree:0'
+          persist-credentials: false
+`,
+    '.github/actions/test/action.yml': `runs:
+  using: composite
+  steps:
+${`    - uses: ${checkoutAction}\n`.repeat(31)}`,
+  })
+  return checkWorkflowCheckoutPolicy(root, paths)
+}
+
+describe('checkout workflow policy', () => {
+  it('accepts a matching retry and a checkout in an exempt workflow', async () => {
+    expect(await checkoutViolations(initialCheckout + retryCheckout)).toEqual([])
+  })
+
+  it('rejects a checkout with its retry removed', async () => {
+    expect(await checkoutViolations(initialCheckout)).toEqual([
+      `${checkoutPath}#tests must retry checkout step 1 once on failure`,
+    ])
+  })
+})
+
+const valkeyRepository = 'ghcr.io/vouchington/dependency-valkey'
+const valkeyDigest = 'b'.repeat(64)
+const sharedImage = `${valkeyRepository}:9.1.0@sha256:${valkeyDigest}`
+const candidatePath = '.github/workflows/extra.yml'
+
+function valkeyWorkflow(image: string, ports = '[6379]'): string {
+  return `jobs:
+  tests:
+    services:
+      valkey:
+        ${image}
+        ports: ${ports}
+        options: >-
+          --log-driver none
+          --health-cmd "valkey-cli ping"
+          --tmpfs /data:rw,size=64m
+    steps:
+      - uses: ./.github/actions/configure-valkey
+      - uses: ./.github/actions/valkey-info
+        if: failure()
+        with:
+          container: \${{ job.services.valkey.id }}
+`
+}
+
+async function valkeyViolations(candidate: string) {
+  const { root, paths } = await writeFixture({
+    '.github/workflows/backend.yml': valkeyWorkflow(`image: ${sharedImage}`),
+    '.github/workflows/web.yml': valkeyWorkflow(`image: "${sharedImage}"`),
+    [candidatePath]: candidate,
+    'dev/initialize': `local image_ref=${sharedImage}\n`,
+  })
+  return checkWorkflowValkeyPolicy(root, paths)
+}
+
+describe('Valkey workflow policy', () => {
+  it('accepts a shared literal service pin', async () => {
+    expect(await valkeyViolations(valkeyWorkflow(`image: '${sharedImage}'`))).toEqual([])
+  })
+
+  it.each([
+    ['a different digest', `image: ${valkeyRepository}:9.1.0@sha256:${'c'.repeat(64)}`],
+    ['a digest without a tag', `image: ${valkeyRepository}@sha256:${valkeyDigest}`],
+    ['an expression', 'image: ${{ vars.VALKEY_IMAGE }}'],
+    ['an absent image', ''],
+  ])('rejects %s while the other workflows use the shared pin', async (_name, image) => {
+    expect(await valkeyViolations(valkeyWorkflow(image))).toEqual([
+      `${candidatePath}#tests must use the shared digest-pinned Valkey image`,
+    ])
+  })
+
+  it('rejects a service with a fixed host port', async () => {
+    expect(
+      await valkeyViolations(valkeyWorkflow(`image: ${sharedImage}`, '["6379:6379"]')),
+    ).toEqual([`${candidatePath}#tests must publish Valkey on a dynamically assigned host port`])
+  })
+
+  it('rejects a Valkey service without its health check', async () => {
+    const candidate = valkeyWorkflow(`image: ${sharedImage}`).replace(
+      '          --health-cmd "valkey-cli ping"\n',
+      '',
+    )
+    expect(await valkeyViolations(candidate)).toEqual([
+      `${candidatePath}#tests Valkey service needs --health-cmd "valkey-cli ping"`,
+    ])
+  })
+})
