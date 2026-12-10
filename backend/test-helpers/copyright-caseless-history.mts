@@ -8,18 +8,19 @@ export async function seedExpiredRepeatReview(
   userId: string,
   reviewerId: string,
   reference: 'none' | 'current' | 'audit',
+  outcomeAt = oldAt,
 ): Promise<string> {
-  const id = uuidv7({ msecs: oldAt.getTime() })
+  const id = uuidv7({ msecs: outcomeAt.getTime() })
   await write(sql`/* seedExpiredRepeatReview */
     INSERT INTO copyright_repeat_infringer_reviews
       (id, account_user_id, opened_at, outcome, outcome_at, outcome_by_id, rationale_ciphertext)
-    VALUES (${id}, ${userId}, ${oldAt}, 'no_action', ${oldAt}, ${reviewerId}, 'v1:legal-rationale')`)
+    VALUES (${id}, ${userId}, ${outcomeAt}, 'no_action', ${outcomeAt}, ${reviewerId}, 'v1:legal-rationale')`)
   if (reference === 'current')
     await write(sql`/* publishExpiredRepeatReview */
       INSERT INTO copyright_repeat_infringer_account_states
         (account_user_id, current_decided_review_identity_id, current_outcome, current_outcome_at,
           current_outcome_by_id, current_outcome_rationale_ciphertext)
-      VALUES (${userId}, ${id}, 'no_action', ${oldAt}, ${reviewerId}, 'v1:legal-rationale')`)
+      VALUES (${userId}, ${id}, 'no_action', ${outcomeAt}, ${reviewerId}, 'v1:legal-rationale')`)
   if (reference === 'audit')
     await write(sql`/* auditExpiredRepeatReview */
       INSERT INTO copyright_decision_rationales

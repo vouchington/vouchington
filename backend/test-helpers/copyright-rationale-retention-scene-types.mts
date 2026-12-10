@@ -5,6 +5,7 @@ export type CopyrightRationaleRetentionProbe = {
     noticeId: string
     claimantId: string
     rationaleId: string
+    intakeRationaleId: string
   }>
   createReview: () => Promise<{
     rationaleId: string

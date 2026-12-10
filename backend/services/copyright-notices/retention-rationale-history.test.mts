@@ -3,21 +3,24 @@ import { withCopyrightRationaleRetentionScene } from '@voucha/test-helpers/copyr
 
 describe('copyright attempted rationale retention', () => {
   it.each(['eu_dsa', 'uk'] as const)(
-    'expires an old %s attempt without changing the current case decision',
+    'keeps an old %s attempt for the lifetime of the case',
     async jurisdiction => {
       await withCopyrightRationaleRetentionScene(async scene => {
-        const { noticeId, claimantId, rationaleId } = await scene.createCase(jurisdiction)
+        const { noticeId, claimantId, rationaleId, intakeRationaleId } =
+          await scene.createCase(jurisdiction)
         const current = await scene.caseResult(noticeId)
         expect(current).toEqual({ outcome: 'no_action', rationale: 'final reason' })
-        expect(await scene.eligible(rationaleId)).toBe(true)
+        expect(await scene.eligible(rationaleId)).toBe(false)
 
         const holdId = await scene.hold(claimantId)
         expect(await scene.eligible(rationaleId)).toBe(false)
         expect(await scene.deleteEligible(rationaleId)).toBe(0)
         await scene.release(holdId)
 
-        expect(await scene.eligible(rationaleId)).toBe(true)
-        expect(await scene.deleteEligible(rationaleId)).toBe(1)
+        expect(await scene.eligible(rationaleId)).toBe(false)
+        expect(await scene.deleteEligible(rationaleId)).toBe(0)
+        expect(await scene.eligible(intakeRationaleId)).toBe(false)
+        expect(await scene.deleteEligible(intakeRationaleId)).toBe(0)
         expect(await scene.caseResult(noticeId)).toEqual(current)
       })
     },

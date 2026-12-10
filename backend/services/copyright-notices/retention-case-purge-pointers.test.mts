@@ -12,9 +12,12 @@ import {
 } from '@voucha/test-helpers/services/copyright-notices/territorial-decision-pointer-cut'
 import {
   publishCopyrightCasePurgeCoverage,
+  isCopyrightRationaleRetentionEligibleNow,
+  readExistingCopyrightRationaleIds,
   readCopyrightCasePurgeFixture,
   useCopyrightCasePurgePageSize,
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import { insertTestCopyrightDecisionRationaleForCase } from '@voucha/test-helpers/data-stores/psql/copyright-decision-rationale'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import {
   deliverCopyrightInAppNotification,
@@ -115,6 +118,12 @@ describe('territorial decision history purge', () => {
       explanation: 'Please review the no-action decision.',
       rationale: 'The decision remains in effect.',
     })
+    const oldRationale = await insertTestCopyrightDecisionRationaleForCase(
+      noticeId,
+      scene.staff.id,
+      new Date(Date.UTC(new Date().getUTCFullYear() - 8, 0, 15)),
+    )
+    expect(await isCopyrightRationaleRetentionEligibleNow(oldRationale)).toBe(false)
     const [decision] = await readTerritorialDecisionPredecessors(noticeId)
     if (!decision) throw new Error('Missing territorial decision history')
     const partitions = await readTerritorialPurgeDecisionPartitions(decision.id, redress.id)
@@ -155,6 +164,7 @@ describe('territorial decision history purge', () => {
     await settleTerritorialCaseDeliveries(noticeId)
     await publishCopyrightCasePurgeCoverage(noticeId)
     await expect(purgeCopyrightCase(noticeId, PURGE_NOW)).resolves.toBe(true)
+    expect(await readExistingCopyrightRationaleIds([oldRationale])).toEqual([])
     expect(await readCopyrightCasePurgeFixture(noticeId)).toMatchObject({
       live: false,
       retained: false,

@@ -13,7 +13,7 @@ import { commitCopyrightEmailReceiptErasureMarker } from '@voucha/test-helpers/c
 import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
 import { placeCopyrightEmailReceiptPreservationHold } from './retention-receipt-preservation.mts'
 import { describe, expect, it } from 'vitest'
-import { retireCopyrightCaselessHistory } from './retention-caseless-history.mts'
+import { retireCopyrightCaselessHistoryPage } from './retention-caseless-history.mts'
 
 describe('caseless copyright history retirement', () => {
   useCopyrightEvidenceBucket()
@@ -29,7 +29,10 @@ describe('caseless copyright history retirement', () => {
       seedExpiredRepeatReview(currentAccount.id, reviewer.id, 'current'),
       seedExpiredRepeatReview(auditedAccount.id, reviewer.id, 'audit'),
     ])
-    await retireCopyrightCaselessHistory(100)
+    await retireCopyrightCaselessHistoryPage(
+      { family: 'repeatReviews', before: new Date().toISOString() },
+      100,
+    )
     await expect(
       readRetainedRepeatReviewRationales([unreferenced, referenced, audited]),
     ).resolves.toEqual([referenced, audited].toSorted())
@@ -55,7 +58,10 @@ describe('caseless copyright history retirement', () => {
       protectedIntake.intakeId,
       'court_request',
     )
-    await retireCopyrightCaselessHistory(100)
+    await retireCopyrightCaselessHistoryPage(
+      { family: 'deliveryReplay', before: new Date().toISOString() },
+      100,
+    )
     await expect(readCaselessCopyrightReplay(expired)).resolves.toBe(false)
     await expect(readCaselessCopyrightReplay(held)).resolves.toBe(true)
   })
