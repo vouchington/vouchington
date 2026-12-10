@@ -91,21 +91,18 @@ async function runCopyrightCaseChildPage(
   const order = cursorColumns.join(', ')
   const reverseOrder = cursorColumns.map(column => `${column} DESC`).join(', ')
   const blocker = COPYRIGHT_CASE_CHILD_BLOCKERS[phase[0]] ?? 'false'
-  // A unique-key probe per page row keeps generic plans from scanning the whole child table.
+  // The inner LIMIT bounds the child rows before evaluating any blocker.
   const statement = verifyOnly
     ? `/* verifyCopyrightCaseChildPage */
     WITH page AS MATERIALIZED (
-      SELECT ${candidates} FROM ${identifier(edge[0])} child
-      WHERE ${where}${after.clause}
-      ORDER BY ${order} LIMIT $${values.length + after.values.length + 1}
-    ), checked AS MATERIALIZED (
-      SELECT checked_row.blocked FROM page
-      CROSS JOIN LATERAL (
-        SELECT (${blocker}) AS blocked FROM ${identifier(edge[0])} child
-        WHERE ${join} LIMIT 1
-      ) checked_row
+      SELECT ${candidates}, (${blocker}) AS blocked
+      FROM (
+        SELECT child.* FROM ${identifier(edge[0])} child
+        WHERE ${where}${after.clause}
+        ORDER BY ${order} LIMIT $${values.length + after.values.length + 1}
+      ) child
     ) SELECT (SELECT count(*)::integer FROM page) AS processed,
-      COALESCE((SELECT bool_or(blocked) FROM checked), false) AS blocked,
+      COALESCE((SELECT bool_or(blocked) FROM page), false) AS blocked,
       (SELECT row_to_json(last_row) FROM (
         SELECT ${cursorColumns.join(', ')} FROM page ORDER BY ${reverseOrder} LIMIT 1
       ) last_row) AS last_key`
