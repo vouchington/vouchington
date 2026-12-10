@@ -39,10 +39,15 @@ export async function lockCopyrightCaseForSubmission(
   submissionId: string,
   query: TransactionQuery,
 ): Promise<LockedCopyrightCase> {
+  // lock-reason: serialize assessment writes with case purge on the owning case row.
   const { rows } = await query<{ copyright_notice_id: string }>(sql`
     /* lockCopyrightCaseForSubmission */
-    SELECT copyright_notice_id FROM copyright_notice_submissions WHERE id = ${submissionId}
+    SELECT notice.id AS copyright_notice_id
+    FROM copyright_notice_submissions submission
+    JOIN copyright_notices notice ON notice.id = submission.copyright_notice_id
+    WHERE submission.id = ${submissionId}
+    FOR UPDATE OF notice
   `)
   assert(rows[0], 404, 'Copyright submission not found')
-  return lockCopyrightCaseForWrite(rows[0].copyright_notice_id, query)
+  return { noticeId: rows[0].copyright_notice_id } as LockedCopyrightCase
 }

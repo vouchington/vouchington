@@ -40,6 +40,7 @@ describe('overlapping copyright form writers', () => {
     await runOverlappingCopyrightFormWriters({
       intakeId: intake.id,
       holderMarker: 'completeCopyrightFormScreening:attempt',
+      waiterMarker: '/* lockCopyrightCaseForWrite */',
       holder: () =>
         completeCopyrightFormScreening(attempt, {
           intakeId: intake.id,
