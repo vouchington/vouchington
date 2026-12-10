@@ -70,10 +70,14 @@ export async function replaceReviewExperienceLinks(
           AND posts.created_by_id = ${authorId}
           AND posts.is_anonymous = ${isAnonymous}
           AND posts.deleted_at IS NULL
-      ), resulting_links AS (
+      ), existing_links AS (
         SELECT experience_post_id AS post_id
         FROM review_experience_links
         WHERE review_post_id = ${reviewPostId}
+        ORDER BY experience_post_id ASC NULLS LAST
+        LIMIT ${REVIEW_EXPERIENCE_LINK_MAX + 1}
+      ), resulting_links AS (
+        SELECT post_id FROM existing_links
         UNION
         SELECT post_id FROM eligible
       ), capacity AS (
