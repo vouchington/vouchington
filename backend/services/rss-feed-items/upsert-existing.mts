@@ -1,6 +1,6 @@
 import { getRssFeedItemsWorkLimit } from './work-limits.mts'
 import type { ExistingRssFeedItemRow } from './upsert-queries.mts'
-import { read } from '@data-stores/psql'
+import { read, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { chunkArray } from './processing-limits.mts'
 
@@ -8,12 +8,13 @@ export async function getExistingRssFeedItems(
   rssFeedId: string,
   urlHostnameId: string,
   guids: string[],
+  query: QueryExecutor = read,
 ): Promise<ExistingRssFeedItemRow[]> {
   const RSS_FEED_ITEM_SQL_BATCH_SIZE = getRssFeedItemsWorkLimit('sql_batch_size')
   return (
     await Promise.all(
       chunkArray(guids, RSS_FEED_ITEM_SQL_BATCH_SIZE).map(async guidChunk => {
-        const { rows } = await read<ExistingRssFeedItemRow>(sql`/* upsertRssFeedItems */
+        const { rows } = await query<ExistingRssFeedItemRow>(sql`/* upsertRssFeedItems */
           SELECT rss_feed_item_guids.id, rss_feed_item_guids.guid, rss_feed_items.url_id,
                  rss_feed_items.gemini_embedding_2_content_sha256,
                  rss_feed_items.data->'media:starRating' AS media_star_rating,

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import {
   RSS_FEED_FETCH_MAX_ITEMS,
   RSS_FEED_ITEM_MAX_CATEGORIES,
@@ -23,15 +23,7 @@ export const rssWriteFeedCategoryCapacity = Math.min(
   rssFeedsWorkMaxValues.category_sql_batch_size,
 )
 
-export async function seedRssWriteCapacity(transaction?: TransactionQuery) {
-  if (transaction) return insertRssWriteCapacity(transaction)
-  await using query = await beginTransaction()
-  const fixture = await insertRssWriteCapacity(query)
-  await query.commit()
-  return fixture
-}
-
-async function insertRssWriteCapacity(query: TransactionQuery) {
+export async function seedRssWriteCapacity(query: TransactionQuery) {
   const prefix = `explainrss${randomUUID().replaceAll('-', '')}`
   const hostnameId = seedUuid(0, '02')
   const topicId = seedUuid(0, '04')
@@ -79,47 +71,3 @@ async function insertRssWriteCapacity(query: TransactionQuery) {
 }
 
 export type RssWriteCapacityFixture = Awaited<ReturnType<typeof seedRssWriteCapacity>>
-
-export async function cleanupRssWriteCapacity(fixture: RssWriteCapacityFixture): Promise<void> {
-  await using query = await beginTransaction()
-  await removeFeedItems(query, fixture)
-  await query(
-    `/* cleanupRssWriteCapacityFeedCategoryBackground */
-     DELETE FROM rss_feed_categories category
-     USING rss_category_identities identity
-     WHERE category.category_identity_id = identity.id AND identity.category_text LIKE $1`,
-    [`${fixture.prefix}%`],
-  )
-  await query(
-    `/* cleanupRssWriteCapacityLabels */
-     WITH aliases AS (DELETE FROM topic_aliases WHERE alias LIKE $1)
-     DELETE FROM rss_category_identities WHERE category_text LIKE ANY($2::text[])`,
-    [`${fixture.prefix}%`, [`${fixture.prefix}%`, `#${fixture.prefix}%`]],
-  )
-  await query(
-    `/* cleanupRssWriteCapacityTopicAndUrl */
-     WITH removed_url AS (DELETE FROM urls WHERE id = $1),
-       removed_topic AS (DELETE FROM topics WHERE id = $2 RETURNING id)
-     DELETE FROM retained_topic_identities identity
-     USING removed_topic WHERE identity.id = removed_topic.id`,
-    [fixture.urlId, fixture.feedTopicId],
-  )
-  await query.commit()
-}
-
-async function removeFeedItems(query: TransactionQuery, fixture: RssWriteCapacityFixture) {
-  await query('/* cleanupRssWriteCapacityFeed */ DELETE FROM rss_feeds WHERE id = $1', [
-    fixture.feedId,
-  ])
-  await query(
-    `/* cleanupRssWriteCapacityItems */
-     DELETE FROM rss_feed_item_guids WHERE url_hostname_id = $1 AND guid LIKE $2`,
-    [fixture.hostnameId, `${fixture.prefix}%`],
-  )
-  await query(
-    `/* cleanupRssWriteCapacityRetained */
-     DELETE FROM retained_rss_feed_item_identities
-     WHERE id = ANY($1::uuid[])`,
-    [fixture.itemIds],
-  )
-}
