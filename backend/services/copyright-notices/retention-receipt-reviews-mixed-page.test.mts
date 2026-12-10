@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
 import {
   readReviewedCopyrightEmailRecommendation,
@@ -28,6 +29,7 @@ describe('copyright receipt review retirement limits', () => {
 })
 
 describe('mixed-outcome copyright receipt review retirement pages', () => {
+  useCopyrightOperationalCursorReservation()
   useCopyrightIntakeEnvironment()
   useCopyrightEvidenceBucket()
   beforeEach(async () => {
