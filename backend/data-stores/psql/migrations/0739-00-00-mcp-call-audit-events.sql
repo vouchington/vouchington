@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS mcp_call_audit_events (
   CHECK (num_nonnulls(oauth_client_id, api_key_id) = 1)
   -- no updated_at or deleted_at: append-only
 ) PARTITION BY RANGE (id);
+CREATE TABLE mcp_call_audit_events_default PARTITION OF mcp_call_audit_events DEFAULT;
 
 CREATE INDEX IF NOT EXISTS idx_mcp_call_audit_events__actor_user
   ON mcp_call_audit_events (actor_user_id, id);
@@ -51,7 +52,7 @@ CREATE OR REPLACE TRIGGER trigger_mcp_call_audit_events_append_only
 BEFORE UPDATE OR DELETE ON mcp_call_audit_events
 FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
 
-COMMENT ON TABLE mcp_call_audit_events IS E'Append-only security audit of MCP calls made with a verified OAuth access token or user API key; one row per JSON-RPC message, plus a tool_error follow-up row for an admitted tool call that failed. Arguments, results, tokens, keys, headers, and legal rationale are never stored here.\nRetention window: monthly partitions retire once their exclusive upper bound is older than mcp_call_audit_retention_days (333 days default, 90 minimum, 333 maximum; derived as 365 - 31-day max month - 1-day daily cleanup cadence) so in partitions without an active legal hold no row outlives the articles/privacy-policy.md "up to 12 months" security-log ceiling even when daily cleanup runs up to a day after eligibility; when an account under an active legal preservation hold keeps a past-window month, retirement rebuilds the month around that account''s rows (up to max_held_rows) so other accounts'' rows still leave on schedule, and the month drops once the hold ends.\nRetention owner: cleanupPartitions';
+COMMENT ON TABLE mcp_call_audit_events IS E'Append-only security audit of MCP calls made with a verified OAuth access token or user API key; one row per JSON-RPC message, plus a tool_error follow-up row for an admitted tool call that failed. Arguments, results, tokens, keys, headers, and legal rationale are never stored here.\nRetention window: mcp_call_audit_retention_days (333 days default, 90 minimum, 333 maximum). Active legal preservation holds on the actor preserve their rows.\nRetention owner: runDataRetentionCleanup';
 COMMENT ON COLUMN mcp_call_audit_events.audience IS 'MCP server audience that received the call.';
 COMMENT ON COLUMN mcp_call_audit_events.correlation_id IS 'Server-minted id shared by every row written for one HTTP request; returned to the caller in the X-Correlation-Id response header.';
 COMMENT ON COLUMN mcp_call_audit_events.actor_user_id IS 'Owner of the verified access token or API key; references the retained user identity so hard deletion preserves the record.';

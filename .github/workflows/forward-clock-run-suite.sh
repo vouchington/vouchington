@@ -22,7 +22,6 @@ export FAKETIME_DONT_FAKE_MONOTONIC=1
 if [ "$JOB" != test-backend-modules ]; then
   # The same preparation as prepare-postgres.yml, minus its checks and dump.
   (cd backend && ENVIRONMENT=staging node data-stores/psql/migrate.mts)
-  node backend/test-helpers/prepare-ai-usage-date-partitions.mts
   # The regular run restores a dump and analyzes it; a freshly migrated schema has no statistics.
   docker exec voucha-forward-clock-postgres psql -U postgres --no-psqlrc --set=ON_ERROR_STOP=1 --command=ANALYZE
 fi
@@ -35,7 +34,6 @@ export VITEST_CI_REPORTERS=run
 if [ "$JOB" = test-backend-unit ]; then
   # Same worker split the regular backend-unit run uses.
   export VITEST_BACKEND_MAX_WORKERS=3
-  export VITEST_AI_USAGE_DDL_MAX_WORKERS=1
   unset VITEST_MAX_WORKERS
 fi
 

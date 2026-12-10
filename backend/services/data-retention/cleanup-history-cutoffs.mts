@@ -1,6 +1,10 @@
 import { shiftUtcCalendarMonths } from '@modules/utils/calendar-months'
 import { getRetentionCutoffDate } from './cleanup-options.mts'
-import { getCopyrightTrustedFlaggerChangeRetentionDays } from './config.mts'
+import {
+  REFERRAL_ATTRIBUTION_RETENTION_DAYS,
+  REPORTING_SOURCE_RETENTION_DAYS,
+} from './operational-history-retention-windows.mts'
+import { getAiUsageRawRetentionDays, getMcpCallAuditRetentionDays, getCopyrightTrustedFlaggerChangeRetentionDays } from './config.mts'
 import type { HistoryKind } from './cleanup-histories-candidates.mts'
 import { getReviewDisputeHistoryRetentionMonths } from './review-dispute-history-config.mts'
 
@@ -21,6 +25,10 @@ export function historyCutoffFor(kind: HistoryKind, now: Date): Date {
       topic_revisions: shiftUtcCalendarMonths(now, -12),
       post_clearance_changes: shiftUtcCalendarMonths(now, -72),
       community_post_review_changes: shiftUtcCalendarMonths(now, -72),
+      ai_usage_records: getRetentionCutoffDate(getAiUsageRawRetentionDays(), now),
+      mcp_call_audit_events: getRetentionCutoffDate(getMcpCallAuditRetentionDays(), now),
+      reporting_source_day_events: getRetentionCutoffDate(REPORTING_SOURCE_RETENTION_DAYS, now),
+      session_referral_attributions: getRetentionCutoffDate(REFERRAL_ATTRIBUTION_RETENTION_DAYS, now),
       membership_changes: fiscalCutoff,
       review_dispute_lifecycle_changes: shiftUtcCalendarMonths(
         now,

@@ -148,21 +148,6 @@ describe('partition drop guard', () => {
     ).resolves.toBeNull()
   })
 
-  it('identifies a raw usage month with unexpired response keys', async () => {
-    const oldCandidate = {
-      table: 'ai_usage_records',
-      partition: 'ai_usage_records__p_2025_01',
-      upperBound: new Date('2025-02-01T00:00:00.000Z'),
-    }
-    const policy = { minimumRetentionDays: 180 }
-    await expect(
-      getPartitionDropRefusal(queryWithResults({ aiUsageReplay: true }), oldCandidate, policy, now),
-    ).resolves.toBe('in-flight')
-    await expect(
-      getPartitionDropRefusal(queryWithResults({}), oldCandidate, policy, now),
-    ).resolves.toBeNull()
-  })
-
   it('checks eligible partition statuses in one query with index-stopping probes', async () => {
     const statements: string[] = []
     const query = (async (statement: string) => {

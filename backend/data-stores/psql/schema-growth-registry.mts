@@ -86,10 +86,10 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
   ['copyright_repeat_infringer_reviews', monthlyRange('id')],
   ['post_revisions', rowRetentionRange('id')],
   ['topic_revisions', rowRetentionRange('id')],
-  ['ai_usage_records', monthlyRange('id')],
-  ['reporting_source_day_events', monthlyRange('id')],
+  ['ai_usage_records', rowRetentionRange('id')],
+  ['reporting_source_day_events', rowRetentionRange('id')],
   ['post_clearance_changes', rowRetentionRange('id')],
-  ['mcp_call_audit_events', monthlyRange('id')],
+  ['mcp_call_audit_events', rowRetentionRange('id')],
   ['community_post_review_changes', rowRetentionRange('id')],
   ['review_dispute_lifecycle_changes', rowRetentionRange('id')],
   [
@@ -100,7 +100,7 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
       retentionOwner: 'runDataRetentionCleanup',
     },
   ],
-  ['session_referral_attributions', monthlyRange('id')],
+  ['session_referral_attributions', rowRetentionRange('id')],
   ['conversation_messages', defaultRange('conversation_id')],
   ['notifications', defaultRange('user_id')],
   [

@@ -7,7 +7,6 @@ import { SESSION_LIMIT_SCENARIO_IDS } from './session-limit-scenario-ids.mts'
 
 export const NOTIFICATIONS_MEMBERSHIPS_SCENARIO_IDS: readonly string[] = [
   ...EXISTENCE_FILTER_SCENARIO_IDS,
-  'ai-usage-month-attached',
   'ai-usage-tier-existing',
   ...CATEGORY_PROJECTION_SCENARIO_IDS,
   'rss-category-reconciliation-first-at-cap',

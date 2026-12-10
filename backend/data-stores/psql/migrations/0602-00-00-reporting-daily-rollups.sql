@@ -92,10 +92,11 @@ CREATE TABLE reporting_source_day_events (
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   occurred_at TIMESTAMPTZ NOT NULL GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
 ) PARTITION BY RANGE (id);
+CREATE TABLE reporting_source_day_events_default PARTITION OF reporting_source_day_events DEFAULT;
 CREATE TRIGGER trigger_reporting_source_day_events_append_only
   BEFORE UPDATE OR DELETE ON reporting_source_day_events
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
-COMMENT ON TABLE reporting_source_day_events IS 'Anonymous atomic source-day recovery events; existing entity reconciliation consumes the UUIDv7 event window and cleanupPartitions retires the monthly history.';
+COMMENT ON TABLE reporting_source_day_events IS 'Anonymous atomic source-day recovery events; existing entity reconciliation consumes the UUIDv7 event window and runDataRetentionCleanup retires events after 370 days.';
 COMMENT ON COLUMN reporting_source_day_events.id IS 'Monotonic event cursor, not a relationship to a source row.';
 COMMENT ON COLUMN reporting_source_day_events.source_type IS 'Concrete source lifecycle represented by the immutable snapshot.';
 COMMENT ON COLUMN reporting_source_day_events.source_on IS 'UTC source day whose old input vanished or retained tally changed; contains no entity identity or pending-work state.';

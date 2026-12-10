@@ -105,12 +105,7 @@ export function resolveVitestMaxWorkers(): number | string {
   return budget
 }
 
-export function resolveAiUsageDdlMaxWorkers(): number {
-  const budget = parseVitestMaxWorkers(process.env.VITEST_AI_USAGE_DDL_MAX_WORKERS ?? '1')
-  if (budget !== 1)
-    throw new Error('VITEST_AI_USAGE_DDL_MAX_WORKERS must be 1 for shared-table DDL')
-  return budget
-}
+
 
 export const parseStorybookBrowserMaxWorkers = (): number | string => {
   if (process.env.VITEST_STORYBOOK_BROWSER_MAX_WORKERS != null) {

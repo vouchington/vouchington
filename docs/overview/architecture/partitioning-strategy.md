@@ -84,6 +84,14 @@ for post authors under an open legal hold. Both tables stamp the author when a c
 Current clearance remains on the post, and deleting clearance history clears the optional training
 feedback pointer through its foreign key.
 
+## Operational history row retention
+
+Operational histories start with one DEFAULT child and retire through bounded daily row sweeps.
+AI usage retains its configured 180-day default and preserves calls with response keys inside
+the 90-day replay window. The delete folds the rows it returns into the UTC community and global
+cost rollups in the same statement. MCP audit retains its configured 333-day default and active
+actor holds. Reporting events and referral attributions keep their 370- and 30-day windows.
+
 ## Operating Explicit Ranges
 
 A populated default overlaps every prospective range. Create a standalone matching table, move the

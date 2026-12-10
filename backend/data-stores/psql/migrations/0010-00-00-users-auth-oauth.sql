@@ -934,6 +934,7 @@ CREATE TABLE IF NOT EXISTS session_referral_attributions (
 
   created_at   TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
 ) PARTITION BY RANGE (id);
+CREATE TABLE session_referral_attributions_default PARTITION OF session_referral_attributions DEFAULT;
 
 CREATE INDEX IF NOT EXISTS idx_session_referral_attributions__session_id_id
   ON session_referral_attributions (session_id, id);
@@ -955,7 +956,7 @@ CREATE INDEX IF NOT EXISTS idx_session_referral_attributions__user_id
   ON session_referral_attributions (user_id)
   WHERE user_id IS NOT NULL;
 
-COMMENT ON TABLE session_referral_attributions IS 'Append-only referral click history, retained through the attribution window by RANGE(id) partition retirement.';
+COMMENT ON TABLE session_referral_attributions IS 'Session referral clicks and conversions. runDataRetentionCleanup retires events after 30 days.';
 COMMENT ON COLUMN session_referral_attributions.session_id IS 'The anonymous session that was referred. Not a FK — sessions live outside PostgreSQL.';
 COMMENT ON COLUMN session_referral_attributions.referrer_user_id IS 'The user who referred this session. NULL if the referrer deleted their account.';
 COMMENT ON COLUMN session_referral_attributions.user_id IS 'The user who signed up from this referral. NULL until signup or if user deletes account.';

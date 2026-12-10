@@ -23,12 +23,6 @@ const temporaryMonthlyAllowances = {
     'copyright_territorial_decisions',
     'copyright_territorial_redress_decisions',
   ],
-  7500: [
-    'ai_usage_records',
-    'mcp_call_audit_events',
-    'reporting_source_day_events',
-    'session_referral_attributions',
-  ],
 }
 
 describe('PostgreSQL schema growth registry', () => {

@@ -120,9 +120,7 @@ export const scheduledJobManifest = defineScheduledJobManifest(QUEUE_NAME, [
     repeat: { pattern: CLEANUP_PARTITIONS_CRON },
     template: {
       name: CLEANUP_PARTITIONS_JOB_NAME,
-      data: {
-        scheduledAiUsageRebuild: true,
-      } satisfies PsqlJobPayloads[typeof CLEANUP_PARTITIONS_JOB_NAME],
+      data: {} satisfies PsqlJobPayloads[typeof CLEANUP_PARTITIONS_JOB_NAME],
       opts: getPartitionCleanupJobOptions,
     },
     operatorSurfaces: [{ kind: 'psql', jobType: 'cleanupPartitions' }],

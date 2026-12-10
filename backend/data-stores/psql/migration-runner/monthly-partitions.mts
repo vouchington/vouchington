@@ -1,18 +1,9 @@
 import onError from '@modules/on-error'
 import { createMonthlyPartitions as createPlatformMonthlyPartitions } from '@vouchington/postgres/partitions'
 import { ALL_MONTHLY_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
-import { AI_USAGE_RECORDS } from '../config-driven/utils/partition-drop-policies.mts'
-import {
-  resolvePartitionDropPolicy,
-  type MonthlyPartitionRetentionOverrides,
-} from '../config-driven/utils/resolve-partition-drop-policies.mts'
+import { PARTITION_DROP_POLICIES } from '../config-driven/utils/partition-drop-policies.mts'
 import { beginTransaction, write } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
-import { observeAiUsageRetirementConnection } from './ai-usage-partition-retirement.mts'
-import {
-  canRetireMonthlyPartitionConcurrently,
-  retireMonthlyPartitionConcurrently,
-} from './concurrent-monthly-retirement.mts'
 import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
 import { getPartitionDropAgeRefusal, type PartitionDropCandidate } from './partition-drop-guard.mts'
 import {
@@ -32,21 +23,11 @@ export async function cleanupPartitions(
     limit?: number
     after?: PartitionCleanupCursor
     query?: QueryExecutor
-    maxHeldRows?: number
-    scheduledAiUsageRebuild?: boolean
     target?: { table: string; monthStart: Date }
-  } & MonthlyPartitionRetentionOverrides,
+  },
 ): Promise<PartitionCleanupPage> {
   const retireOne = (candidate: PartitionDropCandidate) =>
-    retireMonthlyPartitionCandidate(
-      candidate,
-      referenceDate,
-      beginTransaction,
-      options,
-      candidate.table === AI_USAGE_RECORDS && options.scheduledAiUsageRebuild !== true
-        ? undefined
-        : options.maxHeldRows,
-    )
+    retireMonthlyPartitionCandidate(candidate, referenceDate)
   if (options.target) {
     const candidates = await listAttachedMonthlyDropCandidate(
       options.target.table,
@@ -86,34 +67,14 @@ export async function retireMonthlyPartitionCandidate(
   candidate: PartitionDropCandidate,
   referenceDate: Date,
   begin: typeof beginTransaction = beginTransaction,
-  retention?: MonthlyPartitionRetentionOverrides,
-  maxHeldRows?: number,
-  query: QueryExecutor = write,
 ): Promise<PartitionDropOutcome> {
   const base = { table: candidate.table, partition: candidate.partition }
-  const policy = resolvePartitionDropPolicy(candidate.table, retention)
+  const policy = PARTITION_DROP_POLICIES[candidate.table]
   const preflightReason = getPartitionDropAgeRefusal(candidate, policy, referenceDate)
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {
-    if (canRetireMonthlyPartitionConcurrently(candidate.table, policy)) {
-      await retireMonthlyPartitionConcurrently(query, candidate)
-      return { ...base, outcome: 'dropped' }
-    }
-    const opened = await begin()
-    if (candidate.table === AI_USAGE_RECORDS) observeAiUsageRetirementConnection(opened)
-    await using transaction = opened
-    const reason = await guardAndRetireMonthlyPartition(
-      transaction,
-      candidate,
-      policy,
-      referenceDate,
-      maxHeldRows,
-    )
-    if (reason === 'compacted') {
-      await transaction.commit()
-      return { ...base, outcome: 'compacted' }
-    }
-    if (reason === 'held-rows-over-cap') return { ...base, outcome: 'refused', reason, maxHeldRows }
+    await using transaction = await begin()
+    const reason = await guardAndRetireMonthlyPartition(transaction, candidate, policy, referenceDate)
     if (reason) {
       return { ...base, outcome: 'refused', reason }
     }

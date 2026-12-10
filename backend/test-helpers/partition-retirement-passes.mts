@@ -1,6 +1,5 @@
 import { assertSafeSqlIdentifier } from '@vouchington/postgres/partitions'
 import { beginTransaction } from '@data-stores/psql'
-import { resolvePartitionDropPolicy } from '@data-stores/psql/config-driven/utils/resolve-partition-drop-policies'
 import { cleanupPartitions } from '@data-stores/psql/migration-runner/monthly-partitions'
 import { guardAndRetireMonthlyPartition } from '@data-stores/psql/migration-runner/guard-and-retire-monthly-partition'
 import type {
@@ -16,8 +15,7 @@ function isLockContention(outcome: PartitionDropOutcome): boolean {
 
 /** Every table a retirement of `partition` may take a NOWAIT lock on. */
 function retirementLockedTables(table: string, partition: string): string[] {
-  const references = resolvePartitionDropPolicy(table)?.retirementReferenceTables ?? []
-  return [...references, table, partition, 'user_legal_preservation_holds']
+  return [table, partition, 'user_legal_preservation_holds']
 }
 
 function contendedTables(outcomes: readonly PartitionDropOutcome[]): string[] {
@@ -136,7 +134,6 @@ export function retireOnceWithSchedulerPasses(
         candidate,
         policy,
         referenceDate,
-        10,
       )
       await transaction.commit()
       return outcome

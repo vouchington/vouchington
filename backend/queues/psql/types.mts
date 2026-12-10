@@ -122,7 +122,6 @@ export type ClassifierPartitionRange = {
 export type PsqlPartitionJobData = {
   classifierRange?: ClassifierPartitionRange
   requestRange?: ClassifierPartitionRange
-  scheduledAiUsageRebuild?: true
   partitionContinuation?: {
     rootJobId: string
     step: number

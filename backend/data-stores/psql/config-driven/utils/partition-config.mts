@@ -2,20 +2,14 @@
 
 import type { MonthlyPartitionTableConfig } from '@vouchington/postgres/partitions'
 import {
-  REPORTING_SOURCE_PARTITION_TABLES,
-  AI_USAGE_PARTITION_TABLES,
   COPYRIGHT_HISTORY_PARTITION_TABLES,
   CRAWL_PARTITION_TABLES,
-  MCP_CALL_AUDIT_PARTITION_TABLES,
   RSS_PARTITION_TABLES,
 } from './partition-config-monthly.mts'
 
 export {
-  REPORTING_SOURCE_PARTITION_TABLES,
-  AI_USAGE_PARTITION_TABLES,
   COPYRIGHT_HISTORY_PARTITION_TABLES,
   CRAWL_PARTITION_TABLES,
-  MCP_CALL_AUDIT_PARTITION_TABLES,
   RSS_PARTITION_TABLES,
 } from './partition-config-monthly.mts'
 
@@ -72,8 +66,4 @@ export const ALL_MONTHLY_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   ...CRAWL_PARTITION_TABLES,
   ...RSS_PARTITION_TABLES,
   ...COPYRIGHT_HISTORY_PARTITION_TABLES,
-  ...MCP_CALL_AUDIT_PARTITION_TABLES,
-  ...AI_USAGE_PARTITION_TABLES,
-  ...REPORTING_SOURCE_PARTITION_TABLES,
-  { table: 'session_referral_attributions', retentionDays: 30, futureMonths: 2 },
 ]

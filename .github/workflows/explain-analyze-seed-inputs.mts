@@ -9,7 +9,6 @@ import { cruise } from 'dependency-cruiser'
 const seedEntryPoints = [
   'backend/data-stores/psql/migrate.mts',
   'backend/scripts/data-retention/check-retained-relation-bootstrap.mts',
-  'backend/test-helpers/prepare-ai-usage-date-partitions.mts',
   'backend/scripts/check-rss-feed-crawl-tiers.mts',
   'backend/scripts/seeds/dev-seed.mts',
   'backend/scripts/explain-analyze/seed.mts',

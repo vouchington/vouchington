@@ -67,15 +67,6 @@ const generators: Record<string, () => Promise<() => string>> = {
       await import('../config-driven/0100-00-02-rss-feed-crawls-partitions.mts')
     return generate
   },
-  '0100-00-03-ledger-partitions.mts': async () => {
-    const { default: generate } = await import('../config-driven/0100-00-03-ledger-partitions.mts')
-    return generate
-  },
-  '0100-00-04-ai-usage-monthly-partitions.mts': async () => {
-    const { default: generate } =
-      await import('../config-driven/0100-00-04-ai-usage-monthly-partitions.mts')
-    return generate
-  },
   '0140-00-01-seed-communities.mts': async () => {
     const { default: generate } = await import('../config-driven/0140-00-01-seed-communities.mts')
     return generate

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { AI_USAGE_PARTITION_TABLES } from '../data-stores/psql/config-driven/utils/partition-config-monthly.mts'
+import { AI_USAGE_RAW_RETENTION } from '../services/data-retention/operational-history-retention-windows.mts'
 import {
   AI_USAGE_DAY_MS,
   AI_USAGE_SLOT_MS,
   getTestAiUsageSlotGridForDate,
-  getTestAiUsageReservationMonths,
 } from './ai-usage-date-grid.mts'
 
 const dates = [
@@ -33,7 +32,7 @@ describe('AI usage date reservation capacity', () => {
       Math.floor(now.getTime() / AI_USAGE_DAY_MS) * AI_USAGE_DAY_MS - AI_USAGE_DAY_MS
     for (const slot of [...ordinarySlots, controlSlot]) {
       expect((slot + 1) * AI_USAGE_SLOT_MS).toBeLessThanOrEqual(liveWindowStart)
-      const retentionDays = AI_USAGE_PARTITION_TABLES[0]!.retentionDays!
+      const retentionDays = AI_USAGE_RAW_RETENTION.default
       expect(slot * AI_USAGE_SLOT_MS).toBeGreaterThan(
         now.getTime() - retentionDays * AI_USAGE_DAY_MS,
       )
@@ -84,25 +83,5 @@ describe('AI usage date reservation capacity', () => {
     expect(
       before.ordinarySlots.filter(slot => after.ordinarySlots.includes(slot)).length,
     ).toBeGreaterThan(20)
-  })
-
-  it.each(dates)('prepares every month touched by owned blocks around %s', value => {
-    const now = new Date(value)
-    const { ordinarySlots, controlSlot } = getTestAiUsageSlotGridForDate(now)
-    const months = getTestAiUsageReservationMonths(now).map(date => date.toISOString().slice(0, 7))
-    const forward = getTestAiUsageSlotGridForDate(now, { notBefore: now }).ordinarySlots
-    expect(forward).toHaveLength(25)
-    for (const slots of [[...ordinarySlots, controlSlot], forward]) {
-      const touchedMonths = new Set<string>()
-      for (const slot of slots) {
-        for (let day = 0; day < 3; day++) {
-          const ownedDay = new Date(slot * AI_USAGE_SLOT_MS + day * AI_USAGE_DAY_MS)
-          const month = ownedDay.toISOString().slice(0, 7)
-          touchedMonths.add(month)
-          expect(months).toContain(month)
-        }
-      }
-      expect(touchedMonths.size).toBeLessThanOrEqual(4)
-    }
   })
 })

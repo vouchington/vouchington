@@ -590,6 +590,10 @@
         "topic_revisions",
         "post_clearance_changes",
         "community_post_review_changes",
+        "ai_usage_records",
+        "mcp_call_audit_events",
+        "reporting_source_day_events",
+        "session_referral_attributions",
         "membership_changes",
         "review_dispute_lifecycle_changes",
         "membership_refund_attributions",
@@ -2150,7 +2154,7 @@
       "returnsSet": false
     },
     "fn_reject_mutation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  actor_column TEXT;\n  actor_columns TEXT[] := COALESCE(TG_ARGV, ARRAY[]::TEXT[]);\n  old_row JSONB;\n  new_row JSONB;\n  partition_root REGCLASS;\nBEGIN\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND (to_jsonb(NEW) - 'reference_generation') IS NOT DISTINCT FROM\n      (to_jsonb(OLD) - 'reference_generation')\n    AND (to_jsonb(NEW) ->> 'reference_generation')::bigint =\n      (to_jsonb(OLD) ->> 'reference_generation')::bigint + 1\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n    AND COALESCE((to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean, false) = false\n    AND COALESCE((to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean, false) = true\n    AND (to_jsonb(OLD) - 'is_deletion_claimed') IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - 'is_deletion_claimed')\n  THEN RETURN NEW; END IF;\n  -- The row trigger fires on the partition, while the purge scopes its permit to the parent.\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND pg_catalog.pg_partition_root(TG_RELID) =\n      pg_catalog.to_regclass('public.copyright_territorial_decisions')\n    AND fn_copyright_case_purge_pointer_cut_permitted(\n      'copyright_territorial_decisions', to_jsonb(OLD), to_jsonb(NEW))\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND starts_with(TG_TABLE_NAME, 'copyright_') THEN\n    partition_root := pg_catalog.pg_partition_root(TG_RELID);\n    IF partition_root = pg_catalog.to_regclass('public.copyright_territorial_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_decisions')\n        AND OLD.copyright_notice_id =\n          NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n      THEN RETURN OLD; END IF;\n    ELSIF partition_root = pg_catalog.to_regclass('public.copyright_territorial_redress_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_redress_decisions')\n        AND EXISTS (\n          SELECT 1 FROM public.copyright_territorial_redress_requests request\n          WHERE request.id = OLD.copyright_territorial_redress_request_id\n            AND request.copyright_notice_id =\n              NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n        )\n      THEN RETURN OLD; END IF;\n    ELSIF fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1\n    AND NOT (TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'amazon_ses_bounce_events')\n  THEN RETURN OLD; END IF;\n  -- Only the bounded history-retention transaction may delete these audit families.\n  -- Other append-only tables and every UPDATE retain the ordinary mutation guard.\n  IF TG_OP = 'DELETE'\n    AND COALESCE(pg_partition_root(TG_RELID), TG_RELID::regclass)::text IN (\n      'post_revisions',\n      'topic_revisions',\n      'post_clearance_changes',\n      'community_post_review_changes',\n      'membership_changes',\n      'review_dispute_lifecycle_changes',\n      'dynamic_configuration_revisions',\n      'rss_feed_setting_changes',\n      'fediverse_instance_integration_changes',\n      'community_agent_prompt_revisions',\n      'copyright_trusted_flagger_changes'\n    )\n    AND current_setting('app.history_retention_cleanup', true) = 'on'\n  THEN RETURN OLD; END IF;\n  -- Raw SES events remain append-only until this exact retention page has already folded\n  -- every suppressed recipient into the durable per-address summary.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'amazon_ses_bounce_events' THEN\n    IF uuid_extract_timestamp(OLD.id) < nullif(\n        current_setting('app.ses_bounce_retention_cutoff', true), ''\n      )::timestamptz\n      AND OLD.id::text = ANY(string_to_array(\n        current_setting('app.ses_bounce_retention_ids', true), ','\n      ))\n      AND (\n        (OLD.notification_type = 'bounce' AND OLD.bounce_type IS DISTINCT FROM 'permanent')\n        OR NOT EXISTS (\n          SELECT 1 FROM jsonb_array_elements_text(OLD.recipients) recipient(email_address)\n          WHERE NOT EXISTS (\n            SELECT 1 FROM amazon_ses_address_suppressions suppression\n            WHERE suppression.email_address = lower(trim(recipient.email_address))\n          )\n        )\n      )\n    THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  -- An accepted feed deletion drains this append-only child in bounded committed pages.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'rss_feed_setting_changes'\n    AND EXISTS (\n      SELECT 1 FROM public.rss_feeds\n      WHERE id = (to_jsonb(OLD) ->> 'rss_feed_id')::uuid\n        AND hard_delete_requested_at IS NOT NULL\n    ) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' THEN\n    old_row := to_jsonb(OLD);\n    new_row := to_jsonb(NEW);\n    IF (old_row - actor_columns) IS NOT DISTINCT FROM (new_row - actor_columns) THEN\n      FOREACH actor_column IN ARRAY actor_columns LOOP\n        IF new_row -> actor_column IS DISTINCT FROM old_row -> actor_column\n          AND new_row -> actor_column IS DISTINCT FROM 'null'::jsonb THEN\n          RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\n        END IF;\n      END LOOP;\n      RETURN NEW;\n    END IF;\n  END IF;\n  RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  actor_column TEXT;\n  actor_columns TEXT[] := COALESCE(TG_ARGV, ARRAY[]::TEXT[]);\n  old_row JSONB;\n  new_row JSONB;\n  partition_root REGCLASS;\nBEGIN\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND (to_jsonb(NEW) - 'reference_generation') IS NOT DISTINCT FROM\n      (to_jsonb(OLD) - 'reference_generation')\n    AND (to_jsonb(NEW) ->> 'reference_generation')::bigint =\n      (to_jsonb(OLD) ->> 'reference_generation')::bigint + 1\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n    AND COALESCE((to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean, false) = false\n    AND COALESCE((to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean, false) = true\n    AND (to_jsonb(OLD) - 'is_deletion_claimed') IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - 'is_deletion_claimed')\n  THEN RETURN NEW; END IF;\n  -- The row trigger fires on the partition, while the purge scopes its permit to the parent.\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND pg_catalog.pg_partition_root(TG_RELID) =\n      pg_catalog.to_regclass('public.copyright_territorial_decisions')\n    AND fn_copyright_case_purge_pointer_cut_permitted(\n      'copyright_territorial_decisions', to_jsonb(OLD), to_jsonb(NEW))\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND starts_with(TG_TABLE_NAME, 'copyright_') THEN\n    partition_root := pg_catalog.pg_partition_root(TG_RELID);\n    IF partition_root = pg_catalog.to_regclass('public.copyright_territorial_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_decisions')\n        AND OLD.copyright_notice_id =\n          NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n      THEN RETURN OLD; END IF;\n    ELSIF partition_root = pg_catalog.to_regclass('public.copyright_territorial_redress_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_redress_decisions')\n        AND EXISTS (\n          SELECT 1 FROM public.copyright_territorial_redress_requests request\n          WHERE request.id = OLD.copyright_territorial_redress_request_id\n            AND request.copyright_notice_id =\n              NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n        )\n      THEN RETURN OLD; END IF;\n    ELSIF fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1\n    AND NOT (TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'amazon_ses_bounce_events')\n  THEN RETURN OLD; END IF;\n  -- Only the bounded history-retention transaction may delete these audit families.\n  -- Other append-only tables and every UPDATE retain the ordinary mutation guard.\n  IF TG_OP = 'DELETE'\n    AND COALESCE(pg_partition_root(TG_RELID), TG_RELID::regclass)::text IN (\n      'post_revisions',\n      'topic_revisions',\n      'post_clearance_changes',\n      'community_post_review_changes',\n      'mcp_call_audit_events',\n      'reporting_source_day_events',\n      'membership_changes',\n      'review_dispute_lifecycle_changes',\n      'dynamic_configuration_revisions',\n      'rss_feed_setting_changes',\n      'fediverse_instance_integration_changes',\n      'community_agent_prompt_revisions',\n      'copyright_trusted_flagger_changes'\n    )\n    AND current_setting('app.history_retention_cleanup', true) = 'on'\n  THEN RETURN OLD; END IF;\n  -- Raw SES events remain append-only until this exact retention page has already folded\n  -- every suppressed recipient into the durable per-address summary.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'amazon_ses_bounce_events' THEN\n    IF uuid_extract_timestamp(OLD.id) < nullif(\n        current_setting('app.ses_bounce_retention_cutoff', true), ''\n      )::timestamptz\n      AND OLD.id::text = ANY(string_to_array(\n        current_setting('app.ses_bounce_retention_ids', true), ','\n      ))\n      AND (\n        (OLD.notification_type = 'bounce' AND OLD.bounce_type IS DISTINCT FROM 'permanent')\n        OR NOT EXISTS (\n          SELECT 1 FROM jsonb_array_elements_text(OLD.recipients) recipient(email_address)\n          WHERE NOT EXISTS (\n            SELECT 1 FROM amazon_ses_address_suppressions suppression\n            WHERE suppression.email_address = lower(trim(recipient.email_address))\n          )\n        )\n      )\n    THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  -- An accepted feed deletion drains this append-only child in bounded committed pages.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'rss_feed_setting_changes'\n    AND EXISTS (\n      SELECT 1 FROM public.rss_feeds\n      WHERE id = (to_jsonb(OLD) ->> 'rss_feed_id')::uuid\n        AND hard_delete_requested_at IS NOT NULL\n    ) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' THEN\n    old_row := to_jsonb(OLD);\n    new_row := to_jsonb(NEW);\n    IF (old_row - actor_columns) IS NOT DISTINCT FROM (new_row - actor_columns) THEN\n      FOREACH actor_column IN ARRAY actor_columns LOOP\n        IF new_row -> actor_column IS DISTINCT FROM old_row -> actor_column\n          AND new_row -> actor_column IS DISTINCT FROM 'null'::jsonb THEN\n          RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\n        END IF;\n      END LOOP;\n      RETURN NEW;\n    END IF;\n  END IF;\n  RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_native_session_mint_mutation()": {
@@ -7092,7 +7096,7 @@
           "ordinalPosition": 7
         }
       },
-      "comment": "All-time cost facts for live communities, folded atomically as monthly raw partitions retire.",
+      "comment": "All-time cost facts for live communities, folded atomically as raw rows retire.",
       "foreignKeys": {
         "ai_usage_community_monthly_rollups_community_id_fkey": {
           "columns": ["community_id"],
@@ -7504,7 +7508,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Global idempotency map from a provider response or decision id to its single partitioned ai_usage_records row.\nRetention window: Keys protect records for 90 days from the key ID timestamp. Expired keys are removed on retirement of the corresponding usage month.\nRetention owner: cleanupPartitions.",
+      "comment": "Global idempotency map from a provider response or decision id to its single partitioned ai_usage_records row.\nRetention window: Keys protect records for 90 days from the key ID timestamp. Expired keys are removed when the corresponding usage row is deleted.\nRetention owner: runDataRetentionCleanup.",
       "foreignKeys": {
         "ai_usage_provider_response_keys_ai_usage_record_id_fkey": {
           "columns": ["ai_usage_record_id"],
@@ -7886,7 +7890,7 @@
           "ordinalPosition": 9
         }
       },
-      "comment": "Per-call LLM usage and cost. Monthly partition cleanup folds the rows it retires into cost rollups. It rebuilds expired children around usage with an unexpired response key.\nRetention window: Configured raw usage window, at least 180 days, rounded up to complete UTC months. Usage with a response key in its 90-day replay window survives.\nRetention owner: cleanupPartitions.",
+      "comment": "Per-call LLM usage and cost. Bounded row retention folds deleted rows into the cost rollups and preserves usage with an unexpired response key.\nRetention window: Configured raw usage window, at least 180 days. Usage with a response key in its 90-day replay window survives.\nRetention owner: runDataRetentionCleanup.",
       "foreignKeys": {
         "ai_usage_records_community_id_fkey": {
           "columns": ["community_id"],
@@ -8095,9 +8099,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 14,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -69960,7 +69964,7 @@
           "ordinalPosition": 10
         }
       },
-      "comment": "Append-only security audit of MCP calls made with a verified OAuth access token or user API key; one row per JSON-RPC message, plus a tool_error follow-up row for an admitted tool call that failed. Arguments, results, tokens, keys, headers, and legal rationale are never stored here.\nRetention window: monthly partitions retire once their exclusive upper bound is older than mcp_call_audit_retention_days (333 days default, 90 minimum, 333 maximum; derived as 365 - 31-day max month - 1-day daily cleanup cadence) so in partitions without an active legal hold no row outlives the articles/privacy-policy.md \"up to 12 months\" security-log ceiling even when daily cleanup runs up to a day after eligibility; when an account under an active legal preservation hold keeps a past-window month, retirement rebuilds the month around that account's rows (up to max_held_rows) so other accounts' rows still leave on schedule, and the month drops once the hold ends.\nRetention owner: cleanupPartitions",
+      "comment": "Append-only security audit of MCP calls made with a verified OAuth access token or user API key; one row per JSON-RPC message, plus a tool_error follow-up row for an admitted tool call that failed. Arguments, results, tokens, keys, headers, and legal rationale are never stored here.\nRetention window: mcp_call_audit_retention_days (333 days default, 90 minimum, 333 maximum). Active legal preservation holds on the actor preserve their rows.\nRetention owner: runDataRetentionCleanup",
       "foreignKeys": {
         "mcp_call_audit_events_actor_user_id_fkey": {
           "columns": ["actor_user_id"],
@@ -70152,9 +70156,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 4,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -143530,7 +143534,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Anonymous atomic source-day recovery events; existing entity reconciliation consumes the UUIDv7 event window and cleanupPartitions retires the monthly history.",
+      "comment": "Anonymous atomic source-day recovery events; existing entity reconciliation consumes the UUIDv7 event window and runDataRetentionCleanup retires events after 370 days.",
       "foreignKeys": {},
       "hasDescendants": true,
       "indexes": {
@@ -143559,9 +143563,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 4,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
@@ -153862,7 +153866,7 @@
           "ordinalPosition": 6
         }
       },
-      "comment": "Append-only referral click history, retained through the attribution window by RANGE(id) partition retirement.",
+      "comment": "Session referral clicks and conversions. runDataRetentionCleanup retires events after 30 days.",
       "foreignKeys": {
         "session_referral_attributions_referrer_user_id_fkey": {
           "columns": ["referrer_user_id"],
@@ -154086,9 +154090,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 4,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {
