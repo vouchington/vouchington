@@ -1,11 +1,16 @@
+import assert from 'node:assert/strict'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { createPost } from '@services/posts/create'
+import { rejectQuery } from '@voucha/test-helpers/injected-failures'
+import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import {
   approveTestPost,
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
   insertTestCard,
   insertTestHouseholdMembership,
+  WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 
 async function setupHousehold() {
@@ -127,6 +132,47 @@ describe('household experience subjects', () => {
       is_self: true,
     })
   })
+
+  it.each([
+    [
+      'fk_experiences__subject_household_member_id',
+      409,
+      'Experience subject is no longer in your household',
+    ],
+    ['fk_experiences__subject_individual_id', 422, 'Image not found or not complete'],
+  ] as const)(
+    'rolls back a new post when %s rejects the subject write',
+    async (constraint, status, message) => {
+      const { owner, member, ownerRequest, experience } = await setupHousehold()
+      const storageError = Object.assign(new Error('Experience subject foreign key rejected'), {
+        code: '23503',
+        constraint,
+      })
+      let postId: unknown
+      await withPostgresTransactionForTest(async transaction => {
+        const query = rejectQuery(
+          transaction,
+          (statement, values) => {
+            if (!statement.startsWith('/* persistExperience */')) return false
+            postId = values[0]
+            return true
+          },
+          storageError,
+        )
+        const creation = createPost(
+          owner,
+          WEB_PROVENANCE,
+          { ...experience, post_type: 'experience', subject_individual_id: member.individual_id! },
+          null,
+          { query },
+        )
+
+        await expect(creation).rejects.toMatchObject({ status, message })
+      })
+      assert(typeof postId === 'string')
+      await ownerRequest.get(`/api/v1/posts/${postId}`).expect(404)
+    },
+  )
 
   it.each(['membership', 'household'] as const)(
     'clears the private subject when the %s is removed',

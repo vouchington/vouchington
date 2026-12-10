@@ -119,7 +119,11 @@ export async function insertPost({
         options,
       )
     } catch (err) {
-      if ((err as { constraint?: string }).constraint === 'fk_experiences__subject_membership_id') {
+      if (
+        err instanceof Error &&
+        'constraint' in err &&
+        err.constraint === 'fk_experiences__subject_household_member_id'
+      ) {
         throw createHttpError(409, 'Experience subject is no longer in your household', {
           cause: err,
         })
