@@ -48,7 +48,7 @@ export function PostForm(props: PostFormProps) {
           />
         )}
         <PostTypeFields
-          contentLocked={form.contentLocked}
+          contentLocked={form.contentLocked || form.experienceProfile.loading}
           experienceFieldErrors={form.experienceFieldErrors}
           clearExperienceFieldErrors={form.clearExperienceFieldErrors}
           experienceTemplateKey={form.experienceTemplateKey}
@@ -61,7 +61,18 @@ export function PostForm(props: PostFormProps) {
           setSaveToProfile={form.setSaveToProfile}
           setStructuredData={form.setStructuredData}
           structuredData={form.structuredData}
-          userFinancialProfile={form.userFinancialProfile}
+          userFinancialProfile={form.experienceProfile.profile}
+          currentUserId={form.currentUserId}
+          currentUserName={form.currentUserName}
+          experienceSubjectOptions={form.experienceSubjectOptions}
+          selectedExperienceSubjectId={form.experienceProfile.selectedSubjectId}
+          experienceProfileSubject={form.experienceProfileSubject}
+          canManageExperienceProfile={form.canManageExperienceProfile}
+          canSaveExperienceProfile={form.canSaveExperienceProfile}
+          experienceProfileLoading={form.experienceProfile.loading}
+          experienceProfileError={form.experienceProfile.error}
+          onExperienceSubjectChange={form.experienceProfile.handleSubjectChange}
+          onRetryExperienceProfile={form.experienceProfile.handleRetry}
         />
         {!form.isEdit && (form.postType === 'review' || form.postType === 'experience') && (
           <div className='space-y-2'>
@@ -149,6 +160,7 @@ export function PostForm(props: PostFormProps) {
           onCancel={form.handleBack}
           disabled={
             form.submit.isSubmitting ||
+            form.experienceProfile.loading ||
             form.imageState.isUploading ||
             (form.proofFile !== null &&
               (form.proofFile.size === 0 ||

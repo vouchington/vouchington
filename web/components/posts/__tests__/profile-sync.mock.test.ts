@@ -29,13 +29,18 @@ const currentProfile: FinancialProfile = {
   updated_at: '2026-07-25T00:00:00.000Z',
 }
 
+const syncProfile = (
+  structuredData: Parameters<typeof updateProfileFromStructuredData>[0],
+  profile?: FinancialProfile | null,
+) => updateProfileFromStructuredData(structuredData, profile, 'post-1')
+
 describe('updateProfileFromStructuredData', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
   it('synchronizes currency-aware monetary profile fields', async () => {
-    await updateProfileFromStructuredData({
+    await syncProfile({
       currency: 'jpy',
       stated_income_range: {
         minimum: { amount: 3_000_000, currency: 'jpy' },
@@ -44,42 +49,48 @@ describe('updateProfileFromStructuredData', () => {
       total_credit_limit_all_cards: { amount: 2_000_000, currency: 'jpy' },
     })
 
-    expect(updateMyFinancialProfile).toHaveBeenCalledWith({
-      currency: 'jpy',
-      stated_income_range: {
-        minimum: { amount: 3_000_000, currency: 'jpy' },
-        maximum: { amount: 5_000_000, currency: 'jpy' },
+    expect(updateMyFinancialProfile).toHaveBeenCalledWith(
+      {
+        currency: 'jpy',
+        stated_income_range: {
+          minimum: { amount: 3_000_000, currency: 'jpy' },
+          maximum: { amount: 5_000_000, currency: 'jpy' },
+        },
+        total_credit_limit: { amount: 2_000_000, currency: 'jpy' },
       },
-      total_credit_limit: { amount: 2_000_000, currency: 'jpy' },
-    })
+      'post-1',
+    )
   })
 
   it('tells the user to update the profile manually when the sync fails', async () => {
     vi.mocked(updateMyFinancialProfile).mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
-    await updateProfileFromStructuredData({ currency: 'jpy' })
+    await syncProfile({ currency: 'jpy' })
 
     expect(toast.error).toHaveBeenCalledWith(
-      'Post saved, but profile could not be updated. Please update your profile manually.',
+      'The post was saved. The financial profile could not be updated.',
     )
   })
 
   it('forwards explicit nulls so a currency change clears profile money', async () => {
-    await updateProfileFromStructuredData({
+    await syncProfile({
       currency: 'jpy',
       stated_income_range: null,
       total_credit_limit_all_cards: null,
     })
 
-    expect(updateMyFinancialProfile).toHaveBeenCalledWith({
-      currency: 'jpy',
-      stated_income_range: null,
-      total_credit_limit: null,
-    })
+    expect(updateMyFinancialProfile).toHaveBeenCalledWith(
+      {
+        currency: 'jpy',
+        stated_income_range: null,
+        total_credit_limit: null,
+      },
+      'post-1',
+    )
   })
 
   it('clears an omitted total credit limit when replacing an existing profile currency', async () => {
-    await updateProfileFromStructuredData(
+    await syncProfile(
       {
         currency: 'jpy',
         stated_income_range: {
@@ -90,18 +101,21 @@ describe('updateProfileFromStructuredData', () => {
       currentProfile,
     )
 
-    expect(updateMyFinancialProfile).toHaveBeenCalledWith({
-      currency: 'jpy',
-      stated_income_range: {
-        minimum: { amount: 3_000_000, currency: 'jpy' },
-        maximum: null,
+    expect(updateMyFinancialProfile).toHaveBeenCalledWith(
+      {
+        currency: 'jpy',
+        stated_income_range: {
+          minimum: { amount: 3_000_000, currency: 'jpy' },
+          maximum: null,
+        },
+        total_credit_limit: null,
       },
-      total_credit_limit: null,
-    })
+      'post-1',
+    )
   })
 
   it('clears an omitted income range when replacing an existing profile currency', async () => {
-    await updateProfileFromStructuredData(
+    await syncProfile(
       {
         currency: 'jpy',
         total_credit_limit_all_cards: { amount: 2_000_000, currency: 'jpy' },
@@ -109,25 +123,31 @@ describe('updateProfileFromStructuredData', () => {
       currentProfile,
     )
 
-    expect(updateMyFinancialProfile).toHaveBeenCalledWith({
-      currency: 'jpy',
-      stated_income_range: null,
-      total_credit_limit: { amount: 2_000_000, currency: 'jpy' },
-    })
+    expect(updateMyFinancialProfile).toHaveBeenCalledWith(
+      {
+        currency: 'jpy',
+        stated_income_range: null,
+        total_credit_limit: { amount: 2_000_000, currency: 'jpy' },
+      },
+      'post-1',
+    )
   })
 
   it('clears both monetary fields when only an existing profile currency is replaced', async () => {
-    await updateProfileFromStructuredData({ currency: 'jpy' }, currentProfile)
+    await syncProfile({ currency: 'jpy' }, currentProfile)
 
-    expect(updateMyFinancialProfile).toHaveBeenCalledWith({
-      currency: 'jpy',
-      stated_income_range: null,
-      total_credit_limit: null,
-    })
+    expect(updateMyFinancialProfile).toHaveBeenCalledWith(
+      {
+        currency: 'jpy',
+        stated_income_range: null,
+        total_credit_limit: null,
+      },
+      'post-1',
+    )
   })
 
   it('preserves omitted fields during an unchanged-currency partial update', async () => {
-    await updateProfileFromStructuredData(
+    await syncProfile(
       {
         currency: 'usd',
         stated_income_range: {
@@ -138,13 +158,16 @@ describe('updateProfileFromStructuredData', () => {
       currentProfile,
     )
 
-    expect(updateMyFinancialProfile).toHaveBeenCalledWith({
-      currency: 'usd',
-      stated_income_range: {
-        minimum: { amount: 6_000_000, currency: 'usd' },
-        maximum: null,
+    expect(updateMyFinancialProfile).toHaveBeenCalledWith(
+      {
+        currency: 'usd',
+        stated_income_range: {
+          minimum: { amount: 6_000_000, currency: 'usd' },
+          maximum: null,
+        },
       },
-    })
+      'post-1',
+    )
   })
 
   it.each([
@@ -178,13 +201,16 @@ describe('updateProfileFromStructuredData', () => {
     async ({ makeState }) => {
       const internalState = makeState()
 
-      await updateProfileFromStructuredData(internalState, currentProfile)
+      await syncProfile(internalState, currentProfile)
 
-      expect(updateMyFinancialProfile).toHaveBeenCalledWith({
-        currency: 'jpy',
-        stated_income_range: null,
-        total_credit_limit: null,
-      })
+      expect(updateMyFinancialProfile).toHaveBeenCalledWith(
+        {
+          currency: 'jpy',
+          stated_income_range: null,
+          total_credit_limit: null,
+        },
+        'post-1',
+      )
       const postStructuredData = getPostStructuredData({
         structuredData: internalState,
         experienceTemplateKey: 'bank_account',
@@ -197,8 +223,8 @@ describe('updateProfileFromStructuredData', () => {
     const initial = prepareDataForVertical('bank_account', { currency: 'usd' }, currentProfile)
     const changed = changeStructuredDataCurrency(initial, 'cad')
     const restored = changeStructuredDataCurrency(changed, 'usd')
-    await updateProfileFromStructuredData(restored, currentProfile)
-    expect(updateMyFinancialProfile).toHaveBeenCalledWith({ currency: 'usd' })
+    await syncProfile(restored, currentProfile)
+    expect(updateMyFinancialProfile).toHaveBeenCalledWith({ currency: 'usd' }, 'post-1')
     expect(restored).not.toHaveProperty('total_credit_limit_all_cards')
     expect(restored).not.toHaveProperty('stated_income_range')
   })
@@ -211,12 +237,15 @@ describe('updateProfileFromStructuredData', () => {
     }
     const changed = changeStructuredDataCurrency(initial, 'cad')
     const restored = changeStructuredDataCurrency(changed, 'usd')
-    await updateProfileFromStructuredData(restored, currentProfile)
-    expect(updateMyFinancialProfile).toHaveBeenCalledWith({
-      currency: 'usd',
-      stated_income_range: null,
-      total_credit_limit: null,
-    })
+    await syncProfile(restored, currentProfile)
+    expect(updateMyFinancialProfile).toHaveBeenCalledWith(
+      {
+        currency: 'usd',
+        stated_income_range: null,
+        total_credit_limit: null,
+      },
+      'post-1',
+    )
   })
 
   it('omits cleared optional fields from credit-card post serialization', () => {

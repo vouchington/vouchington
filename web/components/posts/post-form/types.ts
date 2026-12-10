@@ -4,6 +4,7 @@ import type {
 } from '@voucha/types/entities/experience'
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
 import type { FinancialProfile } from '@/types/my'
+import type { MyExperienceSubjectsResponseBody, PostResponseBody } from '@/types/api-responses'
 
 export interface RelatedUrl {
   id: string
@@ -15,6 +16,12 @@ export interface PostFormProps {
   post?: Post
   initialRelatedUrls?: RelatedUrl[]
   userFinancialProfile?: FinancialProfile | null
+  initialFinancialProfileLoadFailed?: boolean
+  currentUserId?: string
+  currentUserName?: string
+  experienceSubjectOptions?: MyExperienceSubjectsResponseBody['subjects']
+  canManageExperienceProfile?: boolean
+  experienceProfileSubject?: PostResponseBody['experience_subject']
   isAdmin?: boolean
   initialReviewTopic?: { id: string; name: string }
   initialReviewExperiences?: Record<'anonymous' | 'named', ReviewLinkedExperience[]>

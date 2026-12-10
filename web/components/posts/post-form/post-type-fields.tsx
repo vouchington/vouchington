@@ -8,6 +8,7 @@ import { ReviewTopicsFieldset, type ReviewTopicEntry } from '../post-form-sectio
 import type { FinancialProfile } from '@/types/my'
 import type { Post, PostType } from '@/types/posts'
 import type { ExperienceFieldErrors } from '../experience-validation'
+import type { MyExperienceSubjectsResponseBody, PostResponseBody } from '@/types/api-responses'
 
 export function PostTypeFields({
   contentLocked,
@@ -24,6 +25,17 @@ export function PostTypeFields({
   setStructuredData,
   structuredData,
   userFinancialProfile,
+  currentUserId,
+  currentUserName,
+  experienceSubjectOptions,
+  selectedExperienceSubjectId,
+  experienceProfileSubject,
+  canManageExperienceProfile = true,
+  canSaveExperienceProfile = canManageExperienceProfile,
+  experienceProfileLoading = false,
+  experienceProfileError = false,
+  onExperienceSubjectChange,
+  onRetryExperienceProfile,
 }: {
   contentLocked: boolean
   clearExperienceFieldErrors: () => void
@@ -39,6 +51,17 @@ export function PostTypeFields({
   setStructuredData: Dispatch<SetStateAction<StructuredDataState>>
   structuredData: StructuredDataState
   userFinancialProfile?: FinancialProfile | null
+  currentUserId?: string
+  currentUserName?: string
+  experienceSubjectOptions?: MyExperienceSubjectsResponseBody['subjects']
+  selectedExperienceSubjectId?: string
+  experienceProfileSubject?: PostResponseBody['experience_subject']
+  canManageExperienceProfile?: boolean
+  canSaveExperienceProfile?: boolean
+  experienceProfileLoading?: boolean
+  experienceProfileError?: boolean
+  onExperienceSubjectChange?: (individualId: string) => void
+  onRetryExperienceProfile?: () => void
 }) {
   return (
     <>
@@ -50,6 +73,17 @@ export function PostTypeFields({
           onChange={setStructuredData}
           profile={userFinancialProfile}
           savedExperience={savedExperience}
+          currentUserId={currentUserId}
+          currentUserName={currentUserName}
+          subjectOptions={experienceSubjectOptions}
+          selectedSubjectId={selectedExperienceSubjectId}
+          profileSubject={experienceProfileSubject}
+          canManageProfile={canManageExperienceProfile}
+          canSaveProfile={canSaveExperienceProfile}
+          profileLoading={experienceProfileLoading}
+          profileError={experienceProfileError}
+          onSubjectChange={onExperienceSubjectChange}
+          onRetryProfile={onRetryExperienceProfile}
           saveToProfile={saveToProfile}
           onSaveToProfileChange={setSaveToProfile}
           disabled={contentLocked}

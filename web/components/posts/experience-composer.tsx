@@ -8,6 +8,7 @@ import {
 } from '@ts-shared/experiences'
 import type { CurrencyCode } from '@ts-shared/money'
 import type { FinancialProfile } from '@/types/my'
+import type { MyExperienceSubjectsResponseBody, PostResponseBody } from '@/types/api-responses'
 import type { Post } from '@/types/posts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -21,6 +22,7 @@ import {
   toTemplateValues,
   type StructuredDataState,
 } from './experience-fields-state'
+import { ExperienceSubjectFields } from './experience-subject-fields'
 import { ExperienceTemplateFields } from './experience-template-fields'
 import type { ExperienceFieldErrors } from './experience-validation'
 
@@ -36,7 +38,20 @@ type Props = {
   disabled: boolean
   errors: ExperienceFieldErrors
   clearErrors: () => void
+  currentUserId?: string
+  currentUserName?: string
+  subjectOptions?: MyExperienceSubjectsResponseBody['subjects']
+  selectedSubjectId?: string
+  profileSubject?: PostResponseBody['experience_subject']
+  canManageProfile?: boolean
+  canSaveProfile?: boolean
+  profileLoading?: boolean
+  profileError?: boolean
+  onSubjectChange?: (individualId: string) => void
+  onRetryProfile?: () => void
 }
+
+const emptySubjectOptions: MyExperienceSubjectsResponseBody['subjects'] = []
 
 export function ExperienceComposer({
   templateKey,
@@ -50,6 +65,17 @@ export function ExperienceComposer({
   disabled,
   errors,
   clearErrors,
+  currentUserId,
+  currentUserName,
+  subjectOptions = emptySubjectOptions,
+  selectedSubjectId,
+  profileSubject,
+  canManageProfile = true,
+  canSaveProfile = canManageProfile,
+  profileLoading = false,
+  profileError = false,
+  onSubjectChange,
+  onRetryProfile,
 }: Props) {
   const t = useTranslations()
   const tags = (data.topic_ids ?? []) as string[]
@@ -94,6 +120,19 @@ export function ExperienceComposer({
   }
   return (
     <div className='space-y-4'>
+      <ExperienceSubjectFields
+        currentUserId={currentUserId}
+        currentUserName={currentUserName}
+        subjectOptions={subjectOptions}
+        selectedSubjectId={selectedSubjectId}
+        profileSubject={profileSubject}
+        canManageProfile={canManageProfile}
+        profileLoading={profileLoading}
+        profileError={profileError}
+        disabled={disabled}
+        onSubjectChange={onSubjectChange}
+        onRetryProfile={onRetryProfile}
+      />
       <ExperienceTopicFields
         data={data}
         onChange={onChange}
@@ -179,16 +218,18 @@ export function ExperienceComposer({
               })
             }}
           />
-          {keepsFinancialProfile && (
+          {keepsFinancialProfile && canSaveProfile && (
             <div className='flex items-center gap-2'>
               <Checkbox
                 id='experience-save-profile'
                 checked={saveToProfile}
-                disabled={disabled}
+                disabled={disabled || profileLoading || profileError}
                 onCheckedChange={checked => onSaveToProfileChange(checked === true)}
               />
               <Label htmlFor='experience-save-profile'>
-                {t('shared.experienceTemplate.form.saveProfile')}
+                {profileSubject?.is_self || selectedSubjectId === currentUserId
+                  ? t('shared.experienceTemplate.form.saveProfile')
+                  : t('shared.experienceTemplate.form.saveSubjectProfile')}
               </Label>
             </div>
           )}

@@ -1,0 +1,85 @@
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import {
+  clearExperienceValuesForSubject,
+  prepareDataForVertical,
+  type ExperienceTemplateKey,
+  type StructuredDataState,
+} from '../experience-fields-state'
+import { getMyFinancialProfileClient } from '@/lib/api/client/financial-profile'
+import type { FinancialProfile } from '@/types/my'
+
+export function useExperienceProfileState({
+  initialProfile,
+  initialLoadFailed,
+  currentUserId,
+  initialSubjectId,
+  isEdit,
+  experienceTemplateKey,
+  setStructuredData,
+  setSaveToProfile,
+}: {
+  initialProfile?: FinancialProfile | null
+  initialLoadFailed: boolean
+  currentUserId?: string
+  initialSubjectId?: string
+  isEdit: boolean
+  experienceTemplateKey: ExperienceTemplateKey | null
+  setStructuredData: Dispatch<SetStateAction<StructuredDataState>>
+  setSaveToProfile: (save: boolean) => void
+}) {
+  const [selectedSubjectId, setSelectedSubjectId] = useState(
+    initialSubjectId ?? currentUserId ?? '',
+  )
+  const [profile, setProfile] = useState(initialProfile ?? null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(initialLoadFailed)
+  const requestIdRef = useRef(0)
+
+  const loadProfile = async (individualId: string) => {
+    const requestId = ++requestIdRef.current
+    setLoading(true)
+    setError(false)
+    try {
+      const response = await getMyFinancialProfileClient(
+        individualId === currentUserId ? undefined : individualId,
+      )
+      if (requestId !== requestIdRef.current) return
+      setProfile(response.financial_profile)
+      if (experienceTemplateKey === 'credit_card' || experienceTemplateKey === 'bank_account') {
+        const loadedProfile = response.financial_profile
+        setStructuredData(previous =>
+          prepareDataForVertical(experienceTemplateKey, previous, loadedProfile),
+        )
+      }
+    } catch {
+      if (requestId !== requestIdRef.current) return
+      setError(true)
+    } finally {
+      if (requestId === requestIdRef.current) setLoading(false)
+    }
+  }
+
+  const handleSubjectChange = (individualId: string) => {
+    if (isEdit || !currentUserId || individualId === selectedSubjectId) return
+    setSelectedSubjectId(individualId)
+    setProfile(null)
+    setSaveToProfile(false)
+    setStructuredData(previous => clearExperienceValuesForSubject(previous))
+    void loadProfile(individualId)
+  }
+
+  const handleRetry = () => {
+    if (selectedSubjectId) void loadProfile(selectedSubjectId)
+  }
+
+  return {
+    selectedSubjectId,
+    subjectIndividualId:
+      !isEdit && selectedSubjectId !== currentUserId ? selectedSubjectId || undefined : undefined,
+    profile,
+    loading,
+    error,
+    handleSubjectChange,
+    handleRetry,
+  }
+}

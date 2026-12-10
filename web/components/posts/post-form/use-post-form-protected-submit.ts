@@ -45,6 +45,8 @@ export function usePostFormProtectedSubmit({
   structuredData,
   title,
   userFinancialProfile,
+  subjectIndividualId,
+  profileBlocksSubmit,
 }: {
   broadcast: PostBroadcast
   contentLocked: boolean
@@ -78,6 +80,8 @@ export function usePostFormProtectedSubmit({
   structuredData: StructuredDataState
   title: string
   userFinancialProfile: PostFormProps['userFinancialProfile']
+  subjectIndividualId?: string
+  profileBlocksSubmit: boolean
 }) {
   const turnstile = useTurnstileToken(
     effectiveCommunitySlug ? 'communities.create-post' : 'posts.create',
@@ -123,11 +127,13 @@ export function usePostFormProtectedSubmit({
       structuredData,
       title,
       userFinancialProfile,
+      subjectIndividualId,
     }),
   })
   const reviewMetrics = getReviewMetrics({ contentLocked, isAdmin, markdown, postType })
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (profileBlocksSubmit) return
     if (
       postType === 'experience' &&
       !contentLocked &&

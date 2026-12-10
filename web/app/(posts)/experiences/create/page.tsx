@@ -1,6 +1,12 @@
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
-import { getMyFinancialProfile, getMyContributionStatus, getPost, getTopic } from '@/lib/api/server'
+import {
+  getMyFinancialProfile,
+  getMyExperienceSubjects,
+  getMyContributionStatus,
+  getPost,
+  getTopic,
+} from '@/lib/api/server'
 import { PostForm } from '@/components/posts/post-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
 import { isContributionGated } from '@/components/posts/contribution-status'
@@ -31,9 +37,12 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
   const user = await getCurrentUser()
   if (!user) redirect('/login')
 
-  const [financialProfileData, contributionData, topicData, communityData, followUpData] =
+  const [profileResult, subjectsData, contributionData, topicData, communityData, followUpData] =
     await Promise.all([
-      getMyFinancialProfile().catch(() => null),
+      getMyFinancialProfile()
+        .then(data => ({ data, failed: false }))
+        .catch(() => ({ data: null, failed: true })),
+      getMyExperienceSubjects().catch(() => ({ subjects: [] })),
       getMyContributionStatus({ action: 'experience' }).catch(() => null),
       topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
       getEligibleCommunityPostOptions('experience', requestedCommunitySlug),
@@ -81,7 +90,11 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
           <PostForm
             key={followUp?.id ?? 'new'}
             postType='experience'
-            userFinancialProfile={financialProfileData?.financial_profile ?? null}
+            userFinancialProfile={profileResult.data?.financial_profile ?? null}
+            initialFinancialProfileLoadFailed={profileResult.failed}
+            currentUserId={user.id}
+            currentUserName={user.username ?? undefined}
+            experienceSubjectOptions={subjectsData.subjects}
             initialExperienceTopic={initialExperienceTopic}
             experienceFollowUp={
               followUp ? { id: followUp.id, isAnonymous: followUp.is_anonymous } : undefined

@@ -12,6 +12,7 @@ import { useTextareaAutoResize } from './textarea-auto-resize'
 import { communityPendingPostsHref } from '@/lib/links/entity-href'
 import type { PostFormProps } from './types'
 import { usePostFormProtectedSubmit } from './use-post-form-protected-submit'
+import { useExperienceProfileState } from './use-experience-profile-state'
 
 const emptyRelatedUrls: NonNullable<PostFormProps['initialRelatedUrls']> = []
 const emptyCommunityOptions: NonNullable<PostFormProps['communityOptions']> = []
@@ -21,6 +22,12 @@ export function usePostFormController({
   post,
   initialRelatedUrls = emptyRelatedUrls,
   userFinancialProfile,
+  initialFinancialProfileLoadFailed = false,
+  currentUserId,
+  currentUserName,
+  experienceSubjectOptions,
+  canManageExperienceProfile,
+  experienceProfileSubject,
   isAdmin = false,
   initialReviewTopic,
   initialReviewExperiences,
@@ -37,6 +44,9 @@ export function usePostFormController({
 }: PostFormProps) {
   const { back, push } = useRouter()
   const isEdit = post !== undefined
+  const canManageProfile = canManageExperienceProfile ?? !isEdit
+  const canSaveExperienceProfile =
+    canManageProfile && (!isEdit || Boolean(experienceProfileSubject))
   const contentLocked = isEdit && post.can_edit_content === false
   const [selectedCommunitySlug, setSelectedCommunitySlug] = useState(
     communitySlug ?? initialCommunitySlug ?? '',
@@ -84,6 +94,16 @@ export function usePostFormController({
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [saveToProfile, setSaveToProfile] = useState(false)
   const [proofFile, setProofFile] = useState<File | null>(null)
+  const experienceProfile = useExperienceProfileState({
+    initialProfile: userFinancialProfile,
+    initialLoadFailed: initialFinancialProfileLoadFailed,
+    currentUserId,
+    initialSubjectId: experienceProfileSubject?.individual_id,
+    isEdit,
+    experienceTemplateKey,
+    setStructuredData,
+    setSaveToProfile,
+  })
   const slugRef = useRef(post?.slug ?? '')
   const initialSlugRef = useRef(post?.slug ?? '')
   const hpWebsiteRef = useRef<HTMLInputElement>(null)
@@ -125,7 +145,9 @@ export function usePostFormController({
     slugRef,
     structuredData,
     title,
-    userFinancialProfile,
+    userFinancialProfile: experienceProfile.profile,
+    subjectIndividualId: experienceProfile.subjectIndividualId,
+    profileBlocksSubmit: experienceProfile.loading,
   })
   const handleSlugChange = (value: string) => {
     slugRef.current = value
@@ -180,7 +202,6 @@ export function usePostFormController({
     saveToProfile,
     selectedCommunitySlug,
     setBroadcast,
-    setExperienceFieldErrors,
     setExperienceTemplateKey,
     setIsAdvancedOpen,
     setIsAnonymous,
@@ -194,6 +215,12 @@ export function usePostFormController({
     structuredData,
     textareaRef,
     title,
-    userFinancialProfile,
+    experienceProfile,
+    currentUserId,
+    currentUserName,
+    experienceSubjectOptions,
+    experienceProfileSubject,
+    canManageExperienceProfile: canManageProfile,
+    canSaveExperienceProfile,
   }
 }

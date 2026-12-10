@@ -49,6 +49,7 @@ export interface SubmitPostInput {
   structuredData: StructuredDataState
   title: string
   userFinancialProfile?: FinancialProfile | null
+  subjectIndividualId?: string
 }
 
 export class PostSavedWithRatingError extends Error {
@@ -78,8 +79,10 @@ export async function submitPost(
     ? await updateExistingPost(input, uploadedImages, postImageLimitMessage)
     : await createNewPost(input, uploadedImages)
 
-  if (input.postType === 'experience' && input.saveToProfile)
-    await updateProfileFromStructuredData(input.structuredData, input.userFinancialProfile)
+  if (input.postType === 'experience' && input.saveToProfile) {
+    const { structuredData, userFinancialProfile } = input
+    await updateProfileFromStructuredData(structuredData, userFinancialProfile, result.post.id)
+  }
   return result
 }
 
@@ -144,6 +147,7 @@ async function createNewPost(
       experience_template_key: input.experienceTemplateKey,
       ...(input.followUpToPostId && { follow_up_to_post_id: input.followUpToPostId }),
       structured_data: getPostStructuredData(input),
+      ...(input.subjectIndividualId && { subject_individual_id: input.subjectIndividualId }),
     }),
     review_experience_ids: input.reviewExperienceIds,
     hp_website: input.hpWebsite,

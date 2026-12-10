@@ -13,6 +13,7 @@ const {
   mockGetMyContributionStatus,
   mockGetMyFinancialProfile,
   mockGetPost,
+  mockGetMyExperienceSubjects,
   mockGetTopic,
   mockRedirect,
   mockGetEligibleCommunityPostOptions,
@@ -23,6 +24,7 @@ const {
   mockGetMyContributionStatus: vi.fn<VitestLooseMock>(),
   mockGetMyFinancialProfile: vi.fn<VitestLooseMock>(),
   mockGetPost: vi.fn<VitestLooseMock>(),
+  mockGetMyExperienceSubjects: vi.fn<VitestLooseMock>(),
   mockGetTopic: vi.fn<VitestLooseMock>(),
   mockRedirect: (path: string): never => {
     throw new Error(`redirect:${path}`)
@@ -40,6 +42,7 @@ vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetC
 vi.mock(import('next/headers'), () => ({ headers: mockHeaders }))
 vi.mock(import('@/lib/api/server'), () => ({
   getMyFinancialProfile: mockGetMyFinancialProfile,
+  getMyExperienceSubjects: mockGetMyExperienceSubjects,
   getMyContributionStatus: mockGetMyContributionStatus,
   getPost: mockGetPost,
   getTopic: mockGetTopic,
@@ -86,6 +89,7 @@ describe('CreateExperiencePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockGetMyFinancialProfile.mockResolvedValue({ financial_profile: null })
+    mockGetMyExperienceSubjects.mockResolvedValue({ subjects: [] })
     mockGetTopic.mockResolvedValue(null)
     mockGetEligibleCommunityPostOptions.mockResolvedValue({
       communityOptions: [],
