@@ -25,7 +25,6 @@ import { cleanupHackerNewsReferences } from './cleanup-hacker-news.mts'
 export type DataRetentionCleanupResult = {
   hackerNewsReferences: Awaited<ReturnType<typeof cleanupHackerNewsReferences>>
   legalRecords: Awaited<ReturnType<typeof cleanupLegalRecords>>
-  copyrightFormScreeningAttempts?: { scanned: number; deleted: number; hasMore: boolean }
   copyrightGuestCapabilities?: { scanned: number; deleted: number; hasMore: boolean }
   copyrightUnlinkedEmailIntakes?: { scanned: number; erased: number; hasMore: boolean }
   copyrightReceiptReviews?: { scanned: number; retired: number; hasMore: boolean }

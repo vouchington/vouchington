@@ -4,12 +4,6 @@ import {
 } from '@services/data-retention/config'
 
 export const dataRetentionCopyrightFields = {
-  copyright_form_screening_attempt_days: {
-    description: 'Keep prior copyright form screening attempts for this many days.',
-    minValue: 1,
-    maxValue: DATA_RETENTION_MAX_VALUES.copyright_form_screening_attempt_days,
-    integer: true,
-  },
   copyright_guest_capability_days: {
     description: 'Keep expired unused copyright guest capabilities for this many days.',
     minValue: 1,

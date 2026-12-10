@@ -1,6 +1,6 @@
 import type { QueryExecutor } from '../types.mts'
 
-async function lockCopyrightDecisionParent(
+export async function lockCopyrightMonthlyParent(
   transaction: QueryExecutor,
   table: string,
   useNowait: boolean,
@@ -34,24 +34,6 @@ async function lockCopyrightDecisionParent(
           : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_submission_assessments IN ACCESS EXCLUSIVE MODE',
       )
       return true
-    case 'copyright_notice_email_intake_recommendations':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_email_intake_recommendations IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_email_intake_recommendations IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    default:
-      return false
-  }
-}
-
-async function lockCopyrightReviewParent(
-  transaction: QueryExecutor,
-  table: string,
-  useNowait: boolean,
-): Promise<boolean> {
-  switch (table) {
     case 'copyright_notice_email_intake_reviews':
       await transaction(
         useNowait
@@ -90,13 +72,4 @@ async function lockCopyrightReviewParent(
     default:
       return false
   }
-}
-
-export async function lockCopyrightMonthlyParent(
-  transaction: QueryExecutor,
-  table: string,
-  useNowait: boolean,
-): Promise<boolean> {
-  if (await lockCopyrightDecisionParent(transaction, table, useNowait)) return true
-  return lockCopyrightReviewParent(transaction, table, useNowait)
 }

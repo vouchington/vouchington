@@ -18,10 +18,10 @@ export async function expireStuckCopyrightEmailRecommendationRunPage(
   options: QueryOptions = {},
 ): Promise<number> {
   const query = sql`/* expireStuckCopyrightEmailRecommendationRuns */
-    UPDATE copyright_notice_email_intake_recommendation_runs SET failed_at = clock_timestamp()
+    UPDATE copyright_notice_email_intake_recommendation_identities SET failed_at = clock_timestamp()
     WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
       AND id IN (
-        SELECT id FROM copyright_notice_email_intake_recommendation_runs
+        SELECT id FROM copyright_notice_email_intake_recommendation_identities
         WHERE id < ${cutoffId}::uuid
           AND status = 'active'`
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
@@ -37,10 +37,10 @@ export async function expireStuckCopyrightAppealRecommendationRunPage(
   options: QueryOptions = {},
 ): Promise<number> {
   const query = sql`/* expireStuckCopyrightAppealRecommendationRuns */
-    UPDATE copyright_notice_appeal_recommendation_runs SET failed_at = clock_timestamp()
+    UPDATE copyright_notice_appeal_recommendations SET failed_at = clock_timestamp()
     WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
       AND id IN (
-        SELECT id FROM copyright_notice_appeal_recommendation_runs
+        SELECT id FROM copyright_notice_appeal_recommendations
         WHERE id < ${cutoffId}::uuid
           AND status = 'active'`
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
@@ -56,10 +56,10 @@ export async function expireStuckCopyrightSubmissionGuidanceRunPage(
   options: QueryOptions = {},
 ): Promise<number> {
   const query = sql`/* expireStuckCopyrightSubmissionGuidanceRuns */
-    UPDATE copyright_notice_submission_guidance_runs SET failed_at = clock_timestamp()
+    UPDATE copyright_notice_submission_guidance SET failed_at = clock_timestamp()
     WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
       AND id IN (
-        SELECT id FROM copyright_notice_submission_guidance_runs
+        SELECT id FROM copyright_notice_submission_guidance
         WHERE id < ${cutoffId}::uuid
           AND status = 'active'`
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)

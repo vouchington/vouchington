@@ -2,7 +2,6 @@ import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import { isUUID } from '@modules/utils'
 import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { completeCopyrightAppealRecommendationRun } from './appeal-recommendation-runs.mts'
 import { copyrightSubmissionPurpose } from './submissions.mts'
 
 type CopyrightAppealRecommendationInput = {
@@ -93,41 +92,34 @@ async function appendCopyrightAppealRecommendation(input: {
   recommendation: 'confirm' | 'modify' | 'reverse' | 'uncertain'
   rationale: string
 }): Promise<boolean> {
+  const rationale = encryptSecret(input.rationale, `copyright-appeal:${input.submissionId}`)
   await using transaction = await beginTransaction()
-  await transaction(sql`/* appendCopyrightAppealRecommendation:lockNotice */
+  // lock-reason: keep case evidence live until publishing commits; case erasure updates or deletes the notice.
+  const { rows: live } = await transaction(sql`/* appendCopyrightAppealRecommendation:lockNotice */
     SELECT notice.id FROM copyright_notice_submissions submission
     JOIN copyright_notices notice ON notice.id = submission.copyright_notice_id
-    WHERE submission.id = ${input.submissionId}
-    FOR KEY SHARE OF notice`)
-  const { rows } = await transaction<{ id: string }>(sql`/* appendCopyrightAppealRecommendation */
-    WITH inserted AS (
-      INSERT INTO copyright_notice_appeal_recommendations (copyright_notice_submission_id, input_sha256, prompt_version, model, recommendation, rationale_ciphertext)
-      SELECT submission.id, ${input.inputSha256}, ${input.promptVersion}, ${input.model}, ${input.recommendation}, ${encryptSecret(input.rationale, `copyright-appeal:${input.submissionId}`)}
-      FROM copyright_notice_submissions submission
-      WHERE submission.id = ${input.submissionId}
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notices erased
-          WHERE erased.id = submission.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-        )
-      ON CONFLICT (copyright_notice_submission_id, input_sha256, prompt_version) DO NOTHING
-      RETURNING id
-    )
-    SELECT id FROM inserted
-    UNION ALL
-    SELECT id FROM copyright_notice_appeal_recommendations
-    WHERE copyright_notice_submission_id = ${input.submissionId}
-      AND input_sha256 = ${input.inputSha256} AND prompt_version = ${input.promptVersion}
-    LIMIT 1
-  `)
-  const resultId = rows[0]?.id
-  if (!resultId) return false
-  if (
-    input.runId &&
-    !(await completeCopyrightAppealRecommendationRun(transaction, input.runId, resultId))
-  )
-    return false
+    WHERE submission.id = ${input.submissionId} AND notice.evidence_erased_at IS NULL
+    FOR SHARE OF notice`)
+  if (!live[0]) return false
+  const result = input.runId
+    ? await transaction(sql`/* completeCopyrightAppealRecommendationRun */
+      UPDATE copyright_notice_appeal_recommendations target SET completed_at = clock_timestamp(),
+        input_sha256 = CASE WHEN existing.id IS NULL THEN ${input.inputSha256}::bytea END,
+        prompt_version = CASE WHEN existing.id IS NULL THEN ${input.promptVersion} END,
+        model = CASE WHEN existing.id IS NULL THEN ${input.model} END,
+        recommendation = CASE WHEN existing.id IS NULL THEN ${input.recommendation}::copyright_notice_appeal_recommendation_outcomes END, rationale_ciphertext = CASE WHEN existing.id IS NULL THEN ${rationale} END
+      FROM (SELECT (SELECT id FROM copyright_notice_appeal_recommendations
+        WHERE copyright_notice_submission_id = ${input.submissionId}
+          AND input_sha256 = ${input.inputSha256} AND prompt_version = ${input.promptVersion}) AS id) existing
+      WHERE target.id = ${input.runId} AND target.copyright_notice_submission_id = ${input.submissionId}
+        AND target.status = 'active'`)
+    : await transaction(sql`/* appendCopyrightAppealRecommendation */
+      INSERT INTO copyright_notice_appeal_recommendations
+        (copyright_notice_submission_id, input_sha256, prompt_version, model, recommendation, rationale_ciphertext, completed_at)
+      VALUES (${input.submissionId}, ${input.inputSha256}, ${input.promptVersion}, ${input.model}, ${input.recommendation}, ${rationale}, clock_timestamp())
+      ON CONFLICT (copyright_notice_submission_id, input_sha256, prompt_version) DO NOTHING`)
   await transaction.commit()
-  return true
+  return input.runId === undefined || result.rowCount === 1
 }
 
 export const copyrightAppealRecommendations = {

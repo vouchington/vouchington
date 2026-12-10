@@ -10,12 +10,7 @@ export const FINITE_COLUMN_CONTRACTS_2 = [
     false,
   ],
   ['copyright_notice_action_work_items', 'state', 'copyright_notice_action_intent_states', false],
-  [
-    'copyright_notice_appeal_recommendation_runs',
-    'status',
-    'copyright_notice_ai_run_statuses',
-    false,
-  ],
+  ['copyright_notice_appeal_recommendations', 'status', 'copyright_notice_ai_run_statuses', false],
   [
     'copyright_notice_appeal_recommendations',
     'recommendation',
@@ -90,7 +85,7 @@ export const FINITE_COLUMN_CONTRACTS_2 = [
     false,
   ],
   [
-    'copyright_notice_email_intake_recommendation_runs',
+    'copyright_notice_email_intake_recommendation_identities',
     'status',
     'copyright_notice_ai_run_statuses',
     false,
@@ -106,10 +101,5 @@ export const FINITE_COLUMN_CONTRACTS_2 = [
   ['copyright_notice_email_intakes', 'spam_verdict', 'email_security_verdicts', false],
   ['copyright_notice_email_intakes', 'spf_verdict', 'email_security_verdicts', false],
   ['copyright_notice_email_intakes', 'virus_verdict', 'email_security_verdicts', false],
-  [
-    'copyright_notice_submission_guidance_runs',
-    'status',
-    'copyright_notice_ai_run_statuses',
-    false,
-  ],
+  ['copyright_notice_submission_guidance', 'status', 'copyright_notice_ai_run_statuses', false],
 ] as const

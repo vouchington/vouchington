@@ -51,20 +51,15 @@ export async function seedCopyrightIntakeAuditReview(
   const recommendationId = uuidv7()
   const inputSha256 = randomBytes(32)
   await using transaction = await beginTransaction()
-  await transaction(sql`/* seedCopyrightIntakeAuditRecommendationIdentity */
+  await transaction(sql`/* seedCopyrightIntakeAuditRecommendation */
     INSERT INTO copyright_notice_email_intake_recommendation_identities
-      (id, copyright_notice_email_intake_id, input_sha256, prompt_version)
-    VALUES (${recommendationId}, ${intakeId}, ${inputSha256}, 'retention-test-v1')`)
-  await transaction(sql`
-    /* seedCopyrightIntakeAuditRecommendation */
-    INSERT INTO copyright_notice_email_intake_recommendations
       (id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
-       structured_output_ciphertext)
-    VALUES (${recommendationId}, ${intakeId}, ${inputSha256}, 'retention-test-v1', 'test-model', 'v1:advisory')`)
+        structured_output_ciphertext, completed_at)
+    VALUES (${recommendationId}, ${intakeId}, ${inputSha256}, 'retention-test-v1',
+      'test-model', 'v1:advisory', ${reviewedAt})`)
   await transaction(sql`/* seedCopyrightIntakeAuditRecommendationOwner */
     UPDATE copyright_notice_email_intakes SET
       current_recommendation_identity_id = ${recommendationId},
-      current_recommendation_output_ciphertext = 'v1:advisory',
       recommendation_completed_at = ${reviewedAt}
     WHERE id = ${intakeId}`)
   await retainReviewedCopyrightEmailRecommendation(transaction, intakeId, recommendationId)
@@ -91,14 +86,14 @@ export async function readCopyrightIntakeAuditRecommendation(id: string): Promis
   const { rows } = await read<{ id: string; structured_output_ciphertext: string }>(sql`
     /* readCopyrightIntakeAuditRecommendation */
     SELECT id, structured_output_ciphertext
-    FROM copyright_notice_email_intake_recommendations WHERE id = ${id}`)
+    FROM copyright_notice_email_intake_recommendation_identities WHERE id = ${id} AND structured_output_ciphertext IS NOT NULL`)
   return rows[0] ?? null
 }
 
 export async function readCopyrightIntakeRecommendationCount(intakeId: string): Promise<number> {
   const { rows } = await read<{ count: number }>(sql`/* readCopyrightIntakeRecommendationCount */
-    SELECT COUNT(*)::integer AS count FROM copyright_notice_email_intake_recommendations
-    WHERE copyright_notice_email_intake_id = ${intakeId}`)
+    SELECT COUNT(*)::integer AS count FROM copyright_notice_email_intake_recommendation_identities
+    WHERE copyright_notice_email_intake_id = ${intakeId} AND structured_output_ciphertext IS NOT NULL`)
   return rows[0]!.count
 }
 

@@ -112,14 +112,12 @@ describe('processPsql retention continuations', () => {
       onTestFinished(
         loseNextPsqlJobAddReplyForTest(copyrightId, new Error('admission acknowledgement failed')),
       )
-      expect(await readCopyrightOperationalRow('form_screening_attempts', fixture.outsideId)).toBe(
-        true,
-      )
+      expect(await readCopyrightOperationalRow(fixture.outsideId)).toBe(true)
       await expect(
         processPsql('dataRetentionCleanup', {}, undefined, initialJobId, {
           retention: {
-            families: ['copyrightFormScreeningAttempts'],
-            copyrightFormScreeningAttemptIds: fixture.ids,
+            families: ['copyrightGuestCapabilities'],
+            copyrightGuestCapabilityIds: fixture.ids,
             copyrightNow: fixture.now,
           },
         }),
@@ -131,18 +129,12 @@ describe('processPsql retention continuations', () => {
           activeClassifierSweeps: [],
           activeMembershipFamilies: [],
           activePostModerationKinds: [],
-          copyrightFamilies: ['copyrightFormScreeningAttempts'],
+          copyrightFamilies: ['copyrightGuestCapabilities'],
         },
       })
-      expect(await readCopyrightOperationalRow('form_screening_attempts', fixture.ids[0]!)).toBe(
-        false,
-      )
-      expect(await readCopyrightOperationalRow('form_screening_attempts', fixture.ids[1]!)).toBe(
-        true,
-      )
-      expect(await readCopyrightOperationalRow('form_screening_attempts', fixture.outsideId)).toBe(
-        true,
-      )
+      expect(await readCopyrightOperationalRow(fixture.ids[0]!)).toBe(false)
+      expect(await readCopyrightOperationalRow(fixture.ids[1]!)).toBe(true)
+      expect(await readCopyrightOperationalRow(fixture.outsideId)).toBe(true)
     })
   })
   it('does not restart a finished independent classifier sweep while another page drains', async () => {

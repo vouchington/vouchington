@@ -36,10 +36,6 @@ export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
     'Opaque per-attempt crawl outcome fence; not a durable relationship.',
   ],
   [
-    'copyright_notice_form_screening_work_items.lease_token',
-    'Opaque current screening ownership fence.',
-  ],
-  [
     'media_delivery_registry_projection_work_items.lease_token',
     'Opaque projection ownership token; not a relationship.',
   ],
@@ -99,7 +95,7 @@ export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
     'R4 decision 16 opaque worker ownership fence, not a joined entity or durable relation.',
   ],
   [
-    'copyright_notice_form_screening_attempts.execution_token',
+    'copyright_notice_form_screening_executions.execution_token',
     'Opaque worker fencing token, not a durable relation.',
   ],
   [

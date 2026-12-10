@@ -11,11 +11,11 @@ export async function readCurrentCopyrightEmailRecommendation(intakeId: string):
     recommendation_id: string
     structured_output_ciphertext: string
   }>(sql`/* readCurrentCopyrightEmailRecommendation */
-    SELECT current_recommendation_identity_id AS recommendation_id,
-      current_recommendation_output_ciphertext AS structured_output_ciphertext
-    FROM copyright_notice_email_intakes
-    WHERE id = ${intakeId} AND current_recommendation_identity_id IS NOT NULL
-      AND current_recommendation_output_ciphertext IS NOT NULL`)
+    SELECT recommendation.id AS recommendation_id, recommendation.structured_output_ciphertext
+    FROM copyright_notice_email_intakes intake
+    JOIN copyright_notice_email_intake_recommendation_identities recommendation
+      ON recommendation.id = intake.current_recommendation_identity_id
+    WHERE intake.id = ${intakeId} AND recommendation.structured_output_ciphertext IS NOT NULL`)
   return rows[0] ?? null
 }
 
@@ -27,10 +27,9 @@ export async function readReviewedCopyrightEmailRecommendation(intakeId: string)
     recommendation_id: string
     structured_output_ciphertext: string
   }>(sql`/* readReviewedCopyrightEmailRecommendation */
-    SELECT copyright_notice_email_intake_recommendation_id AS recommendation_id,
-      structured_output_ciphertext
-    FROM copyright_notice_email_reviewed_recommendations
-    WHERE copyright_notice_email_intake_id = ${intakeId}`)
+    SELECT id AS recommendation_id, structured_output_ciphertext
+    FROM copyright_notice_email_intake_recommendation_identities
+    WHERE copyright_notice_email_intake_id = ${intakeId} AND is_retained_for_review`)
   return rows[0] ?? null
 }
 
@@ -38,16 +37,11 @@ export async function readReviewedCopyrightEmailRecommendation(intakeId: string)
 export async function seedReviewedCopyrightEmailRecommendation(intakeId: string): Promise<void> {
   await using transaction = await beginTransaction()
   await transaction(sql`/* seedReviewedCopyrightEmailRecommendation */
-    WITH identity AS (
-      INSERT INTO copyright_notice_email_intake_recommendation_identities (
-        copyright_notice_email_intake_id, input_sha256, prompt_version
-      ) VALUES (${intakeId}, ${randomBytes(32)}, 'retention-test-v1') RETURNING id
-    )
-    INSERT INTO copyright_notice_email_reviewed_recommendations (
-      copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id,
-      structured_output_ciphertext
-    )
-    SELECT ${intakeId}, id, 'v1:advisory' FROM identity`)
+    INSERT INTO copyright_notice_email_intake_recommendation_identities (
+      copyright_notice_email_intake_id, input_sha256, prompt_version, model,
+      structured_output_ciphertext, completed_at, is_retained_for_review
+    ) VALUES (${intakeId}, ${randomBytes(32)}, 'retention-test-v1', 'test-model',
+      'v1:advisory', CURRENT_TIMESTAMP, true)`)
   await transaction.commit()
 }
 

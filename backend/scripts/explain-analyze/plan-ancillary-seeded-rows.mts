@@ -11,7 +11,6 @@ export const ANCILLARY_SEEDED_ROWS_BY_RELATION: Readonly<Record<string, number>>
   community_member_vacations: ANCILLARY_SEED_ROW_UPPER_BOUND,
   conversation_participants: ANCILLARY_SEED_ROW_UPPER_BOUND,
   copyright_notice_appeal_recommendations: ANCILLARY_SEED_ROW_UPPER_BOUND,
-  copyright_notice_email_intake_recommendations: ANCILLARY_SEED_ROW_UPPER_BOUND,
   copyright_notice_email_intake_reviews: ANCILLARY_SEED_ROW_UPPER_BOUND,
   copyright_notice_form_intakes: ANCILLARY_SEED_ROW_UPPER_BOUND,
   copyright_notice_form_screenings: ANCILLARY_SEED_ROW_UPPER_BOUND,

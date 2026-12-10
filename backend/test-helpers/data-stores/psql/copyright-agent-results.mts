@@ -6,10 +6,10 @@ export async function countTestCopyrightEmailRecommendations(noticeId: string): 
   const { rows } = await read<{ count: number }>(sql`
     /* countTestCopyrightEmailRecommendations */
     SELECT count(*)::integer AS count
-    FROM copyright_notice_email_intake_recommendations recommendation
+    FROM copyright_notice_email_intake_recommendation_identities recommendation
     JOIN copyright_notice_email_intakes link
       ON link.id = recommendation.copyright_notice_email_intake_id
-    WHERE link.copyright_notice_id = ${noticeId}::uuid`)
+    WHERE link.copyright_notice_id = ${noticeId}::uuid AND recommendation.structured_output_ciphertext IS NOT NULL`)
   return rows[0]?.count ?? 0
 }
 

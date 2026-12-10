@@ -51,8 +51,8 @@ async function cleanupCopyrightRecoveryNotices(
         DELETE FROM copyright_notice_submission_assessments WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submission_assessment_identities', true);
         DELETE FROM copyright_notice_submission_assessment_identities WHERE copyright_notice_id = notice_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_form_screening_attempts', true);
-        DELETE FROM copyright_notice_form_screening_attempts WHERE copyright_notice_form_intake_id IN (
+        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_form_screening_executions', true);
+        DELETE FROM copyright_notice_form_screening_executions WHERE copyright_notice_form_intake_id IN (
           SELECT id FROM copyright_notice_form_intakes WHERE copyright_notice_id = notice_id);
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_form_screenings', true);
         DELETE FROM copyright_notice_form_screenings WHERE copyright_notice_form_intake_id IN (

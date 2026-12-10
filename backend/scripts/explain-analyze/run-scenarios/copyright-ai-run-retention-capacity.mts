@@ -93,7 +93,8 @@ export async function runCopyrightAiRunRetentionCapacityScenario(): Promise<void
       queryName,
       {
         transaction,
-        exactCapturedNames: fixtures.map(() => queryName),
+        exactCapturedNames: fixtures.flatMap(() => ['enableCopyrightAiRunRetention', queryName]),
+        localSettings: { 'app.copyright_operational_retention': 'on' },
         afterCapture: async () => {
           for (const fixture of fixtures) {
             const { rows } = await transaction<{ id: string }>(

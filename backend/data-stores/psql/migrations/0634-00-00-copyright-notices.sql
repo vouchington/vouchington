@@ -637,7 +637,7 @@ CREATE TABLE copyright_notice_action_work_items (
 );
 
 CREATE TYPE copyright_notice_operational_retention_kinds AS ENUM (
-  'form_screening_attempts', 'guest_capabilities'
+  'guest_capabilities'
 );
 CREATE FUNCTION fn_update_copyright_action_work() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -776,10 +776,6 @@ BEGIN
   SELECT relname INTO logical_table_name FROM pg_class
     WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);
   IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;
-  IF TG_OP = 'DELETE' AND current_setting('app.copyright_operational_retention', true) = 'on'
-    AND logical_table_name IN (
-      'copyright_notice_email_intake_recommendations'
-    ) THEN RETURN OLD; END IF;
   IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN
     IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;
   END IF;

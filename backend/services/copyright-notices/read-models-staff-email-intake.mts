@@ -43,12 +43,14 @@ export async function getCopyrightStaffEmailIntake(
       intake.spf_verdict, intake.dkim_verdict, intake.dmarc_verdict, intake.spam_verdict, intake.virus_verdict,
       intake.sender_email_ciphertext, intake.subject_ciphertext, intake.body_ciphertext, intake.error_ciphertext,
       intake.current_recommendation_identity_id AS recommendation_id,
-      intake.current_recommendation_output_ciphertext AS structured_output_ciphertext,
+      recommendation.structured_output_ciphertext,
       intake.link_kind, intake.copyright_notice_id AS linked_notice_id,
       run.id AS run_id, run.status AS run_status,
       intake.reply_references_ciphertext IS NOT NULL AS has_reply_reference
     FROM copyright_notice_email_intakes intake
-    LEFT JOIN LATERAL (SELECT id, status FROM copyright_notice_email_intake_recommendation_runs
+    LEFT JOIN copyright_notice_email_intake_recommendation_identities recommendation
+      ON recommendation.id = intake.current_recommendation_identity_id
+    LEFT JOIN LATERAL (SELECT id, status FROM copyright_notice_email_intake_recommendation_identities
       WHERE copyright_notice_email_intake_id = intake.id ORDER BY id DESC LIMIT 1) run ON true
     WHERE intake.id = ${intakeId}
       AND intake.raw_storage_object_id IS NOT NULL AND intake.erased_at IS NULL

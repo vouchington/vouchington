@@ -1,3 +1,7 @@
+import {
+  COPYRIGHT_COUNTER_NOTICE_GUIDANCE_ELEMENTS,
+  COPYRIGHT_LEGAL_HOLD_GUIDANCE_CRITERIA,
+} from '@ts-shared/utils/copyright-submission-guidance'
 import { insertUnreviewedCopyrightSubmission } from '../../data-stores/psql/copyright-unreviewed-submission.mts'
 import { copyrightAppealRecommendations } from '../../../services/copyright-notices/appeal-recommendations.mts'
 import { appendCopyrightSubmissionGuidance } from '../../../services/copyright-notices/submission-guidance.mts'
@@ -39,7 +43,21 @@ export async function createTestCopyrightSubmissionDispatches(
               ...metadata,
               guidance: {
                 summary: 'Synthetic guidance.',
-                ...(submission.kind === 'counter_notice' ? { elements: [] } : { criteria: [] }),
+                ...(submission.kind === 'counter_notice'
+                  ? {
+                      elements: COPYRIGHT_COUNTER_NOTICE_GUIDANCE_ELEMENTS.map(element => ({
+                        element,
+                        status: 'present' as const,
+                        gap: null,
+                      })),
+                    }
+                  : {
+                      criteria: COPYRIGHT_LEGAL_HOLD_GUIDANCE_CRITERIA.map(criterion => ({
+                        criterion,
+                        status: 'present' as const,
+                        gap: null,
+                      })),
+                    }),
                 risk_notes: [],
               },
             })

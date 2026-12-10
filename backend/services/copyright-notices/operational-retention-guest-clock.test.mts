@@ -47,10 +47,10 @@ describe('copyright guest capability retention clock', () => {
       revokedAt: now,
     })
     expect(concurrentSweep).toEqual({ scanned: 1, deleted: 0, hasMore: false })
-    expect(await readCopyrightOperationalRow('guest_capabilities', capabilityId)).toBe(true)
+    expect(await readCopyrightOperationalRow(capabilityId)).toBe(true)
     await expect(
       sweepCopyrightOperationalRetention('guest_capabilities', options),
     ).resolves.toEqual({ scanned: 1, deleted: 1, hasMore: false })
-    expect(await readCopyrightOperationalRow('guest_capabilities', capabilityId)).toBe(false)
+    expect(await readCopyrightOperationalRow(capabilityId)).toBe(false)
   })
 })

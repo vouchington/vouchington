@@ -3,7 +3,7 @@ import type { TransactionQuery } from '@data-stores/psql'
 
 export const PENDING_ENFORCEMENT_TABLES = `copyright_notices, copyright_notice_submissions,
   copyright_notice_targets, copyright_notice_target_images, copyright_notice_form_intakes,
-  copyright_notice_form_screenings, copyright_notice_form_screening_attempts,
+  copyright_notice_form_screenings, copyright_notice_form_screening_executions,
   copyright_notice_delivery_work_items, copyright_notice_delivery_recipients`
 
 export async function seedCopyrightPendingEnforcementAssessments(
