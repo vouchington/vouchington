@@ -36,9 +36,12 @@ async function invalidateReadyMarkerAndEnqueueRebuild(): Promise<void> {
   }
 }
 
-export async function addEmbeddingHashesToBloomFilter(hexHashes: string[]): Promise<void> {
+export async function addEmbeddingHashesToBloomFilter(
+  hexHashes: string[],
+  filter: ValkeyBloomFilter = embeddingBloomFilter,
+): Promise<void> {
   try {
-    await embeddingBloomFilter.addOrThrow(hexHashes)
+    await filter.addOrThrow(hexHashes)
   } catch (err) {
     onError(err instanceof Error ? err : new Error(String(err)))
     await invalidateReadyMarkerAndEnqueueRebuild()
