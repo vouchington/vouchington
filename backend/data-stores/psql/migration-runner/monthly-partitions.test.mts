@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { describe, expect, it } from 'vitest'
 import { createPartitionRetirementFailureFixture } from '@voucha/test-helpers/partition-retirement-failure'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
@@ -108,8 +109,8 @@ describe('monthly partition retirement', () => {
     const table = 'copyright_notice_lifecycle_changes'
     await using query = await beginTransaction()
     const [candidate] = await listAttachedMonthlyDropCandidate(table, new Date(), query)
-    expect(candidate).toBeDefined()
-    const referenceDate = new Date(candidate!.upperBound)
+    assert.ok(candidate?.upperBound)
+    const referenceDate = new Date(candidate.upperBound)
     referenceDate.setUTCFullYear(referenceDate.getUTCFullYear() + 7)
     const fixture = await createPartitionRetirementFailureFixture({
       lockStatementPrefix: '/* cleanupPartitions:lockHolds */',
@@ -118,10 +119,10 @@ describe('monthly partition retirement', () => {
     const captureOffset = sentryCaptureExceptionMock.mock.calls.length
 
     await expect(
-      retireMonthlyPartitionCandidate(candidate!, referenceDate, fixture.begin),
+      retireMonthlyPartitionCandidate(candidate, referenceDate, fixture.begin),
     ).resolves.toEqual({
       table,
-      partition: candidate!.partition,
+      partition: candidate.partition,
       outcome: 'refused',
       reason: 'lock-contention',
     })

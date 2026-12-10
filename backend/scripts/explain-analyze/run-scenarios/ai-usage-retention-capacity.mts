@@ -9,7 +9,7 @@ import { AI_USAGE_TOTAL_RAW_ROWS } from '../seed-data/ai-usage-totals.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 import { seedAiUsageRetentionCapacity } from './ai-usage-retention-capacity-fixture.mts'
 
-const MONTH_ROWS = 25_000
+const MONTH_ROWS = 2_500
 const BATCH_SIZE = 128
 const NEIGHBOR_ROWS = 250
 const june = new Date('2083-06-30T00:00:00Z')
