@@ -16,7 +16,8 @@ export async function searchCommunityRestrictions(
   assert(Number.isInteger(limit), 422, 'limit must be an integer')
   assert(limit > 0 && limit <= 100, 422, 'limit must be between 1 and 100')
   const scope = `community-restrictions:v1:${communityId.toLowerCase()}:${status}:id-desc`
-  const query = buildRestrictionSearchQuery(communityId, status, {
+  const query = sql`/* searchCommunityRestrictions */`
+  buildRestrictionSearchQuery(query, communityId, status, {
     after: options?.after,
     scope,
     pageSize: limit + 1,
@@ -33,16 +34,17 @@ export async function searchCommunityRestrictions(
 }
 
 function buildRestrictionSearchQuery(
+  query: ReturnType<typeof sql>,
   communityId: string,
   status: 'active' | 'past',
   { after, scope, pageSize }: { after: string | undefined; scope: string; pageSize: number },
 ) {
   const now = new Date()
-  const query = sql`/* searchCommunityRestrictions */
+  query.append(sql`
     SELECT id, community_id, restriction_type, activated_by_id, activated_at, expires_at,
       created_at, updated_at, lifted_at, lifted_by_id, reason
     FROM community_restrictions
-  `
+  `)
   switch (status) {
     case 'active':
       return query
