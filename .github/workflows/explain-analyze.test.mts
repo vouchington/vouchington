@@ -48,7 +48,9 @@ describe('explain-analyze native coverage', () => {
     )
 
     expect(upload?.if).toBe('${{ inputs.publish_coverage }}')
-    expect(download?.if).toBe("${{ inputs.publish_coverage && matrix.shard == 'feeds-search' }}")
+    expect(download?.if).toBe(
+      '${{ inputs.publish_coverage && matrix.shard == fromJSON(needs.seed-explain.outputs.shards)[0] }}',
+    )
     expect(upload?.with?.name).toMatch(/\S/)
     expect(download?.with?.name).toBe(upload?.with?.name)
     expect(upload?.with?.path).toBe('backend/scripts/explain-analyze/output/pruning-v8/')

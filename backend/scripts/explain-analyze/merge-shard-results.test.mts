@@ -58,6 +58,20 @@ describe('mergeShardResults', () => {
     expect(() => mergeShardResults(shards, manifest)).toThrow('unexpected=[ghost]')
   })
 
+  it('merges only the planned shards and rejects missing or unexpected results', () => {
+    const expected = ['feeds-search', 'partition'] as const
+    const feeds = shard('feeds-search', [ordinaryIds[0]!])
+    const partition = shard('partition', PARTITION_SHARD_SCENARIO_IDS)
+    expect(mergeShardResults([partition, feeds], manifest, expected).completedScenarioIds).toEqual([
+      ordinaryIds[0],
+      ...PARTITION_SHARD_SCENARIO_IDS,
+    ])
+    expect(() => mergeShardResults([feeds], manifest, expected)).toThrow('one result set per shard')
+    expect(() => mergeShardResults(validShards(), manifest, expected)).toThrow(
+      'one result set per shard',
+    )
+  })
+
   it('fails when a shard artifact is absent', () => {
     expect(() => mergeShardResults(validShards().slice(1), manifest)).toThrow(
       'one result set per shard',

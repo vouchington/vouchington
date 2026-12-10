@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
+import { EXPLAIN_SHARDS } from '../../backend/scripts/explain-analyze/explain-shards.mts'
 import picomatch from 'picomatch'
 import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
@@ -46,6 +47,7 @@ describe('EXPLAIN change selection and required result', () => {
     ['pnpm-lock.yaml', true],
     ['.github/workflows/prepare-postgres.yml', true],
     ['.github/workflows/explain-analyze-seeded-data-directory.sh', true],
+    ['.github/workflows/explain-shard-selection-run.mts', true],
   ] as const)('selects EXPLAIN for %s only when it can affect the run', (path, expected) => {
     expect(selectsExplain(path)).toBe(expected)
   })
@@ -61,7 +63,11 @@ describe('EXPLAIN change selection and required result', () => {
     )
     expect(backend.jobs.backend?.needs).toContain('test-explain-analyze')
     expect(gate.if).toBe('${{ !cancelled() }}')
-    expect(gate.needs).toEqual(['seed-explain', 'explain-analyze'])
+    expect(gate.needs).toEqual([
+      'explain-shard-selection-shadow-report',
+      'seed-explain',
+      'explain-analyze',
+    ])
     expect(workflow.jobs).not.toHaveProperty('analyze-explain-results')
     for (const command of [
       'merge-shard-results.mts',
@@ -76,12 +82,21 @@ describe('EXPLAIN change selection and required result', () => {
 
   it('keeps full runs as the default and bypasses resource setup on an intentional skip', () => {
     expect(workflow.on.workflow_call?.inputs?.skip_explain?.default).toBe(false)
+    expect(workflow.jobs['explain-shard-selection-shadow-report']?.if).toBe(
+      "${{ github.event_name == 'pull_request' && !inputs.skip_explain }}",
+    )
     expect(workflow.jobs['prepare-postgres']?.if).toContain('!inputs.skip_explain')
     expect(workflow.jobs['seed-explain']?.if).toContain('!inputs.skip_explain')
     expect(workflow.jobs['explain-analyze']?.if).toContain("needs.seed-explain.result == 'success'")
+    for (const job of ['prepare-postgres', 'seed-explain'])
+      expect(workflow.jobs[job]?.if).toContain(
+        "needs.explain-shard-selection-shadow-report.outputs.shards != '[]'",
+      )
     expect(gate.steps?.[0]?.id).toBe('explain-prerequisites')
     expect(gate.steps?.slice(1).map(step => step.if)).toEqual(
-      gate.steps?.slice(1).map(() => expect.stringContaining('!inputs.skip_explain')),
+      gate.steps
+        ?.slice(1)
+        .map(() => expect.stringContaining("needs.seed-explain.result == 'success'")),
     )
   })
 
@@ -111,7 +126,10 @@ describe('EXPLAIN change selection and required result', () => {
 })
 
 describe('explain-analyze gate artifact download', () => {
-  it('waits for exactly the artifacts the shard matrix uploads on the gate runner', () => {
+  it.each([
+    ['', EXPLAIN_SHARDS],
+    ['["posts-moderation","partition"]', ['posts-moderation', 'partition']],
+  ])('waits for exactly the artifacts the shard matrix uploads for plan %j', (plan, expected) => {
     const seed = workflow.jobs['seed-explain']
     const capture = workflow.jobs['explain-analyze']
     const seedStep = seed?.steps?.find(step => step.id === 'shards')
@@ -129,12 +147,12 @@ describe('explain-analyze gate artifact download', () => {
     if (!script) throw new Error('Missing seed job domain registry command')
     const [matrixLine, artifactsLine] = execFileSync(process.execPath, [script], {
       encoding: 'utf8',
+      env: { ...process.env, EXPLAIN_SELECTED_SHARDS: plan },
     })
       .trim()
       .split('\n')
     const shards = JSON.parse(matrixLine?.slice('shards='.length) ?? 'null') as string[]
-    expect(shards).toContain('copyright-recovery')
-    expect(shards).toContain('partition')
+    expect(shards).toEqual(expected)
     const artifactName = capture?.steps?.find(step => step.with?.name?.includes('matrix.shard'))
       ?.with?.name
     expect(artifactsLine?.slice('artifact-names='.length).split(' ')).toEqual(

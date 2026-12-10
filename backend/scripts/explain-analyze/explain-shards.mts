@@ -134,9 +134,21 @@ export function assertShardCompletedScenarios(
   assertScenarioManifest(completed, fixedShards[shard])
 }
 
+/** Missing planner output means full validation. An empty plan never starts a shard job. */
+export function readSelectedExplainShards(): readonly ExplainShard[] {
+  const output = process.env.EXPLAIN_SELECTED_SHARDS
+  if (!output) return EXPLAIN_SHARDS
+  const names: unknown = JSON.parse(output)
+  if (!Array.isArray(names) || names.length === 0)
+    throw new Error('Expected a nonempty EXPLAIN shard list')
+  const selected = EXPLAIN_SHARDS.filter(shard => names.includes(shard))
+  if (selected.length !== names.length)
+    throw new Error('EXPLAIN shard list contains unknown or duplicate shards')
+  return selected
+}
+
 if (import.meta.main) {
-  console.log(`shards=${JSON.stringify(EXPLAIN_SHARDS)}`)
-  console.log(
-    `artifact-names=${EXPLAIN_SHARDS.map(name => `${SHARD_ARTIFACT_PREFIX}${name}`).join(' ')}`,
-  )
+  const shards = readSelectedExplainShards()
+  console.log(`shards=${JSON.stringify(shards)}`)
+  console.log(`artifact-names=${shards.map(name => `${SHARD_ARTIFACT_PREFIX}${name}`).join(' ')}`)
 }

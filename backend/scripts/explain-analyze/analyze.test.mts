@@ -42,6 +42,17 @@ describe('explain analyze summary helpers', () => {
       onlyFirst: [],
       onlyRepeated: [],
     })
+    expect(assertNoNewSeqScans([results[0]], [results[0]], baseline, false)).toEqual({
+      onlyFirst: [],
+      onlyRepeated: [],
+    })
+    const noScan = {
+      ...results[0],
+      plan: { Plan: { 'Node Type': 'Result', 'Actual Rows': 1 } },
+    }
+    expect(() => assertNoNewSeqScans([noScan], [noScan], baseline, false)).toThrow(
+      'stale [hydration|0|monthly|force_custom_plan:crawls]',
+    )
     const withoutDefault = [
       results[0],
       { ...results[1], plan: { Plan: { 'Node Type': 'Result', 'Actual Rows': 1 } } },

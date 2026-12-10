@@ -82,6 +82,15 @@ the timeout as a query-plan failure or rerunning the job.
 
 ## CI
 
+Pull requests use the import graph to select whole shards. The **Plan EXPLAIN shards** job
+summarizes the decision. Shared runtime inputs such as migrations, fixtures, and the harness
+select the full suite because imports alone cannot establish which plans they affect. Missing
+planner output also selects the full suite. An empty plan skips the EXPLAIN seed.
+
+Every push to main runs the full suite. The full run checks manifest completeness and stale
+baseline entries across all shards. A partial run checks the selected artifacts and enforces plan
+gates for their captures.
+
 The [EXPLAIN ANALYZE workflow](../../../../.github/workflows/explain-analyze.yml) owns the seed-step
 timeout. Shrink fixtures or batch seed work to fit it; never raise that timeout to accommodate a
 larger fixture.
