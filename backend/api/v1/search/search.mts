@@ -1,4 +1,9 @@
-import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
+import { isNativeClientTransportRequest } from '@modules/request-client-info'
+import { nativeExperiencePostResponse } from '@modules/request-client-info/native-experience-wire'
+import {
+  setPrivateNoStoreCacheHeaders,
+  setAnonymousPublicCacheHeaders,
+} from '../../cache-headers.mts'
 import { clampAnonLimit, clampLimit } from '@services/pagination'
 import app from '../../app.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
@@ -73,6 +78,12 @@ app.route('/api/v1/search').get(async ctx => {
     limit,
     postAfter,
   })
+
+  if (isNativeClientTransportRequest(ctx.req)) {
+    setPrivateNoStoreCacheHeaders(ctx)
+    ctx.json({ ...result, posts: result.posts.map(nativeExperiencePostResponse) })
+    return
+  }
 
   setAnonymousPublicCacheHeaders(ctx, currentUser)
 
