@@ -11,6 +11,7 @@ import type { DataRetentionCleanupOptions } from './cleanup-run-options.mts'
 import type { DataRetentionCleanupResult } from './cleanup-run-result.mts'
 import { cleanupExpiredAccountFamilies } from './cleanup-expired-account-families.mts'
 import { cleanupMembershipAuthFamilies } from './cleanup-membership-auth-families.mts'
+import { cleanupHistories } from './cleanup-histories.mts'
 import { cleanupModerationEmbeddingFamilies } from './cleanup-moderation-embedding-families.mts'
 import { cleanupClassifierVoteFamilies } from './cleanup-classifier-vote-families.mts'
 import { cleanupTerminalRetentionFamilies } from './cleanup-terminal-retention-families.mts'
@@ -44,14 +45,23 @@ export async function runDataRetentionCleanup(
   const hackerNewsReferences = hackerNewsActive
     ? await cleanupHackerNewsReferences()
     : { deleted: 0, hasMore: false }
-  // ast-grep-ignore: no-three-sequential-awaits -- retention phases stay in dependent cleanup order
+  const historyOptions = applyRetentionLimits(limits, options.histories)
+  // ast-grep-ignore: no-three-sequential-awaits -- binding history must run after payment ledgers and account cleanup.
   const account = await cleanupExpiredAccountFamilies(limits, options, topicImportLimits)
   const membership = await cleanupMembershipAuthFamilies(limits, options)
+  const histories = await cleanupHistories({
+    ...historyOptions,
+    kinds:
+      options.families === undefined || options.families.includes('histories')
+        ? options.histories?.kinds
+        : [],
+  })
   const moderation = await cleanupModerationEmbeddingFamilies(limits, options)
   const classifier = await cleanupClassifierVoteFamilies(limits, options)
   const terminal = await cleanupTerminalRetentionFamilies(limits, options, retainedPageSize)
   return {
     hackerNewsReferences,
+    histories,
     ...terminal,
     ...account,
     ...membership,

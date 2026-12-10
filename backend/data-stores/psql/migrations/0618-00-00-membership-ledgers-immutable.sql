@@ -124,6 +124,9 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
+    IF OLD.released_at IS NOT NULL AND current_setting('app.history_retention_cleanup', true) = 'on' THEN
+      RETURN OLD;
+    END IF;
     RAISE EXCEPTION 'membership lineage bindings cannot be deleted';
   END IF;
 

@@ -9,13 +9,12 @@ import {
   getConfigHistoryRetainedRevisions,
 } from './history-retained-revisions.mts'
 import { getRetentionCutoffDate } from './cleanup-options.mts'
+import { deleteExpiredMembershipLineageBindings } from './cleanup-membership-lineage.mts'
 import type { HistoryKind } from './cleanup-histories-candidates.mts'
 import {
   lockRefundAttributionAccounts,
   lockTrustedFlaggerChainAccounts,
 } from './cleanup-histories-account-locks.mts'
-
-/** Mutate only candidate ids; per-key probes stop at the owner-approved rank. */
 export async function mutatePage(
   query: TransactionQuery,
   kind: HistoryKind,
@@ -134,6 +133,8 @@ export async function mutatePage(
       )
       return result.rowCount ?? 0
     }
+    case 'membership_lineage_bindings':
+      return deleteExpiredMembershipLineageBindings(query, ids, cutoff)
     case 'copyright_trusted_flagger_changes': {
       // Flagger rows are locked first, so a chain's actor set is stable; a chain whose actors exceed the read's bound waits.
       const lockedAccountIds = await lockTrustedFlaggerChainAccounts(query, ids)

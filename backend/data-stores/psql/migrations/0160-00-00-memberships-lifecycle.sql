@@ -397,7 +397,7 @@ CREATE INDEX IF NOT EXISTS idx_memberships__vote_weight_expiry
     AND past_due_at IS NULL AND paused_at IS NULL AND expires_at IS NOT NULL;
 
 CREATE TABLE membership_refund_attributions (
-  membership_lineage_binding_id UUID NOT NULL REFERENCES membership_lineage_bindings(id) ON DELETE CASCADE,
+  membership_lineage_binding_id UUID NOT NULL REFERENCES membership_lineage_bindings(id) ON DELETE RESTRICT,
   membership_id UUID NOT NULL REFERENCES retained_membership_identities(id) ON DELETE RESTRICT,
   user_id UUID NOT NULL REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
   latest_change_id UUID NOT NULL,
@@ -1129,7 +1129,7 @@ COMMENT ON COLUMN membership_provider_lineages.membership_provider_context_id IS
 COMMENT ON COLUMN membership_provider_lineages.provider_lineage_id IS 'Stable provider-defined purchase or entitlement lineage identity.';
 COMMENT ON COLUMN membership_provider_lineages.provider_account_id IS 'Optional provider account identity observed with the lineage.';
 
-COMMENT ON TABLE membership_lineage_bindings IS 'Durable lineage-to-user binding history, retained through account deletion.';
+COMMENT ON TABLE membership_lineage_bindings IS 'Lineage-to-user binding history. Data retention deletes released bindings in bounded pages after seven completed UTC calendar years following release and after all dependent rows are gone.';
 COMMENT ON COLUMN membership_lineage_bindings.membership_provider_lineage_id IS 'Provider lineage claimed by this binding.';
 COMMENT ON COLUMN membership_lineage_bindings.user_id IS 'Bound Voucha user; cleared only after final account purge.';
 COMMENT ON COLUMN membership_lineage_bindings.source_kind IS 'Direct owner or family-recipient binding class for the lineage.';

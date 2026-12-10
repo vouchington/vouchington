@@ -11,7 +11,8 @@ CREATE TYPE history_retention_cleanup_names AS ENUM (
   'copyright_trusted_flagger_changes',
   'membership_changes',
   'review_dispute_lifecycle_changes',
-  'membership_refund_attributions'
+  'membership_refund_attributions',
+  'membership_lineage_bindings'
 );
 
 CREATE TABLE IF NOT EXISTS history_retention_cursors (

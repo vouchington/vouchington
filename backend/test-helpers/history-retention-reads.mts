@@ -3,8 +3,10 @@ import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { onTestFinished } from 'vitest'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import type { HistoryKind } from '../services/data-retention/cleanup-histories.mts'
+import type { HistoryKind as CleanupHistoryKind } from '../services/data-retention/cleanup-histories.mts'
 import { acquireTestPostgresAdvisoryLock } from './postgres-advisory-lock.mts'
+
+type HistoryKind = Exclude<CleanupHistoryKind, 'membership_lineage_bindings'>
 
 /** Serializes every raw-page assertion and its cleanup across dirty-DB forks. */
 export function acquireHistoryRetentionSweepTestLock() {

@@ -11,6 +11,7 @@ export const HISTORY_KINDS = [
   'membership_changes',
   'review_dispute_lifecycle_changes',
   'membership_refund_attributions',
+  'membership_lineage_bindings',
 ] as const
 
 export type HistoryKind = (typeof HISTORY_KINDS)[number]
@@ -136,6 +137,18 @@ export async function listRawCandidates(
            AND latest_change_id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
            AND latest_change_id < $2::uuid
          ORDER BY latest_change_id LIMIT $4`,
+        params,
+      )
+      return rows
+    }
+    case 'membership_lineage_bindings': {
+      const { rows } = await query<Candidate>(
+        `/* listRawMembershipLineageBindingCandidates */
+         SELECT id FROM membership_lineage_bindings
+         WHERE id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+           AND id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+           AND id < $2::uuid
+         ORDER BY id LIMIT $4`,
         params,
       )
       return rows
