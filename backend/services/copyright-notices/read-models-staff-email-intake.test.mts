@@ -25,25 +25,28 @@ describe('staff email intake source availability', () => {
       hasRawObject: false,
       parseCount: 1,
     },
-  ])('hides the detail when $label', async ({ changeSource, erasedAt, hasRawObject, parseCount }) => {
-    const moderator = await createTestUser({ extraRoles: ['moderator'] })
-    const label = 'staff-detail-retention'
-    const intake = await createRetentionParsedEmail(label, { reply: true })
+  ])(
+    'hides the detail when $label',
+    async ({ changeSource, erasedAt, hasRawObject, parseCount }) => {
+      const moderator = await createTestUser({ extraRoles: ['moderator'] })
+      const label = 'staff-detail-retention'
+      const intake = await createRetentionParsedEmail(label, { reply: true })
 
-    await expect(getCopyrightStaffEmailIntake(intake.id, moderator)).resolves.toMatchObject({
-      id: intake.id,
-      parsed_email: { subject: `Subject ${label}`, body_text: `Body of ${label}` },
-      raw_email: { download_url: `/api/v1/copyright-email-intakes/${intake.id}/raw` },
-    })
+      await expect(getCopyrightStaffEmailIntake(intake.id, moderator)).resolves.toMatchObject({
+        id: intake.id,
+        parsed_email: { subject: `Subject ${label}`, body_text: `Body of ${label}` },
+        raw_email: { download_url: `/api/v1/copyright-email-intakes/${intake.id}/raw` },
+      })
 
-    await changeSource(intake.id)
+      await changeSource(intake.id)
 
-    await expect(readCopyrightEmailReceiptErasedAt(intake.id)).resolves.toEqual(erasedAt)
-    await expect(readCopyrightIntakeRetentionState(intake.id)).resolves.toMatchObject({
-      intakeExists: true,
-      hasRawObject,
-      parseCount,
-    })
-    await expect(getCopyrightStaffEmailIntake(intake.id, moderator)).resolves.toBeNull()
-  })
+      await expect(readCopyrightEmailReceiptErasedAt(intake.id)).resolves.toEqual(erasedAt)
+      await expect(readCopyrightIntakeRetentionState(intake.id)).resolves.toMatchObject({
+        intakeExists: true,
+        hasRawObject,
+        parseCount,
+      })
+      await expect(getCopyrightStaffEmailIntake(intake.id, moderator)).resolves.toBeNull()
+    },
+  )
 })
