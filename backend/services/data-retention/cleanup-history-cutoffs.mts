@@ -18,6 +18,10 @@ export function historyCutoffFor(kind: HistoryKind, now: Date): Date {
   const fiscalYear = now.getUTCFullYear() - MEMBERSHIP_HISTORY_RETENTION_YEARS
   const fiscalCutoff = new Date(Date.UTC(fiscalYear, 0, 1))
   const trustedDays = getCopyrightTrustedFlaggerChangeRetentionDays()
+  // Referral ranking and signup retain the old month-end eligibility pending a policy decision.
+  const referralMonth = getRetentionCutoffDate(REFERRAL_ATTRIBUTION_RETENTION_DAYS, now)
+  referralMonth.setUTCDate(1)
+  referralMonth.setUTCHours(0, 0, 0, 0)
   return (
     {
       dynamic_configuration_revisions: shiftUtcCalendarMonths(now, -12),
@@ -32,10 +36,7 @@ export function historyCutoffFor(kind: HistoryKind, now: Date): Date {
       ai_usage_records: getRetentionCutoffDate(getAiUsageRawRetentionDays(), now),
       mcp_call_audit_events: getRetentionCutoffDate(getMcpCallAuditRetentionDays(), now),
       reporting_source_day_events: getRetentionCutoffDate(REPORTING_SOURCE_RETENTION_DAYS, now),
-      session_referral_attributions: getRetentionCutoffDate(
-        REFERRAL_ATTRIBUTION_RETENTION_DAYS,
-        now,
-      ),
+      session_referral_attributions: referralMonth,
       membership_changes: fiscalCutoff,
       review_dispute_lifecycle_changes: shiftUtcCalendarMonths(
         now,

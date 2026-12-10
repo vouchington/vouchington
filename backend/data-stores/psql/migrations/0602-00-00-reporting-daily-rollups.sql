@@ -92,7 +92,7 @@ CREATE TABLE reporting_source_day_events (
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   occurred_at TIMESTAMPTZ NOT NULL GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
 ) PARTITION BY RANGE (id);
-CREATE TABLE reporting_source_day_events_default PARTITION OF reporting_source_day_events DEFAULT;
+CREATE TABLE IF NOT EXISTS reporting_source_day_events_default PARTITION OF reporting_source_day_events DEFAULT;
 CREATE TRIGGER trigger_reporting_source_day_events_append_only
   BEFORE UPDATE OR DELETE ON reporting_source_day_events
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();

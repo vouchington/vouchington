@@ -35,22 +35,47 @@ function run(kind: HistoryKind, window: ReturnType<typeof testWindow>) {
 }
 
 describe('operational history row retirement', () => {
-  it.each([
-    ['reporting_source_day_events', 370],
-    ['session_referral_attributions', 30],
-  ] as const)('retires %s at %i days', async (kind, days) => {
+  it('retires reporting events at the 370-day boundary', async () => {
+    const kind = 'reporting_source_day_events'
     const ids = await reserveHistoryRetentionFixtureIds(kind)
-    const window = testWindow(days)
-    const sessionId = uuidv7()
-    const user = await createTestUser()
-    const insert = (at: Date) =>
-      kind === 'reporting_source_day_events'
-        ? insertTestReportingSourceDayEventAt(at)
-        : insertAnonymousReferralAttributionForSessionAt(sessionId, user.id, at)
-    const [old, current] = await Promise.all([insert(window.lowerBoundDate), insert(window.cutoff)])
-    ids.push(old, current)
+    const window = testWindow(370)
+    ids.push(await insertTestReportingSourceDayEventAt(window.lowerBoundDate))
+    const current = await insertTestReportingSourceDayEventAt(window.cutoff)
+    ids.push(current)
+
     expect((await run(kind, window)).histories[kind].changed).toBe(1)
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([current])
+  })
+
+  it('keeps referral attribution until 30 days after its UTC month ends', async () => {
+    const kind = 'session_referral_attributions'
+    const ids = await reserveHistoryRetentionFixtureIds(kind)
+    const year = randomInt(3000, 9000)
+    const cutoff = new Date(Date.UTC(year, 5, 1))
+    const eligibleAt = new Date(cutoff.getTime() + 30 * DAY_MS)
+    const lowerBoundDate = new Date(cutoff.getTime() - 1)
+    const upperBoundDate = new Date(cutoff.getTime() + 1)
+    const sessionId = uuidv7()
+    const user = await createTestUser()
+    const previousMonth = await insertAnonymousReferralAttributionForSessionAt(
+      sessionId,
+      user.id,
+      lowerBoundDate,
+    )
+    ids.push(previousMonth)
+    const nextMonth = await insertAnonymousReferralAttributionForSessionAt(
+      sessionId,
+      user.id,
+      cutoff,
+    )
+    ids.push(nextMonth)
+
+    const justBefore = new Date(eligibleAt.getTime() - 1)
+    const window = { now: justBefore, cutoff, lowerBoundDate, upperBoundDate }
+    expect((await run(kind, window)).histories[kind].changed).toBe(0)
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([previousMonth, nextMonth])
+    expect((await run(kind, { ...window, now: eligibleAt })).histories[kind].changed).toBe(1)
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([nextMonth])
   })
 
   it('keeps audit rows where an actor hold wins the fence and checks the 333-day boundary', async () => {
@@ -68,12 +93,11 @@ describe('operational history row retirement', () => {
         apiKeyId: actor.apiKeyId,
         occurredAt,
       })
-    const [expired, preserved, current] = await Promise.all([
-      insert(ordinary, window.lowerBoundDate),
-      insert(held, window.lowerBoundDate),
-      insert(ordinary, window.cutoff),
-    ])
-    ids.push(expired, preserved, current)
+    ids.push(await insert(ordinary, window.lowerBoundDate))
+    const preserved = await insert(held, window.lowerBoundDate)
+    ids.push(preserved)
+    const current = await insert(ordinary, window.cutoff)
+    ids.push(current)
     await runRetentionWithPendingHoldForTest(
       staff,
       held.user.id,

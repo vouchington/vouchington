@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS ai_usage_records (
   ),
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) STORED
 ) PARTITION BY RANGE (id);
-CREATE TABLE ai_usage_records_default PARTITION OF ai_usage_records DEFAULT;
+CREATE TABLE IF NOT EXISTS ai_usage_records_default PARTITION OF ai_usage_records DEFAULT;
 
 -- Global uniqueness cannot be enforced on response_id inside the range-partitioned ledger because
 -- PostgreSQL requires every unique constraint on a partitioned parent to include its partition

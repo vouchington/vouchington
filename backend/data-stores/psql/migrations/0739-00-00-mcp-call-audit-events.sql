@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS mcp_call_audit_events (
   CHECK (num_nonnulls(oauth_client_id, api_key_id) = 1)
   -- no updated_at or deleted_at: append-only
 ) PARTITION BY RANGE (id);
-CREATE TABLE mcp_call_audit_events_default PARTITION OF mcp_call_audit_events DEFAULT;
+CREATE TABLE IF NOT EXISTS mcp_call_audit_events_default PARTITION OF mcp_call_audit_events DEFAULT;
 
 CREATE INDEX IF NOT EXISTS idx_mcp_call_audit_events__actor_user
   ON mcp_call_audit_events (actor_user_id, id);

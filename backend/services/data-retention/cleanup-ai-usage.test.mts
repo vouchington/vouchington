@@ -27,24 +27,18 @@ describe('AI usage row retention', () => {
     const now = new Date(cutoff.getTime() + 180 * DAY_MS)
     const user = await createTestUser()
     const community = await insertTestCommunity({ createdById: user.id })
-    const [expired, protectedUsage, current] = await Promise.all([
-      insertTestAiUsageRecord({
-        id: uuidv7({ msecs: older.getTime() }),
+    const insertUsage = async (at: Date, costMicrounits: number) => {
+      const id = await insertTestAiUsageRecord({
+        id: uuidv7({ msecs: at.getTime() }),
         communityId: community.id,
-        costMicrounits: 11,
-      }),
-      insertTestAiUsageRecord({
-        id: uuidv7({ msecs: older.getTime() }),
-        communityId: community.id,
-        costMicrounits: 17,
-      }),
-      insertTestAiUsageRecord({
-        id: uuidv7({ msecs: cutoff.getTime() }),
-        communityId: community.id,
-        costMicrounits: 21,
-      }),
-    ])
-    ids.push(expired, protectedUsage, current)
+        costMicrounits,
+      })
+      ids.push(id)
+      return id
+    }
+    const expired = await insertUsage(older, 11)
+    const protectedUsage = await insertUsage(older, 17)
+    const current = await insertUsage(cutoff, 21)
     const oldKey = await insertTestAiUsageResponseKey(uuidv7({ msecs: older.getTime() }), expired)
     const freshKey = await insertTestAiUsageResponseKey(
       uuidv7({ msecs: now.getTime() }),

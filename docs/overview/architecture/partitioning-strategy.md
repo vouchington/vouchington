@@ -90,7 +90,7 @@ Operational histories start with one DEFAULT child and retire through bounded da
 AI usage retains its configured 180-day default and preserves calls with response keys inside
 the 90-day replay window. The delete folds the rows it returns into the UTC community and global
 cost rollups in the same statement. MCP audit retains its configured 333-day default and active
-actor holds. Reporting events and referral attributions keep their 370- and 30-day windows.
+actor holds. Reporting events keep their 370-day window. Referral attributions retain the existing rule that a UTC month becomes eligible 30 days after it ends.
 
 ## Operating Explicit Ranges
 

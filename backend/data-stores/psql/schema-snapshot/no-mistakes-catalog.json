@@ -153866,7 +153866,7 @@
           "ordinalPosition": 6
         }
       },
-      "comment": "Session referral clicks and conversions. runDataRetentionCleanup retires events after 30 days.",
+      "comment": "Session referral clicks and conversions. runDataRetentionCleanup retires rows from UTC months that ended at least 30 days ago.",
       "foreignKeys": {
         "session_referral_attributions_referrer_user_id_fkey": {
           "columns": ["referrer_user_id"],
