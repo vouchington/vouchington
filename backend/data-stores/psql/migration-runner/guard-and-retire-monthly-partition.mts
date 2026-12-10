@@ -28,13 +28,6 @@ export async function guardAndRetireMonthlyPartition(
   await transaction(
     `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE`,
   )
-  if (policy?.copyrightHistory) {
-    // Refuse immediately if a hold writer is active while we own the history locks.
-    await transaction(
-      '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',
-    )
-  }
-  // Recheck holds after locking the history so this transaction sees holds added since status was read.
   const reason = await getPartitionDropRefusal(transaction, candidate, policy, referenceDate)
   if (reason) return reason
   const parsed = parseMonthlyPartitionName(candidate.partition)!

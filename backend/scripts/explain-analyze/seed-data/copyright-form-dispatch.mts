@@ -115,7 +115,6 @@ export async function seedCopyrightFormDispatch(
       copyright_notice_form_intake_reviews: 0,
       copyright_automatic_withholding_refusals: 0,
       copyright_restrictions: 0,
-      copyright_notice_submission_assessment_identities: 0,
     },
   }
 }

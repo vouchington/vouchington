@@ -3,7 +3,6 @@
 import {
   ALL_MONTHLY_PARTITION_TABLES,
   CLASSIFIER_RESULT_PARTITION_TABLES,
-  COPYRIGHT_HISTORY_PARTITION_TABLES,
   POST_PARTITION_TABLES,
   USER_DATA_REQUEST_PARTITION_TABLES,
   USER_KEY_PARTITION_TABLES,
@@ -20,8 +19,6 @@ export type PartitionDropPolicy = {
   /** Calendar-month minimum for monthly legal history; overrides approximate day windows. */
   minimumRetentionMonths?: number
   legalBasis?: string
-  /** History row is preserved by a legal hold on a copyright case party or review account. */
-  copyrightHistory?: true
   /** Inbound FKs cleared before the detach, without a lock; the schema test requires coverage. */
   preDetachReferenceCleanups?: readonly PreDetachReferenceCleanup[]
   /** Each predicate must have a matching partial index on the partition parent. */
@@ -53,14 +50,6 @@ const MONTHLY_POLICIES: PolicyEntry[] = ALL_MONTHLY_PARTITION_TABLES.map(config 
   },
 ])
 
-const COPYRIGHT_HISTORY_POLICIES: PolicyEntry[] = COPYRIGHT_HISTORY_PARTITION_TABLES.map(config => [
-  config.table,
-  {
-    minimumRetentionDays: null,
-    legalBasis: 'docs/requirements/moderation/COPYRIGHT-NOTICES.md#evidence-retention',
-  },
-])
-
 const CLASSIFIER_RESULT_POLICIES: PolicyEntry[] = CLASSIFIER_RESULT_PARTITION_TABLES.map(table => [
   table,
   {
@@ -76,7 +65,6 @@ const CLASSIFIER_RESULT_POLICIES: PolicyEntry[] = CLASSIFIER_RESULT_PARTITION_TA
 export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Object.fromEntries([
   ...NULL_MINIMUM_POLICIES,
   ...MONTHLY_POLICIES,
-  ...COPYRIGHT_HISTORY_POLICIES,
   ...CLASSIFIER_RESULT_POLICIES,
   ...USER_DATA_REQUEST_PARTITION_TABLES.map((table): PolicyEntry => [
     table,

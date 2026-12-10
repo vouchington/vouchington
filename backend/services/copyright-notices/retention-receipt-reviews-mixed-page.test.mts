@@ -1,3 +1,5 @@
+import { write } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
 import {
@@ -17,6 +19,12 @@ import { placeCopyrightEmailReceiptPreservationHold } from './retention-receipt-
 let oldReview: Date
 const retirementCutoff = new Date('1900-01-01T00:00:00.000Z')
 const dayMs = 86_400_000
+
+async function readDatabaseTime(): Promise<number> {
+  const { rows } = await write<{ now: Date }>(sql`/* readDatabaseTime */
+    SELECT clock_timestamp() AS now`)
+  return rows[0]!.now.getTime()
+}
 
 describe('copyright receipt review retirement limits', () => {
   it.each([0, 1.5, 5_001])('rejects an invalid receipt review page size of %s', async batchSize => {
@@ -47,13 +55,13 @@ describe('mixed-outcome copyright receipt review retirement pages', () => {
     await seedReviewedCopyrightEmailRecommendation(retirable.id)
     await seedReviewedCopyrightEmailRecommendation(deferred.id)
     await placeCopyrightEmailReceiptPreservationHold(reviewer, deferred.id, 'court_request')
-    const beforeSweep = Date.now()
+    const beforeSweep = await readDatabaseTime()
     const result = await sweepCopyrightReceiptReviews({
       now: retirementCutoff,
       batchSize: 2,
       maxBatches: 1,
     })
-    const afterSweep = Date.now()
+    const afterSweep = await readDatabaseTime()
     expect(result).toEqual({ scanned: 2, retired: 1, hasMore: true })
     expect(await readReviewedCopyrightEmailRecommendation(retirable.id)).toBeNull()
     expect(await readReviewedCopyrightEmailRecommendation(deferred.id)).toMatchObject({

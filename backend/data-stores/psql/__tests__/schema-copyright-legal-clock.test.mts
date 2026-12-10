@@ -18,7 +18,6 @@ const caseTables = {
   // The writing service advances the clock after taking the notice lock.
   copyright_repeat_infringer_incidents: 'advance',
   copyright_territorial_decisions: 'advance',
-  copyright_territorial_decision_identities: 'advance',
   copyright_territorial_redress_requests: 'advance',
   copyright_eu_supervised_complaints: 'advance',
   copyright_eu_dispute_settlement_referrals: 'advance',

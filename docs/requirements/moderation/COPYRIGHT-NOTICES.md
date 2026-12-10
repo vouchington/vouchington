@@ -217,7 +217,8 @@ A standalone unlinked intake keeps its final review decision, reviewer, time, an
 explanation for six years from its most recent receipt, review, delivery, or hold release.
 Pending delivery, private evidence still awaiting erasure, or an active preservation hold
 blocks retirement. Dependent attempted rationales retire first. Retirement clears the remaining
-review fields in place and keeps the intake row with its SES replay key and erasure marker.
+review fields in place and keeps the intake row with its SES replay key and erasure marker. It
+also deletes standalone review history for the retired intake.
 
 Staff can place a hold while a standalone final review exists, including after private evidence
 erasure. Hold placement and retirement serialize on the intake row. A release targets the id of
@@ -227,8 +228,12 @@ Final case and redress outcomes remain on their owners while those owners exist.
 records advisor review with owner approval.
 The case purge removes detailed lifecycle, assessment, recommendation, and review history with
 the case. While a restriction, incident, or hold keeps the case active, its detailed history and
-encrypted staff rationales remain available. Retained identities preserve protocol references
-without authorizing deleted records. Form intakes have a required case foreign key.
+encrypted staff rationales remain available. Assessments and territorial decisions carry their
+published IDs on the history records. Form intakes have a required case foreign key.
+
+The monthly sweep retires eligible case-free delivery replay history and completed repeat-infringer
+reviews after six years. A current account decision, MCP audit rationale, or active account hold
+keeps the full repeat-infringer review. An unresolved review remains available while it is open.
 
 GDPR and UK GDPR need real deletion or anonymisation when the legal period ends. The US side must
 keep records while repeat-infringer review, restoration, limitation, or litigation work remains.

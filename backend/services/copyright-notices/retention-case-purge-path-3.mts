@@ -90,40 +90,6 @@ export const COPYRIGHT_CASE_PURGE_PATH_3 = [
     null,
   ],
   [
-    'copyright_notice_submission_assessments',
-    [
-      [
-        'copyright_notice_submission_assessments',
-        ['copyright_notice_id'],
-        ['id'],
-        ['id'],
-        ['id'],
-        ['id'],
-      ],
-    ],
-    null,
-  ],
-  [
-    'copyright_notice_form_screenings',
-    [
-      ['copyright_notice_form_intakes', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']],
-      [
-        'copyright_notice_form_screenings',
-        ['copyright_notice_form_intake_id'],
-        ['id'],
-        ['id'],
-        ['id'],
-        ['id'],
-      ],
-    ],
-    null,
-  ],
-  [
-    'copyright_notice_form_intakes',
-    [['copyright_notice_form_intakes', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']]],
-    "NOT EXISTS (SELECT 1 FROM copyright_notice_submissions replay WHERE replay.id = child.copyright_notice_submission_id AND replay.kind = 'notice')",
-  ],
-  [
     'copyright_notice_submission_guidance',
     [
       ['copyright_notice_submissions', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']],

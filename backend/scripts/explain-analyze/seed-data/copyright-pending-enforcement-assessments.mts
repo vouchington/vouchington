@@ -24,11 +24,8 @@ export async function seedCopyrightPendingEnforcementAssessments(
        FROM unnest($1::uuid[], $2::uuid[], $3::uuid[]) WITH ORDINALITY
          AS input(assessment_id, submission_id, screening_id, ordinality)
      ), identities AS (
-       INSERT INTO copyright_notice_submission_assessment_identities
-         (id, copyright_notice_id, copyright_notice_submission_id)
-       SELECT assessment_id, submission.copyright_notice_id, submission.id
+       SELECT assessment_id AS id, submission.copyright_notice_id, submission.id AS copyright_notice_submission_id
        FROM cohort JOIN copyright_notice_submissions submission ON submission.id = submission_id
-       RETURNING id, copyright_notice_id, copyright_notice_submission_id
      ), assessments AS (
        INSERT INTO copyright_notice_submission_assessments
          (id, copyright_notice_id, copyright_notice_submission_id, assessed_at, assessed_by_id,

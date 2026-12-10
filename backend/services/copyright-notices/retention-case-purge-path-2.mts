@@ -4,7 +4,7 @@ export const COPYRIGHT_CASE_PURGE_PATH_2 = [
     'copyright_notice_counter_notice_assessment_targets',
     [
       [
-        'copyright_notice_submission_assessment_identities',
+        'copyright_notice_submission_assessments',
         ['copyright_notice_id'],
         ['id'],
         ['id'],
@@ -13,10 +13,10 @@ export const COPYRIGHT_CASE_PURGE_PATH_2 = [
       ],
       [
         'copyright_notice_counter_notice_assessment_targets',
-        ['copyright_notice_submission_assessment_identity_id'],
+        ['copyright_notice_submission_assessment_id'],
         ['id'],
-        ['copyright_notice_submission_assessment_identity_id', 'copyright_notice_target_id'],
-        ['copyright_notice_submission_assessment_identity_id', 'copyright_notice_target_id'],
+        ['copyright_notice_submission_assessment_id', 'copyright_notice_target_id'],
+        ['copyright_notice_submission_assessment_id', 'copyright_notice_target_id'],
         ['copyright_notice_target_id'],
       ],
     ],
@@ -26,7 +26,7 @@ export const COPYRIGHT_CASE_PURGE_PATH_2 = [
     'copyright_notice_counter_notice_reviews',
     [
       [
-        'copyright_notice_submission_assessment_identities',
+        'copyright_notice_submission_assessments',
         ['copyright_notice_id'],
         ['id'],
         ['id'],
@@ -35,7 +35,7 @@ export const COPYRIGHT_CASE_PURGE_PATH_2 = [
       ],
       [
         'copyright_notice_counter_notice_reviews',
-        ['copyright_notice_submission_assessment_identity_id'],
+        ['copyright_notice_submission_assessment_id'],
         ['id'],
         ['id'],
         ['id'],

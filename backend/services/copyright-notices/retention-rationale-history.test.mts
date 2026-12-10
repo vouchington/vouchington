@@ -23,10 +23,10 @@ describe('copyright attempted rationale retention', () => {
     },
   )
 
-  it('uses the stable review identity when the completed history event has another ID', async () => {
+  it('resolves an audit rationale through the published review row', async () => {
     await withCopyrightRationaleRetentionScene(async scene => {
       const { rationaleId, reviewIdentityId, reviewEventId } = await scene.createReview()
-      expect(reviewEventId).not.toBe(reviewIdentityId)
+      expect(reviewEventId).toBe(reviewIdentityId)
       expect(await scene.eligible(rationaleId)).toBe(true)
       expect(await scene.deleteEligible(rationaleId)).toBe(1)
     })
