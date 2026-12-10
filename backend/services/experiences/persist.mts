@@ -61,11 +61,12 @@ export async function persistExperience(
       RETURNING post_id
     ), removed_score AS (
       DELETE FROM financial_experiences subtype USING saved
-      WHERE subtype.post_id = saved.post_id AND ${credit_score_range ?? null}::text IS NULL
+      WHERE subtype.post_id = saved.post_id AND ${credit_score_range ?? null}::experience_credit_score_ranges IS NULL
     ), saved_score AS (
       INSERT INTO financial_experiences (post_id, credit_score_range)
-      SELECT saved.post_id, ${credit_score_range ?? null}::text
-      FROM saved WHERE ${credit_score_range ?? null}::text IS NOT NULL
+      SELECT saved.post_id, ${credit_score_range ?? null}::experience_credit_score_ranges
+      FROM saved WHERE ${credit_score_range ?? null}::experience_credit_score_ranges IS NOT NULL
+      ORDER BY saved.post_id ASC NULLS LAST
       ON CONFLICT (post_id) DO UPDATE SET credit_score_range = EXCLUDED.credit_score_range
     ), removed_credit AS (
       DELETE FROM credit_card_experiences subtype USING saved
@@ -74,6 +75,7 @@ export async function persistExperience(
       INSERT INTO credit_card_experiences (post_id, credit_limit_minor_units, credit_limit_currency_code)
       SELECT saved.post_id, ${credit_limit?.amount ?? null}::bigint, ${credit_limit?.currency ?? null}::currency_codes
       FROM saved WHERE ${credit_limit?.amount ?? null}::bigint IS NOT NULL
+      ORDER BY saved.post_id ASC NULLS LAST
       ON CONFLICT (post_id) DO UPDATE SET
         credit_limit_minor_units = EXCLUDED.credit_limit_minor_units,
         credit_limit_currency_code = EXCLUDED.credit_limit_currency_code
@@ -84,6 +86,7 @@ export async function persistExperience(
     INSERT INTO bank_account_experiences (post_id, bonus_requirements)
     SELECT saved.post_id, ${bonus_requirements ?? null}::text
     FROM saved WHERE ${bonus_requirements ?? null}::text IS NOT NULL
+    ORDER BY saved.post_id ASC NULLS LAST
     ON CONFLICT (post_id) DO UPDATE SET bonus_requirements = EXCLUDED.bonus_requirements
   `,
     options,

@@ -1,9 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-import { CURRENCIES, type CurrencyCode, type Money, type MoneyRange } from '@ts-shared/money'
-import { NativeSelect } from '@/components/ui/select'
-import { Label } from '@/components/ui/label'
+import { type CurrencyCode, type Money, type MoneyRange } from '@ts-shared/money'
 import { BankAccountMoneyInput } from './bank-account-money-input'
 
 type MoneyFieldProps = {
@@ -29,43 +26,10 @@ export function ExperienceTemplateMoneyField({
 }: MoneyFieldProps) {
   const money = kind === 'money' ? (value as Money | undefined) : undefined
   const range = kind === 'money_range' ? (value as MoneyRange | undefined) : undefined
-  const [emptyCurrency, setEmptyCurrency] = useState(defaultCurrency)
-  const currency = money?.currency ?? range?.minimum.currency ?? emptyCurrency
+  const currency = money?.currency ?? range?.minimum.currency ?? defaultCurrency
   return (
     <fieldset className='space-y-2'>
       <legend className='text-sm font-medium'>{label}</legend>
-      <div className='space-y-1'>
-        <Label htmlFor={`${id}-currency`}>
-          {translate('shared.experienceTemplate.form.currency')}
-        </Label>
-        <NativeSelect
-          id={`${id}-currency`}
-          disabled={disabled || !!money || !!range}
-          value={currency}
-          aria-describedby={money || range ? `${id}-currency-help` : undefined}
-          onChange={event => {
-            setEmptyCurrency(event.target.value as CurrencyCode)
-            onChange(undefined)
-          }}
-        >
-          {CURRENCIES.map(item => (
-            <option
-              key={item.code}
-              value={item.code}
-            >
-              {item.code.toUpperCase()}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
-      {(money || range) && (
-        <p
-          id={`${id}-currency-help`}
-          className='text-sm text-muted-foreground'
-        >
-          {translate('shared.experienceTemplate.form.clearAmountToChangeCurrency')}
-        </p>
-      )}
       {kind === 'money' ? (
         <BankAccountMoneyInput
           id={id}

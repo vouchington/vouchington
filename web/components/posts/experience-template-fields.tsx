@@ -1,7 +1,7 @@
 'use client'
 
 import { useId } from 'react'
-import type { CurrencyCode } from '@ts-shared/money'
+import { CURRENCIES, type CurrencyCode } from '@ts-shared/money'
 import { EXPERIENCE_TEMPLATES } from '@ts-shared/experiences'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
@@ -18,6 +18,7 @@ type Props = {
   /** Resolves template and form label keys through the application's message catalog. */
   translate: (key: string) => string
   defaultCurrency: CurrencyCode
+  onCurrencyChange?: (currency: CurrencyCode) => void
   outcomeTextMaxLength?: number
   disabled?: boolean
 }
@@ -28,13 +29,13 @@ export function ExperienceTemplateFields({
   onChange,
   translate,
   defaultCurrency,
+  onCurrencyChange,
   outcomeTextMaxLength,
   disabled,
 }: Props) {
   const id = useId()
   const template = value.templateKey === null ? null : EXPERIENCE_TEMPLATES[value.templateKey]
   const attempt = template?.attempts.find(item => item.id === value.attempt)
-
   function updateField(group: 'details' | 'typedFields', fieldId: string, fieldValue: unknown) {
     const { [fieldId]: _previous, ...remaining } = value[group]
     onChange({
@@ -42,7 +43,6 @@ export function ExperienceTemplateFields({
       [group]: fieldValue === undefined ? remaining : { ...remaining, [fieldId]: fieldValue },
     })
   }
-
   return (
     <div className='space-y-4'>
       {template ? (
@@ -156,6 +156,28 @@ export function ExperienceTemplateFields({
           }
         />
       </div>
+      {onCurrencyChange && (
+        <div className='space-y-1'>
+          <Label htmlFor={`${id}-currency`}>
+            {translate('shared.experienceTemplate.form.currency')}
+          </Label>
+          <NativeSelect
+            id={`${id}-currency`}
+            disabled={disabled}
+            value={defaultCurrency}
+            onChange={event => onCurrencyChange(event.target.value as CurrencyCode)}
+          >
+            {CURRENCIES.map(item => (
+              <option
+                key={item.code}
+                value={item.code}
+              >
+                {item.code.toUpperCase()}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      )}
       {template &&
         [
           ...template.fields.map(field => ({ field, group: 'details' as const })),

@@ -129,7 +129,7 @@ export function buildSimpleColumnFilters(options: PostSearchOptions): SQLStateme
               SELECT 1
               FROM financial_experiences AS financial_experience_filter
               WHERE financial_experience_filter.post_id = posts.id
-                AND financial_experience_filter.credit_score_range = ${value}
+                AND financial_experience_filter.credit_score_range::text = ${value}
             )`,
           ),
         ]

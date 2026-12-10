@@ -81,7 +81,7 @@ export async function seedPosts(
           RETURNING post_id
         )
         INSERT INTO financial_experiences (post_id, credit_score_range)
-        SELECT seed.id, seed.score_range FROM seed
+        SELECT seed.id, seed.score_range::experience_credit_score_ranges FROM seed
         JOIN inserted_experiences ON inserted_experiences.post_id = seed.id`,
             [postIds, postTypes, titles, markdowns, userIds, hashes, results, scoreRanges],
           ),

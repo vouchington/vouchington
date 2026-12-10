@@ -187,14 +187,10 @@ describe('updateProfileFromStructuredData', () => {
       structuredData: internalState,
       experienceTemplateKey: 'bank_account',
     })
-    expect(postStructuredData).toMatchObject({
-      currency: 'jpy',
-      stated_income_range: null,
-    })
-    expect(postStructuredData).not.toHaveProperty('total_credit_limit_all_cards')
+    expect(postStructuredData).toEqual({ currency: 'jpy' })
   })
 
-  it('retains the credit-card profile clear in credit-card post serialization', () => {
+  it('omits cleared optional fields from credit-card post serialization', () => {
     expect(
       getPostStructuredData({
         structuredData: {
@@ -204,9 +200,6 @@ describe('updateProfileFromStructuredData', () => {
         },
         experienceTemplateKey: 'credit_card',
       }),
-    ).toMatchObject({
-      stated_income_range: null,
-      total_credit_limit_all_cards: null,
-    })
+    ).toEqual({ currency: 'jpy' })
   })
 })

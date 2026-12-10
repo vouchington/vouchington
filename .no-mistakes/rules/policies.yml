@@ -2199,6 +2199,7 @@
       - { object: table:countries, reason: 'Core one-word entity.' }
       - { object: table:crawls, reason: 'Core one-word entity.' }
       - { object: table:currencies, reason: 'Core one-word entity.' }
+      - { object: table:experiences, reason: 'Core one-word entity named in the approved experience storage contract.' }
       - { object: table:households, reason: 'Core one-word entity.' }
       - { object: table:images, reason: 'Core one-word entity.' }
       - { object: table:individuals, reason: 'Core one-word entity.' }

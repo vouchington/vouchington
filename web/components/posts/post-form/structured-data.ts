@@ -11,7 +11,11 @@ export function getPostStructuredData(input: {
     schema_version: _schemaVersion,
     ...fields
   } = input.structuredData
-  if (input.experienceTemplateKey !== 'bank_account') return fields
-  const { total_credit_limit_all_cards: _profileOnly, ...submitted } = fields
-  return submitted
+  return Object.fromEntries(
+    Object.entries(fields).filter(
+      ([key, value]) =>
+        value != null &&
+        !(input.experienceTemplateKey === 'bank_account' && key === 'total_credit_limit_all_cards'),
+    ),
+  )
 }

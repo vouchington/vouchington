@@ -10,9 +10,14 @@ CREATE TYPE experience_outcomes AS ENUM (
 
 CREATE TYPE experience_date_precisions AS ENUM ('day', 'month');
 
+CREATE TYPE experience_credit_score_ranges AS ENUM (
+  '300-579', '580-669', '670-739', '740-799', '800-850'
+);
+
 COMMENT ON TYPE experience_template_keys IS 'Built-in JSON Schema identifiers for topic experience facets.';
 COMMENT ON TYPE experience_outcomes IS 'Stable outcomes available to experience template attempts.';
 COMMENT ON TYPE experience_date_precisions IS 'A reported calendar day or a month stored as its first day.';
+COMMENT ON TYPE experience_credit_score_ranges IS 'Self-reported credit score brackets recorded with financial experiences.';
 
 CREATE TABLE experience_topics (
   topic_id UUID CONSTRAINT pk_experience_topics PRIMARY KEY
@@ -69,10 +74,7 @@ COMMENT ON COLUMN experiences.details IS 'Display-only template values, validate
 CREATE TABLE financial_experiences (
   post_id UUID CONSTRAINT pk_financial_experiences PRIMARY KEY
     CONSTRAINT fk_financial_experiences__post_id REFERENCES experiences(post_id) ON DELETE CASCADE,
-  credit_score_range TEXT NOT NULL,
-  CONSTRAINT chk_financial_experiences__credit_score_range CHECK (
-    credit_score_range IN ('300-579', '580-669', '670-739', '740-799', '800-850')
-  )
+  credit_score_range experience_credit_score_ranges NOT NULL
 );
 
 CREATE INDEX idx_financial_experiences__credit_score_range__post_id
@@ -113,7 +115,7 @@ SELECT id, CASE topic_type WHEN 'card' THEN 'credit_card' ELSE 'bank_account' EN
 FROM topics
 WHERE topic_type IN ('card', 'bank_account') AND deleted_at IS NULL AND merged_into_topic_id IS NULL;
 
-CREATE FUNCTION fn_default_experience_topic() RETURNS trigger AS $$
+CREATE FUNCTION fn_ensure_experience_topic() RETURNS trigger AS $$
 BEGIN
   INSERT INTO experience_topics (topic_id, template_key)
   VALUES (NEW.id, CASE NEW.topic_type WHEN 'card' THEN 'credit_card' ELSE 'bank_account' END::experience_template_keys)
@@ -125,7 +127,7 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER trigger_default_experience_topic
 AFTER INSERT ON topics
 FOR EACH ROW WHEN (NEW.topic_type IN ('card', 'bank_account'))
-EXECUTE FUNCTION fn_default_experience_topic();
+EXECUTE FUNCTION fn_ensure_experience_topic();
 
 -- Decode the old document once when moving its typed fields into relational storage.
 WITH legacy AS (
@@ -153,7 +155,7 @@ inserted AS (
 ),
 financial AS (
   INSERT INTO financial_experiences (post_id, credit_score_range)
-  SELECT legacy.id, legacy.credit_score_range
+  SELECT legacy.id, legacy.credit_score_range::experience_credit_score_ranges
   FROM legacy JOIN inserted ON inserted.post_id = legacy.id
   WHERE legacy.credit_score_range IS NOT NULL
 ),

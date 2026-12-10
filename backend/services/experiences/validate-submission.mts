@@ -1,4 +1,5 @@
 import assert from 'http-assert'
+import { CURRENCIES, isMoney, isMoneyRange } from '@ts-shared/money'
 import {
   EXPERIENCE_TEMPLATES,
   experienceFieldSchema,
@@ -31,7 +32,7 @@ const templateValidators = new Map(
         ...experienceSubmissionProperties,
         attempt: { type: 'string' },
         result: { type: 'string' },
-        currency: { type: 'string' },
+        currency: { type: 'string', enum: CURRENCIES.map(currency => currency.code) },
       },
     }),
   ]),
@@ -77,6 +78,20 @@ export function validateExperienceSubmission(
       422,
       'Outcome is invalid for this attempt',
     )
+    for (const field of [...template.fields, ...template.typedFields]) {
+      const value = data[field.id]
+      if (field.kind === 'money' && isMoney(value)) {
+        assert(value.currency === data.currency, 422, 'Experience money must use its currency')
+      }
+      if (field.kind === 'money_range' && value !== undefined) {
+        assert(isMoneyRange(value), 422, 'Invalid experience money range')
+        assert(
+          value.minimum.currency === data.currency,
+          422,
+          'Experience money must use its currency',
+        )
+      }
+    }
   }
   return topicIds
 }

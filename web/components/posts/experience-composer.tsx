@@ -2,6 +2,7 @@
 
 import type { Dispatch, SetStateAction } from 'react'
 import { EXPERIENCE_TEMPLATES, type BuiltInExperienceTemplateKey } from '@ts-shared/experiences'
+import type { CurrencyCode } from '@ts-shared/money'
 import type { FinancialProfile } from '@/types/my'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { TopicAutocomplete } from './topic-autocomplete'
 import {
+  changeStructuredDataCurrency,
   prepareDataForVertical,
   toTemplateValues,
   type StructuredDataState,
@@ -143,7 +145,14 @@ export function ExperienceComposer({
           <ExperienceTemplateFields
             value={value}
             disabled={disabled}
-            defaultCurrency={profile?.currency ?? 'usd'}
+            defaultCurrency={
+              (data.currency as CurrencyCode | undefined) ?? profile?.currency ?? 'usd'
+            }
+            onCurrencyChange={
+              keepsFinancialProfile
+                ? currency => onChange(previous => changeStructuredDataCurrency(previous, currency))
+                : undefined
+            }
             outcomeTextMaxLength={140}
             translate={key => t(key)}
             errors={errors}

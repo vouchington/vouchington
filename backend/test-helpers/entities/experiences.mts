@@ -134,8 +134,8 @@ export async function insertTestExperienceDetails(
       RETURNING post_id
     ), score AS (
       INSERT INTO financial_experiences (post_id, credit_score_range)
-      SELECT post_id, ${credit_score_range ?? null}::text FROM inserted
-      WHERE ${credit_score_range ?? null}::text IS NOT NULL
+      SELECT post_id, ${credit_score_range ?? null}::experience_credit_score_ranges FROM inserted
+      WHERE ${credit_score_range ?? null}::experience_credit_score_ranges IS NOT NULL
     ), card AS (
       INSERT INTO credit_card_experiences (post_id, credit_limit_minor_units, credit_limit_currency_code)
       SELECT post_id, ${credit?.amount ?? null}::bigint, ${credit?.currency ?? null}::currency_codes
