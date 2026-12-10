@@ -8,8 +8,7 @@ function bufferCapture(rows: number, hits: number, reads: number): ExplainResult
     scenario_id: 'find-page',
     capture_index: 0,
     plan_cache_mode: 'force_generic_plan',
-    // ast-grep-ignore: no-sql-in-backend-tests -- synthetic EXPLAIN capture
-    query_text: 'SELECT 1',
+    query_text: '',
     plan: {
       Plan: {
         'Node Type': 'Limit',
