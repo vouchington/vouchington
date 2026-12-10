@@ -1,86 +1,15 @@
 import { write } from '@data-stores/psql'
-import { recipientScope, type RecipientBatchRow } from './reconcile-batches.mts'
+import type { RecipientBatchRow } from './reconcile-batches.mts'
+import {
+  rssRecipientSources,
+  rssSubscriptionWindow,
+} from './reconcile-rss-feed-item-recipient-sql.mts'
 
 export type RssFeedItemSnapshot = {
   rss_feed_item_id: string
   url: string
   deleted_at: Date | null
   is_content_eligible: boolean
-}
-
-type RssRecipientMode = 'first' | 'continuation' | 'membership' | 'batch'
-
-function rssSubscriptionRecipients(
-  relation:
-    | 'relation__user__subscribe__rss_feed'
-    | 'relation__user__subscribe_rss_feed_items__topic',
-  objectId: 'src.rss_feed_id' | 'topic_matches.topic_id',
-  mode: RssRecipientMode,
-): string {
-  const scope = mode === 'batch' ? 'AND rel.subject_id = candidate.user_id' : recipientScope(mode)
-  const subscription = `
-        SELECT rel.subject_id AS user_id
-        FROM ${relation} rel
-        WHERE rel.object_id = ${objectId}
-          ${scope}
-          AND rel.created_at <= item.notification_at
-          AND (rel.deleted_at IS NULL OR rel.deleted_at > item.notification_at)`
-  if (mode === 'batch') {
-    // Keep each eligibility check a keyed probe even when a source owns most of the table.
-    return `SELECT subscribed.user_id
-      FROM UNNEST($2::uuid[]) candidate(user_id)
-      CROSS JOIN LATERAL (${subscription} LIMIT 1) subscribed`
-  }
-  return `${subscription}
-        ORDER BY rel.subject_id
-        LIMIT $3`
-}
-
-export function rssFeedItemRecipientCtes(mode: RssRecipientMode): string {
-  const feed = rssSubscriptionRecipients(
-    'relation__user__subscribe__rss_feed',
-    'src.rss_feed_id',
-    mode,
-  )
-  const topic = rssSubscriptionRecipients(
-    'relation__user__subscribe_rss_feed_items__topic',
-    'topic_matches.topic_id',
-    mode,
-  )
-  return `item AS (
-    SELECT id,
-      CASE
-        WHEN isfinite(published_at) AND published_at >= TIMESTAMPTZ '1970-01-01' THEN published_at
-        WHEN isfinite(created_at) THEN created_at
-        ELSE CURRENT_TIMESTAMP
-      END AS notification_at
-    FROM rss_feed_items
-    WHERE id = $1
-  ), topic_matches AS (
-    SELECT topic_id
-    FROM rss_feed_item_categories
-    WHERE rss_feed_item_id = $1 AND topic_id IS NOT NULL
-    UNION
-    SELECT object_id AS topic_id
-    FROM relation__rss_feed_item__category__topic
-    WHERE subject_id = $1 AND deleted_at IS NULL AND votes_score_net > 0
-  ), recipients AS MATERIALIZED (
-    SELECT user_id
-    FROM (
-      SELECT subscriber.user_id
-      FROM rss_feed_item_sources src
-      JOIN item ON item.id = src.rss_feed_item_id
-      CROSS JOIN LATERAL (${feed}) subscriber
-      WHERE src.rss_feed_item_id = $1
-      UNION
-      SELECT subscriber.user_id
-      FROM topic_matches
-      CROSS JOIN item
-      CROSS JOIN LATERAL (${topic}) subscriber
-    ) eligible
-    ORDER BY user_id
-    LIMIT $3
-  )`
 }
 
 export async function insertRssFeedItemNotificationBatch(
@@ -90,18 +19,76 @@ export async function insertRssFeedItemNotificationBatch(
   if (recipientIds.length === 0) return []
   const { rows } = await write<RecipientBatchRow>(
     `/* insertRssFeedItemNotificationBatch */
-    WITH ${rssFeedItemRecipientCtes('batch')},
+    WITH ${rssRecipientSources}, recipients AS (
+      -- Recheck each selected user through a subscription key even when one source owns most rows.
+        (SELECT DISTINCT subscriber.user_id
+        FROM rss_feed_item_sources src
+        JOIN item ON item.id = src.rss_feed_item_id
+        CROSS JOIN LATERAL (
+          SELECT subscribed.user_id
+          FROM UNNEST($2::uuid[]) candidate(user_id)
+          CROSS JOIN LATERAL (
+            SELECT rel.subject_id AS user_id
+            FROM relation__user__subscribe__rss_feed rel
+            WHERE rel.object_id = src.rss_feed_id
+              AND rel.subject_id = candidate.user_id
+              AND ${rssSubscriptionWindow}
+            LIMIT 1
+          ) subscribed
+        ) subscriber
+        WHERE src.rss_feed_item_id = $1
+        ORDER BY user_id
+        LIMIT $3)
+        UNION
+        (SELECT DISTINCT subscriber.user_id
+        FROM topic_matches
+        CROSS JOIN item
+        CROSS JOIN LATERAL (
+          SELECT subscribed.user_id
+          FROM UNNEST($2::uuid[]) candidate(user_id)
+          CROSS JOIN LATERAL (
+            SELECT rel.subject_id AS user_id
+            FROM relation__user__subscribe_rss_feed_items__topic rel
+            WHERE rel.object_id = topic_matches.topic_id
+              AND rel.subject_id = candidate.user_id
+              AND ${rssSubscriptionWindow}
+            LIMIT 1
+          ) subscribed
+        ) subscriber
+        ORDER BY user_id
+        LIMIT $3)
+      ORDER BY user_id
+      LIMIT $3
+    ),
+    restoration_targets AS (
+      SELECT target.user_id, target.id
+      FROM recipients
+      CROSS JOIN LATERAL (
+        SELECT notification.user_id, notification.id
+        FROM notifications notification
+        WHERE notification.rss_feed_item_id = $1
+          AND notification.user_id = recipients.user_id
+          AND notification.delivery_type = 'subscription'
+          AND notification.deleted_at IS NOT NULL
+          AND notification.delete_reason = 'system_pruned'
+        ORDER BY notification.id DESC
+        LIMIT 1
+      ) target
+      LIMIT $3
+    ),
     restored AS (
-      UPDATE notifications
+      UPDATE notifications AS notification
       SET deleted_at = NULL,
           delete_reason = NULL,
           target_path = $4
-      WHERE rss_feed_item_id = $1
-        AND delivery_type = 'subscription'
-        AND deleted_at IS NOT NULL
-        AND delete_reason = 'system_pruned'
-        AND user_id = ANY(ARRAY(SELECT user_id FROM recipients))
-      RETURNING user_id, id
+      FROM restoration_targets target
+      WHERE notification.user_id = target.user_id
+        AND notification.id = target.id
+        AND notification.rss_feed_item_id = $1
+        AND notification.delivery_type = 'subscription'
+        AND notification.deleted_at IS NOT NULL
+        AND notification.delete_reason = 'system_pruned'
+      RETURNING notification.user_id, notification.id
     ),
     created AS (
       INSERT INTO notifications (
@@ -141,7 +128,8 @@ export async function insertRssFeedItemNotificationBatch(
         )
       ORDER BY recipients.user_id
       ON CONFLICT (user_id, rss_feed_item_id)
-        WHERE rss_feed_item_id IS NOT NULL AND deleted_at IS NULL AND delivery_type = 'subscription'
+        WHERE ((rss_feed_item_id IS NOT NULL) AND (deleted_at IS NULL)
+          AND (delivery_type = 'subscription'::notification_delivery_types))
         DO NOTHING
       RETURNING user_id, id
     )
@@ -150,6 +138,7 @@ export async function insertRssFeedItemNotificationBatch(
     FROM UNNEST($2::uuid[]) batch(user_id)
     LEFT JOIN created USING (user_id)
     ORDER BY batch.user_id
+    LIMIT $3
   `,
     [item.rss_feed_item_id, recipientIds, recipientIds.length, item.url],
     { retryCheckout: false },

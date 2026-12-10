@@ -5554,12 +5554,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/notifications/reconcile-rss-feed-item-writes.mts",
-      "key": "5564feb5528f6a035f8839a518b00954#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/oauth-accounts/authorization-exchange-completion.mts",
       "key": "b208b28a2ca9e95dd903ea148ea4f7dd#1",
       "reason": "executor SQL could not be resolved",

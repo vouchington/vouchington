@@ -5,10 +5,8 @@ import type {
 } from './content-visibility-writes.mts'
 import type { PostNotificationSnapshot } from './reconcile-post-snapshot.mts'
 import { postRecipientCtes, postRecipientParameters } from './reconcile-post-writes.mts'
-import {
-  rssFeedItemRecipientCtes,
-  type RssFeedItemSnapshot,
-} from './reconcile-rss-feed-item-writes.mts'
+import { rssFeedItemMembershipRecipientCtes } from './reconcile-rss-feed-item-recipient-sql.mts'
+import type { RssFeedItemSnapshot } from './reconcile-rss-feed-item-writes.mts'
 import { getContentVisibilityPageLimit } from './work-limits.mts'
 
 import { FIRST_RECIPIENT_UUID } from './reconcile-batches.mts'
@@ -32,7 +30,7 @@ export async function reconcileMembershipNotificationVisibility(
   const liveColumn = input.kind === 'post' ? 'post_id' : 'rss_feed_item_id'
   const cursorOperator = input.after ? '>' : '>='
   const recipientCtes =
-    input.kind === 'post' ? postRecipientCtes('membership') : rssFeedItemRecipientCtes('membership')
+    input.kind === 'post' ? postRecipientCtes('membership') : rssFeedItemMembershipRecipientCtes
   const { rows } = await write<{ user_id: string; id: string; pruned: boolean }>(
     `/* pruneMembershipVisibilityTargetPage */
     WITH membership_targets AS MATERIALIZED (
