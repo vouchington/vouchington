@@ -1,0 +1,2038 @@
+{
+  "account-data-export-recovery|1|claimRecoverableDataRequests:deletedUsers:force_custom_plan|force_custom_plan": {
+    "measured": 2434,
+    "reason": "Most execution buffers came from ModifyTable user_data_requests"
+  },
+  "account-data-export-recovery|1|claimRecoverableDataRequests:deletedUsers:force_generic_plan|force_generic_plan": {
+    "measured": 2532,
+    "reason": "Most execution buffers came from ModifyTable user_data_requests"
+  },
+  "ai-usage-retention-monthly-fold|0|retireAiUsagePartition:fold:force_custom_plan|force_custom_plan": {
+    "measured": 664,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "ai-usage-retention-monthly-fold|0|retireAiUsagePartition:fold:force_generic_plan|force_generic_plan": {
+    "measured": 664,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "autotagger-agent-candidate-topics|0|captureAutotaggerAgentCandidateTopics:force_custom_plan|force_custom_plan": {
+    "measured": 405,
+    "reason": "Most execution buffers came from Merge Join"
+  },
+  "autotagger-agent-candidate-topics|0|captureAutotaggerAgentCandidateTopics:force_generic_plan|force_generic_plan": {
+    "measured": 405,
+    "reason": "Most execution buffers came from Merge Join"
+  },
+  "bluesky-follower-receipts-delete|0|deleteBlueskyFollowReceipts:force_custom_plan|force_custom_plan": {
+    "measured": 160,
+    "reason": "Most execution buffers came from Index Scan bluesky_follow_records"
+  },
+  "bluesky-follower-receipts-delete|0|deleteBlueskyFollowReceipts:force_generic_plan|force_generic_plan": {
+    "measured": 141,
+    "reason": "Most execution buffers came from Index Scan bluesky_follow_records"
+  },
+  "classifier-human-vote-comparison-classifier|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
+    "measured": 2027,
+    "reason": "Most execution buffers came from Index Scan topic_classifier_results__default"
+  },
+  "classifier-human-vote-comparison-community|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
+    "measured": 2030,
+    "reason": "Most execution buffers came from Index Scan topic_classifier_results__default"
+  },
+  "classifier-human-vote-comparison-post|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
+    "measured": 2027,
+    "reason": "Most execution buffers came from Index Scan topic_classifier_results__default"
+  },
+  "classifier-human-vote-comparison-rss-feed-item|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
+    "measured": 2032,
+    "reason": "Most execution buffers came from Index Scan topic_classifier_results__default"
+  },
+  "comment-descendants-partitioned-boundary-empty-expansion|1|getVisibleCommentDescendantIdsPage:frontier:force_custom_plan|force_custom_plan": {
+    "measured": 5000,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "comment-descendants-partitioned-boundary-empty-expansion|1|getVisibleCommentDescendantIdsPage:frontier:force_generic_plan|force_generic_plan": {
+    "measured": 5000,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "comment-descendants-partitioned-head-page|1|getVisibleCommentDescendantIdsPage:frontier:force_custom_plan|force_custom_plan": {
+    "measured": 2818,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "comment-descendants-partitioned-head-page|1|getVisibleCommentDescendantIdsPage:frontier:force_generic_plan|force_generic_plan": {
+    "measured": 2818,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "community-activity-digest-aggregation|0|aggregateCommunityActivityDigestBatch:force_custom_plan|force_custom_plan": {
+    "measured": 1454,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "community-activity-digest-aggregation|0|aggregateCommunityActivityDigestBatch:force_generic_plan|force_generic_plan": {
+    "measured": 2414,
+    "reason": "Most execution buffers came from Index Only Scan users"
+  },
+  "community-agent-prompt-slot-retained-root-cleanup|0|deleteUnreferencedRetainedIdentityPage:force_custom_plan|force_custom_plan": {
+    "measured": 487,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "community-agent-prompt-slot-retained-root-cleanup|0|deleteUnreferencedRetainedIdentityPage:force_generic_plan|force_generic_plan": {
+    "measured": 488,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "community-ban-embedding-candidate-history|0|checkEmbeddingSimilarityToBannedPosts:force_custom_plan|force_custom_plan": {
+    "measured": 90885,
+    "reason": "Most execution buffers came from Aggregate"
+  },
+  "community-ban-embedding-candidate-history|0|checkEmbeddingSimilarityToBannedPosts:force_generic_plan|force_generic_plan": {
+    "measured": 183173,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_community_bans__active_expiry"
+  },
+  "community-ban-embedding-triggering-post|0|checkEmbeddingSimilarityToBannedPosts:force_custom_plan|force_custom_plan": {
+    "measured": 712,
+    "reason": "Most execution buffers came from Aggregate"
+  },
+  "community-ban-embedding-triggering-post|0|checkEmbeddingSimilarityToBannedPosts:force_generic_plan|force_generic_plan": {
+    "measured": 1433,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_community_bans__active_expiry"
+  },
+  "community-ban-embedding-triggering-post|1|checkEmbeddingSimilarityToBannedPosts:force_custom_plan|force_custom_plan": {
+    "measured": 712,
+    "reason": "Most execution buffers came from Aggregate"
+  },
+  "community-ban-embedding-triggering-post|1|checkEmbeddingSimilarityToBannedPosts:force_generic_plan|force_generic_plan": {
+    "measured": 1433,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_community_bans__active_expiry"
+  },
+  "community-ban-hash-triggering-post|1|checkContentHashMatchToBannedPosts:force_custom_plan|force_custom_plan": {
+    "measured": 327,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "community-ban-referral-link-signal|0|checkReferralLinksToBannedPosts:force_custom_plan|force_custom_plan": {
+    "measured": 567,
+    "reason": "Most execution buffers came from Index Scan user_referral_program_links"
+  },
+  "community-ban-referral-link-signal|1|checkReferralLinksToBannedPosts:force_custom_plan|force_custom_plan": {
+    "measured": 567,
+    "reason": "Most execution buffers came from Index Scan user_referral_program_links"
+  },
+  "community-bans-lift-all-at-cap|0|liftSelectedCommunityBans:force_custom_plan|force_custom_plan": {
+    "measured": 2307,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "community-bans-lift-all-at-cap|0|liftSelectedCommunityBans:force_generic_plan|force_generic_plan": {
+    "measured": 2326,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "community-membership-capacity|0|assertCommunityMembershipCapacity:force_custom_plan|force_custom_plan": {
+    "measured": 3026,
+    "reason": "Most execution buffers came from Index Scan communities"
+  },
+  "community-membership-capacity|0|assertCommunityMembershipCapacity:force_generic_plan|force_generic_plan": {
+    "measured": 3031,
+    "reason": "Most execution buffers came from Index Scan communities"
+  },
+  "community-moderator-workload-leaderboard-at-cap|0|getModerationModeratorWorkload:force_custom_plan|force_custom_plan": {
+    "measured": 539,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "community-moderator-workload-leaderboard-at-cap|0|getModerationModeratorWorkload:force_generic_plan|force_generic_plan": {
+    "measured": 1981,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "community-raid-mode-suggestion|0|getRaidModeSuggestion:force_custom_plan|force_custom_plan": {
+    "measured": 3147,
+    "reason": "Most execution buffers came from Index Only Scan posts__default"
+  },
+  "community-raid-mode-suggestion|0|getRaidModeSuggestion:force_generic_plan|force_generic_plan": {
+    "measured": 3147,
+    "reason": "Most execution buffers came from Index Only Scan posts__default"
+  },
+  "community-raid-mode-suggestion|1|getRaidModeSuggestion:force_custom_plan|force_custom_plan": {
+    "measured": 3147,
+    "reason": "Most execution buffers came from Index Only Scan posts__default"
+  },
+  "community-raid-mode-suggestion|1|getRaidModeSuggestion:force_generic_plan|force_generic_plan": {
+    "measured": 3147,
+    "reason": "Most execution buffers came from Index Only Scan posts__default"
+  },
+  "copyright-action-attempt-retention-at-cap|1|deleteExpiredCopyrightExecutionResults:force_custom_plan|force_custom_plan": {
+    "measured": 256,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_action_attempt_results"
+  },
+  "copyright-action-attempt-retention-at-cap|1|deleteExpiredCopyrightExecutionResults:force_generic_plan|force_generic_plan": {
+    "measured": 256,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_action_attempt_results"
+  },
+  "copyright-action-attempt-retention-at-cap|2|deleteExpiredCopyrightExecutionAttempts:force_custom_plan|force_custom_plan": {
+    "measured": 386,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_action_attempts"
+  },
+  "copyright-action-attempt-retention-at-cap|2|deleteExpiredCopyrightExecutionAttempts:force_generic_plan|force_generic_plan": {
+    "measured": 386,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_action_attempts"
+  },
+  "copyright-agent-dispatch-appeal-first|0|getPendingCopyrightSubmissionDispatches:first:force_custom_plan|force_custom_plan": {
+    "measured": 3023,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-appeal-first|0|getPendingCopyrightSubmissionDispatches:first:force_generic_plan|force_generic_plan": {
+    "measured": 3023,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-appeal-history-continuation|0|getPendingCopyrightSubmissionDispatches:history-continuation:force_custom_plan|force_custom_plan": {
+    "measured": 3022,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-appeal-history-continuation|0|getPendingCopyrightSubmissionDispatches:history-continuation:force_generic_plan|force_generic_plan": {
+    "measured": 3022,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-appeal-history-tail|0|getPendingCopyrightSubmissionDispatches:history-tail:force_custom_plan|force_custom_plan": {
+    "measured": 3022,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-appeal-history-tail|0|getPendingCopyrightSubmissionDispatches:history-tail:force_generic_plan|force_generic_plan": {
+    "measured": 3022,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-form-effect-continuation|0|getPendingCopyrightFormEffectDispatches:continuation:force_custom_plan|force_custom_plan": {
+    "measured": 114918,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "copyright-agent-dispatch-form-effect-continuation|0|getPendingCopyrightFormEffectDispatches:continuation:force_generic_plan|force_generic_plan": {
+    "measured": 40611,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "copyright-agent-dispatch-form-effect-dense|0|getPendingCopyrightFormEffectDispatches:dense:force_custom_plan|force_custom_plan": {
+    "measured": 151,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "copyright-agent-dispatch-form-effect-first|0|getPendingCopyrightFormEffectDispatches:first:force_custom_plan|force_custom_plan": {
+    "measured": 23019,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-form-effect-first|0|getPendingCopyrightFormEffectDispatches:first:force_generic_plan|force_generic_plan": {
+    "measured": 23019,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-form-effect-matching-continuation|0|getPendingCopyrightFormEffectDispatches:matching-continuation:force_custom_plan|force_custom_plan": {
+    "measured": 151,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "copyright-agent-dispatch-form-effect-matching|0|getPendingCopyrightFormEffectDispatches:matching:force_custom_plan|force_custom_plan": {
+    "measured": 425,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "copyright-agent-dispatch-form-effect-matching|0|getPendingCopyrightFormEffectDispatches:matching:force_generic_plan|force_generic_plan": {
+    "measured": 147,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "copyright-agent-dispatch-form-screening-first|0|getPendingCopyrightAgentDispatches:form-screening-first:force_custom_plan|force_custom_plan": {
+    "measured": 7029,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_form_screening_work_items"
+  },
+  "copyright-agent-dispatch-form-screening-first|0|getPendingCopyrightAgentDispatches:form-screening-first:force_generic_plan|force_generic_plan": {
+    "measured": 7029,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_form_screening_work_items"
+  },
+  "copyright-agent-dispatch-submission-guidance-first|0|getPendingCopyrightSubmissionDispatches:first:force_custom_plan|force_custom_plan": {
+    "measured": 3022,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-submission-guidance-first|0|getPendingCopyrightSubmissionDispatches:first:force_generic_plan|force_generic_plan": {
+    "measured": 3022,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-submission-guidance-history-continuation|0|getPendingCopyrightSubmissionDispatches:history-continuation:force_custom_plan|force_custom_plan": {
+    "measured": 3023,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-submission-guidance-history-continuation|0|getPendingCopyrightSubmissionDispatches:history-continuation:force_generic_plan|force_generic_plan": {
+    "measured": 3023,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-submission-guidance-history-tail|0|getPendingCopyrightSubmissionDispatches:history-tail:force_custom_plan|force_custom_plan": {
+    "measured": 3022,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-agent-dispatch-submission-guidance-history-tail|0|getPendingCopyrightSubmissionDispatches:history-tail:force_generic_plan|force_generic_plan": {
+    "measured": 3022,
+    "reason": "Most execution buffers came from Result"
+  },
+  "copyright-claimant-misuse-case-page|0|readClaimantMisuseSummaries:force_custom_plan|force_custom_plan": {
+    "measured": 3857,
+    "reason": "Most execution buffers came from Index Scan copyright_notices"
+  },
+  "copyright-claimant-misuse-case-page|0|readClaimantMisuseSummaries:force_generic_plan|force_generic_plan": {
+    "measured": 3857,
+    "reason": "Most execution buffers came from Index Scan copyright_notices"
+  },
+  "copyright-claimant-misuse-near-oldest-window|0|readClaimantMisuseSummaries:force_custom_plan|force_custom_plan": {
+    "measured": 11016,
+    "reason": "Most execution buffers came from Index Scan copyright_notices"
+  },
+  "copyright-claimant-misuse-near-oldest-window|0|readClaimantMisuseSummaries:force_generic_plan|force_generic_plan": {
+    "measured": 11016,
+    "reason": "Most execution buffers came from Index Scan copyright_notices"
+  },
+  "copyright-claimant-misuse-older-window|0|readClaimantMisuseSummaries:force_custom_plan|force_custom_plan": {
+    "measured": 11016,
+    "reason": "Most execution buffers came from Index Scan copyright_notices"
+  },
+  "copyright-claimant-misuse-older-window|0|readClaimantMisuseSummaries:force_generic_plan|force_generic_plan": {
+    "measured": 11016,
+    "reason": "Most execution buffers came from Index Scan copyright_notices"
+  },
+  "copyright-decision-assessment-recovery-first|0|recoverMissingCopyrightDecisionAssessments:first:force_custom_plan|force_custom_plan": {
+    "measured": 331,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_submissions"
+  },
+  "copyright-decision-assessment-recovery-first|0|recoverMissingCopyrightDecisionAssessments:first:force_generic_plan|force_generic_plan": {
+    "measured": 331,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_submissions"
+  },
+  "copyright-delivery-attempt-retention-at-cap|1|deleteExpiredCopyrightExecutionResults:force_custom_plan|force_custom_plan": {
+    "measured": 256,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_delivery_attempt_results"
+  },
+  "copyright-delivery-attempt-retention-at-cap|1|deleteExpiredCopyrightExecutionResults:force_generic_plan|force_generic_plan": {
+    "measured": 256,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_delivery_attempt_results"
+  },
+  "copyright-delivery-attempt-retention-at-cap|2|deleteExpiredCopyrightExecutionAttempts:force_custom_plan|force_custom_plan": {
+    "measured": 386,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_delivery_attempts"
+  },
+  "copyright-delivery-attempt-retention-at-cap|2|deleteExpiredCopyrightExecutionAttempts:force_generic_plan|force_generic_plan": {
+    "measured": 386,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_delivery_attempts"
+  },
+  "copyright-dsa-recovery-continuation|0|searchRecoverableDsaStatementSubmissionIds:continuation:force_custom_plan|force_custom_plan": {
+    "measured": 1500,
+    "reason": "Most execution buffers came from Index Scan copyright_restrictions"
+  },
+  "copyright-dsa-recovery-continuation|0|searchRecoverableDsaStatementSubmissionIds:continuation:force_generic_plan|force_generic_plan": {
+    "measured": 1500,
+    "reason": "Most execution buffers came from Index Scan copyright_restrictions"
+  },
+  "copyright-expired-guest-capabilities-at-cap|0|deleteExpiredCopyrightGuestCapabilities:force_custom_plan|force_custom_plan": {
+    "measured": 2509,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "copyright-expired-guest-capabilities-at-cap|0|deleteExpiredCopyrightGuestCapabilities:force_generic_plan|force_generic_plan": {
+    "measured": 2509,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "copyright-pending-enforcement-continuation|0|searchPendingCopyrightEnforcementAssessmentIds:continuation:force_custom_plan|force_custom_plan": {
+    "measured": 444,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_submissions"
+  },
+  "copyright-pending-enforcement-first|0|searchPendingCopyrightEnforcementAssessmentIds:first:force_custom_plan|force_custom_plan": {
+    "measured": 2403,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_submissions"
+  },
+  "copyright-pending-enforcement-first|0|searchPendingCopyrightEnforcementAssessmentIds:first:force_generic_plan|force_generic_plan": {
+    "measured": 141,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_submissions"
+  },
+  "copyright-receipt-review-retirement-continuation|1|deleteExpiredCopyrightReceiptPreservationHolds:force_custom_plan|force_custom_plan": {
+    "measured": 33454,
+    "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
+  },
+  "copyright-receipt-review-retirement-continuation|1|deleteExpiredCopyrightReceiptPreservationHolds:force_generic_plan|force_generic_plan": {
+    "measured": 6954,
+    "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
+  },
+  "copyright-receipt-review-retirement-continuation|2|deleteRetiredCopyrightReviewedRecommendations:force_custom_plan|force_custom_plan": {
+    "measured": 97933,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_email_reviewed_recommendations"
+  },
+  "copyright-receipt-review-retirement-continuation|2|deleteRetiredCopyrightReviewedRecommendations:force_generic_plan|force_generic_plan": {
+    "measured": 15728,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_email_reviewed_recommendations"
+  },
+  "copyright-receipt-review-retirement-continuation|3|retireCopyrightReceiptReviewPage:force_custom_plan|force_custom_plan": {
+    "measured": 265,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_receipts"
+  },
+  "copyright-receipt-review-retirement-first-page|1|deleteExpiredCopyrightReceiptPreservationHolds:force_custom_plan|force_custom_plan": {
+    "measured": 33453,
+    "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
+  },
+  "copyright-receipt-review-retirement-first-page|1|deleteExpiredCopyrightReceiptPreservationHolds:force_generic_plan|force_generic_plan": {
+    "measured": 7059,
+    "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
+  },
+  "copyright-receipt-review-retirement-first-page|2|deleteRetiredCopyrightReviewedRecommendations:force_custom_plan|force_custom_plan": {
+    "measured": 98021,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_email_reviewed_recommendations"
+  },
+  "copyright-receipt-review-retirement-first-page|2|deleteRetiredCopyrightReviewedRecommendations:force_generic_plan|force_generic_plan": {
+    "measured": 15754,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_email_reviewed_recommendations"
+  },
+  "copyright-receipt-review-retirement-first-page|3|retireCopyrightReceiptReviewPage:force_custom_plan|force_custom_plan": {
+    "measured": 266,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_receipts"
+  },
+  "copyright-unlinked-ancestor-edges-at-cap|1|deleteUnlinkedAncestorReplyEdges:force_custom_plan|force_custom_plan": {
+    "measured": 3545,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_message_ancestors"
+  },
+  "copyright-unlinked-ancestor-edges-at-cap|1|deleteUnlinkedAncestorReplyEdges:force_generic_plan|force_generic_plan": {
+    "measured": 3508,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_message_ancestors"
+  },
+  "copyright-unlinked-email-intake-attachment-retention-at-cap|0|deleteUnlinkedCopyrightEmailIntakeChildPage:force_custom_plan|force_custom_plan": {
+    "measured": 598,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_attachments"
+  },
+  "copyright-unlinked-email-intake-attachment-retention-at-cap|0|deleteUnlinkedCopyrightEmailIntakeChildPage:force_generic_plan|force_generic_plan": {
+    "measured": 598,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_attachments"
+  },
+  "copyright-unlinked-email-recommendation-retention-at-cap|0|deleteUnlinkedCopyrightEmailRecommendations:force_custom_plan|force_custom_plan": {
+    "measured": 5038,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_recommendations"
+  },
+  "copyright-unlinked-email-recommendation-retention-at-cap|0|deleteUnlinkedCopyrightEmailRecommendations:force_generic_plan|force_generic_plan": {
+    "measured": 5038,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_recommendations"
+  },
+  "copyright-unlinked-reply-edges-at-cap|1|deleteUnlinkedReplyAncestorEdges:force_custom_plan|force_custom_plan": {
+    "measured": 3506,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_message_ancestors"
+  },
+  "copyright-unlinked-reply-edges-at-cap|1|deleteUnlinkedReplyAncestorEdges:force_generic_plan|force_generic_plan": {
+    "measured": 3542,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_message_ancestors"
+  },
+  "crawl-hostnames-failing-wakeup|0|dispatchCrawlHostnames:force_custom_plan|force_custom_plan": {
+    "measured": 1037,
+    "reason": "Most execution buffers came from Index Only Scan urls"
+  },
+  "crawl-hostnames-failing-wakeup|0|dispatchCrawlHostnames:force_generic_plan|force_generic_plan": {
+    "measured": 1037,
+    "reason": "Most execution buffers came from Index Only Scan urls"
+  },
+  "crawl-hostnames-failing-wakeup|2|dispatchCrawlHostnames:force_custom_plan|force_custom_plan": {
+    "measured": 1040,
+    "reason": "Most execution buffers came from Index Only Scan urls"
+  },
+  "crawl-hostnames-failing-wakeup|2|dispatchCrawlHostnames:force_generic_plan|force_generic_plan": {
+    "measured": 1040,
+    "reason": "Most execution buffers came from Index Only Scan urls"
+  },
+  "critical-alert-insert-deduplicated|0|insertCriticalAlertNotifications:force_custom_plan|force_custom_plan": {
+    "measured": 45212,
+    "reason": "Most execution buffers came from ModifyTable notifications"
+  },
+  "critical-alert-insert-deduplicated|0|insertCriticalAlertNotifications:force_generic_plan|force_generic_plan": {
+    "measured": 45212,
+    "reason": "Most execution buffers came from ModifyTable notifications"
+  },
+  "deleted-conversation-message-retention-at-cap|0|deleteConversationMessagePage:force_custom_plan|force_custom_plan": {
+    "measured": 10482,
+    "reason": "Most execution buffers came from Index Scan conversation_messages__default"
+  },
+  "deleted-conversation-message-retention-at-cap|0|deleteConversationMessagePage:force_generic_plan|force_generic_plan": {
+    "measured": 10482,
+    "reason": "Most execution buffers came from Index Scan conversation_messages__default"
+  },
+  "deleted-conversation-participant-retention-at-cap|0|deleteConversationParticipantPage:force_custom_plan|force_custom_plan": {
+    "measured": 180,
+    "reason": "Most execution buffers came from Index Scan conversation_participants"
+  },
+  "deleted-conversation-participant-retention-at-cap|0|deleteConversationParticipantPage:force_generic_plan|force_generic_plan": {
+    "measured": 180,
+    "reason": "Most execution buffers came from Bitmap Heap Scan conversation_participants"
+  },
+  "deleted-conversation-receipt-retention-at-cap|0|deleteDeletedConversationNotificationReceiptPage:force_custom_plan|force_custom_plan": {
+    "measured": 5159,
+    "reason": "Most execution buffers came from ModifyTable notification_push_intent_subscription_receipts"
+  },
+  "deleted-conversation-receipt-retention-at-cap|0|deleteDeletedConversationNotificationReceiptPage:force_generic_plan|force_generic_plan": {
+    "measured": 5159,
+    "reason": "Most execution buffers came from ModifyTable notification_push_intent_subscription_receipts"
+  },
+  "engagement-follow-news-sources|0|getFollowNewsSourcesRecipients:force_custom_plan|force_custom_plan": {
+    "measured": 149,
+    "reason": "Most execution buffers came from Index Scan user_engagement_email_sends"
+  },
+  "engagement-follow-news-sources|0|getFollowNewsSourcesRecipients:force_generic_plan|force_generic_plan": {
+    "measured": 149,
+    "reason": "Most execution buffers came from Index Scan user_engagement_email_sends"
+  },
+  "engagement-follow-topics|0|getFollowTopicsRecipients:force_custom_plan|force_custom_plan": {
+    "measured": 149,
+    "reason": "Most execution buffers came from Index Scan user_engagement_email_sends"
+  },
+  "engagement-follow-topics|0|getFollowTopicsRecipients:force_generic_plan|force_generic_plan": {
+    "measured": 149,
+    "reason": "Most execution buffers came from Index Scan user_engagement_email_sends"
+  },
+  "friend-trusted-hostnames|0|getFriendTrustedHostnames:force_custom_plan|force_custom_plan": {
+    "measured": 240,
+    "reason": "Most execution buffers came from Index Scan hostname_votes__default"
+  },
+  "friend-trusted-hostnames|0|getFriendTrustedHostnames:force_generic_plan|force_generic_plan": {
+    "measured": 240,
+    "reason": "Most execution buffers came from Index Scan hostname_votes__default"
+  },
+  "hacker-news-retention-deletes-at-cap|0|deleteExpiredHackerNewsStories:force_custom_plan|force_custom_plan": {
+    "measured": 6082,
+    "reason": "Most execution buffers came from ModifyTable url_hacker_news_stories"
+  },
+  "hacker-news-retention-deletes-at-cap|0|deleteExpiredHackerNewsStories:force_generic_plan|force_generic_plan": {
+    "measured": 6082,
+    "reason": "Most execution buffers came from ModifyTable url_hacker_news_stories"
+  },
+  "hacker-news-retention-deletes-at-cap|1|deleteExpiredHackerNewsComments:force_custom_plan|force_custom_plan": {
+    "measured": 9123,
+    "reason": "Most execution buffers came from ModifyTable url_hacker_news_comments"
+  },
+  "hacker-news-retention-deletes-at-cap|1|deleteExpiredHackerNewsComments:force_generic_plan|force_generic_plan": {
+    "measured": 9123,
+    "reason": "Most execution buffers came from ModifyTable url_hacker_news_comments"
+  },
+  "hacker-news-retention-deletes-at-cap|2|deleteExpiredHackerNewsTotals:force_custom_plan|force_custom_plan": {
+    "measured": 508,
+    "reason": "Most execution buffers came from ModifyTable url_hacker_news_totals"
+  },
+  "hacker-news-retention-deletes-at-cap|2|deleteExpiredHackerNewsTotals:force_generic_plan|force_generic_plan": {
+    "measured": 508,
+    "reason": "Most execution buffers came from ModifyTable url_hacker_news_totals"
+  },
+  "hostname-exclusion-post-feed|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 178,
+    "reason": "Most execution buffers came from Index Scan url_hostnames"
+  },
+  "hostname-exclusion-post-feed|0|getPostFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 1056,
+    "reason": "Most execution buffers came from Seq Scan relation__post__category__topic_alias__default"
+  },
+  "media-delivery-recovery-empty|0|repairFailedImageDeliveryMutation:force_custom_plan|force_custom_plan": {
+    "measured": 200,
+    "reason": "Most execution buffers came from Index Only Scan media_delivery_registry_records"
+  },
+  "media-delivery-recovery-empty|0|repairFailedImageDeliveryMutation:force_generic_plan|force_generic_plan": {
+    "measured": 200,
+    "reason": "Most execution buffers came from Index Only Scan media_delivery_registry_records"
+  },
+  "media-delivery-recovery-image|0|repairFailedImageDeliveryMutation:force_custom_plan|force_custom_plan": {
+    "measured": 202,
+    "reason": "Most execution buffers came from Index Only Scan media_delivery_registry_records"
+  },
+  "media-delivery-recovery-image|0|repairFailedImageDeliveryMutation:force_generic_plan|force_generic_plan": {
+    "measured": 202,
+    "reason": "Most execution buffers came from Index Only Scan media_delivery_registry_records"
+  },
+  "media-delivery-replay-continuation|2|replayFailedMediaDeliveryRegistryRecords:event:force_custom_plan|force_custom_plan": {
+    "measured": 46519,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+  },
+  "media-delivery-replay-continuation|2|replayFailedMediaDeliveryRegistryRecords:event:force_generic_plan|force_generic_plan": {
+    "measured": 31524,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+  },
+  "media-delivery-replay-first|2|replayFailedMediaDeliveryRegistryRecords:event:force_custom_plan|force_custom_plan": {
+    "measured": 46477,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+  },
+  "media-delivery-replay-first|2|replayFailedMediaDeliveryRegistryRecords:event:force_generic_plan|force_generic_plan": {
+    "measured": 31485,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+  },
+  "media-delivery-replay-scoped|2|replayFailedMediaDeliveryRegistryRecords:event:force_custom_plan|force_custom_plan": {
+    "measured": 46295,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+  },
+  "media-delivery-replay-scoped|2|replayFailedMediaDeliveryRegistryRecords:event:force_generic_plan|force_generic_plan": {
+    "measured": 31296,
+    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+  },
+  "membership-direct-replacement-heavy-owner|0|resumeGrantAfterDirectTermination: replacement priority:force_custom_plan|force_custom_plan": {
+    "measured": 27287,
+    "reason": "Most execution buffers came from Bitmap Heap Scan membership_grants"
+  },
+  "membership-direct-replacement-heavy-owner|0|resumeGrantAfterDirectTermination: replacement priority:force_generic_plan|force_generic_plan": {
+    "measured": 32114,
+    "reason": "Most execution buffers came from Index Scan membership_grants"
+  },
+  "membership-google-active-source-recovery|0|findGooglePlayActiveSourceSweepUpperBound:force_custom_plan|force_custom_plan": {
+    "measured": 315,
+    "reason": "Most execution buffers came from Index Scan membership_provider_lineages"
+  },
+  "membership-google-active-source-recovery|0|findGooglePlayActiveSourceSweepUpperBound:force_generic_plan|force_generic_plan": {
+    "measured": 315,
+    "reason": "Most execution buffers came from Index Scan membership_provider_lineages"
+  },
+  "membership-microsoft-source-recovery|0|findMicrosoftStoreSourceRecoverySweepUpperBound:force_custom_plan|force_custom_plan": {
+    "measured": 906,
+    "reason": "Most execution buffers came from Index Only Scan membership_source_states"
+  },
+  "membership-microsoft-source-recovery|0|findMicrosoftStoreSourceRecoverySweepUpperBound:force_generic_plan|force_generic_plan": {
+    "measured": 906,
+    "reason": "Most execution buffers came from Index Only Scan membership_source_states"
+  },
+  "membership-orphaned-queued-grant-activation|0|repairOrphanedQueuedGrant:force_custom_plan|force_custom_plan": {
+    "measured": 160,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "membership-orphaned-queued-grant-activation|0|repairOrphanedQueuedGrant:force_generic_plan|force_generic_plan": {
+    "measured": 154,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "membership-pending-state-at-default|0|getMembershipPendingState.grants:force_custom_plan|force_custom_plan": {
+    "measured": 2680,
+    "reason": "Most execution buffers came from Bitmap Heap Scan membership_grants"
+  },
+  "membership-pending-state-at-default|0|getMembershipPendingState.grants:force_generic_plan|force_generic_plan": {
+    "measured": 2582,
+    "reason": "Most execution buffers came from Bitmap Heap Scan membership_grants"
+  },
+  "membership-refund-reconciliation-dispatch-at-default|0|dispatchDueRefundReconciliations:force_custom_plan|force_custom_plan": {
+    "measured": 6483,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "membership-refund-reconciliation-dispatch-at-default|0|dispatchDueRefundReconciliations:force_generic_plan|force_generic_plan": {
+    "measured": 6637,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "moderation-clusters-pending-about-community-moderator|0|listClusteredModerationReports:clusters:force_custom_plan|force_custom_plan": {
+    "measured": 2348,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "moderation-clusters-pending-about-community-moderator|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 2477,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "moderation-clusters-pending-asc-after|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 170,
+    "reason": "Most execution buffers came from Seq Scan communities"
+  },
+  "moderation-clusters-pending-asc-before|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 205,
+    "reason": "Most execution buffers came from Seq Scan communities"
+  },
+  "moderation-clusters-pending-asc-first|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 169,
+    "reason": "Most execution buffers came from Seq Scan communities"
+  },
+  "moderation-clusters-pending-desc-after|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 170,
+    "reason": "Most execution buffers came from Seq Scan communities"
+  },
+  "moderation-clusters-pending-desc-before|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 205,
+    "reason": "Most execution buffers came from Seq Scan communities"
+  },
+  "moderation-clusters-pending-desc-first|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 169,
+    "reason": "Most execution buffers came from Seq Scan communities"
+  },
+  "moderation-clusters-pending-hot-capped|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 385,
+    "reason": "Most execution buffers came from Seq Scan communities"
+  },
+  "moderation-clusters-pending-hot|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 174,
+    "reason": "Most execution buffers came from Seq Scan communities"
+  },
+  "moderation-clusters-pending-same-key-after|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 382,
+    "reason": "Most execution buffers came from Seq Scan communities"
+  },
+  "moderation-clusters-pending-same-key-before|0|listClusteredModerationReports:clusters:force_generic_plan|force_generic_plan": {
+    "measured": 170,
+    "reason": "Most execution buffers came from Seq Scan communities"
+  },
+  "moderation-report-post-context-at-cap|0|getPostModerationContextBatch:posts:force_custom_plan|force_custom_plan": {
+    "measured": 2635,
+    "reason": "Most execution buffers came from Index Only Scan post_moderation_versions"
+  },
+  "moderation-report-post-indicators-at-cap|0|listClusteredModerationReports:postIndicators:force_custom_plan|force_custom_plan": {
+    "measured": 166,
+    "reason": "Most execution buffers came from Index Scan post_moderation_dispositions"
+  },
+  "mv-platform-stats-refresh|0|mv-platform-stats-refresh:force_custom_plan|force_custom_plan": {
+    "measured": 1439587,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "mv-platform-stats-refresh|0|mv-platform-stats-refresh:force_generic_plan|force_generic_plan": {
+    "measured": 1439587,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "mv-top-hashtags-refresh|0|mv-top-hashtags-refresh:force_custom_plan|force_custom_plan": {
+    "measured": 3117,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "mv-top-hashtags-refresh|0|mv-top-hashtags-refresh:force_generic_plan|force_generic_plan": {
+    "measured": 3117,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "notification-post-recipient-population|0|insertPostNotificationBatch:force_generic_plan|force_generic_plan": {
+    "measured": 146,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "notifications-mark-all-read-at-cap|0|markAllNotificationsRead:force_custom_plan|force_custom_plan": {
+    "measured": 26100,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "notifications-mark-all-read-at-cap|0|markAllNotificationsRead:force_generic_plan|force_generic_plan": {
+    "measured": 27818,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "notifications-mark-all-read-at-cap|1|markAllNotificationsRead:force_custom_plan|force_custom_plan": {
+    "measured": 1595,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "oauth-facebook-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_custom_plan|force_custom_plan": {
+    "measured": 2315,
+    "reason": "Most execution buffers came from ModifyTable facebook_friends"
+  },
+  "oauth-facebook-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_generic_plan|force_generic_plan": {
+    "measured": 2345,
+    "reason": "Most execution buffers came from ModifyTable facebook_friends"
+  },
+  "oauth-github-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_custom_plan|force_custom_plan": {
+    "measured": 2317,
+    "reason": "Most execution buffers came from ModifyTable github_friends"
+  },
+  "oauth-github-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_generic_plan|force_generic_plan": {
+    "measured": 2346,
+    "reason": "Most execution buffers came from ModifyTable github_friends"
+  },
+  "oauth-x-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_custom_plan|force_custom_plan": {
+    "measured": 2317,
+    "reason": "Most execution buffers came from ModifyTable x_friends"
+  },
+  "oauth-x-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_generic_plan|force_generic_plan": {
+    "measured": 2346,
+    "reason": "Most execution buffers came from ModifyTable x_friends"
+  },
+  "post-create-images-at-cap|0|createPost:images:force_custom_plan|force_custom_plan": {
+    "measured": 368,
+    "reason": "Most execution buffers came from ModifyTable post_images"
+  },
+  "post-create-images-at-cap|0|createPost:images:force_generic_plan|force_generic_plan": {
+    "measured": 402,
+    "reason": "Most execution buffers came from ModifyTable post_images"
+  },
+  "post-data-point-topics-insert-at-cap|0|insertPostDataPointTopics:force_custom_plan|force_custom_plan": {
+    "measured": 220,
+    "reason": "Most execution buffers came from ModifyTable post_data_point_topics"
+  },
+  "post-data-point-topics-insert-at-cap|0|insertPostDataPointTopics:force_generic_plan|force_generic_plan": {
+    "measured": 220,
+    "reason": "Most execution buffers came from ModifyTable post_data_point_topics"
+  },
+  "post-data-point-topics-replace-at-cap|0|updatePost:syncDataPointTopics:force_custom_plan|force_custom_plan": {
+    "measured": 144,
+    "reason": "Most execution buffers came from ModifyTable post_data_point_topics"
+  },
+  "post-data-point-topics-replace-at-cap|0|updatePost:syncDataPointTopics:force_generic_plan|force_generic_plan": {
+    "measured": 144,
+    "reason": "Most execution buffers came from ModifyTable post_data_point_topics"
+  },
+  "post-discovery-community-best-sparse|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 254,
+    "reason": "Most execution buffers came from Index Scan community_post_reviews"
+  },
+  "post-discovery-community-best-sparse|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 254,
+    "reason": "Most execution buffers came from Index Scan community_post_reviews"
+  },
+  "post-discovery-community-hot-sparse|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 254,
+    "reason": "Most execution buffers came from Index Scan community_post_reviews"
+  },
+  "post-discovery-community-hot-sparse|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 256,
+    "reason": "Most execution buffers came from Index Scan community_post_reviews"
+  },
+  "post-discovery-community-new-sparse|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 199,
+    "reason": "Most execution buffers came from Index Scan community_post_reviews"
+  },
+  "post-discovery-community-new-sparse|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 199,
+    "reason": "Most execution buffers came from Index Scan community_post_reviews"
+  },
+  "post-discovery-community-trending-sparse|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 254,
+    "reason": "Most execution buffers came from Index Scan community_post_reviews"
+  },
+  "post-discovery-community-trending-sparse|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 256,
+    "reason": "Most execution buffers came from Index Scan community_post_reviews"
+  },
+  "post-discovery-recommendation-best-empty|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 2155,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-best-empty|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 2155,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-best-sparse|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 2159,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-best-sparse|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 2159,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-hot-empty|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 606,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-hot-empty|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 606,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-hot-sparse|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 610,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-hot-sparse|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 610,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-new-empty|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 2010,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-new-empty|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 2010,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-new-exhausted|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 1543,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-new-exhausted|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 1543,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-new-sparse|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 2014,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-new-sparse|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 2014,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-trending-empty|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 606,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-trending-empty|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 606,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-trending-sparse|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 610,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-discovery-recommendation-trending-sparse|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 610,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "post-embedding-ban-evasion-recovery-at-cap|1|markSkippedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
+    "measured": 72334,
+    "reason": "Most execution buffers came from ModifyTable posts"
+  },
+  "post-embedding-ban-evasion-recovery-at-cap|1|markSkippedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
+    "measured": 71113,
+    "reason": "Most execution buffers came from ModifyTable posts"
+  },
+  "post-embedding-ban-evasion-recovery-at-cap|3|markEnqueuedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
+    "measured": 69245,
+    "reason": "Most execution buffers came from ModifyTable posts"
+  },
+  "post-embedding-ban-evasion-recovery-at-cap|3|markEnqueuedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
+    "measured": 71340,
+    "reason": "Most execution buffers came from ModifyTable posts"
+  },
+  "post-embedding-ban-evasion-recovery-at-cap|5|markSkippedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
+    "measured": 69971,
+    "reason": "Most execution buffers came from ModifyTable posts"
+  },
+  "post-embedding-ban-evasion-recovery-at-cap|5|markSkippedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
+    "measured": 76811,
+    "reason": "Most execution buffers came from ModifyTable posts"
+  },
+  "post-embedding-ban-evasion-recovery-at-cap|7|markEnqueuedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
+    "measured": 71381,
+    "reason": "Most execution buffers came from ModifyTable posts"
+  },
+  "post-embedding-ban-evasion-recovery-at-cap|7|markEnqueuedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
+    "measured": 80074,
+    "reason": "Most execution buffers came from ModifyTable posts"
+  },
+  "post-facets-text|0|buildCountQuery:text:force_custom_plan|force_custom_plan": {
+    "measured": 32246,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "post-facets-text|0|buildCountQuery:text:force_generic_plan|force_generic_plan": {
+    "measured": 32246,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "post-facets|0|buildCountQuery:baseline:force_custom_plan|force_custom_plan": {
+    "measured": 32813,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "post-facets|0|buildCountQuery:baseline:force_generic_plan|force_generic_plan": {
+    "measured": 32813,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "post-feed-heavy-all|0|getPostFeedIds:heavy-all:force_generic_plan|force_generic_plan": {
+    "measured": 4493,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-feed-heavy-follow-users|0|getPostFeedIds:heavy-follow-users:force_generic_plan|force_generic_plan": {
+    "measured": 508,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-feed-heavy-hot|0|getPostFeedIds:heavy-hot:force_custom_plan|force_custom_plan": {
+    "measured": 1240,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-feed-heavy-hot|0|getPostFeedIds:heavy-hot:force_generic_plan|force_generic_plan": {
+    "measured": 1240,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-feed-walk-hot-after|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 1219,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-feed-walk-hot-after|0|getPostFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 1219,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-feed-walk-hot|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 1203,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-feed-walk-hot|0|getPostFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 1203,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-feed-walk-new-after|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 652,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-feed-walk-new-after|0|getPostFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 652,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-feed-walk-new|0|getPostFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 508,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-feed|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 4386,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-feed|0|getPostFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 4386,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-image-placement-create-child-at-cap|0|syncPostImagePlacements:createChild:force_custom_plan|force_custom_plan": {
+    "measured": 225,
+    "reason": "Most execution buffers came from ModifyTable image_placements"
+  },
+  "post-image-placement-create-child-at-cap|0|syncPostImagePlacements:createChild:force_generic_plan|force_generic_plan": {
+    "measured": 225,
+    "reason": "Most execution buffers came from ModifyTable image_placements"
+  },
+  "post-image-placement-retain-bindings-at-cap|0|syncPostImagePlacements:retainBindings:force_custom_plan|force_custom_plan": {
+    "measured": 395,
+    "reason": "Most execution buffers came from ModifyTable retained_image_placement_bindings"
+  },
+  "post-image-placement-retain-bindings-at-cap|0|syncPostImagePlacements:retainBindings:force_generic_plan|force_generic_plan": {
+    "measured": 394,
+    "reason": "Most execution buffers came from ModifyTable retained_image_placement_bindings"
+  },
+  "post-replace-images-at-cap|1|setPostImages:insertImages:force_custom_plan|force_custom_plan": {
+    "measured": 403,
+    "reason": "Most execution buffers came from ModifyTable post_images"
+  },
+  "post-replace-images-at-cap|1|setPostImages:insertImages:force_generic_plan|force_generic_plan": {
+    "measured": 367,
+    "reason": "Most execution buffers came from ModifyTable post_images"
+  },
+  "post-review-ratings-write-at-cap|0|createPost:reviewRatings:force_custom_plan|force_custom_plan": {
+    "measured": 1171,
+    "reason": "Most execution buffers came from ModifyTable post_review_topic_ratings"
+  },
+  "post-review-ratings-write-at-cap|0|createPost:reviewRatings:force_generic_plan|force_generic_plan": {
+    "measured": 1169,
+    "reason": "Most execution buffers came from ModifyTable post_review_topic_ratings"
+  },
+  "post-search-following-new-heavy-follows|0|buildPostSearchQuery:following-new-heavy:force_custom_plan|force_custom_plan": {
+    "measured": 276,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-search-following-new-heavy-follows|0|buildPostSearchQuery:following-new-heavy:force_generic_plan|force_generic_plan": {
+    "measured": 271,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-search-hybrid-new|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 1216,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-hybrid-new|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 1104,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-hybrid-relevance|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 1216,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-hybrid-relevance|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 1216,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-semantic-hot|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 863,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-semantic-hot|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 863,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-semantic-new-1m|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 1216,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-semantic-new-1m|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 1216,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-semantic-new|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 1216,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-semantic-new|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 1216,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-semantic-relevance|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 1216,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-semantic-relevance|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 1216,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "post-search-similar-post-new|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 155,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "post-search-similar-post-new|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 152,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "post-search-similar-post-relevance|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 155,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "post-search-similar-post-relevance|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 152,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "post-search-similar-rss-new|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 204,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "post-search-similar-rss-new|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 204,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "post-search-similar-rss-relevance|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 204,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "post-search-similar-rss-relevance|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 204,
+    "reason": "Most execution buffers came from Nested Loop"
+  },
+  "post-search-text-heavy-follows|0|buildPostSearchQuery:heavy:force_custom_plan|force_custom_plan": {
+    "measured": 1241,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "post-search-text-heavy-follows|0|buildPostSearchQuery:heavy:force_generic_plan|force_generic_plan": {
+    "measured": 1241,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "post-search-text|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 1241,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "post-search-text|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 1241,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "post-search-universal-topic-all|0|buildPostSearchQuery:universal-topic-all:force_custom_plan|force_custom_plan": {
+    "measured": 3302,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-search-universal-topic-all|0|buildPostSearchQuery:universal-topic-all:force_generic_plan|force_generic_plan": {
+    "measured": 3302,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-search-universal-topic-all|1|buildTopicWalkTailQuery:universal-topic-all:force_custom_plan|force_custom_plan": {
+    "measured": 888,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-search-universal-topic-all|1|buildTopicWalkTailQuery:universal-topic-all:force_generic_plan|force_generic_plan": {
+    "measured": 888,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-search-universal-topic|0|buildPostSearchQuery:universal-topic:force_custom_plan|force_custom_plan": {
+    "measured": 3302,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-search-universal-topic|0|buildPostSearchQuery:universal-topic:force_generic_plan|force_generic_plan": {
+    "measured": 3302,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-search-universal-topic|1|buildTopicWalkTailQuery:universal-topic:force_custom_plan|force_custom_plan": {
+    "measured": 888,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-search-universal-topic|1|buildTopicWalkTailQuery:universal-topic:force_generic_plan|force_generic_plan": {
+    "measured": 888,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-topic-semi-join-multi-topic-feed|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 1405,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-topic-semi-join-multi-topic-feed|0|getPostFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 1404,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "post-topic-semi-join-multi-topic-search|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 1718,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-topic-semi-join-multi-topic-search|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 1718,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-topic-semi-join-sparse-first|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 1710,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-topic-semi-join-sparse-first|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 1710,
+    "reason": "Most execution buffers came from Index Scan relation__post__category__topic__default"
+  },
+  "post-url-capacity-maximum-boundary|0|getRelationLimitState:force_custom_plan|force_custom_plan": {
+    "measured": 141,
+    "reason": "Most execution buffers came from Index Only Scan relation__post__related__url__default"
+  },
+  "post-url-capacity-maximum-boundary|0|getRelationLimitState:force_generic_plan|force_generic_plan": {
+    "measured": 144,
+    "reason": "Most execution buffers came from Index Only Scan relation__post__related__url__default"
+  },
+  "post-url-capacity-maximum-overcap|0|getRelationLimitState:force_custom_plan|force_custom_plan": {
+    "measured": 140,
+    "reason": "Most execution buffers came from Index Only Scan relation__post__related__url__default"
+  },
+  "post-url-capacity-maximum-overcap|0|getRelationLimitState:force_generic_plan|force_generic_plan": {
+    "measured": 143,
+    "reason": "Most execution buffers came from Index Only Scan relation__post__related__url__default"
+  },
+  "prioritized-referral-links-cache-miss-10k|0|getOutOfNetworkReferralLinks:force_custom_plan|force_custom_plan": {
+    "measured": 9155,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "prioritized-referral-links-cache-miss-10k|0|getOutOfNetworkReferralLinks:force_generic_plan|force_generic_plan": {
+    "measured": 9155,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "prioritized-referral-links-cache-miss|0|getOutOfNetworkReferralLinks:force_custom_plan|force_custom_plan": {
+    "measured": 2784,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "prioritized-referral-links-cache-miss|0|getOutOfNetworkReferralLinks:force_generic_plan|force_generic_plan": {
+    "measured": 2784,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "prioritized-referral-links|1|getOutOfNetworkReferralLinks:force_custom_plan|force_custom_plan": {
+    "measured": 2775,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "prioritized-referral-links|1|getOutOfNetworkReferralLinks:force_generic_plan|force_generic_plan": {
+    "measured": 2775,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "prioritized-referral-links|2|getInNetworkReferralLinks:force_custom_plan|force_custom_plan": {
+    "measured": 858,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "prioritized-referral-links|2|getInNetworkReferralLinks:force_generic_plan|force_generic_plan": {
+    "measured": 3303,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "profile-community-membership-counts-at-cap|0|countUserMemberCommunities:force_custom_plan|force_custom_plan": {
+    "measured": 3029,
+    "reason": "Most execution buffers came from Index Scan communities"
+  },
+  "profile-community-membership-counts-at-cap|0|countUserMemberCommunities:force_generic_plan|force_generic_plan": {
+    "measured": 3094,
+    "reason": "Most execution buffers came from Index Scan communities"
+  },
+  "profile-community-membership-counts-at-cap|1|countUserMemberCommunities:force_custom_plan|force_custom_plan": {
+    "measured": 3388,
+    "reason": "Most execution buffers came from Index Scan communities"
+  },
+  "profile-community-membership-counts-at-cap|1|countUserMemberCommunities:force_generic_plan|force_generic_plan": {
+    "measured": 3393,
+    "reason": "Most execution buffers came from Index Scan communities"
+  },
+  "profile-post-type-counts|0|getUserPostTypeFacetsReview:force_custom_plan|force_custom_plan": {
+    "measured": 3144,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "profile-post-type-counts|0|getUserPostTypeFacetsReview:force_generic_plan|force_generic_plan": {
+    "measured": 3144,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "profile-post-type-counts|1|getUserPostTypeFacetsDiscussion:force_custom_plan|force_custom_plan": {
+    "measured": 3048,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "profile-post-type-counts|1|getUserPostTypeFacetsDiscussion:force_generic_plan|force_generic_plan": {
+    "measured": 3048,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "profile-post-type-counts|2|getUserPostTypeFacetsComment:force_custom_plan|force_custom_plan": {
+    "measured": 10060,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "profile-post-type-counts|2|getUserPostTypeFacetsComment:force_generic_plan|force_generic_plan": {
+    "measured": 10060,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "publication-alias-unlink-hashtag-finalize-guard|0|finalizeTopicAliasUnlink preserveHashtag:force_generic_plan|force_generic_plan": {
+    "measured": 149,
+    "reason": "Most execution buffers came from Result"
+  },
+  "recent-automod-actions-at-cap|1|searchRecentAutomodActions:stats:force_custom_plan|force_custom_plan": {
+    "measured": 5267,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "recent-automod-actions-at-cap|1|searchRecentAutomodActions:stats:force_generic_plan|force_generic_plan": {
+    "measured": 10345,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "recent-automod-actions-at-cap|3|searchRecentAutomodActions:stats:force_custom_plan|force_custom_plan": {
+    "measured": 5267,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "recent-automod-actions-at-cap|3|searchRecentAutomodActions:stats:force_generic_plan|force_generic_plan": {
+    "measured": 10345,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "recommended-rss-feeds-heavy-friends-topics-cursor|0|getRecommendedRssFeeds:force_custom_plan|force_custom_plan": {
+    "measured": 193,
+    "reason": "Most execution buffers came from Index Only Scan rss_feeds"
+  },
+  "recommended-rss-feeds-heavy-friends-topics-cursor|0|getRecommendedRssFeeds:force_generic_plan|force_generic_plan": {
+    "measured": 270,
+    "reason": "Most execution buffers came from Index Scan rss_feeds"
+  },
+  "recommended-rss-feeds-heavy-friends-topics|0|getRecommendedRssFeeds:force_custom_plan|force_custom_plan": {
+    "measured": 193,
+    "reason": "Most execution buffers came from Index Only Scan rss_feeds"
+  },
+  "recommended-rss-feeds-heavy-friends-topics|0|getRecommendedRssFeeds:force_generic_plan|force_generic_plan": {
+    "measured": 270,
+    "reason": "Most execution buffers came from Index Scan rss_feeds"
+  },
+  "recommended-rss-feeds-low-visibility|0|getRecommendedRssFeeds:force_custom_plan|force_custom_plan": {
+    "measured": 155,
+    "reason": "Most execution buffers came from Index Only Scan relation__user__follow__rss_feed"
+  },
+  "recommended-rss-feeds-low-visibility|0|getRecommendedRssFeeds:force_generic_plan|force_generic_plan": {
+    "measured": 152,
+    "reason": "Most execution buffers came from Index Only Scan relation__user__follow__rss_feed"
+  },
+  "recommended-rss-feeds|0|getRecommendedRssFeeds:force_custom_plan|force_custom_plan": {
+    "measured": 131,
+    "reason": "Most execution buffers came from Index Only Scan rss_feeds"
+  },
+  "recommended-rss-feeds|0|getRecommendedRssFeeds:force_generic_plan|force_generic_plan": {
+    "measured": 132,
+    "reason": "Most execution buffers came from Index Only Scan rss_feeds"
+  },
+  "recommended-topics-long-vote-history|0|buildRecommendationQuery:force_custom_plan|force_custom_plan": {
+    "measured": 195,
+    "reason": "Most execution buffers came from Index Scan topics"
+  },
+  "recommended-topics-long-vote-history|0|buildRecommendationQuery:force_generic_plan|force_generic_plan": {
+    "measured": 195,
+    "reason": "Most execution buffers came from Index Scan topics"
+  },
+  "retention-expired-oauth-authorizations|0|deleteExpiredOAuthAuthorizationBatch:force_custom_plan|force_custom_plan": {
+    "measured": 254,
+    "reason": "Most execution buffers came from Index Scan oauth_authorizations"
+  },
+  "retention-expired-oauth-authorizations|0|deleteExpiredOAuthAuthorizationBatch:force_generic_plan|force_generic_plan": {
+    "measured": 254,
+    "reason": "Most execution buffers came from Index Scan oauth_authorizations"
+  },
+  "rss-category-snapshot-write-at-fetch-cap|0|persistRssFeedItemSourceCategorySnapshots:force_custom_plan|force_custom_plan": {
+    "measured": 5759,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_item_source_category_snapshots"
+  },
+  "rss-category-snapshot-write-at-fetch-cap|0|persistRssFeedItemSourceCategorySnapshots:force_generic_plan|force_generic_plan": {
+    "measured": 5850,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_item_source_category_snapshots"
+  },
+  "rss-category-snapshot-write-at-fetch-cap|1|persistRssFeedItemCategorySnapshotReconciliations:force_custom_plan|force_custom_plan": {
+    "measured": 5688,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_item_category_snapshot_reconciliations"
+  },
+  "rss-category-snapshot-write-at-fetch-cap|1|persistRssFeedItemCategorySnapshotReconciliations:force_generic_plan|force_generic_plan": {
+    "measured": 5728,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_item_category_snapshot_reconciliations"
+  },
+  "rss-feed-category-invalidation-dense-sources|0|markRssFeedCategorySnapshotsForReconciliation:force_custom_plan|force_custom_plan": {
+    "measured": 5535,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_item_category_snapshot_reconciliations"
+  },
+  "rss-feed-category-invalidation-dense-sources|0|markRssFeedCategorySnapshotsForReconciliation:force_generic_plan|force_generic_plan": {
+    "measured": 5546,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_item_category_snapshot_reconciliations"
+  },
+  "rss-feed-category-upsert-at-cap|0|upsertRssFeedCategories:force_custom_plan|force_custom_plan": {
+    "measured": 425,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_categories"
+  },
+  "rss-feed-category-upsert-at-cap|0|upsertRssFeedCategories:force_generic_plan|force_generic_plan": {
+    "measured": 370,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_categories"
+  },
+  "rss-feed-item-feed-1m-outside-window|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 280,
+    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_url_id_id_idx"
+  },
+  "rss-feed-item-feed-1m-outside-window|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 242,
+    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_pkey"
+  },
+  "rss-feed-item-feed-1m|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-1m|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-1y-outside-window|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 280,
+    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_url_id_id_idx"
+  },
+  "rss-feed-item-feed-1y-outside-window|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 242,
+    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_pkey"
+  },
+  "rss-feed-item-feed-1y|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-1y|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-after|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 6531,
+    "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"
+  },
+  "rss-feed-item-feed-after|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 6531,
+    "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"
+  },
+  "rss-feed-item-feed-all-time-outside-window|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 280,
+    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_url_id_id_idx"
+  },
+  "rss-feed-item-feed-all-time-outside-window|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 242,
+    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_pkey"
+  },
+  "rss-feed-item-feed-all-time|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-all-time|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-follow-rss-feeds|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 5904,
+    "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"
+  },
+  "rss-feed-item-feed-follow-rss-feeds|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 5904,
+    "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"
+  },
+  "rss-feed-item-feed-follow-topics|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 8654,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-follow-topics|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 8654,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-hashtag-topic-filter-after|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 6411,
+    "reason": "Most execution buffers came from Index Scan rss_feeds"
+  },
+  "rss-feed-item-feed-hashtag-topic-filter-after|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 6411,
+    "reason": "Most execution buffers came from Index Scan rss_feeds"
+  },
+  "rss-feed-item-feed-hashtag-topic-filter|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 8463,
+    "reason": "Most execution buffers came from Index Scan rss_feeds"
+  },
+  "rss-feed-item-feed-hashtag-topic-filter|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 8463,
+    "reason": "Most execution buffers came from Index Scan rss_feeds"
+  },
+  "rss-feed-item-feed-heavy-all|0|getRssFeedItemFeedIds:heavy-all:force_custom_plan|force_custom_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-heavy-all|0|getRssFeedItemFeedIds:heavy-all:force_generic_plan|force_generic_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-heavy-follow-rss-feeds|0|getRssFeedItemFeedIds:heavy-follow-rss-feeds:force_custom_plan|force_custom_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-heavy-follow-rss-feeds|0|getRssFeedItemFeedIds:heavy-follow-rss-feeds:force_generic_plan|force_generic_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-heavy-follow-topics|0|getRssFeedItemFeedIds:heavy-follow-topics:force_custom_plan|force_custom_plan": {
+    "measured": 131,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-heavy-follow-topics|0|getRssFeedItemFeedIds:heavy-follow-topics:force_generic_plan|force_generic_plan": {
+    "measured": 131,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-heavy-follows|0|getRssFeedItemFeedIds:heavy:force_custom_plan|force_custom_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-heavy-follows|0|getRssFeedItemFeedIds:heavy:force_generic_plan|force_generic_plan": {
+    "measured": 137,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-heavy-story-skew|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 72798,
+    "reason": "Most execution buffers came from Index Scan rss_feed_items_default"
+  },
+  "rss-feed-item-feed-heavy-story-skew|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 72798,
+    "reason": "Most execution buffers came from Index Scan rss_feed_items_default"
+  },
+  "rss-feed-item-feed-proxy-community-list-workload|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 202,
+    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_url_id_id_idx"
+  },
+  "rss-feed-item-feed-proxy-community-list-workload|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 184,
+    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_pkey"
+  },
+  "rss-feed-item-feed-related-posts|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 13775,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-related-posts|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 13775,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "rss-feed-item-feed-sparse-source-filter-after|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 2980,
+    "reason": "Most execution buffers came from Index Scan rss_feeds"
+  },
+  "rss-feed-item-feed-sparse-source-filter-after|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 2980,
+    "reason": "Most execution buffers came from Index Scan rss_feeds"
+  },
+  "rss-feed-item-feed-sparse-source-filter|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 1499,
+    "reason": "Most execution buffers came from Index Scan rss_feeds"
+  },
+  "rss-feed-item-feed-sparse-source-filter|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 1499,
+    "reason": "Most execution buffers came from Index Scan rss_feeds"
+  },
+  "rss-feed-item-feed-story-expansion-siblings|0|getFeedStoryExpansions:force_custom_plan|force_custom_plan": {
+    "measured": 1725,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-item-feed-story-expansion-siblings|0|getFeedStoryExpansions:force_generic_plan|force_generic_plan": {
+    "measured": 1725,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-item-feed-story-expansion|0|getFeedStoryExpansions:force_custom_plan|force_custom_plan": {
+    "measured": 1967,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-item-feed-story-expansion|0|getFeedStoryExpansions:force_generic_plan|force_generic_plan": {
+    "measured": 1967,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-item-feed-weekly-selective-text|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 185,
+    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_url_id_id_idx"
+  },
+  "rss-feed-item-feed-weekly-selective-text|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 167,
+    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_pkey"
+  },
+  "rss-feed-item-feed|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 8212,
+    "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"
+  },
+  "rss-feed-item-feed|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 8212,
+    "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"
+  },
+  "rss-feed-items-search-by-category-topic|0|searchRssFeedItems:by-category-topic:force_custom_plan|force_custom_plan": {
+    "measured": 130,
+    "reason": "Most execution buffers came from Seq Scan rss_feed_items_default"
+  },
+  "rss-feed-items-search-by-category-topic|0|searchRssFeedItems:by-category-topic:force_generic_plan|force_generic_plan": {
+    "measured": 1388,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-by-topic|0|searchRssFeedItems:force_custom_plan|force_custom_plan": {
+    "measured": 186,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-by-topic|0|searchRssFeedItems:force_generic_plan|force_generic_plan": {
+    "measured": 358,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-cursor|0|searchRssFeedItems:cursor:force_custom_plan|force_custom_plan": {
+    "measured": 309,
+    "reason": "Most execution buffers came from Seq Scan rss_feed_items_default"
+  },
+  "rss-feed-items-search-cursor|0|searchRssFeedItems:cursor:force_generic_plan|force_generic_plan": {
+    "measured": 129,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-cursor|1|searchRssFeedItems:cursor:force_custom_plan|force_custom_plan": {
+    "measured": 281,
+    "reason": "Most execution buffers came from Seq Scan rss_feed_items_default"
+  },
+  "rss-feed-items-search-global-cursor|0|searchRssFeedItems:global-cursor:force_custom_plan|force_custom_plan": {
+    "measured": 140,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-global-cursor|0|searchRssFeedItems:global-cursor:force_generic_plan|force_generic_plan": {
+    "measured": 140,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-semantic-cursor|0|searchRssFeedItemsBySemantic:cursor:force_custom_plan|force_custom_plan": {
+    "measured": 266,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-semantic-cursor|0|searchRssFeedItemsBySemantic:cursor:force_generic_plan|force_generic_plan": {
+    "measured": 266,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-semantic-cursor|1|searchRssFeedItemsBySemantic:cursor:force_custom_plan|force_custom_plan": {
+    "measured": 266,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-semantic-cursor|1|searchRssFeedItemsBySemantic:cursor:force_generic_plan|force_generic_plan": {
+    "measured": 266,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-story-representative|0|searchRssFeedItems:story-representative:force_custom_plan|force_custom_plan": {
+    "measured": 23056,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-feed-items-search-story-representative|0|searchRssFeedItems:story-representative:force_generic_plan|force_generic_plan": {
+    "measured": 23056,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "rss-hard-delete-crawls-at-cap|1|hardDeleteRssFeedChildPage:deleteRows:force_custom_plan|force_custom_plan": {
+    "measured": 5164,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_crawls"
+  },
+  "rss-hard-delete-crawls-at-cap|1|hardDeleteRssFeedChildPage:deleteRows:force_generic_plan|force_generic_plan": {
+    "measured": 15057,
+    "reason": "Most execution buffers came from Index Scan rss_feed_crawls__p_2026_12"
+  },
+  "rss-hard-delete-sources-at-cap|2|hardDeleteRssFeedSourcePage:deleteSources:force_custom_plan|force_custom_plan": {
+    "measured": 20064,
+    "reason": "Most execution buffers came from Index Scan rss_feed_item_sources"
+  },
+  "rss-hard-delete-sources-at-cap|2|hardDeleteRssFeedSourcePage:deleteSources:force_generic_plan|force_generic_plan": {
+    "measured": 20064,
+    "reason": "Most execution buffers came from Index Scan rss_feed_item_sources"
+  },
+  "rss-ingest-identities-at-cap|0|upsertRssFeedItems:identities:force_custom_plan|force_custom_plan": {
+    "measured": 3744,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_item_guids"
+  },
+  "rss-ingest-identities-at-cap|0|upsertRssFeedItems:identities:force_generic_plan|force_generic_plan": {
+    "measured": 3629,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_item_guids"
+  },
+  "rss-item-category-hashtag-aliases-at-cap|0|insertMissingHashtagAliases:force_custom_plan|force_custom_plan": {
+    "measured": 255616,
+    "reason": "Most execution buffers came from ModifyTable topic_aliases"
+  },
+  "rss-item-category-hashtag-aliases-at-cap|0|insertMissingHashtagAliases:force_generic_plan|force_generic_plan": {
+    "measured": 155332,
+    "reason": "Most execution buffers came from ModifyTable topic_aliases"
+  },
+  "rss-item-feed-hydration-at-cap|0|getRssFeedItemsByIdBatch:force_custom_plan|force_custom_plan": {
+    "measured": 150,
+    "reason": "Most execution buffers came from Index Scan url_hostnames"
+  },
+  "rss-item-feed-hydration-at-cap|0|getRssFeedItemsByIdBatch:force_generic_plan|force_generic_plan": {
+    "measured": 150,
+    "reason": "Most execution buffers came from Index Scan url_hostnames"
+  },
+  "rss-semantic-search-at-cap|1|searchRssFeedItemsBySemantic:force_custom_plan|force_custom_plan": {
+    "measured": 9237,
+    "reason": "Most execution buffers came from Index Scan rss_feed_items_default"
+  },
+  "rss-semantic-search-at-cap|1|searchRssFeedItemsBySemantic:force_generic_plan|force_generic_plan": {
+    "measured": 9237,
+    "reason": "Most execution buffers came from Index Scan rss_feed_items_default"
+  },
+  "rss-source-publication-backfill-at-cap|1|backfillRssFeedItemSourcePublications:force_custom_plan|force_custom_plan": {
+    "measured": 13557,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_item_sources"
+  },
+  "rss-source-publication-backfill-at-cap|1|backfillRssFeedItemSourcePublications:force_generic_plan|force_generic_plan": {
+    "measured": 15196,
+    "reason": "Most execution buffers came from ModifyTable rss_feed_item_sources"
+  },
+  "rss-source-publication-backfill-tail-at-cap|0|backfillRssFeedItemSourcePublications:force_generic_plan|force_generic_plan": {
+    "measured": 1036,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "search-admin-users-email|0|searchAdminUsers:email:force_custom_plan|force_custom_plan": {
+    "measured": 1426,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "search-admin-users-email|0|searchAdminUsers:email:force_generic_plan|force_generic_plan": {
+    "measured": 1426,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "search-admin-users-uuid|0|searchAdminUsers:uuid:force_generic_plan|force_generic_plan": {
+    "measured": 1428,
+    "reason": "Most execution buffers came from Seq Scan users"
+  },
+  "search-communities-has-list-items|0|searchCommunities:has-list-items:force_custom_plan|force_custom_plan": {
+    "measured": 152,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "search-communities-has-list-items|0|searchCommunities:has-list-items:force_generic_plan|force_generic_plan": {
+    "measured": 152,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "search-communities-members-sparse-text|0|searchCommunities:force_custom_plan|force_custom_plan": {
+    "measured": 71517,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "search-communities-members-sparse-text|0|searchCommunities:force_generic_plan|force_generic_plan": {
+    "measured": 71517,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "search-communities-member|0|searchCommunities:member:force_custom_plan|force_custom_plan": {
+    "measured": 3036,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "search-communities-member|0|searchCommunities:member:force_generic_plan|force_generic_plan": {
+    "measured": 3036,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "search-hashtag-topic-resolution-five|0|resolveHashtagTopicSearch:force_custom_plan|force_custom_plan": {
+    "measured": 175,
+    "reason": "Most execution buffers came from Index Scan topics"
+  },
+  "search-hashtag-topic-resolution-five|0|resolveHashtagTopicSearch:force_generic_plan|force_generic_plan": {
+    "measured": 175,
+    "reason": "Most execution buffers came from Index Scan topics"
+  },
+  "session-limit-list-active-cursor|0|listActiveUserSessions:force_generic_plan|force_generic_plan": {
+    "measured": 194,
+    "reason": "Most execution buffers came from Index Scan user_agent_strings"
+  },
+  "session-limit-list-active|0|listActiveUserSessions:force_generic_plan|force_generic_plan": {
+    "measured": 194,
+    "reason": "Most execution buffers came from Index Scan user_agent_strings"
+  },
+  "session-limit-revoke-other|0|revokeOtherAuthenticatedSessions:force_custom_plan|force_custom_plan": {
+    "measured": 18885,
+    "reason": "Most execution buffers came from ModifyTable user_sessions"
+  },
+  "session-limit-revoke-other|0|revokeOtherAuthenticatedSessions:force_generic_plan|force_generic_plan": {
+    "measured": 18889,
+    "reason": "Most execution buffers came from ModifyTable user_sessions"
+  },
+  "sitemap-post-day-page|0|buildPostsForDayQuery:force_custom_plan|force_custom_plan": {
+    "measured": 402,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "sitemap-post-day-page|0|buildPostsForDayQuery:force_generic_plan|force_generic_plan": {
+    "measured": 380,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "spam-embeddings-similarity|0|checkEmbeddingsSimilarity:force_custom_plan|force_custom_plan": {
+    "measured": 695,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "spam-embeddings-similarity|0|checkEmbeddingsSimilarity:force_generic_plan|force_generic_plan": {
+    "measured": 695,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "story-hydration-detail-25-after|1|getRssFeedItemsByIdBatch:force_custom_plan|force_custom_plan": {
+    "measured": 186,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-detail-25-after|1|getRssFeedItemsByIdBatch:force_generic_plan|force_generic_plan": {
+    "measured": 186,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-detail-25-first|1|getRssFeedItemsByIdBatch:force_custom_plan|force_custom_plan": {
+    "measured": 186,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-detail-25-first|1|getRssFeedItemsByIdBatch:force_generic_plan|force_generic_plan": {
+    "measured": 186,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-preview-1-after|1|getRssFeedItemsByIdBatch:force_custom_plan|force_custom_plan": {
+    "measured": 189,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-preview-1-after|1|getRssFeedItemsByIdBatch:force_generic_plan|force_generic_plan": {
+    "measured": 189,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-preview-1-first|1|getRssFeedItemsByIdBatch:force_custom_plan|force_custom_plan": {
+    "measured": 188,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-preview-1-first|1|getRssFeedItemsByIdBatch:force_generic_plan|force_generic_plan": {
+    "measured": 188,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-preview-3-after|1|getRssFeedItemsByIdBatch:force_custom_plan|force_custom_plan": {
+    "measured": 187,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-preview-3-after|1|getRssFeedItemsByIdBatch:force_generic_plan|force_generic_plan": {
+    "measured": 187,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-preview-3-after|2|getRssFeedItemEmbedsByItems:force_custom_plan|force_custom_plan": {
+    "measured": 202,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "story-hydration-preview-3-first|1|getRssFeedItemsByIdBatch:force_custom_plan|force_custom_plan": {
+    "measured": 186,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-preview-3-first|1|getRssFeedItemsByIdBatch:force_generic_plan|force_generic_plan": {
+    "measured": 186,
+    "reason": "Most execution buffers came from Index Scan urls"
+  },
+  "story-hydration-preview-3-first|2|getRssFeedItemEmbedsByItems:force_custom_plan|force_custom_plan": {
+    "measured": 202,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "story-post-related-url-prune-maximum|0|pruneStoryPostRelatedUrlsOutsidePrefix:force_custom_plan|force_custom_plan": {
+    "measured": 616,
+    "reason": "Most execution buffers came from Bitmap Heap Scan relation__post__related__url__default"
+  },
+  "story-post-related-url-prune-maximum|0|pruneStoryPostRelatedUrlsOutsidePrefix:force_generic_plan|force_generic_plan": {
+    "measured": 616,
+    "reason": "Most execution buffers came from Index Scan relation__post__related__url__default"
+  },
+  "story-projection-stale-receipts-at-cap|0|cleanupStaleStoryPostRelatedUrlProjectionReceipts:force_custom_plan|force_custom_plan": {
+    "measured": 805,
+    "reason": "Most execution buffers came from Index Scan story_post_related_url_projection_receipts"
+  },
+  "story-projection-stale-receipts-at-cap|0|cleanupStaleStoryPostRelatedUrlProjectionReceipts:force_generic_plan|force_generic_plan": {
+    "measured": 609,
+    "reason": "Most execution buffers came from Index Scan story_post_related_url_projection_receipts"
+  },
+  "story-search-best|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 196,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "story-search-best|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 196,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "story-search-hot|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 196,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "story-search-hot|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 196,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "story-search-new|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
+    "measured": 196,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "story-search-new|0|buildPostSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 196,
+    "reason": "Most execution buffers came from Index Only Scan rss_feed_item_sources"
+  },
+  "top-hashtags-at-cap|1|searchTopHashtags:force_custom_plan|force_custom_plan": {
+    "measured": 1517,
+    "reason": "Most execution buffers came from Index Scan topic_aliases"
+  },
+  "top-hashtags-at-cap|1|searchTopHashtags:force_generic_plan|force_generic_plan": {
+    "measured": 1517,
+    "reason": "Most execution buffers came from Index Scan topic_aliases"
+  },
+  "top-hashtags-sparse-substring|0|searchTopHashtags:force_custom_plan|force_custom_plan": {
+    "measured": 1342,
+    "reason": "Most execution buffers came from Index Scan topic_aliases"
+  },
+  "top-hashtags-sparse-substring|0|searchTopHashtags:force_generic_plan|force_generic_plan": {
+    "measured": 1342,
+    "reason": "Most execution buffers came from Index Scan topic_aliases"
+  },
+  "top-hashtags-sparse-substring|1|searchTopHashtags:force_custom_plan|force_custom_plan": {
+    "measured": 2013,
+    "reason": "Most execution buffers came from Index Scan topic_aliases"
+  },
+  "top-hashtags-sparse-substring|1|searchTopHashtags:force_generic_plan|force_generic_plan": {
+    "measured": 2013,
+    "reason": "Most execution buffers came from Index Scan topic_aliases"
+  },
+  "top-hashtags-sparse-substring|2|searchTopHashtags:force_custom_plan|force_custom_plan": {
+    "measured": 4025,
+    "reason": "Most execution buffers came from Index Scan topic_aliases"
+  },
+  "top-hashtags-sparse-substring|2|searchTopHashtags:force_generic_plan|force_generic_plan": {
+    "measured": 4025,
+    "reason": "Most execution buffers came from Index Scan topic_aliases"
+  },
+  "top-hashtags-sparse-substring|3|searchTopHashtags:force_custom_plan|force_custom_plan": {
+    "measured": 1612,
+    "reason": "Most execution buffers came from Index Scan topic_aliases"
+  },
+  "top-hashtags-sparse-substring|3|searchTopHashtags:force_generic_plan|force_generic_plan": {
+    "measured": 1612,
+    "reason": "Most execution buffers came from Index Scan topic_aliases"
+  },
+  "topic-alias-unlinked-category-fan-in|0|clearUnlinkedTopicAliasFeedPage candidates:force_custom_plan|force_custom_plan": {
+    "measured": 217,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_topics__slug_trgm"
+  },
+  "topic-alias-unlinked-category-fan-in|0|clearUnlinkedTopicAliasFeedPage candidates:force_generic_plan|force_generic_plan": {
+    "measured": 217,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_topics__slug_trgm"
+  },
+  "topic-alias-unlinked-category-fan-in|1|clearUnlinkedTopicAliasFeedPage candidates:force_custom_plan|force_custom_plan": {
+    "measured": 217,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_topics__slug_trgm"
+  },
+  "topic-alias-unlinked-category-fan-in|1|clearUnlinkedTopicAliasFeedPage candidates:force_generic_plan|force_generic_plan": {
+    "measured": 217,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_topics__slug_trgm"
+  },
+  "topic-alias-unlinked-category-fan-in|2|clearCategoriesForUnlinkedTopicAlias.rawCandidates:force_custom_plan|force_custom_plan": {
+    "measured": 221,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_topics__slug_trgm"
+  },
+  "topic-alias-unlinked-category-fan-in|2|clearCategoriesForUnlinkedTopicAlias.rawCandidates:force_generic_plan|force_generic_plan": {
+    "measured": 221,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_topics__slug_trgm"
+  },
+  "topic-alias-unlinked-category-fan-in|3|clearCategoriesForUnlinkedTopicAlias.rawCandidates:force_custom_plan|force_custom_plan": {
+    "measured": 221,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_topics__slug_trgm"
+  },
+  "topic-alias-unlinked-category-fan-in|3|clearCategoriesForUnlinkedTopicAlias.rawCandidates:force_generic_plan|force_generic_plan": {
+    "measured": 221,
+    "reason": "Most execution buffers came from Bitmap Index Scan idx_topics__slug_trgm"
+  },
+  "topic-by-slug|0|getTopicByAny:force_custom_plan|force_custom_plan": {
+    "measured": 510,
+    "reason": "Most execution buffers came from Index Scan topics"
+  },
+  "topic-by-slug|0|getTopicByAny:force_generic_plan|force_generic_plan": {
+    "measured": 510,
+    "reason": "Most execution buffers came from Index Scan topics"
+  },
+  "topic-data-point-insights|0|getTopicDataPointInsights:force_custom_plan|force_custom_plan": {
+    "measured": 150,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "topic-data-point-insights|0|getTopicDataPointInsights:force_generic_plan|force_generic_plan": {
+    "measured": 150,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "topic-merge-alias-move-at-cap|1|processTopicMergeAliasPage move:force_custom_plan|force_custom_plan": {
+    "measured": 3209,
+    "reason": "Most execution buffers came from ModifyTable topic_aliases"
+  },
+  "topic-merge-alias-move-at-cap|1|processTopicMergeAliasPage move:force_generic_plan|force_generic_plan": {
+    "measured": 2699,
+    "reason": "Most execution buffers came from ModifyTable topic_aliases"
+  },
+  "topic-metrics-batch|0|getTopicMetricsByAnyBatch:force_custom_plan|force_custom_plan": {
+    "measured": 939,
+    "reason": "Most execution buffers came from Index Scan rss_feed_items_default"
+  },
+  "topic-metrics-batch|0|getTopicMetricsByAnyBatch:force_generic_plan|force_generic_plan": {
+    "measured": 939,
+    "reason": "Most execution buffers came from Index Scan rss_feed_items_default"
+  },
+  "topic-rating-stats-large|2|calculateTopicRatingStats:force_custom_plan|force_custom_plan": {
+    "measured": 123608,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "topic-rating-stats-large|2|calculateTopicRatingStats:force_generic_plan|force_generic_plan": {
+    "measured": 178346,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "topic-recommendation-update-write|0|updateTopicRecommendation:force_custom_plan|force_custom_plan": {
+    "measured": 304,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "topic-recommendation-update-write|0|updateTopicRecommendation:force_generic_plan|force_generic_plan": {
+    "measured": 304,
+    "reason": "Most execution buffers came from Index Scan post_topic_recommendations__default"
+  },
+  "topic-search-best|0|buildTopicSearchQuery:force_generic_plan|force_generic_plan": {
+    "measured": 156,
+    "reason": "Most execution buffers came from Seq Scan topics"
+  },
+  "topic-search-similar-topic|0|buildTopicSearchQuery:cursor:force_custom_plan|force_custom_plan": {
+    "measured": 163,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "topic-search-similar-topic|0|buildTopicSearchQuery:cursor:force_generic_plan|force_generic_plan": {
+    "measured": 163,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "topic-search-similar-topic|1|buildTopicSearchQuery:cursor:force_custom_plan|force_custom_plan": {
+    "measured": 163,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "topic-search-similar-topic|1|buildTopicSearchQuery:cursor:force_generic_plan|force_generic_plan": {
+    "measured": 163,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "topic-slug-batch-unique|0|getTopicsBySlugBatch:force_custom_plan|force_custom_plan": {
+    "measured": 389,
+    "reason": "Most execution buffers came from Index Scan topics"
+  },
+  "topic-slug-batch-unique|0|getTopicsBySlugBatch:force_generic_plan|force_generic_plan": {
+    "measured": 389,
+    "reason": "Most execution buffers came from Index Scan topics"
+  },
+  "topic-text-feed-category-page-at-cap|1|readTopicTextCategoryRawPage rows:force_custom_plan|force_custom_plan": {
+    "measured": 724,
+    "reason": "Most execution buffers came from Bitmap Heap Scan rss_feed_categories"
+  },
+  "topic-text-feed-category-page-at-cap|2|readTopicTextCategoryRawPage rows:force_custom_plan|force_custom_plan": {
+    "measured": 776,
+    "reason": "Most execution buffers came from Bitmap Heap Scan rss_feed_categories"
+  },
+  "topic-viewer-counts-dense|0|getTopicViewerCounts:force_custom_plan|force_custom_plan": {
+    "measured": 40165,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "topic-viewer-counts-dense|0|getTopicViewerCounts:force_generic_plan|force_generic_plan": {
+    "measured": 40165,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "topic-viewer-counts-many-aliases|0|getTopicViewerCounts:force_custom_plan|force_custom_plan": {
+    "measured": 15020,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "topic-viewer-counts-many-aliases|0|getTopicViewerCounts:force_generic_plan|force_generic_plan": {
+    "measured": 15020,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "user-profile-metrics|3|getUserPostTypeFacetsDiscussion:force_custom_plan|force_custom_plan": {
+    "measured": 3114,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "user-profile-metrics|3|getUserPostTypeFacetsDiscussion:force_generic_plan|force_generic_plan": {
+    "measured": 3114,
+    "reason": "Most execution buffers came from Index Scan users"
+  },
+  "user-profile-metrics|4|getUserPostTypeFacetsComment:force_custom_plan|force_custom_plan": {
+    "measured": 292,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "user-profile-metrics|4|getUserPostTypeFacetsComment:force_generic_plan|force_generic_plan": {
+    "measured": 292,
+    "reason": "Most execution buffers came from Index Scan posts__default"
+  },
+  "user-profile-metrics|7|getPrivateCounts:force_custom_plan|force_custom_plan": {
+    "measured": 3084,
+    "reason": "Most execution buffers came from Index Only Scan posts__default"
+  },
+  "user-profile-metrics|7|getPrivateCounts:force_generic_plan|force_generic_plan": {
+    "measured": 3084,
+    "reason": "Most execution buffers came from Index Only Scan posts__default"
+  },
+  "vote-score-post-feed-hot-after|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 1415,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "vote-score-post-feed-hot-after|0|getPostFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 1415,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "vote-score-post-feed-hot-first|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 1405,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "vote-score-post-feed-hot-first|0|getPostFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 1405,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "vote-score-publisher-type-ranking|0|searchRssFeeds:force_generic_plan|force_generic_plan": {
+    "measured": 23129,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "vote-score-viewer-publisher-type-eligibility|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 20336,
+    "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"
+  },
+  "vote-score-viewer-publisher-type-eligibility|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 20336,
+    "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"
+  },
+  "web-search-common-term|0|searchWeb:force_custom_plan|force_custom_plan": {
+    "measured": 757,
+    "reason": "Most execution buffers came from CTE Scan"
+  },
+  "web-search-common-term|0|searchWeb:force_generic_plan|force_generic_plan": {
+    "measured": 752,
+    "reason": "Most execution buffers came from CTE Scan"
+  }
+}

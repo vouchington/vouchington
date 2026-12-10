@@ -4,6 +4,7 @@ import {
   formatMarkdownReport,
   type PressureBaseline,
 } from '@vouchington/explain-plan'
+import { assertBufferBudget } from './buffer-gate.mts'
 import { assertNoGenericPlanRegressions } from './generic-plan-regressions.mts'
 import { PLAN_ANALYSIS_OPTIONS } from './plan-analysis-options.mts'
 import { RESOURCE_PRESSURE_BASELINE } from './resource-pressure-baseline.mts'
@@ -43,6 +44,7 @@ export function analyzePairedResults(
       `Sequential scans within a near-tie of an index plan (advisory): ${nearTies.join(',')}`,
     )
   assertNoPressureRegressions(results, repeatedResults, baseline)
+  assertBufferBudget(results, repeatedResults)
   assertNoGenericPlanRegressions(results, repeatedResults)
   console.error(`Loaded ${results.length} query results`)
 
