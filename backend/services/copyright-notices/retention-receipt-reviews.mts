@@ -87,7 +87,6 @@ export async function retireCopyrightReceiptReviewPage(
   })
   // Erase reviewed ciphertext while the intake still carries the facts checked by the trigger.
   await transaction(sql`/* deleteRetiredCopyrightReviewedRecommendations */
-    -- no-mistakes-bound postgres-bounded-statements rows<=5000: The locked page has at most 5000 IDs and the retained-receipt partial unique index permits one matching recommendation per intake.
     UPDATE copyright_notice_email_intake_recommendation_identities
     SET structured_output_ciphertext = NULL, is_retained_for_review = false
     WHERE copyright_notice_email_intake_id = ANY(${ids}::uuid[])
