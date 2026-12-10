@@ -32,12 +32,11 @@ export type Cursor = {
 export async function updateCursor(
   query: TransactionQuery,
   family: ImportFamily,
-  batchColumn: 'admin_batch_id' | 'rss_batch_id',
   batchId: string | null,
   cursor: Cursor,
 ): Promise<void> {
   await query(
-    batchColumn === 'admin_batch_id'
+    family === 'admin'
       ? `/* updateImportRetentionCursor */ UPDATE import_retention_cursors
      SET admin_batch_id = $2, phase = $3::import_retention_phases,
          cursor_row_id = $4, cursor_discovery_url_id = $5
