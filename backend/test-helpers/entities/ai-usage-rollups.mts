@@ -1,4 +1,4 @@
-import { advisoryLockPool, write } from '@data-stores/psql'
+import { advisoryLockPool, beginTransaction, write } from '@data-stores/psql'
 import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 import sql from 'sql-template-strings'
 import { randomUUID } from 'node:crypto'
@@ -85,6 +85,37 @@ export async function countTestAiUsageRows(ids: readonly string[]): Promise<numb
     SELECT count(*)::text AS count FROM ai_usage_records WHERE id = ANY(${ids}::uuid[])
   `)
   return Number(rows[0]?.count ?? 0)
+}
+
+/** Remove only the usage contributed by the test's private community. */
+export async function cleanupTestAiUsageRollups(
+  communityId: string,
+  monthStart: string,
+  hadGlobalRollup: boolean,
+): Promise<void> {
+  await using query = await beginTransaction()
+  await query(sql`/* cleanupTestAiUsageRollups */
+    WITH contribution AS (
+      DELETE FROM ai_usage_community_monthly_rollups
+      WHERE community_id = ${communityId} AND month_start_on = ${monthStart}::date
+      RETURNING month_start_on, request_count, input_tokens, output_tokens,
+        unpriced_request_count, cost_microunits
+    )
+    UPDATE ai_usage_global_monthly_rollups AS rollup
+    SET request_count = rollup.request_count - contribution.request_count,
+        input_tokens = rollup.input_tokens - contribution.input_tokens,
+        output_tokens = rollup.output_tokens - contribution.output_tokens,
+        unpriced_request_count = rollup.unpriced_request_count - contribution.unpriced_request_count,
+        cost_microunits = rollup.cost_microunits - contribution.cost_microunits
+    FROM contribution WHERE rollup.month_start_on = contribution.month_start_on`)
+  if (!hadGlobalRollup) {
+    await query(sql`/* cleanupEmptyTestAiUsageGlobalRollup */
+      DELETE FROM ai_usage_global_monthly_rollups
+      WHERE month_start_on = ${monthStart}::date AND request_count = 0
+        AND input_tokens = 0 AND output_tokens = 0 AND unpriced_request_count = 0
+        AND cost_microunits = 0`)
+  }
+  await query.commit()
 }
 
 export async function readTestAiUsagePhysicalTableId(usageId: string): Promise<string | null> {

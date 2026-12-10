@@ -1,8 +1,9 @@
 import { randomInt } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { v7 as uuidv7 } from 'uuid'
 import { createTestUser, insertTestAiUsageRecord, insertTestCommunity } from '@voucha/test-helpers'
 import {
+  cleanupTestAiUsageRollups,
   insertTestAiUsageResponseKey,
   readTestAiUsageResponseKey,
   readTestAiUsageRollups,
@@ -46,6 +47,9 @@ describe('AI usage row retention', () => {
     )
     const month = `${year}-01-01`
     const before = await readTestAiUsageRollups(community.id, month)
+    onTestFinished(() =>
+      cleanupTestAiUsageRollups(community.id, month, before.globalCurrency !== null),
+    )
     const run = (at: Date) =>
       runDataRetentionCleanup(
         { batchSize: 1, maxBatches: 3 },
