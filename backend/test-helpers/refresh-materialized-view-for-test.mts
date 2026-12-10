@@ -51,16 +51,6 @@ function refreshQueryForView(viewName: string): (client: PoolClient) => Promise<
         client.query(
           '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_top_hashtags"',
         )
-    case 'mv_platform_stats':
-      return (client: PoolClient) =>
-        client.query(
-          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_platform_stats"',
-        )
-    case 'mv_trending_rss_feeds':
-      return (client: PoolClient) =>
-        client.query(
-          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_trending_rss_feeds"',
-        )
     case 'mv_trending_communities':
       return (client: PoolClient) =>
         client.query(
