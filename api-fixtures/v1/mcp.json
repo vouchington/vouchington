@@ -9438,6 +9438,7 @@
                           "post_manual_send",
                           "post_new",
                           "post_removed",
+                          "post_proof_requested",
                           "post_reply",
                           "referral_click",
                           "referral_signup",
@@ -12720,6 +12721,7 @@
                     "misinformation",
                     "illegal_content",
                     "vote_manipulation",
+                    "proof",
                     "other"
                   ]
                 },
@@ -12758,6 +12760,7 @@
                         "misinformation",
                         "illegal_content",
                         "vote_manipulation",
+                        "proof",
                         "other"
                       ]
                     },
@@ -20331,6 +20334,9 @@
                           "url_id": {
                             "$ref": "#/$defs/S2"
                           },
+                          "proof_verified": {
+                            "type": "boolean"
+                          },
                           "claim": {
                             "$ref": "#/$defs/S7"
                           },
@@ -20753,6 +20759,9 @@
                           },
                           "target_user_id": {
                             "$ref": "#/$defs/S2"
+                          },
+                          "proof_deadline_at": {
+                            "type": ["string", "null"]
                           },
                           "escalated_at": {
                             "$ref": "#/$defs/S3"
@@ -27905,6 +27914,9 @@
                                                 "type": "string"
                                               }
                                             ]
+                                          },
+                                          "proof_deadline_at": {
+                                            "type": ["string", "null"]
                                           }
                                         },
                                         "required": [
@@ -28694,6 +28706,9 @@
                                           "type": "string"
                                         }
                                       ]
+                                    },
+                                    "proof_deadline_at": {
+                                      "type": ["string", "null"]
                                     }
                                   },
                                   "required": [
@@ -29611,6 +29626,9 @@
                                     "type": "string"
                                   }
                                 ]
+                              },
+                              "proof_deadline_at": {
+                                "type": ["string", "null"]
                               }
                             },
                             "required": [
@@ -29727,6 +29745,9 @@
                     },
                     "entity_id": {
                       "type": "string"
+                    },
+                    "proof_deadline_at": {
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [

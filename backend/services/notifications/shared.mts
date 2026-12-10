@@ -15,6 +15,11 @@ export function getPostRouteSlug(postType: string): string {
       return 'data-point'
     case 'link':
       return 'link'
+    case 'article':
+    case 'story':
+      return postType
+    case 'blog_post':
+      return 'blog-post'
     default:
       return 'discussion'
   }

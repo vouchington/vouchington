@@ -3386,6 +3386,7 @@
 {"id":"copy.extracted.shared.reportMenuItem.reportActions_4cbeddf2","value":"Acciones de denuncia"},
 {"id":"copy.extracted.shared.reportMenuItem.report_b6ce788d","value":"Denunciar"},
 {"id":"copy.extracted.shared.reportMenuItem.reported_34540bb7","value":"Denunciado"},
+{"id":"copy.extracted.shared.reportReasonFieldset.askForProof","value":"Pedir pruebas"},
 {"id":"copy.extracted.shared.reportReasonFieldset.copyrightInfringementNeedsACopyrightNotice_65b1ce8a","value":"La infracción de derechos de autor se denuncia con un aviso de derechos de autor, no con este formulario."},
 {"id":"copy.extracted.shared.reportReasonFieldset.harassment_98a7655d","value":"Acoso"},
 {"id":"copy.extracted.shared.reportReasonFieldset.illegalContent_641a0f48","value":"Contenido ilegal"},

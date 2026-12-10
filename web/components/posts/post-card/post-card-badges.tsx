@@ -46,6 +46,7 @@ export function PostCardBadges({
       >
         {humanizePostType(post.post_type)}
       </Badge>
+      {post.proof_verified && <Badge variant='outline'>{t('shared.proof.verified')}</Badge>}
       <ProvenanceBadges
         testIdPrefix='post'
         provenance={post.provenance}

@@ -101,6 +101,13 @@ export function postRemoved({ t }: NotificationTextInput): NotificationText {
   return { title: t('notifications.kind.post_removed.title'), body: '' }
 }
 
+export function postProofRequested({ t }: NotificationTextInput): NotificationText {
+  return {
+    title: t('notifications.kind.post_proof_requested.title'),
+    body: t('notifications.kind.post_proof_requested.body'),
+  }
+}
+
 function feedItem({ notification, hydration }: NotificationTextInput) {
   return notification.rss_feed_item_id
     ? hydration.rss_feed_items?.[notification.rss_feed_item_id]

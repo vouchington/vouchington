@@ -99,6 +99,7 @@ export function renderNotificationText(
     case 'community_activity_digest':
       return { title: tk(`${kind}.title`), body: digestBody(t, notification, hydration) }
     case 'post_removed':
+    case 'post_proof_requested':
     case 'referral_click':
     case 'report_reviewed':
     case 'critical_moderation_alert':

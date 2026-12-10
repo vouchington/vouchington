@@ -1,3 +1,4 @@
+import { canFlagPostForProof } from '@ts-shared/utils/moderation-reports'
 import type { AccountType } from '@ts-shared/utils/account-type'
 import { userHref } from '@/lib/links/entity-href'
 import type { ImagePlacementTuple, User } from '@/types/user'
@@ -7,6 +8,7 @@ export interface ClientAuthUser {
   roles: string[]
   account_type: AccountType
   username?: string | null
+  canFlagPostForProof?: boolean
 }
 
 export interface ProfileMenuUser {
@@ -27,6 +29,7 @@ export function toClientAuthUser(user: User): ClientAuthUser {
     roles: user.roles,
     account_type: user.account_type,
     username: user.username?.trim() || null,
+    ...(canFlagPostForProof(user) && { canFlagPostForProof: true }),
   }
 }
 

@@ -126,3 +126,5 @@ export type ReplayMediaDeliveryRegistryData = { actorUserId: string; after?: str
 export type ApplyMediaDeliveryRegistryRecordData = { mediaDeliveryRegistryRecordId: string }
 
 export type CommunityActivityDigestScheduleData = { targetWindowStart?: string }
+
+export type PostProofExpiryData = { evaluatedAt?: string; after?: { deadline: string; id: string } }

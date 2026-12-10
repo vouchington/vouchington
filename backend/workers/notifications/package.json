@@ -32,6 +32,7 @@
     "@services/media-delivery-safety": "workspace:^",
     "@services/notifications": "workspace:^",
     "@services/notifications-push": "workspace:^",
+    "@services/posts": "workspace:^",
     "@services/users": "workspace:^",
     "@vouchington/queue-errors": "^0.2.1",
     "glide-mq": "^0.20.0"

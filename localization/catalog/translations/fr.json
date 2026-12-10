@@ -3386,6 +3386,7 @@
 {"id":"copy.extracted.shared.reportMenuItem.reportActions_4cbeddf2","value":"Actions de signalement"},
 {"id":"copy.extracted.shared.reportMenuItem.report_b6ce788d","value":"Signaler"},
 {"id":"copy.extracted.shared.reportMenuItem.reported_34540bb7","value":"Signalé"},
+{"id":"copy.extracted.shared.reportReasonFieldset.askForProof","value":"Demander une preuve"},
 {"id":"copy.extracted.shared.reportReasonFieldset.copyrightInfringementNeedsACopyrightNotice_65b1ce8a","value":"Une atteinte au droit d'auteur se signale par un avis de droit d'auteur, pas avec ce formulaire."},
 {"id":"copy.extracted.shared.reportReasonFieldset.harassment_98a7655d","value":"Harcèlement"},
 {"id":"copy.extracted.shared.reportReasonFieldset.illegalContent_641a0f48","value":"Contenu illégal"},

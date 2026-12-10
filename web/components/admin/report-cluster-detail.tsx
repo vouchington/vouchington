@@ -15,6 +15,7 @@ import { ReportRowWarnButton } from './report-row-warn-button'
 import { judgementLabel, judgementVariant } from './report-judgement-format'
 import type { AdminModerationReport } from './reports-client-types'
 import { isOrdinaryPendingReport } from './report-action-eligibility'
+import { ReportProofRequest } from './report-proof-request'
 import { ReportBanEvasionActions } from './report-ban-evasion-actions'
 
 export function ReportDetail({
@@ -87,6 +88,16 @@ export function ReportDetail({
             <span className='text-xs'>{reporterLabel}</span>
           ) : null}
         </div>
+        {report.reason === 'proof' && report.status === 'pending' && (
+          <ReportProofRequest
+            reportId={report.id}
+            requestedUntil={
+              (report as AdminModerationReport & { proof_deadline_at?: string | null })
+                .proof_deadline_at
+            }
+            disabled={disabled}
+          />
+        )}
         {report.note ? <p className='whitespace-pre-wrap break-words'>{report.note}</p> : null}
         {report.judgement ? (
           <div className='space-y-1'>

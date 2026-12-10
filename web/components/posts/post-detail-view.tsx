@@ -1,4 +1,5 @@
 import { Card } from '@/components/ui/card'
+import { ProofVerifiedBadge } from './proof-verified-badge'
 import type { Post, PostElection, PostCommunity } from '@/types/posts'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
 import { PostDetailActions } from './post-detail-actions'
@@ -7,6 +8,7 @@ import { PostDetailMetadata } from './post-detail-metadata'
 import type { PostResponseBody } from '@/types/api-responses'
 import { PostDetailBody } from './post-detail-body'
 import { PostDetailHeading } from './post-detail-heading'
+import { PostProofControls } from './post-proof-controls'
 
 export interface PostDetailViewProps {
   post: Post
@@ -92,6 +94,7 @@ export function PostDetailView({
         isAdmin={isAdmin}
         currentUserId={currentUserId}
       >
+        {post.proof_verified && <ProofVerifiedBadge />}
         <PostDetailBody
           post={post}
           html={html}
@@ -102,6 +105,16 @@ export function PostDetailView({
           isCommunityMod={isCommunityMod}
           linkEmbed={linkEmbed}
         />
+        {post.post_type !== 'comment' &&
+          post.post_type !== 'topic_recommendation' &&
+          (isOwner || isAdmin) && (
+            <PostProofControls
+              key={post.id}
+              postId={post.id}
+              isOwner={isOwner}
+              isAdmin={isAdmin}
+            />
+          )}
         <PostDetailMetadata
           author={post.created_by}
           createdAt={post.created_at}

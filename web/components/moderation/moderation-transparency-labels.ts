@@ -108,6 +108,7 @@ const CATEGORY_LABEL_KEYS: Record<string, MessageKey> = {
   spam_detection:
     'extracted.moderationAnalytics.moderationTransparencyPanel.spamDetection_6f4b2e95',
   vote_manipulation: 'extracted.shared.reportReasonFieldset.voteManipulation_6612069f',
+  proof: 'extracted.shared.reportReasonFieldset.askForProof',
 }
 
 const FALLBACK_LABEL_KEY: MessageKey = 'extracted.shared.reportReasonFieldset.other_f97e9da0'

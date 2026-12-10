@@ -62,6 +62,7 @@ export interface ModerationReport {
   case_id: string
   created_at: Date
   reviewed_at: Date | null
+  proof_deadline_at?: Date | null
   /** System-generated reports use the 'ban-evasion' system user. */
   reporter_user_id: string
   reporter_username?: string | null

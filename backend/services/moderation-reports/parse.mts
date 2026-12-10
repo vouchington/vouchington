@@ -42,12 +42,12 @@ export function parseCreateModerationReportInput(raw: {
       (MODERATION_REPORT_ENTITY_TYPES as readonly string[]).includes(raw.entityType) &&
       typeof raw.entityId === 'string' &&
       isUUID(raw.entityId) &&
-      raw.reason === 'vote_manipulation' &&
+      (raw.reason === 'vote_manipulation' || raw.reason === 'proof') &&
       raw.entityType !== 'post'
     ) {
       throw new ReportValidationError(
         'invalid_reason',
-        'vote_manipulation reason is only valid for posts',
+        `${raw.reason} reason is only valid for posts`,
       )
     }
 
@@ -81,10 +81,7 @@ const reportValidationMessages: Record<ReportValidationError['code'], string> = 
 }
 
 function reportValidationMessage(error: ReportValidationError): string {
-  if (
-    error.code === 'invalid_reason' &&
-    error.message === 'vote_manipulation reason is only valid for posts'
-  ) {
+  if (error.code === 'invalid_reason' && error.message.endsWith('reason is only valid for posts')) {
     return error.message
   }
 

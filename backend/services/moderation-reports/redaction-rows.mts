@@ -36,6 +36,7 @@ export function redactModerationReportRows(
       community_ban_evasion: _cbe,
       is_system_generated: _sg,
       automatic_judgement_enabled: _aje,
+      proof_deadline_at: _p,
       ...rest
     } = report
     // Hidden = private/followers-only or soft-deleted: withhold content-derived data.

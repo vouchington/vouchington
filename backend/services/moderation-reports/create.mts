@@ -9,6 +9,7 @@ import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import onError from '@modules/on-error'
+import { canFlagPostForProof } from '@ts-shared/utils/moderation-reports'
 import type { ModerationReport } from './config.mts'
 import { decorateModerationEnqueueError } from './enqueue-observability.mts'
 import { enqueueReportIntegrityCheck } from './integrity.mts'
@@ -47,6 +48,9 @@ export async function createModerationReport(
 ): Promise<CreateModerationReportResult> {
   if (options && Reflect.ownKeys(options).some(key => key !== 'query'))
     throw new TypeError('Only query is supported for moderation report creation')
+  if (input.reason === 'proof') {
+    assert(input.entityType === 'post', 422, 'proof reason is only valid for posts')
+  }
   await assertReportableEntity(currentUserId, input)
 
   const run = async (query: TransactionQuery) => {
@@ -61,6 +65,7 @@ export async function createModerationReport(
   return result
 
   function notify(report: ModerationReport): void {
+    if (report.reason === 'proof') return
     // N2: alert staff immediately for critical-severity reports (e.g. illegal_content)
     if (getPolicySeverity(input.reason) === 'critical') {
       void createCriticalModerationAlertNotification(report.id).catch(onError)
@@ -150,6 +155,13 @@ async function assertReportablePost(
     404,
     'Reportable entity not found',
   )
+  if (input.reason === 'proof') {
+    assert(
+      canFlagPostForProof(currentUser),
+      403,
+      'Asking for proof requires a verified account and a paid membership',
+    )
+  }
 }
 
 function enqueueReportJudgementIfContextChanged(

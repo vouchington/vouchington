@@ -15,6 +15,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface Props {
   entityType: ReportableEntityType
   reason: ReportReason | null
+  canFlagForProof?: boolean
   onSelect: (reason: ReportReason) => void
 }
 
@@ -27,6 +28,7 @@ const REPORT_REASON_PW_SUFFIX: Record<ReportReason, string> = {
   misinformation: 'misinformation',
   illegal_content: 'illegal-content',
   vote_manipulation: 'vote-manipulation',
+  proof: 'proof',
   other: 'other',
 }
 
@@ -39,10 +41,16 @@ const REPORT_REASON_LABEL_KEYS: Record<ReportReason, MessageKey> = {
   misinformation: 'extracted.shared.reportReasonFieldset.misinformation_34d52e35',
   illegal_content: 'extracted.shared.reportReasonFieldset.illegalContent_641a0f48',
   vote_manipulation: 'extracted.shared.reportReasonFieldset.voteManipulation_6612069f',
+  proof: 'extracted.shared.reportReasonFieldset.askForProof',
   other: 'extracted.shared.reportReasonFieldset.other_f97e9da0',
 }
 
-export function ReportReasonFieldset({ entityType, reason, onSelect }: Props) {
+export function ReportReasonFieldset({
+  entityType,
+  reason,
+  onSelect,
+  canFlagForProof = false,
+}: Props) {
   const t = useTranslations()
   return (
     <div className='space-y-2'>
@@ -55,7 +63,7 @@ export function ReportReasonFieldset({ entityType, reason, onSelect }: Props) {
         onValueChange={(value: string) => onSelect(value as ReportReason)}
         className='gap-1'
       >
-        {getVisibleReportReasonOptions(entityType).map(option => {
+        {getVisibleReportReasonOptions(entityType, canFlagForProof).map(option => {
           const id = `report-reason-input-${option.value}`
           return (
             <Label
@@ -95,8 +103,10 @@ export function ReportReasonFieldset({ entityType, reason, onSelect }: Props) {
   )
 }
 
-function getVisibleReportReasonOptions(entityType: ReportableEntityType) {
-  return MODERATION_REPORT_REASON_OPTIONS.filter(
-    option => option.value !== 'vote_manipulation' || entityType === 'post',
-  )
+function getVisibleReportReasonOptions(entityType: ReportableEntityType, canFlagForProof: boolean) {
+  return MODERATION_REPORT_REASON_OPTIONS.filter(option => {
+    if (option.value === 'proof') return entityType === 'post' && canFlagForProof
+    if (option.value === 'vote_manipulation') return entityType === 'post'
+    return true
+  })
 }

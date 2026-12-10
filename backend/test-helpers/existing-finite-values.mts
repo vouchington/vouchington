@@ -18,6 +18,7 @@ export const EXISTING_FINITE_VALUES = {
     'illegal_content',
     'other',
     'vote_manipulation',
+    'proof',
   ],
   moderation_report_resolution_actions: ['reviewed', 'actioned', 'dismissed'],
   moderation_training_event_types: [

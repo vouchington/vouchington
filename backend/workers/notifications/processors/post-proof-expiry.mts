@@ -1,0 +1,33 @@
+import { readProofExpiryCandidates } from '@services/posts/proof-expiry-candidates'
+import { expirePostProofRequest } from '@services/posts/delete'
+import { enqueuePostProofExpiry } from '@queues/notifications/enqueues/post-proof-expiry'
+import type { PostProofExpiryData } from '@queues/background/enqueues/notifications-domain'
+
+const BATCH_SIZE = 100
+
+/** Walk one capped window; each mutation rechecks eligibility on the primary. */
+export async function processPostProofExpiry(data: PostProofExpiryData = {}) {
+  const evaluatedAt = data.evaluatedAt ?? new Date().toISOString()
+  const rows = await readProofExpiryCandidates({
+    evaluatedAt,
+    after: data.after,
+    limit: BATCH_SIZE,
+  })
+  const errors: unknown[] = []
+  /* oxlint-disable no-await-in-loop -- each deletion commits independently */
+  for (const row of rows) {
+    if (!row.eligible) continue
+    // A failure cannot stop the continuation from reaching later requests.
+    // no-mistakes-disable-next-line query-reached-per-item: each deletion preserves a separate post transaction and the page caps the number of candidates.
+    await expirePostProofRequest(row.post_id, row.id).catch((err: unknown) => {
+      errors.push(err)
+    })
+  }
+  /* oxlint-enable no-await-in-loop */
+  const last = rows.at(-1)
+  if (rows.length === BATCH_SIZE && last) {
+    await enqueuePostProofExpiry({ evaluatedAt, after: { deadline: last.deadline, id: last.id } })
+  }
+  if (errors.length) throw new AggregateError(errors, 'Post proof expiry failed')
+  return { scanned: rows.length, hasMore: rows.length === BATCH_SIZE }
+}

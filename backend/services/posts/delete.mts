@@ -1,7 +1,7 @@
 import type { PrivateUser } from '@services/users/types'
 import type { Post } from './types.mts'
 import type { CommunityMemberRole } from '@services/communities/types'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { enqueueOnPostDeleted } from '@queues/entity-listeners/enqueues'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import {
@@ -10,8 +10,9 @@ import {
   assertDelegatedPostActorActive,
 } from './authorization.mts'
 import assert from 'http-assert'
+import createHttpError from 'http-errors'
 import { createPostRevision } from '@services/post-revisions'
-import { dismissPendingReportsForDeletedEntity } from '@services/moderation-reports/resolve'
+import { dismissPendingReportsForDeletedEntity } from '@services/moderation-reports/dismiss-deleted'
 import { dismissPendingDisputesForDeletedReview } from '@services/review-disputes/resolve'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { recordPostPublicationChange } from '@services/post-publication'
@@ -21,6 +22,10 @@ import { lockDelegatedPostThread } from './delegated-write-locks.mts'
 import onError from '@modules/on-error'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import { rearmNextPostBanEvasionEmbedding } from './ban-evasion-embeddings.mts'
+import { isPostProofLegalHoldError } from './proof-access.mts'
+import { prepareExpiredPostProofRemoval } from './proof-expiry.mts'
+import { getPostByAny } from './get.mts'
+import { getModerationSystemUserId } from '@services/users/system-users'
 
 export const deletePost = async (
   deleter: PrivateUser,
@@ -28,17 +33,39 @@ export const deletePost = async (
   options?: { communityMemberRole?: CommunityMemberRole | null; delegated?: boolean },
 ) => {
   assert(currentUserCanDeletePost(deleter, post, options), 403, 'Forbidden')
+  await deletePostWithSideEffects(deleter.id, post, options?.delegated ? deleter : undefined)
+}
+
+export async function expirePostProofRequest(postId: string, reportId: string): Promise<boolean> {
+  const post = await getPostByAny(postId, { readOnly: false })
+  if (!post) return false
+  const systemUserId = await getModerationSystemUserId()
+  return deletePostWithSideEffects(systemUserId, post, undefined, reportId)
+}
+
+async function deletePostWithSideEffects(
+  deleterId: string,
+  post: Post,
+  delegatedActor?: PrivateUser,
+  expiredProofReportId?: string,
+): Promise<boolean> {
   try {
     await using query = await beginTransaction()
+    if (
+      expiredProofReportId &&
+      !(await prepareExpiredPostProofRemoval(query, post.id, expiredProofReportId, deleterId))
+    ) {
+      return false
+    }
     let rowCount: number | null = null
     await runSequentially([
       async () => {
-        if (options?.delegated) await assertDelegatedPostActorActive(deleter.id, { query })
+        if (delegatedActor) await assertDelegatedPostActorActive(delegatedActor.id, { query })
       },
       async () => {
-        if (options?.delegated) {
+        if (delegatedActor) {
           await lockDelegatedPostThread(query, post.id)
-          await loadWritablePost(deleter, post.id, 'delete', { query })
+          await loadWritablePost(delegatedActor, post.id, 'delete', { query })
         }
       },
       async () => {
@@ -58,14 +85,10 @@ export const deletePost = async (
           )
         )
     `,
-          [deleter.id, post.id, options?.delegated ?? false],
+          [deleterId, post.id, Boolean(delegatedActor)],
         )
         rowCount = result.rowCount
-        assert(
-          !options?.delegated || rowCount === 1,
-          401,
-          'Delegated post deletion was not applied',
-        )
+        assert(!delegatedActor || rowCount === 1, 401, 'Delegated post deletion was not applied')
       },
     ])
     if ((rowCount ?? 0) > 0) {
@@ -77,7 +100,7 @@ export const deletePost = async (
             post.id,
             'delete',
             { deleted_at: { before: null, after: 'now' } },
-            deleter.id,
+            deleterId,
             { query },
           ),
         () =>
@@ -94,29 +117,48 @@ export const deletePost = async (
           }),
       ])
     }
+    if (expiredProofReportId) await settleDeletedPostModeration(deleterId, post, query)
     await query.commit()
   } catch (err) {
+    if (isPostProofLegalHoldError(err)) throw createHttpError(409, 'Post is under legal hold')
     await repairFailedImageDeliveryMutation({ postIds: [post.id] }).catch(onError)
     throw err
   }
 
   const admission = awaitReportedEnqueueAdmission(() => enqueueOnPostDeleted(post.id))
-  const isModerationDelete = deleter.id !== post.created_by_id
-  await Promise.all([
-    dismissPendingReportsForDeletedEntity(
-      post.post_type === 'comment' ? 'comment' : 'post',
-      post.id,
-    ),
-    isModerationDelete
-      ? recordModeratorAction(deleter.id, {
-          actionType: 'remove',
-          communityId: post.community_id ?? null,
-          postId: post.id,
-        })
-      : undefined,
+  if (!expiredProofReportId) await settleDeletedPostModeration(deleterId, post)
+  await admission
+  return true
+}
+
+async function settleDeletedPostModeration(
+  deleterId: string,
+  post: Post,
+  query?: TransactionQuery,
+) {
+  const options = query ? { query } : undefined
+  await runSequentially([
+    () =>
+      dismissPendingReportsForDeletedEntity(
+        post.post_type === 'comment' ? 'comment' : 'post',
+        post.id,
+        options,
+      ),
+    async () => {
+      if (deleterId !== post.created_by_id) {
+        await recordModeratorAction(
+          deleterId,
+          {
+            actionType: 'remove',
+            communityId: post.community_id ?? null,
+            postId: post.id,
+          },
+          options,
+        )
+      }
+    },
   ])
   if (post.post_type === 'review') {
-    await dismissPendingDisputesForDeletedReview(post.id)
+    await dismissPendingDisputesForDeletedReview(post.id, options)
   }
-  await admission
 }

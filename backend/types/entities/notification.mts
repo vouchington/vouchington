@@ -5,6 +5,7 @@ export type NotificationKind =
   | 'post_reply'
   | 'post_manual_send'
   | 'post_removed'
+  | 'post_proof_requested'
   | 'rss_item_new'
   | 'rss_item_manual_send'
   | 'follow'

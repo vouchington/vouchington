@@ -1,4 +1,7 @@
+import './report-modmail.mts'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
+import { isNativeClientTransportRequest } from '@modules/request-client-info'
+import { withNativeProofReason } from '../reports/native-proof-reason.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -10,15 +13,11 @@ import {
 import { loadCommunityForModerator, getCommunityOrThrow } from '@services/communities'
 import {
   resolveModerationReport,
-  getReporterForCommunityReport,
   MODERATION_REPORT_RESOLUTION_STATUSES,
   buildReportPageInfo,
 } from '@services/moderation-reports'
 import { listCommunityPendingModerationReports } from '@services/moderation-claims'
-import { assertNotSuspended, isModerationStaff } from '@services/users'
-import { getPrivateUserByAny } from '@services/users/get'
-import { findOrCreateDirectConversation } from '@services/messaging'
-import { areUsersBlockedOrMutedEitherWay } from '@services/entity-relations/check-block-mute'
+import { isModerationStaff } from '@services/users'
 import { defineQueryContract, queryEnum } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { parseReportCursor } from '@services/moderation-reports/cursor'
@@ -48,6 +47,7 @@ app.route('/api/v1/communities/:idOrSlug/reports/pending').get(async (ctx: Conte
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/communities/:idOrSlug/reports/pending')
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   const isStaff = isModerationStaff(currentUser)
+  const native = isNativeClientTransportRequest(ctx.req)
   // Site staff (admins + moderators) can access any community's reports without membership.
   const community = isStaff
     ? await getCommunityOrThrow(idOrSlug)
@@ -112,9 +112,10 @@ app.route('/api/v1/communities/:idOrSlug/reports/pending').get(async (ctx: Conte
         target_is_restricted: _tr,
         target_is_anonymous,
         post_moderation_context: _pmc,
+        proof_deadline_at: _proofDeadline,
         ...report
       }) => ({
-        ...report,
+        ...(native ? withNativeProofReason(report) : report),
         ...(isStaff
           ? {
               reporter_user_id,
@@ -141,37 +142,6 @@ app.route('/api/v1/communities/:idOrSlug/reports/pending').get(async (ctx: Conte
     }),
   })
 })
-app.route('/api/v1/communities/:idOrSlug/reports/:reportId/modmail').post(async (ctx: Context) => {
-  ctx.assert(ctx.request.is('json'), 415, 'Invalid Content-Type')
-  const currentUser = await requireAuth(
-    ctx,
-    'POST:/api/v1/communities/:idOrSlug/reports/:reportId/modmail',
-  )
-  assertNotSuspended(currentUser)
-  const { idOrSlug } = ctx.params as { idOrSlug: string }
-  const reportId = validateUUIDParam(ctx, 'reportId')
-  ctx.assert(isModerationStaff(currentUser), 403, 'Forbidden')
-  validateRequestContract(ctx, 'POST:/api/v1/communities/:idOrSlug/reports/:reportId/modmail', {
-    path: ctx.params,
-  })
-  const community = await getCommunityOrThrow(idOrSlug)
-  const reporterUserId = await getReporterForCommunityReport(reportId, community.id)
-  ctx.assert(reporterUserId, 404, 'Report not found in this community')
-  ctx.assert(reporterUserId !== currentUser.id, 400, 'Cannot send a message to yourself')
-  const reporterUser = await getPrivateUserByAny(reporterUserId)
-  ctx.assert(reporterUser, 422, 'Reporter account has been deleted')
-  ctx.assert(
-    !(await areUsersBlockedOrMutedEitherWay(currentUser.id, reporterUserId)),
-    422,
-    'Cannot contact reporter: a block or mute exists between you',
-  )
-  // Create a private DM between the staff member and the reporter so community
-  // moderators cannot discover the reporter's identity via the modmail inbox.
-  const conversation = await findOrCreateDirectConversation(currentUser.id, reporterUserId)
-  ctx.setStatus(201)
-  ctx.json({ conversation })
-})
-
 app.route('/api/v1/communities/:idOrSlug/reports/:reportId').patch(async (ctx: Context) => {
   const currentUser = await requireAuth(
     ctx,
@@ -196,5 +166,10 @@ app.route('/api/v1/communities/:idOrSlug/reports/:reportId').patch(async (ctx: C
     status,
   })
 
-  ctx.json({ report: isModerationStaff(currentUser) ? report : redactCommunityReport(report) })
+  const visibleReport = isModerationStaff(currentUser) ? report : redactCommunityReport(report)
+  ctx.json({
+    report: isNativeClientTransportRequest(ctx.req)
+      ? withNativeProofReason(visibleReport)
+      : visibleReport,
+  })
 })

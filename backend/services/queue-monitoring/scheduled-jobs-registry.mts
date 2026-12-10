@@ -8,6 +8,7 @@ const SCHEDULED_JOB_API_ORDER = [
   'ses-inbound-reconciliation',
   'community-activity-digest-weekly',
   'notification-push-intent-recovery',
+  'post-proof-expiry',
   'media-delivery-registry-reconciliation',
   'copyright-action-reconciliation-forms',
   'copyright-action-reconciliation-decisions',

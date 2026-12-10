@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { ImagesFieldset } from './post-form-images-fieldset'
 import { AdvancedOptions } from './post-form/advanced-options'
 import { CommunitySelect } from './post-form/community-select'
@@ -17,6 +18,7 @@ import type { PostFormProps } from './post-form/types'
 
 export function PostForm(props: PostFormProps) {
   const form = usePostFormController(props)
+  const t = useTranslations()
   return (
     <>
       <form
@@ -55,6 +57,24 @@ export function PostForm(props: PostFormProps) {
           structuredData={form.structuredData}
           userFinancialProfile={form.userFinancialProfile}
         />
+        {!form.isEdit && (form.postType === 'review' || form.postType === 'data_point') && (
+          <div className='space-y-2'>
+            <label htmlFor='post-proof-file'>{t('shared.proof.optionalFileLabel')}</label>
+            <p>{t('shared.proof.privacy')}</p>
+            <input
+              id='post-proof-file'
+              type='file'
+              accept='image/png,image/jpeg,application/pdf'
+              onChange={event => form.setProofFile(event.target.files?.[0] ?? null)}
+            />
+            {form.proofFile &&
+              (form.proofFile.size === 0 ||
+                form.proofFile.size > 1024 * 1024 ||
+                !['image/png', 'image/jpeg', 'application/pdf'].includes(form.proofFile.type)) && (
+                <p role='alert'>{t('shared.proof.invalidFile')}</p>
+              )}
+          </div>
+        )}
         <RelatedUrls urls={form.initialRelatedUrls} />
         <ImagesFieldset
           images={form.imageState.images}
@@ -108,6 +128,10 @@ export function PostForm(props: PostFormProps) {
           disabled={
             form.submit.isSubmitting ||
             form.imageState.isUploading ||
+            (form.proofFile !== null &&
+              (form.proofFile.size === 0 ||
+                form.proofFile.size > 1024 * 1024 ||
+                !['image/png', 'image/jpeg', 'application/pdf'].includes(form.proofFile.type))) ||
             !form.reviewMetrics.valid ||
             (!form.isEdit && !form.turnstile.token)
           }

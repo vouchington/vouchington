@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest'
+import { read, write } from '@data-stores/psql'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import {
+  createTestMembership,
+  createTestUser,
+  insertTestPost,
+  insertTestVerifiedIdentity,
+  setUserVerificationFields,
+  WEB_PROVENANCE,
+} from '@voucha/test-helpers'
+import { createModerationReport } from '@services/moderation-reports/create'
+import { getModerationReportById } from '@services/moderation-reports/get-by-id'
+import { expirePostProofRequest } from '@services/posts/delete'
+import { getPostByAny } from '@services/posts/get'
+import { listNotifications } from '@services/notifications'
+
+const examplePdf = Buffer.from('%PDF-1.7\n% example evidence\n%%EOF\n')
+
+async function createProofPost() {
+  const author = await createTestUser()
+  const postId = await insertTestPost({
+    createdById: author.id,
+    slug: `post-proof-${crypto.randomUUID()}`,
+    postType: 'discussion',
+    title: 'Post evidence test',
+    markdown: 'Post evidence stays private.',
+  })
+  const authorRequest = createRequest()
+  await authorRequest.authenticateAs(author)
+  return { postId, author, authorRequest, proofPath: `/api/v1/posts/${postId}/proof` }
+}
+
+async function createProofFlag(postId: string) {
+  const reporter = await createTestUser()
+  const nonce = crypto.randomUUID()
+  await insertTestVerifiedIdentity(
+    reporter.id,
+    nonce.replaceAll('-', '').padEnd(64, '0'),
+    `vs_${nonce}`,
+  )
+  await setUserVerificationFields(reporter.id, {
+    verificationStatus: 'verified',
+    verifiedBadgeVisible: false,
+  })
+  await createTestMembership({ user_id: reporter.id, plan: 'plus' })
+  const { report } = await createModerationReport(reporter.id, WEB_PROVENANCE, {
+    entityType: 'post',
+    entityId: postId,
+    reason: 'proof',
+    note: null,
+  })
+  return report
+}
+
+describe('post proof', () => {
+  it('only lets administrators read proof and publishes verification until the author removes it', async () => {
+    const { postId, authorRequest, proofPath } = await createProofPost()
+    const [admin, moderator] = await Promise.all([
+      createTestUser({ administrator: true }),
+      createTestUser({ extraRoles: ['moderator'] }),
+    ])
+    const adminRequest = createRequest()
+    const moderatorRequest = createRequest()
+    await Promise.all([
+      adminRequest.authenticateAs(admin),
+      moderatorRequest.authenticateAs(moderator),
+    ])
+    const report = await createProofFlag(postId)
+    const deadline = new Date(Date.now() + 60_000).toISOString()
+    await moderatorRequest
+      .post(`/api/v1/reports/${report.id}/proof-request`)
+      .send({ deadline })
+      .expect(204)
+    await authorRequest
+      .get(proofPath)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ proofRequestedUntil: deadline, hasProof: false })
+      })
+    await authorRequest
+      .post(proofPath)
+      .send({ contentBase64: examplePdf.toString('base64') })
+      .expect(204)
+
+    await Promise.all([
+      authorRequest.get(`${proofPath}/file`).expect(403),
+      moderatorRequest.get(`${proofPath}/file`).expect(403),
+      createRequest().get(`${proofPath}/file`).expect(401),
+    ])
+    await adminRequest
+      .get(`${proofPath}/file`)
+      .expect('Cache-Control', 'private, no-store')
+      .expect('Content-Disposition', 'attachment; filename="proof.pdf"')
+      .expect(200)
+      .expect(({ body }) => expect(body).toEqual(examplePdf))
+    const { body } = await adminRequest.get(proofPath).expect(200)
+    await adminRequest.post(`${proofPath}/verify`).send({ proofId: body.proofId }).expect(204)
+    await expect(getModerationReportById(report.id, { primary: true })).resolves.toMatchObject({
+      status: 'reviewed',
+    })
+    await expect(getPostByAny(postId, { readOnly: false })).resolves.toMatchObject({
+      proof_verified: true,
+    })
+
+    await authorRequest.delete(proofPath).expect(204)
+    await adminRequest.get(`${proofPath}/file`).expect(404)
+    await expect(getPostByAny(postId, { readOnly: false })).resolves.toMatchObject({
+      proof_verified: false,
+    })
+  })
+
+  it('preserves held evidence through deletion attempts and erases it when the hold is lifted and the post is deleted', async () => {
+    const { postId, authorRequest, proofPath } = await createProofPost()
+    const admin = await createTestUser({ administrator: true })
+    const adminRequest = createRequest()
+    await adminRequest.authenticateAs(admin)
+    await authorRequest
+      .post(proofPath)
+      .send({ contentBase64: examplePdf.toString('base64') })
+      .expect(204)
+    await adminRequest.post(`${proofPath}/hold`).send({}).expect(204)
+    await authorRequest.delete(proofPath).expect(409)
+    await authorRequest.delete(`/api/v1/posts/${postId}`).expect(409)
+    await adminRequest.get(`${proofPath}/file`).expect(200)
+    await adminRequest.delete(`${proofPath}/hold`).expect(204)
+    await authorRequest.delete(`/api/v1/posts/${postId}`).expect(204)
+    const { rows } = await read(
+      '/* post-proof-test: check retained evidence */ SELECT id FROM post_proofs WHERE post_id = $1',
+      [postId],
+      { readOnly: false },
+    )
+    expect(rows).toEqual([])
+  })
+
+  it('uses the existing deletion path after an unanswered proof request expires', async () => {
+    const { postId, author } = await createProofPost()
+    const admin = await createTestUser({ administrator: true })
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    const report = await createProofFlag(postId)
+    await request
+      .post(`/api/v1/reports/${report.id}/proof-request`)
+      .send({ deadline: new Date(Date.now() + 60_000).toISOString() })
+      .expect(204)
+    // Move only this fixture's deadline past the clock to exercise elapsed-request processing.
+    await write(
+      '/* post-proof-test: elapse deadline */ UPDATE moderation_reports SET proof_deadline_at = CURRENT_TIMESTAMP WHERE id = $1',
+      [report.id],
+    )
+    await expect(expirePostProofRequest(postId, report.id)).resolves.toBe(true)
+    await expect(getPostByAny(postId, { readOnly: false })).resolves.toBeNull()
+    await expect(getModerationReportById(report.id, { primary: true })).resolves.toMatchObject({
+      status: 'actioned',
+    })
+    const notificationPage = await listNotifications(author.id, { readOnly: false })
+    expect(
+      Object.values(notificationPage.notifications).map(notification => notification.kind),
+    ).toEqual(expect.arrayContaining(['post_proof_requested', 'post_removed']))
+  })
+})

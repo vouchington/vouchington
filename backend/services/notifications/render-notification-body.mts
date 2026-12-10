@@ -4,6 +4,7 @@ import type { NotificationHydration } from './types.mts'
 
 const PREFIX = 'notifications.kind.'
 const SIMPLE_BODIES = new Set([
+  'post_proof_requested',
   'report_reviewed',
   'review_actioned_removed',
   'review_actioned_note',

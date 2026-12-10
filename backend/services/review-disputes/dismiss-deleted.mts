@@ -1,8 +1,12 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
-export async function dismissPendingDisputesForDeletedReview(postId: string): Promise<number> {
-  const { rows } = await write(sql`/* dismissPendingDisputesForDeletedReview */
+export async function dismissPendingDisputesForDeletedReview(
+  postId: string,
+  options?: QueryOptions,
+): Promise<number> {
+  const { rows } = await write(
+    sql`/* dismissPendingDisputesForDeletedReview */
     WITH dismissed AS (
       -- no-mistakes-disable-next-line postgres-bounded-statements -- The post index scopes the deletion effect. Every pending dispute for the deleted review must be dismissed and produce its lifecycle change in this statement.
       UPDATE review_disputes
@@ -20,6 +24,8 @@ export async function dismissPendingDisputesForDeletedReview(postId: string): Pr
       FROM dismissed
     )
     SELECT id FROM dismissed
-  `)
+  `,
+    options,
+  )
   return rows.length
 }

@@ -1,3 +1,5 @@
+import { NOTIFICATIONS_POST_PROOF_EXPIRY_JOB } from '@queues/background/enqueues/post-proof-expiry-job'
+import { enqueuePostProofExpiry } from './post-proof-expiry.mts'
 import { defineScheduledJobManifest } from '@modules/scheduled-job-manifest'
 import { toSchedulerTemplateOptions } from '@vouchington/worker-runtime/schedule-manifest'
 import { BACKGROUND_QUEUE_NAME } from '@queues/background/config'
@@ -47,6 +49,20 @@ function copyrightActionReconcileSchedule(stage: CopyrightActionReconcileStage):
 }
 
 export const scheduledJobManifest = defineScheduledJobManifest(BACKGROUND_QUEUE_NAME, [
+  {
+    schedulerId: 'post-proof-expiry',
+    repeat: { pattern: '*/5 * * * *' },
+    template: scheduleTemplate(NOTIFICATIONS_POST_PROOF_EXPIRY_JOB),
+    operatorSurfaces: [
+      {
+        kind: 'scheduled-jobs',
+        id: 'post-proof-expiry',
+        schedule: '*/5 * * * *',
+        description: 'Remove posts whose proof requests have expired',
+        trigger: enqueuePostProofExpiry,
+      },
+    ],
+  },
   {
     schedulerId: 'copyright-dsa-statement-reconciliation',
     repeat: { pattern: '*/5 * * * *' },

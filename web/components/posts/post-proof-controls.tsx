@@ -1,0 +1,200 @@
+'use client'
+
+import { useEffect, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { formatUtcDateTime } from '@ts-shared/utils/format'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { Button } from '@/components/ui/button'
+import onError, { onSuccess } from '@/lib/on-error'
+import {
+  downloadPostProof,
+  getPostProof,
+  liftPostProofHold,
+  placePostProofHold,
+  removePostProof,
+  uploadPostProof,
+  verifyPostProof,
+  type PostProofStatus,
+} from '@/lib/api/client/post-proof'
+
+export function PostProofControls({
+  postId,
+  isOwner,
+  isAdmin,
+}: {
+  postId: string
+  isOwner: boolean
+  isAdmin: boolean
+}) {
+  const t = useTranslations()
+  const locale = useUiLocale()
+  const router = useRouter()
+  const [refreshing, startTransition] = useTransition()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [status, setStatus] = useState<PostProofStatus | null>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [revision, setRevision] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getPostProof(postId, controller.signal)
+      .then(result => {
+        if (!controller.signal.aborted) setStatus(result)
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoadError(true)
+          onError(err, { fallback: t('shared.proof.loadFailed') })
+        }
+      })
+    return () => controller.abort()
+  }, [postId, revision, t])
+
+  function reloadProof() {
+    setStatus(null)
+    setLoadError(false)
+    setRevision(value => value + 1)
+  }
+
+  async function act(action: () => Promise<void>, message: string) {
+    setBusy(true)
+    try {
+      await action()
+      onSuccess(message)
+      setFile(null)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      reloadProof()
+      startTransition(() => router.refresh())
+    } catch (err) {
+      onError(err, { fallback: t('shared.proof.updateFailed') })
+      reloadProof()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function download() {
+    setBusy(true)
+    try {
+      const { file: blob, filename } = await downloadPostProof(postId)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (err) {
+      onError(err, { fallback: t('shared.proof.loadFailed') })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const invalidFile =
+    file !== null &&
+    (file.size === 0 ||
+      file.size > 1024 * 1024 ||
+      !['image/png', 'image/jpeg', 'application/pdf'].includes(file.type))
+
+  if (loadError)
+    return (
+      <button
+        type='button'
+        onClick={reloadProof}
+      >
+        {t('shared.proof.retryLoad')}
+      </button>
+    )
+  if (!status) return <p>{t('shared.proof.loading')}</p>
+  return (
+    <section
+      aria-label={t('shared.proof.heading')}
+      className='space-y-2 border-t pt-4'
+    >
+      <h2 className='font-semibold'>{t('shared.proof.heading')}</h2>
+      <p>{t('shared.proof.privacy')}</p>
+      {status.proofRequestedUntil && (
+        <p>
+          {t('shared.proof.requestedUntil', {
+            deadline: formatUtcDateTime(status.proofRequestedUntil, locale),
+          })}
+        </p>
+      )}
+      <p>
+        {status.hasProof ? t('shared.proof.attached') : t('shared.proof.none')}{' '}
+        {status.proofVerified ? t('shared.proof.verified') : ''}
+      </p>
+      {status.legalHold && <p>{t('shared.proof.holdBlocks')}</p>}
+      {isOwner && !status.hasProof && (
+        <div className='space-y-2'>
+          <label htmlFor={`proof-${postId}`}>{t('shared.proof.fileLabel')}</label>
+          <input
+            id={`proof-${postId}`}
+            ref={fileInputRef}
+            type='file'
+            accept='image/png,image/jpeg,application/pdf'
+            onChange={event => setFile(event.target.files?.[0] ?? null)}
+          />
+          {invalidFile && <p role='alert'>{t('shared.proof.invalidFile')}</p>}
+          <Button
+            type='button'
+            disabled={busy || refreshing || !file || invalidFile}
+            onClick={async () => {
+              if (file) await act(() => uploadPostProof(postId, file), t('shared.proof.uploaded'))
+            }}
+          >
+            {t('shared.proof.upload')}
+          </Button>
+        </div>
+      )}
+      {isOwner && status.hasProof && !status.legalHold && (
+        <Button
+          type='button'
+          disabled={busy || refreshing}
+          onClick={() => act(() => removePostProof(postId), t('shared.proof.removed'))}
+        >
+          {t('shared.proof.remove')}
+        </Button>
+      )}
+      {isAdmin && status.hasProof && (
+        <div className='flex flex-wrap gap-2'>
+          <Button
+            type='button'
+            disabled={busy || refreshing}
+            onClick={download}
+          >
+            {t('shared.proof.download')}
+          </Button>
+          {!status.proofVerified && status.proofId && (
+            <Button
+              type='button'
+              disabled={busy || refreshing}
+              onClick={() =>
+                act(() => verifyPostProof(postId, status.proofId!), t('shared.proof.verified'))
+              }
+            >
+              {t('shared.proof.verify')}
+            </Button>
+          )}
+        </div>
+      )}
+      {isAdmin && (
+        <Button
+          type='button'
+          disabled={busy || refreshing}
+          onClick={() =>
+            act(
+              () => (status.legalHold ? liftPostProofHold(postId) : placePostProofHold(postId)),
+              status.legalHold ? t('shared.proof.holdLifted') : t('shared.proof.holdPlaced'),
+            )
+          }
+        >
+          {status.legalHold ? t('shared.proof.liftHold') : t('shared.proof.placeHold')}
+        </Button>
+      )}
+    </section>
+  )
+}

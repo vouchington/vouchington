@@ -16,11 +16,31 @@ See also:
 
 ## Reporter privacy
 
-- The reporter is stored but never exposed to the reported user, who is not notified.
+- The reporter is stored but never exposed to the reported user. A moderator's proof request
+  notifies the author without identifying the reporter.
 - Staff see full report rows. Community owners and moderators see community-scoped summaries
   without reporter identity, reporter notes, or note-derived AI judgements.
 - Pending queues hide reports whose target was deleted, and deleting a post or comment dismisses its
   pending reports.
+
+## Post proof
+
+Verified members on an active paid plan can flag a post for proof. Site moderators can request
+proof from the author with a deadline. The report stays pending while proof is requested, and the
+author receives a notification linking to the post. A recurring job removes posts with unanswered
+requests through normal post deletion. An open hold defers that removal. An upload submitted by
+the deadline satisfies the deadline even if the author later removes the file.
+
+Authors can also attach proof when creating a review or data point. The upload asks authors to
+cover account numbers and other personal details. Uploaded files live in encrypted private
+storage tied to the post. Only administrators can download them. An administrator verifies a
+specific attachment, which adds a public badge and settles any open request. Settling a report
+retains the attachment, and author removal clears the verification badge.
+
+Administrators can place and release post-scoped legal holds. An open hold blocks author proof
+removal and post deletion. Posts retain evidence until author removal or post deletion. The
+copyright restriction holds are scoped to copyright claims, so post holds follow their placement
+and release lifecycle with a post foreign key.
 
 ## Reports about a community moderator's own content
 

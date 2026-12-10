@@ -18,6 +18,7 @@ import { ApiError } from '@vouchington/api-client'
 import { ReportDialogForm } from './report-dialog-form'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { getReportStorageKey, getReportSubmittedKey, REPORT_SUBMITTED_EVENT } from './report-state'
+import { useOptionalAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 function hasAlreadyReported(entityType: ReportableEntityType, entityId: string) {
@@ -47,6 +48,7 @@ interface Props {
 
 export function ReportDialog({ entityType, entityId, open, onOpenChange }: Props) {
   const t = useTranslations()
+  const canFlagForProof = useOptionalAuth()?.currentUser?.canFlagPostForProof === true
   const [reason, setReason] = useState<ReportReason | null>(null)
   const [note, setNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -72,7 +74,7 @@ export function ReportDialog({ entityType, entityId, open, onOpenChange }: Props
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (submitting || !reason) return
+    if (submitting || !reason || (reason === 'proof' && !canFlagForProof)) return
     setInlineError(null)
     setSubmitting(true)
     let keepFormOpen = true
@@ -90,7 +92,10 @@ export function ReportDialog({ entityType, entityId, open, onOpenChange }: Props
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) {
         toast.error(t('extracted.shared.reportDialog.youAreReportingTooOftenPlease_c85f5e99'))
-      } else if (err instanceof ApiError && (err.status === 404 || err.status === 422)) {
+      } else if (
+        err instanceof ApiError &&
+        (err.status === 404 || err.status === 422 || (err.status === 403 && reason === 'proof'))
+      ) {
         setInlineError(err.message)
       } else {
         setInlineError(t('extracted.shared.reportDialog.failedToSubmitReportPleaseTry_88dbc422'))
@@ -128,7 +133,8 @@ export function ReportDialog({ entityType, entityId, open, onOpenChange }: Props
         ) : (
           <ReportDialogForm
             entityType={entityType}
-            reason={reason}
+            reason={reason === 'proof' && !canFlagForProof ? null : reason}
+            canFlagForProof={canFlagForProof}
             onSelectReason={setReason}
             note={note}
             onNoteChange={setNote}

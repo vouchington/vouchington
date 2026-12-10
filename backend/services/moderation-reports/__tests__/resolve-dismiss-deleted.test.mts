@@ -13,7 +13,7 @@ import { findOpenCaseForEntity } from '@services/moderation-cases'
 import { listNotifications } from '@services/notifications'
 import { getModerationSystemUserId } from '@services/users/system-users'
 import { getModerationReportById } from '../get-by-id.mts'
-import { dismissPendingReportsForDeletedEntity } from '../resolve.mts'
+import { dismissPendingReportsForDeletedEntity } from '../dismiss-deleted.mts'
 
 describe('dismissPendingReportsForDeletedEntity', () => {
   it('dismisses all pending reports for the entity and closes the case', async () => {

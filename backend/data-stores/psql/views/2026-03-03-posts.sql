@@ -228,7 +228,11 @@ CREATE OR REPLACE VIEW view_posts AS
     posts.url_id,
     pl.locked_at,
     pl.locked_by_id,
-    clearance.clearance_reason
+    clearance.clearance_reason,
+    EXISTS (
+      SELECT 1 FROM post_proofs proof
+      WHERE proof.post_id = posts.id AND proof.verified_at IS NOT NULL
+    ) AS proof_verified
   FROM posts
   JOIN view_post_clearance_status clearance ON clearance.post_id = posts.id
   LEFT JOIN LATERAL (

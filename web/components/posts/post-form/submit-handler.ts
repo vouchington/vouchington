@@ -1,3 +1,4 @@
+import { uploadPostProof } from '@/lib/api/client/post-proof'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { getContributionLimitDisplayMessages } from '@/lib/api/contribution-limit-message'
@@ -26,6 +27,7 @@ export function usePostFormSubmit({
   onCaptchaConsumed,
   onDataPointFieldErrors,
   onSubmitted,
+  proofFile,
 }: {
   communityPendingRedirectPath?: string
   communitySlug?: string
@@ -41,6 +43,7 @@ export function usePostFormSubmit({
   /** Called when the API rejects structured data and names a field the form marks inline. */
   onDataPointFieldErrors?: (errors: DataPointFieldErrors) => void
   onSubmitted?: (href: string) => void
+  proofFile?: File | null
 }) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
@@ -54,7 +57,18 @@ export function usePostFormSubmit({
     try {
       const saved = await submitPost(submitInput(), t('shared.postImageUpdateLimit'))
       shouldResetSubmitting = false
-      onSuccess(isEdit ? 'Post updated' : 'Post created')
+      let proofUploadFailed = false
+      if (!isEdit && proofFile) {
+        try {
+          await uploadPostProof(saved.post.id, proofFile)
+        } catch (err) {
+          proofUploadFailed = true
+          onError(new Error(t('shared.proof.postSavedUploadFailed'), { cause: err }), {
+            fallback: t('shared.proof.postSavedUploadFailed'),
+          })
+        }
+      }
+      if (!proofUploadFailed) onSuccess(isEdit ? 'Post updated' : 'Post created')
       const pendingRedirectPath =
         communityPendingRedirectPath ??
         (communitySlug ? communityPendingPostsHref({ slug: communitySlug }) : undefined)
@@ -63,6 +77,7 @@ export function usePostFormSubmit({
         saved.communityPostReview.rejected_at === null &&
         saved.communityPostReview.unpublished_at === null
       const href =
+        !proofUploadFailed &&
         !isEdit &&
         communitySlug &&
         pendingRedirectPath &&

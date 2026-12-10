@@ -36,7 +36,10 @@ export async function insertModerationReport(
       : sql` IS NOT NULL`,
   )
   query.append(
-    sql` DO UPDATE SET reason = EXCLUDED.reason, note = EXCLUDED.note RETURNING (xmax = 0) AS inserted, id, case_id, created_at, reviewed_at, reporter_user_id, reason, note, 'pending'::text AS status, resolved_by_id`,
+    sql` DO UPDATE SET
+      reason = CASE WHEN moderation_reports.reason = 'proof' THEN moderation_reports.reason ELSE EXCLUDED.reason END,
+      note = CASE WHEN moderation_reports.reason = 'proof' AND EXCLUDED.reason <> 'proof' THEN moderation_reports.note ELSE EXCLUDED.note END
+      RETURNING (xmax = 0) AS inserted, id, case_id, created_at, reviewed_at, reporter_user_id, reason, note, 'pending'::text AS status, resolved_by_id`,
   )
 
   const { rows } = await write(query, { query: transaction })

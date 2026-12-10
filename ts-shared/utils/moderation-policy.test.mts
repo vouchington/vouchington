@@ -36,6 +36,7 @@ describe('moderation policy registry', () => {
       'misinformation',
       'illegal_content',
       'vote_manipulation',
+      'proof',
       'other',
     ])
   })
@@ -69,7 +70,7 @@ describe('moderation policy registry', () => {
     }
   })
 
-  it('report-only entries (vote_manipulation, other) have guidance field', () => {
+  it('report-only entries have guidance', () => {
     const reportOnlyAiOnly = MODERATION_POLICY.filter(e => e.isReportReason && !e.isAiCategory)
     expect(reportOnlyAiOnly.length).toBeGreaterThan(0)
     for (const entry of reportOnlyAiOnly) {

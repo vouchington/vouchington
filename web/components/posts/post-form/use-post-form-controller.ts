@@ -69,6 +69,7 @@ export function usePostFormController({
   const [language, setLanguage] = useState<string | null>(post?.declared_language ?? null)
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [saveToProfile, setSaveToProfile] = useState(false)
+  const [proofFile, setProofFile] = useState<File | null>(null)
   const slugRef = useRef(post?.slug ?? '')
   const initialSlugRef = useRef(post?.slug ?? '')
   const hpWebsiteRef = useRef<HTMLInputElement>(null)
@@ -100,6 +101,7 @@ export function usePostFormController({
     post,
     postType,
     privacy,
+    proofFile,
     push,
     reviews,
     saveToProfile,
@@ -148,6 +150,7 @@ export function usePostFormController({
     postType,
     preview,
     privacy,
+    proofFile,
     reviews,
     saveToProfile,
     selectedCommunitySlug,
@@ -159,6 +162,7 @@ export function usePostFormController({
     setLanguage,
     setMarkdown,
     setPrivacy,
+    setProofFile,
     setSaveToProfile,
     setStructuredData,
     setTitle,
