@@ -1,6 +1,5 @@
 import type { ExplainResult } from '@vouchington/explain-plan'
 import assert from 'node:assert/strict'
-import sql from 'sql-template-strings'
 import { read } from '@data-stores/psql'
 import { explainAnalyze } from '@voucha/test-helpers/explain-analyze'
 import { buildPostSearchQuery } from '@services/posts/search/query-builder'
@@ -115,9 +114,9 @@ export async function captureHackerNewsScaleReference(
   page: HackerNewsScalePage,
 ): Promise<void> {
   const reference = buildHackerNewsScaleReference(page.options, context.fixture.decisionInstant)
+  const text = `/* buildHackerNewsScaleJoinReference */\n${reference.text}`
   const { rows } = await withSeedAnchorClock(
-    () =>
-      read<HackerNewsScaleRow>(sql`/* buildHackerNewsScaleJoinReference */\n`.append(reference)),
+    () => read<HackerNewsScaleRow>(text, reference.values),
     context.fixture.decisionInstant.getTime(),
   )
   assert.deepEqual(
@@ -127,14 +126,14 @@ export async function captureHackerNewsScaleReference(
   )
   const modes = getExplainPlanCacheModes()
   for (const planCacheMode of modes) {
-    const input = { text: reference.text, values: reference.values, planCacheMode }
+    const input = { text, values: reference.values, planCacheMode }
     await hackerNewsCachePreparation('cold', eviction => {
       context.observations.push({ scenario: prefix, reference: true, planCacheMode, eviction })
     })(input)
     for (const cache of ['cold', 'warm'] as const) {
       const result = await explainAnalyze(
         `${prefix}-${page.name}-join-${cache}`,
-        reference.text,
+        text,
         reference.values,
         { planCacheMode },
       )
