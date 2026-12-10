@@ -98,9 +98,7 @@
     "user_rss_feed_import_row_discoveries.generation"
   ],
   "fenceColumns": [],
-  "latestPointerColumns": [
-    "membership_refund_attributions.latest_change_id"
-  ],
+  "latestPointerColumns": ["membership_refund_attributions.latest_change_id"],
   "crossTableTriggerFunctions": [
     "fn_create_copyright_action_attempt()",
     "fn_create_copyright_delivery_attempt()",
