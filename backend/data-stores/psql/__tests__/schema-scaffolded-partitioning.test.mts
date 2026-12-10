@@ -2,11 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { onGracefulShutdown } from '../index.mts'
 import { getPartitionRows } from '../../../test-helpers/data-stores/psql/election-schema.mts'
 
-const MONTHLY_LEDGER_TABLES = [
-  'community_post_review_changes',
-  'post_clearance_changes',
-  'mcp_call_audit_events',
-]
+const DEFAULT_DECISION_HISTORIES = ['community_post_review_changes', 'post_clearance_changes']
 const USER_KEY_RANGE_TABLES = [
   ['conversation_messages', 'conversation_id'],
   ['notifications', 'user_id'],
@@ -22,22 +18,33 @@ describe('deferred-partition scaffolding', () => {
     await onGracefulShutdown()
   })
 
-  it('range-partitions decision histories and MCP call audit on id with monthly children and no DEFAULT child', async () => {
-    const rows = await getPartitionRows(MONTHLY_LEDGER_TABLES)
-
-    for (const table of MONTHLY_LEDGER_TABLES) {
-      const children = rows.filter(row => row.table_name === table)
-      expect(children.length).toBeGreaterThan(0)
-      for (const child of children) {
-        expect(child).toMatchObject({
+  it('range-partitions decision histories on id with one DEFAULT child', async () => {
+    const rows = await getPartitionRows(DEFAULT_DECISION_HISTORIES)
+    for (const table of DEFAULT_DECISION_HISTORIES) {
+      expect(rows.filter(row => row.table_name === table)).toEqual([
+        {
           table_name: table,
           strategy: 'r',
           partition_key: 'RANGE (id)',
-        })
-        expect(child.child_name).toMatch(new RegExp(`^${table}__p_\\d{4}_\\d{2}$`, 'u'))
-        expect(child.child_bound).toMatch(/^FOR VALUES FROM \(/u)
-      }
-      expect(children.some(child => child.child_name === `${table}__default`)).toBe(false)
+          child_name: `${table}_default`,
+          child_bound: 'DEFAULT',
+        },
+      ])
+    }
+  })
+
+  it('range-partitions MCP call audit on id with monthly children and no DEFAULT child', async () => {
+    const table = 'mcp_call_audit_events'
+    const rows = await getPartitionRows([table])
+    expect(rows.length).toBeGreaterThan(0)
+    for (const child of rows) {
+      expect(child).toMatchObject({
+        table_name: table,
+        strategy: 'r',
+        partition_key: 'RANGE (id)',
+      })
+      expect(child.child_name).toMatch(new RegExp(`^${table}__p_\\d{4}_\\d{2}$`, 'u'))
+      expect(child.child_bound).toMatch(/^FOR VALUES FROM \(/u)
     }
   })
 

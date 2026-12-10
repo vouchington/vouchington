@@ -53,6 +53,7 @@ export async function cleanupPartitions(
       options.target.monthStart,
       options.query ?? write,
     )
+    // no-mistakes-disable-next-line query-reached-per-item: an operator target selects a single attached child and retires it in its own transaction.
     const outcomes = await retirePartitionsSequentially(candidates, retireOne)
     return { outcomes, hasMore: false }
   }
@@ -61,6 +62,7 @@ export async function cleanupPartitions(
     options.limit ?? DEFAULT_PARTITION_CLEANUP_LIMIT,
     options.after,
   )
+  // no-mistakes-disable-next-line query-reached-per-item: the bounded page retires children in dependency order with a separate commit or rollback for each child.
   const outcomes = await retirePartitionsSequentially(page.candidates, retireOne)
   for (const outcome of outcomes) console.info('Partition cleanup:', outcome)
   return { outcomes, hasMore: page.hasMore, nextCursor: page.nextCursor }
