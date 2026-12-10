@@ -1,0 +1,58 @@
+import '@/test-helpers/i18n/mock-json-messages'
+import { render, screen } from '@testing-library/react'
+import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
+import { describe, expect, it, vi } from 'vitest'
+import ExperiencesPage from '../page'
+import ExperienceLandingPage, { generateMetadata } from './page'
+
+vi.mock(import('@/lib/i18n/use-translations'), async importOriginal => ({
+  ...(await importOriginal()),
+  useTranslations: () => defaultTranslator,
+}))
+
+vi.mock(import('@/components/posts/post-list-page'), async importOriginal => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    PostListPage: (({ beforePosts }: Parameters<typeof actual.PostListPage>[0]) => (
+      <section>{beforePosts}</section>
+    )) as unknown as typeof actual.PostListPage,
+  }
+})
+
+describe('experience landing page', () => {
+  it('publishes the guide metadata and sends signed-out visitors to login before sharing', async () => {
+    const props = { params: Promise.resolve({ vertical: 'credit-cards' }) }
+    const metadata = await generateMetadata(props)
+
+    expect(metadata.title).toContain('Credit card experiences')
+    expect(metadata.alternates?.canonical).toBe('/experiences/credit-cards')
+    render(await ExperienceLandingPage(props))
+    expect(screen.getByRole('heading', { level: 1, name: 'Credit card experiences' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Share your experience' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fexperiences%2Fcreate',
+    )
+  })
+
+  it('links to every guide from the Experiences feed', async () => {
+    render(await ExperiencesPage({ searchParams: Promise.resolve({}) }))
+
+    expect(screen.getAllByRole('link')).toHaveLength(7)
+    expect(screen.getByRole('link', { name: 'Credit card experiences' })).toHaveAttribute(
+      'href',
+      '/experiences/credit-cards',
+    )
+  })
+
+  it('rejects a vertical outside the public guide list', async () => {
+    const props = { params: Promise.resolve({ vertical: 'private' }) }
+
+    await expect(generateMetadata(props)).rejects.toMatchObject({
+      digest: 'NEXT_HTTP_ERROR_FALLBACK;404',
+    })
+    await expect(ExperienceLandingPage(props)).rejects.toMatchObject({
+      digest: 'NEXT_HTTP_ERROR_FALLBACK;404',
+    })
+  })
+})
