@@ -1,0 +1,95 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ReviewExperiencePicker } from './review-experience-picker'
+
+const { fetchPosts, onError } = vi.hoisted(() => ({
+  fetchPosts: vi.fn<VitestLooseMock>(),
+  onError: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(
+  import('@/lib/api/client/posts'),
+  () => ({ fetchPosts }) as typeof import('@/lib/api/client/posts'),
+)
+vi.mock(import('@/lib/on-error'), () => ({ default: onError }))
+vi.mock(
+  import('@/lib/auth/context'),
+  () =>
+    ({
+      useOptionalAuth: () => ({ currentUser: { id: 'author' } }),
+    }) as typeof import('@/lib/auth/context'),
+)
+
+describe('ReviewExperiencePicker', () => {
+  beforeEach(() => {
+    fetchPosts.mockReset()
+    onError.mockReset()
+  })
+
+  it('pages through the author’s experiences, filters anonymity, and toggles a selection', async () => {
+    const named = { id: 'named', title: 'A named experience', is_anonymous: false }
+    const anonymous = { id: 'anonymous', title: 'An anonymous experience', is_anonymous: true }
+    const next = { id: 'next', title: 'A second experience', is_anonymous: false }
+    fetchPosts
+      .mockResolvedValueOnce({
+        posts: { named, anonymous },
+        results: [{ id: named.id }, { id: anonymous.id }],
+        page_info: { has_next_page: true, end_cursor: 'more' },
+      })
+      .mockResolvedValueOnce({
+        posts: { next },
+        results: [{ id: next.id }],
+        page_info: { has_next_page: false, end_cursor: null },
+      })
+    const onChange = vi.fn<VitestLooseMock>()
+    const { rerender } = render(
+      <ReviewExperiencePicker
+        isAnonymous={false}
+        selected={[]}
+        onChange={onChange}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Choose experiences' }))
+    const option = await screen.findByRole('checkbox', { name: named.title })
+    expect(screen.queryByRole('checkbox', { name: anonymous.title })).toBeNull()
+    expect(fetchPosts).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ creator: 'author', post_types: ['experience'] }),
+    )
+    fireEvent.click(option)
+    expect(onChange).toHaveBeenLastCalledWith([named])
+    rerender(
+      <ReviewExperiencePicker
+        isAnonymous={false}
+        selected={[named]}
+        onChange={onChange}
+      />,
+    )
+    fireEvent.click(screen.getByRole('checkbox', { name: named.title }))
+    expect(onChange).toHaveBeenLastCalledWith([])
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(await screen.findByRole('checkbox', { name: next.title })).toBeInTheDocument()
+    expect(fetchPosts).toHaveBeenNthCalledWith(2, expect.objectContaining({ after: 'more' }))
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
+  })
+
+  it('shows a load failure and lets the author retry', async () => {
+    const failure = new Error('Request failed')
+    fetchPosts.mockRejectedValueOnce(failure).mockResolvedValueOnce({
+      posts: {},
+      results: [],
+      page_info: { has_next_page: false, end_cursor: null },
+    })
+    render(
+      <ReviewExperiencePicker
+        isAnonymous={false}
+        selected={[]}
+        onChange={vi.fn<VitestLooseMock>()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Choose experiences' }))
+    await screen.findByRole('button', { name: 'Choose experiences' })
+    expect(onError).toHaveBeenCalledWith(failure, { fallback: 'Could not load your experiences.' })
+    fireEvent.click(screen.getByRole('button', { name: 'Choose experiences' }))
+    expect(await screen.findByText('No matching experiences.')).toBeInTheDocument()
+  })
+})

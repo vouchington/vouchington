@@ -1256,6 +1256,7 @@
         "landing_page_urls",
         "markdown",
         "privacy",
+        "review_experience_ids",
         "slug",
         "structured_data",
         "title",
@@ -1321,6 +1322,7 @@
         "parent_post_id",
         "post_type",
         "privacy",
+        "review_experience_ids",
         "review_topic_ratings",
         "rss_feed_item_id",
         "slug",
@@ -4034,6 +4036,7 @@
           "is_anonymous",
           "markdown",
           "privacy",
+          "review_experience_ids",
           "slug",
           "structured_data",
           "title"
