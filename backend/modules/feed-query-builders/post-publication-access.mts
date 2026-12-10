@@ -1,12 +1,12 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import {
-  assertSafeSqlAlias,
   buildClearanceClause,
   buildCommunityAccessClause,
   buildNonDeletedClause,
   buildRootAudienceAccessClause,
   buildStorySourceAccessClause,
 } from './post-publication-eligibility-clauses.mts'
+import { assertSafeSqlAlias } from './sql-alias.mts'
 
 export function buildPostAccessEligibilityFilter(
   candidateAlias: string,

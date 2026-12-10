@@ -1,11 +1,11 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import {
-  assertSafeSqlAlias,
   buildCommunityAccessClause,
   buildRootAudienceAccessClause,
   buildRootDiscoveryAudienceAccessClause,
 } from './post-publication-eligibility-clauses.mts'
 import { buildNotificationPostEligibilityFilter } from './post-publication-eligibility.mts'
+import { assertSafeSqlAlias } from './sql-alias.mts'
 
 /** Combines strict publication state with the recipient's live discovery access. */
 export function buildNotificationPostRecipientEligibilityFilter(

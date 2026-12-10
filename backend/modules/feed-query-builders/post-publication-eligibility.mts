@@ -1,6 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import {
-  assertSafeSqlAlias,
   buildCommunityAccessClause,
   buildCommunityPublicationStateClause,
   buildNonDeletedClause,
@@ -9,6 +8,7 @@ import {
 } from './post-publication-eligibility-clauses.mts'
 import { buildPostAccessEligibilityFilter } from './post-publication-access.mts'
 import { buildDiscoveryStateClause } from './post-publication-discovery-state.mts'
+import { assertSafeSqlAlias } from './sql-alias.mts'
 
 export type DirectPostEligibilityOptions = {
   currentUserId: string | null
