@@ -1,13 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { recordModerationTrainingFeedback } from '@services/moderation-training/feedback'
 import { createTestUser, insertTestPost, insertTestPostClearanceChange } from '@voucha/test-helpers'
-import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import {
   readRemainingHistoryIds,
   reserveHistoryRetentionFixtureIds,
 } from '@voucha/test-helpers/history-retention-reads'
 import { readTestFeedbackClearanceChange } from '@voucha/test-helpers/entities/moderation-retention'
+import { runRetentionWithPendingHoldForTest } from '@voucha/test-helpers/preservation-hold-retention-race'
 import { describe, expect, it } from 'vitest'
+import { recordModerationTrainingFeedback } from '../../moderation-training/feedback.mts'
 import { runDataRetentionCleanup } from '../cleanup.mts'
 
 describe('content history retention', () => {
@@ -23,7 +23,6 @@ describe('content history retention', () => {
       createTestUser(),
       createTestUser({ administrator: true }),
     ])
-    await createTestPreservationHold(heldAuthor.id, staff.id, 'clearance retention test')
     async function post(createdById: string) {
       return insertTestPost({
         title: 'Clearance retention test',
@@ -52,17 +51,24 @@ describe('content history retention', () => {
       post_clearance_change_id: expired.id,
     })
 
-    await runDataRetentionCleanup(
-      { batchSize: 1, maxBatches: 3 },
-      {
-        families: ['histories'],
-        histories: {
-          kinds: [kind],
-          now,
-          lowerBoundDate: older,
-          upperBoundDate: new Date(cutoff.getTime() + 1),
-        },
-      },
+    await runRetentionWithPendingHoldForTest(
+      staff,
+      heldAuthor.id,
+      'deleteExpiredPostClearanceChanges',
+      held.id,
+      () =>
+        runDataRetentionCleanup(
+          { batchSize: 1, maxBatches: 3 },
+          {
+            families: ['histories'],
+            histories: {
+              kinds: [kind],
+              now,
+              lowerBoundDate: older,
+              upperBoundDate: new Date(cutoff.getTime() + 1),
+            },
+          },
+        ),
     )
 
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([held.id, current.id])

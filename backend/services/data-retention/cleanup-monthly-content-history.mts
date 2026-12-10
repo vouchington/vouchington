@@ -1,5 +1,7 @@
 import type { TransactionQuery } from '@data-stores/psql'
+import { lockRetentionPreservationAccounts } from '@data-stores/psql/retention-preservation-lock'
 import { getMinUuidv7ForDate } from '@modules/utils'
+import sql from 'sql-template-strings'
 import type { ContentHistoryKind } from './cleanup-content-history-candidates.mts'
 
 async function deleteExpiredPostRevisions(
@@ -35,6 +37,11 @@ async function deleteExpiredPostClearanceChanges(
   ids: string[],
   cutoff: Date,
 ): Promise<number> {
+  await lockRetentionPreservationAccounts(
+    query,
+    sql`SELECT history.post_author_user_id FROM post_clearance_changes AS history
+        WHERE history.id = ANY(${ids}::uuid[])`,
+  )
   const { rowCount } = await query(
     `/* deleteExpiredPostClearanceChanges */
      DELETE FROM post_clearance_changes AS history
@@ -53,6 +60,11 @@ async function deleteExpiredCommunityPostReviewChanges(
   ids: string[],
   cutoff: Date,
 ): Promise<number> {
+  await lockRetentionPreservationAccounts(
+    query,
+    sql`SELECT history.post_author_user_id FROM community_post_review_changes AS history
+        WHERE history.id = ANY(${ids}::uuid[])`,
+  )
   const { rowCount } = await query(
     `/* deleteExpiredCommunityPostReviewChanges */
      DELETE FROM community_post_review_changes AS history
