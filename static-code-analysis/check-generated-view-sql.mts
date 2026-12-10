@@ -8,9 +8,13 @@ import { buildGeneratedViewSources } from '../backend/data-stores/psql/views/gen
 
 const repoRoot = fileURLToPath(new URL('../', import.meta.url))
 const views = 'backend/data-stores/psql/views'
-const identifierRule = 'postgres-identifier-length'
+const viewSqlRules = [
+  'postgres-identifier-length',
+  'postgres-sql-statement-policy',
+  'postgres-no-offset',
+]
 
-async function checkGeneratedViewSql(
+export async function checkGeneratedViewSql(
   sources: readonly { name: string; sql: string }[],
 ): Promise<string[]> {
   using scratch = mkdtempDisposableSync(join(tmpdir(), 'voucha-generated-views-'))
@@ -23,10 +27,12 @@ async function checkGeneratedViewSql(
   })
 
   const config = await resolveConfig({ root: repoRoot, view: 'declared' })
-  const rules = config.rules?.filter(rule => rule.rule === identifierRule)
-  if (!rules?.length) throw new Error(`Missing ${identifierRule} policy for generated views`)
+  const rules = config.rules?.filter(rule => rule.rule && viewSqlRules.includes(rule.rule)) ?? []
+  const missing = viewSqlRules.filter(name => !rules.some(rule => rule.rule === name))
+  if (missing.length > 0)
+    throw new Error(`Missing generated view SQL policies: ${missing.join(', ')}`)
   writeFileSync(join(scratch.path, '.no-mistakes.yml'), JSON.stringify({ rules }))
-  const report = await check({ root: scratch.path, only: [identifierRule] })
+  const report = await check({ root: scratch.path, only: viewSqlRules })
 
   const squawk = spawnSync('squawk', paths, { encoding: 'utf8' })
   if (squawk.error) throw squawk.error

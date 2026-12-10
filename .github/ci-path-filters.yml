@@ -231,6 +231,7 @@ postgres-schema:
   - '.github/workflows/with-native-v8-coverage.sh'
   - '.squawk.toml'
   - 'static-code-analysis/run-squawk.mts'
+  - 'static-code-analysis/check-generated-view-sql.mts'
   - 'vitest.config.mts'
   - 'package.json'
   - 'pnpm-lock.yaml'

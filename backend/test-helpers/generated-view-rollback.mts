@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { vi } from 'vitest'
 import { runViewSources } from '../data-stores/psql/migration-runner/views.mts'
 import type { QueryExecutor } from '../data-stores/psql/types.mts'
-import { buildGeneratedViewSources } from '../data-stores/psql/views/generated-view-sources.mts'
+import { buildUserViewsSql } from '../data-stores/psql/views/2025-01-01-view-users.mts'
 import { rejectQuery } from './injected-failures.mts'
 import {
   beforePartitionStatement,
@@ -53,7 +53,7 @@ export async function probeGeneratedViewRollback() {
         return result
       },
     },
-    buildGeneratedViewSources(),
+    [{ name: '2025-01-01-view-users.mts', sql: buildUserViewsSql() }],
   )
   await using tx = await begin()
   const committedViews = await readScopedViews(tx)
