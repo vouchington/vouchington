@@ -1,15 +1,15 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import type { FeedPageQueryOptions } from './build-page-query.mts'
+import type { RssFeedItemFeedType } from '../../types.mts'
 
 /**
  * Enumerate recent links from direct follows. The page's eligibility predicate still decides
  * whether each item qualifies, including active targets, score thresholds and story placement.
  */
 export function buildFollowedItemLinks(
-  options: FeedPageQueryOptions,
+  feedType: RssFeedItemFeedType,
+  itemCutoffId: string,
   probeLimit?: number,
 ): SQLStatement {
-  const { feedType, itemCutoffId } = options
   const rssFollows = sql`FROM relation__user__follow__rss_feed follow`
   const topicFollows = sql`FROM relation__user__follow__topic follow`
   const sources = fromFollow(

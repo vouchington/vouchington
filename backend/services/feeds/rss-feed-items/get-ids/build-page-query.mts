@@ -38,7 +38,7 @@ export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions): SQLSta
       SELECT CASE WHEN has_proxy_follow THEN FALSE ELSE (
         SELECT count(*) <= ${FOLLOW_WALK_LINK_THRESHOLD}
         FROM (`)
-      .append(buildFollowedItemLinks(options, probeLimit)).append(sql`
+      .append(buildFollowedItemLinks(options.feedType, itemCutoffId, probeLimit)).append(sql`
           LIMIT ${probeLimit}
         ) recent_links
       ) END AS use_follow_links
@@ -52,7 +52,7 @@ export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions): SQLSta
       options,
       sql` AND (SELECT use_follow_links FROM follow_walk)
         AND feed_item.id IN (`
-        .append(buildFollowedItemLinks(options))
+        .append(buildFollowedItemLinks(options.feedType, itemCutoffId))
         .append(sql`)`),
     )
     query.append(sql`)`)
