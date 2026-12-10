@@ -1442,9 +1442,11 @@
 - name: EXPLAIN domains run independently
   rule: forbidden-dependencies
   scope: repository
+  include:
+    - backend/scripts/explain-analyze/run-ordered-scenarios-*.mts
   options:
     roots:
-      - backend/scripts/explain-analyze/run-ordered-scenarios-*.mts
+      - backend/scripts/explain-analyze
     forbiddenFiles:
       - backend/scripts/explain-analyze/run-ordered-scenarios-*.mts
     relationships: [import]
