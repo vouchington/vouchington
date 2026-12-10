@@ -12,6 +12,24 @@ import { recommendedRssFeedsWorkConfig } from './work-limits.mts'
 const FOLLOW_RSS_FEED = 'relation__user__follow__rss_feed'
 
 describe('collaborative RSS recommendation caps', () => {
+  it('counts a recommendation signal for each shared seed feed', async () => {
+    const [viewer, neighbor] = await createUsers(2)
+    const [firstSeed, secondSeed, recommendation] = await createFeeds(3)
+    await follow(viewer.id, firstSeed)
+    await follow(viewer.id, secondSeed)
+    await follow(neighbor.id, firstSeed)
+    await follow(neighbor.id, secondSeed)
+    await follow(neighbor.id, recommendation)
+
+    const { results } = await getRecommendedRssFeeds(viewer.id, {
+      limit: 10,
+      source: 'collaborative',
+    })
+    expect(results).toEqual([
+      { id: recommendation, recommendation_score: 4, recommendation_reasons: ['collaborative'] },
+    ])
+  })
+
   it('seeds only from the newest feeds the viewer follows', async () => {
     const [viewer, olderNeighbor, newerNeighbor] = await createUsers(3)
     const [olderSeed, newerSeed, olderRecommendation, newerRecommendation] = await createFeeds(4)
