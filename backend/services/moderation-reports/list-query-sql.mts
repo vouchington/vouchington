@@ -46,7 +46,7 @@ export function buildListModerationReportsQuery(
     allowUnpublishedCommunityPosts = false,
   } = options
 
-  const query = sql`/* listModerationReports */
+  const query = sql`
     SELECT
       r.id,
       r.case_id,

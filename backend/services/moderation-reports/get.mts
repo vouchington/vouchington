@@ -1,4 +1,5 @@
 import { read, type QueryOptions } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 export type { CommunityBanEvasionContext } from './config.mts'
 import { assertMutableSortCursorIsCurrent } from './cursor-sort-keys.mts'
 import { applyDeletedTargetLabel } from './deleted-target-label.mts'
@@ -56,7 +57,7 @@ export async function listModerationReports(
     })
   }
 
-  const query = buildListModerationReportsQuery(options)
+  const query = sql`/* listModerationReports */`.append(buildListModerationReportsQuery(options))
   const { rows } = await read<PendingModerationReport>(query, queryOptions)
   const hasNextPage = rows.length > limit
   let pageRows = hasNextPage ? (rows as PendingModerationReport[]).slice(0, limit) : rows
