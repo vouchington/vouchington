@@ -10,7 +10,7 @@ import { lockPostForProof } from './proof-access.mts'
 const MAX_PROOF_BYTES = 1024 * 1024
 const MAX_PROOF_BASE64_LENGTH = Math.ceil(MAX_PROOF_BYTES / 3) * 4
 
-export function validatePostProofUpload(value: unknown): string {
+function validatePostProofUpload(value: unknown): string {
   assert(
     typeof value === 'string' && value.length <= MAX_PROOF_BASE64_LENGTH,
     422,

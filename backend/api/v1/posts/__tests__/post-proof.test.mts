@@ -4,6 +4,7 @@ import {
   hasTestPostProof,
 } from '@voucha/test-helpers/entities/post-proof'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { deliverModerationAppealForTest } from '@voucha/test-helpers/services/moderation-appeals/resolution.fixtures'
 import {
   createTestMembership,
   createTestUser,
@@ -17,7 +18,7 @@ import { getModerationReportById } from '@services/moderation-reports/get-by-id'
 import { expirePostProofRequest } from '@services/posts/proof-expiry'
 import { getPostByAny } from '@services/posts/get'
 import { listNotifications } from '@services/notifications'
-import { setPostClearanceStatus } from '@services/post-clearance/set-status'
+import { updateClearanceStatus } from '@services/post-clearance/update-status'
 
 const examplePdf = Buffer.from('%PDF-1.7\n% example evidence\n%%EOF\n')
 
@@ -152,12 +153,33 @@ describe('post proof', () => {
       .expect(204)
     // Move only this fixture's deadline past the clock to exercise elapsed-request processing.
     await elapseTestPostProofDeadline(report.id)
-    await setPostClearanceStatus(postId, 'rejected', admin.id)
+    await updateClearanceStatus(postId, 'rejected', admin.id, 'staff_or_user')
+    await expect
+      .poll(async () => {
+        const page = await listNotifications(author.id, { readOnly: false })
+        return Object.values(page.notifications).filter(
+          notification => notification.kind === 'post_removed',
+        )
+      })
+      .toHaveLength(1)
     await expect(expirePostProofRequest(postId, report.id)).resolves.toBe(false)
     await expect(getModerationReportById(report.id, { primary: true })).resolves.toMatchObject({
       status: 'pending',
     })
-    await setPostClearanceStatus(postId, 'approved', admin.id)
+    const initialAppeal = await authorRequest
+      .post('/api/v1/appeals')
+      .send({
+        target_type: 'removal',
+        target_id: postId,
+        post_removal_kind: 'platform',
+        appeal_reason: 'I believe my post was removed in error.',
+      })
+      .expect(201)
+    await deliverModerationAppealForTest(admin.id, initialAppeal.body.appeal.id)
+    await request
+      .post(`/api/v1/appeals/${initialAppeal.body.appeal.id}/resolution`)
+      .send({ action: 'accept' })
+      .expect(200)
     await expect(expirePostProofRequest(postId, report.id)).resolves.toBe(true)
     await expect(getPostByAny(postId, { readOnly: false })).resolves.toMatchObject({
       clearance_status: 'rejected',
@@ -167,9 +189,11 @@ describe('post proof', () => {
       status: 'actioned',
     })
     const notificationPage = await listNotifications(author.id, { readOnly: false })
-    expect(
-      Object.values(notificationPage.notifications).map(notification => notification.kind),
-    ).toEqual(expect.arrayContaining(['post_proof_requested', 'post_removed']))
+    const notifications = Object.values(notificationPage.notifications)
+    expect(notifications.map(notification => notification.kind)).toContain('post_proof_requested')
+    expect(notifications.filter(notification => notification.kind === 'post_removed')).toHaveLength(
+      2,
+    )
     await authorRequest
       .post('/api/v1/appeals')
       .send({

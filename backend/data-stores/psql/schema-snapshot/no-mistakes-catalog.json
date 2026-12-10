@@ -96585,7 +96585,7 @@
         "idx_notifications__user_id__post_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX idx_notifications__user_id__post_id ON ONLY public.notifications USING btree (user_id, post_id) WHERE ((post_id IS NOT NULL) AND (deleted_at IS NULL) AND (delivery_type = 'subscription'::notification_delivery_types))",
+          "definition": "CREATE UNIQUE INDEX idx_notifications__user_id__post_id ON ONLY public.notifications USING btree (user_id, post_id) WHERE ((post_id IS NOT NULL) AND (deleted_at IS NULL) AND (delivery_type = 'subscription'::notification_delivery_types) AND (kind <> 'post_removed'::notification_kinds))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -96609,7 +96609,7 @@
             }
           ],
           "live": true,
-          "predicate": "((post_id IS NOT NULL) AND (deleted_at IS NULL) AND (delivery_type = 'subscription'::notification_delivery_types))",
+          "predicate": "((post_id IS NOT NULL) AND (deleted_at IS NULL) AND (delivery_type = 'subscription'::notification_delivery_types) AND (kind <> 'post_removed'::notification_kinds))",
           "primary": false,
           "ready": true,
           "unique": true,

@@ -104,6 +104,7 @@ export async function insertPostNotificationBatch(
           target_path = $4
       WHERE post_id = $1
         AND delivery_type = 'subscription'
+        AND kind <> 'post_removed'
         AND deleted_at IS NOT NULL
         AND delete_reason = 'system_pruned'
         AND user_id IN (SELECT user_id FROM recipients)
@@ -130,6 +131,7 @@ export async function insertPostNotificationBatch(
         WHERE post_id = $1
           AND user_id = recipients.user_id
           AND delivery_type = 'subscription'
+          AND kind <> 'post_removed'
           AND deleted_at IS NULL
       )
         AND NOT EXISTS (
@@ -138,6 +140,7 @@ export async function insertPostNotificationBatch(
           WHERE post_id = $1
             AND user_id = recipients.user_id
             AND delivery_type = 'subscription'
+            AND kind <> 'post_removed'
             AND delete_reason = 'user_deleted'
         )
         AND NOT EXISTS (
@@ -148,6 +151,7 @@ export async function insertPostNotificationBatch(
       ORDER BY recipients.user_id
       ON CONFLICT (user_id, post_id)
         WHERE post_id IS NOT NULL AND deleted_at IS NULL AND delivery_type = 'subscription'
+          AND kind <> 'post_removed'
         DO NOTHING
       RETURNING user_id, id
     )

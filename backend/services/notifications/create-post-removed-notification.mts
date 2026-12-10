@@ -5,6 +5,7 @@ import { enqueueBulkDeliverNotificationPushIntents } from '@queues/notifications
 export async function createPostRemovedNotification(
   authorUserId: string,
   postId: string,
+  clearanceChangeId: string,
   query?: TransactionQuery,
 ): Promise<void> {
   const execute = query ?? write
@@ -15,7 +16,8 @@ export async function createPostRemovedNotification(
       post_id,
       kind,
       delivery_type,
-      target_path
+      target_path,
+      event_key
     )
     VALUES (
       ${authorUserId}::uuid,
@@ -23,9 +25,10 @@ export async function createPostRemovedNotification(
       ${postId}::uuid,
       'post_removed',
       'subscription',
-      '/my/appeals'
+      '/my/appeals',
+      ${`post-removed:${clearanceChangeId}`}
     )
-    ON CONFLICT DO NOTHING
+    ON CONFLICT (user_id, event_key) WHERE event_key IS NOT NULL DO NOTHING
     RETURNING user_id, id
   `)
   const row = rows[0] as { user_id: string; id: string } | undefined

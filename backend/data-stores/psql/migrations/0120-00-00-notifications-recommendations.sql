@@ -457,7 +457,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__user_id__post_id
 ON notifications (user_id, post_id)
 WHERE post_id IS NOT NULL
   AND deleted_at IS NULL
-  AND delivery_type = 'subscription';
+  AND delivery_type = 'subscription'
+  AND kind <> 'post_removed';
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__user_id__rss_feed_item
 ON notifications (user_id, rss_feed_item_id)
