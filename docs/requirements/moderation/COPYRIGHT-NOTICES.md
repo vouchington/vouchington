@@ -247,13 +247,13 @@ claimed object versions after that commit. A failed deletion leaves its claim av
 - Open queue work, a deadline, active restriction, operative incident, pending delivery, live guest
   capability, unresolved complaint or dispute, pending thread-linked reply, or preservation hold
   prevents case purge. Frozen statutory reports keep their published nonpersonal figures.
-- The case job removes every version and delete marker of exclusive evidence objects before it
-  deletes case rows. It keeps the initial replay anchors until the atomic case deletion, so an
-  identical application request still replays its original result while the case exists and can
-  start a new case after purge. The erased intake row retains its SES key so a replay cannot recreate the email.
-- Each job run reads and deletes a bounded page. A failed or interrupted page is retried from its
-  stable job identity; a new hold or legal fact restarts verification. The existing operator switch
-  can pause the purge during an incident. See the [runbook](../../runbooks/copyright-notices.md#copyright-case-purge).
+- The job keeps the initial replay anchors until the atomic case deletion. An identical application
+  request still replays its original result while the case exists and can start a new case after
+  purge. The erased intake row retains its SES key so a replay cannot recreate the email.
+- A deadline bounds the single transaction. A rollback leaves the case and evidence intact, and a
+  retry rechecks holds and eligibility from the beginning. After commit, retries resume the claimed
+  object deletions. See the [runbook](../../runbooks/copyright-notices.md#copyright-case-purge) for
+  the evidence deletion pause and recovery steps.
 
 ## Activation gates
 

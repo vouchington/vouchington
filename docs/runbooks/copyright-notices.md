@@ -422,19 +422,28 @@ and digests remain reserved for replay deduplication.
 ## Copyright case purge
 
 The [retention policy](../requirements/moderation/COPYRIGHT-NOTICES.md) owns the case clock and what
-blocks a purge. A hold that lands after a purge has started stops further deletion pages, but it does not restore
-pointer cuts already made. Most cut fields keep their facts in append-only history rows, so the legal
-record survives. Two cuts lose information: a decision no longer records which decision it
-superseded (the decisions still order by id and decision time), and a submission no longer records
-which guest capability filed it. This limit is accepted.
+blocks a purge. A hold that takes the case lock first blocks the purge. If the purge takes the lock
+first, a hold request waits. If the purge commits, the hold request returns 404 because the case
+is gone. The transaction includes every pointer cut, case row deletion, and new object deletion
+claim. A rollback preserves the whole case and its objects.
 
-The worker needs `s3:ListBucketVersions`, `s3:DeleteObjectVersion`, and `s3:DeleteObject` on the
-copyright evidence bucket. Check these permissions and resolve failed worker pages before expecting
-old cases to drain. To pause case deletion during an incident or legal review, set
-`evidenceRetentionDeletion` to `false`; restore it to `true` once the issue is resolved. A pause does
-not restore deleted evidence. Place a [preservation hold](#dmca-512h-subpoenas) before deleting a case
-if new legal process requires it. Email intakes that were never linked to a case follow their own
-retention review.
+After commit the worker removes all versions and delete markers for each claimed object. It needs
+`s3:ListBucketVersions`, `s3:DeleteObjectVersion`, and `s3:DeleteObject` on the copyright evidence
+bucket. A failed storage operation keeps the claim for retry, even after the case is gone.
+
+If a preservation request arrives during a purge, set `evidenceRetentionDeletion` to `false`
+immediately. The worker checks the switch before committing the case transaction and before each
+object deletion page. A page already in progress can still finish. Check whether the case remains
+and place a [preservation hold](#dmca-512h-subpoenas) if it does. If the case is gone, tell the
+legal owner that deletion has started and keep the pause in place while they review the remaining
+objects. Restore the switch once the incident is resolved. Email intakes that were never linked to
+a case follow their own retention review.
+
+If a case repeatedly exceeds the transaction deadline, stop manual retries and escalate the case
+to the database operator. Check the failed worker's query timing for contention and case size.
+Retry after clearing contention. For a case that exceeds the deadline without contention, have the
+database operator prepare a targeted purge in a maintenance window that retains the hold checks
+and commits object claims with the row deletions. Keep the case intact until that plan is reviewed.
 
 ### Intake delivery after source erasure
 

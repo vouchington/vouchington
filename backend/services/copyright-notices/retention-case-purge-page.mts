@@ -27,6 +27,9 @@ async function commitCopyrightCasePurge(noticeId: string, now: Date): Promise<bo
     connectionTimeoutMs: 5_000,
     statementTimeoutMs: 20_000,
   })
+  // Bound the total wait for hold placement and account deletion across all child batches.
+  await query(sql`/* setCopyrightCasePurgeTransactionBudget */
+    SET LOCAL transaction_timeout = '30s'`)
   const parties = await lockCopyrightCasePurgeParties(query, noticeId)
   const caseLock = await lockCopyrightNoticeForLegalWrite(query, noticeId)
   if (!caseLock) return false
