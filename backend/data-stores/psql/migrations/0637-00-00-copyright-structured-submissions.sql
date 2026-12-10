@@ -38,7 +38,7 @@ CREATE INDEX idx_copyright_notice_submission_targets__target ON copyright_notice
 ALTER TABLE copyright_restrictions
   ADD CONSTRAINT fk_copyright_restrictions__authorizing_assessment
   FOREIGN KEY (copyright_notice_id, authorizing_assessment_id)
-  REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id)
+  REFERENCES copyright_notice_submission_assessments(copyright_notice_id, id)
   ON DELETE RESTRICT NOT VALID;
 
 ALTER TABLE copyright_restrictions
@@ -86,7 +86,7 @@ BEGIN
   END IF;
   IF NOT EXISTS (
     SELECT 1
-    FROM copyright_notice_submission_assessment_identities assessment
+    FROM copyright_notice_submission_assessments assessment
     JOIN copyright_notice_submissions submission
       ON submission.id = assessment.copyright_notice_submission_id
     WHERE assessment.id = NEW.authorizing_assessment_id

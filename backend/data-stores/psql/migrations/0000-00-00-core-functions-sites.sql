@@ -49,6 +49,7 @@ BEGIN
       'staff_disposition', 'current_staff_decision_identity_id', 'decided_at',
       'decided_by_id', 'rationale_ciphertext']
     WHEN 'copyright_territorial_decisions' THEN ARRAY['supersedes_decision_id']
+    WHEN 'copyright_notice_submission_assessments' THEN ARRAY['supersedes_assessment_id']
     ELSE NULL
   END;
   IF allowed IS NULL OR (old_row - allowed) IS DISTINCT FROM (new_row - allowed) THEN

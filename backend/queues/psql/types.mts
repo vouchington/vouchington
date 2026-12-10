@@ -105,7 +105,16 @@ export type PsqlPartitionJobData = {
   }
 }
 
+export type CopyrightHistoryFamily = 'repeatReviews' | 'deliveryReplay'
+export type CopyrightHistoryCursor = { id: string; outcomeAt?: string }
+export type CopyrightHistorySweep = {
+  family: CopyrightHistoryFamily
+  before: string
+  after?: CopyrightHistoryCursor
+}
+
 export type PsqlRetentionJobData = {
+  copyrightHistoryFamily?: CopyrightHistoryFamily
   continuation?: {
     runId: string
     step: number
@@ -113,6 +122,7 @@ export type PsqlRetentionJobData = {
     activeMembershipFamilies: string[]
     /** A copyright continuation runs only these pending families, without another daily sweep. */
     copyrightFamilies?: CopyrightRetentionFamily[]
+    copyrightHistory?: CopyrightHistorySweep
     activePostModerationKinds: PostModerationRetentionKind[]
     /** Bounded final-purge cursor; the continuation job is sensitive because it names a user. */
     userPurge?: { userId: string; communityId: string; afterModeratorId: string }

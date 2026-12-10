@@ -52,10 +52,7 @@ export async function createCopyrightNoticeSchemaFixture(
       SELECT id, 'notice', CURRENT_TIMESTAMP, 'staff', ${`v1:test-body:${randomUUID()}`} FROM notice
       RETURNING id
     ), assessment_identity AS (
-      INSERT INTO copyright_notice_submission_assessment_identities (
-        copyright_notice_id, copyright_notice_submission_id
-      ) SELECT notice.id, submission.id FROM notice CROSS JOIN submission
-      RETURNING id, copyright_notice_submission_id
+      SELECT uuidv7() AS id, submission.id AS copyright_notice_submission_id FROM notice CROSS JOIN submission
     ), assessment AS (
       INSERT INTO copyright_notice_submission_assessments (
         id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant
@@ -168,11 +165,8 @@ export async function createSecondCopyrightRestrictionForPlacement(
       ) SELECT id, 'notice', CURRENT_TIMESTAMP, 'staff', ${`v1:test-body:${randomUUID()}`}
         FROM second_notice RETURNING id
     ), second_assessment_identity AS (
-      INSERT INTO copyright_notice_submission_assessment_identities (
-        copyright_notice_id, copyright_notice_submission_id
-      ) SELECT second_notice.id, second_submission.id
-        FROM second_notice CROSS JOIN second_submission
-      RETURNING id, copyright_notice_submission_id
+      SELECT uuidv7() AS id, second_submission.id
+        AS copyright_notice_submission_id FROM second_notice CROSS JOIN second_submission
     ), second_assessment AS (
       INSERT INTO copyright_notice_submission_assessments (
         id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant

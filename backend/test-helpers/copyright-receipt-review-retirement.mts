@@ -6,6 +6,12 @@ import { onTestFinished } from 'vitest'
 import { upsertMediaTypes } from '../services/urls/media-types.mts'
 import { upsertCopyrightStorageObjectId } from '../services/copyright-notices/storage-objects.mts'
 
+export async function readCopyrightReceiptReviewDatabaseTime(): Promise<number> {
+  const { rows } = await write<{ now: Date }>(sql`/* readCopyrightReceiptReviewDatabaseTime */
+    SELECT clock_timestamp() AS now`)
+  return rows[0]!.now.getTime()
+}
+
 export async function seedCopyrightReceiptReview(input: {
   reviewerId: string
   reviewedAt: Date

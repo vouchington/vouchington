@@ -37,7 +37,7 @@ export function searchRecoverableCopyrightFormReviewIntakeIds(
           NOT (submission.current_assessment_is_substantially_compliant IS NOT DISTINCT FROM false
             AND submission.current_assessed_by_id IS NOT NULL) OR EXISTS (
             SELECT 1 FROM copyright_restrictions restriction
-            JOIN copyright_notice_submission_assessment_identities authority
+            JOIN copyright_notice_submission_assessments authority
               ON authority.id = restriction.authorizing_assessment_id
             WHERE authority.copyright_notice_submission_id = submission.id
               AND restriction.is_authorizing_assessment_automated
@@ -46,7 +46,7 @@ export function searchRecoverableCopyrightFormReviewIntakeIds(
           )
         ) OR review.reviewed_by_id IS NULL AND EXISTS (
           SELECT 1 FROM copyright_restrictions restriction
-          JOIN copyright_notice_submission_assessment_identities authority
+          JOIN copyright_notice_submission_assessments authority
             ON authority.id = restriction.authorizing_assessment_id
           WHERE authority.copyright_notice_submission_id = submission.id
             AND restriction.is_authorizing_assessment_automated

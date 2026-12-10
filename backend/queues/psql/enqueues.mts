@@ -72,15 +72,21 @@ const enqueueRetentionJob = createEnqueueFunction<
   jobName: 'dataRetentionCleanup',
 })
 
-export const enqueueDataRetentionCleanup = (): EnqueueReturnType =>
-  enqueueRetentionJob({}, { priority: PRIORITY_DEFAULT, ordering: DATA_RETENTION_ORDERING })
+export const enqueueDataRetentionCleanup = (
+  data: Pick<PsqlRetentionJobData, 'copyrightHistoryFamily'> = {},
+): EnqueueReturnType =>
+  enqueueRetentionJob(data, {
+    priority: PRIORITY_DEFAULT,
+    ordering: DATA_RETENTION_ORDERING,
+    ...(data.copyrightHistoryFamily ? DATA_RETENTION_RETRY_OPTIONS : {}),
+  })
 
 type DataRetentionContinuationInput = {
   continuation: NonNullable<PsqlRetentionJobData['continuation']>
 }
 
 const dataRetentionContinuationJobId = ({ continuation }: DataRetentionContinuationInput) =>
-  continuation.copyrightFamilies
+  continuation.copyrightFamilies || continuation.copyrightHistory
     ? `data-retention-copyright__${continuation.runId}__${continuation.step}`
     : `data-retention-cleanup__${continuation.runId}__${continuation.step}`
 

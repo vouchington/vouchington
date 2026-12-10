@@ -35,7 +35,7 @@ export async function runCopyrightStaffCaseQueueScenarios(): Promise<void> {
     })
     await analyzeCopyrightStaffCaseQueue(transaction)
     await transaction(
-      '/* analyzeStaffQueueReviewedForms */ ANALYZE copyright_notice_form_intake_reviews, copyright_notice_submission_assessment_identities',
+      '/* analyzeStaffQueueReviewedForms */ ANALYZE copyright_notice_form_intake_reviews, copyright_notice_submission_assessments',
     )
     const moderator = { ...seedUser, roles: ['moderator'] }
     const cursorFor = (index: number) =>
@@ -124,7 +124,7 @@ export async function runCopyrightStaffCaseQueueScenarios(): Promise<void> {
   } finally {
     await fixture.cleanup()
     await write(
-      '/* restoreStaffQueueReviewedFormStats */ ANALYZE copyright_notice_form_intake_reviews, copyright_notice_submission_assessment_identities',
+      '/* restoreStaffQueueReviewedFormStats */ ANALYZE copyright_notice_form_intake_reviews, copyright_notice_submission_assessments',
     )
   }
 }

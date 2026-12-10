@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
 import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
@@ -16,6 +17,7 @@ let oldReview: Date
 const retirementCutoff = new Date('1900-01-01T00:00:00.000Z')
 
 describe('copyright receipt preservation hold deletion eligibility', () => {
+  useCopyrightOperationalCursorReservation()
   useCopyrightIntakeEnvironment()
   useCopyrightEvidenceBucket()
   beforeEach(async () => {

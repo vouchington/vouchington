@@ -139,21 +139,14 @@ export async function recordTerritorialCopyrightDecision(
     publicExplanation,
     `${labels.publicExplanationPurpose}:${noticeId}`,
   )
-  const { rows: identities } = await transaction<{ id: string }>(sql`
-    /* recordTerritorialCopyrightDecision:identity */
-    INSERT INTO copyright_territorial_decision_identities
-      (copyright_notice_id, jurisdiction)
-    VALUES (${noticeId}, ${jurisdiction}) RETURNING id`)
-  const decisionId = identities[0]?.id
-  assert(decisionId, 500, labels.decisionFailed)
   const { rows } = await transaction<TerritorialCopyrightDecision>(sql`
     /* recordTerritorialCopyrightDecision */
     INSERT INTO copyright_territorial_decisions (
-      id, copyright_notice_id, jurisdiction, decided_by_id, outcome,
-      copyright_notice_submission_assessment_identity_id, supersedes_decision_id,
+      copyright_notice_id, jurisdiction, decided_by_id, outcome,
+      copyright_notice_submission_assessment_id, supersedes_decision_id,
       automation_disclosure, rationale_ciphertext, public_explanation_ciphertext
     ) VALUES (
-      ${decisionId}, ${noticeId}, ${jurisdiction}, ${actor.id}, ${input.outcome}, ${assessmentId},
+      ${noticeId}, ${jurisdiction}, ${actor.id}, ${input.outcome}, ${assessmentId},
       ${previous?.id ?? null}, 'human', ${rationaleCiphertext}, ${publicExplanationCiphertext}
     ) RETURNING id, decided_at, automation_disclosure, outcome
   `)

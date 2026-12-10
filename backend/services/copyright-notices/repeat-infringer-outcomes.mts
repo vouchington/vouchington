@@ -77,15 +77,15 @@ async function recordCopyrightRepeatInfringerReviewOutcomeInTransaction(
   assertReviewRationale(input.rationale)
   const { rows: identities } = await transaction<{ account_user_id: string }>(sql`
     /* recordCopyrightRepeatInfringerReviewOutcome:identity */
-    SELECT account_user_id FROM copyright_repeat_infringer_review_identities
+    SELECT account_user_id FROM copyright_repeat_infringer_reviews
     WHERE id = ${input.reviewId}
   `)
   const identity = identities[0]
   assert(identity, 404, 'Copyright repeat-infringer review not found')
-  const { rows } = await transaction<{ account_user_id: string; opened_at: Date }>(sql`
+  const { rows } = await transaction<{ account_user_id: string }>(sql`
     /* recordCopyrightRepeatInfringerReviewOutcome */
-    SELECT identity.account_user_id, identity.created_at AS opened_at
-    FROM copyright_repeat_infringer_review_identities identity
+    SELECT identity.account_user_id
+    FROM copyright_repeat_infringer_reviews identity
     JOIN copyright_repeat_infringer_account_states account_state
       ON account_state.account_user_id = identity.account_user_id
       AND account_state.current_open_review_identity_id = identity.id
@@ -145,15 +145,10 @@ async function recordCopyrightRepeatInfringerReviewOutcomeInTransaction(
   assert(current, 409, 'Restrict and terminate require two is_operative incidents')
   const { rows: history } = await transaction<{ account_user_id: string }>(sql`
     /* recordCopyrightRepeatInfringerReviewOutcome:history */
-    INSERT INTO copyright_repeat_infringer_reviews (
-      copyright_repeat_infringer_review_identity_id,
-      account_user_id, opened_at, outcome, outcome_at, outcome_by_id,
-      rationale_ciphertext
-    ) VALUES (
-      ${input.reviewId}, ${review.account_user_id}, ${review.opened_at},
-      ${input.outcome}, ${input.recordedAt}, ${input.currentUser.id},
-      ${rationaleCiphertext}
-    )
+    UPDATE copyright_repeat_infringer_reviews
+    SET outcome = ${input.outcome}, outcome_at = ${input.recordedAt},
+      outcome_by_id = ${input.currentUser.id}, rationale_ciphertext = ${rationaleCiphertext}
+    WHERE id = ${input.reviewId} AND outcome IS NULL
     RETURNING account_user_id
   `)
   assert(history[0], 409, 'Copyright repeat-infringer review is already decided')

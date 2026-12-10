@@ -139,11 +139,6 @@ describe('copyright case purge schema closure', () => {
     const jurisdictionType = columnTypes.copyright_territorial_notice_receipts?.jurisdiction
     if (!jurisdictionType || !enumValues[jurisdictionType]?.length)
       boundedTailFailures.push('territorial receipt jurisdiction needs a finite enum')
-    const currentDecisionPath = phases.find(
-      phase => phase[0] === 'copyright_territorial_decision_identities',
-    )
-    if (!currentDecisionPath?.[2]?.includes('current_territorial_decision_identity_id'))
-      boundedTailFailures.push('paged decision identity phase must leave only the current pointer')
     expect(boundedTailFailures).toEqual([])
   })
 })

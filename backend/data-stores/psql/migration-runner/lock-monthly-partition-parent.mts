@@ -1,6 +1,5 @@
 import { assertSafeSqlIdentifier } from '@vouchington/postgres/partitions'
 import type { QueryExecutor } from '../types.mts'
-import { lockCopyrightMonthlyParent } from './lock-copyright-partition-parent.mts'
 import { lockMembershipChangesParent } from './lock-membership-changes-parent.mts'
 
 export type UnsupportedMonthlyPartitionLockCode =
@@ -185,6 +184,5 @@ export async function lockMonthlyPartitionParent(
   if (await lockCrawlMonthlyParent(transaction, table, useNowait)) return
   if (await lockModerationMonthlyParent(transaction, table, useNowait)) return
   if (await lockOperationalMonthlyParent(transaction, table, useNowait)) return
-  if (await lockCopyrightMonthlyParent(transaction, table, useNowait)) return
   throw new UnsupportedMonthlyPartitionLockError('unsupported_monthly_partition_parent', table)
 }

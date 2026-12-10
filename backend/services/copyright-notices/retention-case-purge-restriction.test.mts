@@ -33,7 +33,7 @@ describe('copyright case purge during restriction enforcement', () => {
         targets,
       }),
     ).rejects.toBe(interruption)
-    const [{ copyright_notice_submission_assessment_identity_id: assessmentId } = {}] =
+    const [{ copyright_notice_submission_assessment_id: assessmentId } = {}] =
       await readTestTerritorialDecisions(noticeId)
     const aggregate = await getCopyrightNoticePrivateAggregate(noticeId)
     const targetId = aggregate?.targets[0]?.id

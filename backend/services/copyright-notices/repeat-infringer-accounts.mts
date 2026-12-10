@@ -37,7 +37,7 @@ export async function listCopyrightRepeatInfringerAccountsForNotice(
       LEFT JOIN users account ON account.id = incident.account_user_id AND account.deleted_at IS NULL
       LEFT JOIN copyright_repeat_infringer_account_states account_state
         ON account_state.account_user_id = incident.account_user_id
-      LEFT JOIN copyright_repeat_infringer_review_identities open_review
+      LEFT JOIN copyright_repeat_infringer_reviews open_review
         ON open_review.id = account_state.current_open_review_identity_id
       WHERE incident.copyright_notice_id = ${noticeId}
       ORDER BY incident.account_user_id

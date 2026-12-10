@@ -17,7 +17,6 @@ export function canRetireMonthlyPartitionConcurrently(
     table === 'reporting_source_day_events' &&
     policy &&
     !policy.legalHoldAccountColumn &&
-    !policy.copyrightHistory &&
     !policy.reviewDisputeHistory &&
     !policy.inFlightPredicates?.length &&
     !policy.preDetachReferenceCleanups?.length,

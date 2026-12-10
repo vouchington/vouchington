@@ -1,16 +1,49 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery, write } from '@data-stores/psql'
 import { upsertMediaTypes } from '@services/urls/media-types'
 import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
 import { timeSeed } from '../seed-diagnostics.mts'
-import type { Candidate } from './copyright-receipt-review-retirement-fixture.mts'
+import {
+  receiptReviewHistoryRelation,
+  reviewedRecommendationRelation,
+  seedHolds,
+  seedReviewedRecommendations,
+  type Candidate,
+} from './copyright-receipt-review-retirement-fixture.mts'
 
 const intakeRelation = 'copyright_notice_email_intakes'
 const batchSize = 2_000
 
+export async function seedReceiptReviewRetirementCapacity(
+  candidates: readonly Candidate[],
+  recentIds: readonly string[],
+  options: { candidateBefore: Date; recentHistoryStride: number; recentHoldCount: number },
+): Promise<void> {
+  const oldIds = candidates.map(candidate => candidate.id)
+  const ids = [...oldIds, ...recentIds]
+  assert.equal(await seedReviews(candidates, recentIds), ids.length)
+  // Keep the review-history corpus within a full ANALYZE sample.
+  const recentHistory = recentIds.filter((_, index) => index % options.recentHistoryStride === 0)
+  await seedReviewHistory([...oldIds, ...recentHistory])
+  assert.equal((await seedReviewedRecommendations(ids)).rowCount, ids.length)
+  const holds = await seedHolds(
+    candidates,
+    recentIds.slice(0, options.recentHoldCount),
+    Date.now(),
+    options.candidateBefore,
+  )
+  assert.equal(
+    holds.rowCount,
+    candidates.filter(candidate => candidate.holdId !== null).length + options.recentHoldCount,
+  )
+  await write(
+    `/* analyzeCopyrightReceiptReviewCapacity */ ANALYZE copyright_notice_email_intakes, copyright_email_receipt_preservation_holds, ${reviewedRecommendationRelation}, ${receiptReviewHistoryRelation}`,
+  )
+}
+
 /** Use the same pointer transition as production before testing review retirement. */
-export async function seedReviews(
+async function seedReviews(
   candidates: readonly Candidate[],
   recentIds: readonly string[],
 ): Promise<number> {
@@ -60,6 +93,19 @@ async function seedReviewBatch(ids: string[], reviewedAts: Date[], mediaTypeId: 
     await transaction.commit()
     return rowCount ?? 0
   })
+}
+
+/** Populate review history for every due receipt and a scattered subset of the recent corpus. */
+async function seedReviewHistory(ids: readonly string[]): Promise<void> {
+  const { rowCount } = await write(sql`/* seedCopyrightReceiptReviewHistoryCapacity */
+    INSERT INTO copyright_notice_email_intake_reviews (
+      id, copyright_notice_email_intake_id, reviewed_at, reviewed_by_id, decision,
+      rationale_ciphertext
+    )
+    SELECT id, id, reviewed_at, ${seedUser.id}, 'rejected', 'v1:fixture'
+    FROM copyright_notice_email_intakes WHERE id = ANY(${ids}::uuid[])
+    ORDER BY hashtext(id::text)`)
+  assert.equal(rowCount, ids.length)
 }
 
 async function clearFixtureEvidence(transaction: TransactionQuery, ids: string[]): Promise<void> {

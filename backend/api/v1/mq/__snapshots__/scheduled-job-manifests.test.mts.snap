@@ -3479,6 +3479,84 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     },
   },
   {
+    "environment": "deployed",
+    "operatorSurfaces": [
+      {
+        "description": "Retire expired standalone repeat-infringer reviews",
+        "id": "copyright-repeat-review-retention",
+        "kind": "scheduled-jobs",
+        "schedule": "17 4 1 * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "psql",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "17 4 1 * *",
+    },
+    "schedulerId": "copyright-repeat-review-retention",
+    "template": {
+      "data": {
+        "copyrightHistoryFamily": "repeatReviews",
+      },
+      "name": "dataRetentionCleanup",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "data_retention:cleanup",
+        },
+        "priority": 10,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
+    "environment": "deployed",
+    "operatorSurfaces": [
+      {
+        "description": "Retire expired standalone copyright delivery replay history",
+        "id": "copyright-delivery-replay-retention",
+        "kind": "scheduled-jobs",
+        "schedule": "17 4 1 * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "psql",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "17 4 1 * *",
+    },
+    "schedulerId": "copyright-delivery-replay-retention",
+    "template": {
+      "data": {
+        "copyrightHistoryFamily": "deliveryReplay",
+      },
+      "name": "dataRetentionCleanup",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "data_retention:cleanup",
+        },
+        "priority": 10,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
     "environment": "all",
     "operatorSurfaces": [
       {
@@ -4308,6 +4386,22 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "queue_name": "background",
     "schedule": "17 4 1 * *",
     "triggerName": "enqueueCopyrightCasePurgeAdmission",
+  },
+  {
+    "description": "Retire expired standalone repeat-infringer reviews",
+    "id": "copyright-repeat-review-retention",
+    "job_name": "dataRetentionCleanup",
+    "queue_name": "psql",
+    "schedule": "17 4 1 * *",
+    "triggerName": "trigger",
+  },
+  {
+    "description": "Retire expired standalone copyright delivery replay history",
+    "id": "copyright-delivery-replay-retention",
+    "job_name": "dataRetentionCleanup",
+    "queue_name": "psql",
+    "schedule": "17 4 1 * *",
+    "triggerName": "trigger",
   },
   {
     "description": "Dispatch RSS feed fetching",

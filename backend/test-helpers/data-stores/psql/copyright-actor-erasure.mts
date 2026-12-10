@@ -26,10 +26,7 @@ export async function eraseCopyrightActorAndReadAuditLinks(): Promise<{
         INSERT INTO copyright_notice_submissions (copyright_notice_id, kind, received_at, source_kind, body_ciphertext)
         SELECT id, 'notice', CURRENT_TIMESTAMP, 'staff', ${`body-${randomUUID()}`} FROM notice RETURNING id
       ), assessment_identity AS (
-        INSERT INTO copyright_notice_submission_assessment_identities (
-          copyright_notice_id, copyright_notice_submission_id
-        ) SELECT notice.id, submission.id FROM notice CROSS JOIN submission
-        RETURNING id, copyright_notice_submission_id
+        SELECT uuidv7() AS id, submission.id AS copyright_notice_submission_id FROM notice CROSS JOIN submission
       ), assessment AS (
         INSERT INTO copyright_notice_submission_assessments (
           id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant

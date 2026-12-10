@@ -42,6 +42,7 @@ import {
   processCopyrightRetentionContinuation,
   type CopyrightRetentionScope,
 } from './processors/copyright-retention.mts'
+import { processCopyrightHistoryRetention } from './processors/copyright-history-retention.mts'
 
 type ProcessPsqlDependencies = PartitionCleanupDependencies & {
   createPartitions: typeof createMonthlyPartitions
@@ -92,6 +93,8 @@ export default async function processPsql(
     }
     case 'dataRetentionCleanup': {
       await dataRetentionConfig.waitForInitialization()
+      if (data?.copyrightHistoryFamily || data?.continuation?.copyrightHistory)
+        return processCopyrightHistoryRetention(data, jobId, options?.copyright?.limits)
       const copyrightFamilies = data?.continuation?.copyrightFamilies
       if (copyrightFamilies) {
         return processCopyrightRetentionContinuation(data!.continuation!, options?.copyright)

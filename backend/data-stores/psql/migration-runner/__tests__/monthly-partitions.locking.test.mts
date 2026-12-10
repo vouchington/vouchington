@@ -105,36 +105,34 @@ describe('monthly partition retirement locks', () => {
     ])
   })
 
-  it.each([
-    'crawl_chunks',
-    'crawls',
-    'session_referral_attributions',
-    'copyright_repeat_infringer_reviews',
-  ])('locks %s parent before child when no referenced-table lock precedes it', async table => {
-    const statements: string[] = []
-    const transaction = (async (statement: string) => {
-      statements.push(statement)
-      if (statement.includes('lockCandidate')) throw new Error('child busy')
-      return { rows: [] }
-    }) as unknown as QueryExecutor
-    await expect(
-      guardAndRetireMonthlyPartition(
-        transaction,
-        {
-          table,
-          partition: `${table}__p_2000_01`,
-          upperBound: new Date('2000-02-01T00:00:00.000Z'),
-        },
-        PARTITION_DROP_POLICIES[table],
-        new Date('2013-01-15T00:00:00.000Z'),
-        500,
-      ),
-    ).rejects.toThrow('child busy')
-    expect(statements).toEqual([
-      `/* cleanupPartitions:lockParent */ LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`,
-      `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${table}__p_2000_01 IN ACCESS EXCLUSIVE MODE`,
-    ])
-  })
+  it.each(['crawl_chunks', 'crawls', 'rss_feed_crawls', 'session_referral_attributions'])(
+    'locks %s parent before child when no referenced-table lock precedes it',
+    async table => {
+      const statements: string[] = []
+      const transaction = (async (statement: string) => {
+        statements.push(statement)
+        if (statement.includes('lockCandidate')) throw new Error('child busy')
+        return { rows: [] }
+      }) as unknown as QueryExecutor
+      await expect(
+        guardAndRetireMonthlyPartition(
+          transaction,
+          {
+            table,
+            partition: `${table}__p_2000_01`,
+            upperBound: new Date('2000-02-01T00:00:00.000Z'),
+          },
+          PARTITION_DROP_POLICIES[table],
+          new Date('2013-01-15T00:00:00.000Z'),
+          500,
+        ),
+      ).rejects.toThrow('child busy')
+      expect(statements).toEqual([
+        `/* cleanupPartitions:lockParent */ LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`,
+        `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${table}__p_2000_01 IN ACCESS EXCLUSIVE MODE`,
+      ])
+    },
+  )
 
   it('accepts the transactional monthly tables and their retirement reference sets', async () => {
     expect(ALL_MONTHLY_PARTITION_TABLES.length).toBeGreaterThan(0)
@@ -185,7 +183,7 @@ describe('monthly partition retirement locks', () => {
     )
   })
 
-  it('rejects unsupported retirement reference table sets and parent tables', async () => {
+  it('rejects unsupported retirement reference sets and copyright history parents', async () => {
     const statements: string[] = []
     const transaction = (async (statement: string) => {
       statements.push(statement)
@@ -215,8 +213,8 @@ describe('monthly partition retirement locks', () => {
     const parentError = await guardAndRetireMonthlyPartition(
       transaction,
       {
-        table: 'unknown_monthly_table',
-        partition: 'unknown_monthly_table__p_1999_12',
+        table: 'copyright_repeat_infringer_reviews',
+        partition: 'copyright_repeat_infringer_reviews__p_1999_12',
         upperBound: new Date('2000-01-01T00:00:00.000Z'),
       },
       { minimumRetentionDays: 30 },
@@ -226,7 +224,7 @@ describe('monthly partition retirement locks', () => {
     expect(parentError).toBeInstanceOf(UnsupportedMonthlyPartitionLockError)
     expect(parentError).toMatchObject({
       code: 'unsupported_monthly_partition_parent',
-      target: 'unknown_monthly_table',
+      target: 'copyright_repeat_infringer_reviews',
     })
     expect(statements).toEqual([])
   })

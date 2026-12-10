@@ -10,7 +10,6 @@ export const COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER = [
   'copyright_notice_form_intakes',
   'copyright_territorial_notice_receipts',
   'copyright_notice_submissions',
-  'copyright_territorial_decision_identities',
   'copyright_notices',
 ] as const
 /**
@@ -55,40 +54,8 @@ export async function deleteCopyrightCaseFinalTail(
       LIMIT 1
     )`)
 
-  const deleteDecisionIdentityBatch = async (limit: number): Promise<number> => {
-    const { rowCount } = await query(sql`/* deleteCopyrightCaseFinalDecisionIdentity */
-      DELETE FROM copyright_territorial_decision_identities
-      WHERE id IN (
-        SELECT id FROM copyright_territorial_decision_identities
-        WHERE copyright_notice_id = ${noticeId}::uuid
-        ORDER BY id ASC
-        LIMIT ${limit}
-      )`)
-    return rowCount ?? 0
-  }
-
-  // The final result remains on the case through every earlier page. Null the
-  // current FK only inside the same transaction that removes its case root.
-  // ast-grep-ignore: no-three-sequential-awaits -- set the notice permit before cutting current decision FK pointers; remove decision identities after that cut, then delete the notice root
-  await query(sql`/* scopeCopyrightCaseFinalNoticePointer */
-    SELECT set_config('app.copyright_case_purge_table', 'copyright_notices', true)`)
-  await query(sql`/* cutCopyrightCaseFinalNoticePointer */
-    UPDATE copyright_notices SET
-      current_territorial_decision_identity_id = NULL,
-      territorial_authorizing_assessment_identity_id = NULL,
-      territorial_decision_outcome = NULL,
-      territorial_decided_at = NULL,
-      territorial_decided_by_id = NULL,
-      territorial_rationale_ciphertext = NULL,
-      territorial_public_explanation_ciphertext = NULL
-    WHERE id = ${noticeId}::uuid`)
-
-  await query(sql`/* scopeCopyrightCaseFinalDecisionIdentity */
-    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[4]}, true)`)
-  await drainBatchedWrite(getCopyrightSweepLimits().batchSize, deleteDecisionIdentityBatch) // no-mistakes-disable-line query-reached-per-item: drainBatchedWrite runs one bounded batch statement of the configured size at a time until a short batch; each batch sees the previous batch's writes
-
   await query(sql`/* scopeCopyrightCaseFinalNotice */
-    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[5]}, true)`)
+    SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[4]}, true)`)
   await query(sql`/* deleteCopyrightCaseFinalNotice */
     DELETE FROM copyright_notices WHERE id = ${noticeId}::uuid`)
   // no-mistakes-disable-next-line query-reached-per-item: Each call deletes one bounded page for this case before removing its retained anchor.

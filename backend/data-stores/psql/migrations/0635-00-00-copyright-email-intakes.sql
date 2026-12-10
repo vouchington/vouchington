@@ -154,6 +154,22 @@ END;
 $$;
 COMMENT ON FUNCTION fn_copyright_receipt_review_retirement_eligible IS 'Six-calendar-year standalone review eligibility after private intake deletion, with live links, delivery and preservation checked.';
 
+CREATE FUNCTION fn_copyright_caseless_lifecycle_retirement_eligible(event_id uuid, delivery_id uuid)
+RETURNS boolean LANGUAGE plpgsql STABLE AS $$
+BEGIN
+  RETURN event_id < fn_min_uuidv7((CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC')
+    AND EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery
+      JOIN copyright_notice_email_intakes intake ON intake.id = delivery.copyright_notice_email_intake_id
+      WHERE delivery.id = delivery_id AND delivery.copyright_notice_id IS NULL
+        AND intake.copyright_notice_id IS NULL AND intake.erased_at IS NOT NULL
+        AND delivery.state NOT IN ('pending', 'claimed')
+        AND NOT EXISTS (SELECT 1 FROM copyright_email_receipt_preservation_holds held
+          WHERE held.copyright_notice_email_intake_id = intake.id
+            AND (held.released_at IS NULL OR held.released_at >
+              (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC')));
+END;
+$$;
+
 CREATE FUNCTION fn_copyright_receipt_review_retirement_allowed(
   old_row copyright_notice_email_intakes,
   new_row copyright_notice_email_intakes
@@ -340,6 +356,8 @@ CREATE TABLE copyright_notice_email_intake_reviews (
     REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_id, id) ON DELETE RESTRICT
 ) PARTITION BY RANGE (id);
 
+CREATE TABLE copyright_notice_email_intake_reviews_default PARTITION OF copyright_notice_email_intake_reviews DEFAULT;
+
 CREATE INDEX idx_copyright_notice_email_intake_reviews__intake ON copyright_notice_email_intake_reviews(copyright_notice_email_intake_id, id DESC);
 CREATE INDEX idx_copyright_notice_email_intake_reviews__promoted_notice
   ON copyright_notice_email_intake_reviews(promoted_copyright_notice_id, id)
@@ -357,8 +375,8 @@ CREATE TRIGGER trigger_copyright_email_reviews_require_actor BEFORE INSERT ON co
 COMMENT ON TABLE copyright_notice_email_intakes IS 'One row per designated-agent email. Operational retention erases private content. Six-year retirement clears eligible final review facts while the unique SES replay identity remains.';
 COMMENT ON COLUMN copyright_notice_email_intakes.raw_storage_object_id IS 'Registry identity of the immutable original RFC 5322 object; cleared only by retention erasure after the object is no longer shared.';
 COMMENT ON TABLE copyright_notice_email_intake_reviews IS 'Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.
-Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers an account party to the case (claimant, submitter, repeat-infringer incident account, or post author of a target placement).
-Retention owner: cleanupPartitions (monthly partition retirement), copyright history';
+Retention window: case-owned rows remain until case purge. Standalone rows retire after six calendar years and applicable preservation holds.
+Retention owner: copyright case purge and standalone receipt review retirement';
 COMMENT ON COLUMN copyright_notice_email_intakes.amazon_ses_message_id IS 'Stable SES delivery identifier used for replay-safe admission.';
 COMMENT ON COLUMN copyright_notice_email_intakes.received_at IS 'Timestamp assigned by the inbound email delivery.';
 COMMENT ON COLUMN copyright_notice_email_intakes.raw_sha256 IS 'SHA-256 digest of the preserved original RFC 5322 message.';

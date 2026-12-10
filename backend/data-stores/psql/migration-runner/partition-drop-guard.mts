@@ -8,7 +8,6 @@ import {
 } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import { aiUsageReplayKeysSql, getAiUsageReplayRefusal } from './ai-usage-partition-retirement.mts'
-import { copyrightHistoryHoldProbe } from './copyright-history-hold-probe.mts'
 import { legalHoldAccountProbe } from './held-row-sources.mts'
 import {
   reviewDisputeHistoryHoldProbe,
@@ -97,9 +96,6 @@ export async function getPartitionDropStatusRefusals(
         ${legalHoldAccountProbe(partition, column)}
       ) THEN 'legal-hold'`)
     }
-    if (policy.copyrightHistory) {
-      checks.push(`WHEN ${copyrightHistoryHoldProbe(candidate.table, partition)} THEN 'legal-hold'`)
-    }
     if (policy.reviewDisputeHistory) {
       checks.push(`WHEN ${reviewDisputeHistoryHoldProbe(partition)} THEN 'legal-hold'`)
       checks.push(
@@ -153,11 +149,6 @@ export async function getPartitionDropRefusal(
     if (rows.length > 0) return 'legal-hold'
   }
 
-  if (policy.copyrightHistory) {
-    const { rows } = await query(`/* getPartitionDropRefusal:copyrightLegalHold */
-      SELECT 1 WHERE ${copyrightHistoryHoldProbe(candidate.table, partition)}`)
-    if (rows.length > 0) return 'legal-hold'
-  }
   if (policy.reviewDisputeHistory) {
     const { rows } = await query<{ reason: PartitionDropRefusal | null }>(
       `/* getPartitionDropRefusal:reviewDisputeHistory */

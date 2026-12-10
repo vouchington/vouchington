@@ -13,7 +13,12 @@ type DailyCompletion = Parameters<
 
 /** Copyright-only continuations carry no daily federation or tombstone results to admit from. */
 export function admitsDailyRetentionResults(job: PsqlJob): boolean {
-  return job.name === DATA_RETENTION_JOB_NAME && !job.data.continuation?.copyrightFamilies
+  return (
+    job.name === DATA_RETENTION_JOB_NAME &&
+    !job.data.copyrightHistoryFamily &&
+    !job.data.continuation?.copyrightHistory &&
+    !job.data.continuation?.copyrightFamilies
+  )
 }
 
 /** Registers retained routing and the daily completion gate around the actual maintenance port. */
