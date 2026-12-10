@@ -1,5 +1,3 @@
-import { write } from '@data-stores/psql'
-import sql from 'sql-template-strings'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { v7 } from 'uuid'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -10,7 +8,11 @@ import {
   copyrightCasePurgeJobId,
   getCopyrightCasePurgeJobOptions,
 } from '@queues/psql/config'
-import { useCopyrightCasePurgePageSize } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import {
+  clearCopyrightCasePurgeRecoveryClaims,
+  seedCopyrightCasePurgeRecoveryClaims,
+  useCopyrightCasePurgePageSize,
+} from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
 import { admitCopyrightCasePurgePage } from './retention-case-purge-admission.mts'
 
 describe('copyright purge admission', () => {
@@ -22,18 +24,14 @@ describe('copyright purge admission', () => {
     const firstNoticeId = v7()
     const secondNoticeId = v7()
     const noticeIds = [firstNoticeId, secondNoticeId]
-    await write(sql`/* seedCopyrightCasePurgeRecoveryClaims */
-      INSERT INTO copyright_notice_storage_objects (storage_key, is_deletion_claimed, case_purge_key)
-      SELECT 'test-case-purge-claim/' || notice_id::text, true, notice_id
-      FROM unnest(${noticeIds}::uuid[]) notice_id`)
+    await seedCopyrightCasePurgeRecoveryClaims(noticeIds)
     onTestFinished(async () => {
       await Promise.all(
         noticeIds.map(async noticeId =>
           (await psql.getJob(copyrightCasePurgeJobId(noticeId)))?.remove(),
         ),
       )
-      await write(sql`/* clearCopyrightCasePurgeRecoveryClaims */
-        DELETE FROM copyright_notice_storage_objects WHERE case_purge_key = ANY(${noticeIds}::uuid[])`)
+      await clearCopyrightCasePurgeRecoveryClaims(noticeIds)
     })
 
     const first = await admitCopyrightCasePurgePage({ claimsAfter })
