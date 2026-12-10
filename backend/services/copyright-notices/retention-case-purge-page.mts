@@ -31,8 +31,7 @@ async function commitCopyrightCasePurge(noticeId: string, now: Date): Promise<bo
   await query(sql`/* setCopyrightCasePurgeTransactionBudget */
     SET LOCAL transaction_timeout = '30s'`)
   const parties = await lockCopyrightCasePurgeParties(query, noticeId)
-  const caseLock = await lockCopyrightNoticeForLegalWrite(query, noticeId)
-  if (!caseLock) return false
+  if (!(await lockCopyrightNoticeForLegalWrite(query, noticeId))) return false
   if (await recheckCopyrightCasePurgeParties(query, noticeId, parties)) {
     await query.commit()
     return false
