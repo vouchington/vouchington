@@ -7,6 +7,16 @@ import { buildUnboundedUnpartitionedTables } from './schema-growth-classificatio
 
 export type PartitionAccessClass = 'target-scoped' | 'retention-window' | 'intentional-fanout'
 
+type PartitionSplitThresholds = {
+  readonly minimumSplitRows: number
+  readonly highWaterRows: number
+}
+
+export const DEFAULT_PARTITION_SPLIT_THRESHOLDS: PartitionSplitThresholds = {
+  minimumSplitRows: 10_000_000,
+  highWaterRows: 100_000_000,
+}
+
 type PartitionPolicy = {
   strategy: 'RANGE'
   key: string
@@ -119,4 +129,8 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
 export const PARTITION_POLICIES = new Map(PARTITION_POLICY_ENTRIES)
 export const UNBOUNDED_UNPARTITIONED_TABLES = buildUnboundedUnpartitionedTables(
   new Set(PARTITION_POLICIES.keys()),
+)
+
+export const PARTITION_SPLIT_THRESHOLDS: ReadonlyMap<string, PartitionSplitThresholds> = new Map(
+  [...PARTITION_POLICIES.keys()].map(table => [table, DEFAULT_PARTITION_SPLIT_THRESHOLDS]),
 )
