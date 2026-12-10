@@ -16,12 +16,10 @@ import { getPaginatedPage } from '@/lib/api/client/paginated'
 import { createTranslator } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 
+const translate = createTranslator('en-US', enMessages)
+
 vi.mock(import('@/lib/api/client/paginated'), { spy: true })
-vi.mock(import('@/lib/i18n/use-translations'), async () => {
-  const { createTranslator: createClientTranslator } = await import('@ts-shared/ui-messages')
-  const { enMessages: clientMessages } = await import('@ts-shared/test-helpers/locale-catalogs.mts')
-  return { useTranslations: () => createClientTranslator('en-US', clientMessages) }
-})
+vi.mock(import('@/lib/i18n/use-translations'), () => ({ useTranslations: () => translate }))
 
 function reportPage({
   slug,
@@ -132,7 +130,6 @@ describe('TopicExperiencesPage', () => {
     })
 
     render(await TopicExperiencesPage({ id: 'topic-1', slug: 'test-topic' }))
-    const t = createTranslator('en-US', enMessages)
     const summary = screen.getByRole('region', { name: 'Recent public outcomes' })
     const timeline = screen.getByRole('region', { name: 'Experience timeline' })
     expect(within(summary).getByText('2')).toBeInTheDocument()
@@ -142,7 +139,7 @@ describe('TopicExperiencesPage', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: t('extracted.shared.paginatedListFooter.loadMore_ac8991ef'),
+        name: translate('extracted.shared.paginatedListFooter.loadMore_ac8991ef'),
       }),
     )
 
