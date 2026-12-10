@@ -1,5 +1,6 @@
 import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
 import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
+import type { RebuildBloomFilterData } from '@queues/bloom-filters/types'
 import onError from '@modules/on-error'
 
 export const EMBEDDING_BLOOM_READY_KEY = 'bloom-filter:gemini-embedding-2:ready'
@@ -34,16 +35,18 @@ export function createBloomFilterAdder({
   filter,
   readyKey,
   enqueueRebuild,
+  rebuildData,
 }: {
   filter: ValkeyBloomFilter
   readyKey: string
-  enqueueRebuild: () => Promise<unknown>
+  enqueueRebuild: (data: RebuildBloomFilterData) => Promise<unknown>
+  rebuildData: RebuildBloomFilterData
 }): (hexHashes: string[]) => Promise<void> {
   async function invalidateReadyMarkerAndEnqueueRebuild(): Promise<void> {
     try {
       const removed = await bloomValkeyClient.unlink([readyKey])
       if (removed > 0) {
-        await enqueueRebuild()
+        await enqueueRebuild(rebuildData)
       }
     } catch (err) {
       onError(err instanceof Error ? err : new Error(String(err)))
@@ -63,5 +66,6 @@ export function createBloomFilterAdder({
 export const addEmbeddingHashesToBloomFilter = createBloomFilterAdder({
   filter: embeddingBloomFilter,
   readyKey: EMBEDDING_BLOOM_READY_KEY,
-  enqueueRebuild: () => enqueueRebuildBloomFilter({ filter: 'embedding' }),
+  enqueueRebuild: enqueueRebuildBloomFilter,
+  rebuildData: { filter: 'embedding' },
 })
