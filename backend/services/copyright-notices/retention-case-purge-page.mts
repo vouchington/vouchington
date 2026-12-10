@@ -52,8 +52,8 @@ async function commitCopyrightCasePurge(noticeId: string, now: Date): Promise<bo
     phaseIndex: 0,
     afterId: null,
   }
-  // no-mistakes-disable-next-line query-reached-per-item: Each step scans or deletes one bounded FK-ordered batch while the case is locked. The child transaction is atomic.
   while (state.phase !== 'residual_parties') {
+    // no-mistakes-disable-next-line query-reached-per-item: Each step scans or deletes one bounded FK-ordered batch while the case is locked. The child transaction is atomic.
     const result = await runLockedPage(query, state, notice, pageSize) // oxlint-disable-line no-await-in-loop -- The next child batch must see the previous deletion under the same locks.
     if (!result.hasMore) return false
     state = result.data

@@ -37,8 +37,8 @@ async function readCopyrightRepeatInfringerReviewAccounts(
 ): Promise<string[]> {
   let afterId: string | null = null
   const ids: string[] = []
-  // no-mistakes-disable-next-line query-reached-per-item: Each distinct account page continues in user lock order.
   for (;;) {
+    // no-mistakes-disable-next-line query-reached-per-item: Each distinct account page continues in user lock order.
     const page = await readCopyrightRepeatInfringerAccountPage(noticeId, afterId, query, lock) // oxlint-disable-line no-await-in-loop -- The next page continues after the previous account.
     ids.push(...page)
     if (page.length < 100) return ids

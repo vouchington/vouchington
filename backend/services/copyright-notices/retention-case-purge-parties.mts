@@ -36,8 +36,8 @@ async function readCopyrightCasePartyPage(
 async function readCopyrightCaseParties(query: TransactionQuery, noticeId: string) {
   const parties: CaseParty[] = []
   let afterId: string | null = null
-  // no-mistakes-disable-next-line query-reached-per-item: The keyset page includes every case party for preservation and user-lock ordering.
   for (;;) {
+    // no-mistakes-disable-next-line query-reached-per-item: The keyset page includes every case party for preservation and user-lock ordering.
     const page = await readCopyrightCasePartyPage(query, noticeId, afterId) // oxlint-disable-line no-await-in-loop -- Each indexed case page advances from the previous cursor.
     parties.push(...page)
     if (page.length < 100) return parties

@@ -8,8 +8,8 @@ export async function deleteClaimedCopyrightCaseObjects(
   noticeId: string,
   versionLimit: number,
 ): Promise<void> {
-  // no-mistakes-disable-next-line query-reached-per-item: One committed claim and one bounded version page per iteration, with a pause check before each page.
   for (;;) {
+    // no-mistakes-disable-next-line query-reached-per-item: One committed claim and one bounded version page per iteration, with a pause check before each page.
     const completedPage = await deleteClaimedCopyrightCaseObjectPage(noticeId, versionLimit) // oxlint-disable-line no-await-in-loop -- A failed storage page keeps the claim before any later version or key is attempted.
     if (!completedPage) return
   }

@@ -1895,7 +1895,7 @@
       "returnsSet": false
     },
     "fn_reject_copyright_email_recommendation_mutation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_recommendation_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n      OR (OLD.input_sha256 IS NULL AND current_setting('app.copyright_operational_retention', true) = 'on')\n    THEN RETURN OLD; END IF;\n  ELSIF NEW.id = OLD.id AND NEW.copyright_notice_email_intake_id = OLD.copyright_notice_email_intake_id THEN\n    IF OLD.status = 'active' THEN RETURN NEW; END IF;\n    IF OLD.structured_output_ciphertext IS NOT NULL\n      AND NOT OLD.retained_for_review AND NEW.retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['retained_for_review', 'status'])\n    THEN RETURN NEW; END IF;\n    IF NEW.structured_output_ciphertext IS NULL AND NOT NEW.retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['structured_output_ciphertext', 'retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['structured_output_ciphertext', 'retained_for_review', 'status'])\n      AND ((current_setting('app.copyright_operational_retention', true) = 'on' AND NOT OLD.retained_for_review)\n        OR (current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n          AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)))\n    THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright email recommendation outcome is retained' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_recommendation_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n      OR (OLD.input_sha256 IS NULL AND current_setting('app.copyright_operational_retention', true) = 'on')\n    THEN RETURN OLD; END IF;\n  ELSIF NEW.id = OLD.id AND NEW.copyright_notice_email_intake_id = OLD.copyright_notice_email_intake_id THEN\n    IF OLD.status = 'active' THEN RETURN NEW; END IF;\n    IF OLD.structured_output_ciphertext IS NOT NULL\n      AND NOT OLD.is_retained_for_review AND NEW.is_retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['is_retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['is_retained_for_review', 'status'])\n    THEN RETURN NEW; END IF;\n    IF NEW.structured_output_ciphertext IS NULL AND NOT NEW.is_retained_for_review\n      AND (to_jsonb(NEW) - ARRAY['structured_output_ciphertext', 'is_retained_for_review', 'status']) =\n          (to_jsonb(OLD) - ARRAY['structured_output_ciphertext', 'is_retained_for_review', 'status'])\n      AND ((current_setting('app.copyright_operational_retention', true) = 'on' AND NOT OLD.is_retained_for_review)\n        OR (current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n          AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_id)))\n    THEN RETURN NEW; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright email recommendation outcome is retained' USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_email_replay_and_review_mutation()": {
@@ -36984,7 +36984,7 @@
           "validated": true
         },
         "copyright_notice_email_intake_recommendation_identities_check2": {
-          "definition": "CHECK (((NOT retained_for_review) OR (structured_output_ciphertext IS NOT NULL)))",
+          "definition": "CHECK (((NOT is_retained_for_review) OR (structured_output_ciphertext IS NOT NULL)))",
           "validated": true
         },
         "copyright_notice_email_intake_recommendation_input_sha256_check": {
@@ -37070,6 +37070,17 @@
           "nullable": true,
           "ordinalPosition": 3
         },
+        "is_retained_for_review": {
+          "collation": null,
+          "comment": "True while an exact staff decision requires retaining this recommendation ciphertext.",
+          "dataType": "boolean",
+          "defaultExpression": "false",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 7
+        },
         "model": {
           "collation": null,
           "comment": "Model identifier recorded with a successfully generated result.",
@@ -37091,17 +37102,6 @@
           "identity": null,
           "nullable": true,
           "ordinalPosition": 4
-        },
-        "retained_for_review": {
-          "collation": null,
-          "comment": "True while an exact staff decision requires retaining this recommendation ciphertext.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
         },
         "status": {
           "collation": null,
@@ -39706,33 +39706,33 @@
         }
       }
     },
-    "copyright_notice_form_screening_work_items": {
+    "copyright_notice_form_screening_executions": {
       "checkConstraints": {
-        "copyright_notice_form_screening_work_items_attempt_number_check": {
+        "copyright_notice_form_screening_executions_attempt_number_check": {
           "definition": "CHECK ((attempt_number > 0))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check": {
+        "copyright_notice_form_screening_executions_check": {
           "definition": "CHECK (((completed_at IS NULL) = (copyright_notice_form_screening_id IS NULL)))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check1": {
+        "copyright_notice_form_screening_executions_check1": {
           "definition": "CHECK ((num_nonnulls(completed_at, failed_at) <= 1))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check2": {
+        "copyright_notice_form_screening_executions_check2": {
           "definition": "CHECK (((completed_at IS NULL) OR (completed_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check3": {
+        "copyright_notice_form_screening_executions_check3": {
           "definition": "CHECK (((failed_at IS NULL) OR (failed_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check4": {
+        "copyright_notice_form_screening_executions_check4": {
           "definition": "CHECK (((execution_started_at IS NULL) OR (execution_started_at >= started_at)))",
           "validated": true
         },
-        "copyright_notice_form_screening_work_items_check5": {
+        "copyright_notice_form_screening_executions_check5": {
           "definition": "CHECK (((lease_expires_at IS NULL) OR ((execution_started_at IS NOT NULL) AND (lease_expires_at > execution_started_at))))",
           "validated": true
         }
@@ -39883,7 +39883,7 @@
           "referencedTable": "copyright_notice_form_screenings",
           "validated": true
         },
-        "fk_copyright_notice_form_screening_work_items__intake": {
+        "fk_copyright_notice_form_screening_executions__intake": {
           "columns": ["copyright_notice_form_intake_id"],
           "deferrable": false,
           "definition": "FOREIGN KEY (copyright_notice_form_intake_id) REFERENCES copyright_notice_form_intakes(id) ON DELETE RESTRICT",
@@ -39896,10 +39896,10 @@
       },
       "hasDescendants": false,
       "indexes": {
-        "copyright_notice_form_screening_work_items_pkey": {
+        "copyright_notice_form_screening_executions_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX copyright_notice_form_screening_work_items_pkey ON public.copyright_notice_form_screening_work_items USING btree (id)",
+          "definition": "CREATE UNIQUE INDEX copyright_notice_form_screening_executions_pkey ON public.copyright_notice_form_screening_executions USING btree (id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -39920,10 +39920,10 @@
           "unique": true,
           "valid": true
         },
-        "idx_copyright_notice_form_screening_work_items__result": {
+        "idx_copyright_notice_form_screening_executions__result": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_form_screening_work_items__result ON public.copyright_notice_form_screening_work_items USING btree (copyright_notice_form_screening_id) WHERE (copyright_notice_form_screening_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_copyright_notice_form_screening_executions__result ON public.copyright_notice_form_screening_executions USING btree (copyright_notice_form_screening_id) WHERE (copyright_notice_form_screening_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -39947,7 +39947,7 @@
         "uq_copyri_notice_form_screen_work__intake_id": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyri_notice_form_screen_work__intake_id ON public.copyright_notice_form_screening_work_items USING btree (copyright_notice_form_intake_id)",
+          "definition": "CREATE UNIQUE INDEX uq_copyri_notice_form_screen_work__intake_id ON public.copyright_notice_form_screening_executions USING btree (copyright_notice_form_intake_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -39982,7 +39982,7 @@
       },
       "triggers": {
         "trigger_copyright_screening_work_monotonic": {
-          "definition": "CREATE TRIGGER trigger_copyright_screening_work_monotonic BEFORE DELETE OR UPDATE ON public.copyright_notice_form_screening_work_items FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_form_screening_work_mutation()"
+          "definition": "CREATE TRIGGER trigger_copyright_screening_work_monotonic BEFORE DELETE OR UPDATE ON public.copyright_notice_form_screening_executions FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_form_screening_work_mutation()"
         }
       },
       "uniqueConstraints": {

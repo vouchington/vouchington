@@ -1,3 +1,5 @@
+import { write } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { v7 } from 'uuid'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -13,6 +15,34 @@ import { admitCopyrightCasePurgePage } from './retention-case-purge-admission.mt
 
 describe('copyright purge admission', () => {
   const setPageSize = useCopyrightCasePurgePageSize()
+
+  it('reaches later deletion claims while the first claim still exists', async () => {
+    await setPageSize(1)
+    const claimsAfter = v7()
+    const firstNoticeId = v7()
+    const secondNoticeId = v7()
+    const noticeIds = [firstNoticeId, secondNoticeId]
+    await write(sql`/* seedCopyrightCasePurgeRecoveryClaims */
+      INSERT INTO copyright_notice_storage_objects (storage_key, is_deletion_claimed, case_purge_key)
+      SELECT 'test-case-purge-claim/' || notice_id::text, true, notice_id
+      FROM unnest(${noticeIds}::uuid[]) notice_id`)
+    onTestFinished(async () => {
+      await Promise.all(
+        noticeIds.map(async noticeId =>
+          (await psql.getJob(copyrightCasePurgeJobId(noticeId)))?.remove(),
+        ),
+      )
+      await write(sql`/* clearCopyrightCasePurgeRecoveryClaims */
+        DELETE FROM copyright_notice_storage_objects WHERE case_purge_key = ANY(${noticeIds}::uuid[])`)
+    })
+
+    const first = await admitCopyrightCasePurgePage({ claimsAfter })
+    expect(first.next).toEqual({ claimsAfter: firstNoticeId })
+    const second = await admitCopyrightCasePurgePage(first.next)
+    expect(second.next).toEqual({ claimsAfter: secondNoticeId })
+    expect(await psql.getJob(copyrightCasePurgeJobId(firstNoticeId))).not.toBeNull()
+    expect(await psql.getJob(copyrightCasePurgeJobId(secondNoticeId))).not.toBeNull()
+  })
 
   it('keeps the purge cursor when delayed PostgreSQL work reaches the configured queue cap', async () => {
     await setPageSize(1)

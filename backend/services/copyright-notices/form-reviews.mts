@@ -5,7 +5,7 @@ import type { PrivateUser } from '@services/users/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
-import { lockCopyrightCaseForWrite, type LockedCopyrightCase } from './case-write-lock.mts'
+import type { LockedCopyrightCase } from './case-write-lock.mts'
 import { appendCopyrightSubmissionAssessmentInTransaction } from './compliance.mts'
 import { getAutomaticEnforcementSince } from './automatic-withholding-since.mts'
 import { enforceCopyrightAssessment } from './enforce-assessment.mts'
@@ -21,11 +21,8 @@ export async function reviewCopyrightFormIntake(input: {
   assert(input.rationale.trim() && input.rationale.length <= 10_000, 422, 'rationale is required')
   const automationSince = await getAutomaticEnforcementSince()
   await using transaction = await beginTransaction()
-  assert(
-    await lockCopyrightFormReview(input.intakeId, transaction),
-    404,
-    'Copyright form intake not found',
-  )
+  const locked = await lockCopyrightFormReview(input.intakeId, transaction)
+  assert(locked, 404, 'Copyright form intake not found')
   const { rows } = await transaction<{
     notice_id: string
     submission_id: string
@@ -37,7 +34,7 @@ export async function reviewCopyrightFormIntake(input: {
     SELECT intake.copyright_notice_id AS notice_id,
       intake.copyright_notice_submission_id AS submission_id, submission.source_kind,
       submission.received_at,
-      EXISTS (SELECT 1 FROM copyright_notice_form_screening_work_items execution
+      EXISTS (SELECT 1 FROM copyright_notice_form_screening_executions execution
         WHERE execution.copyright_notice_form_intake_id = intake.id
           AND fn_current_copyright_form_screening(submission.id,
             execution.copyright_notice_form_screening_id)) AS current_screening_authority,
@@ -50,7 +47,6 @@ export async function reviewCopyrightFormIntake(input: {
   `)
   const intake = rows[0]
   assert(intake, 404, 'Copyright form intake not found')
-  const locked = await lockCopyrightCaseForWrite(intake.notice_id, transaction)
   const { rows: reviewRows } = await transaction<{ is_accepted: boolean }>(
     sql`/* reviewCopyrightFormIntake:existing */
       SELECT is_accepted FROM copyright_notice_form_intake_reviews
