@@ -5,11 +5,17 @@ import { loadLatestPairedResults } from './paired-results.mts'
 import { assertNoStaleSampleBaseline } from './statistics-sample-baseline.mts'
 
 if (import.meta.main) {
-  const { filePath, results, repeatedResults } = loadLatestPairedResults(
+  const { filePath, results, repeatedResults, completedScenarioIds } = loadLatestPairedResults(
     join(import.meta.dirname, 'output'),
   )
   const fullRun = readSelectedExplainShards().length === EXPLAIN_SHARDS.length
   if (fullRun) assertNoStaleSampleBaseline([...results, ...repeatedResults])
-  analyzePairedResults(filePath, results, repeatedResults, undefined, fullRun)
+  analyzePairedResults(
+    filePath,
+    results,
+    repeatedResults,
+    undefined,
+    fullRun ? undefined : completedScenarioIds,
+  )
   process.exit(0)
 }

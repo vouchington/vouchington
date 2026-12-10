@@ -24,12 +24,17 @@ export function analyzePairedResults(
   results: readonly ExplainResult[],
   repeatedResults: readonly ExplainResult[],
   baseline: PressureBaseline = RESOURCE_PRESSURE_BASELINE,
-  fullRun = true,
+  completedScenarioIds?: readonly string[],
 ): void {
   console.error(`Reading: ${filePath}`)
   if (results.length === 0 || repeatedResults.length === 0)
     throw new Error('Latest EXPLAIN output contains no query results')
-  const unstable = assertNoNewSeqScans(results, repeatedResults, SEQ_SCAN_BASELINE, fullRun)
+  const unstable = assertNoNewSeqScans(
+    results,
+    repeatedResults,
+    SEQ_SCAN_BASELINE,
+    completedScenarioIds,
+  )
   if (unstable.onlyFirst.length > 0 || unstable.onlyRepeated.length > 0)
     console.error(`Unstable sequential scans (advisory): ${JSON.stringify(unstable)}`)
   const nearTies = getSeqScanNearTies(results, repeatedResults)

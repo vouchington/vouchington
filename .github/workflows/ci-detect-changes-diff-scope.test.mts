@@ -133,6 +133,22 @@ describe('PR docs-only classification on a native stack', () => {
     expect(repo.docsOnly()).toBe('true')
   })
 
+  it('selects EXPLAIN when a seed article moves into docs in either diff scope', () => {
+    const article = 'articles/seed-article.md'
+    const destination = 'docs/seed-article.md'
+    const base = repo.commitOn(repo.root, { [article]: 'seed article\n' }, 'add seed article')
+    repo.git('config', 'diff.renames', 'true')
+    repo.git('mv', article, destination)
+    repo.git('commit', '-qm', 'move seed article into docs')
+    const head = repo.git('rev-parse', 'HEAD')
+    repo.checkout(repo.merge(base, head), base)
+
+    expect(repo.changed('HEAD^1..HEAD')).toEqual([destination])
+    expect(picomatch(primaryPathFilters['explain-analyze']!, { dot: true })(article)).toBe(true)
+    expect(repo.docsOnly()).toBe('false')
+    expect(repo.mergeGroupDocsOnly()).toBe('false')
+  })
+
   it('classifies the upper layer alone after the stack rebases onto a newer main', () => {
     const moved = repo.commitOn(repo.root, { 'CHANGELOG.md': 'moved\n' }, 'main moves')
     repo.stack(moved, lowerBackend, upperDocs)

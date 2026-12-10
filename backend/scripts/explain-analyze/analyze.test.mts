@@ -42,15 +42,23 @@ describe('explain analyze summary helpers', () => {
       onlyFirst: [],
       onlyRepeated: [],
     })
-    expect(assertNoNewSeqScans([results[0]], [results[0]], baseline, false)).toEqual({
+    const partialBaseline = { ...baseline, 'other|0|old|force_custom_plan': ['topics'] }
+    expect(assertNoNewSeqScans(results, results, partialBaseline, ['hydration'])).toEqual({
       onlyFirst: [],
       onlyRepeated: [],
     })
+    const renamed = [
+      { ...results[0], name: 'renamed', plan: { Plan: { 'Node Type': 'Result' } } },
+      results[1],
+    ]
+    expect(() => assertNoNewSeqScans(renamed, renamed, partialBaseline, ['hydration'])).toThrow(
+      'stale [hydration|0|monthly|force_custom_plan:crawls]',
+    )
     const noScan = {
       ...results[0],
       plan: { Plan: { 'Node Type': 'Result', 'Actual Rows': 1 } },
     }
-    expect(() => assertNoNewSeqScans([noScan], [noScan], baseline, false)).toThrow(
+    expect(() => assertNoNewSeqScans([noScan], [noScan], baseline, ['hydration'])).toThrow(
       'stale [hydration|0|monthly|force_custom_plan:crawls]',
     )
     const withoutDefault = [

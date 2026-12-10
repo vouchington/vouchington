@@ -10,6 +10,7 @@ import { primaryPathFilters } from '../test-helpers/path-filter-test-fixtures.mt
 type Step = {
   id?: string
   if?: string
+  env?: Record<string, string>
   'continue-on-error'?: boolean
   run?: string
   uses?: string
@@ -144,6 +145,9 @@ describe('explain-analyze gate artifact download', () => {
       shards: '${{ steps.shards.outputs.shards }}',
       'artifact-names': '${{ steps.shards.outputs.artifact-names }}',
     })
+    expect(seedStep?.env?.['EXPLAIN_SELECTED_SHARDS']).toBe(
+      '${{ needs.explain-shard-selection-shadow-report.outputs.shards }}',
+    )
     const script = seedStep?.run?.split(' ')[1]
     if (!script) throw new Error('Missing seed job domain registry command')
     const [matrixLine, artifactsLine] = execFileSync(process.execPath, [script], {
