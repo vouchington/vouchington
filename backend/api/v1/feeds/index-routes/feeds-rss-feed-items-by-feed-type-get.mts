@@ -18,6 +18,7 @@ import { VALID_RSS_FEED_ITEM_FEED_TYPES, type RssFeedItemFeedType } from '@servi
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
 import {
+  getFeedStoryExpansions,
   getStoryPreviews,
   getVisiblePostStoryIdsByStoryIds,
   getStoriesByIdBatch,
@@ -27,6 +28,7 @@ import { isAdminUser } from '@services/users'
 import { parseBooleanish, parseNumberParams } from '@ts-shared/utils/query'
 import app from '../../../app.mts'
 import { requireAuth } from '../../../response-helpers.mts'
+import { collectNonPrimaryStoryItemIds } from './story-member-item-ids.mts'
 import { apiQuery } from '../../../api-query-contract.mts'
 import { parseAndValidatePaginatedRequest } from '../../../validate-paginated-query.mts'
 
@@ -81,26 +83,22 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
 
   const result = await getRssFeedItemFeedIds(currentUser, options)
   const rssFeedItemIds = result.results.map(r => r.entity_id)
-
   const storyIds = [
     ...new Set(result.results.flatMap(r => (r.story_id !== null ? [r.story_id] : []))),
   ]
-  const [storiesArr, storyMemberPages, storyPostIds] = await Promise.all([
+  const [storiesArr, storyMemberPages, storyExpansions, storyPostIds] = await Promise.all([
     getStoriesByIdBatch(storyIds),
     getStoryPreviews(currentUser, result.results),
+    getFeedStoryExpansions(currentUser, result.results, options),
     getVisiblePostStoryIdsByStoryIds(currentUser, storyIds),
   ])
 
-  const primaryIdSet = new Set(rssFeedItemIds)
-  const memberItemIdsSet = new Set<string>()
-  for (const page of Object.values(storyMemberPages)) {
-    for (const id of page.item_ids) {
-      if (!primaryIdSet.has(id)) memberItemIdsSet.add(id)
-    }
-  }
-  const memberItemIds = [...memberItemIdsSet]
+  const memberItemIds = collectNonPrimaryStoryItemIds(
+    rssFeedItemIds,
+    storyMemberPages,
+    storyExpansions,
+  )
   const allItemIds = [...rssFeedItemIds, ...memberItemIds]
-
   const sharedByUserIds = [
     ...new Set(result.results.flatMap(r => (r.shared_by_id ? [r.shared_by_id] : []))),
   ]
@@ -132,6 +130,7 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
     page_info: result.page_info,
     stories: storiesRecord,
     story_member_pages: storyMemberPages,
+    story_expansions: storyExpansions,
     story_post_ids: storyPostIds,
     rss_feed_items: itemsPromise.then(items =>
       indexById(items.map(item => (item == null ? item : proxyRssFeedItemCoverArt(item)))),

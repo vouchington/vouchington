@@ -204,6 +204,25 @@ describe('GET /api/v1/feeds/rss_feed_items/:feed_type', () => {
     expect(response.body.rss_feed_items[memberItemId]).toBeDefined()
   })
 
+  it('adds a story_expansions sidecar with the official item before the matched item', async () => {
+    const user = await createTestUser()
+    const feedId = await createTestRssFeedWithTiming((await createTestTopic()).id)
+    await followRssFeed(user, feedId)
+    const unfollowedFeedId = await createTestRssFeedWithTiming((await createTestTopic()).id)
+    const { id: officialId } = await createTestRssFeedItemWithUrl(unfollowedFeedId)
+    const { id: matchedId } = await createTestRssFeedItemWithUrl(feedId)
+    const story = await insertTestStory({ officialRssFeedItemId: officialId })
+    await setTestItemStoryId(officialId, story.id)
+    await setTestItemStoryId(matchedId, story.id)
+
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const response = await request.get('/api/v1/feeds/rss_feed_items/follow_rss_feeds').expect(200)
+
+    expect(response.body.story_expansions[story.id].item_ids).toEqual([officialId, matchedId])
+    expect(response.body.rss_feed_items[officialId]).toBeDefined()
+  })
+
   it('filters by media_type', async () => {
     const user = await createTestUser()
     const topic = await createTestTopic()

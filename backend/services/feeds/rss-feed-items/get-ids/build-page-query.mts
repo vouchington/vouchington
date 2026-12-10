@@ -89,7 +89,7 @@ export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions): SQLSta
   return query
 }
 
-function appendCandidatePredicate(
+export function appendCandidatePredicate(
   query: SQLStatement,
   item: SQLStatement,
   options: FeedPageQueryOptions,
