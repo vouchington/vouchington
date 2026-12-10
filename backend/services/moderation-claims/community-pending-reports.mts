@@ -154,7 +154,7 @@ async function fetchPostCommentReports(
         WHERE mr.post_id = community_post.id
           AND mr.reviewed_at IS NULL
           AND mr.resolution_action IS NULL
-          AND (${excludeAuthorUserId == null} OR mr.reason::text <> 'proof')
+          AND (${excludeAuthorUserId == null} OR mr.reason <> 'proof')
         ORDER BY mr.id DESC
       ) report
       WHERE community_post.community_id = ${communityId}
@@ -177,7 +177,13 @@ async function fetchPostCommentReports(
   query.append(sql`
     LEFT JOIN view_users_public reporter_profile ON reporter_profile.id = r.reporter_user_id
   `)
-  query.append(postReportEnrichmentJoinsSql({ status: 'pending', countMode: 'rows' }))
+  query.append(
+    postReportEnrichmentJoinsSql({
+      status: 'pending',
+      countMode: 'rows',
+      excludeProofFlags: excludeAuthorUserId != null,
+    }),
+  )
   query.append(sql` WHERE true`)
   if (escalated === true) {
     query.append(sql` AND r.escalated_at IS NOT NULL`)

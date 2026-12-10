@@ -13,7 +13,8 @@ export async function expirePostProofRequest(postId: string, reportId: string): 
   try {
     await using query = await beginTransaction()
     const post = await lockPostForProof(query, postId)
-    if (post.legal_hold) return false
+    // Keep an unanswered request pending while there is an independent removal to appeal.
+    if (post.legal_hold || post.rejected_at) return false
     const { rows } = await query<{ id: string }>(
       `/* expirePostProofRequest */
       SELECT id FROM moderation_reports
@@ -24,43 +25,39 @@ export async function expirePostProofRequest(postId: string, reportId: string): 
       [reportId, postId],
     )
     if (!rows[0]) return false
+    // ast-grep-ignore: no-three-sequential-awaits -- resolve, remove and audit in order on the same transaction client
     await resolveModerationReport(
       reportId,
       {
         trainingEvidence: 'staff_or_user',
-        status: post.rejected_at ? 'reviewed' : 'actioned',
+        status: 'actioned',
         resolvedById: systemUserId,
       },
       { query },
     )
-    // Keep an independent earlier decision and its appeal intact.
-    if (!post.rejected_at) {
-      const change = await setPostClearanceStatus(
+    const change = await setPostClearanceStatus(
+      postId,
+      'rejected',
+      systemUserId,
+      { query },
+      {},
+      { reasonCode: 'proof_deadline_expired' },
+    )
+    await recordModeratorAction(
+      systemUserId,
+      {
+        actionType: 'remove',
+        communityId: change?.community_id ?? null,
         postId,
-        'rejected',
-        systemUserId,
-        { query },
-        {},
-        {
-          reasonCode: 'proof_deadline_expired',
-        },
-      )
-      await recordModeratorAction(
-        systemUserId,
-        {
-          actionType: 'remove',
-          communityId: change?.community_id ?? null,
-          postId,
-          reportId,
-        },
-        { query },
-      )
-      if (post.created_by_id) {
-        await createPostRemovedNotification(post.created_by_id, postId, query)
-      }
+        reportId,
+      },
+      { query },
+    )
+    if (post.created_by_id) {
+      await createPostRemovedNotification(post.created_by_id, postId, query)
     }
     await query.commit()
-    return !post.rejected_at
+    return true
   } catch (err) {
     if (isHttpError(err) && (err.status === 404 || err.status === 409)) return false
     throw err

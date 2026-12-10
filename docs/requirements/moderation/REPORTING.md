@@ -30,6 +30,7 @@ proof from the author with a deadline. The report stays pending while proof is r
 author receives a notification linking to the post. A recurring job removes posts with unanswered
 requests through the existing appealable moderation flow. An open hold defers that removal. An
 upload submitted by the deadline satisfies it even if the author later removes the file.
+A separate removal leaves the request pending, so expiry can resume after reinstatement.
 
 A member can file an ordinary moderation report and a proof flag for the same post. Staff can act
 on each report independently. Public transparency totals count proof flags under Other.

@@ -27,7 +27,8 @@ export async function readProofExpiryCandidates(input: {
       LIMIT ${input.limit}
     )
     SELECT c.id, c.post_id, c.proof_deadline_at::text AS deadline,
-      (EXISTS (SELECT 1 FROM posts p WHERE p.id = c.post_id AND p.deleted_at IS NULL)
+      (EXISTS (SELECT 1 FROM posts p
+        WHERE p.id = c.post_id AND p.deleted_at IS NULL AND p.rejected_at IS NULL)
         AND NOT EXISTS (SELECT 1 FROM post_proof_legal_holds hold
           WHERE hold.post_id = c.post_id AND hold.released_at IS NULL)) AS eligible
     FROM candidates c ORDER BY c.proof_deadline_at, c.id

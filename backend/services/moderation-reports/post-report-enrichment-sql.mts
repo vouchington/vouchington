@@ -5,6 +5,7 @@ import { appendModerationReportStatusPredicate } from './sort-sql.mts'
 export type PostReportEnrichmentOptions = {
   status: ModerationReportStatus
   countMode: 'distinct_reporters' | 'rows'
+  excludeProofFlags?: boolean
 }
 
 /**
@@ -18,6 +19,7 @@ export type PostReportEnrichmentOptions = {
 export function postReportEnrichmentJoinsSql({
   status,
   countMode,
+  excludeProofFlags = false,
 }: PostReportEnrichmentOptions): SQLStatement {
   const countExpression =
     countMode === 'distinct_reporters' ? 'COUNT(DISTINCT rc.reporter_user_id)' : 'COUNT(*)'
@@ -30,6 +32,7 @@ export function postReportEnrichmentJoinsSql({
       WHERE rc.post_id = r.post_id
         AND `)
   appendModerationReportStatusPredicate(fragment, 'rc', status)
+  if (excludeProofFlags) fragment.append(sql` AND rc.reason <> 'proof'`)
   fragment.append(sql`
     ) report_counts ON true
     LEFT JOIN LATERAL (
