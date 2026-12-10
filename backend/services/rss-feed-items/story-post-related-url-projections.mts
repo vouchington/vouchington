@@ -47,7 +47,7 @@ export async function refreshStoryPostRelatedUrlProjectionSources(
       UPDATE story_post_related_url_projection_jobs post_stories
       SET sweep_upper_bound_source_id = (
             SELECT rss_feed_items.id
-            -- no-mistakes-disable-next-line postgres-required-predicates: story membership can attach already-created items, so item IDs may predate story_id
+            -- no-mistakes-disable-next-line postgres-required-predicates: stories can attach older items; the live (story_id, id) index finds the newest member across item partitions
             FROM rss_feed_items
             WHERE rss_feed_items.story_id = post_stories.story_id
               AND rss_feed_items.deleted_at IS NULL

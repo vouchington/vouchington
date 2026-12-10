@@ -59,9 +59,9 @@ export async function getRssFeedItemEmbedsByItems(
       JOIN LATERAL (
         SELECT c.title, c.meta_tags, c.markdown, c.embed_metadata,
           c.embed_oembed_url, c.embed_oembed_resolved_at
-        -- no-mistakes-disable-next-line postgres-required-predicates: the canonical URL from this item keys the ordered crawl history probe
         FROM crawls c
         WHERE c.url_id = cu.canonical_id
+          AND c.id >= fn_min_child_uuidv7(cu.canonical_id)
           AND c.completed_at IS NOT NULL AND c.network_error IS NULL
           AND c.response_status_code BETWEEN 200 AND 299
         ORDER BY c.id DESC LIMIT 1
@@ -127,9 +127,9 @@ export async function getRssFeedItemEmbedsByItems(
       FROM canonical_urls cu
       JOIN LATERAL (
         SELECT c.embed_metadata, c.meta_tags, c.embed_oembed_resolved_at
-        -- no-mistakes-disable-next-line postgres-required-predicates: the canonical URL from this item keys the ordered crawl history probe
         FROM crawls c
         WHERE c.url_id = cu.canonical_id
+          AND c.id >= fn_min_child_uuidv7(cu.canonical_id)
           AND c.completed_at IS NOT NULL AND c.network_error IS NULL
           AND c.response_status_code BETWEEN 200 AND 299
           AND (
