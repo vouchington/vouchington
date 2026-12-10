@@ -1,7 +1,6 @@
 import { DISPATCH_AND_CRAWL_SCENARIO_IDS } from './dispatch-and-crawl-scenario-ids.mts'
 import { HACKER_NEWS_SCALE_SCENARIO_IDS } from './hacker-news-scale-scenario-ids.mts'
 import { HACKER_NEWS_WORK_SCENARIO_IDS } from './hacker-news-work-scenario-ids.mts'
-import { COPYRIGHT_CASE_PURGE_SCENARIO_IDS } from './copyright-case-purge-scenario-ids.mts'
 import { COPYRIGHT_DELIVERY_SCENARIO_IDS } from './copyright-delivery-scenario-ids.mts'
 import { PUBLICATION_SCOPE_SCENARIO_IDS } from './publication-scope-scenario-ids.mts'
 import { NOTIFICATION_VISIBILITY_SCENARIO_IDS } from './notification-visibility-scenario-ids.mts'
@@ -34,7 +33,6 @@ export const MAINTENANCE_WORK_SCENARIOS = [
   'oauth-github-friend-resolution-at-connect-cap',
   'oauth-x-friend-resolution-at-connect-cap',
   ...COPYRIGHT_DELIVERY_SCENARIO_IDS,
-  ...COPYRIGHT_CASE_PURGE_SCENARIO_IDS,
   'upload-cleanup-staged-upper',
   'upload-cleanup-staged-first',
   'upload-cleanup-staged-forward',

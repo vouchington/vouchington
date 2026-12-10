@@ -1,45 +1,72 @@
-import { withCopyrightCasePurgeIsolation } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
-import { describe, expect, it, vi } from 'vitest'
-import type { CopyrightCasePurgeJobData } from '@queues/psql/types'
-import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { afterBoundedPostgresQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { useAutomaticProvisionalWithholding } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
+import { createRetentionEmailCase } from '@voucha/test-helpers/services/copyright-notices/retention-email-case'
+import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
-import { commitCopyrightCorrespondenceAfterPurgeSnapshot } from '@voucha/test-helpers/copyright-purge-writer-race'
-import { processCopyrightCasePurge } from './copyright-case-purge.mts'
+import {
+  insertTestLateCopyrightLift,
+  publishCopyrightCasePurgeCoverage,
+  readCopyrightCasePurgeFixture,
+  readCopyrightCasePurgeFixtureObject,
+  settleCopyrightCasePurgeFixtureActions,
+} from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import { purgeCopyrightCase } from '@services/copyright-notices/retention-case-purge-page'
 
-describe('copyright case purge native conflict', () => {
-  it('ends the pass after native serialization abort without saving or rescheduling the page', async () => {
-    const entry = await createRetentionMinimalCase()
-    const before = await getCopyrightNoticePrivateAggregate(entry.noticeId)
-    const data: CopyrightCasePurgeJobData = {
-      noticeId: entry.noticeId,
-      phase: 'verify_parties',
-      phaseIndex: 0,
-      afterId: null,
-      legalClockAt: null,
-      proofVersion: null,
-    }
-    const updateData = vi.fn<(data: CopyrightCasePurgeJobData) => Promise<void>>()
-    const moveToDelayed = vi.fn<(timestamp: number) => Promise<never>>()
-    const { result, message, failure } = await commitCopyrightCorrespondenceAfterPurgeSnapshot(
-      entry.noticeId,
-      () =>
-        withCopyrightCasePurgeIsolation(() =>
-          processCopyrightCasePurge({ data, updateData, moveToDelayed }),
-        ),
-    )
-    expect(message).toBeDefined()
-    expect(failure).toEqual(expect.objectContaining({ code: '40001' }))
-    expect(result).toEqual({ data, hasMore: false })
-    expect(updateData).not.toHaveBeenCalled()
-    expect(moveToDelayed).not.toHaveBeenCalled()
+describe('copyright case purge and late children', () => {
+  useAutomaticProvisionalWithholding()
+  const bucket = useCopyrightEvidenceBucket()
+
+  it('rolls back the case when a new child commits after its deletion step', async () => {
+    const entry = await createRetentionEmailCase()
+    await settleCopyrightCasePurgeFixtureActions(entry.noticeId)
+    await publishCopyrightCasePurgeCoverage(entry.noticeId)
+    for (const key of entry.evidenceKeys) await bucket.put(key)
+    const before = await readCopyrightCasePurgeFixture(entry.noticeId)
     const aggregate = await getCopyrightNoticePrivateAggregate(entry.noticeId)
-    expect(aggregate?.correspondence).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ id: message!.id, body_ciphertext: message!.body_ciphertext }),
-      ]),
+    const restrictionId = aggregate?.restrictions[0]?.id
+    if (!restrictionId) throw new Error('Missing copyright restriction')
+    const hook = afterBoundedPostgresQueryForTest(
+      '/* scopeCopyrightCasePurgeChildPage */',
+      values => values.includes(entry.noticeId) && values.includes('copyright_restrictions'),
+      () => insertTestLateCopyrightLift(restrictionId, entry.moderator.id),
     )
-    expect(aggregate?.notice.id).toBe(entry.noticeId)
-    expect(aggregate?.submissions).toEqual(before?.submissions)
-    expect(aggregate?.targets).toEqual(before?.targets)
+    onTestFinished(hook)
+    const now = new Date('2100-01-01T12:00:00.000Z')
+    try {
+      await expect(purgeCopyrightCase(entry.noticeId, now)).rejects.toMatchObject({
+        constraint: 'fk_copyright_restriction_administrator_lifts__restriction',
+      })
+    } finally {
+      hook()
+    }
+    expect(await readCopyrightCasePurgeFixture(entry.noticeId)).toEqual(before)
+    const remaining = await Promise.all(entry.evidenceKeys.map(key => bucket.countVersions(key)))
+    expect(remaining.every(count => count > 0)).toBe(true)
+    await expect(purgeCopyrightCase(entry.noticeId, now)).resolves.toBe(true)
+    const removed = await Promise.all(entry.evidenceKeys.map(key => bucket.countVersions(key)))
+    expect(removed.every(count => count === 0)).toBe(true)
+  })
+
+  it('retries committed storage claims after a version deletion fails', async () => {
+    const entry = await createRetentionEmailCase()
+    await settleCopyrightCasePurgeFixtureActions(entry.noticeId)
+    await publishCopyrightCasePurgeCoverage(entry.noticeId)
+    const key = entry.evidenceKeys[0]!
+    await bucket.put(key, { versions: 2 })
+    await bucket.refuse(key)
+
+    const now = new Date('2100-01-01T12:00:00.000Z')
+    await expect(purgeCopyrightCase(entry.noticeId, now)).rejects.toThrow(
+      /Copyright evidence delete refused/,
+    )
+    expect(await readCopyrightCasePurgeFixture(entry.noticeId)).toMatchObject({ live: false })
+    expect(await readCopyrightCasePurgeFixtureObject(key)).toMatchObject({ claimed: true })
+    expect(await bucket.countVersions(key)).toBe(2)
+
+    await bucket.allow(key)
+    await purgeCopyrightCase(entry.noticeId, now)
+    expect(await bucket.countVersions(key)).toBe(0)
+    await expect(readCopyrightCasePurgeFixtureObject(key)).resolves.toBeNull()
   })
 })

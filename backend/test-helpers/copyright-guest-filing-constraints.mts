@@ -22,14 +22,6 @@ export async function commitTestCopyrightCourtEvent(
   }
 }
 
-export async function readTestCopyrightBlockerGeneration(noticeId: string): Promise<string> {
-  const { rows } = await read<{ generation: string }>(sql`/* readTestCopyrightBlockerGeneration */
-    SELECT generation::text FROM copyright_notice_thread_blocker_generations WHERE copyright_notice_id = ${noticeId}
-  `)
-  if (!rows[0]) throw new Error('Owned case blocker generation disappeared')
-  return rows[0].generation
-}
-
 export async function renewTestCopyrightActionLease(
   intentId: string,
   leaseToken: string,

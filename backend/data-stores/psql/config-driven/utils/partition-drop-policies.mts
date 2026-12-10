@@ -75,10 +75,8 @@ const MONTHLY_POLICIES: PolicyEntry[] = ALL_MONTHLY_PARTITION_TABLES.map(config 
 const COPYRIGHT_HISTORY_POLICIES: PolicyEntry[] = COPYRIGHT_HISTORY_PARTITION_TABLES.map(config => [
   config.table,
   {
-    minimumRetentionDays: config.retentionDays ?? null,
-    minimumRetentionMonths: 72,
+    minimumRetentionDays: null,
     legalBasis: 'docs/requirements/moderation/COPYRIGHT-NOTICES.md#evidence-retention',
-    copyrightHistory: true,
   },
 ])
 

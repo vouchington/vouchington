@@ -89,7 +89,7 @@ describe('repeat-infringer conditional decision writes', () => {
       id: noticeId,
       firstId: incident.id,
       firstWrite: '/* recordCopyrightRepeatInfringerDisposition:current */',
-      secondQuery: '/* lockCopyrightNoticeForLegalWrite */',
+      secondQuery: '/* lockCopyrightRepeatInfringerReviewAccounts */',
     })
     expect(second).toMatchObject({ status: 'rejected', reason: { status: 409 } })
     await expect(readTestRepeatInfringerIncidents(poster.id)).resolves.toEqual([

@@ -105,14 +105,14 @@ export const scheduledJobManifest = defineScheduledJobManifest(BACKGROUND_QUEUE_
   },
   {
     schedulerId: 'copyright-case-purge-admission',
-    repeat: { pattern: '17 4 * * *' },
+    repeat: { pattern: '17 4 1 * *' },
     template: scheduleTemplate(NOTIFICATIONS_ADMIT_COPYRIGHT_CASE_PURGE_JOB),
     operatorSurfaces: [
       {
         kind: 'scheduled-jobs',
         id: 'copyright-case-purge-admission',
-        schedule: '17 4 * * *',
-        description: 'Admit bounded copyright case purge pages after the legal retention window',
+        schedule: '17 4 1 * *',
+        description: 'Admit copyright case purge jobs after the legal retention window',
         trigger: enqueueCopyrightCasePurgeAdmission,
       },
     ],

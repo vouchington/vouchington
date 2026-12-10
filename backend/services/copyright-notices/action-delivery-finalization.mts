@@ -1,3 +1,4 @@
+import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import sql from 'sql-template-strings'
@@ -31,6 +32,8 @@ export async function finalizeCopyrightActionAfterDelivery(
     await transaction.commit()
     return 'not_claimed'
   }
+  if (action === 'restore' && legal.copyright_notice_deadline_id)
+    await lockCopyrightRepeatInfringerReviewAccounts(legal.copyright_notice_id, transaction)
   const current = await getImagePlacementForCopyright(legal.placement_id, {
     query: transaction,
   })
@@ -103,7 +106,7 @@ async function completeCopyrightActionAndInvalidate(input: {
   legal: Parameters<typeof hasCopyrightActionBlocker>[0]
   transaction: Awaited<ReturnType<typeof beginTransaction>>
 }): Promise<void> {
-  // Own the trigger-written generation before the notice clock and terminal work mutation.
+  // Lock the case before advancing its clock or updating terminal work.
   // A lost lease throws from completion,
   // and the owning transaction discards the tentative lifecycle event with its clock writes.
   await runSequentially([

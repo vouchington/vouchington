@@ -1,8 +1,8 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { drainBatchedWrite } from './bounded-reads.mts'
-import { clearCopyrightCaseEmailIntake } from './retention-case-purge-email-links.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
+import { clearCopyrightCaseEmailIntake } from './retention-case-purge-email-links.mts'
 
 /** Fixed replay anchors then root, with each table scoped in this transaction. */
 export const COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER = [
@@ -91,4 +91,16 @@ export async function deleteCopyrightCaseFinalTail(
     SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[5]}, true)`)
   await query(sql`/* deleteCopyrightCaseFinalNotice */
     DELETE FROM copyright_notices WHERE id = ${noticeId}::uuid`)
+  // no-mistakes-disable-next-line query-reached-per-item: Each call deletes one bounded page for this case before removing its retained anchor.
+  await drainBatchedWrite(getCopyrightSweepLimits().batchSize, async limit => {
+    const { rowCount } = await query(sql`/* deleteCopyrightCaseFinalParties */
+      DELETE FROM copyright_notice_party_identities
+      WHERE (copyright_notice_id, account_user_id) IN (
+        SELECT copyright_notice_id, account_user_id FROM copyright_notice_party_identities
+        WHERE copyright_notice_id = ${noticeId}::uuid ORDER BY account_user_id LIMIT ${limit}
+      )`)
+    return rowCount ?? 0
+  })
+  await query(sql`/* deleteCopyrightCaseFinalIdentity */
+    DELETE FROM retained_copyright_notice_identities WHERE id = ${noticeId}::uuid`)
 }

@@ -1,4 +1,4 @@
-import { lockCopyrightActionGenerationsForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCasesForWrite } from './case-write-lock.mts'
 import { beginTransaction, read } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
@@ -33,7 +33,7 @@ export async function createDeterministicCopyrightCorrespondencesInTransaction(
   if (!first) return []
   for (const input of inputs)
     assert(input.bodyText.trim().length > 0, 422, 'Copyright correspondence body is required')
-  await lockCopyrightActionGenerationsForWrite(
+  await lockCopyrightCasesForWrite(
     inputs.map(input => input.noticeId),
     transaction,
   )
@@ -156,7 +156,7 @@ async function insertOutboundCopyrightCorrespondence(
   input: Parameters<typeof createOutboundCopyrightCorrespondence>[0],
   transaction: TransactionQuery,
 ): Promise<CopyrightCorrespondenceRecord> {
-  await lockCopyrightActionGenerationsForWrite([input.noticeId], transaction)
+  await lockCopyrightCasesForWrite([input.noticeId], transaction)
   const id = input.id ?? uuidv7()
   const { rows } = await transaction<CopyrightCorrespondenceRecord>(
     sql`/* createOutboundCopyrightCorrespondence */`.append(

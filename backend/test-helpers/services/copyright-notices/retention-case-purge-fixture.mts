@@ -6,7 +6,18 @@ import { afterEach } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '../../dynamic-config.mts'
 import { psqlQueueConfig } from '../../../queues/psql/enqueues/ordering-config.mts'
 import { processCopyrightActionIntent } from '../../../services/copyright-notices/index.mts'
-import { eraseCopyrightCaseEvidencePage } from '../../../services/copyright-notices/retention-case-purge-evidence.mts'
+
+export async function seedCopyrightCasePurgeRecoveryClaims(noticeIds: readonly string[]) {
+  await write(sql`/* seedCopyrightCasePurgeRecoveryClaims */
+    INSERT INTO copyright_notice_storage_objects (storage_key, is_deletion_claimed, case_purge_key)
+    SELECT 'test-case-purge-claim/' || notice_id::text, true, notice_id
+    FROM unnest(${noticeIds}::uuid[]) notice_id`)
+}
+
+export async function clearCopyrightCasePurgeRecoveryClaims(noticeIds: readonly string[]) {
+  await write(sql`/* clearCopyrightCasePurgeRecoveryClaims */
+    DELETE FROM copyright_notice_storage_objects WHERE case_purge_key = ANY(${noticeIds}::uuid[])`)
+}
 
 /** One fork-local page limit. Never changes the shared Valkey configuration. */
 export function useCopyrightCasePurgePageSize() {
@@ -108,19 +119,18 @@ export async function addCopyrightCasePurgeFixtureParty(
 }
 
 export async function readCopyrightCasePurgeFixtureAccountClock(accountUserId: string): Promise<{
-  pending: boolean
   noticeClock: Date | null
 }> {
-  const { rows } = await read<{ pending: boolean; notice_clock: Date | null }>(sql`
+  const { rows } = await read<{ notice_clock: Date | null }>(sql`
     /* readCopyrightCasePurgeFixtureAccountClock */
-    SELECT identity.is_copyright_case_clock_sync_pending AS pending,
+    SELECT
       (SELECT max(notice.last_legal_activity_at)
        FROM copyright_notice_party_identities party
        JOIN copyright_notices notice ON notice.id = party.copyright_notice_id
        WHERE party.account_user_id = identity.id) AS notice_clock
     FROM retained_user_identities identity WHERE identity.id = ${accountUserId}::uuid`)
   if (!rows[0]) throw new Error('Retained account identity is missing')
-  return { pending: rows[0].pending, noticeClock: rows[0].notice_clock }
+  return { noticeClock: rows[0].notice_clock }
 }
 
 /** Drains the fixture's small action queue through the production processor after its lift. */
@@ -148,25 +158,6 @@ export async function readCopyrightCasePurgeFixtureObject(key: string): Promise<
     : null
 }
 
-/** Commit evidence erasure for one owned email case before testing later purge stages. */
-export async function eraseCopyrightCasePurgeFixtureEvidence(noticeId: string, pageSize: number) {
-  let progress: Awaited<ReturnType<typeof eraseCopyrightCaseEvidencePage>> | undefined
-  for (let step = 0; step < 20; step += 1) {
-    await using transaction = await beginTransaction()
-    progress = await eraseCopyrightCaseEvidencePage(
-      transaction,
-      noticeId,
-      progress?.nextSourceIndex ?? 0,
-      progress?.nextId ?? null,
-      progress?.evidenceOwner,
-      pageSize,
-    )
-    await transaction.commit()
-    if (progress.nextSourceIndex === 2) return
-  }
-  throw new Error('Purge fixture did not finish erasing its promoted artifact and raw intake')
-}
-
 /** Whether the rationale retention sweep could retire this rationale as of now. */
 export async function isCopyrightRationaleRetentionEligibleNow(id: string): Promise<boolean> {
   await using transaction = await beginTransaction()
@@ -179,4 +170,15 @@ export async function readExistingCopyrightRationaleIds(ids: string[]): Promise<
     sql`/* readExistingCopyrightRationaleIds */ SELECT id FROM copyright_decision_rationales WHERE id = ANY(${ids}::uuid[])`,
   )
   return rows.map(row => row.id)
+}
+
+/** Commit a dependent row on a separate connection after purge has scanned its table. */
+export async function insertTestLateCopyrightLift(
+  restrictionId: string,
+  actorId: string,
+): Promise<void> {
+  await write(sql`/* insertTestLateCopyrightLift */
+    INSERT INTO copyright_restriction_administrator_lifts (
+      copyright_restriction_id, lifted_at, lifted_by_id, rationale_ciphertext
+    ) VALUES (${restrictionId}, CURRENT_TIMESTAMP, ${actorId}, 'v1:late-lift')`)
 }

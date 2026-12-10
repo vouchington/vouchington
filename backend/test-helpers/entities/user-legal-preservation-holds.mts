@@ -40,11 +40,6 @@ export async function createTestPreservationHold(
     INSERT INTO user_legal_preservation_holds
       (id, account_user_id, placed_by_id, reference_ciphertext)
     VALUES (${id}, ${accountUserId}, ${placedById}, ${ciphertext}) RETURNING created_at`)
-  await query(sql`/* markTestPreservationHoldClockPending */
-    UPDATE retained_user_identities identity
-    SET is_copyright_case_clock_sync_pending = EXISTS (
-      SELECT 1 FROM copyright_notice_party_identities party WHERE party.account_user_id=identity.id)
-    WHERE identity.id=${accountUserId}`)
   await query.commit()
   return { placed_at: rows[0]!.created_at }
 }

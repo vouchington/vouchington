@@ -127,6 +127,7 @@ describe('current copyright form screening execution', () => {
     const [retry, restriction] = await runOverlappingCopyrightFormWriters({
       intakeId: intake.id,
       holderMarker: '/* claimCopyrightFormScreening */',
+      waiterMarker: '/* lockCopyrightCaseForWrite */',
       holder: () => claimCopyrightFormScreening(intake.id),
       waiter: () =>
         acceptCopyrightNoticeAndImposeRestriction({

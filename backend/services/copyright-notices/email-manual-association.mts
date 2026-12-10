@@ -2,7 +2,7 @@ import { beginTransaction } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { copyrightEmailThreadChangedError } from './email-thread-write-conflict.mts'
 
@@ -14,7 +14,7 @@ export async function associateCopyrightEmailIntakeWithNotice(
 ): Promise<{ copyright_notice: { id: string }; copyright_email_intake: { id: string } }> {
   assert(currentUserCanReviewCopyrightNotices(currentUser), 403, 'Forbidden')
   await using transaction = await beginTransaction()
-  await lockCopyrightActionGenerationForWrite(noticeId, transaction)
+  await lockCopyrightCaseForWrite(noticeId, transaction)
   // lock-reason: prevents a newly linked email racing case erasure; writer: the case purge.
   const { rows: notices } = await transaction<{ jurisdiction: string }>(sql`
     /* associateCopyrightEmailIntakeWithNotice:notice */

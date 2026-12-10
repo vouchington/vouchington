@@ -168,7 +168,6 @@ export default async function processPsql(
     case 'cleanupDeletedConversations':
     case 'cleanupOperationalTombstones':
     case 'cleanupTerminalActivityIdentities':
-    case 'copyright.account-clock-sync':
     case 'copyright.case-purge':
     case 'moderationRetentionCleanup':
       break

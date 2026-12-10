@@ -8,7 +8,10 @@ import sql from 'sql-template-strings'
 import { encryptSecret } from '@modules/token-secrets'
 import type { PrivateUser } from '@services/users/types'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
-import { lockCopyrightRepeatInfringerNoticeAccounts } from './repeat-infringer-locks.mts'
+import {
+  lockCopyrightRepeatInfringerReviewAccounts,
+  recheckCopyrightRepeatInfringerReviewAccounts,
+} from './repeat-infringer-locks.mts'
 import { hasTwoOperativeRepeatInfringerIncidentsSql } from './repeat-infringer-threshold-sql.mts'
 import {
   anyReversalSourceSql,
@@ -24,7 +27,7 @@ export async function syncCopyrightRepeatInfringerIncidents(
   noticeId: string,
   transaction: OwnedTransaction,
 ): Promise<void> {
-  const accountIds = await lockCopyrightRepeatInfringerNoticeAccounts(noticeId, transaction)
+  const accountIds = await recheckCopyrightRepeatInfringerReviewAccounts(noticeId, transaction)
   const statement = sql`
     /* syncCopyrightRepeatInfringerIncidents */
     WITH eligible_targets AS (
@@ -151,6 +154,7 @@ export async function recordCopyrightRepeatInfringerDisposition(input: {
   `)
   const noticeId = identities[0]?.copyright_notice_id
   assert(noticeId, 404, 'Copyright repeat-infringer incident not found')
+  await lockCopyrightRepeatInfringerReviewAccounts(noticeId, transaction)
   const lockedNotice = await lockCopyrightNoticeForLegalWrite(transaction, noticeId)
   assert(lockedNotice, 404, 'Copyright repeat-infringer incident not found')
   const { rows } = await transaction<{

@@ -3,7 +3,7 @@ import { encryptSecret } from '@modules/token-secrets'
 import type { PrivateUser } from '@services/users/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import {
@@ -45,7 +45,7 @@ export async function rejectCopyrightEmailCorrespondence(input: {
     'Matched copyright email correspondence not found',
   )
   // Rejection writes the case generation through its review and lifecycle triggers.
-  await lockCopyrightActionGenerationForWrite(owners[0].copyright_notice_id, transaction)
+  await lockCopyrightCaseForWrite(owners[0].copyright_notice_id, transaction)
   // lock-reason: take the case before the intake, as the recommendation writer does.
   // The correspondence foreign key would otherwise wait on the case while holding the intake.
   const { rows: notices } = await transaction(sql`

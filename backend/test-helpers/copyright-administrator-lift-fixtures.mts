@@ -5,6 +5,8 @@ import { getTestImageSurfacePlacements } from './entities/image-surface-placemen
 import { createCopyrightNoticeAggregate } from './services/copyright-notices/create-notice-aggregate.mts'
 import { getCopyrightNoticePrivateAggregate } from './services/copyright-notices/private-aggregate.mts'
 import { createTestCopyrightImageFixture } from './copyright-surface-target-fixtures.mts'
+import { lockCopyrightCaseForWrite } from '../services/copyright-notices/case-write-lock.mts'
+import { lockCopyrightRepeatInfringerReviewAccounts } from '../services/copyright-notices/repeat-infringer-locks.mts'
 import { resolveCopyrightImagePlacement } from '../services/copyright-notices/placement-resolution.mts'
 import { appendCopyrightSubmissionAssessment } from '../services/copyright-notices/compliance.mts'
 import { acceptCopyrightNoticeAndImposeRestriction } from '../services/copyright-notices/restrictions.mts'
@@ -181,6 +183,8 @@ export async function readTestLiftSourceFlags(restrictionId: string) {
 
 export async function replayTestLiftConfirmationConsequences(noticeId: string): Promise<void> {
   await using transaction = await beginTransaction()
+  await lockCopyrightRepeatInfringerReviewAccounts(noticeId, transaction)
+  await lockCopyrightCaseForWrite(noticeId, transaction)
   await applyCopyrightConfirmationConsequencesInTransaction(noticeId, transaction)
   await transaction.commit()
 }

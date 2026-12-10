@@ -1,6 +1,6 @@
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { findOutboundCopyrightEmailThreadMatch } from './email-threading-outbound.mts'
 import {
   normalizedCopyrightEmailReplyValues,
@@ -21,7 +21,7 @@ export async function matchCopyrightEmailReply(
   await using transaction = await beginTransaction()
   const match = await findOutboundCopyrightEmailThreadMatch(references, transaction)
   if (!match) return null
-  await lockCopyrightActionGenerationForWrite(match.noticeId, transaction)
+  await lockCopyrightCaseForWrite(match.noticeId, transaction)
   const { rowCount } = await transaction(sql`/* matchCopyrightEmailReply */
     UPDATE copyright_notice_email_intakes intake
     SET copyright_notice_id = notice.id, link_kind = 'thread', correspondence_action = 'pending'

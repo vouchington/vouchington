@@ -1,5 +1,5 @@
 import type { QueryOptions } from '@data-stores/psql/types'
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
@@ -57,7 +57,7 @@ export async function recoverBlockedCopyrightHoldRestoration(
   `)
     const noticeId = rows[0]?.notice_id
     if (!noticeId) return 0
-    await lockCopyrightActionGenerationForWrite(noticeId, transaction)
+    await lockCopyrightCaseForWrite(noticeId, transaction)
     const reopened = await recoverEligibleCopyrightRestoreIntentInTransaction({
       noticeId,
       intentId,

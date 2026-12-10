@@ -25,6 +25,9 @@ export async function cleanupCopyrightRestoreFixtures(
         DELETE FROM copyright_restrictions WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submissions', true);
         DELETE FROM copyright_notice_submissions WHERE copyright_notice_id = notice_id;
+        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_target_images', true);
+        DELETE FROM copyright_notice_target_images image USING copyright_notice_targets target
+        WHERE image.copyright_notice_target_id = target.id AND target.copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_targets', true);
         DELETE FROM copyright_notice_targets WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notices', true);

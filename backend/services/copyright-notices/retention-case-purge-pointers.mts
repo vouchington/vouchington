@@ -48,7 +48,7 @@ export async function cutCopyrightCasePointerPage(
         SELECT id FROM copyright_territorial_decisions
         WHERE copyright_notice_id = ${noticeId}::uuid
           AND supersedes_decision_id IS NOT NULL
-        ORDER BY id LIMIT ${limit} FOR UPDATE
+        ORDER BY id LIMIT ${limit}
       ), changed AS (
         UPDATE copyright_territorial_decisions decision
         SET supersedes_decision_id = NULL
@@ -65,7 +65,7 @@ export async function cutCopyrightCasePointerPage(
           copyright_notice_guest_capability_id IS NOT NULL
           OR current_assessment_identity_id IS NOT NULL
           OR current_assessment_form_screening_id IS NOT NULL)
-        ORDER BY id LIMIT ${limit} FOR UPDATE
+        ORDER BY id LIMIT ${limit}
       ), changed AS (
         UPDATE copyright_notice_submissions submission SET
           copyright_notice_guest_capability_id = NULL,
@@ -85,7 +85,7 @@ export async function cutCopyrightCasePointerPage(
       SELECT id FROM copyright_territorial_redress_requests
       WHERE copyright_notice_id = ${noticeId}::uuid
         AND current_staff_decision_identity_id IS NOT NULL
-      ORDER BY id LIMIT ${limit} FOR UPDATE
+      ORDER BY id LIMIT ${limit}
     ), changed AS (
       UPDATE copyright_territorial_redress_requests request SET
         staff_disposition = NULL,

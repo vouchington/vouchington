@@ -1,120 +1,66 @@
-import { copyrightCasePurgeWritesGeneration } from './retention-case-purge-generation.mts'
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
 import { beginBoundedTransaction } from '@data-stores/psql'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
-import sql, { type SQLStatement } from 'sql-template-strings'
-import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
+import type { CopyrightCasePurgeState } from '@queues/psql/types'
+import { getCopyrightCasePurgePageSize } from '@queues/psql/enqueues/ordering-config'
 import { isCopyrightEvidenceRetentionDeletionEnabled } from './config.mts'
 import { copyrightCasePurgeEligibilitySql } from './retention-case-purge-eligibility.mts'
-import { getCopyrightCasePurgePageSize } from '@queues/psql/enqueues/ordering-config'
+import {
+  lockCopyrightCasePurgeParties,
+  recheckCopyrightCasePurgeParties,
+} from './retention-case-purge-parties.mts'
+import { lockCopyrightNoticeForLegalWrite } from './last-legal-activity.mts'
+import sql from 'sql-template-strings'
+import { deleteClaimedCopyrightCaseObjects } from './retention-case-purge-evidence.mts'
 import { runLockedPage } from './retention-case-purge-phases.mts'
-import { enterCopyrightCasePurgePhase } from './retention-case-purge-phase-state.mts'
-import { deleteCopyrightCaseResidualPartyPage } from './retention-case-purge-residual.mts'
 
-type PageResult = { data: CopyrightCasePurgeJobData; hasMore: boolean; deferred?: boolean }
 type EligibleNotice = { id: string; jurisdiction: string; last_legal_activity_at: Date }
-type LockedNotice = {
-  id: string
-  legal_clock: string
-  received_clock: string
-  decision_clock: string | null
-  decision_outcome: string | null
-  evidence_clock: string | null
-  guest_clock: string | null
-  party_generation: string | null
-  blocker_generation: string | null
+
+/** Commit case erasure before issuing any object-storage deletes. */
+export async function purgeCopyrightCase(noticeId: string, now = new Date()): Promise<boolean> {
+  if (!(await isCopyrightEvidenceRetentionDeletionEnabled())) return false
+  const purged = await commitCopyrightCasePurge(noticeId, now)
+  await deleteClaimedCopyrightCaseObjects(noticeId, getCopyrightCasePurgePageSize())
+  return purged
 }
 
-export function copyrightCasePurgeProofSql(noticeId: string): SQLStatement {
-  const statement = sql`/* readCopyrightCasePurgeProof */
-    SELECT notice.id, notice.last_legal_activity_at::text AS legal_clock,
-      notice.received_at::text AS received_clock,
-      notice.territorial_decided_at::text AS decision_clock,
-      notice.territorial_decision_outcome::text AS decision_outcome,
-      notice.evidence_erased_at::text AS evidence_clock,
-      notice.last_guest_capability_activity_at::text AS guest_clock,
-      party.generation::text AS party_generation,
-      blocker.generation::text AS blocker_generation
-    FROM copyright_notices notice
-    LEFT JOIN copyright_notice_thread_party_generations party
-      ON party.copyright_notice_id = notice.id
-    LEFT JOIN copyright_notice_thread_blocker_generations blocker
-      ON blocker.copyright_notice_id = notice.id
-    WHERE notice.id = ${noticeId}::uuid`
-  return statement
-}
-
-function proofVersion(row: LockedNotice): string {
-  return JSON.stringify([
-    row.legal_clock,
-    row.received_clock,
-    row.decision_clock,
-    row.decision_outcome,
-    row.evidence_clock,
-    row.guest_clock,
-    row.party_generation,
-    row.blocker_generation,
-  ])
-}
-
-/** Each page starts a fresh transaction and rechecks legal eligibility in its serializable transaction. */
-export async function runCopyrightCasePurgePage(
-  data: CopyrightCasePurgeJobData,
-  now: Date = new Date(),
-): Promise<PageResult> {
-  if (data.phase === 'residual_parties') return deleteCopyrightCaseResidualPartyPage(data)
-  if (!(await isCopyrightEvidenceRetentionDeletionEnabled())) return { data, hasMore: false }
-  return conflictOnSerializationFailure(async () => {
-    await using query = await beginBoundedTransaction({
-      isolationLevel: 'serializable',
-      connectionTimeoutMs: 5_000,
-      statementTimeoutMs: 20_000,
-    })
-    const { rows: dirtyAccounts } = await query<{ id: string }>(sql`
-      /* readPendingCopyrightAccountClockSync */
-      SELECT identity.id FROM copyright_notice_party_identities party
-      JOIN retained_user_identities identity ON identity.id = party.account_user_id
-      WHERE party.copyright_notice_id = ${data.noticeId}::uuid
-        AND identity.is_copyright_case_clock_sync_pending
-      LIMIT 1`)
-    if (dirtyAccounts.length > 0) {
-      await query.commit()
-      return { data, hasMore: true, deferred: true }
-    }
-    const writesGeneration = copyrightCasePurgeWritesGeneration(data)
-    if (writesGeneration) await lockCopyrightActionGenerationForWrite(data.noticeId, query)
-    const { rows: locked } = await query<LockedNotice>(copyrightCasePurgeProofSql(data.noticeId))
-    if (locked.length === 0) {
-      await query.commit()
-      return await deleteCopyrightCaseResidualPartyPage(
-        enterCopyrightCasePurgePhase(data, 'residual_parties'),
-      )
-    }
-    const { rows: eligible } = await query<EligibleNotice>(
-      copyrightCasePurgeEligibilitySql(data.noticeId, now),
-    )
-    if (eligible.length === 0) return { data, hasMore: false }
-    const lock = locked[0]!
-    const clock = lock.legal_clock
-    const beforeVersion = proofVersion(lock)
-    const pageSize = getCopyrightCasePurgePageSize()
-    const changed = data.proofVersion !== null && data.proofVersion !== beforeVersion
-    const current: CopyrightCasePurgeJobData = changed
-      ? {
-          ...enterCopyrightCasePurgePhase(data, 'parties'),
-          legalClockAt: clock,
-          proofVersion: beforeVersion,
-        }
-      : { ...data, legalClockAt: clock, proofVersion: beforeVersion }
-    // The worker saves this existing reset cursor; discard locks without running a different phase.
-    if (changed && writesGeneration) return { data: current, hasMore: true }
-    const result = await runLockedPage(query, current, eligible[0]!, pageSize)
-    const { rows: after } = await query<LockedNotice>(copyrightCasePurgeProofSql(data.noticeId))
-    if (after[0]) {
-      result.data.proofVersion = proofVersion(after[0])
-      result.data.legalClockAt = after[0].legal_clock
-    }
-    await query.commit()
-    return result
+async function commitCopyrightCasePurge(noticeId: string, now: Date): Promise<boolean> {
+  await using query = await beginBoundedTransaction({
+    connectionTimeoutMs: 5_000,
+    statementTimeoutMs: 20_000,
   })
+  // Bound the total wait for hold placement and account deletion across all child batches.
+  await query(sql`/* setCopyrightCasePurgeTransactionBudget */
+    SET LOCAL transaction_timeout = '30s'`)
+  const parties = await lockCopyrightCasePurgeParties(query, noticeId)
+  if (!(await lockCopyrightNoticeForLegalWrite(query, noticeId))) return false
+  if (await recheckCopyrightCasePurgeParties(query, noticeId, parties)) {
+    await query.commit()
+    return false
+  }
+  const { rows: eligible } = await query<EligibleNotice>(
+    copyrightCasePurgeEligibilitySql(noticeId, now),
+  )
+  const notice = eligible[0]
+  if (!notice) {
+    await query.commit()
+    return false
+  }
+
+  await query(sql`/* enableCopyrightCaseObjectClaims */
+    SET LOCAL app.copyright_case_purge_claim_objects = 'on'`)
+  const pageSize = getCopyrightCasePurgePageSize()
+  let state: CopyrightCasePurgeState = {
+    noticeId,
+    phase: 'verify_children',
+    phaseIndex: 0,
+    afterId: null,
+  }
+  while (state.phase !== 'residual_parties') {
+    // no-mistakes-disable-next-line query-reached-per-item: Each step scans or deletes one bounded FK-ordered batch while the case is locked. The child transaction is atomic.
+    const result = await runLockedPage(query, state, notice, pageSize) // oxlint-disable-line no-await-in-loop -- The next child batch must see the previous deletion under the same locks.
+    if (!result.hasMore) return false
+    state = result.data
+  }
+  if (!(await isCopyrightEvidenceRetentionDeletionEnabled())) return false
+  await query.commit()
+  return true
 }

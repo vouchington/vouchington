@@ -68,9 +68,8 @@ export async function cleanupSoftDeletedUser(
 
 /**
  * READ COMMITTED: every statement reads its own snapshot, so the retention window, open deletion
- * request, open hold and incomplete administrator refund are repeated in the DELETE's WHERE and evaluated after the account lock is
- * granted. A copyright party admitted concurrently is invisible to this snapshot, so the clock sync
- * flag is always set and the sync job settles it from the committed party rows.
+ * request, open hold and incomplete administrator refund are repeated in the DELETE after the account
+ * lock is granted. Copyright purge reads the retained deletion time under the same account lock.
  */
 async function deletePurgedUser(
   query: TransactionQuery,
@@ -107,8 +106,7 @@ async function deletePurgedUser(
       RETURNING id
     ), clocked AS (
       UPDATE retained_user_identities identity
-      SET purged_at = clock_timestamp(),
-        is_copyright_case_clock_sync_pending = true
+      SET purged_at = clock_timestamp()
       FROM removed WHERE identity.id = removed.id
       RETURNING identity.id
     )

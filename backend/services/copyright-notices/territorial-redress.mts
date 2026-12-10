@@ -1,3 +1,4 @@
+import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { beginTransaction } from '@data-stores/psql'
 import {
   advanceCopyrightLastLegalActivityAt,
@@ -60,6 +61,8 @@ export async function recordTerritorialCopyrightRedressDecision(
   )
   assert(requests[0], 404, labels.redressNotFound)
   assert(requests[0].decision_is_live, 409, 'The decision was superseded')
+  if (disposition === 'revoke')
+    await lockCopyrightRepeatInfringerReviewAccounts(noticeId, transaction)
   const lockedNotice = await lockCopyrightNoticeForLegalWrite(transaction, noticeId)
   assert(lockedNotice, 404, labels.noticeNotFound)
   const { rows: currentRequests } = await transaction<{ decision_is_live: boolean }>(

@@ -12,12 +12,8 @@ export const CREATE_PARTITIONS_JOB_NAME = 'createPartitions'
 export const CLEANUP_PARTITIONS_JOB_NAME = 'cleanupPartitions'
 export const DATA_RETENTION_JOB_NAME = 'dataRetentionCleanup'
 export const COPYRIGHT_CASE_PURGE_JOB_NAME = 'copyright.case-purge'
-export const COPYRIGHT_ACCOUNT_CLOCK_SYNC_JOB_NAME = 'copyright.account-clock-sync'
 export const copyrightCasePurgeJobId = (noticeId: string): string =>
   `copyright__case_purge__${noticeId}`
-export const copyrightAccountClockSyncJobId = (accountUserId: string): string =>
-  `copyright__account_clock_sync__${accountUserId}`
-
 export const VOTE_RETENTION_CONTINUATION_JOB_NAME = 'continueVoteRetentionCleanup'
 export const DATA_RETENTION_RETRY_OPTIONS = {
   attempts: 3,
@@ -109,20 +105,6 @@ export function getCopyrightCasePurgeJobOptions(noticeId: string): JobOptions {
     deduplication: { id: jobId, mode: 'simple' },
     ordering: {
       key: `copyright:case-purge:${noticeId}`,
-      concurrency: getCopyrightCasePurgeConcurrency(),
-    },
-  }
-}
-
-export function getCopyrightAccountClockSyncJobOptions(accountUserId: string): JobOptions {
-  const jobId = copyrightAccountClockSyncJobId(accountUserId)
-  return {
-    ...PSQL_RETRY_OPTIONS,
-    jobId,
-    priority: PRIORITY_DEFAULT,
-    deduplication: { id: jobId, mode: 'simple' },
-    ordering: {
-      key: `copyright:account-clock-sync:${accountUserId}`,
       concurrency: getCopyrightCasePurgeConcurrency(),
     },
   }

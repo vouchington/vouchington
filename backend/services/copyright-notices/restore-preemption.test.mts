@@ -49,7 +49,7 @@ describe('court filing after restored allow publication', () => {
       const restore = beforePostgresTransactionQueryForTest(
         boundary === 'before_facts'
           ? '/* readCopyrightActionDeliveryForCompletion */'
-          : '/* lockCopyrightActionGenerationForWrite */',
+          : '/* lockCopyrightCaseForWrite */',
         values =>
           published &&
           values.includes(boundary === 'before_facts' ? scene.restore.id : scene.notice.id),

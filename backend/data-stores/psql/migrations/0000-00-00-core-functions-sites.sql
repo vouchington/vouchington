@@ -80,11 +80,15 @@ BEGIN
   THEN RETURN NEW; END IF;
   IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'
     AND TG_TABLE_NAME = 'copyright_notice_storage_objects'
-    AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)
-    AND COALESCE((to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean, false) = false
-    AND COALESCE((to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean, false) = true
-    AND (to_jsonb(OLD) - 'is_deletion_claimed') IS NOT DISTINCT FROM
-      (to_jsonb(NEW) - 'is_deletion_claimed')
+    AND current_setting('app.copyright_case_purge_claim_objects', true) = 'on'
+    AND current_setting('app.copyright_case_purge_table', true) IN
+      ('copyright_notice_email_intakes', 'copyright_notice_evidence_artifacts')
+    AND (to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean = false
+    AND (to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean = true
+    AND (to_jsonb(NEW) ->> 'case_purge_key') =
+      current_setting('app.copyright_case_purge_notice_id', true)
+    AND (to_jsonb(OLD) - ARRAY['is_deletion_claimed', 'case_purge_key']) IS NOT DISTINCT FROM
+      (to_jsonb(NEW) - ARRAY['is_deletion_claimed', 'case_purge_key'])
   THEN RETURN NEW; END IF;
   -- The row trigger fires on the partition, while the purge scopes its permit to the parent.
   IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'

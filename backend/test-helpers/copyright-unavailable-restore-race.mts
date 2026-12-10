@@ -1,10 +1,11 @@
 import type { QueryExecutor } from '@data-stores/psql'
 import { interceptPostgresTransactionsForTest } from './injected-postgres-transactions.mts'
 
-/** Both restoration actors reach the real placement transition lock before either proceeds. */
+/** Start both actors at the first lock they can contend on. */
 export async function raceCopyrightPlacementRestores<Result>(
   placementId: string,
   actions: [() => Promise<Result>, () => Promise<Result>],
+  statutoryNoticeIds?: readonly [string, string],
 ): Promise<PromiseSettledResult<Result>[]> {
   const release = Promise.withResolvers<void>()
   let arrived = 0
@@ -16,10 +17,12 @@ export async function raceCopyrightPlacementRestores<Result>(
           const text = typeof statement === 'string' ? statement : statement.text
           const values =
             typeof statement === 'string' ? (parameters ?? []) : (statement.values ?? [])
-          if (
-            text.includes('/* lockCopyrightPlacementTransitions */') &&
-            values.some(value => Array.isArray(value) && value.includes(placementId))
-          ) {
+          const atFirstLock = statutoryNoticeIds
+            ? text.includes('/* lockCopyrightRepeatInfringerReviewAccounts */') &&
+              values.some(value => typeof value === 'string' && statutoryNoticeIds.includes(value))
+            : text.includes('/* lockCopyrightPlacementTransitions */') &&
+              values.some(value => Array.isArray(value) && value.includes(placementId))
+          if (arrived < 2 && atFirstLock) {
             arrived += 1
             if (arrived === 2) release.resolve()
             await release.promise

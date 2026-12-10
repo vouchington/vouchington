@@ -1,4 +1,4 @@
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
@@ -89,7 +89,7 @@ async function recordCopyrightActionReplay(
   input: { intentId: string; noticeId: string; actorUserId: string },
   transaction: Awaited<ReturnType<typeof beginTransaction>>,
 ): Promise<boolean> {
-  await lockCopyrightActionGenerationForWrite(input.noticeId, transaction)
+  await lockCopyrightCaseForWrite(input.noticeId, transaction)
   const { rows: events } = await transaction<{ id: string }>(sql`
     /* replayFailedCopyrightActionIntent:event */
     INSERT INTO copyright_notice_lifecycle_changes (

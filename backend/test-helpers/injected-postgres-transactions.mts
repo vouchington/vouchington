@@ -1,5 +1,6 @@
 import * as psql from '@data-stores/psql'
 import type { OwnedTransaction, QueryExecutor } from '@data-stores/psql'
+import { vi } from 'vitest'
 import {
   afterNextPostgresCommitForTest as afterNextTargetCommit,
   afterPostgresTransactionQueryForTest as afterTargetTransactionQuery,
@@ -61,6 +62,29 @@ export function afterPostgresTransactionQueryForTest(
   return afterTargetTransactionQuery(rawTransactionTarget, marker, matchesValues, transaction =>
     effect(transaction as unknown as QueryExecutor),
   )
+}
+
+/** Observe a matching statement in a bounded transaction after it has run on PostgreSQL. */
+export function afterBoundedPostgresQueryForTest(
+  marker: string,
+  matchesValues: (values: readonly unknown[]) => boolean,
+  effect: (transaction: QueryExecutor) => Promise<void>,
+): () => void {
+  const begin = psql.psql.beginBoundedTransaction
+  const spy = vi.spyOn(psql.psql, 'beginBoundedTransaction').mockImplementation(async options => {
+    const transaction = await begin(options)
+    return new Proxy(transaction, {
+      async apply(target, receiver, args: Parameters<QueryExecutor>) {
+        const result = await Reflect.apply(target, receiver, args)
+        const [statement, parameters] = args
+        const text = typeof statement === 'string' ? statement : statement.text
+        const values = typeof statement === 'string' ? (parameters ?? []) : statement.values
+        if (text.includes(marker) && matchesValues(values)) await effect(target)
+        return result
+      },
+    })
+  })
+  return () => spy.mockRestore()
 }
 
 /** Run an owned real effect before a matching SQL statement is executed. */
