@@ -1,11 +1,13 @@
 import { resolveAiUsageDdlMaxWorkers } from './environment.mts'
 import type { TestProjectConfiguration } from 'vitest/config'
 import { backendNoDataUnitTestFiles } from './backend-no-data-unit-tests.mts'
-
 export const backendDataStoreTestDefaults = {
   pool: 'forks' as const,
   isolate: false,
-  env: { PG_TEST_STATEMENT_TIMEOUT_MS: process.env.PG_TEST_STATEMENT_TIMEOUT_MS ?? '2000' }, // Leave SQL attribution and cleanup headroom inside the project deadline.
+  env: {
+    PG_TEST_STATEMENT_TIMEOUT_MS: process.env.PG_TEST_STATEMENT_TIMEOUT_MS ?? '2000', // Leave time for attribution and cleanup.
+    SENTRY_DSN: '', // This project mocks the SDK.
+  },
   globalSetup: [
     './test-helpers/vitest.setup.data-stores.mts',
     './backend/test-helpers/vitest.setup.aws-emulator-server.mts',
@@ -32,7 +34,6 @@ export const backendDataStoreTestDefaults = {
   testTimeout: 5_000,
   hookTimeout: 5_000,
 }
-
 // These use the backend-mocks Sentry setup with vi.fn/vi.spyOn, not vi.mock, so no .mock.test suffix.
 const backendSentrySetupTestFiles = [
   'backend/services/entity-relations/post-related-url-display-config.test.mts',
@@ -47,7 +48,7 @@ const backendMocksProject = {
     pool: 'forks',
     isolate: true,
     name: 'backend-mocks',
-    env: { PG_TEST_STATEMENT_TIMEOUT_MS: '2000' },
+    env: { PG_TEST_STATEMENT_TIMEOUT_MS: '2000', SENTRY_DSN: '' },
     runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
     include: [
       'backend/{agents,api,modules,data-stores,entrypoints,queues,scripts,services,sitemaps,mcp,worker-runtime,workers}/**/*.mock.test.mts',
