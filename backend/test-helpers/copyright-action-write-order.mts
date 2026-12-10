@@ -35,7 +35,7 @@ export async function raceCopyrightActionWithHold<Action, Hold>(input: {
           if (
             !eventPaused &&
             (!input.completion || target === completingTransaction) &&
-            text.includes('/* lockCopyrightActionGenerationForWrite */') &&
+            text.includes('/* lockCopyrightCaseForWrite */') &&
             values.includes(input.noticeId)
           ) {
             eventPaused = true

@@ -8,9 +8,8 @@ import {
   readCopyrightCasePurgeFixture,
   useCopyrightCasePurgePageSize,
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
 import { recoverBlockedCopyrightHoldRestoration } from './hold-restoration-recovery.mts'
-import { runIsolatedCopyrightCasePurgePage } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
+import { purgeCopyrightCase } from './retention-case-purge-page.mts'
 
 const purgeNow = new Date('2100-01-01T12:00:00.000Z')
 
@@ -25,27 +24,12 @@ describe('blocked restoration recovery versus case purge', () => {
   it('cannot reopen an original restore after purge wins its authority snapshot', async () => {
     await setPageSize(100)
     const scene = await createCopyrightRecoveryPurgeScene()
-    let data: CopyrightCasePurgeJobData = {
-      noticeId: scene.notice.id,
-      phase: 'parties',
-      phaseIndex: 0,
-      afterId: null,
-      legalClockAt: null,
-      proofVersion: null,
-    }
     let purgeCompleted = false
     const restore = afterPostgresTransactionQueryForTest(
       '/* recoverBlockedCopyrightHoldRestoration:notice */',
       values => values.includes(scene.restore.id),
       async () => {
-        for (let step = 0; step < 1000; step += 1) {
-          const page = await runIsolatedCopyrightCasePurgePage(data, purgeNow)
-          data = page.data
-          if (!page.hasMore) {
-            purgeCompleted = true
-            break
-          }
-        }
+        purgeCompleted = await purgeCopyrightCase(scene.notice.id, purgeNow)
       },
     )
     let reopened: number | undefined

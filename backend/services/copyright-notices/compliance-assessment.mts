@@ -1,7 +1,7 @@
 import { beginTransaction } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-import type { LockedCopyrightGeneration } from './action-delivery-generation.mts'
+import type { LockedCopyrightCase } from './case-write-lock.mts'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { createCopyrightClaimantDecisionNoticeInTransaction } from './claimant-decision-notices.mts'
 import { recordClaimantMisuseEvent } from './claimant-misuse-ledger.mts'
@@ -15,7 +15,7 @@ import type {
 export async function appendCopyrightSubmissionAssessmentInTransaction(
   input: AssessmentInput,
   transaction: Awaited<ReturnType<typeof beginTransaction>>,
-  locked: LockedCopyrightGeneration,
+  locked: LockedCopyrightCase,
 ): Promise<CopyrightNoticeSubmissionAssessmentRecord> {
   assert(
     input.currentUser === null || currentUserCanReviewCopyrightNotices(input.currentUser),

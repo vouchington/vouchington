@@ -1,4 +1,4 @@
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import {
   enqueueBulkApplyCopyrightActions,
   enqueueBulkApplyMediaDeliveryRegistryRecords,
@@ -93,7 +93,7 @@ export async function admitCopyrightEmailCorrespondence(input: {
     WHERE id = ${intakeId} AND link_kind = 'thread'
   `)
   assertEmailReviewSource(owners[0], recommendationId, missingCorrespondence)
-  await lockCopyrightActionGenerationForWrite(owners[0].copyright_notice_id, transaction)
+  await lockCopyrightCaseForWrite(owners[0].copyright_notice_id, transaction)
   // lock-reason: prevents: case and intake lock inversion; writer: email recommendation publication.
   // The correspondence foreign key would otherwise wait on the case while holding the intake.
   const { rows: notices } = await transaction<{ jurisdiction: string }>(sql`

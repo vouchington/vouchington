@@ -87,7 +87,7 @@ describe('manual copyright email association', () => {
     await using erasure = await beginTransaction()
     await markTestCopyrightNoticeErased(noticeId, erasure)
     const dispose = beforePostgresTransactionQueryForTest(
-      'lockCopyrightActionGenerationForWrite',
+      'lockCopyrightCaseForWrite',
       values => values.includes(noticeId),
       () => erasure.commit(),
     )
@@ -162,7 +162,7 @@ describe('manual copyright email association', () => {
       ReturnType<typeof readCopyrightEmailManualAssociationReview>
     > = []
     const dispose = beforePostgresTransactionQueryForTest(
-      'lockCopyrightActionGenerationForWrite',
+      'lockCopyrightCaseForWrite',
       values => values.includes(noticeId),
       async () => {
         expect(

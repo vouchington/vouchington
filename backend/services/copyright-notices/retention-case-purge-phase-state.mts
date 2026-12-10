@@ -1,10 +1,10 @@
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
+import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
 
 /** A phase boundary cannot carry an ancestor, object, or keyset cursor forward. */
 export function enterCopyrightCasePurgePhase(
-  data: CopyrightCasePurgeJobData,
-  phase: CopyrightCasePurgeJobData['phase'],
-): CopyrightCasePurgeJobData {
+  data: CopyrightCasePurgeState,
+  phase: CopyrightCasePurgeState['phase'],
+): CopyrightCasePurgeState {
   return {
     ...data,
     phase,

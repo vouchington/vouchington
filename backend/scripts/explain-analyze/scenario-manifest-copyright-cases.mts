@@ -1,4 +1,3 @@
-import { COPYRIGHT_CASE_PURGE_SCENARIO_IDS } from './copyright-case-purge-scenario-ids.mts'
 
 export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
   'copyright-review-target-breaches',
@@ -14,7 +13,6 @@ export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
   'copyright-informed-windows',
   'copyright-jurisdiction-availability',
   'copyright-statement-facts',
-  ...COPYRIGHT_CASE_PURGE_SCENARIO_IDS,
   'classifier-human-vote-comparison-classifier',
   'classifier-human-vote-comparison-community',
   'classifier-human-vote-comparison-post',

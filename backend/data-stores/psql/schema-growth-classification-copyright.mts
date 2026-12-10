@@ -36,12 +36,4 @@ export const COPYRIGHT_RETENTION_UNBOUNDED_TABLES = [
     'copyright_repeat_infringer_account_states',
     'At most one current repeat-infringer result and open-review pointer belongs to each retained account identity.',
   ],
-  [
-    'copyright_notice_thread_blocker_generations',
-    'One blocker generation belongs to each persistent copyright case with staff or business activity.',
-  ],
-  [
-    'copyright_notice_thread_party_generations',
-    'One party generation belongs to each persistent copyright case with legal parties.',
-  ],
 ] as const

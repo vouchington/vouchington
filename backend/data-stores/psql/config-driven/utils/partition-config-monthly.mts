@@ -23,9 +23,7 @@ export const COPYRIGHT_HISTORY_PARTITION_TABLES: MonthlyPartitionTableConfig[] =
   'copyright_restriction_administrator_lifts',
   'copyright_repeat_infringer_dispositions',
   'copyright_repeat_infringer_reviews',
-].map(table =>
-  monthlyPartitionTable(table, { pastMonths: 12, futureMonths: 2, retentionDays: 2192 }),
-)
+].map(table => monthlyPartitionTable(table, { pastMonths: 12, futureMonths: 2 }))
 
 /**
  * Crawl tables - partitioned by UUIDv7 timestamp

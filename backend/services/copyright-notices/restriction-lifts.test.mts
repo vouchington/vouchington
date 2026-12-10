@@ -175,7 +175,7 @@ async function raceAdministratorLifts(
         // The first decision is uncommitted when the second session enters the same case.
         const started = Promise.withResolvers<void>()
         const restore = beforePostgresTransactionQueryForTest(
-          '/* lockCopyrightActionGenerationForWrite */',
+          '/* lockCopyrightCaseForWrite */',
           values => values.includes(input.noticeId),
           async () => started.resolve(),
         )
