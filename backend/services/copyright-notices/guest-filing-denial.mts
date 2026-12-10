@@ -34,7 +34,7 @@ export async function stageCopyrightCourtFilingDenials(
     revision: number
     image_id: string
   }
-  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last (target ID, image ID) pair so every current binding gets a durable denial.
   const current = await collectKeysetPages<DenialTargetRow>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {

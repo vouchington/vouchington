@@ -41,7 +41,7 @@ export async function reverseAutomatedCopyrightRestrictionsInTransaction(
 ): Promise<{ restrictionIds: string[]; intentIds: string[] }> {
   const { noticeId, submissionId, moderatorId, reviewedAt, claimantSuspensionId } = input
   const rows: Array<{ id: string }> = []
-  // no-mistakes-disable-next-line query-reached-per-item: drainBatchedWrite runs one bounded batch statement of the configured size at a time until a short batch; each batch sees the previous batch's writes
+  // no-mistakes-disable-next-line query-reached-per-item: each capped update removes the reviewed restrictions from the eligible set before the next batch selects.
   await drainBatchedWrite(getCopyrightSweepLimits().batchSize, async limit => {
     const { rows: updated } = await transaction<{ id: string }>(sql`
       /* reviewCopyrightFormIntake:reverseAutomatedRestrictions */

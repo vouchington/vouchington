@@ -22,7 +22,7 @@ export async function checkAutomaticWithholdingCaps(
   },
 ): Promise<AutomaticWithholdingRefusalReason | null> {
   const windowStart = new Date((input.now ?? new Date()).getTime() - DAY_MS)
-  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last distinct poster ID; the daily-cap check must consider every poster on the notice.
   const posterRows = await collectKeysetPages<{ user_id: string }>(
     getCopyrightSweepLimits().batchSize,
     async (after, limit) => {

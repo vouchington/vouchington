@@ -20,7 +20,7 @@ export async function preemptCopyrightRestorations(
   targetIds: readonly string[] | null = null,
 ): Promise<string[]> {
   const preemptedIds: string[] = []
-  // no-mistakes-disable-next-line query-reached-per-item: drainBatchedWrite runs one bounded batch statement of the configured size at a time until a short batch; each batch sees the previous batch's writes
+  // no-mistakes-disable-next-line query-reached-per-item: each capped update moves restore work out of pending or claimed state before the next batch selects.
   await drainBatchedWrite(getCopyrightSweepLimits().batchSize, async limit => {
     const { rows } = await query<{ id: string }>(sql`/* preemptCopyrightRestorations */
       UPDATE copyright_notice_action_work_items work

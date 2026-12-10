@@ -1,7 +1,5 @@
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { collectKeysetPages } from './bounded-reads.mts'
-import { getCopyrightSweepLimits } from './work-limits.mts'
 import {
   copyrightEmailMessageIdIsAmbiguous,
   recordCopyrightEmailAncestorEdges,
@@ -49,25 +47,17 @@ async function deriveCopyrightEmailThreadInTransaction(
     return null
   }
   const lookupDigests = referenceRows.map(row => row.lookup_digest)
-  // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
-  const currentTokens = await collectKeysetPages<{ id: string; lookup_digest: string }>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const afterTokenId = after?.id ?? null
-      const { rows } = await transaction<{ id: string; lookup_digest: string }>(sql`
-        /* recordCopyrightEmailThreadReferences:currentTokens */
-        SELECT DISTINCT token.id, token.lookup_digest
-        FROM copyright_notice_email_thread_references reference
-        JOIN copyright_notice_email_thread_tokens token ON token.id = reference.token_id
+  const { rows: currentTokens } = await transaction<{ id: string; lookup_digest: string }>(sql`
+    /* recordCopyrightEmailThreadReferences:currentTokens */
+    SELECT token.id, token.lookup_digest
+    FROM copyright_notice_email_thread_tokens token
+    WHERE token.lookup_digest = ANY(${lookupDigests}::text[])
+      AND EXISTS (
+        SELECT 1 FROM copyright_notice_email_thread_references reference
         WHERE reference.copyright_notice_email_intake_id = ${input.intakeId}
-          AND token.lookup_digest = ANY(${lookupDigests}::text[])
-          AND (${afterTokenId}::uuid IS NULL OR token.id > ${afterTokenId}::uuid)
-        ORDER BY token.id ASC
-        LIMIT ${limit}
-      `)
-      return rows
-    },
-  )
+          AND reference.token_id = token.id
+      )
+  `)
   const tokenIds = new Map(currentTokens.map(row => [row.lookup_digest, row.id]))
   const ambiguous = await copyrightEmailMessageIdIsAmbiguous(transaction, input.intakeId)
   if (ambiguous) {

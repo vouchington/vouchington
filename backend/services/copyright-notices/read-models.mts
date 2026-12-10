@@ -109,7 +109,7 @@ export async function getCopyrightPublicNoticeDetail(
   const notice = toCopyrightPublicNotice(noticeRow)
   const pageSize = getCopyrightSweepLimits().batchSize
   const [targets, timeline] = await Promise.all([
-    // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+    // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last target ID so public detail can include every target and its current restriction.
     collectKeysetPages<CopyrightPublicNoticeDetail['targets'][number]>(
       pageSize,
       async (after, limit) => {
@@ -143,7 +143,7 @@ export async function getCopyrightPublicNoticeDetail(
         return rows
       },
     ),
-    // no-mistakes-disable-next-line query-reached-per-item: collectKeysetPages reads one entity's rows in keyset pages of the configured copyright batch size; each page needs the previous page's last row
+    // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last visible event ID so public detail can include the complete public timeline.
     collectKeysetPages<CopyrightPublicNoticeDetail['timeline'][number]>(
       pageSize,
       async (after, limit) => {

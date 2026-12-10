@@ -5,10 +5,8 @@ import {
   getImagePlacementsForCopyright,
   withholdImagePlacementsForCopyright,
 } from '@services/images/placements'
-import {
-  lockImageDeliveryMutation,
-  prepublishImagePlacementDenial,
-} from '@services/media-delivery-safety'
+import { lockImageDeliveryMutation } from '@services/media-delivery-safety'
+import { prepublishImagePlacementDenialBatch } from '@services/media-delivery-safety/delivery-registry-publish'
 import { assertMediaDeliveryLegalEnforcementEnabled } from '@modules/aws'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 
@@ -114,19 +112,14 @@ export async function activateLateCopyrightLegalHoldRestrictions(
       ),
     ).values(),
   ]
-  for (const { placement } of toWithhold) {
-    // oxlint-disable no-await-in-loop -- each edge denial is a conditional single-item DynamoDB write acknowledged under its own lease, in sorted placement order.
-    // no-mistakes-disable-next-line query-reached-per-item: each edge denial is a conditional single-item DynamoDB write acknowledged under its own projection lease before PostgreSQL withholds the placement; the edge has no conditional batch write.
-    await prepublishImagePlacementDenial(
-      {
-        placementId: placement.placementId,
-        revision: placement.revision,
-        imageId: placement.imageId,
-      },
-      { query: transaction, placementLocked: true },
-    )
-    // oxlint-enable no-await-in-loop
-  }
+  await prepublishImagePlacementDenialBatch(
+    toWithhold.map(({ placement }) => ({
+      placementId: placement.placementId,
+      revision: placement.revision,
+      imageId: placement.imageId,
+    })),
+    { query: transaction, placementLocked: true },
+  )
   await withholdImagePlacementsForCopyright(
     toWithhold.map(({ restriction, placement }) => ({
       placementId: restriction.placement_id,
