@@ -115,23 +115,31 @@ export async function olderTopicMergeOwnsAny(
   endpointIds: readonly string[],
 ): Promise<boolean> {
   if (endpointIds.length === 0) return false
-  const { rows } = await query<{ id: string }>(
+  // Endpoint order keeps each capped probe on its active index in a generic plan.
+  const { rows } = await query<{ conflict: boolean }>(
     `/* olderTopicMergeOwnsAny */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- The preflight starts from endpoints in one capped page and uses active source and destination indexes. Candidate admission order is checked after both probes, so an early LIMIT could miss an older conflicting merge.
-    WITH owner AS MATERIALIZED (
-      SELECT id, admission_position FROM topic_merge_operations
-      WHERE source_topic_id = ANY($2::uuid[])
-        AND completed_at IS NULL AND failed_at IS NULL
-      UNION ALL
-      SELECT id, admission_position FROM topic_merge_operations
-      WHERE destination_topic_id = ANY($2::uuid[])
-        AND completed_at IS NULL AND failed_at IS NULL
-    )
-    SELECT owner.id FROM owner
-    JOIN topic_merge_operations candidate ON candidate.id = $1::uuid
-    WHERE owner.admission_position < candidate.admission_position
-    LIMIT 1`,
+    SELECT EXISTS (
+      SELECT 1 FROM (
+        SELECT owner.source_topic_id FROM topic_merge_operations owner
+        WHERE owner.source_topic_id = ANY($2::uuid[])
+          AND owner.completed_at IS NULL AND owner.failed_at IS NULL
+          AND owner.admission_position < candidate.admission_position
+        ORDER BY owner.source_topic_id
+        LIMIT 1
+      ) older_source
+    ) OR EXISTS (
+      SELECT 1 FROM (
+        SELECT owner.destination_topic_id FROM topic_merge_operations owner
+        WHERE owner.destination_topic_id = ANY($2::uuid[])
+          AND owner.completed_at IS NULL AND owner.failed_at IS NULL
+          AND owner.admission_position < candidate.admission_position
+        ORDER BY owner.destination_topic_id
+        LIMIT 1
+      ) older_destination
+    ) AS conflict
+    FROM topic_merge_operations candidate
+    WHERE candidate.id = $1::uuid`,
     [operationId, endpointIds],
   )
-  return rows.length > 0
+  return rows[0]?.conflict ?? false
 }

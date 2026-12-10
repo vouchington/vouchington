@@ -32,7 +32,7 @@ export async function reviveClassifierRunRequests(
       : sql`request.rss_feed_item_id = ${input.subject.rssFeedItemId}`
   await query(
     sql`/* reviveClassifierRunRequests */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_classifier_run_requests__post or idx_classifier_run_requests__rss_feed_item; a LIMIT would leave stale rows. The subject-plus-digest lookup has at most one row per classifier by uq_classifier_run_requests__identity_post and uq_classifier_run_requests__identity_rss_feed_item.
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- The post or item index scopes revival to the eligible subject. The identity indexes allow one stale request per classifier at this digest, and every eligible classifier must be rearmed.
     UPDATE classifier_run_requests request
     SET stale_at = NULL
     WHERE request.input_sha256 = ${input.inputSha256}

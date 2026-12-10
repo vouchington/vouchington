@@ -258,16 +258,12 @@
         {
           reason: 'PRIMARY KEY (community_id, agent_id) restricted by write validation (moderation/community-auto-taggers.mts) to the 7 code-defined slugs in FIXED_LABEL_MODERATOR_SLUGS (moderation/community-auto-tagger-data.mts)',
         }
-      copyright_notice_target_images.copyright_notice_target_id:
-        { reason: 'PRIMARY KEY (copyright_notice_target_id), so at most 1 row per target' }
       copyright_notice_email_intake_attachments.copyright_notice_email_intake_id:
         {
           reason: 'UNIQUE (copyright_notice_email_intake_id, ordinal) with intake check input.attachments.length <= 100 (copyright-notices/email-intake-parse-input.mts)',
         }
       post_review_topic_ratings.post_id:
         reason: 'review_topic_ratings_max_items (post-content-limits-config, hard max 100) is checked on create and add in posts/validate-review-topic-ratings.mts and posts/post-ratings.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
-      review_succession_topics.review_succession_id:
-        reason: 'review_topic_ratings_max_items (post-content-limits-config, hard max 100) bounds the exact post rating set copied by posts/review-successions/mutations.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
       rss_feed_categories.rss_feed_id:
         reason: 'podcast_max_categories (rss-feeds-work-config, hard max 20) caps extraction in rss-feeds/podcast-extractors.mts before rss-feeds/categories.mts reconciles the full set; best-effort admission cap; concurrent overshoot accepted per lock scope'
       retailer_countries.retailer_topic_id:
@@ -280,8 +276,6 @@
         }
       households.owner_user_id:
         reason: 'max_households_per_user (household-limits-config, hard max 2) is checked in individuals-households/household-limits.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
-      household_members.household_id:
-        reason: 'max_members_per_household (household-limits-config, hard max 25) is checked in individuals-households/household-limits.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
       household_members.individual_id:
         reason: 'max_households_per_individual (household-limits-config, hard max 5) is checked in individuals-households/household-limits.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
 
