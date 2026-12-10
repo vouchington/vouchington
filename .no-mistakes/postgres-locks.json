@@ -787,6 +787,11 @@
       "category": "for-update"
     },
     {
+      "key": "8b4598270618e63ccf9b8cedadb21732#1",
+      "file": "backend/services/copyright-notices/form-review-lock.mts",
+      "category": "for-update"
+    },
+    {
       "key": "8bdd17d3af27e3d98187b61309ba10de#1",
       "file": "backend/services/communities/publications/moderation-run.mts",
       "category": "for-update"
