@@ -45,23 +45,27 @@ export async function runDataRetentionCleanup(
   const hackerNewsReferences = hackerNewsActive
     ? await cleanupHackerNewsReferences()
     : { deleted: 0, hasMore: false }
-  const historyOptions = applyRetentionLimits(limits, options.histories)
-  // ast-grep-ignore: no-three-sequential-awaits -- binding history must run after payment ledgers and account cleanup.
-  const account = await cleanupExpiredAccountFamilies(limits, options, topicImportLimits)
+  const bindingHistoryKind = 'membership_lineage_bindings'
+  const bindingHistoryActive =
+    (options.families?.includes('histories') ?? true) &&
+    (options.histories?.kinds?.includes(bindingHistoryKind) ?? true)
+  // ast-grep-ignore: no-three-sequential-awaits -- binding history follows account purge and payment ledger retirement.
+  const { histories, ...account } = await cleanupExpiredAccountFamilies(
+    limits,
+    options,
+    topicImportLimits,
+  )
   const membership = await cleanupMembershipAuthFamilies(limits, options)
-  const histories = await cleanupHistories({
-    ...historyOptions,
-    kinds:
-      options.families === undefined || options.families.includes('histories')
-        ? options.histories?.kinds
-        : [],
+  const bindingHistories = await cleanupHistories({
+    ...applyRetentionLimits(limits, options.histories),
+    kinds: bindingHistoryActive ? [bindingHistoryKind] : [],
   })
   const moderation = await cleanupModerationEmbeddingFamilies(limits, options)
   const classifier = await cleanupClassifierVoteFamilies(limits, options)
   const terminal = await cleanupTerminalRetentionFamilies(limits, options, retainedPageSize)
   return {
     hackerNewsReferences,
-    histories,
+    histories: { ...histories, [bindingHistoryKind]: bindingHistories[bindingHistoryKind] },
     ...terminal,
     ...account,
     ...membership,

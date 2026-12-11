@@ -1,6 +1,8 @@
 import { cleanupExpiredOAuthAuthorizations } from './cleanup-oauth-authorizations.mts'
 import { cleanupExpiredOAuthAuthorizationServerArtifacts } from './cleanup-oauth-authorization-server.mts'
 import { cleanupSoftDeletedUsers } from './cleanup-soft-deleted-users.mts'
+import { cleanupHistories } from './cleanup-histories.mts'
+import { HISTORY_KINDS } from './cleanup-histories-candidates.mts'
 import { cleanupOAuthFriendEdgeWork } from './cleanup-oauth-friend-edges.mts'
 import { cleanupOrphanedOAuthAccounts } from './cleanup-orphaned-oauth-accounts.mts'
 import { cleanupSecurityRecords } from './cleanup-security-records.mts'
@@ -30,6 +32,7 @@ export async function cleanupExpiredAccountFamilies(
     | 'expiredOAuthAuthorizations'
     | 'expiredOAuthServerArtifacts'
     | 'softDeletedUsers'
+    | 'histories'
     | 'oauthFriendEdges'
     | 'orphanedOAuthAccounts'
     | 'securityRecords'
@@ -59,6 +62,14 @@ export async function cleanupExpiredAccountFamilies(
   const softDeletedUsers = active('softDeletedUsers')
     ? await cleanupSoftDeletedUsers(withLimits(options.softDeletedUsers))
     : { deleted: 0, hasMore: false }
+  const histories = await cleanupHistories({
+    ...withLimits(options.histories),
+    kinds: active('histories')
+      ? (options.histories?.kinds ?? HISTORY_KINDS).filter(
+          kind => kind !== 'membership_lineage_bindings',
+        )
+      : [],
+  })
   const oauthFriendEdges = active('oauthFriendEdges')
     ? await cleanupOAuthFriendEdgeWork(
         withLimits(options.oauthFriendEdges),
@@ -102,6 +113,7 @@ export async function cleanupExpiredAccountFamilies(
     expiredOAuthAuthorizations,
     expiredOAuthServerArtifacts,
     softDeletedUsers,
+    histories,
     oauthFriendEdges,
     orphanedOAuthAccounts,
     securityRecords,
