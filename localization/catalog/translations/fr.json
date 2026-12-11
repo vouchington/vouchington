@@ -6470,6 +6470,7 @@
 {"id":"copy.proof.placeHold","value":"Appliquer une obligation de conservation"},
 {"id":"copy.proof.postSavedUploadFailed","value":"La publication a été créée, mais la preuve n’a pas pu être envoyée. Ajoutez-la depuis votre publication."},
 {"id":"copy.proof.privacy","value":"Seuls les administrateurs peuvent voir la preuve. Masquez les numéros de compte et les autres données personnelles avant de l’envoyer."},
+{"id":"copy.proof.refreshPostDetails","value":"Actualiser les détails de la publication avant de vérifier"},
 {"id":"copy.proof.remove","value":"Retirer la preuve"},
 {"id":"copy.proof.removed","value":"Preuve retirée"},
 {"id":"copy.proof.request","value":"Demander une preuve"},

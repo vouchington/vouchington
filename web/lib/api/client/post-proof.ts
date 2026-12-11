@@ -7,6 +7,7 @@ import { ApiError, parseErrorResponseBody } from '@vouchington/api-client'
 export interface PostProofStatus {
   hasProof: boolean
   proofId: string | null
+  proofFacts: string | null
   canVerify: boolean
   proofRequestedUntil: string | null
   proofVerified: boolean

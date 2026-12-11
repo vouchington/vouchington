@@ -40,9 +40,11 @@ import {
 } from '@/lib/api/client/post-proof'
 
 const postId = 'post-1'
+const noStructuredFacts = '[null,[]]'
 const status = (changes: Partial<PostProofStatus> = {}): PostProofStatus => ({
   hasProof: false,
   proofId: null,
+  proofFacts: noStructuredFacts,
   canVerify: false,
   proofRequestedUntil: null,
   proofVerified: false,
@@ -57,6 +59,7 @@ async function showControls(value: PostProofStatus, isOwner = false, isAdmin = f
       postId={postId}
       isOwner={isOwner}
       isAdmin={isAdmin}
+      renderedProofFacts={isAdmin ? noStructuredFacts : null}
     />,
   )
   await screen.findByRole('heading', { name: 'shared.proof.heading' })
@@ -215,6 +218,48 @@ describe('PostProofControls', () => {
     expect(verifyPostProof).toHaveBeenCalledWith(postId, 'proof-1')
   })
 
+  it('requires matching displayed facts and a fresh download after those facts change', async () => {
+    const oldFacts = '[null,[{"rating":3,"topic_id":"topic-1"}]]'
+    const newFacts = '[null,[{"rating":5,"topic_id":"topic-1"}]]'
+    const proofStatus = status({
+      hasProof: true,
+      proofId: 'proof-2',
+      proofFacts: newFacts,
+      canVerify: true,
+    })
+    vi.mocked(getPostProof).mockResolvedValue(proofStatus)
+    const controls = (facts: string) => (
+      <PostProofControls
+        postId={postId}
+        isOwner={false}
+        isAdmin
+        renderedProofFacts={facts}
+      />
+    )
+    const view = render(controls(oldFacts))
+    const download = await screen.findByRole('button', { name: 'shared.proof.download' })
+    const verify = screen.getByRole('button', { name: 'shared.proof.verify' })
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:proof')
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    vi.mocked(downloadPostProof).mockResolvedValue({
+      file: new Blob(['evidence']),
+      filename: 'proof.pdf',
+      proofId: 'proof-2',
+    })
+    fireEvent.click(download)
+    await waitFor(() => expect(click).toHaveBeenCalledOnce())
+    expect(verify).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'shared.proof.refreshPostDetails' }))
+    await screen.findByRole('button', { name: 'shared.proof.download' })
+    view.rerender(controls(newFacts))
+    expect(screen.getByRole('button', { name: 'shared.proof.verify' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'shared.proof.refreshPostDetails' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'shared.proof.download' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'shared.proof.verify' })).toBeEnabled(),
+    )
+  })
+
   it('offers retry after a load error and reloads after an action error', async () => {
     const loadFailure = new Error('load failed')
     vi.mocked(getPostProof)
@@ -225,6 +270,7 @@ describe('PostProofControls', () => {
         postId={postId}
         isOwner
         isAdmin={false}
+        renderedProofFacts={null}
       />,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'shared.proof.retryLoad' }))

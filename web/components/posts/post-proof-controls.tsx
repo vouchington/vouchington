@@ -8,6 +8,7 @@ import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
 import { PostProofHoldControls } from './post-proof-hold-controls'
+import { PostProofReviewControls } from './post-proof-review-controls'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
   downloadPostProof,
@@ -21,10 +22,12 @@ export function PostProofControls({
   postId,
   isOwner,
   isAdmin,
+  renderedProofFacts,
 }: {
   postId: string
   isOwner: boolean
   isAdmin: boolean
+  renderedProofFacts: string | null
 }) {
   const t = useTranslations()
   const locale = useUiLocale()
@@ -36,7 +39,9 @@ export function PostProofControls({
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [revision, setRevision] = useState(0)
-  const [downloadedProofId, setDownloadedProofId] = useState<string | null>(null)
+  const [downloaded, setDownloaded] = useState<{ proofId: string; facts: string | null } | null>(
+    null,
+  )
   useEffect(() => {
     const controller = new AbortController()
     getPostProof(postId, controller.signal)
@@ -56,19 +61,22 @@ export function PostProofControls({
     setLoadError(false)
     setRevision(value => value + 1)
   }
+  function refreshPost() {
+    setDownloaded(null)
+    reloadProof()
+    startTransition(() => router.refresh())
+  }
   async function act(action: () => Promise<void>, message: string) {
     setBusy(true)
     try {
       await action()
       onSuccess(message)
-      setDownloadedProofId(null)
       setFile(null)
       if (fileInputRef.current) fileInputRef.current.value = ''
-      reloadProof()
-      startTransition(() => router.refresh())
+      refreshPost()
     } catch (err) {
       onError(err, { fallback: t('shared.proof.updateFailed') })
-      setDownloadedProofId(null)
+      setDownloaded(null)
       reloadProof()
     } finally {
       setBusy(false)
@@ -77,14 +85,14 @@ export function PostProofControls({
   async function download() {
     setBusy(true)
     try {
-      setDownloadedProofId(null)
+      setDownloaded(null)
       const { file: blob, filename, proofId } = await downloadPostProof(postId)
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
       link.download = filename
       link.click()
-      setDownloadedProofId(proofId)
+      setDownloaded({ proofId, facts: renderedProofFacts })
       if (proofId !== status?.proofId) reloadProof()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
     } catch (err) {
@@ -108,6 +116,11 @@ export function PostProofControls({
       </Button>
     )
   if (!status) return <p>{t('shared.proof.loading')}</p>
+  const factsMatch = renderedProofFacts !== null && status.proofFacts === renderedProofFacts
+  const reviewedProofId =
+    factsMatch && downloaded?.facts === renderedProofFacts && downloaded.proofId === status.proofId
+      ? downloaded.proofId
+      : null
   return (
     <section
       aria-label={t('shared.proof.heading')}
@@ -159,26 +172,17 @@ export function PostProofControls({
         </Button>
       )}
       {isAdmin && status.hasProof && (
-        <div className='flex flex-wrap gap-2'>
-          <Button
-            type='button'
-            disabled={busy || refreshing}
-            onClick={download}
-          >
-            {t('shared.proof.download')}
-          </Button>
-          {status.canVerify && !status.proofVerified && status.proofId && (
-            <Button
-              type='button'
-              disabled={busy || refreshing || downloadedProofId !== status.proofId}
-              onClick={() =>
-                act(() => verifyPostProof(postId, downloadedProofId!), t('shared.proof.verified'))
-              }
-            >
-              {t('shared.proof.verify')}
-            </Button>
-          )}
-        </div>
+        <PostProofReviewControls
+          canVerify={status.canVerify && !status.proofVerified && !!status.proofId}
+          needsRefresh={!factsMatch}
+          reviewedProofId={reviewedProofId}
+          disabled={busy || refreshing}
+          onDownload={download}
+          onRefresh={refreshPost}
+          onVerify={proofId =>
+            act(() => verifyPostProof(postId, proofId), t('shared.proof.verified'))
+          }
+        />
       )}
       {isAdmin && (
         <PostProofHoldControls

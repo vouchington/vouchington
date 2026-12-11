@@ -6470,6 +6470,7 @@
 {"id":"copy.proof.placeHold","value":"Aplicar ordem de preservação"},
 {"id":"copy.proof.postSavedUploadFailed","value":"A publicação foi criada, mas a comprovação não foi enviada. Adicione-a na publicação."},
 {"id":"copy.proof.privacy","value":"Somente administradores podem ver a comprovação. Oculte números de conta e outros dados pessoais antes do envio."},
+{"id":"copy.proof.refreshPostDetails","value":"Atualize os detalhes da publicação antes de verificar"},
 {"id":"copy.proof.remove","value":"Remover comprovação"},
 {"id":"copy.proof.removed","value":"Comprovação removida"},
 {"id":"copy.proof.request","value":"Solicitar comprovação"},

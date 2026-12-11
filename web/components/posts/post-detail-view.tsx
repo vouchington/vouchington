@@ -9,6 +9,7 @@ import type { PostResponseBody } from '@/types/api-responses'
 import { PostDetailBody } from './post-detail-body'
 import { PostDetailHeading } from './post-detail-heading'
 import { PostProofControls } from './post-proof-controls'
+import { serializePostProofFacts } from '@ts-shared/utils/post-proof-facts'
 
 export interface PostDetailViewProps {
   post: Post
@@ -116,6 +117,7 @@ export function PostDetailView({
               postId={post.id}
               isOwner={isOwner}
               isAdmin={isAdmin}
+              renderedProofFacts={isAdmin ? serializePostProofFacts(post) : null}
             />
           )}
         <PostDetailMetadata

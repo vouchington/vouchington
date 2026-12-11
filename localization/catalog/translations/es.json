@@ -6470,6 +6470,7 @@
 {"id":"copy.proof.placeHold","value":"Aplicar orden de conservación"},
 {"id":"copy.proof.postSavedUploadFailed","value":"Se creó la publicación, pero no se pudo subir la prueba. Añádela desde tu publicación."},
 {"id":"copy.proof.privacy","value":"Solo los administradores pueden ver las pruebas. Oculta los números de cuenta y otros datos personales antes de subirlas."},
+{"id":"copy.proof.refreshPostDetails","value":"Actualiza los detalles de la publicación antes de verificar"},
 {"id":"copy.proof.remove","value":"Quitar prueba"},
 {"id":"copy.proof.removed","value":"Prueba retirada"},
 {"id":"copy.proof.request","value":"Solicitar pruebas"},

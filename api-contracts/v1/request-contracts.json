@@ -54478,6 +54478,9 @@
         "legalHold": {
           "type": "boolean"
         },
+        "proofFacts": {
+          "type": ["string", "null"]
+        },
         "proofId": {
           "type": ["string", "null"]
         },
@@ -54492,6 +54495,7 @@
         "canVerify",
         "hasProof",
         "legalHold",
+        "proofFacts",
         "proofId",
         "proofRequestedUntil",
         "proofVerified"

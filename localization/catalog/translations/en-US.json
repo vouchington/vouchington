@@ -6476,6 +6476,7 @@
 {"id":"copy.proof.placeHold","value":"Place legal hold"},
 {"id":"copy.proof.postSavedUploadFailed","value":"Post created, but proof could not be uploaded. Add it from the post."},
 {"id":"copy.proof.privacy","value":"Only administrators can view proof. Cover account numbers and other personal details before uploading."},
+{"id":"copy.proof.refreshPostDetails","value":"Refresh post details before verifying"},
 {"id":"copy.proof.remove","value":"Remove proof"},
 {"id":"copy.proof.removed","value":"Proof removed"},
 {"id":"copy.proof.request","value":"Request proof"},

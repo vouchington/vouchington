@@ -9919,6 +9919,7 @@
 {"alias":"shared.proof.placeHold","consumer":"web","copyId":"copy.proof.placeHold"},
 {"alias":"shared.proof.postSavedUploadFailed","consumer":"web","copyId":"copy.proof.postSavedUploadFailed"},
 {"alias":"shared.proof.privacy","consumer":"web","copyId":"copy.proof.privacy"},
+{"alias":"shared.proof.refreshPostDetails","consumer":"web","copyId":"copy.proof.refreshPostDetails"},
 {"alias":"shared.proof.remove","consumer":"web","copyId":"copy.proof.remove"},
 {"alias":"shared.proof.removed","consumer":"web","copyId":"copy.proof.removed"},
 {"alias":"shared.proof.request","consumer":"web","copyId":"copy.proof.request"},

@@ -6476,6 +6476,7 @@
 {"descriptor":null,"id":"copy.proof.placeHold"},
 {"descriptor":null,"id":"copy.proof.postSavedUploadFailed"},
 {"descriptor":null,"id":"copy.proof.privacy"},
+{"descriptor":null,"id":"copy.proof.refreshPostDetails"},
 {"descriptor":null,"id":"copy.proof.remove"},
 {"descriptor":null,"id":"copy.proof.removed"},
 {"descriptor":null,"id":"copy.proof.request"},

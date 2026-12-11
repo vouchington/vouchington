@@ -36,6 +36,7 @@ async function attachProof(postId: string, author: PrivateUser) {
       .expect(({ body }) => {
         expect(body).toMatchObject({ hasProof: true, proofVerified: verified })
       })
+  const getReview = () => adminRequest.get(proofPath).expect(200)
   const reviewFile = async () => {
     const response = await adminRequest.get(`${proofPath}/file`).expect(200)
     expect(response.body).toEqual(examplePdf)
@@ -44,7 +45,7 @@ async function attachProof(postId: string, author: PrivateUser) {
     await expectVerified(true)
     return proofId
   }
-  return { authorRequest, path, verify, expectVerified, reviewFile }
+  return { authorRequest, path, verify, expectVerified, reviewFile, getReview }
 }
 
 describe('proof verification follows the post details', () => {
@@ -75,6 +76,14 @@ describe('proof verification follows the post details', () => {
       .expect(201)
     const proof = await attachProof(body.post.id, author)
     const originalProofId = await proof.reviewFile()
+    const beforeEdit = await proof.getReview()
+    expect(JSON.parse(beforeEdit.body.proofFacts)[0]).toEqual(details)
+    await proof.authorRequest
+      .get(`${proof.path}/proof`)
+      .expect(200)
+      .expect(({ body: state }) => {
+        expect(state).toMatchObject({ proofId: null, proofFacts: null })
+      })
 
     await proof.authorRequest
       .patch(proof.path)
@@ -99,6 +108,12 @@ describe('proof verification follows the post details', () => {
       })
       .expect(200)
     await proof.expectVerified(false)
+    const afterEdit = await proof.getReview()
+    expect(afterEdit.body.proofId).not.toBe(originalProofId)
+    expect(JSON.parse(afterEdit.body.proofFacts)[0]).toMatchObject({
+      credit_limit: { amount: 2_000_000, currency: 'usd' },
+      application_date: '2026-03-16',
+    })
     await proof.verify(originalProofId).expect(409)
     expect(await proof.reviewFile()).not.toBe(originalProofId)
   })
@@ -119,6 +134,8 @@ describe('proof verification follows the post details', () => {
     await approveTestPost(post.id)
     const proof = await attachProof(post.id, author)
     await proof.reviewFile()
+    const original = await proof.getReview()
+    expect(JSON.parse(original.body.proofFacts)[1]).toEqual([{ topic_id: first.id, rating: 3 }])
     const firstRatingPath = `${proof.path}/ratings/${first.id}`
     const secondRatingPath = `${proof.path}/ratings/${second.id}`
 

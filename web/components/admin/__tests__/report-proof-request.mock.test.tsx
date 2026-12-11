@@ -24,7 +24,53 @@ const future = new Date(futureDate.getTime() - futureDate.getTimezoneOffset() * 
 
 describe('ReportProofRequest', () => {
   beforeEach(() => getSettings.mockResolvedValue({ defaultHours: 168, minimumHours: 72 }))
-  afterEach(() => vi.resetAllMocks())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.resetAllMocks()
+  })
+
+  it('refreshes an untouched minimum-length suggestion at submission', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T09:00:00.000Z'))
+    getSettings.mockResolvedValue({ defaultHours: 72, minimumHours: 72 })
+    requestProof.mockResolvedValue(undefined)
+    render(
+      <ReportProofRequest
+        reportId='report-1'
+        disabled={false}
+      />,
+    )
+    const field = await screen.findByLabelText('Proof deadline')
+    await waitFor(() => expect(field).not.toHaveValue(''))
+    vi.setSystemTime(new Date('2026-12-01T09:02:00.000Z'))
+    fireEvent.click(screen.getByRole('button', { name: 'Request proof' }))
+    await waitFor(() =>
+      expect(requestProof).toHaveBeenCalledWith('report-1', '2026-12-04T09:03:00.000Z'),
+    )
+  })
+
+  it('preserves an explicitly edited deadline after time passes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T09:00:00.000Z'))
+    getSettings.mockResolvedValue({ defaultHours: 72, minimumHours: 72 })
+    requestProof.mockResolvedValue(undefined)
+    render(
+      <ReportProofRequest
+        reportId='report-1'
+        disabled={false}
+      />,
+    )
+    const field = await screen.findByLabelText('Proof deadline')
+    await waitFor(() => expect(field).not.toHaveValue(''))
+    const explicitDate = new Date(Date.now() + 96 * 3_600_000)
+    const localDate = new Date(explicitDate.getTime() - explicitDate.getTimezoneOffset() * 60_000)
+    fireEvent.change(field, { target: { value: localDate.toISOString().slice(0, 16) } })
+    vi.setSystemTime(new Date('2026-12-01T09:02:00.000Z'))
+    fireEvent.click(screen.getByRole('button', { name: 'Request proof' }))
+    await waitFor(() =>
+      expect(requestProof).toHaveBeenCalledWith('report-1', explicitDate.toISOString()),
+    )
+  })
 
   it('uses the configured default and enforces the configured minimum', async () => {
     getSettings.mockResolvedValue({ defaultHours: 3, minimumHours: 1 })

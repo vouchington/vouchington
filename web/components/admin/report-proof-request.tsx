@@ -2,7 +2,7 @@
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useEffect, useState, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
@@ -22,6 +22,8 @@ export function ReportProofRequest({
   const t = useTranslations()
   const locale = useUiLocale()
   const [deadline, setDeadline] = useState('')
+  const editedDeadline = useRef(false)
+  const defaultHours = useRef<number | null>(null)
   const [minimumHours, setMinimumHours] = useState<number | null>(null)
   const [settingsError, setSettingsError] = useState(false)
   const [settingsRevision, setSettingsRevision] = useState(0)
@@ -35,9 +37,10 @@ export function ReportProofRequest({
       .then(settings => {
         if (controller.signal.aborted) return
         setMinimumHours(settings.minimumHours)
+        defaultHours.current = settings.defaultHours
         const date = new Date(Date.now() + settings.defaultHours * 3_600_000 + 59_999)
         const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-        setDeadline(local.toISOString().slice(0, 16))
+        if (!editedDeadline.current) setDeadline(local.toISOString().slice(0, 16))
       })
       .catch((err: unknown) => {
         if (!controller.signal.aborted) {
@@ -49,7 +52,10 @@ export function ReportProofRequest({
   }, [requestedUntil, settingsRevision, t])
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    const date = new Date(deadline)
+    const date =
+      !editedDeadline.current && defaultHours.current !== null
+        ? new Date(Date.now() + defaultHours.current * 3_600_000 + 60_000)
+        : new Date(deadline)
     if (
       !deadline ||
       minimumHours === null ||
@@ -99,7 +105,10 @@ export function ReportProofRequest({
         type='datetime-local'
         required
         value={deadline}
-        onChange={event => setDeadline(event.target.value)}
+        onChange={event => {
+          editedDeadline.current = true
+          setDeadline(event.target.value)
+        }}
       />
       {invalidDeadline && (
         <p role='alert'>{t('shared.proof.minimumDeadline', { hours: minimumHours })}</p>
