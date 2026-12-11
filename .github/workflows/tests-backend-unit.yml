@@ -6,6 +6,10 @@ on:
       shard-total:
         value: ${{ jobs.prep.outputs.shard-total }}
     inputs:
+      test_selection:
+        description: 'File selection from the PR planner, empty for a full suite'
+        type: string
+        required: false
       publish_coverage:
         description: 'Whether to collect coverage and publish the full LCOV for the area coverage gate'
         required: false
@@ -93,6 +97,7 @@ jobs:
         timeout-minutes: 2
         id: shard-total
         env:
+          CI_TEST_SELECTION: ${{ inputs.test_selection }}
           FILES_PER_SHARD_OVERRIDE: ${{ vars.TEST_BACKEND_UNIT_FILES_PER_SHARD }}
         run: node ci/vitest/shard-total.mts test-backend-unit
       # Computed once so every shard runs the same plan even if newer timings land mid-run.
@@ -100,6 +105,7 @@ jobs:
         timeout-minutes: 2
         id: shard-files
         env:
+          CI_TEST_SELECTION: ${{ inputs.test_selection }}
           VITEST_TIMINGS_FILE: backend-unit-timings/timings.json
           SHARD_TOTAL: ${{ steps.shard-total.outputs.shard-total }}
         run: node ci/vitest/shard-files.mts test-backend-unit "$SHARD_TOTAL"

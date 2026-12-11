@@ -64,7 +64,7 @@ jobs:
           echo "version=$(node -p "require('./package.json').devDependencies['no-mistakes'].replace(/^[^0-9]*/, '')")"
           >> "$GITHUB_OUTPUT"
       # The planner is a pinned registry package: cache its install by version so only a bump
-      # installs. The key is shared with test-plan-shadow.yml, which installs the same package.
+      # installs. The key is shared with the PR test planner, which installs the same package.
       - name: Restore planner install
         timeout-minutes: 2
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

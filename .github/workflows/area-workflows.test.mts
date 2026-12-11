@@ -51,12 +51,21 @@ const nightly = readWorkflow(`${workflowsDir}/nightly.yml`)
 const mainTests = readWorkflow(`${workflowsDir}/main-tests.yml`)
 // Backend and web run their full suites from main-tests.yml; nightly keeps the other areas.
 const mainTestsAreas = new Set(['backend', 'web'])
-const areas = ['backend', 'cloudflare-worker', 'lambdas', 'static', 'tooling', 'web'].map(id => ({
-  area: id,
-  caller: nightly.jobs?.[id],
-  fullWorkflow: readWorkflow(`${workflowsDir}/${id}.yml`),
-  workflow: withoutCancelJobs(readWorkflow(`${workflowsDir}/${id}.yml`)),
-}))
+const backendWeb = readWorkflow(`${workflowsDir}/backend-web.yml`)
+const areas = ['backend', 'cloudflare-worker', 'lambdas', 'static', 'tooling', 'web'].map(area => {
+  const combined = mainTestsAreas.has(area)
+  const fullWorkflow = combined ? backendWeb : readWorkflow(`${workflowsDir}/${area}.yml`)
+  const workflow = withoutCancelJobs(fullWorkflow)
+  if (combined) {
+    const jobs = workflow.jobs ?? {}
+    const other = area === 'web' ? 'backend' : 'web'
+    const otherJobs = new Set([other, ...(nonBlockingJobs[other] ?? []), ...needsOf(jobs[other]!)])
+    for (const id of Object.keys(jobs)) {
+      if (id !== 'changes' && otherJobs.has(id)) delete jobs[id]
+    }
+  }
+  return { area, caller: nightly.jobs?.[area], fullWorkflow, workflow }
+})
 const nightlyAreas = areas.filter(({ area }) => !mainTestsAreas.has(area))
 // Every area but static selects itself from the changed files.
 const selectedAreas = areas.filter(({ area }) => area !== 'static')
@@ -166,11 +175,11 @@ describe('area workflows', () => {
 
   // A trigger-level `paths:` filter would leave a skipped area's required check pending forever,
   // and draft transitions must not start runs.
-  it.each(areas)('triggers $area on every pull request and merge group', ({ workflow }) => {
+  it.each(areas)('triggers $area on every pull request and merge group', ({ area, workflow }) => {
     expect(Object.keys(workflow.on ?? {}).toSorted()).toEqual([
       'merge_group',
       'pull_request',
-      'workflow_call',
+      ...(!mainTestsAreas.has(area) ? ['workflow_call'] : []),
       'workflow_dispatch',
     ])
     expect(workflow.on?.pull_request).toEqual({ types: ['opened', 'synchronize', 'reopened'] })
@@ -181,7 +190,7 @@ describe('area workflows', () => {
   // Under workflow_call, github.workflow names the caller, so every nightly call would share it.
   it.each(areas)('gives $area a literal concurrency prefix', ({ area, workflow }) => {
     expect(workflow.concurrency).toEqual({
-      group: `${area}-\${{ github.event_name }}-\${{ github.event.pull_request.number || github.sha }}`,
+      group: `${mainTestsAreas.has(area) ? 'backend-web' : area}-\${{ github.event_name }}-\${{ github.event.pull_request.number || github.sha }}`,
       'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
     })
   })
@@ -192,7 +201,16 @@ describe('area workflows', () => {
     const staticJobs = Object.keys(jobs).filter(id => id === `static-${area}`)
     const preparationJobs = preparations[area] ?? []
     const suites = Object.keys(jobs).filter(
-      id => ![area, 'changes', 'coverage', ...staticJobs, ...preparationJobs].includes(id),
+      id =>
+        ![
+          area,
+          'changes',
+          'plan',
+          'coverage',
+          'web-coverage',
+          ...staticJobs,
+          ...preparationJobs,
+        ].includes(id),
     )
     const parallel = parallelStaticAreas.has(area)
     const suiteShape = (id: string) => {
@@ -203,7 +221,7 @@ describe('area workflows', () => {
         // A suite waits only for area selection, static checks, and declared setup jobs.
         waitsOnSelectionAndSetupOnly: needs.every(
           need =>
-            need === 'changes' ||
+            ['changes', 'plan'].includes(need) ||
             (staticJobs.includes(need) && (!parallel || staticGatedImageJobs.has(id))) ||
             preparationJobs.includes(need),
         ),
@@ -247,7 +265,7 @@ describe('area workflows', () => {
     const gateStep = gate.steps?.find(step => step.uses?.startsWith(resultGateAction))
     const results = JSON.parse(String(gateStep?.with?.results)) as Record<string, unknown>
     const expected = Object.keys(jobs).filter(
-      id => id !== area && !(nonBlockingJobs[area] ?? []).includes(id),
+      id => id !== area && id !== 'plan' && !(nonBlockingJobs[area] ?? []).includes(id),
     )
     expect(gate.name).toBe(area)
     // A cancelled merge-group run still evaluates its gate, which fails on the real failed job

@@ -57,7 +57,12 @@ describe('Area CI Docker triggers', () => {
       ['backend', 'build-backend-infra', 'build-backend'],
       ['web', 'build-web-infra', 'build-web'],
     ]) {
-      const workflow = load(readFileSync(`.github/workflows/${area}.yml`, 'utf8')) as Workflow
+      const workflow = load(
+        readFileSync(
+          `.github/workflows/${area === 'backend' || area === 'web' ? 'backend-web' : area}.yml`,
+          'utf8',
+        ),
+      ) as Workflow
       const validation = workflow.jobs?.[`validate-${area}-images`]?.if ?? ''
       const publication = workflow.jobs?.[`publish-${area}-images`]?.if ?? ''
       expect(validation).toContain("github.event_name == 'pull_request'")

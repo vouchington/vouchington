@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 type Job = { needs?: string | string[] }
 
 const jobs = (
-  load(readFileSync('.github/workflows/backend.yml', 'utf8')) as { jobs: Record<string, Job> }
+  load(readFileSync('.github/workflows/backend-web.yml', 'utf8')) as { jobs: Record<string, Job> }
 ).jobs
 const needsOf = (id: string) => [jobs[id]?.needs ?? []].flat()
 

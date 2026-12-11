@@ -6,6 +6,10 @@ on:
       shard-total:
         value: ${{ jobs.prep.outputs.shard-total }}
     inputs:
+      test_selection:
+        description: 'File selection from the PR planner, empty for a full suite'
+        type: string
+        required: false
       publish_coverage:
         description: 'Whether to collect coverage and publish the full LCOV for the area coverage gate'
         required: false
@@ -31,6 +35,7 @@ jobs:
     permissions:
       contents: read
     outputs:
+      shard-files: ${{ steps.shard-files.outputs.shard-files }}
       shard-matrix: ${{ steps.shards.outputs.matrix }}
       shard-total: ${{ steps.shards.outputs.total }}
     steps:
@@ -53,7 +58,17 @@ jobs:
       - name: Resolve web-api shard total
         timeout-minutes: 2
         id: shard-total
+        env:
+          CI_TEST_SELECTION: ${{ inputs.test_selection }}
         run: node ci/vitest/shard-total.mts test-web-api
+      - name: Assign selected Vitest files
+        if: inputs.test_selection != ''
+        id: shard-files
+        timeout-minutes: 2
+        env:
+          CI_TEST_SELECTION: ${{ inputs.test_selection }}
+          SHARD_TOTAL: ${{ steps.shard-total.outputs.shard-total }}
+        run: node ci/vitest/shard-files.mts test-web-api "$SHARD_TOTAL"
       - uses: ./.github/actions/make-shard-matrix
         timeout-minutes: 2
         id: shards
@@ -143,12 +158,16 @@ jobs:
         env:
           IMAGE_ORIGIN: http://127.0.0.1:3100
           CI_PROJECT: web-api
+          CI_SHARD_FILES: ${{ fromJSON(needs.prep.outputs.shard-files || '{}')[format('{0}', matrix.shard)] }}
           CI_SHARD: ${{ matrix.shard }}/${{ needs.prep.outputs.shard-total }}
           VITEST_CI_REPORTERS: run
           VITEST_DIAGNOSTICS: ${{ vars.VITEST_DIAGNOSTICS == '1' && '1' || '0' }}
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
           VITEST_JUNIT_OUTPUT_FILE: web-api-shard-${{ matrix.shard }}.junit.xml
-        run: pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-api --shard "$CI_SHARD"
+        shell: bash
+        run: |
+          source ci/test-plan/vitest-args.sh
+          run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-api
         # Fewer, longer-running shards (see ci/vitest/project-ownership.mts) push real per-shard
         # test-execution time higher than the old <5m-per-shard target tolerated; this watchdog
         # now matches the repo's 10-minute-hard-ceiling CI runtime target instead of the stale 5m.

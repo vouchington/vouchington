@@ -18,7 +18,14 @@ if [ -r /proc/meminfo ]; then
 fi
 # CI_SHARD_FILES is this shard's timing-balanced spec list from ci/playwright/shard-total.mts; it is
 # empty when the recorded timings are missing or stale, and the shard then runs --shard=i/n.
-if [ -n "${CI_SHARD_FILES:-}" ]; then
+if [ "${CI_SELECTED_TESTS:-false}" = true ]; then
+  # Playwright treats positional paths as regexes. Escape each path and anchor the end.
+  patterns=$(node --eval '
+    const files = process.env.CI_SHARD_FILES.split(" ")
+    console.log(files.map(file => RegExp.escape("/" + file) + "$").join(" "))
+  ')
+  read -r -a shard_args <<<"$patterns"
+elif [ -n "${CI_SHARD_FILES:-}" ]; then
   read -r -a shard_args <<<"$CI_SHARD_FILES"
 else
   shard_args=("--shard=$CI_SHARD")

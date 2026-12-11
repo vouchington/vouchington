@@ -55,7 +55,7 @@ describe('EXPLAIN change selection and required result', () => {
   })
 
   it.each(['pull_request', 'merge_group'])('reports the same EXPLAIN gate for %s', event => {
-    const backend = readWorkflow('backend')
+    const backend = readWorkflow('backend-web')
     const caller = backend.jobs['test-explain-analyze']!
     expect(backend.on).toHaveProperty(event)
     expect(caller.needs).toEqual([
@@ -90,7 +90,7 @@ describe('EXPLAIN change selection and required result', () => {
 
   it('plans merge groups from the same base used by CI change detection', () => {
     const changes = readWorkflow('ci-detect-changes').jobs['detect-changes']!
-    const planner = readWorkflow('backend').jobs['explain-shard-selection-shadow-report']!
+    const planner = readWorkflow('backend-web').jobs['explain-shard-selection-shadow-report']!
     const plan = planner.steps?.find(step => step.id === 'plan')
 
     expect(changes.outputs?.['merge-queue-base']).toBe(

@@ -59,7 +59,7 @@ type AreaJob = {
   steps?: Array<{ uses?: string; with?: { results?: string } }>
 }
 const backendJobs = (
-  load(readFileSync('.github/workflows/backend.yml', 'utf8')) as {
+  load(readFileSync('.github/workflows/backend-web.yml', 'utf8')) as {
     jobs: Record<string, AreaJob>
   }
 ).jobs

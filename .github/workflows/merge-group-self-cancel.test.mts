@@ -32,6 +32,7 @@ const areaGates = requiredGates.filter(gate => gate !== 'gitleaks')
 const informational = new Set([
   'changes',
   'coverage',
+  'web-coverage',
   'test-backend-credentialed',
   'test-playwright-credentialed',
 ])
@@ -43,8 +44,10 @@ const exempt = (id: string, gate: string) =>
   (gate !== 'static' && id.startsWith('static-') && !parallelStatic.has(`${gate}#${id}`)) ||
   id.startsWith('validate-')
 
+const gateWorkflow = (gate: string) =>
+  read(`.github/workflows/${gate === 'backend' || gate === 'web' ? 'backend-web' : gate}.yml`)
 const areas = areaGates.map(gate => {
-  const jobs = read(`.github/workflows/${gate}.yml`).jobs ?? {}
+  const jobs = gateWorkflow(gate).jobs ?? {}
   const feeding = needsOf(jobs[gate]!).filter(id => !exempt(id, gate))
   const cancels = Object.entries(jobs).filter(([id]) => id.startsWith('cancel-'))
   return { gate, jobs, feeding, cancels }
@@ -58,20 +61,22 @@ const reachable = (job: Job): Job[] =>
 
 describe('merge-group self-cancel', () => {
   it('lets every required gate evaluate after a cancelled merge-group run, and only there', () => {
-    expect(
-      requiredGates.filter(
-        gate => read(`.github/workflows/${gate}.yml`).jobs?.[gate]?.if !== gateIf,
-      ),
-    ).toEqual([])
+    expect(requiredGates.filter(gate => gateWorkflow(gate).jobs?.[gate]?.if !== gateIf)).toEqual([])
   })
 
   it('gives every gate-feeding job a cancel job, and no other job one', () => {
     expect(areas.flatMap(({ feeding }) => feeding).length).toBeGreaterThan(15)
-    for (const { gate, feeding, cancels } of areas)
-      expect([gate, cancels.map(([id]) => id).toSorted()]).toEqual([
-        gate,
-        feeding.map(id => `cancel-${id}`).toSorted(),
-      ])
+    const checks = new Map<string, string[]>()
+    for (const { gate, feeding } of areas) {
+      const owners = gate === 'backend' || gate === 'web' ? 'backend-web' : gate
+      checks.set(owners, [...(checks.get(owners) ?? []), ...feeding.map(id => `cancel-${id}`)])
+    }
+    for (const [workflow, expected] of checks) {
+      const cancels = Object.keys(gateWorkflow(workflow).jobs ?? {}).filter(id =>
+        id.startsWith('cancel-'),
+      )
+      expect([workflow, cancels.toSorted()]).toEqual([workflow, expected.toSorted()])
+    }
   })
 
   it('cancels only on merge-group failure, with one checkout-free step', () => {

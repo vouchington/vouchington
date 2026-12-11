@@ -81,13 +81,12 @@ export function vitestSelection(text: string): Map<VitestSuite, string[]> {
 }
 
 export function playwrightSelection(text: string): string[] {
-  return [
-    ...new Set(
-      readTests(text)
-        .map(testPath)
-        .filter(file => file.startsWith('playwright/tests/') && file.endsWith('.spec.mts')),
-    ),
-  ].toSorted()
+  const specs = new Set<string>()
+  for (const test of readTests(text)) {
+    const file = testPath(test)
+    if (file.startsWith('playwright/tests/') && file.endsWith('.spec.mts')) specs.add(file)
+  }
+  return [...specs].toSorted()
 }
 
 // Job outputs and process environments have size limits. Compress paths before passing the plan

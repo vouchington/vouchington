@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 type Step = { uses?: string; with?: { results?: string } }
 type Job = { needs?: string | string[]; steps?: Step[] }
 const webJobs = (
-  load(readFileSync('.github/workflows/web.yml', 'utf8')) as {
+  load(readFileSync('.github/workflows/backend-web.yml', 'utf8')) as {
     jobs: Record<string, Job>
   }
 ).jobs

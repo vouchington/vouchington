@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, globSync, readFileSync } from 'node:fs'
 
 import { assignShards, secondsPerFile, type FileSeconds } from '../assign-shards.mts'
 import { GITHUB_MATRIX_MAX_JOBS } from '../shard-limits.mts'
+import { decodeSelection } from '../test-plan/selection.mts'
 import { parseFreshTimings } from '../shard-timings.mts'
 
 export { GITHUB_MATRIX_MAX_JOBS } from '../shard-limits.mts'
@@ -132,11 +133,22 @@ function readTimings(path: string | undefined): FileSeconds | undefined {
 }
 
 if (import.meta.main) {
-  const { shardTotal: total, shardFiles } = planPlaywrightShards(
-    runnablePlaywrightSpecs(process.env['GITHUB_WORKSPACE'] ?? process.cwd()),
+  const selected = decodeSelection(process.env['CI_TEST_SELECTION'])
+  const { shardTotal, shardFiles: timedFiles } = planPlaywrightShards(
+    selected ?? runnablePlaywrightSpecs(process.env['GITHUB_WORKSPACE'] ?? process.cwd()),
     readTimings(process.env['PLAYWRIGHT_TIMINGS_FILE']),
     process.env['SHARD_TOTAL_OVERRIDE'],
   )
+  const total = selected === undefined ? shardTotal : Math.min(shardTotal, selected.length)
+  const shardFiles =
+    selected === undefined ||
+    (Object.keys(timedFiles).length > 0 && Object.values(timedFiles).every(files => files !== ''))
+      ? timedFiles
+      : Object.fromEntries(
+          assignShards(selected, Object.fromEntries(selected.map(file => [file, 1])), total).map(
+            (files, index) => [String(index + 1), files.join(' ')],
+          ),
+        )
   const outputs = `shard-total=${total}\nshard-matrix=${JSON.stringify(shardMatrix(total))}\nshard-files=${JSON.stringify(shardFiles)}\n`
   if (Object.keys(shardFiles).length === 0) {
     console.log(

@@ -9,6 +9,11 @@ name: CI area patch coverage
 on:
   workflow_call:
     inputs:
+      allow_empty:
+        description: 'No coverage producers ran, so check the patch against an empty report'
+        required: false
+        type: boolean
+        default: false
       area:
         description: 'Owning area in .coverage-rules.yml'
         required: true
@@ -54,11 +59,12 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.run_id }}
-          pattern: lcov-full-*
+          pattern: ${{ (inputs.area == 'backend' || inputs.area == 'web') && format('lcov-full-{0}-*', inputs.area) || 'lcov-full-*' }}
           path: ./coverage-artifacts
       - name: Check area patch coverage
         timeout-minutes: 3
         env:
           COVERAGE_AREA: ${{ inputs.area }}
+          COVERAGE_ALLOW_EMPTY: ${{ inputs.allow_empty }}
           COVERAGE_HEAD: ${{ github.sha }}
         run: COVERAGE_BASE="$(git rev-parse HEAD^1)" ./ci/coverage-artifacts.sh area-check

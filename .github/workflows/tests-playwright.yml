@@ -3,6 +3,10 @@ name: Playwright Tests
 on:
   workflow_call:
     inputs:
+      test_selection:
+        description: 'File selection from the PR planner, empty for a full suite'
+        type: string
+        required: false
       otel_enabled:
         description: 'Whether Playwright web servers should export OTel traces/logs for opt-in diagnostics'
         type: boolean
@@ -76,6 +80,7 @@ jobs:
         id: shards
         timeout-minutes: 1
         env:
+          CI_TEST_SELECTION: ${{ inputs.test_selection }}
           SHARD_TOTAL_OVERRIDE: ${{ vars.PLAYWRIGHT_SHARD_TOTAL }}
           PLAYWRIGHT_TIMINGS_FILE: playwright-timings/timings.json
         run: node ci/playwright/shard-total.mts
@@ -224,6 +229,7 @@ jobs:
           OTEL_TRACES_SAMPLER: ${{ inputs.otel_enabled && 'parentbased_always_on' || '' }}
           CI_SHARD: ${{ matrix.shard }}/${{ needs.shards.outputs.shard-total }}
           # This shard's spec list, or empty (fall back to --shard=i/n) without fresh timings.
+          CI_SELECTED_TESTS: ${{ inputs.test_selection != '' }}
           CI_SHARD_FILES: ${{ fromJSON(needs.shards.outputs.shard-files)[format('{0}', matrix.shard)] }}
           PLAYWRIGHT_TIMINGS_REPORT_FILE: playwright-timings-report-${{ matrix.shard }}.json
           CI_PROJECT: playwright

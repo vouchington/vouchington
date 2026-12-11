@@ -1,7 +1,7 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { parse as parseYaml } from 'yaml'
 
-import { attribute } from './test-plan-shadow/junit.mts'
+import { attribute } from './junit-file-outcomes.mts'
 
 /** A test above this share of its timeout passes only while the runner is healthy. */
 export const TEST_HEADROOM_FRACTION = 0.5

@@ -1,6 +1,4 @@
-# Shadow-mode test plan for pull requests. Nothing here changes what CI runs: test-plan-shadow.yml
-# computes the `pullRequest` plan after the full suites finish and compares it with their JUnit
-# results. Merge groups and main keep every suite.
+# Test selection for pull requests and merge groups. Main records the same plan for diagnostics.
 playwright:
   fullSuiteTriggers:
     ignoreChangedTests:

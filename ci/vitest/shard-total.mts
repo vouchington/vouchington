@@ -1,5 +1,6 @@
 import { appendFileSync } from 'node:fs'
 
+import { decodeSelection } from '../test-plan/selection.mts'
 import { GITHUB_MATRIX_MAX_JOBS } from '../shard-limits.mts'
 import { shardedJobPolicies } from './project-ownership-registry.mts'
 
@@ -60,7 +61,11 @@ function writeOutput(key: string, value: string): void {
 if (import.meta.main) {
   const [job] = process.argv.slice(2)
   if (job === undefined) throw new Error('usage: node ci/vitest/shard-total.mts <job>')
-  void resolveShardTotal(job, undefined, process.env['FILES_PER_SHARD_OVERRIDE']).then(total =>
-    writeOutput('shard-total', String(total)),
-  )
+  const selected = decodeSelection(process.env['CI_TEST_SELECTION'])
+  const override = process.env['FILES_PER_SHARD_OVERRIDE']
+  const total =
+    selected === undefined
+      ? await resolveShardTotal(job, undefined, override)
+      : Math.min(selected.length, resolveShardTotalFromSuiteCount(job, selected.length, override))
+  writeOutput('shard-total', String(total))
 }

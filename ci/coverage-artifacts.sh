@@ -53,17 +53,17 @@ collect_whitespace_ignore_args() {
 
 case "$command" in
   area-check)
-    # An area's coverage job runs only after at least one of its suites succeeded, and every suite
-    # that succeeds uploads its full LCOV, so an empty artifact directory is a broken upload.
+    # An empty selection can skip every LCOV producer. The coverage checker still evaluates
+    # changed source against the configured scope and fails if required coverage is missing.
     coverage_area="${COVERAGE_AREA:?COVERAGE_AREA is required}"
-    if ! has_lcov_artifacts; then
+    if ! has_lcov_artifacts && [ "${COVERAGE_ALLOW_EMPTY:-false}" != true ]; then
       echo "::error::No LCOV artifacts found for the ${coverage_area} area coverage gate." >&2
       exit 1
     fi
     coverage_scope_file="$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/coverage-scope.XXXXXX")"
     node ci/write-coverage-scope.mts "$coverage_scope_file"
     pnpm exec vouchington coverage-scope-check --rules .coverage-rules.yml --scope-file "$coverage_scope_file"
-    merge_coverage_artifacts
+    if has_lcov_artifacts; then merge_coverage_artifacts; fi
     collect_whitespace_ignore_args
     area_rules_file="$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/coverage-rules-${coverage_area}.XXXXXX")"
     node ci/coverage-area-rules.mts "$coverage_area" >"$area_rules_file"

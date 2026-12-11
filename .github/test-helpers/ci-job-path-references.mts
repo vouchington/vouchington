@@ -152,7 +152,9 @@ export function jobFiles(job: Job, seen: Set<string>, defaults?: Defaults, env?:
 
 export function jobReferences(): JobReference[] {
   return areas.flatMap(area => {
-    const doc = readDoc(`.github/workflows/${area}.yml`)
+    const doc = readDoc(
+      `.github/workflows/${area === 'backend' || area === 'web' ? 'backend-web' : area}.yml`,
+    )
     const jobs = doc.jobs ?? {}
     const gateCache = new Map<string, Gate[]>()
     const gatesOf = (name: string): Gate[] => {
@@ -161,13 +163,21 @@ export function jobReferences(): JobReference[] {
       const own = [...(jobs[name].if ?? '').matchAll(/needs\.changes\.outputs\.([\w-]+)/g)].flatMap(
         m => outputGates(m[1]).filter(gate => !contextKeys.has(gate.key)),
       )
-      const needs = [jobs[name].needs ?? []].flat().filter(need => need !== 'changes')
+      const needs = [jobs[name].needs ?? []]
+        .flat()
+        .filter(need => need !== 'changes' && need !== 'plan')
       const gates = own.length ? own : needs.flatMap(gatesOf)
       gateCache.set(name, gates)
       return gates
     }
     return Object.entries(jobs).flatMap(([job, def]) => {
       const gates = gatesOf(job)
+      if (
+        !gates.some(gate => gate.key === `area-${area}`) &&
+        (area === 'backend' || area === 'web') &&
+        gates.some(gate => gate.key === 'area-backend' || gate.key === 'area-web')
+      )
+        return []
       if (!gates.length) return []
       return [...jobFiles(def, new Set(), doc.defaults, doc.env)].map(([file, via]) => ({
         area,

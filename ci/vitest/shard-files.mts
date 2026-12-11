@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 
 import { assignShards, type FileSeconds } from '../assign-shards.mts'
 import { parseFreshTimings } from '../shard-timings.mts'
+import { decodeSelection } from '../test-plan/selection.mts'
 import { jobSuiteFiles } from './job-suite-count.mts'
 
 // Timings that cover fewer of the current files than this are too thin to balance by.
@@ -81,18 +82,29 @@ if (import.meta.main) {
   if (job === undefined || !/^[1-9]\d*$/.test(shardTotal ?? '')) {
     throw new Error('usage: node ci/vitest/shard-files.mts <job> <shard-total>')
   }
-  const files = jobSuiteFiles(process.cwd()).get(job)
+  const selected = decodeSelection(process.env['CI_TEST_SELECTION'])
+  const files = selected ?? jobSuiteFiles(process.cwd()).get(job)
   if (files === undefined) throw new Error(`No Vitest files are registered for ${job}`)
-  const plan = planVitestShardFiles(
+  let plan = planVitestShardFiles(
     files,
     readTimings(process.env['VITEST_TIMINGS_FILE']),
     Number(shardTotal),
   )
+  if (selected !== undefined && plan.fallbackReason !== undefined) {
+    const uniform = Object.fromEntries(selected.map(file => [file, 1]))
+    const shardFiles = Object.fromEntries(
+      assignShards(selected, uniform, Number(shardTotal)).map((shard, index) => [
+        String(index + 1),
+        shard.join(' '),
+      ]),
+    )
+    plan = { shardFiles }
+  }
   const output = process.env['GITHUB_OUTPUT']
   if (output) appendFileSync(output, `shard-files=${JSON.stringify(plan.shardFiles)}\n`)
   console.log(
     plan.fallbackReason === undefined
-      ? `[shard-files] ${files.length} files in ${shardTotal} timing-balanced shards`
+      ? `[shard-files] ${files.length} files in ${shardTotal} shards`
       : `[shard-files] falling back to --shard=i/n: ${plan.fallbackReason}`,
   )
 }

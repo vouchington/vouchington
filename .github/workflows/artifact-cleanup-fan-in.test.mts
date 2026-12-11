@@ -15,8 +15,7 @@ describe('attempt-scoped artifact cleanup fan-ins', () => {
   it('keeps validation and main publication workflows outside the writable immediate cleanup path', () => {
     for (const area of [
       'static',
-      'backend',
-      'web',
+      'backend-web',
       'cloudflare-worker',
       'lambdas',
       'tooling',

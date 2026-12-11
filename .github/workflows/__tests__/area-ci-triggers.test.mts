@@ -172,7 +172,7 @@ describe('Area CI triggers', () => {
 
   it('runs tooling tests for workflow and tooling fixtures they validate', () => {
     expectFilterMatches('tooling', [
-      '.github/workflows/backend.yml',
+      '.github/workflows/backend-web.yml',
       '.github/workflows/tests-backend-unit.yml',
       '.github/workflows/checks-backend-smoke.yml',
       '.github/workflows/README.md',
