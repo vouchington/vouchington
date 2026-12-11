@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { write } from '@data-stores/psql'
 import { encodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import {
   createTestRssFeedItemWithUrl,
@@ -18,6 +17,7 @@ import {
 } from '@services/follower-distributions'
 import { rssFeedItemsWorkConfig } from '@services/rss-feed-items/work-limits'
 import { updateRssFeedById } from '@services/rss-feeds'
+import { hardDeleteTestRssFeedItem } from '@voucha/test-helpers/entities/url-ranking'
 import { getRssFeedItemFeedIds } from '../get-ids.mts'
 import { resolveRssFeedItemFeedPageOptions } from '../get-ids/page-options.mts'
 
@@ -39,10 +39,7 @@ describe('RSS feed inspected-row continuation', () => {
     const at = (millisecondsAgo: number) => new Date(newest.getTime() - millisecondsAgo)
     const itemIds: string[] = []
     onTestFinished(async () => {
-      await write(
-        '/* deleteInspectionCapTestItems */ DELETE FROM rss_feed_item_guids WHERE id = ANY($1::uuid[])',
-        [itemIds],
-      )
+      for (const id of itemIds) await hardDeleteTestRssFeedItem(id)
     })
     // Insert serially so cleanup can run after a partial setup failure.
     const createItem = async (offset: number) => {
