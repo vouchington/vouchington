@@ -1,4 +1,3 @@
-import type { getGooglePlayVerificationMapping } from './verification-mapping.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { projectVerifiedProviderMembershipObservation } from '../provider-observation-projection.mts'
@@ -13,6 +12,7 @@ import {
   acceptObservation,
   allocateGooglePlayObservationOrder,
   finalizeVerified,
+  getMapping,
 } from './verification-persistence.mts'
 import type { Context } from './process-verification-types.mts'
 import type { GooglePlayVerifiedMembershipObservation } from './types.mts'
@@ -78,7 +78,7 @@ async function isLatestGooglePlayPurchaseToken({
 export async function persistVerifiedGooglePlayObservation(
   context: Context,
   resolved: GooglePlayResolution,
-  mapping: NonNullable<Awaited<ReturnType<typeof getGooglePlayVerificationMapping>>>,
+  mapping: NonNullable<Awaited<ReturnType<typeof getMapping>>>,
   observation: GooglePlayVerifiedMembershipObservation,
   providerOrder: number,
   query: GooglePlayTransaction,
@@ -125,7 +125,7 @@ export async function persistVerifiedGooglePlayObservation(
 
 export async function finalizeVerifiedGooglePlayMembership(options: {
   context: Context
-  mapping: NonNullable<Awaited<ReturnType<typeof getGooglePlayVerificationMapping>>>
+  mapping: NonNullable<Awaited<ReturnType<typeof getMapping>>>
   purchaseToken: string
   acknowledgementPending: boolean
   lineageId: string

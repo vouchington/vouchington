@@ -3,7 +3,8 @@ import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import { GooglePlayLineageConflictError } from './lineage.mts'
-import type { GooglePlayMembershipObservation } from './types.mts'
+import { getGooglePlayCatalogKeys } from './subscription-verifier.mts'
+import type { GooglePlayMembershipObservation, GooglePlaySubscriptionV2 } from './types.mts'
 import type { Context } from './process-verification-types.mts'
 export async function allocateGooglePlayObservationOrder(): Promise<number> {
   const { rows } = await write<{ provider_order: string }>(
@@ -35,6 +36,58 @@ export function getPurchaseToken(context: Context): string | null {
     return null
   }
 }
+type GooglePlayMapping = {
+  membershipProductId: string
+  membershipProviderProductId: string
+  providerProductId: string
+  basePlanId: string | null
+  offerId: string | null
+}
+
+export async function getMapping(
+  context: Context,
+  subscription: GooglePlaySubscriptionV2,
+  query: QueryExecutor,
+): Promise<GooglePlayMapping | null> {
+  const { candidateProductIds, deferredProductIds, exactProducts } =
+    getGooglePlayCatalogKeys(subscription)
+  if (candidateProductIds.length === 0) return null
+
+  // Exact matches win by mapping ID. Two deferred matches are enough to reject ambiguity.
+  const {
+    rows: [first, second],
+  } = await query<GooglePlayMapping & { exact: boolean | null }>(
+    sql`/* getGooglePlayVerificationMapping */
+      SELECT mapping.id AS "membershipProviderProductId",
+        mapping.membership_product_id AS "membershipProductId",
+        mapping.provider_product_id AS "providerProductId",
+        mapping.base_plan_id AS "basePlanId", mapping.offer_id AS "offerId", exact.matched AS exact
+      FROM membership_provider_products mapping
+      LEFT JOIN LATERAL (
+        SELECT TRUE AS matched
+        FROM jsonb_to_recordset(${JSON.stringify(exactProducts)}::jsonb)
+          AS item("providerProductId" text, "basePlanId" text, "offerId" text)
+        WHERE item."providerProductId" = mapping.provider_product_id
+          AND item."basePlanId" IS NOT DISTINCT FROM mapping.base_plan_id
+          AND item."offerId" IS NOT DISTINCT FROM mapping.offer_id
+        LIMIT 1
+      ) exact ON TRUE
+      WHERE mapping.membership_provider_context_id = ${context.providerContextId}::uuid
+        AND mapping.provider_product_id = ANY(${candidateProductIds}::text[])
+        AND (exact.matched IS TRUE OR mapping.provider_product_id = ANY(${deferredProductIds}::text[]))
+        AND (${context.purchaseIntentId}::uuid IS NULL OR mapping.id = (
+          SELECT membership_provider_product_id FROM membership_purchase_intents
+          WHERE id = ${context.purchaseIntentId}::uuid AND user_id = ${context.userId}
+            AND membership_provider_context_id = ${context.providerContextId}::uuid
+        ))
+      ORDER BY exact.matched DESC NULLS LAST, mapping.id ASC
+      LIMIT 2`,
+  )
+  if (!first || (!first.exact && second)) return null
+  const { exact: _exact, ...mapping } = first
+  return mapping
+}
+
 export async function acceptObservation(
   context: Context,
   lineageId: string,
