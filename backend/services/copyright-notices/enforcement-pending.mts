@@ -25,6 +25,6 @@ export async function searchPendingCopyrightEnforcementAssessmentIds(
     'enforcementAssessment',
     sql`/* searchPendingCopyrightEnforcementAssessmentIds */
       `.append(pendingCopyrightEnforcementSql('DISTINCT assessment.id AS id', automaticSince)),
-    statement => write(statement, { query: options.query }),
+    options.query ?? (statement => write(statement)),
   )
 }
