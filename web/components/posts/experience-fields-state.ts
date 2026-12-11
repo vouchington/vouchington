@@ -160,10 +160,17 @@ export function selectExperiencePrimaryTopic(
         ...data,
         topic_name: name,
         topic_ids: [],
+        topic_template_key:
+          data.topic_template_key === undefined && tags.length > 0
+            ? templateKey
+            : data.topic_template_key,
         pending_topic_ids: tags.length > 0 ? tags.slice(1) : data.pending_topic_ids,
       },
     }
   const nextKey = toBuiltInExperienceTemplateKey(topicTemplateKey)
+  const keepsFreeForm =
+    templateKey === null && (tags.length > 0 || data.topic_template_key !== undefined)
+  const reportFormat = keepsFreeForm ? null : nextKey
   const additionalTags =
     tags.length > 0 ? tags.slice(1) : ((data.pending_topic_ids as string[] | undefined) ?? [])
   const { pending_topic_ids: _pendingTopicIds, ...current } = data
@@ -173,17 +180,18 @@ export function selectExperiencePrimaryTopic(
     topic_names: data.topic_names ?? {},
     topic_template_key: nextKey,
   }
-  if (nextKey === templateKey) return { templateKey: nextKey, data: { ...current, ...selected } }
+  if (reportFormat === templateKey)
+    return { templateKey: reportFormat, data: { ...current, ...selected } }
   const next = {
     ...selected,
     application_date: data.application_date,
     occurred_precision: data.occurred_precision,
   }
   return {
-    templateKey: nextKey,
+    templateKey: reportFormat,
     data:
-      nextKey === 'credit_card' || nextKey === 'bank_account'
-        ? prepareDataForVertical(nextKey, next, profile)
+      reportFormat === 'credit_card' || reportFormat === 'bank_account'
+        ? prepareDataForVertical(reportFormat, next, profile)
         : next,
   }
 }

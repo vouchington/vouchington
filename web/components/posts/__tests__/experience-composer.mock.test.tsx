@@ -93,6 +93,26 @@ function renderComposer(profile?: FinancialProfile) {
 }
 
 describe('experience primary topic replacement', () => {
+  it('keeps the selected free-form report and outcome when replacing the primary topic', () => {
+    const changed = renderComposer()
+    fireEvent.change(screen.getByLabelText('Report format'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'The original offer was withdrawn' },
+    })
+    fireEvent.click(screen.getByText('experience-primary-topic edit'))
+    fireEvent.click(screen.getByText('experience-primary-topic different'))
+    expect(screen.getByLabelText('Report format')).toHaveValue('')
+    expect(screen.getByLabelText('What happened?')).toHaveValue('The original offer was withdrawn')
+    expect(changed.mock.lastCall?.[0]).toMatchObject({
+      topic_ids: ['university', 'issuer', 'second-tag'],
+      topic_template_key: 'university',
+      outcome_text: 'The original offer was withdrawn',
+    })
+    fireEvent.click(screen.getByText('experience-primary-topic edit'))
+    fireEvent.click(screen.getByText('experience-primary-topic different'))
+    expect(screen.getByLabelText('What happened?')).toHaveValue('The original offer was withdrawn')
+  })
+
   it('can submit a free-form report on the same topic and restores the template draft on return', () => {
     const changed = renderComposer()
     const format = screen.getByLabelText('Report format')

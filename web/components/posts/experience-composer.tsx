@@ -16,6 +16,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { ExperienceTopicFields } from './experience-topic-fields'
 import {
   changeStructuredDataCurrency,
+  prepareDataForVertical,
   selectExperiencePrimaryTopic,
   toTemplateValues,
   type StructuredDataState,
@@ -69,21 +70,16 @@ export function ExperienceComposer({
   const keepsFinancialProfile = templateKey === 'credit_card' || templateKey === 'bank_account'
 
   function changeReportFormat(nextKey: BuiltInExperienceTemplateKey | null) {
-    const primaryId = tags[0]
-    if (nextKey === templateKey || !primaryId) return
-    const selected = selectExperiencePrimaryTopic(
-      data,
-      templateKey,
-      primaryId,
-      typeof data.topic_name === 'string' ? data.topic_name : '',
-      nextKey,
-      profile,
-    )
+    if (nextKey === templateKey || tags.length === 0) return
+    const defaults =
+      nextKey === 'credit_card' || nextKey === 'bank_account'
+        ? prepareDataForVertical(nextKey, {}, profile)
+        : {}
     const alternate = formatDrafts.current.get(nextKey)
     formatDrafts.current.set(templateKey, data)
-    onTemplateChange(selected.templateKey)
+    onTemplateChange(nextKey)
     onChange({
-      ...(alternate ?? selected.data),
+      ...(alternate ?? defaults),
       topic_ids: data.topic_ids,
       topic_name: data.topic_name,
       topic_names: data.topic_names,
