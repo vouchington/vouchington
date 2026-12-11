@@ -28,6 +28,8 @@ describe('web area wiring for the credentialed Playwright job', () => {
   })
 
   it('keeps the job out of the coverage gate', () => {
-    expect(needsOf('coverage')).not.toContain('test-playwright-credentialed')
+    const coverage = needsOf('web-coverage')
+    expect(coverage).toContain('test-web')
+    expect(coverage).not.toContain('test-playwright-credentialed')
   })
 })

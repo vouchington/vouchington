@@ -27,6 +27,7 @@ const cases = [
     path: '.github/workflows/publish-backend-images.yml',
     script: '.github/actions/build-backend-images/publish-images.sh',
     caller: '.github/workflows/backend-web.yml',
+    callerJob: 'publish-backend-images',
     subjects: ['api', 'worker-cpu', 'worker-io'],
     outputs: ['api_digest', 'worker_cpu_digest', 'worker_io_digest'],
   },
@@ -34,6 +35,7 @@ const cases = [
     path: '.github/workflows/publish-web-images.yml',
     script: '.github/actions/build-web-images/publish-image.sh',
     caller: '.github/workflows/backend-web.yml',
+    callerJob: 'publish-web-images',
     subjects: ['web'],
     outputs: ['web_digest'],
   },
@@ -51,10 +53,10 @@ describe.each(cases)('$path image provenance', config => {
 
   it('keeps the merge-group caller permissioned for attestations', () => {
     const [, callerWorkflow] = readWorkflow(config.caller)
-    const caller = Object.values(callerWorkflow.jobs ?? {}).find(
-      job => job.permissions?.packages === 'write',
-    )
-    expect(caller?.permissions?.attestations).toBe('write')
+    expect(callerWorkflow.jobs?.[config.callerJob]?.permissions).toMatchObject({
+      packages: 'write',
+      attestations: 'write',
+    })
   })
 
   it('exports each push digest and attests it after the push', () => {
