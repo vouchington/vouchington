@@ -19,6 +19,14 @@ remain visible. A user can remove their own bookmark after the target becomes pr
 removed; deleting an absent bookmark remains idempotent. The write is scoped to the authenticated
 user's relation.
 
+### Experience series
+
+For `GET /api/v1/bookmarks/experience_series/:entityId` and `PUT` or `DELETE`
+on the same path with `/:predicate`, pass the ID or slug of a series member post
+visible to the caller. The API resolves that post to its series and reads or
+updates the caller's relation on the series. Use `follow` or `subscribe` as the
+predicate. The `PUT` response gives the member post ID in `object_id`.
+
 ### Hide on a comment
 
 `hide` means two things. On a post or RSS item it removes the entity from the viewer's lists. On a
