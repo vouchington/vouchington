@@ -157,7 +157,10 @@ describe('review experience links', () => {
       expect(aboveNewLimit.body.review_linked_experiences).toEqual(
         expanded.body.review_linked_experiences,
       )
-      await editor.patch(path).send({ review_experience_ids: [first.id] }).expect(200)
+      await editor
+        .patch(path)
+        .send({ review_experience_ids: [first.id] })
+        .expect(200)
     } finally {
       restoreLimit()
     }
