@@ -5,7 +5,6 @@ import {
   POSTING_COOLDOWN,
   POST_WRITE_SERIALIZATION_CONFLICT,
 } from '@modules/on-error/error-codes'
-import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
 import { createTestUser } from '@voucha/test-helpers'
 import { ALL_TOOLS } from '@voucha/mcp/registry/index'
 import type { ToolInvocationContext } from '@services/openai-agents/tool-types'
@@ -139,38 +138,26 @@ describe('callMcpTool result errors', () => {
     expect(sentryCaptureExceptionMock).not.toHaveBeenCalled()
   })
 
-  it('returns post serialization conflicts as retryable MCP errors', async () => {
-    stubToolFunction(async () => {
-      throwPostWriteSerializationConflict(
-        Object.assign(new Error('serialization failure'), { code: '40001' }),
-      )
-    })
-    const result = await call()
-    expect(result.isError).toBe(true)
-    expect(JSON.parse((result.content[0] as { text: string }).text).error).toMatchObject({
-      status: 409,
-      code: POST_WRITE_SERIALIZATION_CONFLICT,
-      retryable: true,
-    })
-    expect(sentryCaptureExceptionMock).not.toHaveBeenCalled()
-  })
-
   it.each([
-    [409, COPYRIGHT_EMAIL_THREAD_CHANGED, undefined],
-    [422, COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE, undefined],
-    [429, POSTING_COOLDOWN, 420],
-  ] as const)('preserves domain errors for %i %s', async (status, code, retryAfterSeconds) => {
-    const error = createHttpError(status, 'Domain error', { code, retryAfterSeconds })
-    stubToolFunction(() => Promise.reject(error))
-    const result = await call()
-    expect(result.isError).toBe(true)
-    expect(JSON.parse((result.content[0] as { text: string }).text).error).toMatchObject({
-      status,
-      code,
-      retryable: retryAfterSeconds !== undefined,
-      ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
-    })
-  })
+    [409, COPYRIGHT_EMAIL_THREAD_CHANGED, undefined, false],
+    [422, COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE, undefined, false],
+    [429, POSTING_COOLDOWN, 420, true],
+    [409, POST_WRITE_SERIALIZATION_CONFLICT, undefined, true],
+  ] as const)(
+    'preserves domain errors for %i %s',
+    async (status, code, retryAfterSeconds, retryable) => {
+      const error = createHttpError(status, 'Domain error', { code, retryAfterSeconds })
+      stubToolFunction(() => Promise.reject(error))
+      const result = await call()
+      expect(result.isError).toBe(true)
+      expect(JSON.parse((result.content[0] as { text: string }).text).error).toMatchObject({
+        status,
+        code,
+        retryable,
+        ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
+      })
+    },
+  )
 
   it('reports other tool failures with the generic message', async () => {
     const failure = new RangeError('limit must be between 1 and 100')

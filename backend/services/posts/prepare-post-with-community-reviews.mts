@@ -29,7 +29,8 @@ import {
   postTypeCooldownApplies,
   postTypeCooldownForTransaction,
 } from '@services/user-rate-limits/config'
-import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
+import { retrySerializationFailureOnce } from '@modules/utils/serialization-conflict'
+import { throwPostCreationError } from './create/transaction-error.mts'
 export const preparePostWithCommunityReviews = async (
   creator: PrivateUser,
   provenance: ContentProvenance,
@@ -165,24 +166,13 @@ export const preparePostWithCommunityReviews = async (
     await recomputePostHackerNewsFlag(insertedPost.id, queryOptions)
     return getPostByAny(insertedPost.id, queryOptions)
   }
+  const createOwned = () =>
+    runWithTransaction(undefined, createInTransaction, { serializable: cooldownEnabled })
   const post = await (
     options.query
       ? createInTransaction(options.query)
-      : runWithTransaction(undefined, createInTransaction, { serializable: cooldownEnabled })
-  ).catch((err: unknown) => {
-    const pgError = err as { code?: string; constraint?: string }
-    if (pgError.code === '23503') {
-      if (
-        pgError.constraint === 'post_review_topic_ratings_topic_id_fkey' ||
-        pgError.constraint === 'post_experience_topics_topic_id_fkey'
-      ) {
-        throw createHttpError(422, 'Topic not found')
-      }
-      throw createHttpError(422, 'Image not found or not complete')
-    }
-    if (cooldownEnabled) throwPostWriteSerializationConflict(err)
-    throw err
-  })
+      : retrySerializationFailureOnce(createOwned, cooldownEnabled)
+  ).catch((err: unknown) => throwPostCreationError(err, cooldownEnabled))
   const response = { post: post!, communityReviews }
   const finalize = async () => {
     void enqueueReconcileMediaDeliveryRegistry()
