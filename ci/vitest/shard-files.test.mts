@@ -1,8 +1,43 @@
+import { execFileSync } from 'node:child_process'
+import { cpSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { describe, expect, it } from 'vitest'
 
+import { encodeSelection } from '../test-plan/selection.mts'
 import { VITEST_MAX_SHARD_LIST_CHARS, planVitestShardFiles } from './shard-files.mts'
 
 const files = ['a/a.test.mts', 'b/b.test.mts', 'c/c.test.mts', 'd/d.test.mts']
+
+describe('shard-files CLI', () => {
+  it('assigns a planned web integration file before workspace dependencies are installed', () => {
+    using checkout = mkdtempDisposableSync(join(tmpdir(), 'voucha-vitest-shards-'))
+    const root = fileURLToPath(new URL('../../', import.meta.url))
+    for (const source of [
+      'ci/assign-shards.mts',
+      'ci/run-vitest-project-group.mts',
+      'ci/shard-timings.mts',
+      'ci/test-plan',
+      'ci/vitest',
+      'ci/vitest-cli-timeout-policy.mts',
+      'test-helpers/vitest-config',
+    ]) {
+      cpSync(join(root, source), join(checkout.path, source), { recursive: true })
+    }
+    writeFileSync(join(checkout.path, 'vitest.config.mts'), "import 'vitest/config'\n")
+
+    const selected = 'integration-tests/web/tests/__tests__/web.test.mts'
+    const output = join(checkout.path, 'github-output')
+    execFileSync(process.execPath, ['ci/vitest/shard-files.mts', 'test-web-integration', '1'], {
+      cwd: checkout.path,
+      env: { CI_TEST_SELECTION: encodeSelection([selected]), GITHUB_OUTPUT: output },
+    })
+
+    expect(readFileSync(output, 'utf8')).toBe(`shard-files=${JSON.stringify({ '1': selected })}\n`)
+  })
+})
 
 describe('planVitestShardFiles', () => {
   it('splits every file into exactly one non-empty shard, balancing recorded time', () => {

@@ -3,7 +3,6 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { assignShards, type FileSeconds } from '../assign-shards.mts'
 import { parseFreshTimings } from '../shard-timings.mts'
 import { decodeSelection } from '../test-plan/selection.mts'
-import { jobSuiteFiles } from './job-suite-count.mts'
 
 // Timings that cover fewer of the current files than this are too thin to balance by.
 export const VITEST_MIN_TIMED_FILE_FRACTION = 0.5
@@ -83,7 +82,9 @@ if (import.meta.main) {
     throw new Error('usage: node ci/vitest/shard-files.mts <job> <shard-total>')
   }
   const selected = decodeSelection(process.env['CI_TEST_SELECTION'])
-  const files = selected ?? jobSuiteFiles(process.cwd()).get(job)
+  // Some prep jobs assign selected files before installing workspace dependencies.
+  const files =
+    selected ?? (await import('./job-suite-count.mts')).jobSuiteFiles(process.cwd()).get(job)
   if (files === undefined) throw new Error(`No Vitest files are registered for ${job}`)
   let plan = planVitestShardFiles(
     files,
