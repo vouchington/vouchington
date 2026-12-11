@@ -4,10 +4,9 @@ import {
   chmod,
   cp,
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readFile,
   realpath,
-  rm,
   stat,
   writeFile,
 } from 'node:fs/promises'
@@ -15,15 +14,19 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 const execFileAsync = promisify(execFile)
 const devDir = fileURLToPath(new URL('..', import.meta.url))
 const toolingWorktreeDir = join(devDir, '../node_modules/vouchington-tooling/scripts/worktree')
-const testDirs: string[] = []
 
 const generatedPaths = ['dist', 'web/.next', 'coverage', 'test-report.junit.xml']
 const gitEnv = {
+  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_CONFIG_NOSYSTEM: '1',
+  GIT_CONFIG_COUNT: '1',
+  GIT_CONFIG_KEY_0: 'maintenance.auto',
+  GIT_CONFIG_VALUE_0: 'false',
   GIT_AUTHOR_EMAIL: 'tests+reset@voucha.ai',
   GIT_AUTHOR_NAME: 'Test',
   GIT_COMMITTER_EMAIL: 'tests+reset@voucha.ai',
@@ -31,7 +34,8 @@ const gitEnv = {
 }
 
 async function git(cwd: string, ...args: string[]) {
-  return (await execFileAsync('git', args, { cwd, env: { ...process.env, ...gitEnv } })).stdout
+  return (await execFileAsync('git', ['-C', cwd, ...args], { env: { ...process.env, ...gitEnv } }))
+    .stdout
 }
 
 async function exists(path: string) {
@@ -47,36 +51,35 @@ async function writeStub(root: string, name: string, body: string) {
   await chmod(path, 0o755)
 }
 
-async function makeCheckout() {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-reset-worktree-'))
-  testDirs.push(root)
+async function prepareHooks(checkout: string, commandLog: string) {
+  await mkdir(join(checkout, 'dev/lib'), { recursive: true })
+  for (const file of [
+    'reset-worktree-hooks.sh',
+    'worktree-resource-env.sh',
+    'db-name-from-url.sh',
+    'refuse-on-main.sh',
+  ]) {
+    await cp(join(devDir, 'lib', file), join(checkout, 'dev/lib', file))
+  }
+  await writeStub(checkout, 'teardown', `printf 'teardown %s\\n' "$*" >> '${commandLog}'`)
+}
+
+async function makeCheckout(root: string, commandLog: string) {
   const origin = join(root, 'origin.git')
-  const seed = join(root, 'seed')
-  await git(root, 'init', '--bare', '-b', 'main', origin)
-  await mkdir(seed)
-  await git(seed, 'init', '-b', 'main')
+  const checkout = join(root, 'checkout')
+  await prepareHooks(checkout, commandLog)
+  await cp(join(devDir, 'reset-worktree'), join(checkout, 'dev/reset-worktree'))
+  await chmod(join(checkout, 'dev/reset-worktree'), 0o755)
+  await writeStub(checkout, 'initialize', `printf 'initialize %s\\n' "$*" >> '${commandLog}'`)
   await writeFile(
-    join(seed, '.gitignore'),
+    join(checkout, '.gitignore'),
     ['.env', '.valkey-port', '.local/', 'node_modules/', ...generatedPaths, ''].join('\n'),
   )
-  for (const file of ['reset-worktree', 'lib/reset-worktree-hooks.sh']) {
-    await mkdir(dirname(join(seed, 'dev', file)), { recursive: true })
-    await cp(join(devDir, file), join(seed, 'dev', file))
-  }
-  for (const file of ['refuse-on-main.sh', 'worktree-resource-env.sh', 'db-name-from-url.sh']) {
-    await cp(join(devDir, 'lib', file), join(seed, 'dev/lib', file))
-  }
-  await chmod(join(seed, 'dev/reset-worktree'), 0o755)
-  const commandLog = join(root, 'commands.log')
-  await writeStub(seed, 'teardown', `printf 'teardown %s\\n' "$*" >> '${commandLog}'`)
-  await writeStub(seed, 'initialize', `printf 'initialize %s\\n' "$*" >> '${commandLog}'`)
-  await git(seed, 'add', '.')
-  await git(seed, 'commit', '-m', 'seed')
-  await git(seed, 'remote', 'add', 'origin', origin)
-  await git(seed, 'push', 'origin', 'main')
-
-  const checkout = join(root, 'checkout')
-  await git(root, 'clone', origin, checkout)
+  await git(checkout, 'init', '-b', 'main')
+  await git(checkout, 'add', '.')
+  await git(checkout, 'commit', '-m', 'seed')
+  await git(checkout, 'clone', '--bare', '.', origin)
+  await git(checkout, 'remote', 'add', 'origin', origin)
   await cp(
     toolingWorktreeDir,
     join(checkout, 'node_modules/vouchington-tooling/scripts/worktree'),
@@ -88,7 +91,23 @@ async function makeCheckout() {
     await mkdir(dirname(join(checkout, path)), { recursive: true })
     await writeFile(join(checkout, path), 'generated')
   }
-  return { checkout: await realpath(checkout), commandLog }
+  return checkout
+}
+
+function withFixture(run: (root: string, commandLog: string) => Promise<void>) {
+  return () => {
+    const finished = (async () => {
+      await using fixture = await mkdtempDisposable(join(tmpdir(), 'voucha-reset-worktree-'))
+      const root = await realpath(fixture.path)
+      await run(root, join(root, 'commands.log'))
+    })()
+    // Vitest can time out while a subprocess is still writing. Disposal belongs to the
+    // running test body, and its finish hook joins that body before the next test starts.
+    onTestFinished(async () => {
+      await Promise.allSettled([finished])
+    })
+    return finished
+  }
 }
 
 async function writeEnv(checkout: string, worktreeDir: string) {
@@ -110,47 +129,63 @@ async function reset(checkout: string) {
   return stdout
 }
 
+async function runPreHook(checkout: string) {
+  const { stdout } = await execFileAsync(
+    'bash',
+    [join(checkout, 'dev/lib/reset-worktree-hooks.sh'), 'pre'],
+    { cwd: checkout },
+  )
+  return stdout
+}
+
 async function readLog(commandLog: string) {
   return readFile(commandLog, 'utf8').catch(() => '')
 }
 
 describe('reset-worktree product hooks', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
+  it(
+    'tears down owned resources, removes generated output and session files, then reinitializes',
+    withFixture(async (root, commandLog) => {
+      const checkout = await makeCheckout(root, commandLog)
+      const hash = createHash('sha256').update(checkout).digest('hex').slice(0, 12)
+      await writeEnv(checkout, `d${hash}`)
 
-  it('tears down owned resources, removes generated output and session files, then reinitializes', async () => {
-    const { checkout, commandLog } = await makeCheckout()
-    const hash = createHash('sha256').update(checkout).digest('hex').slice(0, 12)
-    await writeEnv(checkout, `d${hash}`)
+      const stdout = await reset(checkout)
 
-    const stdout = await reset(checkout)
+      const log = await readLog(commandLog)
+      expect(log.indexOf('teardown --yes')).toBeGreaterThanOrEqual(0)
+      expect(log.indexOf('teardown --yes')).toBeLessThan(log.indexOf('initialize monorepo'))
+      for (const path of generatedPaths) expect(await exists(join(checkout, path))).toBe(false)
+      expect(await exists(join(checkout, '.env'))).toBe(true)
+      expect((await git(checkout, 'branch', '--show-current')).trim()).toMatch(
+        /^reset-[0-9a-f]{8}$/,
+      )
+      expect(stdout).toContain('Worktree reset complete')
+    }),
+  )
 
-    const log = await readLog(commandLog)
-    expect(log.indexOf('teardown --yes')).toBeGreaterThanOrEqual(0)
-    expect(log.indexOf('teardown --yes')).toBeLessThan(log.indexOf('initialize monorepo'))
-    for (const path of generatedPaths) expect(await exists(join(checkout, path))).toBe(false)
-    expect(await exists(join(checkout, '.env'))).toBe(true)
-    expect((await git(checkout, 'branch', '--show-current')).trim()).toMatch(/^reset-[0-9a-f]{8}$/)
-    expect(stdout).toContain('Worktree reset complete')
-  })
+  it(
+    'skips teardown when .env belongs to another worktree',
+    withFixture(async (checkout, commandLog) => {
+      await prepareHooks(checkout, commandLog)
+      await writeEnv(checkout, 'other-worktree')
 
-  it('skips teardown when .env belongs to another worktree', async () => {
-    const { checkout, commandLog } = await makeCheckout()
-    await writeEnv(checkout, 'other-worktree')
+      const stdout = await runPreHook(checkout)
 
-    const stdout = await reset(checkout)
+      expect(stdout).toContain('not initialized for this worktree; skipping teardown')
+      expect(await readLog(commandLog)).not.toContain('teardown')
+    }),
+  )
 
-    expect(stdout).toContain('not initialized for this worktree; skipping teardown')
-    expect(await readLog(commandLog)).not.toContain('teardown')
-  })
+  it(
+    'skips teardown when the worktree was never initialized',
+    withFixture(async (checkout, commandLog) => {
+      await prepareHooks(checkout, commandLog)
 
-  it('skips teardown when the worktree was never initialized', async () => {
-    const { checkout, commandLog } = await makeCheckout()
+      const stdout = await runPreHook(checkout)
 
-    const stdout = await reset(checkout)
-
-    expect(stdout).toContain('never initialized')
-    expect(await readLog(commandLog)).not.toContain('teardown')
-  })
+      expect(stdout).toContain('never initialized')
+      expect(await readLog(commandLog)).not.toContain('teardown')
+    }),
+  )
 })
