@@ -2349,8 +2349,8 @@ importers:
         specifier: workspace:^
         version: link:../utils
       '@vouchington/oauth-client':
-        specifier: ^0.2.0
-        version: 0.2.0(@atproto/oauth-client-node@0.5.22)
+        specifier: ^0.3.0
+        version: 0.3.0(@atproto/oauth-client-node@0.5.22)
 
   backend/modules/csv:
     dependencies:
@@ -16137,6 +16137,10 @@ packages:
     resolution: {integrity: sha512-ONcfpatw21g36tE9xjh7tPlF8sTu7nsevojEPSXGzDlFzM5oRRV12O7pdJDtnLvPaXiO1xxYt8A7h7oWvmtuLQ==}
     engines: {node: '>=22'}
 
+  '@atproto-labs/fetch-node@0.6.0':
+    resolution: {integrity: sha512-oG1616t3sidZliEuwkvhQ21GYzYuo6jy+7Ts8WdLcQCbwMk2IG7khrAp0bO5N29IP3mSW7YYAr1T6N5QzgbSSw==}
+    engines: {node: '>=22'}
+
   '@atproto-labs/fetch@0.5.0':
     resolution: {integrity: sha512-/Fn+UdZlepm4fFzE0IYznkydxTuOMEJBQZtcHQBRwA3eB6u93RdShIvjC1CpK2UMt1R/H4W2aI9jOlRYmyuSyg==}
     engines: {node: '>=22'}
@@ -21172,8 +21176,8 @@ packages:
     resolution: {integrity: sha512-I46h8Se7jv81xCD5/4CvRb1BtCcQYjHscEy8BjxmSga1LGi4KiHmeNC0KVqxLSmypi4aUQmrsldij5BhStTkog==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/oauth-client@0.2.0':
-    resolution: {integrity: sha512-6lLGH97LNNRXf9Yl6WbLUTBo3RRUqBeJqpeAxi/suno4dxAYqCqXv+sls7sX/3kkibMNXZow5MrlWo7i/PadWQ==}
+  '@vouchington/oauth-client@0.3.0':
+    resolution: {integrity: sha512-J37D6sCq5n8/HIV6p6QCYO4XBzdHV3oz2lOblkkQpnOWrJXYHW7ReUiScKWgVL5XUyEyNsfjhBWJLq+thVn1eQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@atproto/oauth-client-node': ^0.5.22
@@ -25087,6 +25091,15 @@ snapshots:
       zod: 3.25.76
 
   '@atproto-labs/fetch-node@0.5.0':
+    dependencies:
+      '@atproto-labs/fetch': 0.5.0
+      '@atproto-labs/pipe': 0.2.5
+      ipaddr.js: 2.5.0
+      undici_v6: undici@6.29.1
+      undici_v7: undici@7.30.2
+      undici_v8: undici@8.14.0
+
+  '@atproto-labs/fetch-node@0.6.0':
     dependencies:
       '@atproto-labs/fetch': 0.5.0
       '@atproto-labs/pipe': 0.2.5
@@ -29743,9 +29756,9 @@ snapshots:
 
   '@vouchington/memberships@0.2.0': {}
 
-  '@vouchington/oauth-client@0.2.0(@atproto/oauth-client-node@0.5.22)':
+  '@vouchington/oauth-client@0.3.0(@atproto/oauth-client-node@0.5.22)':
     dependencies:
-      '@atproto-labs/fetch-node': 0.5.0
+      '@atproto-labs/fetch-node': 0.6.0
       '@atproto-labs/handle-resolver-node': 0.2.20
       '@atproto/jwk': 0.8.0
       '@atproto/jwk-jose': 0.2.5
