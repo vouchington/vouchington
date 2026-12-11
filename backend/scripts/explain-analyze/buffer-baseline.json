@@ -975,10 +975,6 @@
     "measured": 1169,
     "reason": "Most execution buffers came from ModifyTable post_review_topic_ratings"
   },
-  "post-search-following-new-heavy-follows|0|buildPostSearchQuery:following-new-heavy:force_custom_plan|force_custom_plan": {
-    "measured": 276,
-    "reason": "Most execution buffers came from Index Scan posts__default"
-  },
   "post-search-following-new-heavy-follows|0|buildPostSearchQuery:following-new-heavy:force_generic_plan|force_generic_plan": {
     "measured": 271,
     "reason": "Most execution buffers came from Index Scan posts__default"
