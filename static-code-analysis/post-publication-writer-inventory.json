@@ -245,6 +245,10 @@
       "reason": "The parent category transaction captures each returned rss_feed_item_categories.topic_id mutation as a durable story scope."
     },
     {
+      "path": "backend/services/rss-feed-items/category-data.mts",
+      "reason": "Inserts unlinked aliases without changing existing ownership or category attachments. The parent category transaction records later attachment changes."
+    },
+    {
       "path": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
       "reason": "updates only embedding columns (gemini_embedding_2_*) on posts, topics, and rss_feed_items; publication eligibility is unchanged"
     }
