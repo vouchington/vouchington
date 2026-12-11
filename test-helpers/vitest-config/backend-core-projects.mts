@@ -41,7 +41,10 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
       pool: 'forks',
       isolate: false,
       name: 'backend-test-helpers',
-      include: ['backend/test-helpers/**/*.test.mts'],
+      include: [
+        'backend/test-helpers/**/*.test.mts',
+        'backend/dependency-cruiser-rules/__tests__/vitest-setup-reachability.test.mts',
+      ],
       exclude: [
         '**/node_modules/**',
         '**/.git/**',
