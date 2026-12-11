@@ -8,9 +8,8 @@ export async function insertBatchPostRelations(params: {
   userId: string
   netVote: number
   createdAt?: Date
-  tableName: string
 }) {
-  const { count, topicId, userId, netVote, createdAt, tableName } = params
+  const { count, topicId, userId, netVote, createdAt } = params
   const sha256 = `\\x${'0'.repeat(64)}`
   const postTimestampMs = createdAt ? createdAt.getTime() - 1 : undefined
   const postIds = Array.from({ length: count }, () =>
@@ -56,12 +55,8 @@ export async function insertBatchPostRelations(params: {
 
   await write(
     sql`/* insertBatchPostRelations:relations */
-    INSERT INTO `
-      .append(tableName)
-      .append(
-        sql` (id, subject_id, object_id, created_by_id, votes_score_up, votes_score_down)
+    INSERT INTO relation__post__category__topic (id, subject_id, object_id, created_by_id, votes_score_up, votes_score_down)
     SELECT r.relation_id, r.post_id, ${topicId}, ${userId}, ${scoreUp}, ${scoreDown}
     FROM UNNEST(${relationIds}::uuid[], ${postIds}::uuid[]) AS r(relation_id, post_id)`,
-      ),
   )
 }

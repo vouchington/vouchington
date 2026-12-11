@@ -7,7 +7,6 @@
 
 import { createTestUser } from './users.mts'
 import { insertTestRssFeed } from './rss-feeds.mts'
-import { entityRelationMetadatum } from '@voucha/types/entities/entity-relations-metadata'
 import { createRandomString } from '../data.mts'
 import { insertBatchPostRelations } from './trending-topics/post-relations.mts'
 import { insertBatchRssRelations } from './trending-topics/rss-relations.mts'
@@ -80,11 +79,6 @@ async function insertTrendingTopicPosts(options: CreateTrendingTopicDataOptions,
   const baseMs = createdAt ? createdAt.getTime() : Date.now()
   const topicId = await insertTopicWithTimestamp(userId, random, baseMs - 2)
 
-  const postTopicMetadata = entityRelationMetadatum.find(
-    m => m.subject_type === 'post' && m.object_type === 'topic' && m.predicate === 'category',
-  )
-  if (!postTopicMetadata) throw new Error('Missing post->topic relation metadata')
-
   // Batch-insert posts and relations
   if (postTagCount > 0) {
     await insertBatchPostRelations({
@@ -93,7 +87,6 @@ async function insertTrendingTopicPosts(options: CreateTrendingTopicDataOptions,
       userId,
       netVote,
       createdAt,
-      tableName: postTopicMetadata.table_name,
     })
   }
 
@@ -107,12 +100,6 @@ async function insertTrendingTopicRss(
 ) {
   const { rssItemTagCount, netVote, createdAt } = options
   // Create RSS feed items and relations
-  const rssFeedItemTopicMetadata = entityRelationMetadatum.find(
-    m =>
-      m.subject_type === 'rss_feed_item' && m.object_type === 'topic' && m.predicate === 'category',
-  )
-  if (!rssFeedItemTopicMetadata) throw new Error('Missing rss_feed_item->topic relation metadata')
-
   const feedRandom = createRandomString(13)
   const feedId = await insertTestRssFeed({
     topicId,
@@ -127,7 +114,6 @@ async function insertTrendingTopicRss(
       userId,
       netVote,
       createdAt,
-      tableName: rssFeedItemTopicMetadata.table_name,
     })
   }
 
