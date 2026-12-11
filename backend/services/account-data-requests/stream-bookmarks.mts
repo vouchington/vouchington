@@ -16,7 +16,11 @@ export function streamBookmarks(userId: string): BookmarkStream[] {
   )
 
   return bookmarkRelations.map(relation => {
-    const query = sql`/* streamBookmarks */ SELECT object_id`
+    const query = sql`/* streamBookmarks */ SELECT `
+    // The internal series key can identify a first report the requester has never been able to read.
+    query.append(
+      relation.object_type === 'experience_series' ? 'NULL::uuid AS object_id' : 'object_id',
+    )
     query.append(sql`, ${relation.predicate} AS predicate, created_at FROM `)
     query.append(relation.table_name)
     query.append(sql` WHERE subject_id = ${userId} AND deleted_at IS NULL ORDER BY created_at ASC`)

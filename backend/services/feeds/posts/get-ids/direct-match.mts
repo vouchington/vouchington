@@ -32,8 +32,14 @@ export function buildDirectMatchCondition({
   )`)
   if (feedType === 'follow_users') return source
   if (feedType === 'follow_topics') return topics
+  const followsSourceOrTopic = sql`(`
+    .append(source)
+    .append(feedType === 'all' ? sql` AND ` : sql` OR `)
+    .append(topics)
+    .append(sql`)`)
   if (feedType === 'any' && !communityId) {
-    topics.append(sql` OR (
+    return sql`((eligible_posts.community_id IS NULL AND `.append(followsSourceOrTopic)
+      .append(sql`) OR (
       eligible_posts.id > eligible_posts.experience_series_id
       AND EXISTS (
         SELECT 1 FROM relation__user__follow__experience_series AS series_follow
@@ -41,11 +47,7 @@ export function buildDirectMatchCondition({
           AND series_follow.object_id = eligible_posts.experience_series_id
           AND series_follow.deleted_at IS NULL
       )
-    )`)
+    ))`)
   }
-  return sql`(`
-    .append(source)
-    .append(feedType === 'all' ? sql` AND ` : sql` OR `)
-    .append(topics)
-    .append(sql`)`)
+  return followsSourceOrTopic
 }

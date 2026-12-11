@@ -11,6 +11,7 @@ import { insertPostNotificationBatch } from '@services/notifications/reconcile-p
 import { approveTestPost } from '@voucha/test-helpers/entities/post-clearance'
 import { insertTestPostSlugsInOneMillisecond } from '@voucha/test-helpers/entities/posts'
 import { seedExperienceSeriesMembers } from '@voucha/test-helpers/experience-series-members'
+import { streamBookmarks } from '@services/account-data-requests/stream-bookmarks'
 
 describe('experience series', () => {
   it('rejects a follow-up ID for the RSS-backed link workflow before resolving its source', async () => {
@@ -170,6 +171,12 @@ describe('experience series', () => {
     expect(saverFeed.body.posts).not.toHaveProperty(followUp)
     expect(followerState.body.bookmarks).toEqual({ follow: true })
     expect(subscriberState.body.bookmarks).toEqual({ subscribe: true })
+    const exported = streamBookmarks(follower.id).find(
+      stream => stream.objectType === 'experience_series' && stream.predicate === 'follow',
+    )!.rows
+    const exportedRows: Record<string, unknown>[] = []
+    for await (const row of exported) exportedRows.push(row)
+    expect(exportedRows).toMatchObject([{ object_id: null, predicate: 'follow' }])
     expect(snapshot).not.toBeNull()
     const recipients = await insertPostNotificationBatch(snapshot!, { afterUserId: null, limit: 5 })
     expect(recipients.map(row => row.user_id)).toEqual([subscriber.id])

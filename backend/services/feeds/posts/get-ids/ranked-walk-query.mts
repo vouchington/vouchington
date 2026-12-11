@@ -143,6 +143,7 @@ export function buildRankedPostFeedPageQueryBody(
     .append(buildDirectMatchCondition(options))
   if (options.cutoff) query.append(sql` AND walk.post_id >= ${getMinUuidv7ForDate(options.cutoff)}`)
   query.append(sql`) OR (walk.delivery_type = 'share'
+    AND eligible_posts.community_id IS NULL
     AND walk.shared_by_id IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM excluded_users WHERE excluded_users.user_id = walk.shared_by_id)`)
   if (options.cutoff) query.append(sql` AND walk.share_sort_at >= ${options.cutoff}`)

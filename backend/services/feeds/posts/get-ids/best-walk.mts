@@ -34,6 +34,7 @@ export function appendBestWalk(
       FROM post_feed_shares
       WHERE post_feed_shares.recipient_user_id = ${currentUserId}
         AND post_feed_shares.post_id = eligible_posts.id
+        AND eligible_posts.community_id IS NULL
         AND post_feed_shares.shared_by_id IS NOT NULL
         AND (NOT EXISTS (
           SELECT 1 FROM excluded_users
