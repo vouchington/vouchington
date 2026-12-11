@@ -1375,14 +1375,6 @@
     "measured": 3441,
     "reason": "The weekly feed window issued more primary-key and follow-eligibility probes across recent items"
   },
-  "rss-feed-item-feed-weekly-selective-text|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
-    "measured": 185,
-    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_url_id_id_idx"
-  },
-  "rss-feed-item-feed-weekly-selective-text|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
-    "measured": 167,
-    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_pkey"
-  },
   "rss-feed-item-feed|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
     "measured": 8212,
     "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"
