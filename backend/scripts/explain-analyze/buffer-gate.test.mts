@@ -1,5 +1,6 @@
 import type { ExplainResult } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
+import { analyzePairedResults } from './analyze-command.mts'
 import { assertBufferBudget } from './buffer-gate.mts'
 
 function bufferCapture(rows: number, hits: number, reads: number): ExplainResult {
@@ -26,6 +27,15 @@ function bufferCapture(rows: number, hits: number, reads: number): ExplainResult
 }
 
 describe('EXPLAIN shared buffer budget', () => {
+  it('rejects a capture that exceeds only the shared-buffer budget on both analyzer passes', () => {
+    const first = bufferCapture(1, 600, 0)
+    const repeated = bufferCapture(1, 550, 0)
+
+    expect(() =>
+      analyzePairedResults('fixture.json', [first], [repeated], {}, ['find-page']),
+    ).toThrow(/EXPLAIN buffer budget exceeded:\n.*findPage.*600\.00 and 550\.00/)
+  })
+
   it('counts the inclusive execution-root hits and reads once per returned row', () => {
     const atLimit = bufferCapture(2, 900, 124)
     const overLimit = bufferCapture(2, 900, 125)
@@ -72,5 +82,23 @@ describe('EXPLAIN shared buffer budget', () => {
     expect(() => assertBufferBudget([bufferCapture(1, 1, 0)], [], {})).toThrow(
       'Missing repeated buffer',
     )
+  })
+
+  it('rejects the exact exceptions within the common budget on both passes', () => {
+    const identity = 'find-page|0|findPage:force_generic_plan|force_generic_plan'
+    const baseline = {
+      [identity]: { measured: 600, reason: 'Existing scan' },
+      'find-page|1|findPage:force_generic_plan|force_generic_plan': {
+        measured: 600,
+        reason: 'Existing scan in an uncaptured statement',
+      },
+    }
+    const cheap = bufferCapture(1, 50, 0)
+    const atBudget = bufferCapture(1, 128, 0)
+    const aboveBudget = bufferCapture(1, 129, 0)
+
+    expect(() => assertBufferBudget([cheap], [aboveBudget], baseline)).not.toThrow()
+    expect(() => assertBufferBudget([aboveBudget], [cheap], baseline)).not.toThrow()
+    expect(() => assertBufferBudget([cheap], [atBudget], baseline)).toThrow(`stale [${identity}]`)
   })
 })
