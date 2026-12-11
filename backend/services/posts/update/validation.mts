@@ -101,32 +101,21 @@ export async function assertValidPostCategoryUpdate(
     changes.structured_data !== undefined
   ) {
     const categories = changes.categories ?? (await getRetainedPostCategories(post.id, options))
-    const finalHashtagKeys = new Set(
-      getPostHashtagKeys({
-        ...changes,
-        title: changes.title ?? post.title,
-        markdown: changes.markdown ?? post.markdown,
-        categories,
-      }),
-    )
+    const categoryInput = {
+      ...changes,
+      title: changes.title ?? post.title,
+      markdown: changes.markdown ?? post.markdown,
+      categories,
+    }
+    const finalHashtagKeys = new Set(getPostHashtagKeys(categoryInput))
     const finalTopicIds = getFinalPostCategoryTopicIds(post, changes, categories)
     const existingCategoryCount = await getPostCategoryStandingCount(post.id, options)
-    await validatePostCategories(
-      creator,
-      membershipPlan,
-      {
-        ...changes,
-        title: changes.title ?? post.title,
-        markdown: changes.markdown ?? post.markdown,
-        categories,
+    await validatePostCategories(creator, membershipPlan, categoryInput, {
+      standingCounts: {
+        existing: existingCategoryCount,
+        final: finalHashtagKeys.size + finalTopicIds.size,
       },
-      {
-        standingCounts: {
-          existing: existingCategoryCount,
-          final: finalHashtagKeys.size + finalTopicIds.size,
-        },
-      },
-    )
+    })
   }
 }
 
