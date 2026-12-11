@@ -17,6 +17,7 @@ interface TopicSectionOptions {
   label: string
   path: string
   rssUrl?: string
+  noIndex?: boolean
 }
 
 export function createTopicSectionMetadata(
@@ -39,6 +40,7 @@ export function createTopicSectionMetadata(
       detectedLanguage: topic.lingua_rs_detected_language,
     }),
     ...(section.rssUrl ? { rssUrl: section.rssUrl } : {}),
+    ...(section.noIndex ? { noIndex: true } : {}),
   })
 }
 

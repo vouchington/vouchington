@@ -105,7 +105,12 @@ describe('topic factory functions', () => {
         experiences_indexable: false,
       } as never)
       const params = Promise.resolve({ id: 'topic-1' })
-      expect(await generateMetadata({ params })).toEqual({ noIndex: true })
+      await generateMetadata({ params })
+      expect(createTopicSectionMetadata).toHaveBeenCalledWith(
+        baseTopic,
+        'topic',
+        expect.objectContaining({ path: 'experiences', noIndex: true }),
+      )
       const result = await ExperiencesPage({
         params,
         searchParams: Promise.resolve({}),
@@ -124,7 +129,7 @@ describe('topic factory functions', () => {
       expect(createTopicSectionMetadata).toHaveBeenCalledWith(
         baseTopic,
         'topic',
-        expect.objectContaining({ path: 'experiences' }),
+        expect.objectContaining({ path: 'experiences', noIndex: false }),
       )
     })
   })
