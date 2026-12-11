@@ -175,8 +175,8 @@ async function captureScenario(
     })
   })
   const secondResults = await captureScenarioTwice(inputs, collectPlan)
-  reportPlanAdvisory(() => assertScenarioFunctionCalls(label, results))
-  reportPlanAdvisory(() => assertScenarioFunctionCalls(label, secondResults))
+  assertScenarioFunctionCalls(label, results)
+  assertScenarioFunctionCalls(label, secondResults)
   completedScenarioIds.push(label)
 }
 

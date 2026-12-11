@@ -84,6 +84,24 @@ function rowsPerLoop(node: PlanNode): number {
   return Number(node['Actual Rows'] ?? 0)
 }
 
+function selectiveScanRows(node: PlanNode): number | undefined {
+  if (node['Node Type'] !== 'Seq Scan' || !node['Actual Loops']) return undefined
+  const returned = rowsPerLoop(node)
+  const discarded = Number(node['Rows Removed by Filter'] ?? 0)
+  const scanned = returned + discarded
+  if (scanned < LARGE_SCAN_ROWS || discarded < SELECTIVE_SCAN_RATIO * returned) return undefined
+  return scanned
+}
+
+export function getSelectiveScanRelations(result: ExplainResult): string[] {
+  return collectPlanNodes(result.plan).flatMap(node => {
+    const relation = node['Relation Name']
+    return typeof relation === 'string' && selectiveScanRows(node) !== undefined
+      ? [parentRelationName(relation)]
+      : []
+  })
+}
+
 function outerInput(node: PlanNode): PlanNode | undefined {
   const children = Array.isArray(node.Plans) ? (node.Plans as PlanNode[]) : []
   return children.find(child => child['Parent Relationship'] === 'Outer')
@@ -99,17 +117,12 @@ function scanFindings(
   const alternative = result.no_seq_scan_total_cost
   const findings = new Map<string, number>()
   for (const node of nodes) {
-    if (node['Node Type'] !== 'Seq Scan' || !node['Actual Loops']) continue
     const name = node['Relation Name']
-    if (typeof name !== 'string') continue
+    const scanned = selectiveScanRows(node)
+    if (typeof name !== 'string' || scanned === undefined) continue
     const relation = parentRelationName(name)
     if (knownScans.includes(relation)) continue
-    const returned = rowsPerLoop(node)
-    const discarded = Number(node['Rows Removed by Filter'] ?? 0)
-    const scanned = returned + discarded
-    if (scanned < LARGE_SCAN_ROWS || discarded < SELECTIVE_SCAN_RATIO * returned) continue
-    // A similarly priced alternative is a legitimate choice. With no usable index, a scan
-    // still qualifies when it discards the overwhelming majority of a large relation.
+    // A scan can pass when the probe finds a comparable index path.
     if (alternative !== undefined && alternative >= cost / 2) continue
     const key = `scanned:${relation}`
     findings.set(key, Math.max(findings.get(key) ?? 0, scanned))

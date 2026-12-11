@@ -1,7 +1,9 @@
 import type { ExplainResult, PlanNode } from '@vouchington/explain-plan'
 import { describe, expect, it, vi } from 'vitest'
 import { analyzePairedResults } from './analyze-command.mts'
+import { getSelectiveScanRelations } from './excessive-plan-work.mts'
 import { assertNoGenericPlanRegressions } from './generic-plan-regressions.mts'
+import { costWithoutSeqScan } from './seq-scan-ties.mts'
 
 describe('explain analyze paired results', () => {
   it('classifies and displays the same baseline and heavy names', () => {
@@ -83,15 +85,23 @@ describe('explain analyze paired results', () => {
   })
 
   it('accepts a selective scan when the index alternative costs about the same', () => {
-    const tied = {
-      ...measuredPlan({
-        ...wholeScan(25),
-        'Rows Removed by Filter': 49_975,
-        'Total Cost': 900,
-        Filter: '(archived IS FALSE)',
-      }),
-      no_seq_scan_total_cost: 880,
+    // The legacy large-table registry does not include urls.
+    const scan = {
+      ...wholeScan(25),
+      'Relation Name': 'urls',
+      'Rows Removed by Filter': 49_975,
+      'Total Cost': 900,
     }
+    const result = measuredPlan(scan)
+    const relations = getSelectiveScanRelations(result)
+    expect(relations).toEqual(['urls'])
+    expect(costWithoutSeqScan(result.plan, relations)).toBeUndefined()
+    const alternative = costWithoutSeqScan(
+      { Plan: { ...scan, 'Node Type': 'Index Scan', 'Total Cost': 880 } },
+      relations,
+    )
+    expect(alternative).toBe(880)
+    const tied = { ...result, no_seq_scan_total_cost: alternative }
     expect(() => analyzePairedResults('fixture.json', [tied], [tied])).not.toThrow()
   })
 

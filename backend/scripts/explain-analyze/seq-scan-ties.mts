@@ -40,9 +40,7 @@ export function costWithoutSeqScan(
 ): number | undefined {
   const stillScanned = new Set(
     collectNodes(probePlan).flatMap(node =>
-      node.seqScan && node.relationName && isLargeTable(node.relationName, PLAN_ANALYSIS_OPTIONS)
-        ? [parentRelationName(node.relationName)]
-        : [],
+      node.seqScan && node.relationName ? [parentRelationName(node.relationName)] : [],
     ),
   )
   if (scannedRelations.some(relation => stillScanned.has(relation))) return undefined

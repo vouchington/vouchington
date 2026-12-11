@@ -88,9 +88,10 @@ the timeout as a query-plan failure or rerunning the job.
 - **Plan mode in CI baseline identities.** CI runs compare mode, so an `auto` baseline key has no
   effect there. For the buffer baseline, record only the plan modes with confirmed overages.
   Copy each exact identity from a compare-mode capture.
-- Exact index and plan-shape expectations, timing, resource pressure, and the existing statistics
-  sample baseline provide diagnostics. Scenario result and capture integrity checks still verify
-  the fixture and its statements.
+- Exact index and plan-shape expectations, timing, resource pressure, function-call caps, and the
+  existing statistics sample baseline provide diagnostics. Scenario result and capture integrity
+  checks still verify the fixture and its statements, including required evidence for function calls
+  in each capture pass.
 - Materialized views cannot be explained through `REFRESH`, so their scenarios explain the defining
   query from `pg_get_viewdef`.
 

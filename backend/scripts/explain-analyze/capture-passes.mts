@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import { explainAnalyze } from '@voucha/test-helpers/explain-analyze'
+import { getSelectiveScanRelations } from './excessive-plan-work.mts'
 import { assertAnalyzablePlan, assertRequiredPlanShape } from './plan-gates.mts'
 import { reportPlanAdvisory } from './plan-advisory.mts'
 import { MissingStatisticsError, reportGatedTableSample } from './statistics-sample-guard.mts'
@@ -61,12 +62,13 @@ function explainCaptured(
 async function probeSeqScanAlternative(input: Capture, result: ProbedExplainResult) {
   const scannedRelations = getLargeTableSeqScanRelations(result, PLAN_ANALYSIS_OPTIONS)
   await probeBaselinedScans(input, result, scannedRelations)
-  if (scannedRelations.length === 0) return
+  const probedRelations = [...new Set([...scannedRelations, ...getSelectiveScanRelations(result)])]
+  if (probedRelations.length === 0) return
   const probe = await explainCaptured(input, {
     localSettings: { ...input.localSettings, enable_seqscan: 'off' },
     planOnly: true,
   })
-  result.no_seq_scan_total_cost = costWithoutSeqScan(probe.plan, scannedRelations)
+  result.no_seq_scan_total_cost = costWithoutSeqScan(probe.plan, probedRelations)
 }
 
 // The mirror image: a baselined scan the planner skipped this run may only have lost a coin flip.

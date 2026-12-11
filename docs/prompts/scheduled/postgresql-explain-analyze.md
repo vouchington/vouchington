@@ -18,7 +18,7 @@ Run the same steps as `.github/workflows/explain-analyze.yml` (custom and generi
 
 If PostgreSQL cannot run here, download the `explain-analyze-results` artifact from the newest `main` run of the Nightly workflow (`nightly.yml`), whatever its conclusion, and review `results-*.json` (kept 7 days; a failed run leaves only per-shard `explain-analyze-results-<shard>` artifacts, and `pruning-proof-*.json` only when present). If neither works, report `Outcome: incomplete`.
 
-If a plan-shape gate fails, read the `results-*.json` in `backend/scripts/explain-analyze/output/` before the thrown message: `collectAndGate()` in `run-support.mts` records each result before gating it.
+Read capture advisories on stderr for plan-shape findings. When the paired analyzer reports excessive plan work, use the capture identity from the error to find the query in the matching `results-*.json` and `repeat-*.json` in `backend/scripts/explain-analyze/output/`.
 
 ## Choose the work
 
