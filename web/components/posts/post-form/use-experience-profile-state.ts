@@ -17,6 +17,7 @@ export function useExperienceProfileState({
   structuredData,
   setStructuredData,
   setSaveToProfile,
+  onSubjectChange,
 }: {
   initialProfile?: FinancialProfile | null
   initialLoadFailed: boolean
@@ -27,6 +28,7 @@ export function useExperienceProfileState({
   structuredData?: StructuredDataState
   setStructuredData: Dispatch<SetStateAction<StructuredDataState>>
   setSaveToProfile: (save: boolean) => void
+  onSubjectChange?: () => void
 }) {
   const [selectedSubjectId, setSelectedSubjectId] = useState(
     initialSubjectId ?? currentUserId ?? '',
@@ -66,6 +68,7 @@ export function useExperienceProfileState({
 
   const handleSubjectChange = (individualId: string) => {
     if (isEdit || !currentUserId || individualId === selectedSubjectId) return
+    onSubjectChange?.()
     setSelectedSubjectId(individualId)
     setProfile(null)
     setSaveToProfile(false)

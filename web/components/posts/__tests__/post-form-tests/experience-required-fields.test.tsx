@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ApiError } from '@vouchington/api-client'
 import type { FinancialProfile } from '@/types/my'
+import { uploadPostProof } from '@/lib/api/client/post-proof'
 import { PostForm } from '../../post-form'
 
 const cardTopic = { id: 'card-1', name: 'Test Card', vertical: 'credit_card' as const }
@@ -45,8 +46,12 @@ describe('PostForm experience required fields', () => {
     expect(screen.getByLabelText(/optional proof/i)).toBeInTheDocument()
   })
 
-  it('discards drafts from both report formats when the subject changes', async () => {
+  it('discards both report drafts and proof when the subject changes', async () => {
     mockGetMyFinancialProfileClient.mockResolvedValueOnce({ financial_profile: null })
+    mockCreatePost.mockResolvedValueOnce({
+      post: { ...mockDiscussion, id: 'experience-1', post_type: 'experience' },
+    })
+    mockRouterPush.mockClear()
     render(
       <PostForm
         postType='experience'
@@ -55,6 +60,9 @@ describe('PostForm experience required fields', () => {
         experienceSubjectOptions={[{ individual_id: 'member-1', name: 'Casey' }]}
       />,
     )
+    fireEvent.change(screen.getByLabelText(/optional proof/i), {
+      target: { files: [new File(['proof'], 'approval.pdf', { type: 'application/pdf' })] },
+    })
     fillRequiredFields()
     const format = screen.getByLabelText('Report format')
     fireEvent.change(format, { target: { value: '' } })
@@ -66,6 +74,13 @@ describe('PostForm experience required fields', () => {
     fireEvent.change(format, { target: { value: 'credit_card' } })
     expect(screen.getByLabelText('Attempt')).toHaveValue('')
     expect(screen.queryByRole('checkbox', { name: 'Add this card to their profile' })).toBeNull()
+    expect((screen.getByLabelText(/optional proof/i) as HTMLInputElement).files).toHaveLength(0)
+    fillContent()
+    fillRequiredFields()
+    await waitFor(() => expect(screen.getByText('Post')).toBeEnabled())
+    fireEvent.click(screen.getByText('Post'))
+    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith('/experience/experience-1'))
+    expect(uploadPostProof).not.toHaveBeenCalled()
   })
 
   it.each([false, true])('only adds the approved card when opted in (%s)', async optedIn => {

@@ -80,6 +80,7 @@ export function PostForm(props: PostFormProps) {
             <Label htmlFor='post-proof-file'>{t('shared.proof.optionalFileLabel')}</Label>
             <p>{t('shared.proof.privacy')}</p>
             <Input
+              key={form.experienceProfile.selectedSubjectId}
               id='post-proof-file'
               type='file'
               accept='image/png,image/jpeg,application/pdf'

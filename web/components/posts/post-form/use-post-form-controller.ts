@@ -93,6 +93,7 @@ export function usePostFormController({
     experienceTemplateKey,
     setStructuredData,
     setSaveToProfile,
+    onSubjectChange: () => setProofFile(null),
   })
   const slugRef = useRef(post?.slug ?? '')
   const initialSlugRef = useRef(post?.slug ?? '')

@@ -57,6 +57,11 @@ vi.mock(import('@/lib/api/client/financial-profile'), () => ({
   updateMyFinancialProfile: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('@/lib/api/client/post-proof'), async importOriginal => ({
+  ...(await importOriginal()),
+  uploadPostProof: vi.fn<VitestLooseMock>(),
+}))
+
 vi.mock(import('@/lib/api/client/entity-relations'), () => ({
   createEntityRelation: vi.fn<VitestLooseMock>(),
 }))
