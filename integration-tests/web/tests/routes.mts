@@ -46,9 +46,10 @@ describe('web route tests', () => {
         (['discussions', 'reviews', 'experiences'] as const).map(tab => ({ id, slug, tab })),
       ),
     )('$slug/$tab loads', async ({ id, slug, tab }) => {
-      const result = await client.loadPage(`/${slug}/${id}/${tab}`, `route-${slug}-${tab}`)
-      expect(result.response.status).not.toBe(404)
-      expect(parseHtml(result.html, result.response.url).querySelector('h1')).toBeTruthy()
+      const response = await client.request(`/${slug}/${id}/${tab}`)
+      expect(response.status).toBe(200)
+      const html = await response.text()
+      expect(parseHtml(html, response.url).querySelector('h1')).toBeTruthy()
     })
 
     it('invalid topic slug returns 404', async () => {
