@@ -29,7 +29,6 @@ export type PostType = BackendPostType
 export type PostBroadcast = BackendPostBroadcast
 export type PostPrivacy = BackendPostPrivacy
 
-// Types with Date→string conversion
 export type PostMetrics = Serialized<BackendPostMetrics>
 
 // Election types — no Date fields, structurally identical
