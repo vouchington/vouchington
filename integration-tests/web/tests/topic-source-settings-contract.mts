@@ -52,31 +52,62 @@ describe('typed source management contracts', () => {
   })
 
   // One page request per case, like the about settings cases above: seven requests in one case
-  // left too little of the five-second budget for a slow moment on a shared CI runner.
-  async function sourceSettingsStatus(slug: string, id: string): Promise<number> {
-    await authenticateAdminWithVerifiedMfa(client)
-    const response = await client.request(`/${slug}/${id}/settings/source`, {
-      userAgent: PLAYWRIGHT_CHROME_UA,
+  // left too little of the five-second budget for a slow moment on a shared CI runner. Each case
+  // passes its path literally to client.request so the route coverage check can read it.
+  const options = { userAgent: PLAYWRIGHT_CHROME_UA }
+
+  describe('rejects source settings for typed non-source topics', () => {
+    beforeEach(() => authenticateAdminWithVerifiedMfa(client))
+
+    it('bank account', async () => {
+      const { id } = await createTestTopic({ topic_type: 'bank_account' })
+      expect((await client.request(`/bank-account/${id}/settings/source`, options)).status).toBe(
+        404,
+      )
     })
-    return response.status
-  }
 
-  it.each(seededAboutTopics)('rejects source settings for a %s topic', async (slug, id) => {
-    expect(await sourceSettingsStatus(slug, id)).toBe(404)
-  })
+    it('fediverse instance', async () => {
+      const { id } = await createTestTopic({ topic_type: 'fediverse_instance' })
+      expect((await client.request(`/instance/${id}/settings/source`, options)).status).toBe(404)
+    })
 
-  it.each([
-    ['bank-account', 'bank_account'],
-    ['instance', 'fediverse_instance'],
-  ] as const)('rejects source settings for a %s topic', async (slug, topicType) => {
-    const topic = await createTestTopic({ topic_type: topicType })
-    expect(await sourceSettingsStatus(slug, topic.id)).toBe(404)
+    it('card', async () => {
+      const id = SEEDED_IDS.topic
+      expect((await client.request(`/card/${id}/settings/source`, options)).status).toBe(404)
+    })
+
+    it('rewards program', async () => {
+      const id = SEEDED_IDS.rewardsProgram
+      expect((await client.request(`/rewards-program/${id}/settings/source`, options)).status).toBe(
+        404,
+      )
+    })
+
+    it('rewards program status', async () => {
+      const id = SEEDED_IDS.rewardsProgramStatus
+      const response = await client.request(
+        `/rewards-program-status/${id}/settings/source`,
+        options,
+      )
+      expect(response.status).toBe(404)
+    })
+
+    it('referral program', async () => {
+      const id = SEEDED_IDS.referralProgram
+      expect(
+        (await client.request(`/referral-program/${id}/settings/source`, options)).status,
+      ).toBe(404)
+    })
+
+    it('generic topic', async () => {
+      const id = SEEDED_IDS.genericTopic
+      expect((await client.request(`/topic/${id}/settings/source`, options)).status).toBe(404)
+    })
   })
 
   it('renders source settings for an RSS feed', async () => {
     await authenticateAdminWithVerifiedMfa(client)
     const source = await createTestTopic({ topic_type: 'rss_feed' })
-    const options = { userAgent: PLAYWRIGHT_CHROME_UA }
     const accepted = await client.loadPage(
       `/source/${source.id}/settings/source`,
       'source-guard-accepted',
