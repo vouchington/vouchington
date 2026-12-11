@@ -43,6 +43,15 @@ eligible first community post. Community services retain ban-evasion detection p
 author tombstone is not a moderation subject. Keeping this boundary avoids a cyclic dependency
 between post mutation and community moderation.
 
+Ban-evasion history scans page eligible banned authors and their posts in UUID order. Each worker
+run uses the current `ban_embedding_history_row_budget` and enqueues the next cursor with the
+strongest cosine match and first exact content hash match found so far. The existing lookback
+applies to bans. Post history runs through the scan's initial upper UUID bound, and a triggering
+post restricts only the candidate side of the comparison. The worker scores completed scans and
+rechecks winning pairs against current state before using them. Each continuation uses a stable
+job ID derived from the initiating job and page so retrying an enqueue cannot create duplicate
+pages.
+
 - **Authorization lives in `authorization.mts` as `currentUserCan*`.** One file per service means
   the REST route, the MCP tool and the worker ask the same question. SQL visibility filters belong
   there too.

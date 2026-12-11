@@ -7,6 +7,7 @@ const defaultFields = {
   summary_email_batch_size: 250,
   member_metric_invalidation_page_size: 500,
   lift_all_active_ban_limit: 100,
+  ban_embedding_history_row_budget: 64,
 }
 
 /** Hard ceilings for the current runtime configuration contract. */
@@ -16,6 +17,7 @@ export const communitiesWorkMaxValues = {
   summary_email_batch_size: 2500,
   member_metric_invalidation_page_size: 5000,
   lift_all_active_ban_limit: 500,
+  ban_embedding_history_row_budget: 256,
 }
 
 export const communitiesWorkConfig = new DynamicConfig({
@@ -26,6 +28,7 @@ export const communitiesWorkConfig = new DynamicConfig({
     summary_email_batch_size: 'number',
     member_metric_invalidation_page_size: 'number',
     lift_all_active_ban_limit: 'number',
+    ban_embedding_history_row_budget: 'number',
   },
   defaultFields,
 })

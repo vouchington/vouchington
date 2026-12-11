@@ -8,7 +8,32 @@ export const MODERATION_SIGNALS_DOMAIN = defineBackgroundDomain({
 })
 
 export type SpamDetectionData = { versionId: string }
-export type BanEvasionData = { communityId: string; userId: string; postId?: string }
+export type BanHistoryMatch = {
+  banId: string
+  sourceUserId: string
+  sourcePostId: string
+  candidatePostId: string
+}
+
+export type BanEmbeddingHistoryCursor = {
+  asOf: string
+  afterPresenceId?: string
+  hasCandidate?: boolean
+  afterBanId: string
+  banId?: string
+  afterSourceId?: string
+  sourceId?: string
+  afterCandidateId?: string
+  best?: BanHistoryMatch & { score: number }
+  hashMatch?: BanHistoryMatch
+}
+
+export type BanEvasionData = {
+  communityId: string
+  userId: string
+  postId?: string
+  history?: { rootJobId: string; page: number; cursor: BanEmbeddingHistoryCursor }
+}
 
 const RETENTION = { removeOnComplete: 100, removeOnFail: 100 } as const
 

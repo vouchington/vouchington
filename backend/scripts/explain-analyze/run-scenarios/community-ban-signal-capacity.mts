@@ -2,16 +2,11 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { BAN_EVASION_BAN_LOOKBACK_DAYS } from '@services/communities/ban-evasion/config'
-import { checkContentHashMatchToBannedPosts } from '@services/communities/ban-evasion/signals'
-import { registerScenarioContract } from '../plan-expectations.mts'
-import { runAndCapture, seedUser } from '../run-support.mts'
+import { seedUser } from '../run-support.mts'
 import { resolveSeedAnchor, SEED_ANCHOR_DATE_ENV } from '../seed-data/seed-anchor.mts'
-import { runCommunityBanEmbeddingCapacity } from './community-ban-embedding-capacity.mts'
+import { runCommunityBanHistoryCapacity } from './community-ban-embedding-capacity.mts'
 import { runCommunityBanReferralSignalCapacity } from './community-ban-referral-signal-capacity.mts'
 
-const QUERY = 'checkContentHashMatchToBannedPosts'
-const TRIGGER_SCENARIO = 'community-ban-hash-triggering-post'
-const HISTORY_SCENARIO = 'community-ban-hash-candidate-history'
 const HISTORICAL_POSTS = 128
 const ACTIVE_BANS = 64
 
@@ -45,7 +40,8 @@ async function seedBanSignalPosts(
     )
     INSERT INTO community_bans (id, community_id, user_id, banned_by_id, expires_at, lifted_at, case_id)
     SELECT uuidv7($5::timestamptz - CURRENT_TIMESTAMP
-      - CASE WHEN n = 5 THEN ($4::int + 1) * interval '1 day' ELSE interval '2 days' END),
+      - CASE WHEN n = 5 THEN ($4::int + 1) * interval '1 day'
+        WHEN n = 2 THEN interval '3 days' ELSE interval '2 days' END),
       ($2::uuid[])[CASE WHEN n = 6 THEN 2 ELSE 1 END], users.id, $3,
       CASE WHEN n = 4 THEN CURRENT_TIMESTAMP - interval '1 day' END,
       CASE WHEN n = 3 THEN CURRENT_TIMESTAMP - interval '1 day' END, cases.id
@@ -88,63 +84,8 @@ export async function runCommunityBanSignalCapacity(): Promise<void> {
   const stalePostId = posts.find(post => post.title === '1-1')?.id
   const matchingPostId = posts.find(post => post.title === `1-${HISTORICAL_POSTS}`)?.id
   assert.ok(stalePostId && matchingPostId)
-  const match = { matched: true, score: 1, sourceUserId: bannedId }
-  registerScenarioContract(TRIGGER_SCENARIO, {
-    allowEmptyResult: true,
-    expectations: [
-      { kind: 'maxProcessedRows', relation: 'posts', max: 3, captureIndex: 0 },
-      { kind: 'maxProcessedRows', relation: 'community_bans', max: 1, captureIndex: 0 },
-      // Main's custom miss probes the post hash for every active ban.
-      // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7192123257
-      { kind: 'maxProcessedRows', relation: 'posts', max: 321, captureIndex: 1 },
-      { kind: 'maxProcessedRows', relation: 'community_bans', max: 66, captureIndex: 1 },
-    ],
-    crossPartition: {
-      posts: 'The source post can predate both the triggering post and its ban.',
-    },
-  })
-  await runAndCapture(
-    TRIGGER_SCENARIO,
-    async () => {
-      assert.deepEqual(
-        await checkContentHashMatchToBannedPosts(communityId, candidateId, matchingPostId, {
-          query: transaction,
-        }),
-        match,
-      )
-      assert.deepEqual(
-        await checkContentHashMatchToBannedPosts(communityId, candidateId, stalePostId, {
-          query: transaction,
-        }),
-        { matched: false, score: 0 },
-      )
-    },
-    undefined,
-    QUERY,
-    { transaction, exactCapturedNames: [QUERY, QUERY] },
-  )
-
-  registerScenarioContract(HISTORY_SCENARIO, {
-    expectations: [
-      { kind: 'maxProcessedRows', relation: 'posts', max: 3 },
-      { kind: 'maxProcessedRows', relation: 'community_bans', max: 1 },
-    ],
-    crossPartition: { posts: 'Candidate and banned-user posts can span historical partitions.' },
-  })
-  await runAndCapture(
-    HISTORY_SCENARIO,
-    async () => {
-      assert.deepEqual(
-        await checkContentHashMatchToBannedPosts(communityId, candidateId, undefined, {
-          query: transaction,
-        }),
-        match,
-      )
-    },
-    undefined,
-    QUERY,
-    { transaction, exactCapturedNames: [QUERY] },
-  )
+  const history = { communityId, candidateId, bannedId, matchingPostId, stalePostId }
+  await runCommunityBanHistoryCapacity(transaction, history, 'hash')
 
   await transaction(
     `/* seedCommunityBanEmbeddingVectors */
@@ -165,13 +106,6 @@ export async function runCommunityBanSignalCapacity(): Promise<void> {
       candidateId,
     ],
   )
-  await runCommunityBanEmbeddingCapacity(
-    transaction,
-    communityId,
-    candidateId,
-    bannedId,
-    matchingPostId,
-    stalePostId,
-  )
+  await runCommunityBanHistoryCapacity(transaction, history, 'embedding')
   await runCommunityBanReferralSignalCapacity(transaction, communityId, userIds)
 }
