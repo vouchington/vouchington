@@ -1,6 +1,6 @@
 import { beginTransaction } from '@data-stores/psql'
 import type { PrivateUser } from '../services/users/types.mts'
-import { uploadPostProofInTransaction } from '../services/posts/proof-files.mts'
+import { uploadPostProofInTransaction } from '../services/posts/proof-upload.mts'
 import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
 import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
 

@@ -20,7 +20,7 @@ export function loadPostUpdateTopics(
 // post_review_topic_ratings are intentionally excluded: updatePost() never writes those
 // tables, and their own write sites (runRelationPublicationMutation, post-ratings CRUD)
 // already record their own impactedTopicIds.
-export async function getPreviousPostPublicationTopicIds(
+async function getPreviousPostPublicationTopicIds(
   query: TransactionQuery,
   postId: string,
   shouldLoad: boolean,
