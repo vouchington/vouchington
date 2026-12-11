@@ -26,11 +26,14 @@ See also:
 ## Post proof
 
 Verified members on an active paid plan can flag a post for proof. Site moderators can request
-proof from the author with a deadline. The report stays pending while proof is requested, and the
-author receives a notification linking to the post. A recurring job removes posts with unanswered
+proof from the author with a deadline. Dynamic configuration sets the prefilled response period
+and the minimum allowed response period, initially seven days and 72 hours. The report stays
+pending while proof is requested, and the author receives a notification linking to the post. A
+recurring job removes posts with unanswered
 requests through the existing appealable moderation flow. An open hold defers that removal. An
 upload submitted by the deadline satisfies it even if the author later removes the file.
-A separate removal leaves the request pending, so expiry can resume after reinstatement.
+A separate removal leaves the request pending, so expiry can resume after reinstatement. An edit
+to the post leaves a proof-expiry removal in place until it is reversed through moderation.
 
 A member can file an ordinary moderation report and a proof flag for the same post. Staff can act
 on each report independently. Public transparency totals count proof flags under Other.
@@ -38,13 +41,18 @@ on each report independently. Public transparency totals count proof flags under
 Authors can also attach proof when creating a review or data point. The upload asks authors to
 cover account numbers and other personal details. Uploaded files live in encrypted private
 storage tied to the post. Only administrators can download them. An administrator verifies a
-specific attachment, which adds a public badge and settles any open request. Settling a report
-retains the attachment, and author removal clears the verification badge.
+specific attachment against the post's structured facts, which adds a public badge and settles any
+open request. Edits to ratings or structured experience fields, including amounts and dates, clear
+the badge and require a fresh verification. Edits to the post's title or body keep the badge.
+Settling a report retains the attachment, and author removal clears the verification badge.
 
 Administrators can place and release post-scoped legal holds. An open hold blocks author proof
-removal and post deletion. Posts retain evidence until author removal or post deletion. The
-copyright restriction holds are scoped to copyright claims, so post holds follow their placement
-and release lifecycle with a post foreign key.
+removal and post deletion. Posts retain evidence until author removal or post deletion.
+Administrators must provide a case reference when placing a hold. The hold record keeps that
+reference, the post identity, and the placing and releasing actors and times after post deletion.
+Released records are removed after the configured retention period, seven years by default.
+Copyright restriction holds are scoped to copyright claims, so post holds follow their placement
+and release lifecycle with a retained post identity.
 
 ## Reports about a community moderator's own content
 

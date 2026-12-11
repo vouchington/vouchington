@@ -2,13 +2,13 @@
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useState, type SubmitEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError, { onSuccess } from '@/lib/on-error'
-import { requestPostProof } from '@/lib/api/client/post-proof'
+import { getProofDeadlineSettings, requestPostProof } from '@/lib/api/client/post-proof'
 
 export function ReportProofRequest({
   reportId,
@@ -22,13 +22,40 @@ export function ReportProofRequest({
   const t = useTranslations()
   const locale = useUiLocale()
   const [deadline, setDeadline] = useState('')
+  const [minimumHours, setMinimumHours] = useState<number | null>(null)
+  const [settingsError, setSettingsError] = useState(false)
+  const [settingsRevision, setSettingsRevision] = useState(0)
   const [requested, setRequested] = useState(requestedUntil ?? null)
   const [busy, setBusy] = useState(false)
   const [invalidDeadline, setInvalidDeadline] = useState(false)
+  useEffect(() => {
+    if (requestedUntil) return
+    const controller = new AbortController()
+    getProofDeadlineSettings(controller.signal)
+      .then(settings => {
+        if (controller.signal.aborted) return
+        setMinimumHours(settings.minimumHours)
+        const date = new Date(Date.now() + settings.defaultHours * 3_600_000 + 59_999)
+        const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+        setDeadline(local.toISOString().slice(0, 16))
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setSettingsError(true)
+          onError(err, { fallback: t('shared.proof.loadFailed') })
+        }
+      })
+    return () => controller.abort()
+  }, [requestedUntil, settingsRevision, t])
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const date = new Date(deadline)
-    if (!deadline || !Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
+    if (
+      !deadline ||
+      minimumHours === null ||
+      !Number.isFinite(date.getTime()) ||
+      date.getTime() < Date.now() + minimumHours * 3_600_000
+    ) {
       setInvalidDeadline(true)
       return
     }
@@ -49,6 +76,18 @@ export function ReportProofRequest({
     return (
       <p>{t('shared.proof.requestedUntil', { deadline: formatUtcDateTime(requested, locale) })}</p>
     )
+  if (settingsError)
+    return (
+      <Button
+        type='button'
+        onClick={() => {
+          setSettingsError(false)
+          setSettingsRevision(value => value + 1)
+        }}
+      >
+        {t('shared.proof.retryLoad')}
+      </Button>
+    )
   return (
     <form
       onSubmit={submit}
@@ -62,10 +101,12 @@ export function ReportProofRequest({
         value={deadline}
         onChange={event => setDeadline(event.target.value)}
       />
-      {invalidDeadline && <p role='alert'>{t('shared.proof.invalidDeadline')}</p>}
+      {invalidDeadline && (
+        <p role='alert'>{t('shared.proof.minimumDeadline', { hours: minimumHours })}</p>
+      )}
       <Button
         type='submit'
-        disabled={disabled || busy || !deadline}
+        disabled={disabled || busy || !deadline || minimumHours === null}
       >
         {t('shared.proof.request')}
       </Button>

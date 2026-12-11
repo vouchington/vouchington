@@ -23,6 +23,7 @@ function mockTransport() {
       return Response.json({
         hasProof: true,
         proofId,
+        canVerify: true,
         proofRequestedUntil: null,
         proofVerified: false,
         legalHold: false,
@@ -86,7 +87,7 @@ describe('post proof API', () => {
     const fetch = mockTransport()
     await removePostProof(postId)
     await verifyPostProof(postId, proofId)
-    await placePostProofHold(postId)
+    await placePostProofHold(postId, 'Matter 123')
     await liftPostProofHold(postId)
     await requestPostProof(reportId, '2026-12-31T12:00:00.000Z')
     expect(fetch).toHaveBeenCalledWith(proofPath, expect.objectContaining({ method: 'DELETE' }))
@@ -96,7 +97,10 @@ describe('post proof API', () => {
     )
     expect(fetch).toHaveBeenCalledWith(
       `${proofPath}/hold`,
-      expect.objectContaining({ method: 'POST', body: '{}' }),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ caseReference: 'Matter 123' }),
+      }),
     )
     expect(fetch).toHaveBeenCalledWith(
       `${proofPath}/hold`,
@@ -117,6 +121,7 @@ describe('post proof API', () => {
     [null, 'proof.bin'],
   ])('downloads the file with a safe filename for %s', async (disposition, filename) => {
     const headers = new Headers()
+    headers.set('X-Proof-Id', proofId)
     if (disposition) headers.set('Content-Disposition', disposition)
     const fetch = vi
       .fn<typeof globalThis.fetch>()
@@ -124,6 +129,7 @@ describe('post proof API', () => {
     vi.stubGlobal('fetch', fetch)
     const result = await downloadPostProof(postId)
     expect(result.filename).toBe(filename)
+    expect(result.proofId).toBe(proofId)
     expect(await result.file.text()).toBe('proof bytes')
     expect(fetch).toHaveBeenCalledWith(
       `${proofPath}/file`,
@@ -133,6 +139,14 @@ describe('post proof API', () => {
         signal: expect.any(AbortSignal),
       }),
     )
+  })
+
+  it('rejects a download without an attachment identity', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response('proof')),
+    )
+    await expect(downloadPostProof(postId)).rejects.toBeInstanceOf(Error)
   })
 
   it('propagates structured download errors', async () => {

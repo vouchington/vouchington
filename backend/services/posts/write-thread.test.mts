@@ -38,7 +38,7 @@ describe('delegated write context hydration', () => {
     expect(queries.filter(item => item.text.includes('getPostsByAnyBatch'))).toHaveLength(1)
     expect(queries.filter(item => item.text.includes('getPostByAny'))).toHaveLength(1)
     await withHeldPostUpdateForTest(root, () =>
-      withPostgresTransactionForTest(query => lockDelegatedPostThread(query, ids.at(-1)!)),
+      withPostgresTransactionForTest(query => lockDelegatedPostThread(ids.at(-1)!, { query })),
     )
   })
 })

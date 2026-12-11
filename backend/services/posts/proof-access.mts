@@ -6,14 +6,24 @@ import type { PostType } from './types.mts'
 import { isAdminUser } from '@services/users/authorization'
 import { lockDelegatedPostThread } from './delegated-write-locks.mts'
 
+export function currentUserCanVerifyPostProof(
+  currentUser: PrivateUser,
+  post: { created_by_id: string | null },
+): boolean {
+  return (
+    isAdminUser(currentUser) && !currentUser.suspended_at && post.created_by_id !== currentUser.id
+  )
+}
+
 export async function getPostProofState(currentUser: PrivateUser, postId: string) {
   const { rows } = await write<{
+    created_by_id: string | null
     proof_id: string | null
     proof_verified: boolean
     proof_deadline_at: Date | null
     legal_hold: boolean
   }>(sql`/* getPostProofState */
-    SELECT proof.id AS proof_id, proof.verified_at IS NOT NULL AS proof_verified,
+    SELECT post.created_by_id, proof.review_id AS proof_id, proof.verified_at IS NOT NULL AS proof_verified,
       report.proof_deadline_at,
       EXISTS (
         SELECT 1 FROM post_proof_legal_holds hold
@@ -32,6 +42,7 @@ export async function getPostProofState(currentUser: PrivateUser, postId: string
   return {
     hasProof: row.proof_id !== null,
     proofId: isAdmin ? row.proof_id : null,
+    canVerify: currentUserCanVerifyPostProof(currentUser, row),
     proofVerified: row.proof_verified,
     proofRequestedUntil: row.proof_deadline_at,
     legalHold: row.legal_hold,
@@ -40,7 +51,7 @@ export async function getPostProofState(currentUser: PrivateUser, postId: string
 
 export async function lockPostForProof(query: TransactionQuery, postId: string) {
   // Use the same post-row writer lock as deletion so a post cannot disappear during a proof write.
-  await lockDelegatedPostThread(query, postId)
+  await lockDelegatedPostThread(postId, { query })
   const { rows } = await query<{
     created_by_id: string | null
     post_type: PostType

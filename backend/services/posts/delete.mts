@@ -39,7 +39,7 @@ export const deletePost = async (
       },
       async () => {
         if (options?.delegated) {
-          await lockDelegatedPostThread(query, post.id)
+          await lockDelegatedPostThread(post.id, { query })
           await loadWritablePost(deleter, post.id, 'delete', { query })
         }
       },

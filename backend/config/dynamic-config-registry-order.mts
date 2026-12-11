@@ -69,6 +69,7 @@ export const REGISTRY_ORDER = [
   'stories-work-config',
   'remote-actors-work-config',
   'posts-work-config',
+  'post-proof-deadline-config',
   'media-delivery-safety-work-config',
   'entity-relations-work-config',
   'relation-limits-config',

@@ -37,7 +37,7 @@ export async function createPostProofExpirySweepFixture() {
   }
   items.sort((a, b) => a.reportId.localeCompare(b.reportId))
   const { rows: holds } = await write<{ id: string }>(
-    '/* holdSweepPost */ INSERT INTO post_proof_legal_holds (post_id, placed_by_id) VALUES ($1, $2) RETURNING id',
+    "/* holdSweepPost */ INSERT INTO post_proof_legal_holds (post_id, placed_by_id, case_reference) VALUES ($1, $2, 'test case') RETURNING id",
     [items[0]!.postId, actor.id],
   )
   return {

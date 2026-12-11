@@ -15,6 +15,8 @@ export const POSTS_MODERATION_SCENARIO_IDS: readonly string[] = [
   'media-delivery-recovery-empty',
   ...DELEGATED_WRITE_SCENARIO_IDS,
   ...HOUSEHOLD_LIMIT_SCENARIO_IDS,
+  'post-proof-expiry-first',
+  'post-proof-expiry-deep',
   'post-moderation-retention-idle-keepers',
   'post-moderation-version-retention-page',
   'post-moderation-pass-evidence-idle-keepers',

@@ -1,5 +1,4 @@
 'use client'
-
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useEffect, useRef, useState, useTransition } from 'react'
@@ -8,18 +7,16 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
+import { PostProofHoldControls } from './post-proof-hold-controls'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
   downloadPostProof,
   getPostProof,
-  liftPostProofHold,
-  placePostProofHold,
   removePostProof,
   uploadPostProof,
   verifyPostProof,
   type PostProofStatus,
 } from '@/lib/api/client/post-proof'
-
 export function PostProofControls({
   postId,
   isOwner,
@@ -39,7 +36,7 @@ export function PostProofControls({
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [revision, setRevision] = useState(0)
-
+  const [downloadedProofId, setDownloadedProofId] = useState<string | null>(null)
   useEffect(() => {
     const controller = new AbortController()
     getPostProof(postId, controller.signal)
@@ -54,24 +51,24 @@ export function PostProofControls({
       })
     return () => controller.abort()
   }, [postId, revision, t])
-
   function reloadProof() {
     setStatus(null)
     setLoadError(false)
     setRevision(value => value + 1)
   }
-
   async function act(action: () => Promise<void>, message: string) {
     setBusy(true)
     try {
       await action()
       onSuccess(message)
+      setDownloadedProofId(null)
       setFile(null)
       if (fileInputRef.current) fileInputRef.current.value = ''
       reloadProof()
       startTransition(() => router.refresh())
     } catch (err) {
       onError(err, { fallback: t('shared.proof.updateFailed') })
+      setDownloadedProofId(null)
       reloadProof()
     } finally {
       setBusy(false)
@@ -80,12 +77,15 @@ export function PostProofControls({
   async function download() {
     setBusy(true)
     try {
-      const { file: blob, filename } = await downloadPostProof(postId)
+      setDownloadedProofId(null)
+      const { file: blob, filename, proofId } = await downloadPostProof(postId)
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
       link.download = filename
       link.click()
+      setDownloadedProofId(proofId)
+      if (proofId !== status?.proofId) reloadProof()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
     } catch (err) {
       onError(err, { fallback: t('shared.proof.loadFailed') })
@@ -98,7 +98,6 @@ export function PostProofControls({
     (file.size === 0 ||
       file.size > 1024 * 1024 ||
       !['image/png', 'image/jpeg', 'application/pdf'].includes(file.type))
-
   if (loadError)
     return (
       <Button
@@ -168,12 +167,12 @@ export function PostProofControls({
           >
             {t('shared.proof.download')}
           </Button>
-          {!status.proofVerified && status.proofId && (
+          {status.canVerify && !status.proofVerified && status.proofId && (
             <Button
               type='button'
-              disabled={busy || refreshing}
+              disabled={busy || refreshing || downloadedProofId !== status.proofId}
               onClick={() =>
-                act(() => verifyPostProof(postId, status.proofId!), t('shared.proof.verified'))
+                act(() => verifyPostProof(postId, downloadedProofId!), t('shared.proof.verified'))
               }
             >
               {t('shared.proof.verify')}
@@ -182,18 +181,12 @@ export function PostProofControls({
         </div>
       )}
       {isAdmin && (
-        <Button
-          type='button'
+        <PostProofHoldControls
+          postId={postId}
+          legalHold={status.legalHold}
           disabled={busy || refreshing}
-          onClick={() =>
-            act(
-              () => (status.legalHold ? liftPostProofHold(postId) : placePostProofHold(postId)),
-              status.legalHold ? t('shared.proof.holdLifted') : t('shared.proof.holdPlaced'),
-            )
-          }
-        >
-          {status.legalHold ? t('shared.proof.liftHold') : t('shared.proof.placeHold')}
-        </Button>
+          act={act}
+        />
       )}
     </section>
   )

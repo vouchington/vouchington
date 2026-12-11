@@ -3275,6 +3275,7 @@
     "post_proof_legal_holds.idx_post_proof_legal_holds__placed_by_id",
     "post_proof_legal_holds.idx_post_proof_legal_holds__post_id",
     "post_proof_legal_holds.idx_post_proof_legal_holds__released_by_id",
+    "post_proof_legal_holds.idx_post_proof_legal_holds__released_retention",
     "post_proof_legal_holds.post_proof_legal_holds_pkey",
     "post_proofs.idx_post_proofs__verified_by_id",
     "post_proofs.post_proofs_id_key",

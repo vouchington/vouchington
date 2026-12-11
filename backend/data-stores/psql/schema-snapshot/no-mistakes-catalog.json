@@ -1735,7 +1735,7 @@
       "returnsSet": false
     },
     "fn_project_post_proof_deletion()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_post_proof_deletion()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF EXISTS (\n    SELECT 1 FROM post_proof_legal_holds WHERE post_id = OLD.id AND released_at IS NULL\n  ) THEN\n    RAISE EXCEPTION 'Post is under legal hold'\n      USING ERRCODE = 'check_violation', CONSTRAINT = 'post_proof_legal_hold';\n  END IF;\n  IF TG_OP = 'UPDATE' THEN\n    DELETE FROM post_proofs WHERE post_id = OLD.id;\n    DELETE FROM post_proof_legal_holds WHERE post_id = OLD.id;\n    RETURN NEW;\n  END IF;\n  RETURN OLD;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_post_proof_deletion()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF EXISTS (\n    SELECT 1 FROM post_proof_legal_holds WHERE post_id = OLD.id AND released_at IS NULL\n  ) THEN\n    RAISE EXCEPTION 'Post is under legal hold'\n      USING ERRCODE = 'check_violation', CONSTRAINT = 'post_proof_legal_hold';\n  END IF;\n  IF TG_OP = 'UPDATE' THEN\n    DELETE FROM post_proofs WHERE post_id = OLD.id;\n    RETURN NEW;\n  END IF;\n  RETURN OLD;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_project_record_user_data_request_attempt()": {
@@ -107193,12 +107193,27 @@
     },
     "post_proof_legal_holds": {
       "checkConstraints": {
+        "post_proof_legal_holds_case_reference_check": {
+          "definition": "CHECK (((char_length(btrim(case_reference)) >= 1) AND (char_length(btrim(case_reference)) <= 500)))",
+          "validated": true
+        },
         "post_proof_legal_holds_check": {
           "definition": "CHECK (((released_at IS NULL) = (released_by_id IS NULL)))",
           "validated": true
         }
       },
       "columns": {
+        "case_reference": {
+          "collation": null,
+          "comment": "Administrator-provided legal matter reference.",
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
         "created_at": {
           "collation": null,
           "comment": null,
@@ -107230,7 +107245,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
         },
         "post_id": {
           "collation": null,
@@ -107252,7 +107267,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 5
+          "ordinalPosition": 6
         },
         "released_by_id": {
           "collation": null,
@@ -107263,10 +107278,10 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 6
+          "ordinalPosition": 7
         }
       },
-      "comment": "Post-scoped evidence preservation, following the open and released copyright hold lifecycle. Retained until the post is deleted.",
+      "comment": "Post-scoped evidence preservation. Open holds remain until released; released records are retained for the configured post proof hold retention period, default seven years after release.",
       "foreignKeys": {
         "post_proof_legal_holds_placed_by_id_fkey": {
           "columns": ["placed_by_id"],
@@ -107281,11 +107296,11 @@
         "post_proof_legal_holds_post_id_fkey": {
           "columns": ["post_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
+          "definition": "FOREIGN KEY (post_id) REFERENCES retained_post_identities(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
-          "referencedTable": "posts",
+          "referencedTable": "retained_post_identities",
           "validated": true
         },
         "post_proof_legal_holds_released_by_id_fkey": {
@@ -107397,6 +107412,39 @@
           "unique": false,
           "valid": true
         },
+        "idx_post_proof_legal_holds__released_retention": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_post_proof_legal_holds__released_retention ON public.post_proof_legal_holds USING btree (released_at, id) WHERE (released_at IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "released_at",
+              "descending": false,
+              "expression": "released_at",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.timestamptz_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(released_at IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "post_proof_legal_holds_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
@@ -107457,7 +107505,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
         },
         "created_at": {
           "collation": null,
@@ -107492,6 +107540,17 @@
           "nullable": false,
           "ordinalPosition": 1
         },
+        "review_id": {
+          "collation": null,
+          "comment": "Verification target for this attachment and the current proof-backed post fields.",
+          "dataType": "uuid",
+          "defaultExpression": "uuidv7()",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
         "verified_at": {
           "collation": null,
           "comment": "When an administrator verified this attachment.",
@@ -107501,7 +107560,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 6
+          "ordinalPosition": 7
         },
         "verified_by_id": {
           "collation": null,
@@ -107512,7 +107571,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 5
+          "ordinalPosition": 6
         }
       },
       "comment": "Private encrypted post evidence. Post deletion or author removal deletes the evidence unless an open legal hold preserves it.",

@@ -1,19 +1,20 @@
-import { write } from '@data-stores/psql'
-import type { QueryOptions } from '@data-stores/psql/types'
+import type { TransactionQuery } from '@data-stores/psql'
+import { isDeepStrictEqual } from 'node:util'
 import sql from 'sql-template-strings'
 import { createPostModerationContent, createPostTextEmbeddingContent } from '../content.mts'
 import type { Post, UpdatePostChanges } from '../types.mts'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
+import { invalidatePostProofVerification } from '../invalidate-proof-verification.mts'
 
 export async function writePostUpdates(params: {
   changed: boolean
   contentChanged: boolean
   creatorId: string
   changes: UpdatePostChanges
-  options: QueryOptions
+  query: TransactionQuery
   post: Post
 }) {
-  const { changed, changes, contentChanged, creatorId, options, post } = params
+  const { changed, changes, contentChanged, creatorId, query, post } = params
   const hasStructuredDataUpdates = changes.structured_data !== undefined
   if (!contentChanged && !hasStructuredDataUpdates && !changed) return
 
@@ -21,7 +22,13 @@ export async function writePostUpdates(params: {
   appendFieldUpdates(updateQuery, post, changes)
   if (contentChanged) appendContentHashes(updateQuery, post, changes)
   updateQuery.append(sql` WHERE id = ${post.id}`)
-  await write(updateQuery, options)
+  await query(updateQuery)
+  if (
+    hasStructuredDataUpdates &&
+    !isDeepStrictEqual(changes.structured_data, post.structured_data)
+  ) {
+    await invalidatePostProofVerification(post.id, { query })
+  }
 }
 
 function appendFieldUpdates(

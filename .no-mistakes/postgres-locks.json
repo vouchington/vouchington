@@ -5944,23 +5944,9 @@
     },
     {
       "file": "backend/services/posts/proof-expiry.mts",
-      "reason": "Transaction executor passed to the existing post-row lock before deadline removal",
+      "key": "817b4ea04e5ed8f73a7426754c87cdec#1",
+      "reason": "executor SQL could not be resolved",
       "count": 1
-    },
-    {
-      "file": "backend/services/posts/proof-files.mts",
-      "reason": "Transaction executor passed to existing post-row locking, publication, or notification helper",
-      "count": 3
-    },
-    {
-      "file": "backend/services/posts/proof-holds.mts",
-      "reason": "Transaction executor passed to existing post-row locking, publication, or notification helper",
-      "count": 2
-    },
-    {
-      "file": "backend/services/posts/proof-requests.mts",
-      "reason": "Transaction executor passed to existing post-row locking, publication, or notification helper",
-      "count": 3
     },
     {
       "file": "backend/services/posts/review-successions/candidates.mts",
@@ -6013,12 +5999,6 @@
     {
       "file": "backend/services/posts/search/get-posts-by-url-ids.mts",
       "key": "56e85073193da377acbbe722b5708183#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/posts/update/post-update-query.mts",
-      "key": "2c1985c0acec1dd88a18bdaf7bba8d96#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

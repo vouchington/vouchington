@@ -12,6 +12,8 @@ import {
   insertTestPost,
   insertTestVerifiedIdentity,
   setUserVerificationFields,
+  setPostModerationComplete,
+  setPostSpamDetectionComplete,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { createModerationReport } from '@services/moderation-reports/create'
@@ -22,9 +24,8 @@ import { listNotifications } from '@services/notifications'
 import { updateClearanceStatus } from '@services/post-clearance/update-status'
 import { setPostClearanceStatus } from '@services/post-clearance/set-status'
 import { getModerationSystemUserId } from '@services/users/system-users'
-
+import { checkPostClearance } from '@services/post-clearance'
 const examplePdf = Buffer.from('%PDF-1.7\n% example evidence\n%%EOF\n')
-
 async function createProofPost(postType: 'discussion' | 'story' | 'blog_post' = 'discussion') {
   const author = await createTestUser()
   const postId = await insertTestPost({
@@ -38,7 +39,6 @@ async function createProofPost(postType: 'discussion' | 'story' | 'blog_post' = 
   await authorRequest.authenticateAs(author)
   return { postId, author, authorRequest, proofPath: `/api/v1/posts/${postId}/proof` }
 }
-
 async function createProofFlag(postId: string) {
   const reporter = await createTestUser()
   const nonce = crypto.randomUUID()
@@ -60,7 +60,6 @@ async function createProofFlag(postId: string) {
   })
   return report
 }
-
 describe('post proof', () => {
   it('only lets administrators read proof and publishes verification until the author removes it', async () => {
     const { postId, authorRequest, proofPath } = await createProofPost()
@@ -75,7 +74,7 @@ describe('post proof', () => {
       moderatorRequest.authenticateAs(moderator),
     ])
     const report = await createProofFlag(postId)
-    const deadline = new Date(Date.now() + 60_000).toISOString()
+    const deadline = new Date(Date.now() + 8 * 24 * 60 * 60_000).toISOString()
     await moderatorRequest
       .post(`/api/v1/reports/${report.id}/proof-request`)
       .send({ deadline })
@@ -102,19 +101,20 @@ describe('post proof', () => {
       .post(proofPath)
       .send({ contentBase64: examplePdf.toString('base64') })
       .expect(204)
-
     await Promise.all([
       authorRequest.get(`${proofPath}/file`).expect(403),
       moderatorRequest.get(`${proofPath}/file`).expect(403),
       createRequest().get(`${proofPath}/file`).expect(401),
     ])
-    await adminRequest
+    const download = await adminRequest
       .get(`${proofPath}/file`)
       .expect('Cache-Control', 'private, no-store')
       .expect('Content-Disposition', 'attachment; filename="proof.pdf"')
       .expect(200)
       .expect(({ body }) => expect(body).toEqual(examplePdf))
     const { body } = await adminRequest.get(proofPath).expect(200)
+    expect(body.canVerify).toBe(true)
+    expect(download.headers['x-proof-id']).toBe(body.proofId)
     await adminRequest.post(`${proofPath}/verify`).send({ proofId: body.proofId }).expect(204)
     await expect(getModerationReportById(report.id, { primary: true })).resolves.toMatchObject({
       status: 'reviewed',
@@ -122,12 +122,52 @@ describe('post proof', () => {
     await expect(getPostByAny(postId, { readOnly: false })).resolves.toMatchObject({
       proof_verified: true,
     })
-
     await authorRequest.delete(proofPath).expect(204)
     await adminRequest.get(`${proofPath}/file`).expect(404)
     await expect(getPostByAny(postId, { readOnly: false })).resolves.toMatchObject({
       proof_verified: false,
     })
+  })
+  it('refuses self verification and stale attachment identities', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const postId = await insertTestPost({
+      createdById: admin.id,
+      postType: 'discussion',
+      slug: `own-proof-${crypto.randomUUID()}`,
+      title: 'Own proof',
+      markdown: 'Own proof',
+    })
+    const authorRequest = createRequest()
+    await authorRequest.authenticateAs(admin)
+    const proofPath = `/api/v1/posts/${postId}/proof`
+    await authorRequest
+      .post(proofPath)
+      .send({ contentBase64: examplePdf.toString('base64') })
+      .expect(204)
+    const first = await authorRequest.get(`${proofPath}/file`).expect(200)
+    const state = await authorRequest.get(proofPath).expect(200)
+    expect(state.body.canVerify).toBe(false)
+    await authorRequest
+      .post(`${proofPath}/verify`)
+      .send({ proofId: first.headers['x-proof-id'] })
+      .expect(403)
+    await authorRequest.delete(proofPath).expect(204)
+    await authorRequest
+      .post(proofPath)
+      .send({ contentBase64: examplePdf.toString('base64') })
+      .expect(204)
+    const otherAdmin = createRequest()
+    await otherAdmin.authenticateAs(await createTestUser({ administrator: true }))
+    await otherAdmin
+      .post(`${proofPath}/verify`)
+      .send({ proofId: first.headers['x-proof-id'] })
+      .expect(409)
+    const replacement = await otherAdmin.get(`${proofPath}/file`).expect(200)
+    expect(replacement.headers['x-proof-id']).not.toBe(first.headers['x-proof-id'])
+    await otherAdmin
+      .post(`${proofPath}/verify`)
+      .send({ proofId: replacement.headers['x-proof-id'] })
+      .expect(204)
   })
 
   it('preserves held evidence through deletion attempts and erases it when the hold is lifted and the post is deleted', async () => {
@@ -139,7 +179,7 @@ describe('post proof', () => {
       .post(proofPath)
       .send({ contentBase64: examplePdf.toString('base64') })
       .expect(204)
-    await adminRequest.post(`${proofPath}/hold`).send({}).expect(204)
+    await adminRequest.post(`${proofPath}/hold`).send({ caseReference: 'Case 2026-01' }).expect(204)
     await authorRequest.delete(proofPath).expect(409)
     await authorRequest.delete(`/api/v1/posts/${postId}`).expect(409)
     await adminRequest.get(`${proofPath}/file`).expect(200)
@@ -160,7 +200,7 @@ describe('post proof', () => {
     const report = await createProofFlag(postId)
     await request
       .post(`/api/v1/reports/${report.id}/proof-request`)
-      .send({ deadline: new Date(Date.now() + 60_000).toISOString() })
+      .send({ deadline: new Date(Date.now() + 8 * 24 * 60 * 60_000).toISOString() })
       .expect(204)
 
     const page = await listNotifications(author.id, { readOnly: false })
@@ -180,7 +220,7 @@ describe('post proof', () => {
     const report = await createProofFlag(postId)
     await request
       .post(`/api/v1/reports/${report.id}/proof-request`)
-      .send({ deadline: new Date(Date.now() + 60_000).toISOString() })
+      .send({ deadline: new Date(Date.now() + 8 * 24 * 60 * 60_000).toISOString() })
       .expect(204)
     // Move only this fixture's deadline past the clock to exercise elapsed-request processing.
     await elapseTestPostProofDeadline(report.id)
@@ -226,6 +266,15 @@ describe('post proof', () => {
     expect(notifications.filter(notification => notification.kind === 'post_removed')).toHaveLength(
       2,
     )
+    const markdown = 'I updated my post after the proof deadline passed.'
+    await authorRequest.patch(`/api/v1/posts/${postId}`).send({ markdown }).expect(200)
+    await setPostModerationComplete(postId, false)
+    await setPostSpamDetectionComplete(postId, false)
+    await checkPostClearance(postId)
+    await expect(getPostByAny(postId, { readOnly: false })).resolves.toMatchObject({
+      clearance_status: 'rejected',
+      markdown,
+    })
     await authorRequest
       .post('/api/v1/appeals')
       .send({

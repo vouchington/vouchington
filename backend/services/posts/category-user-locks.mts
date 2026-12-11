@@ -37,7 +37,7 @@ export async function lockPostUpdateMutationScopes(
   if (delegated) {
     await runSequentially([
       () => assertDelegatedPostActorActive(editorId, { query }),
-      () => lockDelegatedPostThread(query, postId),
+      () => lockDelegatedPostThread(postId, { query }),
     ])
   }
   return rows[0]?.created_by_id ?? null

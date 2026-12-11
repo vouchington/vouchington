@@ -6463,6 +6463,7 @@
 {"id":"copy.proof.liftHold","value":"Suspender ordem de preservação"},
 {"id":"copy.proof.loadFailed","value":"Não foi possível carregar a comprovação."},
 {"id":"copy.proof.loading","value":"Carregando comprovação..."},
+{"id":"copy.proof.minimumDeadline","value":"Escolha um prazo de pelo menos {hours} h a partir de agora."},
 {"id":"copy.proof.none","value":"Nenhuma comprovação anexada."},
 {"id":"copy.proof.optionalFileLabel","value":"Comprovação opcional (PNG, JPEG ou PDF, até 1 MiB)"},
 {"id":"copy.proof.placeHold","value":"Aplicar ordem de preservação"},

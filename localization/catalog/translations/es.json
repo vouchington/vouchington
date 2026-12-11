@@ -6463,6 +6463,7 @@
 {"id":"copy.proof.liftHold","value":"Levantar orden de conservación"},
 {"id":"copy.proof.loadFailed","value":"No se pudo cargar la prueba."},
 {"id":"copy.proof.loading","value":"Cargando prueba..."},
+{"id":"copy.proof.minimumDeadline","value":"Elige un plazo de al menos {hours} h a partir de ahora."},
 {"id":"copy.proof.none","value":"No hay ninguna prueba adjunta."},
 {"id":"copy.proof.optionalFileLabel","value":"Prueba opcional (PNG, JPEG o PDF, hasta 1 MiB)"},
 {"id":"copy.proof.placeHold","value":"Aplicar orden de conservación"},

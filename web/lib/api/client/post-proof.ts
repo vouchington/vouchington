@@ -7,6 +7,7 @@ import { ApiError, parseErrorResponseBody } from '@vouchington/api-client'
 export interface PostProofStatus {
   hasProof: boolean
   proofId: string | null
+  canVerify: boolean
   proofRequestedUntil: string | null
   proofVerified: boolean
   legalHold: boolean
@@ -35,8 +36,8 @@ export async function verifyPostProof(postId: string, proofId: string) {
   await clientApi.post(`/api/v1/posts/${postId}/proof/verify`, { proofId })
 }
 
-export async function placePostProofHold(postId: string) {
-  await clientApi.post(`/api/v1/posts/${postId}/proof/hold`, {})
+export async function placePostProofHold(postId: string, caseReference: string) {
+  await clientApi.post(`/api/v1/posts/${postId}/proof/hold`, { caseReference })
 }
 
 export async function liftPostProofHold(postId: string) {
@@ -47,7 +48,9 @@ export async function requestPostProof(reportId: string, deadline: string) {
   await clientApi.post(`/api/v1/reports/${reportId}/proof-request`, { deadline })
 }
 
-export async function downloadPostProof(postId: string): Promise<{ file: Blob; filename: string }> {
+export async function downloadPostProof(
+  postId: string,
+): Promise<{ file: Blob; filename: string; proofId: string }> {
   const response = await authRecoveryFetch(`/api/v1/posts/${postId}/proof/file`, {
     method: 'GET',
     credentials: 'same-origin',
@@ -62,5 +65,14 @@ export async function downloadPostProof(postId: string): Promise<{ file: Blob; f
   }
   const disposition = response.headers.get('Content-Disposition') ?? ''
   const extension = /filename="proof\.(png|jpg|pdf|bin)"/i.exec(disposition)?.[1] ?? 'bin'
-  return { file: await response.blob(), filename: `proof.${extension}` }
+  const proofId = response.headers.get('X-Proof-Id')
+  if (!proofId) throw new Error('Proof download is missing its attachment ID')
+  return { file: await response.blob(), filename: `proof.${extension}`, proofId }
+}
+
+export function getProofDeadlineSettings(signal?: AbortSignal) {
+  return clientApi.get<{ defaultHours: number; minimumHours: number }>(
+    '/api/v1/reports/proof-deadline-settings',
+    { signal },
+  )
 }

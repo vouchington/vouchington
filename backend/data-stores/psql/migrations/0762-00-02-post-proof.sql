@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS post_proofs (
   post_id uuid PRIMARY KEY REFERENCES posts (id) ON DELETE CASCADE,
   id uuid NOT NULL UNIQUE DEFAULT uuidv7(),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  review_id uuid NOT NULL DEFAULT uuidv7(),
   content_ciphertext text NOT NULL CHECK (char_length(content_ciphertext) BETWEEN 1 AND 1900000),
   verified_by_id uuid REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   verified_at timestamptz,
@@ -13,6 +14,7 @@ CREATE INDEX IF NOT EXISTS idx_post_proofs__verified_by_id
 
 COMMENT ON TABLE post_proofs IS 'Private encrypted post evidence. Post deletion or author removal deletes the evidence unless an open legal hold preserves it.';
 COMMENT ON COLUMN post_proofs.post_id IS 'Post that owns the private evidence.';
+COMMENT ON COLUMN post_proofs.review_id IS 'Verification target for this attachment and the current proof-backed post fields.';
 COMMENT ON COLUMN post_proofs.content_ciphertext IS 'Administrator-only encrypted file content. Never project this column into a post, media, notification or moderation report response.';
 COMMENT ON COLUMN post_proofs.verified_by_id IS 'Retained identity of the administrator who verified this attachment.';
 COMMENT ON COLUMN post_proofs.verified_at IS 'When an administrator verified this attachment.';
@@ -20,7 +22,8 @@ COMMENT ON COLUMN post_proofs.verified_at IS 'When an administrator verified thi
 CREATE TABLE IF NOT EXISTS post_proof_legal_holds (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  post_id uuid NOT NULL REFERENCES posts (id) ON DELETE CASCADE,
+  post_id uuid NOT NULL REFERENCES retained_post_identities (id) ON DELETE RESTRICT,
+  case_reference text NOT NULL CHECK (char_length(btrim(case_reference)) BETWEEN 1 AND 500),
   placed_by_id uuid NOT NULL REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   released_at timestamptz,
   released_by_id uuid REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
@@ -29,6 +32,8 @@ CREATE TABLE IF NOT EXISTS post_proof_legal_holds (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_post_proof_legal_holds__open
   ON post_proof_legal_holds (post_id) WHERE released_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_post_proof_legal_holds__released_retention
+  ON post_proof_legal_holds (released_at, id) WHERE released_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_post_proof_legal_holds__post_id
   ON post_proof_legal_holds (post_id);
 CREATE INDEX IF NOT EXISTS idx_post_proof_legal_holds__placed_by_id
@@ -36,7 +41,8 @@ CREATE INDEX IF NOT EXISTS idx_post_proof_legal_holds__placed_by_id
 CREATE INDEX IF NOT EXISTS idx_post_proof_legal_holds__released_by_id
   ON post_proof_legal_holds (released_by_id) WHERE released_by_id IS NOT NULL;
 
-COMMENT ON TABLE post_proof_legal_holds IS 'Post-scoped evidence preservation, following the open and released copyright hold lifecycle. Retained until the post is deleted.';
+COMMENT ON TABLE post_proof_legal_holds IS 'Post-scoped evidence preservation. Open holds remain until released; released records are retained for the configured post proof hold retention period, default seven years after release.';
+COMMENT ON COLUMN post_proof_legal_holds.case_reference IS 'Administrator-provided legal matter reference.';
 COMMENT ON COLUMN post_proof_legal_holds.post_id IS 'Post protected from deletion or removal of proof.';
 COMMENT ON COLUMN post_proof_legal_holds.placed_by_id IS 'Retained identity of the administrator who placed the hold.';
 COMMENT ON COLUMN post_proof_legal_holds.released_at IS 'Release time. An open hold has no release time.';
@@ -53,7 +59,6 @@ BEGIN
   END IF;
   IF TG_OP = 'UPDATE' THEN
     DELETE FROM post_proofs WHERE post_id = OLD.id;
-    DELETE FROM post_proof_legal_holds WHERE post_id = OLD.id;
     RETURN NEW;
   END IF;
   RETURN OLD;

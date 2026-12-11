@@ -29,6 +29,7 @@ describe('legal record retention', () => {
       { family: 'identity_verification_attempt', scanned: 0, deleted: 0, hasMore: false },
       { family: 'user_deletion_request', scanned: 0, deleted: 0, hasMore: false },
       { family: 'user_legal_preservation_hold', scanned: 0, deleted: 0, hasMore: false },
+      { family: 'post_proof_legal_hold', scanned: 0, deleted: 0, hasMore: false },
     ])
     await expect(legalRecordExists('identity_verification_attempts', attemptId)).resolves.toBe(true)
   })
@@ -66,11 +67,13 @@ describe('legal record retention', () => {
       { family: 'identity_verification_attempt', scanned: 1, deleted: 1, hasMore: false },
       { family: 'user_deletion_request', scanned: 1, deleted: 1, hasMore: false },
       { family: 'user_legal_preservation_hold', scanned: 1, deleted: 1, hasMore: false },
+      { family: 'post_proof_legal_hold', scanned: 0, deleted: 0, hasMore: false },
     ])
     expect(await cleanupLegalRecords(limits, now, ids)).toEqual([
       { family: 'identity_verification_attempt', scanned: 0, deleted: 0, hasMore: false },
       { family: 'user_deletion_request', scanned: 0, deleted: 0, hasMore: false },
       { family: 'user_legal_preservation_hold', scanned: 0, deleted: 0, hasMore: false },
+      { family: 'post_proof_legal_hold', scanned: 0, deleted: 0, hasMore: false },
     ])
   })
 

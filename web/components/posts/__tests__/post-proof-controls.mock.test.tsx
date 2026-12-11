@@ -43,6 +43,7 @@ const postId = 'post-1'
 const status = (changes: Partial<PostProofStatus> = {}): PostProofStatus => ({
   hasProof: false,
   proofId: null,
+  canVerify: false,
   proofRequestedUntil: null,
   proofVerified: false,
   legalHold: false,
@@ -104,12 +105,24 @@ describe('PostProofControls', () => {
   })
 
   it('lets an administrator verify evidence and place or release a hold', async () => {
-    await showControls(status({ hasProof: true, proofId: 'proof-1' }), false, true)
+    await showControls(status({ hasProof: true, proofId: 'proof-1', canVerify: true }), false, true)
     vi.mocked(verifyPostProof).mockResolvedValue()
     vi.mocked(placePostProofHold).mockResolvedValue()
     vi.mocked(liftPostProofHold).mockResolvedValue()
     vi.mocked(getPostProof).mockResolvedValue(
       status({ hasProof: true, proofId: 'proof-1', proofVerified: true }),
+    )
+    expect(screen.getByRole('button', { name: 'shared.proof.verify' })).toBeDisabled()
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:proof')
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    vi.mocked(downloadPostProof).mockResolvedValueOnce({
+      file: new Blob(['proof']),
+      filename: 'proof.pdf',
+      proofId: 'proof-1',
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'shared.proof.download' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'shared.proof.verify' })).toBeEnabled(),
     )
     fireEvent.click(screen.getByRole('button', { name: 'shared.proof.verify' }))
     await waitFor(() => expect(verifyPostProof).toHaveBeenCalledWith(postId, 'proof-1'))
@@ -118,8 +131,13 @@ describe('PostProofControls', () => {
     vi.mocked(getPostProof).mockResolvedValue(
       status({ hasProof: true, proofVerified: true, legalHold: true }),
     )
-    fireEvent.click(screen.getByRole('button', { name: 'shared.proof.placeHold' }))
-    await waitFor(() => expect(placePostProofHold).toHaveBeenCalledWith(postId))
+    const holdButton = screen.getByRole('button', { name: 'shared.proof.placeHold' })
+    expect(holdButton).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('shared.proof.holdCaseReference'), {
+      target: { value: ' Case 123 ' },
+    })
+    fireEvent.click(holdButton)
+    await waitFor(() => expect(placePostProofHold).toHaveBeenCalledWith(postId, 'Case 123'))
     fireEvent.click(await screen.findByRole('button', { name: 'shared.proof.liftHold' }))
     await waitFor(() => expect(liftPostProofHold).toHaveBeenCalledWith(postId))
   })
@@ -130,7 +148,11 @@ describe('PostProofControls', () => {
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     const blob = new Blob(['proof'])
-    vi.mocked(downloadPostProof).mockResolvedValueOnce({ file: blob, filename: 'proof.pdf' })
+    vi.mocked(downloadPostProof).mockResolvedValueOnce({
+      file: blob,
+      filename: 'proof.pdf',
+      proofId: 'proof-1',
+    })
     fireEvent.click(screen.getByRole('button', { name: 'shared.proof.download' }))
     await waitFor(() => expect(click).toHaveBeenCalledOnce())
     expect(create).toHaveBeenCalledWith(blob)
@@ -141,6 +163,56 @@ describe('PostProofControls', () => {
     await waitFor(() =>
       expect(onError).toHaveBeenCalledWith(failure, { fallback: 'shared.proof.loadFailed' }),
     )
+  })
+
+  it('hides verification of an administrator’s own proof', async () => {
+    await showControls(status({ hasProof: true, proofId: 'proof-1', canVerify: false }), true, true)
+    expect(screen.queryByRole('button', { name: 'shared.proof.verify' })).not.toBeInTheDocument()
+  })
+
+  it('verifies the downloaded replacement identity rather than stale status', async () => {
+    await showControls(status({ hasProof: true, proofId: 'proof-1', canVerify: true }), false, true)
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:proof')
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    vi.mocked(downloadPostProof).mockResolvedValueOnce({
+      file: new Blob(['replacement']),
+      filename: 'proof.pdf',
+      proofId: 'proof-2',
+    })
+    vi.mocked(getPostProof).mockResolvedValue(
+      status({ hasProof: true, proofId: 'proof-2', canVerify: true }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'shared.proof.download' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'shared.proof.verify' })).toBeEnabled(),
+    )
+    vi.mocked(verifyPostProof).mockResolvedValue()
+    fireEvent.click(screen.getByRole('button', { name: 'shared.proof.verify' }))
+    await waitFor(() => expect(verifyPostProof).toHaveBeenCalledWith(postId, 'proof-2'))
+  })
+
+  it('requires another download after verification fails on a replacement', async () => {
+    await showControls(status({ hasProof: true, proofId: 'proof-1', canVerify: true }), false, true)
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:proof')
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    vi.mocked(downloadPostProof).mockResolvedValueOnce({
+      file: new Blob(['old']),
+      filename: 'proof.pdf',
+      proofId: 'proof-1',
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'shared.proof.download' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'shared.proof.verify' })).toBeEnabled(),
+    )
+    vi.mocked(verifyPostProof).mockRejectedValueOnce(new Error('Proof changed'))
+    vi.mocked(getPostProof).mockResolvedValue(
+      status({ hasProof: true, proofId: 'proof-2', canVerify: true }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'shared.proof.verify' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'shared.proof.verify' })).toBeDisabled(),
+    )
+    expect(verifyPostProof).toHaveBeenCalledWith(postId, 'proof-1')
   })
 
   it('offers retry after a load error and reloads after an action error', async () => {

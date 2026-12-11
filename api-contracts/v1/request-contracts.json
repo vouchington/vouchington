@@ -53628,7 +53628,10 @@
       },
       "body": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "caseReference": { "type": "string", "minLength": 1, "maxLength": 500 }
+        },
+        "required": ["caseReference"],
         "type": "object"
       }
     },
@@ -53656,6 +53659,7 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/reports/proof-deadline-settings": {},
     "POST:/api/v1/reports/:id/proof-request": {
       "body": {
         "additionalProperties": false,
@@ -54453,9 +54457,21 @@
     "POST:/api/v1/posts": {
       "$ref": "#/components/schemas/CreatePostResponse"
     },
+    "GET:/api/v1/reports/proof-deadline-settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaultHours": { "type": "integer", "minimum": 1 },
+        "minimumHours": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["defaultHours", "minimumHours"]
+    },
     "GET:/api/v1/posts/:postId/proof": {
       "additionalProperties": false,
       "properties": {
+        "canVerify": {
+          "type": "boolean"
+        },
         "hasProof": {
           "type": "boolean"
         },
@@ -54472,7 +54488,14 @@
           "type": "boolean"
         }
       },
-      "required": ["hasProof", "legalHold", "proofId", "proofRequestedUntil", "proofVerified"],
+      "required": [
+        "canVerify",
+        "hasProof",
+        "legalHold",
+        "proofId",
+        "proofRequestedUntil",
+        "proofVerified"
+      ],
       "type": "object"
     }
   },

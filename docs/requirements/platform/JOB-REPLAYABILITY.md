@@ -45,6 +45,7 @@ Post proof expiry restarts from pending report deadlines every five minutes. A p
 ordered deadline and report ID to its continuation. Expiry rechecks the active request, receipt,
 and legal hold before removing a post. Removal and report resolution commit together. A later
 scheduled run recovers candidates after lost continuations or exhausted retries.
+The [notifications worker README](../../../backend/workers/notifications/README.md) records which page and request states are replayed.
 
 | Backfill transition                       | Observable state                                      | Recovery                                     | Repeat behavior                                                            |
 | ----------------------------------------- | ----------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |

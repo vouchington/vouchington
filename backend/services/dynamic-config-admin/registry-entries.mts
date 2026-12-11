@@ -1,3 +1,4 @@
+import { postProofDeadlineRegistryEntry } from './registry-post-proof-deadline-entry.mts'
 import { communityApplicationLimitsRegistryEntry } from './registry-community-application-limits-entry.mts'
 import { referralLinkValidationLimitsRegistryEntry } from './registry-referral-link-validation-limits-entry.mts'
 import { stuckResolutionRunExpiryRegistryEntry } from './registry-stuck-resolution-run-expiry-entry.mts'
@@ -44,6 +45,7 @@ import type { DynamicConfigRegistryEntry } from '@vouchington/dynamic-config'
 import { orderDynamicConfigRegistryEntries } from './registry-order.mts'
 
 const unorderedRegistryEntries = [
+  postProofDeadlineRegistryEntry,
   moderationSummaryWorkRegistryEntry,
   stuckResolutionRunExpiryRegistryEntry,
   reportingRollupWorkRegistryEntry,
