@@ -10,7 +10,11 @@ import { listProfileLinks } from '@services/my'
 import { getCommunityMember } from '@services/communities/members/get'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
 import type { CommunityMemberRole } from '@services/communities/types'
-import { currentUserCanUpdatePost, getRequestedPostReadState, maskPlaceholderMetrics } from '@services/posts'
+import {
+  currentUserCanUpdatePost,
+  getRequestedPostReadState,
+  maskPlaceholderMetrics,
+} from '@services/posts'
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { getUrlEmbedByUrlId } from '@services/rss-feed-items'
 import { getPostHackerNewsDetails } from '@services/urls/hacker-news-sidecars'
