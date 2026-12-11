@@ -40,8 +40,8 @@ export async function getCommunityAiCostTotals(
     : null
   const query = sql`/* getCommunityAiCostTotals */
     WITH usage_totals AS (
-      -- Raw and rolled-up usage stay disjoint because retirement folds only the rows leaving
-      -- the partition in the same transaction. The same month can have both kinds of usage.
+      -- Retention folds only the rows deleted in the same statement, so raw rows and rollups
+      -- can cover the same month without double counting.
       SELECT community_id, COUNT(*)::numeric AS request_count,
         SUM(input_tokens)::numeric AS total_input_tokens,
         SUM(output_tokens)::numeric AS total_output_tokens,

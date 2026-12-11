@@ -117,6 +117,18 @@ export async function readRemainingHistoryIds(kind: HistoryKind, ids: string[]):
     community_post_review_changes: () =>
       write(sql`/* readRemainingCommunityPostReviewChanges */
         SELECT id FROM community_post_review_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    ai_usage_records: () =>
+      write(sql`/* readRemainingAiUsageRecords */
+        SELECT id FROM ai_usage_records WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    mcp_call_audit_events: () =>
+      write(sql`/* readRemainingMcpCallAuditEvents */
+        SELECT id FROM mcp_call_audit_events WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    reporting_source_day_events: () =>
+      write(sql`/* readRemainingReportingSourceDayEvents */
+        SELECT id FROM reporting_source_day_events WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    session_referral_attributions: () =>
+      write(sql`/* readRemainingSessionReferralAttributions */
+        SELECT id FROM session_referral_attributions WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
     membership_changes: () =>
       write(sql`/* readRemainingMembershipChanges */
         SELECT id FROM membership_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),

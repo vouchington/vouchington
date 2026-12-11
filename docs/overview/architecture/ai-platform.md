@@ -111,10 +111,8 @@ configuration, per community where applicable. Persisted decisions make retry an
 another call. This is a receipt-level target, not a claim about queue job counts or exactly-once
 remote billing: a crash after billing and before persistence can consume another capped attempt.
 
-Usage recording does not hold tier or subject locks while preparing a missing historical month.
-Lookup registration and partition maintenance commit independently before the usage insert, so
-DDL cannot invert the writer's lock order. A failed usage insert can leave an unused tier lookup
-value without recording a call or affecting provider execution.
+Tier lookup registration commits before the usage insert. A failed usage insert can leave an unused
+tier lookup value without recording a call or affecting provider execution.
 
 Measurement limits remain explicit:
 

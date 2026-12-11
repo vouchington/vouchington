@@ -2,7 +2,6 @@ import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { partitionCleanupConfig } from '@queues/psql/enqueues/partition-cleanup-config'
-import { dataRetentionConfig } from '@services/data-retention/config'
 import { psql } from '@queues/psql/queues'
 import type { cleanupPartitions as cleanupPartitionsService } from '@data-stores/psql/migration-runner/monthly-partitions'
 import processPsql from '../processors.mts'
@@ -32,7 +31,6 @@ describe('monthly partition cleanup continuation', () => {
 
     const referenceDate = cleanup.mock.calls[0]?.[0]
     expect(referenceDate).toBeInstanceOf(Date)
-    expect(cleanup.mock.calls[0]?.[1].scheduledAiUsageRebuild).toBe(false)
     expect((await psql.getJob(continuationJobId(rootJobId, 1)))?.data).toEqual({
       partitionContinuation: {
         rootJobId,
@@ -96,12 +94,6 @@ describe('monthly partition cleanup continuation', () => {
       max_partitions_per_run: 1,
     })
     onTestFinished(restore)
-    onTestFinished(
-      overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
-        mcp_call_audit_retention_days: 200,
-        ai_usage_raw_retention_days: 210,
-      }),
-    )
     const after = { priority: 2, partition: 'topic_revisions__p_2025_09' }
     const next = { priority: 2, partition: 'topic_revisions__p_2025_10' }
     const cleanup = vi
@@ -118,20 +110,15 @@ describe('monthly partition cleanup continuation', () => {
 
     await processPsql(
       'cleanupPartitions',
-      { partitionContinuation: continuation, scheduledAiUsageRebuild: true },
+      { partitionContinuation: continuation },
       { cleanupPartitions: cleanup },
       'partition-cleanup-current',
     )
     expect(cleanup).toHaveBeenCalledExactlyOnceWith(new Date(continuation.referenceDate), {
-      maxHeldRows: expect.any(Number),
-      scheduledAiUsageRebuild: true,
       limit: 1,
       after,
-      mcpCallAuditRetentionDays: 200,
-      aiUsageRawRetentionDays: 210,
     })
     expect((await psql.getJob(continuationJobId(continuation.rootJobId, 2)))?.data).toEqual({
-      scheduledAiUsageRebuild: true,
       partitionContinuation: { ...continuation, step: 2, after: next },
     })
 

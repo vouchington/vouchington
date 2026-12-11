@@ -1,20 +1,16 @@
+import { runDataRetentionCleanup } from '@services/data-retention/cleanup'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write } from '@data-stores/psql'
-import {
-  buildMonthlyPartitionName,
-  createMonthlyPartitions,
-} from '@vouchington/postgres/partitions'
 import sql from 'sql-template-strings'
-import { clearCapturedQueries } from '@voucha/test-helpers/explain-analyze'
-import { cleanupPartitionsWithSchedulerPasses } from '@voucha/test-helpers/partition-retirement-passes'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { AI_USAGE_TOTAL_RAW_ROWS } from '../seed-data/ai-usage-totals.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 import { seedAiUsageRetentionCapacity } from './ai-usage-retention-capacity-fixture.mts'
 
-const MONTH_ROWS = 25_000
+const MONTH_ROWS = 2_500
+const BATCH_SIZE = 128
 const NEIGHBOR_ROWS = 250
 const june = new Date('2083-06-30T00:00:00Z')
 const july = new Date('2083-07-01T00:00:00Z')
@@ -26,16 +22,11 @@ const seededAmounts = [10, 11]
 export async function runAiUsageRetentionCapacityScenario() {
   const scenario = 'ai-usage-retention-monthly-fold'
   const records = 'ai_usage_records'
-  const dates = [june, july, recent]
-  const months = dates.map(date =>
-    buildMonthlyPartitionName(records, date.getUTCFullYear(), date.getUTCMonth() + 1),
-  )
   const {
     rows: [reserved],
   } = await write<{ in_use: boolean }>(sql`
     /* checkAiUsageRetentionCapacityMonths */
-    SELECT EXISTS (SELECT 1 FROM unnest(${months}::text[]) AS owned(name) WHERE to_regclass(owned.name) IS NOT NULL)
-      OR EXISTS (SELECT 1 FROM ai_usage_global_monthly_rollups WHERE month_start_on = ANY(${monthStarts}::date[]))
+    SELECT EXISTS (SELECT 1 FROM ai_usage_global_monthly_rollups WHERE month_start_on = ANY(${monthStarts}::date[]))
       AS in_use
   `)
   assert.equal(reserved?.in_use, false, 'The EXPLAIN fixture must own its months')
@@ -78,25 +69,14 @@ export async function runAiUsageRetentionCapacityScenario() {
       seededAmounts,
     })
 
-  let monthsCreated = false
   try {
-    await using setup = await beginTransaction()
-    // The late shard owns these reserved months in the disposable EXPLAIN database.
-    for (const date of dates) {
-      await createMonthlyPartitions(setup, {
-        tables: [{ table: records, pastMonths: 0, futureMonths: 0 }],
-        baseDate: date,
-      })
-    }
-    await setup.commit()
-    monthsCreated = true
     await resetFixture()
     await write(`/* analyzeAiUsageRetentionCapacity */
       ANALYZE ai_usage_records, ai_usage_provider_response_keys,
         ai_usage_community_monthly_rollups, ai_usage_global_monthly_rollups`)
     registerScenarioContract(scenario, {
       expectations: [
-        { kind: 'maxProcessedRows', relation: records, max: MONTH_ROWS },
+        { kind: 'maxProcessedRows', relation: records, max: BATCH_SIZE * 2 },
         { kind: 'maxPartitionLeaves', parent: records, max: 1 },
       ],
       seededRows: { ai_usage_records: AI_USAGE_TOTAL_RAW_ROWS + ids.length },
@@ -104,20 +84,22 @@ export async function runAiUsageRetentionCapacityScenario() {
     await runAndCapture(
       scenario,
       async () => {
-        // A refused attempt rolled back; its captured statements are dropped so only the pass
-        // that compacted the partition is explained.
-        const result = await cleanupPartitionsWithSchedulerPasses(
-          now,
+        const result = await runDataRetentionCleanup(
+          { batchSize: BATCH_SIZE, maxBatches: 1 },
           {
-            maxHeldRows: 1,
-            scheduledAiUsageRebuild: true,
-            target: { table: records, monthStart: july },
+            families: ['histories'],
+            histories: {
+              kinds: ['ai_usage_records'],
+              now,
+              lowerBoundDate: july,
+              upperBoundDate: recent,
+            },
           },
-          clearCapturedQueries,
         )
-        assert.deepEqual(result, {
-          outcomes: [{ table: records, partition: months[1], outcome: 'compacted' }],
-          hasMore: false,
+        assert.deepEqual(result.histories.ai_usage_records, {
+          scanned: BATCH_SIZE,
+          changed: BATCH_SIZE - 1,
+          hasMore: true,
         })
         const { rows: remaining } = await write<{ id: string }>(sql`
           /* inspectAiUsageRetentionCapacity:remaining */
@@ -125,7 +107,7 @@ export async function runAiUsageRetentionCapacityScenario() {
         `)
         assert.deepEqual(
           remaining.map(row => row.id),
-          [...juneIds, keptId, recentId],
+          [...juneIds, keptId, ...julyIds.slice(BATCH_SIZE), recentId],
         )
         const { rows: keys } = await write<{ ai_usage_record_id: string }>(sql`
           /* inspectAiUsageRetentionCapacity:responseKey */
@@ -149,7 +131,7 @@ export async function runAiUsageRetentionCapacityScenario() {
             FROM ai_usage_community_monthly_rollups WHERE community_id = ${communityId}
           ) AS rollups ORDER BY scope, month_start_on
         `)
-        const expected = [seededAmounts[0]!, seededAmounts[1]! + MONTH_ROWS - 1].map(count => ({
+        const expected = [seededAmounts[0]!, seededAmounts[1]! + BATCH_SIZE - 1].map(count => ({
           count,
           input: count * 20,
           output: count * 5,
@@ -158,7 +140,7 @@ export async function runAiUsageRetentionCapacityScenario() {
         assert.deepEqual(rollups, [...expected, ...expected])
       },
       undefined,
-      'retireAiUsagePartition:fold',
+      'foldExpiredAiUsage',
       { afterCapture: resetFixture },
     )
   } finally {
@@ -171,13 +153,6 @@ export async function runAiUsageRetentionCapacityScenario() {
       DELETE FROM communities WHERE id = ${communityId}`)
     await query(sql`/* cleanupAiUsageRetentionCapacity:tier */
       DELETE FROM ai_service_tiers WHERE id = ${tierId}`)
-    if (monthsCreated) {
-      for (const month of months) {
-        await query(`/* detachAiUsageRetentionCapacityMonth */
-          ALTER TABLE ai_usage_records DETACH PARTITION ${month}`)
-        await query(`/* cleanupAiUsageRetentionCapacityMonth */ DROP TABLE ${month}`)
-      }
-    }
     await query.commit()
   }
 }

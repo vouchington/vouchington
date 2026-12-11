@@ -1,8 +1,6 @@
+import { deleteExpiredOperationalHistory } from './cleanup-operational-history.mts'
 import { deleteExpiredContentHistory } from './cleanup-monthly-content-history.mts'
-import {
-  deleteExpiredMembershipChanges,
-  deleteExpiredReviewDisputeChanges,
-} from './cleanup-monthly-audit-history.mts'
+import { deleteExpiredAuditHistory } from './cleanup-monthly-audit-history.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import {
@@ -110,9 +108,13 @@ export async function mutatePage(
     case 'community_post_review_changes':
       return deleteExpiredContentHistory(query, kind, ids, cutoff)
     case 'membership_changes':
-      return deleteExpiredMembershipChanges(query, ids, cutoff)
     case 'review_dispute_lifecycle_changes':
-      return deleteExpiredReviewDisputeChanges(query, ids, cutoff, now)
+      return deleteExpiredAuditHistory(query, kind, ids, cutoff, now)
+    case 'ai_usage_records':
+    case 'mcp_call_audit_events':
+    case 'reporting_source_day_events':
+    case 'session_referral_attributions':
+      return deleteExpiredOperationalHistory(query, kind, ids, cutoff, now)
     case 'membership_refund_attributions':
       return deleteExpiredMembershipRefundAttributions(query, ids, cutoff)
     case 'membership_lineage_bindings':

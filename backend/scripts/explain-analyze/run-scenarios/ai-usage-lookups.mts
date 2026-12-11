@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
-import { prepareAiUsageMonth } from '@data-stores/psql/ai-usage-monthly-partition'
 import { recordAiUsage } from '@services/ai-usage/record'
-import { buildMonthlyPartitionName } from '@vouchington/postgres/partitions'
 import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -19,38 +17,6 @@ const usage = {
 
 export async function runAiUsageLookupScenarios(): Promise<void> {
   const month = new Date()
-  const partition = buildMonthlyPartitionName(
-    'ai_usage_records',
-    month.getUTCFullYear(),
-    month.getUTCMonth() + 1,
-  )
-  const { rows } = await write<{ attached: boolean }>(sql`/* explainAiUsageMonthFixture */
-    SELECT EXISTS (
-      SELECT 1 FROM pg_inherits
-      WHERE inhparent = 'ai_usage_records'::regclass
-        AND inhrelid = to_regclass(${partition})
-    ) AS attached
-  `)
-  if (!rows[0]?.attached) throw new Error(`EXPLAIN needs the prepared AI usage month ${partition}`)
-
-  registerScenarioContract('ai-usage-month-attached', {
-    expectations: [
-      {
-        kind: 'usesIndexes',
-        indexes: ['pg_inherits_parent_index', 'pg_inherits_relid_seqno_index'],
-        anyOf: true,
-      },
-      { kind: 'maxProcessedRows', relation: 'pg_inherits', max: 2 },
-    ],
-  })
-  await runAndCapture(
-    'ai-usage-month-attached',
-    () => prepareAiUsageMonth(month),
-    undefined,
-    'isAiUsageMonthAttached',
-    { exactCapturedNames: ['isAiUsageMonthAttached'] },
-  )
-
   const serviceTier = `explain-ai-tier-${randomUUID()}`
   const noiseTiers = Array.from({ length: 1000 }, (_, index) => `${serviceTier}-noise-${index}`)
   const agentSlug = `explain-ai-usage-${randomUUID()}`

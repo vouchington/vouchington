@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { beginTransaction } from '@voucha/test-helpers'
-import { listTestMonthlyDropCandidates } from '@voucha/test-helpers/monthly-partition-candidates'
 import type { QueryExecutor } from '../types.mts'
 import {
   getMonthlyPartitionUpperBound,
@@ -60,26 +59,6 @@ describe('partition drop guard', () => {
     expect(statuses.get('crawls__p_2025_01')).toBeNull()
   })
 
-  it('agrees between the live batch preview and direct legal-hold recheck', async () => {
-    const monthly = (await listTestMonthlyDropCandidates()).find(
-      entry => entry.table === 'rss_feed_crawls',
-    )
-    expect(monthly).toBeDefined()
-    const policy = { minimumRetentionDays: 0, legalHoldAccountColumn: 'id' }
-    const referenceDate = new Date('2100-01-01T00:00:00.000Z')
-
-    await using query = await beginTransaction()
-    const status = await getPartitionDropStatusRefusals(
-      query,
-      [monthly!],
-      { rss_feed_crawls: policy },
-      referenceDate,
-      1,
-    )
-    const direct = await getPartitionDropRefusal(query, monthly!, policy, referenceDate)
-    expect(status.get(monthly!.partition)).toBe(direct)
-  })
-
   it('refuses a missing minimum or a partition without an upper bound', async () => {
     const query = queryWithResults({})
     await expect(getPartitionDropRefusal(query, candidate, undefined, now)).resolves.toBe(
@@ -130,33 +109,14 @@ describe('partition drop guard', () => {
     ).toBeNull()
   })
 
-  it('refuses a held account and unfinished work before detach', async () => {
+  it('refuses unfinished work before detach', async () => {
     const oldCandidate = { ...candidate, upperBound: new Date('2025-01-01T00:00:00.000Z') }
     const policy = {
       minimumRetentionDays: 30,
-      legalHoldAccountColumn: 'account_user_id',
       inFlightPredicates: ['completed_at IS NULL'],
     }
     await expect(
-      getPartitionDropRefusal(queryWithResults({ legalHold: true }), oldCandidate, policy, now),
-    ).resolves.toBe('legal-hold')
-    await expect(
       getPartitionDropRefusal(queryWithResults({ inFlight: true }), oldCandidate, policy, now),
-    ).resolves.toBe('in-flight')
-    await expect(
-      getPartitionDropRefusal(queryWithResults({}), oldCandidate, policy, now),
-    ).resolves.toBeNull()
-  })
-
-  it('identifies a raw usage month with unexpired response keys', async () => {
-    const oldCandidate = {
-      table: 'ai_usage_records',
-      partition: 'ai_usage_records__p_2025_01',
-      upperBound: new Date('2025-02-01T00:00:00.000Z'),
-    }
-    const policy = { minimumRetentionDays: 180 }
-    await expect(
-      getPartitionDropRefusal(queryWithResults({ aiUsageReplay: true }), oldCandidate, policy, now),
     ).resolves.toBe('in-flight')
     await expect(
       getPartitionDropRefusal(queryWithResults({}), oldCandidate, policy, now),
@@ -206,15 +166,11 @@ describe('partition drop guard', () => {
   it('locks and checks the child on one transaction before detach', async () => {
     const statements: string[] = []
     let inFlight = true
-    let legalHold = false
     const transaction = (async (statement: string) => {
       statements.push(statement)
       return {
         rows:
-          (statement.includes('getPartitionDropRefusal:inFlight') && inFlight) ||
-          (statement.includes('getPartitionDropRefusal:legalHold') && legalHold)
-            ? [{ found: 1 }]
-            : [],
+          statement.includes('getPartitionDropRefusal:inFlight') && inFlight ? [{ found: 1 }] : [],
       }
     }) as unknown as QueryExecutor
     const oldCandidate = {
@@ -233,37 +189,6 @@ describe('partition drop guard', () => {
     ])
     expect(statements[0]).toContain('IN ACCESS EXCLUSIVE MODE')
     statements.length = 0
-    await expect(
-      guardAndRetireMonthlyPartition(
-        transaction,
-        oldCandidate,
-        { ...policy, legalHoldAccountColumn: 'id' },
-        new Date('1900-01-01T00:00:00.000Z'),
-      ),
-    ).resolves.toBe('inside-retention')
-    expect(statements).toEqual([
-      '/* cleanupPartitions:lockParent */ LOCK TABLE rss_feed_crawls IN ACCESS EXCLUSIVE MODE',
-      '/* cleanupPartitions:lockCandidate */ LOCK TABLE rss_feed_crawls__p_2025_01 IN ACCESS EXCLUSIVE MODE',
-      '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',
-    ])
-    statements.length = 0
-    legalHold = true
-    await expect(
-      guardAndRetireMonthlyPartition(
-        transaction,
-        oldCandidate,
-        { ...policy, legalHoldAccountColumn: 'id' },
-        now,
-      ),
-    ).resolves.toBe('legal-hold')
-    expect(statements.map(statement => statement.match(/\/\* ([^*]+) \*\//)?.[1])).toEqual([
-      'cleanupPartitions:lockParent',
-      'cleanupPartitions:lockCandidate',
-      'cleanupPartitions:lockHolds',
-      'getPartitionDropRefusal:legalHold',
-    ])
-    statements.length = 0
-    legalHold = false
     inFlight = false
     await expect(
       guardAndRetireMonthlyPartition(transaction, oldCandidate, policy, now),

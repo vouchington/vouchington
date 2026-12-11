@@ -44,18 +44,3 @@ export const CRAWL_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   monthlyPartitionTable('crawl_chunks', { retentionDays: 30, dropPriority: 0, futureMonths: 2 }),
   monthlyPartitionTable('crawls', { retentionDays: 30, dropPriority: 1, futureMonths: 2 }),
 ]
-
-/** Per-call evidence is folded in bounded pages before its whole monthly child is retired. */
-export const AI_USAGE_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
-  monthlyPartitionTable('ai_usage_records', { retentionDays: 180 }),
-]
-
-/** The drop policy uses days supplied by data-retention-config (clamped to the privacy ceiling). */
-export const MCP_CALL_AUDIT_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
-  monthlyPartitionTable('mcp_call_audit_events', { retentionDays: 0, futureMonths: 2 }),
-]
-
-/** Old reporting days lost at mutation are recoverable within the existing reconciliation window. */
-export const REPORTING_SOURCE_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
-  monthlyPartitionTable('reporting_source_day_events', { retentionDays: 370, futureMonths: 2 }),
-]

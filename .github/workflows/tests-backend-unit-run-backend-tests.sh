@@ -122,8 +122,7 @@ vitest_status=0
 (
   unset VITEST_MAX_WORKERS
   export VITEST_BACKEND_MAX_WORKERS="$vitest_workers"
-  export VITEST_AI_USAGE_DDL_MAX_WORKERS=1
-  pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/analytics-integration --project backend-data-stores --project backend-ai-usage-monthly-ddl --project backend-partition-retirement --project backend-held-rebuild-retirement --project backend-platform-stats-cache --project backend-mocks --project backend-migration-initializers --project backend-real-glide-mq "${shard_args[@]}"
+  pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/analytics-integration --project backend-data-stores --project backend-platform-stats-cache --project backend-mocks --project backend-migration-initializers --project backend-real-glide-mq "${shard_args[@]}"
 ) 2>&1 | tee backend-unit-output.log | console_filter || vitest_status=$?
 # Fails the shard when the tests left state their rules forbid (ci/backend-leak-check.sql) and names
 # the files whose per-file snapshots saw it appear. Runs after a failed run too: the leaker is often

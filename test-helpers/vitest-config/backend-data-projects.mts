@@ -1,4 +1,3 @@
-import { resolveAiUsageDdlMaxWorkers } from './environment.mts'
 import type { TestProjectConfiguration } from 'vitest/config'
 import { backendNoDataUnitTestFiles } from './backend-no-data-unit-tests.mts'
 export const backendDataStoreTestDefaults = {
@@ -123,26 +122,7 @@ export const backendDataProjects: TestProjectConfiguration[] = [
         'backend/data-stores/psql/__tests__/schema-*.test.mts',
         'backend/data-stores/psql/__tests__/lifecycle-integrity.test.mts',
         'backend/api/v1/platform-stats/platform-stats.test.mts',
-        'backend/services/ai-usage/__tests__/record-monthly-partition.test.mts',
-        'backend/services/data-retention/cleanup-ai-usage*.test.mts',
-        'backend/data-stores/psql/migration-runner/{concurrent-monthly-retirement,guard-and-retire-monthly-partition,rebuild-held-monthly-partition}.test.mts',
       ],
-    },
-  },
-  {
-    extends: true,
-    test: {
-      ...backendDataStoreTestDefaults,
-      name: 'backend-ai-usage-monthly-ddl',
-      sequence: { groupOrder: 1 },
-      maxWorkers: resolveAiUsageDdlMaxWorkers(),
-      isolate: true,
-      runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
-      include: [
-        'backend/services/ai-usage/__tests__/record-monthly-partition.test.mts',
-        'backend/services/data-retention/cleanup-ai-usage*.test.mts',
-      ],
-      exclude: ['**/node_modules/**', '**/.git/**'],
     },
   },
   {

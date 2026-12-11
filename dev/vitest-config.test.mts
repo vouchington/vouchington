@@ -37,19 +37,11 @@ describe('dev-tools Vitest config', () => {
       ['cloudflare-worker-portability', 'cloudflare-worker/scripts/wrangler/runtime.test.mts'],
       ['static-analysis-ast-grep', 'static-code-analysis/__tests__/ast-grep-tsx-parity.test.mts'],
       ['backend-data-stores', 'backend/test-helpers/entities/bluesky-link-authorizations.test.mts'],
-      ['backend-ai-usage-monthly-ddl', 'backend/services/data-retention/cleanup-ai-usage.test.mts'],
-      [
-        'backend-partition-retirement',
-        'backend/data-stores/psql/migration-runner/guard-and-retire-monthly-partition.test.mts',
-      ],
-      [
-        'backend-held-rebuild-retirement',
-        'backend/data-stores/psql/migration-runner/rebuild-held-monthly-partition.test.mts',
-      ],
       [
         'backend-data-stores',
         'backend/services/data-retention/__tests__/cleanup.monthly-audit-history.test.mts',
       ],
+      ['backend-data-stores', 'backend/services/data-retention/cleanup-ai-usage.test.mts'],
       ['backend-test-helpers', 'backend/test-helpers/sql-template-strings.test.mts'],
       [
         'backend-no-data-mocks',

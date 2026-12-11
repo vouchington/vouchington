@@ -2,10 +2,9 @@ import assert from 'node:assert/strict'
 import { afterAll, describe, expect, it } from 'vitest'
 import { onGracefulShutdown } from '../index.mts'
 import {
-  MCP_CALL_AUDIT_RETENTION,
+  PARTITION_DROP_POLICIES,
   type PartitionDropPolicy,
 } from '../config-driven/utils/partition-drop-policies.mts'
-import { resolvePartitionDropPolicies } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import { retainedPartitionForeignKeys } from '../../../test-helpers/data-stores/psql/schema-partition-foreign-key-exceptions.mts'
 import {
   getDirectPartitionChildForeignKeyRows,
@@ -17,7 +16,6 @@ function retires(policy: PartitionDropPolicy | undefined): policy is PartitionDr
     policy !== undefined &&
     (policy.minimumRetentionDays !== null ||
       policy.minimumRetentionMonths !== undefined ||
-      policy.retirementReferenceTables !== undefined ||
       policy.preDetachReferenceCleanups !== undefined)
   )
 }
@@ -37,9 +35,7 @@ describe('partition foreign keys', () => {
   })
 
   it('covers every foreign key from an ordinary table into a retiring partition parent', async () => {
-    const policies = resolvePartitionDropPolicies({
-      mcpCallAuditRetentionDays: MCP_CALL_AUDIT_RETENTION.default,
-    })
+    const policies = PARTITION_DROP_POLICIES
     const rows = await getNonPartitionedToPartitionedForeignKeys()
     for (const [key, reason] of Object.entries(retainedPartitionForeignKeys)) {
       assert.ok(reason.trim(), `Retained foreign key ${key} needs a reason.`)
@@ -64,7 +60,7 @@ describe('partition foreign keys', () => {
         )
       })
       if (declaration) matchedDeclarations.add(`${row.target_table}:${declaration.annotation}`)
-      if (declaration || policy.retirementReferenceTables?.includes(row.source_table)) continue
+      if (declaration) continue
       if (!staleRetained.delete(key)) uncovered.push(key)
     }
 

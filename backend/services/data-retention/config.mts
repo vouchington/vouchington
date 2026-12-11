@@ -1,7 +1,7 @@
 import {
   AI_USAGE_RAW_RETENTION,
   MCP_CALL_AUDIT_RETENTION,
-} from '@data-stores/psql/config-driven/utils/partition-drop-policies'
+} from './operational-history-retention-windows.mts'
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 

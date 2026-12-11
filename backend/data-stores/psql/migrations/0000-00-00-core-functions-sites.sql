@@ -125,6 +125,8 @@ BEGIN
       'topic_revisions',
       'post_clearance_changes',
       'community_post_review_changes',
+      'mcp_call_audit_events',
+      'reporting_source_day_events',
       'membership_changes',
       'review_dispute_lifecycle_changes',
       'dynamic_configuration_revisions',

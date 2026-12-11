@@ -9,15 +9,11 @@ import {
   getClassifierRetentionDays,
   getPartitionStatusProbeLimit,
 } from '@services/data-retention/config'
-import { loadMonthlyPartitionRetentionOverrides } from '@services/data-retention/monthly-partition-retention'
 import {
   CLASSIFIER_RESULT_PARTITION_TABLES,
   USER_DATA_REQUEST_PARTITION_TABLES,
 } from '@data-stores/psql/config-driven/utils/partition-config'
-import {
-  resolvePartitionDropPolicies,
-  type MonthlyPartitionRetentionOverrides,
-} from '@data-stores/psql/config-driven/utils/resolve-partition-drop-policies'
+import { PARTITION_DROP_POLICIES } from '@data-stores/psql/config-driven/utils/partition-drop-policies'
 import { classifierRangeFromChild } from '@data-stores/psql/migration-runner/classifier-partition-range'
 import {
   getMonthlyPartitionUpperBound,
@@ -28,12 +24,11 @@ import {
 export type PartitionStatus = PlatformPartitionStatus<PartitionDropStatusReason>
 
 export async function getPartitionStatus(): Promise<PartitionStatus> {
-  const retention = await loadMonthlyPartitionRetentionOverrides()
   const referenceDate = new Date()
   try {
     return await getPlatformPartitionStatus<PartitionDropStatusReason>({
       query: read,
-      resolveRefusals: rows => resolveDropRefusals(rows, referenceDate, retention),
+      resolveRefusals: rows => resolveDropRefusals(rows, referenceDate),
     })
   } catch (err) {
     onError(err instanceof Error ? err : new Error(String(err)))
@@ -41,11 +36,7 @@ export async function getPartitionStatus(): Promise<PartitionStatus> {
   }
 }
 
-async function resolveDropRefusals(
-  rows: readonly PartitionStatusRow[],
-  referenceDate: Date,
-  retention: MonthlyPartitionRetentionOverrides,
-) {
+async function resolveDropRefusals(rows: readonly PartitionStatusRow[], referenceDate: Date) {
   const classifierTables = new Set(CLASSIFIER_RESULT_PARTITION_TABLES)
   const requestTables = new Set<string>(USER_DATA_REQUEST_PARTITION_TABLES)
   const candidates = rows.map(row => {
@@ -61,7 +52,7 @@ async function resolveDropRefusals(
       upperBound: operatorRange?.toDate ?? getMonthlyPartitionUpperBound(table, partition),
     }
   })
-  const policies = resolvePartitionDropPolicies(retention)
+  const policies = { ...PARTITION_DROP_POLICIES }
   for (const table of CLASSIFIER_RESULT_PARTITION_TABLES) {
     policies[table] = { minimumRetentionDays: getClassifierRetentionDays() }
   }

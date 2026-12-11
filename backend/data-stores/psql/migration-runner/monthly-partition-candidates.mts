@@ -7,17 +7,14 @@ import {
 import { ALL_MONTHLY_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
 import { write } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
-import { CONCURRENT_RETIREMENT_MARKER } from './concurrent-monthly-retirement.mts'
 import type { PartitionDropCandidate, PartitionDropRefusal } from './partition-drop-guard.mts'
 
 export type PartitionCleanupCursor = { priority: number; partition: string }
 export type PartitionDropOutcome = {
   table: string
   partition: string
-  outcome: 'dropped' | 'compacted' | 'refused'
-  reason?: PartitionDropRefusal | 'lock-contention' | 'retirement-error' | 'held-rows-over-cap'
-  /** The configured cap a `held-rows-over-cap` refusal exceeded; raising it lets cleanup proceed. */
-  maxHeldRows?: number
+  outcome: 'dropped' | 'refused'
+  reason?: PartitionDropRefusal | 'lock-contention' | 'retirement-error'
 }
 export type PartitionCleanupPage = {
   outcomes: PartitionDropOutcome[]
@@ -51,15 +48,6 @@ export async function listMonthlyDropCandidates(
         FROM pg_inherits AS inheritance
         JOIN pg_class AS attached ON attached.oid = inheritance.inhrelid
         WHERE inheritance.inhparent = parent.oid
-        UNION ALL
-        SELECT detached.relname
-        FROM pg_class AS detached
-        JOIN pg_description AS marker ON marker.objoid = detached.oid
-        WHERE detached.relnamespace = parent.relnamespace
-          AND detached.relkind = 'r' AND NOT detached.relispartition
-          AND starts_with(detached.relname::text, parent.relname::text || '__p_')
-          AND marker.classoid = 'pg_class'::regclass AND marker.objsubid = 0
-          AND marker.description = $6
       ) AS child ON true
       WHERE namespace.nspname = current_schema()
         AND child.relname::text LIKE parent.relname::text || '__p_%'
@@ -72,7 +60,6 @@ export async function listMonthlyDropCandidates(
       after?.priority ?? -1,
       after?.partition ?? '',
       limit + 1,
-      CONCURRENT_RETIREMENT_MARKER,
     ],
   )
   const hasMore = rows.length > limit

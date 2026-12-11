@@ -1,8 +1,12 @@
+import assert from 'node:assert/strict'
 import { describe, expect, it } from 'vitest'
 import { createPartitionRetirementFailureFixture } from '@voucha/test-helpers/partition-retirement-failure'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
 import { beginTransaction } from '@voucha/test-helpers'
-import { listMonthlyDropCandidates } from './monthly-partition-candidates.mts'
+import {
+  listAttachedMonthlyDropCandidate,
+  listMonthlyDropCandidates,
+} from './monthly-partition-candidates.mts'
 import {
   cleanupPartitions,
   retireMonthlyPartitionCandidate,
@@ -102,31 +106,28 @@ describe('monthly partition retirement', () => {
     await expect(fixture.readMarkdown()).resolves.toBe(fixture.originalMarkdown)
   })
   it('treats a NOWAIT lock conflict as a normal refusal without reporting it', async () => {
-    const partition = 'ai_usage_records__p_1999_12'
+    const table = 'copyright_notice_lifecycle_changes'
+    await using query = await beginTransaction()
+    const [candidate] = await listAttachedMonthlyDropCandidate(table, new Date(), query)
+    assert.ok(candidate?.upperBound)
+    const referenceDate = new Date(candidate.upperBound)
+    referenceDate.setUTCFullYear(referenceDate.getUTCFullYear() + 7)
     const fixture = await createPartitionRetirementFailureFixture({
-      lockStatementPrefix: '/* cleanupPartitions:lockReference */',
+      lockStatementPrefix: '/* cleanupPartitions:lockHolds */',
       failure: Object.assign(new Error('lock unavailable'), { code: '55P03' }),
     })
     const captureOffset = sentryCaptureExceptionMock.mock.calls.length
 
     await expect(
-      retireMonthlyPartitionCandidate(
-        {
-          table: 'ai_usage_records',
-          partition,
-          upperBound: new Date('2000-01-01T00:00:00.000Z'),
-        },
-        new Date('2013-01-15T00:00:00.000Z'),
-        fixture.begin,
-      ),
+      retireMonthlyPartitionCandidate(candidate, referenceDate, fixture.begin),
     ).resolves.toEqual({
-      table: 'ai_usage_records',
-      partition,
+      table,
+      partition: candidate.partition,
       outcome: 'refused',
       reason: 'lock-contention',
     })
     expect(fixture.statements).toContain(
-      '/* cleanupPartitions:lockReference */ LOCK TABLE ai_usage_provider_response_keys, communities, posts, classifier_run_identities, ai_service_tiers, currencies IN ACCESS EXCLUSIVE MODE NOWAIT',
+      '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',
     )
     expect(sentryCaptureExceptionMock.mock.calls).toHaveLength(captureOffset)
     await expect(fixture.readMarkdown()).resolves.toBe(fixture.originalMarkdown)

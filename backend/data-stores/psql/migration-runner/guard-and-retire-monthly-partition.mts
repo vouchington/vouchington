@@ -3,27 +3,10 @@ import {
   parseMonthlyPartitionName,
   retireMonthlyPartition,
 } from '@vouchington/postgres/partitions'
-import {
-  AI_USAGE_RECORDS,
-  type PartitionDropPolicy,
-} from '../config-driven/utils/partition-drop-policies.mts'
+import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
-import {
-  assertAiUsageRetirementBounds,
-  getAiUsageReplayRefusal,
-  prepareAiUsagePartitionRetirement,
-} from './ai-usage-partition-retirement.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
-import { rebuildHeldMonthlyPartition } from './rebuild-held-monthly-partition.mts'
-import {
-  canRebuildHeldPartition,
-  inFlightSources,
-  unprotectedRowProbeSql,
-} from './held-row-sources.mts'
-import {
-  lockMonthlyPartitionParent,
-  lockRetirementReferenceTables,
-} from './lock-monthly-partition-parent.mts'
+import { lockMonthlyPartitionParent } from './lock-monthly-partition-parent.mts'
 import {
   getPartitionDropRefusal,
   type PartitionDropCandidate,
@@ -36,25 +19,9 @@ export async function guardAndRetireMonthlyPartition(
   candidate: PartitionDropCandidate,
   policy: PartitionDropPolicy | undefined,
   referenceDate: Date,
-  /** Most protected rows a held partition may carry into its rebuild; absent keeps it whole. */
-  maxHeldRows?: number,
-): Promise<PartitionDropRefusal | 'compacted' | 'held-rows-over-cap' | null> {
+): Promise<PartitionDropRefusal | null> {
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
-  if (table === AI_USAGE_RECORDS) {
-    const refusal = await getAiUsageReplayRefusal(transaction, partition, referenceDate)
-    if (refusal) {
-      if (maxHeldRows === undefined || !policy) return refusal
-      const { rows } = await transaction(
-        unprotectedRowProbeSql(partition, inFlightSources(referenceDate, candidate)),
-      )
-      if (rows.length === 0) return refusal
-    }
-    // Bound the entire lock window, including the fold, replay key writes, and replacement DDL.
-    await transaction(
-      "/* retireAiUsagePartition:transactionBudget */ SELECT set_config('transaction_timeout', '2s', true)",
-    )
-  }
   // Party writers update this generation before appending history. Fence them first so the
   // final hold probe cannot miss an already-held account newly joining a case.
   if (policy?.copyrightHistory) {
@@ -62,24 +29,13 @@ export async function guardAndRetireMonthlyPartition(
       '/* cleanupPartitions:lockCopyrightParties */ LOCK TABLE copyright_notice_thread_party_generations IN SHARE MODE',
     )
   }
-  // FK teardown during DETACH/DROP touches referenced tables. Acquire their final lock modes
-  // without waiting, before holding the history parent, so a topic writer cannot invert the order.
-  const retirementReferences = policy?.retirementReferenceTables ?? []
-  if (retirementReferences.length > 0) {
-    await lockRetirementReferenceTables(transaction, retirementReferences)
-  }
-  // A raw history writer can take the parent before validating its referenced rows. Once we
-  // hold referenced-table locks, waiting for either history lock could deadlock with that writer.
-  const useNowait = Boolean(policy?.retirementReferenceTables?.length)
-  const historyLockNowait = useNowait ? ' NOWAIT' : ''
   // Ordinary DETACH needs ACCESS EXCLUSIVE on the parent, so take that final mode before the child
   // to avoid a lock-upgrade deadlock with concurrent readers and writers.
-  await lockMonthlyPartitionParent(transaction, table, useNowait)
+  await lockMonthlyPartitionParent(transaction, table)
   await transaction(
-    `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE${historyLockNowait}`,
+    `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE`,
   )
-  if (table === AI_USAGE_RECORDS) await assertAiUsageRetirementBounds(transaction, partition)
-  if (policy?.copyrightHistory || policy?.legalHoldAccountColumn) {
+  if (policy?.copyrightHistory) {
     // Refuse immediately if a hold writer is active while we own the history locks.
     await transaction(
       '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',
@@ -87,25 +43,7 @@ export async function guardAndRetireMonthlyPartition(
   }
   // Recheck holds after locking the history so this transaction sees holds added since status was read.
   const reason = await getPartitionDropRefusal(transaction, candidate, policy, referenceDate)
-  if (
-    (reason === 'legal-hold' || (candidate.table === AI_USAGE_RECORDS && reason === 'in-flight')) &&
-    maxHeldRows !== undefined &&
-    policy &&
-    canRebuildHeldPartition(candidate.table, policy)
-  ) {
-    // Rows no hold protects must not outlive the retention window with the held ones.
-    const rebuilt = await rebuildHeldMonthlyPartition(
-      transaction,
-      candidate,
-      policy,
-      referenceDate,
-      maxHeldRows,
-    )
-    if (rebuilt) return rebuilt
-  }
   if (reason) return reason
-  if (candidate.table === AI_USAGE_RECORDS)
-    await prepareAiUsagePartitionRetirement(transaction, partition, referenceDate)
   const parsed = parseMonthlyPartitionName(candidate.partition)!
   await retireMonthlyPartition(
     transaction,

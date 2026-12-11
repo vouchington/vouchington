@@ -3,23 +3,18 @@ import {
   createPostClassifierExecutionFixture,
   initializePostClassifierExecutionTests,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
-import { reserveTestAiUsageRetentionSweep } from '@voucha/test-helpers/entities/ai-usage-rollups'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { readClassifierRunUsage } from './usage-report-runs.mts'
 import { classifierRunsWorkConfig } from './work-limits.mts'
 
 describe('classifier usage report: run count guard (real PG)', () => {
-  let releaseAiMonthlyDdlPhase: (() => Promise<void>) | undefined
   let release: (() => Promise<void>) | undefined
-  // no-mistakes-timeout-reason: real retention sweep reservation serializes DDL files across forks.
   beforeAll(async () => {
-    releaseAiMonthlyDdlPhase = await reserveTestAiUsageRetentionSweep()
     release = await initializePostClassifierExecutionTests()
-  }, 30_000)
+  })
   afterAll(async () => {
     await release?.()
-    await releaseAiMonthlyDdlPhase?.()
   })
 
   it('refuses a window with more runs than the configured maximum', async () => {

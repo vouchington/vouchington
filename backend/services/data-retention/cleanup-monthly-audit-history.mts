@@ -8,7 +8,7 @@ import {
   listReviewDisputeCopyrightNotices,
 } from './cleanup-review-dispute-notices.mts'
 
-export async function deleteExpiredMembershipChanges(
+async function deleteExpiredMembershipChanges(
   query: TransactionQuery,
   ids: string[],
   cutoff: Date,
@@ -85,7 +85,7 @@ async function prepareReviewDisputePreservation(
   return { evaluatedIds, deletableIds, lockedNoticeIds }
 }
 
-export async function deleteExpiredReviewDisputeChanges(
+async function deleteExpiredReviewDisputeChanges(
   query: TransactionQuery,
   ids: string[],
   cutoff: Date,
@@ -116,5 +116,20 @@ export async function deleteExpiredReviewDisputeChanges(
   return {
     changed: result.changed,
     scanned: boundaryIndex + Number(result.overflow_used_full_budget),
+  }
+}
+
+export async function deleteExpiredAuditHistory(
+  query: TransactionQuery,
+  kind: 'membership_changes' | 'review_dispute_lifecycle_changes',
+  ids: string[],
+  cutoff: Date,
+  now: Date,
+): Promise<number | { changed: number; scanned: number }> {
+  switch (kind) {
+    case 'membership_changes':
+      return deleteExpiredMembershipChanges(query, ids, cutoff)
+    case 'review_dispute_lifecycle_changes':
+      return deleteExpiredReviewDisputeChanges(query, ids, cutoff, now)
   }
 }

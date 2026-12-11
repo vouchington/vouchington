@@ -1,5 +1,5 @@
 import { v7 } from 'uuid'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { createTestUser } from './entities/users.mts'
 import { insertTestPost } from './entities/posts.mts'
@@ -81,4 +81,12 @@ export async function deleteTestPostVotesAcrossCompletedDays(): Promise<{
     storageRelations: relationRows.map(row => row.relation_name),
     deletionCounts,
   }
+}
+
+export async function insertTestReportingSourceDayEventAt(occurredAt: Date): Promise<string> {
+  const id = v7({ msecs: occurredAt.getTime() })
+  await write(sql`/* insertTestReportingSourceDayEventAt */
+    INSERT INTO reporting_source_day_events (id, source_type, source_on)
+    VALUES (${id}::uuid, 'post_vote_deletion', ${occurredAt.toISOString().slice(0, 10)}::date)`)
+  return id
 }

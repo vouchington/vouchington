@@ -20,12 +20,8 @@ export type PartitionDropPolicy = {
   /** Calendar-month minimum for monthly legal history; overrides approximate day windows. */
   minimumRetentionMonths?: number
   legalBasis?: string
-  /** A partition-column FK to the held account's retained user identity. */
-  legalHoldAccountColumn?: string
   /** History row is preserved by a legal hold on a copyright case party or review account. */
   copyrightHistory?: true
-  /** Referenced tables whose FK teardown locks precede the history parent lock. */
-  retirementReferenceTables?: readonly string[]
   /** Inbound FKs cleared before the detach, without a lock; the schema test requires coverage. */
   preDetachReferenceCleanups?: readonly PreDetachReferenceCleanup[]
   /** Each predicate must have a matching partial index on the partition parent. */
@@ -33,12 +29,6 @@ export type PartitionDropPolicy = {
 }
 
 type PolicyEntry = [string, PartitionDropPolicy]
-
-export const MCP_CALL_AUDIT = 'mcp_call_audit_events'
-// 365-day ("up to 12 months") ceiling - 31-day max month - 1-day daily cleanup cadence = 333.
-export const MCP_CALL_AUDIT_RETENTION = { minimum: 90, default: 333, maximum: 333 } as const
-export const AI_USAGE_RECORDS = 'ai_usage_records'
-export const AI_USAGE_RAW_RETENTION = { minimum: 180, default: 180, maximum: 3_650 } as const
 
 const NULL_MINIMUM_POLICIES: PolicyEntry[] = [
   ...POST_PARTITION_TABLES,
@@ -97,29 +87,4 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
       legalBasis: 'docs/requirements/users/ACCOUNT-DELETION-DATA-REQUEST.md',
     },
   ]),
-  // The retirement transaction folds discarded rows and preserves unexpired response keys.
-  [
-    AI_USAGE_RECORDS,
-    {
-      minimumRetentionDays: AI_USAGE_RAW_RETENTION.default,
-      legalBasis: 'docs/overview/architecture/partitioning-strategy.md',
-      retirementReferenceTables: [
-        'ai_usage_provider_response_keys',
-        'communities',
-        'posts',
-        'classifier_run_identities',
-        'ai_service_tiers',
-        'currencies',
-      ],
-    },
-  ],
-  // Retires under the clamped privacy-policy window (<= 333 days); legal rationale lives separately.
-  [
-    MCP_CALL_AUDIT,
-    {
-      minimumRetentionDays: null,
-      legalBasis: 'articles/privacy-policy.md',
-      legalHoldAccountColumn: 'actor_user_id',
-    },
-  ],
 ])

@@ -2,14 +2,9 @@ import {
   assertSafeSqlIdentifier,
   parseMonthlyPartitionName,
 } from '@vouchington/postgres/partitions'
-import {
-  AI_USAGE_RECORDS,
-  type PartitionDropPolicy,
-} from '../config-driven/utils/partition-drop-policies.mts'
+import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
-import { aiUsageReplayKeysSql, getAiUsageReplayRefusal } from './ai-usage-partition-retirement.mts'
 import { copyrightHistoryHoldProbe } from './copyright-history-hold-probe.mts'
-import { legalHoldAccountProbe } from './held-row-sources.mts'
 
 export type PartitionDropRefusal =
   | 'no-declared-retention'
@@ -78,20 +73,12 @@ export async function getPartitionDropStatusRefusals(
     if (!policy) continue
     const partition = assertSafeSqlIdentifier(candidate.partition)
     const checks: string[] = []
-    if (policy.legalHoldAccountColumn) {
-      const column = assertSafeSqlIdentifier(policy.legalHoldAccountColumn)
-      checks.push(`WHEN EXISTS (
-        ${legalHoldAccountProbe(partition, column)}
-      ) THEN 'legal-hold'`)
-    }
     if (policy.copyrightHistory) {
       checks.push(`WHEN ${copyrightHistoryHoldProbe(candidate.table, partition)} THEN 'legal-hold'`)
     }
     const inFlightChecks = (policy.inFlightPredicates ?? []).map(
       predicate => `EXISTS (SELECT 1 FROM ${partition} WHERE ${predicate} LIMIT 1)`,
     )
-    if (candidate.table === AI_USAGE_RECORDS)
-      inFlightChecks.push(`EXISTS (${aiUsageReplayKeysSql(partition, referenceDate)} LIMIT 1)`)
     if (inFlightChecks.length > 0) {
       checks.push(`WHEN ${inFlightChecks.join(' OR ')} THEN 'in-flight'`)
     }
@@ -127,12 +114,6 @@ export async function getPartitionDropRefusal(
   if (!policy) return 'no-declared-retention'
 
   const partition = assertSafeSqlIdentifier(candidate.partition)
-  if (policy.legalHoldAccountColumn) {
-    const column = assertSafeSqlIdentifier(policy.legalHoldAccountColumn)
-    const { rows } = await query(`/* getPartitionDropRefusal:legalHold */
-      ${legalHoldAccountProbe(partition, column)}`)
-    if (rows.length > 0) return 'legal-hold'
-  }
 
   if (policy.copyrightHistory) {
     const { rows } = await query(`/* getPartitionDropRefusal:copyrightLegalHold */
@@ -148,7 +129,5 @@ export async function getPartitionDropRefusal(
     return rows.length > 0 || hasInFlightAt(index + 1)
   }
   if (await hasInFlightAt(0)) return 'in-flight'
-  return candidate.table === AI_USAGE_RECORDS
-    ? getAiUsageReplayRefusal(query, partition, referenceDate)
-    : null
+  return null
 }
