@@ -49,7 +49,7 @@ async function upsertRssFeedItemCategorySnapshots(
   const categoryData: CategoryDataRow[] = []
   for (const batch of categorySqlBatches) {
     // oxlint-disable-next-line no-await-in-loop -- sequential batches bound database pool use for large imports
-    categoryData.push(...(await readCategoryDataWithAliases(batch)))
+    categoryData.push(...(await readCategoryDataWithAliases(batch))) // no-mistakes-disable-line query-reached-per-item: each iteration handles one category_sql_batch_size chunk (hard max 10000), including its alias misses.
   }
 
   const toInsert: Array<{
