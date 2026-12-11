@@ -22,12 +22,22 @@ playwright:
     # Project-relative paths; the list form is a full-suite trigger.
     projects:
       cloudflare-worker:
-        - src/**/*.mts
-        - '!src/**/*.test.mts'
-        - '!src/**/*.mock.test.mts'
-        - '!src/**/__tests__/**'
-        - '!src/**/test-helpers/**'
-        - '!src/auth/test-*.mts'
+        # Shared request routing, sessions, and response handling.
+        - src/index.mts
+        - src/request-handler.mts
+        - src/request-config.mts
+        - src/routing.mts
+        - src/origin-request.mts
+        - src/origin-bypass.mts
+        - src/auth/{configuration,jwt,session-cookies,session-mint}.mts
+        - src/{basic-auth,bot-tier,cookies,csp,edge-ui-locale}.mts
+        - src/{discovery,discovery-origin,env-validation,production-mode}.mts
+        - src/{identity-rate-limit,identity-rate-limit-rejection,rate-limit}.mts
+        - src/{static-web-assets,web-document-response}.mts
+        # Shared cache eligibility, key normalization, dispatch, and origin responses.
+        - src/cache-{dispatch-url,dispatch,headers,policy,route-policy,writeback}.mts
+        - src/cached-origin.mts
+        - src/cached-origin-response.mts
       ci-playwright:
         - '**'
         - '!**/*.test.*'
