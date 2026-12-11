@@ -82,11 +82,13 @@ def download_report(github, artifact):
     }
 
 
-def previous_digest(github, branch):
+def previous_digest(github, branch, current_run_id):
     runs = github.listing(
         f"workflows/{DIGEST_NAME}.yml/runs", branch=branch, status="success", per_page=10
     )["workflow_runs"]
     run_ids = {run["id"] for run in runs}
+    # GitHub marks a rerun in progress, but its previous artifact can still hold unique history.
+    run_ids.add(current_run_id)
     for artifact in github.artifacts(DIGEST_NAME):
         if not artifact["expired"] and artifact["workflow_run"]["id"] in run_ids:
             return github.download(artifact["id"], DIGEST_LIMIT)
@@ -141,7 +143,9 @@ def main():
         os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"], os.environ["GITHUB_API_URL"]
     )
     midnight = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    previous = previous_digest(github, os.environ["GITHUB_REF_NAME"])
+    previous = previous_digest(
+        github, os.environ["GITHUB_REF_NAME"], int(os.environ["GITHUB_RUN_ID"])
+    )
     with Path(os.environ["DIGEST_PATH"]).open("wb") as output:
         try:
             collect(github, previous, midnight, output)
