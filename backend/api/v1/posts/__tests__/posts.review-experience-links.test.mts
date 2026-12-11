@@ -197,9 +197,11 @@ describe('review experience links', () => {
         application_date: '2026-11-01',
       },
     })
+    const reviewSlug = `review-link-rejection-${crypto.randomUUID()}`
     const review = await createPost(author, WEB_PROVENANCE, {
       post_type: 'review',
       title: 'A review that links to the decision',
+      slug: reviewSlug,
       markdown:
         'The instructions made the process easy to follow. The application listed the required documents in advance, and the staff confirmed my submission by email. The wait took longer than expected, but I could check the decision online before the letter arrived.',
       review_topic_ratings: [{ topic_id: topic.id, rating: 4 }],
@@ -236,10 +238,8 @@ describe('review experience links', () => {
 
     await setTestPostClearanceStatus(review.id, 'rejected', author.id)
     const rejectedForOwner = await editor.get(reviewPath).expect(200)
-    expect(rejectedForOwner.body.review_linked_experiences).toMatchObject([{ id: experience.id }])
-    const rejectedForVisitor = await visitor.get(reviewPath).expect(200)
-    expect(rejectedForVisitor.body.review_linked_experiences ?? []).toEqual([])
-    expect(rejectedForVisitor.body.review_other_anonymity_experiences).toBeUndefined()
+    expect(rejectedForOwner.body.review_editable_linked_experiences).toHaveLength(1)
+    await visitor.get(`/api/v1/posts/${reviewSlug}`).expect(404)
 
     await editor.delete(experiencePath).expect(204)
     const deleted = await editor.get(reviewPath).expect(200)
