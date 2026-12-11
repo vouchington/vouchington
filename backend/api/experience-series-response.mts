@@ -34,35 +34,25 @@ export function postDetailExperienceFields(
   response: Record<string, unknown>,
   canUpdatePost: boolean,
 ) {
-  const experienceSubject = isNativeClientTransportRequest(ctx.req)
-    ? undefined
-    : getPrivateExperienceSubject(currentUser, post)
+  if (post.post_type !== 'experience' || isNativeClientTransportRequest(ctx.req)) {
+    return { post: nativePostResponse(ctx, response) }
+  }
+  const experienceSubject = getPrivateExperienceSubject(currentUser, post)
   return {
     post: Promise.resolve(experienceSubject).then(subject =>
-      postDetailWithExperienceSeries(
-        ctx,
-        currentUser,
-        post,
-        response,
-        canUpdatePost,
-        Boolean(subject),
-      ),
+      postDetailWithExperienceSeries(currentUser, post, response, canUpdatePost, Boolean(subject)),
     ),
     experience_subject: experienceSubject,
   }
 }
 
 async function postDetailWithExperienceSeries(
-  ctx: Context,
   currentUser: PrivateUser | null | undefined,
   post: Post,
   response: Record<string, unknown>,
   canUpdatePost: boolean,
   hasActiveSubject: boolean,
 ) {
-  if (post.post_type !== 'experience' || isNativeClientTransportRequest(ctx.req)) {
-    return nativePostResponse(ctx, response)
-  }
   const rows = await readExperienceSeries(currentUser, [post.id], 'detail')
   const previous: ExperienceSeriesMember[] = []
   const next: ExperienceSeriesMember[] = []
