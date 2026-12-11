@@ -29,7 +29,7 @@ export async function postListWithExperienceSeries<T extends Post | null | undef
 
 export function postDetailExperienceFields(
   ctx: Context,
-  currentUser: PrivateUser | null | undefined,
+  currentUser: PrivateUser | null,
   post: Post,
   response: Record<string, unknown>,
   canUpdatePost: boolean,
