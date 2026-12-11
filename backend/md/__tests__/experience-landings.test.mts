@@ -15,6 +15,9 @@ describe('experience guide Markdown', () => {
     expect(response.headers.vary).toContain('Accept-Language')
     expect(response.text).toContain('# Expériences avec les cartes de crédit')
     expect(response.text).toContain('https://voucha.ai/experiences/credit-cards')
+    expect(response.text).toContain(
+      '[Qu’est-ce qu’une expérience ?](https://voucha.ai/article/experiences-explained)',
+    )
   })
 
   it('returns 404 for the private contribution slug', async () => {

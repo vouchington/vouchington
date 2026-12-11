@@ -34,6 +34,8 @@ So the useful unit is not "people I know." It is "people who are good at one thi
 
 Communities handle that today. Each one is built around a subject, and its owners and moderators can keep [community-curated lists](https://voucha.ai/communities?has_list_items=true) of topics, sources, posts, domains and URLs. Join the community that fits Bach and skip the one that fits politics, even if the same person posts in both. For the basics, read [Voucha Communities](./communities-explained.md).
 
+A curator can open a door you would not have found by searching. Someone whose hardware experiences you value might point you to a small repair publication; a community devoted to music history might introduce a recording outside your usual listening. In each case, the person or community gives you a starting point, and you decide whether the source deserves a place in your own reading list.
+
 ## Breadth on purpose
 
 Curated does not mean narrow. To leave your own bubble, join a community that reads differently from you. Follow a few [news sources](https://voucha.ai/news) you would not normally pick. Mute the ones that turn out to be noise. You can mute topics, users, feeds, domains and communities, and the muting stays personal to you.

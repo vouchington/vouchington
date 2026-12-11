@@ -66,7 +66,11 @@ GPU selection for workstations diverges sharply from gaming recommendations:
 
 **3D rendering**: For GPU rendering (Blender Cycles, Octane, Redshift), VRAM capacity often matters more than raw compute. A scene that fits in VRAM renders fast. A scene that exceeds VRAM falls off a cliff. Check what other owners of your specific renderer report before buying.
 
-**Machine learning**: See our dedicated [AI/ML workstation build guide](ai-workstation-build-guide.md). The short version: VRAM is king.
+**Machine learning**: Size VRAM for the models, batch sizes, and inference or training tasks you actually run. A model that does not fit can force you to change the workload or distribute it across GPUs; multiple cards also need enough PCIe lanes, power, cooling, and software support. Check framework and driver support for your chosen GPU before buying.
+
+For the rest of an ML build, size system RAM for datasets and preprocessing workers, keep active data and checkpoints on storage with enough capacity, and plan for hours of sustained heat and power draw. Experiences from owners running similar workloads can reveal throttling, noise, and compatibility issues that short benchmarks miss.
+
+Compare local ownership with cloud rental using your own utilization, electricity, hardware cost, and expected useful life. A local machine can suit frequent experiments, while occasional jobs, burst capacity, or workloads requiring many GPUs may be better served by cloud instances. A hybrid setup can cover both.
 
 **Software development**: Unless you're doing graphics programming, a mid-range GPU is fine. Spend the budget elsewhere.
 

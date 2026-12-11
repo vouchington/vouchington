@@ -74,6 +74,26 @@ describe('worker fetch handler - discovery headers and aliases', () => {
     },
   )
 
+  it.each([
+    ['/article/credit-card-experiences-guide', '/experiences/credit-cards'],
+    ['/article/credit-card-data-points-guide.md', '/md/experiences/credit-cards'],
+    ['/md/posts/travel-loyalty-optimization?post_types=article', '/md/experiences/airline-loyalty'],
+    ['/article/for-churners/', '/experiences/credit-cards'],
+    ['/article/for-ai-practitioners?ref=bookmark', '/article/switching-ai-tools?ref=bookmark'],
+    ['/article/voucha-chat-explained.md', '/article/about.md'],
+    ['/article/data-points-explained.md', '/article/experiences-explained.md'],
+  ])('permanently redirects %s to %s', async (source, destination) => {
+    const env: Env = { BACKEND_ORIGIN: 'https://backend.example.com' }
+    const response = await worker.fetch(
+      new Request(`https://voucha.ai${source}`),
+      env,
+      createContext(env),
+    )
+
+    expect(response.status).toBe(308)
+    expect(response.headers.get('location')).toBe(`https://voucha.ai${destination}`)
+  })
+
   it('rewrites markdown alias families to backend markdown routes', async () => {
     const capturedRequests: Request[] = []
     globalThis.fetch = vi.fn<VitestLooseMock>((request: Request) => {

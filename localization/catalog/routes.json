@@ -21412,6 +21412,7 @@
 {"alias":"shared.experienceLanding.propertyManagement.outcome","consumer":"web","pattern":"/experiences/[vertical]"},
 {"alias":"shared.experienceLanding.shared.browse","consumer":"web","pattern":"/experiences/[vertical]"},
 {"alias":"shared.experienceLanding.shared.exampleHeading","consumer":"web","pattern":"/experiences/[vertical]"},
+{"alias":"shared.experienceLanding.shared.explainerTitle","consumer":"web","pattern":"/experiences/[vertical]"},
 {"alias":"shared.experienceLanding.shared.privacy","consumer":"web","pattern":"/experiences/[vertical]"},
 {"alias":"shared.experienceLanding.shared.share","consumer":"web","pattern":"/experiences/[vertical]"},
 {"alias":"shared.experienceLanding.shared.whatIsExperience","consumer":"web","pattern":"/experiences/[vertical]"},

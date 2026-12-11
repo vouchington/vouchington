@@ -77,6 +77,12 @@ Manufacturers change components between production runs. A motherboard might shi
 
 The NVIDIA RTX 4090 adapter melting issue is a dramatic example. The 12VHPWR connector problem affected specific production runs and usage patterns. It only became visible because enough owners reported the issue with enough detail to identify the pattern.
 
+### What an owner experience can add
+
+A useful experience identifies the component and configuration, how long it has been in use, the workload, and whether it failed or needed a warranty replacement. For example, a GPU owner might describe artifacts after sustained compute loads, case airflow, driver version, and the outcome of an RMA. Another owner might report that the same card remains stable after a similar period.
+
+Experiences can also describe performance and compatibility: sustained SSD transfer speed during a real workload, temperatures in a particular case, or RAM settings that worked with a motherboard. These accounts help you find relevant configurations and questions to investigate; voluntary reports alone do not establish a population failure rate.
+
 ## Manufacturer Warranty Data vs. What Owners Know
 
 Manufacturers have reliability data. They track RMA rates, failure modes, and warranty claims internally. But this data has limitations:
