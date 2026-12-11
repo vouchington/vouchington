@@ -257,11 +257,6 @@
       "category": "for-update"
     },
     {
-      "key": "293c40eccd7f6fa78ee66be80f148e48#1",
-      "file": "backend/services/posts/image-publication-state.mts",
-      "category": "for-update"
-    },
-    {
       "key": "298e6438a2af4c9569c3c2baceb9389d#1",
       "file": "backend/services/stories/refresh-story-post.mts",
       "category": "for-update"
@@ -1104,6 +1099,11 @@
     {
       "key": "baae14b7f0f006752d7b51ec9a61bdd7#1",
       "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "bcd0d3f0652a395ed6682211b109dd2a#1",
+      "file": "backend/services/posts/image-publication-state.mts",
       "category": "for-update"
     },
     {
