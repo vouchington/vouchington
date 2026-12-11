@@ -79,34 +79,6 @@
     "measured": 488,
     "reason": "Most execution buffers came from CTE Scan"
   },
-  "community-ban-embedding-candidate-history|0|checkEmbeddingSimilarityToBannedPosts:force_custom_plan|force_custom_plan": {
-    "measured": 90885,
-    "reason": "Most execution buffers came from Aggregate"
-  },
-  "community-ban-embedding-candidate-history|0|checkEmbeddingSimilarityToBannedPosts:force_generic_plan|force_generic_plan": {
-    "measured": 183173,
-    "reason": "Most execution buffers came from Bitmap Index Scan idx_community_bans__active_expiry"
-  },
-  "community-ban-embedding-triggering-post|0|checkEmbeddingSimilarityToBannedPosts:force_custom_plan|force_custom_plan": {
-    "measured": 712,
-    "reason": "Most execution buffers came from Aggregate"
-  },
-  "community-ban-embedding-triggering-post|0|checkEmbeddingSimilarityToBannedPosts:force_generic_plan|force_generic_plan": {
-    "measured": 1433,
-    "reason": "Most execution buffers came from Bitmap Index Scan idx_community_bans__active_expiry"
-  },
-  "community-ban-embedding-triggering-post|1|checkEmbeddingSimilarityToBannedPosts:force_custom_plan|force_custom_plan": {
-    "measured": 712,
-    "reason": "Most execution buffers came from Aggregate"
-  },
-  "community-ban-embedding-triggering-post|1|checkEmbeddingSimilarityToBannedPosts:force_generic_plan|force_generic_plan": {
-    "measured": 1433,
-    "reason": "Most execution buffers came from Bitmap Index Scan idx_community_bans__active_expiry"
-  },
-  "community-ban-hash-triggering-post|1|checkContentHashMatchToBannedPosts:force_custom_plan|force_custom_plan": {
-    "measured": 327,
-    "reason": "Most execution buffers came from Index Scan posts__default"
-  },
   "community-ban-referral-link-signal|0|checkReferralLinksToBannedPosts:force_custom_plan|force_custom_plan": {
     "measured": 567,
     "reason": "Most execution buffers came from Index Scan user_referral_program_links"

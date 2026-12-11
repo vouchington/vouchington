@@ -4,7 +4,11 @@ import {
   moderationReportsWorkConfig,
   moderationReportsWorkMaxValues,
 } from '@services/moderation-reports/work-limits'
-import { communitiesWorkConfig, communitiesWorkMaxValues } from '@services/communities/work-limits'
+import {
+  communitiesWorkConfig,
+  communitiesWorkMaxValues,
+  MIN_BAN_EMBEDDING_HISTORY_ROW_BUDGET,
+} from '@services/communities/work-limits'
 import { adminImportsWorkConfig, adminImportsWorkMaxValues } from '@queues/admin-imports/config'
 import {
   followerDistributionsWorkConfig,
@@ -42,6 +46,7 @@ export const backgroundWorkEntries3 = [
     config: communitiesWorkConfig,
     label: 'Communities',
     maxValues: communitiesWorkMaxValues,
+    minValues: { ban_embedding_history_row_budget: MIN_BAN_EMBEDDING_HISTORY_ROW_BUDGET },
     descriptions: {
       embedded_first_posts_chunk_size:
         'Embedded first posts chunk size for communities processing.',
@@ -50,6 +55,8 @@ export const backgroundWorkEntries3 = [
       member_metric_invalidation_page_size:
         'Active memberships processed by one community metric invalidation job.',
       lift_all_active_ban_limit: 'Maximum active bans one explicit lift-all request may lift.',
+      ban_embedding_history_row_budget:
+        'Rows inspected per ban history job, including final match rechecks.',
     },
   }),
   defineBoundedWorkNamespace({

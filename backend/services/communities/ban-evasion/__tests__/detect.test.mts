@@ -39,6 +39,7 @@ describe('detectBanEvasionForMember', () => {
     await insertTestCommunityMember({ communityId: community.id, userId: member.id })
 
     const result = await detectBanEvasionForMember(community.id, member.id)
+    if ('continuation' in result) throw new Error('Expected the fixture to finish in one run')
 
     expect(result.flagged).toBe(false)
     expect(result.combinedScore).toBe(0)
@@ -77,6 +78,7 @@ describe('detectBanEvasionForMember', () => {
     })
 
     const result = await detectBanEvasionForMember(community.id, member.id)
+    if ('continuation' in result) throw new Error('Expected the fixture to finish in one run')
     expect(result.flagged).toBe(true)
     expect(result.combinedScore).toBe(0)
   })
@@ -138,6 +140,7 @@ describe('detectBanEvasionForMember', () => {
     })
 
     const result = await detectBanEvasionForMember(community.id, member.id)
+    if ('continuation' in result) throw new Error('Expected the fixture to finish in one run')
 
     expect(result.flagged).toBe(true)
     expect(result.combinedScore).toBeGreaterThanOrEqual(0.6)
@@ -197,6 +200,7 @@ describe('detectBanEvasionForMember', () => {
     })
 
     const result = await detectBanEvasionForMember(community.id, member.id)
+    if ('continuation' in result) throw new Error('Expected the fixture to finish in one run')
 
     expect(result.flagged).toBe(false)
   })

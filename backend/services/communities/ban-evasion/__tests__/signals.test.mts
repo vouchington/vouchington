@@ -12,17 +12,16 @@ import {
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '@services/communities/types'
-import {
-  checkContentHashMatchToBannedPosts,
-  checkEmbeddingSimilarityToBannedPosts,
-} from '../signals.mts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { scanBanPostHistory } from '../history.mts'
+import { communitiesWorkConfig } from '../../work-limits.mts'
 
 // A normalized sine-wave unit vector in 1536 dimensions
 const rawV = Array.from({ length: 1536 }, (_, i) => Math.sin(i * 0.1) * 0.5)
 const rawMag = Math.sqrt(rawV.reduce((acc, x) => acc + x * x, 0))
 const unitVector = rawV.map(x => x / rawMag)
 
-describe('checkEmbeddingSimilarityToBannedPosts', () => {
+describe('ban history embedding signal', () => {
   let owner: PrivateUser
   let community: Community
 
@@ -46,13 +45,12 @@ describe('checkEmbeddingSimilarityToBannedPosts', () => {
       bannedById: owner.id,
     })
 
-    const result = await checkEmbeddingSimilarityToBannedPosts(community.id, member.id)
-
-    expect(result.matched).toBe(false)
-    expect(result.score).toBe(0)
+    await expect(scanBanPostHistory(community.id, member.id)).resolves.toMatchObject({
+      embedding: { matched: false, score: 0 },
+    })
   })
 
-  it('returns matched=true with score >= 0.95 for nearby post embeddings', async () => {
+  it('retains a match from a post older than the ban window across history runs', async () => {
     const bannedUser = await createTestUser()
     const member = await createTestUser()
     const random = createRandomString(8)
@@ -67,6 +65,7 @@ describe('checkEmbeddingSimilarityToBannedPosts', () => {
         title: `Banned embedding post ${random}`,
         slug: `banned-embed-${random}`,
         markdown: 'Embedded banned content',
+        createdAt: new Date(Date.now() - 120 * 24 * 60 * 60 * 1000),
         createdById: bannedUser.id,
         communityId: community.id,
         postType: 'article',
@@ -93,19 +92,34 @@ describe('checkEmbeddingSimilarityToBannedPosts', () => {
       bannedById: owner.id,
     })
 
-    const result = await checkEmbeddingSimilarityToBannedPosts(
-      community.id,
-      member.id,
-      memberPostId,
-    )
-
-    expect(result.matched).toBe(true)
-    expect(result.score).toBeGreaterThanOrEqual(0.95)
-    expect(result.sourceUserId).toBe(bannedUser.id)
+    const restore = overrideDynamicConfigFieldsForTest(communitiesWorkConfig, {
+      ban_embedding_history_row_budget: 9,
+    })
+    try {
+      let result = await scanBanPostHistory(community.id, member.id, memberPostId)
+      expect(result).toHaveProperty('continuation')
+      let sawBestBeforeCompletion = false
+      for (let page = 0; page < 16 && 'continuation' in result; page++) {
+        sawBestBeforeCompletion ||= result.continuation.best?.sourceUserId === bannedUser.id
+        result = await scanBanPostHistory(
+          community.id,
+          member.id,
+          memberPostId,
+          result.continuation,
+        )
+      }
+      expect(sawBestBeforeCompletion).toBe(true)
+      expect(result).toHaveProperty('embedding')
+      if ('continuation' in result) throw new Error('Expected history scan to finish')
+      expect(result.embedding).toMatchObject({ matched: true, sourceUserId: bannedUser.id })
+      expect(result.embedding.score).toBeGreaterThanOrEqual(0.95)
+    } finally {
+      restore()
+    }
   })
 })
 
-describe('checkContentHashMatchToBannedPosts', () => {
+describe('ban history content hash signal', () => {
   it('only compares the triggering candidate post when its id is provided', async () => {
     const owner = await createTestUser()
     const bannedUser = await createTestUser()
@@ -154,10 +168,14 @@ describe('checkContentHashMatchToBannedPosts', () => {
     ])
 
     await expect(
-      checkContentHashMatchToBannedPosts(community.id, candidate.id, triggeringPostId),
-    ).resolves.toEqual({ matched: false, score: 0 })
+      scanBanPostHistory(community.id, candidate.id, triggeringPostId),
+    ).resolves.toMatchObject({
+      contentHash: { matched: false, score: 0 },
+    })
     await expect(
-      checkContentHashMatchToBannedPosts(community.id, candidate.id, matchingCandidatePostId),
-    ).resolves.toMatchObject({ matched: true, sourceUserId: bannedUser.id })
+      scanBanPostHistory(community.id, candidate.id, matchingCandidatePostId),
+    ).resolves.toMatchObject({
+      contentHash: { matched: true, score: 1, sourceUserId: bannedUser.id },
+    })
   })
 })

@@ -8,18 +8,17 @@ import { getSystemUserByUsername } from '@services/users/system-users'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
 import { BAN_EVASION_COMBINED_SCORE_THRESHOLD, SIGNAL_WEIGHTS } from './config.mts'
 import { openOrGetOpenCase } from '@services/moderation-cases'
-import {
-  checkContentHashMatchToBannedPosts,
-  checkEmbeddingSimilarityToBannedPosts,
-  checkReferralLinksToBannedPosts,
-} from './signals.mts'
+import type { BanEmbeddingHistoryCursor } from '@queues/background/enqueues/moderation-signals-jobs'
+import { checkReferralLinksToBannedPosts } from './signals.mts'
+import { scanBanPostHistory } from './history.mts'
 import type { BanEvasionDetectResult, BanEvasionSignalResult } from './types.mts'
 
 export async function detectBanEvasionForMember(
   communityId: string,
   userId: string,
   triggeringPostId?: string,
-): Promise<BanEvasionDetectResult> {
+  history?: BanEmbeddingHistoryCursor,
+): Promise<BanEvasionDetectResult | { continuation: BanEmbeddingHistoryCursor }> {
   if (userId === DELETED_USER_ID) {
     return { flagged: false, combinedScore: 0, sourceUserId: null }
   }
@@ -53,33 +52,11 @@ export async function detectBanEvasionForMember(
     }
   }
 
-  // Check if the user has any posts in this community — if not, return early
-  const postExistsQuery = sql`/* detectBanEvasionForMember:check-posts */
-    SELECT EXISTS (
-      SELECT 1
-      FROM posts
-      WHERE created_by_id = ${userId}
-        AND community_id = ${communityId}
-        AND deleted_at IS NULL`
-  if (triggeringPostId) {
-    postExistsQuery.append(sql` AND id = ${triggeringPostId}`)
-  }
-  postExistsQuery.append(sql` LIMIT 1
-    ) AS exists`)
-  const { rows: postRows } = await read<{
-    exists: boolean
-  }>(postExistsQuery)
-
-  if (!postRows[0]?.exists) {
-    return { flagged: false, combinedScore: 0, sourceUserId: null }
-  }
-
-  // Run three signals in parallel
-  const [embeddingResult, contentHashResult, referralResult] = await Promise.all([
-    checkEmbeddingSimilarityToBannedPosts(communityId, userId, triggeringPostId),
-    checkContentHashMatchToBannedPosts(communityId, userId, triggeringPostId),
-    checkReferralLinksToBannedPosts(communityId, userId),
-  ])
+  const postSignals = await scanBanPostHistory(communityId, userId, triggeringPostId, history)
+  if ('continuation' in postSignals) return postSignals
+  if (!postSignals.hasCandidate) return { flagged: false, combinedScore: 0, sourceUserId: null }
+  const { embedding: embeddingResult, contentHash: contentHashResult } = postSignals
+  const referralResult = await checkReferralLinksToBannedPosts(communityId, userId)
 
   // Compute combined score
   const combinedScore = Math.min(
@@ -130,6 +107,7 @@ export async function detectBanEvasionForMember(
           AND user_id = ${userId}
           AND removed_at IS NULL
           AND suspected_ban_evader_at IS NULL
+          AND suspected_ban_evader_dismissed_at IS NULL
         `,
       { userIds: [userId], communityIds: [communityId] },
       options,
