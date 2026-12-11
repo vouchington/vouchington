@@ -1,5 +1,5 @@
 import type { Post } from '@voucha/types/entities/post'
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 /**
@@ -11,9 +11,10 @@ import sql from 'sql-template-strings'
  * `caches.posts`.
  *
  * Raw SQL rather than `@services/posts`, because test-helpers cannot depend on a service package.
+ * Reads through `write()`, the primary connection, because callers read posts they just inserted.
  */
 export async function readPostCacheRowForTest(postId: string): Promise<Post> {
-  const { rows } = await read<Post>(sql`/* readPostCacheRowForTest */
+  const { rows } = await write<Post>(sql`/* readPostCacheRowForTest */
     SELECT * FROM view_posts WHERE id = ${postId} LIMIT 1
   `)
   const row = rows[0]
