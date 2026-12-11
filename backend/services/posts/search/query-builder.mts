@@ -37,6 +37,7 @@ export function buildPostSearchQueryBody(
   const rawSort = detectSearchSort(requestedOptions)
   const sort = rawSort === 'following_new' && !currentUser ? 'new' : rawSort
   const capped = usesCappedTopicWalk(requestedOptions, sort)
+  const inspectedTail = capped && requestedOptions.inspectedTail === true
   const limit = capped ? getTopicWalkRowCap() : requestedOptions.limit
   const rankingScoreExpression = buildPostRankingScoreExpression({
     hasTextSearch,
@@ -78,6 +79,7 @@ export function buildPostSearchQueryBody(
     followingRankExpression,
     hasSemanticSearch,
     hasTextSearch,
+    inspectedTail,
     options: requestedOptions,
     rankingScoreExpression,
     sort,
@@ -108,7 +110,7 @@ export function buildPostSearchQueryBody(
     appendCommunityCandidatePage(query, {
       outerPage: capped
         ? {
-            tail: requestedOptions.inspectedTail === true,
+            tail: inspectedTail,
             limit: requestedOptions.limit ?? 100,
             appendWhere: () =>
               appendPostSearchWhereClause(query, {
@@ -126,7 +128,7 @@ export function buildPostSearchQueryBody(
     })
   }
 
-  return { body: query, inspectedTail: Boolean(capped && requestedOptions.inspectedTail) }
+  return { body: query, inspectedTail }
 }
 
 function appendCommunityCandidatePage(
@@ -149,11 +151,11 @@ function appendCommunityCandidatePage(
 ): void {
   query.append(sql`)
     SELECT
-      candidate_posts.id,
-      candidate_posts.post_type`)
+      candidate_posts.id`)
+  if (!outerPage?.tail) query.append(sql`,\n      candidate_posts.post_type`)
   if (ranking) query.append(sql`,\n      candidate_posts.ranking_score`)
   if (followingRankExpression) query.append(sql`,\n      candidate_posts.following_rank`)
-  query.append(communitySortColumns(sort))
+  query.append(communitySortColumns(sort, outerPage?.tail === true))
   // The tail only counts when the walk filled its cap; a shorter walk reached the end.
   if (outerPage?.tail) query.append(sql`,\n      count(*) OVER () AS walk_rows`)
   query.append(sql`
@@ -177,14 +179,16 @@ function appendCommunityCandidatePage(
   })
 }
 
-function communitySortColumns(sort: PostSearchSort): SQLStatement {
+function communitySortColumns(sort: PostSearchSort, inspectedTail: boolean): SQLStatement {
   switch (sort) {
     case 'best':
       return sql`,\n      candidate_posts.vote_score`
     case 'hot':
       return sql`,\n      candidate_posts.hot_score`
     case 'trending':
-      return sql`,\n      candidate_posts.hot_score,\n      candidate_posts.trending_score`
+      return inspectedTail
+        ? sql`,\n      candidate_posts.hot_score`
+        : sql`,\n      candidate_posts.hot_score,\n      candidate_posts.trending_score`
     case 'new':
     case 'following_new':
     case 'relevance':

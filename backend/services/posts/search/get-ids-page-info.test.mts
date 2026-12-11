@@ -55,11 +55,13 @@ describe('post search page info', () => {
 
   it('continues a short capped topic walk from the last inspected row', () => {
     const matched = { id: postId, post_type: 'discussion' }
-    const tail = { id: '00000000-0000-4000-8000-000000000002', post_type: 'discussion' }
+    const tail = { id: '00000000-0000-4000-8000-000000000002' }
     const empty = buildPostSearchPageInfo([], false, 'new', false, {}, tail)
     const short = buildPostSearchPageInfo([matched], false, 'new', false, {}, tail)
     expect(empty).toMatchObject({ has_next_page: true, start_cursor: null })
-    expect(empty.end_cursor).not.toBeNull()
+    expect(decodePostSearchCursor({ after: empty.end_cursor! }, 'new', false)).toEqual({
+      id_lt: tail.id,
+    })
     expect(short.has_next_page).toBe(true)
     expect(short.start_cursor).not.toBeNull()
     expect(short.end_cursor).toBe(empty.end_cursor)

@@ -13,6 +13,7 @@ export function appendPostSearchSelectAndJoins(
     followingRankExpression,
     hasSemanticSearch,
     hasTextSearch,
+    inspectedTail = false,
     options,
     rankingScoreExpression,
     sort,
@@ -23,20 +24,22 @@ export function appendPostSearchSelectAndJoins(
     followingRankExpression: SQLStatement | null
     hasSemanticSearch: boolean
     hasTextSearch: boolean
+    inspectedTail?: boolean
     options: PostSearchOptions
     rankingScoreExpression: SQLStatement | null
     sort: PostSearchSort
     useSemanticCandidates?: boolean
   },
 ): void {
-  query.append(sql`SELECT
-      posts.id,
-      posts.post_type
-  `)
+  query.append(sql`SELECT\n      posts.id`)
+  // The tail only needs cursor keys. The ID walk can then use the primary key alone.
+  if (!inspectedTail) query.append(sql`,\n      posts.post_type\n  `)
   if (rankingScoreExpression) appendSelectExpression(query, rankingScoreExpression, 'ranking_score')
   if (followingRankExpression)
     appendSelectExpression(query, followingRankExpression, 'following_rank')
-  query.append(sortSelectColumn(sort, decisionInstant))
+  query.append(
+    sortSelectColumn(inspectedTail && sort === 'trending' ? 'hot' : sort, decisionInstant),
+  )
   if (useSemanticCandidates) {
     // Keep ranking/filter distance work bounded even when a full-table join looks cheaper.
     query.append(sql`

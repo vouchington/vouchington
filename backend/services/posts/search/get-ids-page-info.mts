@@ -1,6 +1,6 @@
 import type { PageInfo } from '@voucha/types/pagination'
 import type { TimeRange } from '@voucha/types/feed'
-import type { PostSearchRow } from './get-ids-types.mts'
+import type { PostSearchCursorRow, PostSearchRow } from './get-ids-types.mts'
 import { decodePostSearchCursor, postSearchCursorScope } from './get-ids-cursor.mts'
 import { encodePostSearchCursor } from './get-ids-cursor-row.mts'
 
@@ -14,12 +14,13 @@ export function buildPostSearchPageInfo(
   sort: string,
   hasRankingScore: boolean,
   cursorScope: CursorScope,
-  inspectedTail?: PostSearchRow,
+  inspectedTail?: PostSearchCursorRow,
 ): PageInfo {
   const firstRow = resultRows.at(0)
   const lastRow = resultRows.at(-1)
   const scope = postSearchCursorScope(sort, cursorScope.timeRange, cursorScope.asOfMs)
-  const encode = (row: PostSearchRow) => encodePostSearchCursor(row, sort, hasRankingScore, scope)
+  const encode = (row: PostSearchCursorRow) =>
+    encodePostSearchCursor(row, sort, hasRankingScore, scope)
   // The cursor sits on the last inspected row, so a short or empty page can still continue.
   if (inspectedTail) {
     return {
