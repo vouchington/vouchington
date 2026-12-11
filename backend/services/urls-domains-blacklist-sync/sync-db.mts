@@ -13,11 +13,7 @@ import { rebuildBloomForSource } from './sync-bloom.mts'
 import type { SyncBlacklistSourceResult } from './sync-types.mts'
 import type { DomainBlacklistSourceId } from '@services/urls-domains-blacklist/sources'
 import { persistDomainDiff } from './sync-db-domain-diff.mts'
-import {
-  ADDED_DOMAINS_TABLE,
-  REMOVED_DOMAINS_TABLE,
-  enqueueChangedHostnameCaches,
-} from './sync-cache.mts'
+import { enqueueChangedHostnameCaches } from './sync-cache.mts'
 import { drainHostnameCacheInvalidationWork } from '@services/entity-cache/hostname-invalidation-drain'
 import { entityCacheWorkConfig } from '@services/entity-cache/work-limits'
 import { writeSortedDesiredDomains } from './diff-files.mts'
@@ -174,7 +170,7 @@ async function applyPreparedDomainDiff(
        SET last_fetched_at = CURRENT_TIMESTAMP
        WHERE id = $1
      )
-     SELECT COUNT(*)::text AS count FROM ${REMOVED_DOMAINS_TABLE}`,
+     SELECT COUNT(*)::text AS count FROM tmp_domain_blacklist_removed_domains`,
     [sourceId],
   )
   const persisted = await persistDomainDiff(query, sourceId, sourceType)
@@ -191,5 +187,5 @@ async function applyPreparedDomainDiff(
 
 async function dropSyncTempTables(client: PoolClient): Promise<void> {
   await client.query(`/* syncDomainsWithDatabase */ DROP TABLE IF EXISTS
-    ${ADDED_DOMAINS_TABLE}, ${REMOVED_DOMAINS_TABLE}`)
+    tmp_domain_blacklist_added_domains, tmp_domain_blacklist_removed_domains`)
 }
