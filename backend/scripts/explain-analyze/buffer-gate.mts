@@ -18,6 +18,7 @@ export function assertBufferBudget(
     ]),
   )
   const failures: string[] = []
+  const stale: string[] = []
   for (const result of results) {
     const identity = getExplainResultIdentity(result)
     const first = buffersPerReturnedRow(result)
@@ -25,6 +26,8 @@ export function assertBufferBudget(
     if (second === undefined) throw new Error(`Missing repeated buffer capture for ${identity}`)
     repeated.delete(identity)
     const recorded = baseline[identity]
+    if (recorded && Math.max(first, second) <= DEFAULT_BUFFERS_PER_RETURNED_ROW)
+      stale.push(identity)
     const bound = Math.max(DEFAULT_BUFFERS_PER_RETURNED_ROW, recorded?.measured ?? 0)
     const limit = bound * EXCESSIVE_BUFFER_MULTIPLIER
     // One resample can choose a different plan. Require excess work on both captures.
@@ -36,5 +39,9 @@ export function assertBufferBudget(
   }
   if (repeated.size)
     throw new Error(`Unexpected repeated buffer captures: ${[...repeated.keys()].join(', ')}`)
-  if (failures.length) throw new Error(`EXPLAIN buffer budget exceeded:\n${failures.join('\n')}`)
+  const reports: string[] = []
+  if (failures.length) reports.push(`EXPLAIN buffer budget exceeded:\n${failures.join('\n')}`)
+  if (stale.length)
+    reports.push(`EXPLAIN buffer baseline changed: stale [${stale.toSorted().join(', ')}]`)
+  if (reports.length) throw new Error(reports.join('\n'))
 }
