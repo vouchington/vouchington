@@ -1,9 +1,9 @@
-import { GTM_ORIGIN } from '../../../web/lib/gtm/gtm-origin.ts'
 import { navigateTo } from '../../helpers/hydration.mts'
 
 import { test, expect } from '../../helpers/test.mts'
 
-const gtmScriptSelector = `script[src^="${GTM_ORIGIN}/gtm.js?"]`
+// Next.js chunk names can also end in gtm.js.
+const gtmScriptSelector = 'script[src^="https://g.voucha.ai/gtm.js?"]'
 
 test.describe('Cookie Consent Banner', () => {
   test.beforeEach(async ({ page }) => {
