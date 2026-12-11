@@ -24,12 +24,6 @@ export type TopicExperienceInsights = {
   credit_score_distribution: CreditScoreDistribution
 }
 
-function insightsWindowStart(windowYears: number): Date {
-  const start = new Date()
-  start.setUTCFullYear(start.getUTCFullYear() - windowYears)
-  return start
-}
-
 function buildTopicExperienceInsightsQuery(
   topicIds: string[],
   bounds: { minId: string; rowCap: number },
@@ -174,10 +168,12 @@ async function readTopicExperienceInsights(
   options?: QueryOptions & { vertical?: string; includeFreeForm?: boolean },
 ) {
   await topicExperienceInsightsConfig.waitForInitialization()
+  const windowStart = new Date()
+  windowStart.setUTCFullYear(windowStart.getUTCFullYear() - getTopicExperienceInsightsWindowYears())
   const query = buildTopicExperienceInsightsQuery(
     topicIds,
     {
-      minId: getMinUuidv7ForDate(insightsWindowStart(getTopicExperienceInsightsWindowYears())),
+      minId: getMinUuidv7ForDate(windowStart),
       rowCap: getTopicExperienceInsightsRowCap(),
     },
     options,
