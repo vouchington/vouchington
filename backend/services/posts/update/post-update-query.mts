@@ -25,8 +25,8 @@ export async function writePostUpdates(params: {
   if (changes.review_experience_ids !== undefined) {
     assert(creator.id === post.created_by_id, 403, 'Only the author can change linked experiences')
     await replaceReviewExperienceLinks(
-      post.id,
       creator,
+      post.id,
       changes.is_anonymous ?? post.is_anonymous,
       changes.review_experience_ids,
       { query },

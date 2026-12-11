@@ -80,6 +80,34 @@ describe('ReviewExperiencePicker', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
   })
 
+  it('keeps saved experiences available to reselect without fetching candidates', () => {
+    const saved = [{ id: 'saved', title: 'A saved experience' }]
+    const onChange = vi.fn<VitestLooseMock>()
+    const { rerender } = render(
+      <ReviewExperiencePicker
+        isAnonymous={false}
+        selected={saved}
+        saved={saved}
+        onChange={onChange}
+      />,
+    )
+    fireEvent.click(screen.getByRole('checkbox', { name: saved[0]!.title }))
+    expect(onChange).toHaveBeenLastCalledWith([])
+    rerender(
+      <ReviewExperiencePicker
+        isAnonymous={false}
+        selected={[]}
+        saved={saved}
+        onChange={onChange}
+      />,
+    )
+    const option = screen.getByRole('checkbox', { name: saved[0]!.title })
+    expect(option).not.toBeChecked()
+    fireEvent.click(option)
+    expect(onChange).toHaveBeenLastCalledWith(saved)
+    expect(fetchPosts).not.toHaveBeenCalled()
+  })
+
   it('shows a load failure and lets the author retry', async () => {
     const failure = new Error('Request failed')
     fetchPosts.mockRejectedValueOnce(failure).mockResolvedValueOnce({

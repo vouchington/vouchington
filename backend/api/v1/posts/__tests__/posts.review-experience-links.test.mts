@@ -212,23 +212,30 @@ describe('review experience links', () => {
     const reviewPath = `/api/v1/posts/${review.id}`
     const experiencePath = `/api/v1/posts/${experience.id}`
     const initial = await visitor.get(reviewPath).expect(200)
-    expect(initial.body.review_linked_experiences).toEqual([
-      expect.objectContaining({ id: experience.id }),
-    ])
+    expect(initial.body.review_linked_experiences).toMatchObject([{ id: experience.id }])
+
+    await editor.patch(experiencePath).send({ archive: true }).expect(200)
+    const archived = await editor.get(reviewPath).expect(200)
+    expect(archived.body.review_linked_experiences).toEqual([])
+    expect(archived.body.review_saved_experience_link_count).toBe(1)
+    await editor
+      .patch(reviewPath)
+      .send({ review_experience_ids: [experience.id] })
+      .expect(422)
+    await editor.patch(reviewPath).send({ review_experience_ids: [] }).expect(200)
+    await editor.patch(experiencePath).send({ archive: false }).expect(200)
+    const restored = await editor.get(reviewPath).expect(200)
+    expect(restored.body.review_linked_experiences).toEqual(initial.body.review_linked_experiences)
 
     await editor.patch(experiencePath).send({ broadcast: 'users', privacy: 'private' }).expect(200)
     const privateForVisitor = await visitor.get(reviewPath).expect(200)
     expect(privateForVisitor.body.review_linked_experiences).toEqual([])
     const privateForOwner = await editor.get(reviewPath).expect(200)
-    expect(privateForOwner.body.review_linked_experiences).toEqual([
-      expect.objectContaining({ id: experience.id }),
-    ])
+    expect(privateForOwner.body.review_linked_experiences).toMatchObject([{ id: experience.id }])
 
     await setTestPostClearanceStatus(review.id, 'rejected', author.id)
     const rejectedForOwner = await editor.get(reviewPath).expect(200)
-    expect(rejectedForOwner.body.review_linked_experiences).toEqual([
-      expect.objectContaining({ id: experience.id }),
-    ])
+    expect(rejectedForOwner.body.review_linked_experiences).toMatchObject([{ id: experience.id }])
     const rejectedForVisitor = await visitor.get(reviewPath).expect(200)
     expect(rejectedForVisitor.body.review_linked_experiences ?? []).toEqual([])
     expect(rejectedForVisitor.body.review_other_anonymity_experiences).toBeUndefined()

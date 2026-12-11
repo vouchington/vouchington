@@ -5,9 +5,14 @@ import { getCachePolicy } from '../cache-policy.mts'
 describe('cache-policy', () => {
   const staticCachedPaths = new Set(['/favicon.ico', '/robots.txt'])
 
-  it.each([null, 'known'] as const)('serves review details fresh for bot tier %s', botTier => {
+  it.each([
+    ['/review/my-review', null, 'bypass'],
+    ['/review/my-review/', 'known', 'bypass'],
+    ['/review/my-review.md', null, 'cache'],
+    ['/review/my-review.md/', 'known', 'cache'],
+  ] as const)('serves %s to bot tier %s with cache mode %s', (pathname, botTier, mode) => {
     const result = getCachePolicy({
-      pathname: '/review/my-review',
+      pathname,
       botTier,
       isAuthenticated: false,
       staticCachedPaths,
@@ -21,8 +26,8 @@ describe('cache-policy', () => {
       hasUnverifiedSessionCookies: false,
     })
 
-    expect(result.mode).toBe('bypass')
-    expect(result.forceNoStore).toBe(true)
+    expect(result.mode).toBe(mode)
+    expect(result.forceNoStore).toBe(mode === 'bypass')
   })
 
   it('bypasses cache for authenticated users', () => {

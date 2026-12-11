@@ -34,15 +34,16 @@ export function assertReviewExperienceLinkInput(postType: PostType, ids: unknown
 }
 
 export async function replaceReviewExperienceLinks(
+  currentUser: PrivateUser,
   reviewPostId: string,
-  author: PrivateUser,
   isAnonymous: boolean,
   ids: string[],
   options: QueryOptions,
 ): Promise<void> {
   const { review_experience_links_max_items: maxLinks } = getPostContentLimitsConfig()
-  const viewer = { currentUserId: author.id, isModerationStaff: isModerationStaff(author) }
-  // Preserve links outside the editor's selected anonymity and its view of the posts.
+  const { id: currentUserId } = currentUser
+  const viewer = { currentUserId, isModerationStaff: isModerationStaff(currentUser) }
+  // Preserve archived links and links outside the editor's selected anonymity or view.
   await write(
     sql`/* replaceReviewExperienceLinks.delete */ DELETE FROM review_experience_links
       WHERE (review_post_id, experience_post_id) IN (
@@ -53,7 +54,7 @@ export async function replaceReviewExperienceLinks(
         WHERE link.review_post_id = ${reviewPostId}
           AND NOT (link.experience_post_id = ANY(${ids}::uuid[]))
           AND (candidate_post.deleted_at IS NOT NULL OR
-            (candidate_post.is_anonymous = ${isAnonymous} AND `.append(
+            (candidate_post.archived_at IS NULL AND candidate_post.is_anonymous = ${isAnonymous} AND `.append(
       buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer),
     ).append(sql`))
         ORDER BY link.experience_post_id ASC NULLS LAST
@@ -69,9 +70,9 @@ export async function replaceReviewExperienceLinks(
         FROM experiences experience
         JOIN posts ON posts.id = experience.post_id
         WHERE experience.post_id = ANY(${ids}::uuid[])
-          AND posts.created_by_id = ${author.id}
+          AND posts.created_by_id = ${currentUser.id}
           AND posts.is_anonymous = ${isAnonymous}
-          AND posts.deleted_at IS NULL
+          AND posts.deleted_at IS NULL AND posts.archived_at IS NULL
       ), existing_links AS (
         SELECT experience_post_id AS post_id
         FROM review_experience_links
@@ -171,6 +172,7 @@ async function readReviewLinkedExperiences(
       WHERE link.review_post_id = ${post.id}
         AND (review.rejected_at IS NULL OR ${includeEditableLinks})
         AND candidate_post.created_by_id = review.created_by_id
+        AND (NOT ${includeEditableLinks} OR candidate_post.archived_at IS NULL)
         AND (candidate_post.is_anonymous = review.is_anonymous OR ${includeEditableLinks})
         AND (${includeEditableLinks} OR `
       .append(buildDirectPostEligibilityFilter('review', 'review_access', viewer))

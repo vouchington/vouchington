@@ -1,5 +1,6 @@
 import { isSitemapRoute, isAdminBackendRoute, RSS_ROUTE_RE } from './routing.mts'
 import type { BotTier } from './bot-tier.mts'
+import { getMarkdownAliasOriginPath } from './markdown-aliases.mts'
 import { bypassPolicy, cachedPolicy, type CachePolicy as EdgeCachePolicy } from '@vouchington/edge'
 import {
   isAuthCallbackRoute,
@@ -85,7 +86,7 @@ export const getCachePolicy = (input: CachePolicyInput): CachePolicy => {
 
   // Review pages embed linked experiences whose visibility can change independently.
   if (
-    /^\/review\/[^/]+\/?$/.test(input.pathname) ||
+    (/^\/review\/[^/]+\/?$/.test(input.pathname) && !getMarkdownAliasOriginPath(input.pathname)) ||
     isPrivateBackendCacheBypassRoute(input.pathname) ||
     isOAuthConsentRoute(input.pathname)
   ) {

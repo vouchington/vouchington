@@ -13,11 +13,13 @@ import onError from '@/lib/on-error'
 export function ReviewExperiencePicker({
   isAnonymous,
   selected,
+  saved,
   preservedLinkCount = 0,
   onChange,
 }: {
   isAnonymous: boolean
   selected: ReviewLinkedExperience[]
+  saved?: readonly ReviewLinkedExperience[]
   preservedLinkCount?: number
   onChange: (experiences: ReviewLinkedExperience[]) => void
 }) {
@@ -31,7 +33,9 @@ export function ReviewExperiencePicker({
   const requestRef = useRef<AbortController | null>(null)
   useEffect(() => () => requestRef.current?.abort(), [])
   if (!userId) return null
-  const experiences = new Map([...selected, ...candidates].map(item => [item.id, item]))
+  const experiences = new Map(
+    [...(saved ?? []), ...selected, ...candidates].map(item => [item.id, item]),
+  )
   const selectedIds = new Set(selected.map(item => item.id))
   const hasRoom = maxLinks === undefined || selected.length + preservedLinkCount < maxLinks
 
