@@ -1,5 +1,4 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import { isDeepStrictEqual } from 'node:util'
 import { replaceReviewExperienceLinks } from '../review-experience-links.mts'
 import { persistExperience } from '@services/experiences/persist'
 import sql from 'sql-template-strings'
@@ -7,7 +6,10 @@ import { createPostModerationContent, createPostTextEmbeddingContent } from '../
 import type { Post, UpdatePostChanges } from '../types.mts'
 import type { PrivateUser } from '@services/users/types'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
-import { invalidatePostProofVerification } from '../invalidate-proof-verification.mts'
+import {
+  experienceProofFactsChanged,
+  invalidatePostProofVerification,
+} from '../invalidate-proof-verification.mts'
 import assert from 'http-assert'
 
 export async function writePostUpdates(params: {
@@ -53,37 +55,9 @@ export async function writePostUpdates(params: {
       null,
       { query },
     )
-    if (
-      changes.experience_template_key !== post.experience_template_key ||
-      !isDeepStrictEqual(experienceSubmissionFacts(changes.structured_data), post.structured_data)
-    ) {
+    if (experienceProofFactsChanged(post, changes)) {
       await invalidatePostProofVerification(post.id, { query })
     }
-  }
-}
-
-function experienceSubmissionFacts(input: unknown) {
-  const {
-    vertical: _vertical,
-    schema_version: _schemaVersion,
-    application_date,
-    occurred_precision,
-    attempt,
-    credit_score_range,
-    credit_limit,
-    bonus_requirements,
-    ...details
-  } = input as Record<string, unknown>
-  return {
-    ...details,
-    ...(application_date != null && {
-      application_date,
-      occurred_precision: occurred_precision ?? 'day',
-    }),
-    ...(attempt != null && { attempt }),
-    ...(credit_score_range != null && { credit_score_range }),
-    ...(credit_limit != null && { credit_limit }),
-    ...(bonus_requirements != null && { bonus_requirements }),
   }
 }
 
