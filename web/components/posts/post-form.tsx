@@ -59,7 +59,7 @@ export function PostForm(props: PostFormProps) {
           structuredData={form.structuredData}
           userFinancialProfile={form.userFinancialProfile}
         />
-        {!form.isEdit && (form.postType === 'review' || form.postType === 'data_point') && (
+        {!form.isEdit && (form.postType === 'review' || form.postType === 'experience') && (
           <div className='space-y-2'>
             <Label htmlFor='post-proof-file'>{t('shared.proof.optionalFileLabel')}</Label>
             <p>{t('shared.proof.privacy')}</p>

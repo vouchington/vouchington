@@ -29,6 +29,11 @@ describe('PostForm experience required fields', () => {
     mockToastError.mockClear()
   })
 
+  it('offers optional proof on a new experience', () => {
+    render(<PostForm postType='experience' />)
+    expect(screen.getByLabelText(/optional proof/i)).toBeInTheDocument()
+  })
+
   it('blocks submit and marks the empty required fields inline', async () => {
     render(
       <PostForm
