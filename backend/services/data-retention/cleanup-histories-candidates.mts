@@ -1,3 +1,7 @@
+import {
+  listRawMembershipLineageBindingCandidates,
+  listRawMembershipRefundAttributionCandidates,
+} from './cleanup-membership-lineage.mts'
 import { listRawContentHistoryCandidates } from './cleanup-content-history-candidates.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 
@@ -139,31 +143,10 @@ export async function listRawCandidates(
       )
       return rows
     }
-    case 'membership_refund_attributions': {
-      const { rows } = await query<Candidate>(
-        `/* listRawMembershipRefundAttributionCandidates */
-         SELECT latest_change_id AS id FROM membership_refund_attributions
-         WHERE latest_change_id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-           AND latest_change_id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-           AND latest_change_id < $2::uuid
-         ORDER BY latest_change_id LIMIT $4`,
-        params,
-      )
-      return rows
-    }
-    case 'membership_lineage_bindings': {
-      const { rows } = await query<Candidate>(
-        `/* listRawMembershipLineageBindingCandidates */
-         SELECT id FROM membership_lineage_bindings
-         WHERE id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-           AND id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-           AND id < $2::uuid
-           AND user_id IS NULL AND released_at IS NOT NULL
-         ORDER BY id LIMIT $4`,
-        params,
-      )
-      return rows
-    }
+    case 'membership_refund_attributions':
+      return listRawMembershipRefundAttributionCandidates(query, params)
+    case 'membership_lineage_bindings':
+      return listRawMembershipLineageBindingCandidates(query, params)
     case 'copyright_trusted_flagger_changes': {
       const { rows } = await query<Candidate>(
         `/* listRawTrustedFlaggerHistoryCandidates */
