@@ -31,7 +31,6 @@ describe('platform-stats cache project', () => {
       exclude: ['**/node_modules/**', '**/.git/**'],
     })
     expect(project?.globalSetup).toEqual(ordinary!.globalSetup)
-    // The production-route snapshot belongs to backend-data-stores alone, which runs the route sweep.
     expect(project?.setupFiles).toEqual(backendDataStoreTestDefaults.setupFiles)
     expect(project).not.toHaveProperty('maxWorkers')
     expect(project).not.toHaveProperty('fileParallelism')
