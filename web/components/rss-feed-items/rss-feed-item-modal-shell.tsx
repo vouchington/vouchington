@@ -5,6 +5,7 @@ import { Suspense, type ReactNode, useCallback, useEffect, useRef } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Dialog, DialogContent, DialogDescription } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { MAX_CONSECUTIVE_EMPTY_PAGES } from '@/components/shared/use-consecutive-empty-pages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRssItemNav } from '@/lib/rss-item-nav-context'
 import { RSS_ITEM_HIDDEN_EVENT, RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
@@ -60,6 +61,7 @@ function RssFeedItemModalShellContent({
     itemId: string
     cursor: string | null
     resetKey: symbol | undefined
+    pages: number
   } | null>(null)
   const prevLoadingMoreRef = useRef(false)
   function buildNavUrl(itemId: string): string {
@@ -117,13 +119,13 @@ function RssFeedItemModalShellContent({
         itemId: currentItemId,
         cursor: navContext.endCursor ?? null,
         resetKey: navContext.resetKey,
+        pages: 1,
       }
       void navContext.loadMore()
       return true
     }
     return false
   }, [effectiveNextUrl, push, navContext, atEnd, currentItemId])
-
   const navigateClose = useCallback(() => {
     pendingAdvanceRef.current = null
     push(closeUrl, { scroll: false })
@@ -139,20 +141,19 @@ function RssFeedItemModalShellContent({
     else if (!navContext?.hasNextPage || !atEnd) pendingAdvanceRef.current = null
     else if (!navContext.loadingMore) {
       const cursor = navContext.endCursor
-      if (cursor && cursor !== pending.cursor) {
-        pendingAdvanceRef.current = { ...pending, cursor }
+      const advancedCursor = cursor && cursor !== pending.cursor
+      if (advancedCursor && pending.pages < MAX_CONSECUTIVE_EMPTY_PAGES) {
+        pendingAdvanceRef.current = { ...pending, cursor, pages: pending.pages + 1 }
         void navContext.loadMore()
-      } else if (wasLoading) pendingAdvanceRef.current = null
+      } else if (wasLoading || advancedCursor) pendingAdvanceRef.current = null
     }
   }, [atEnd, currentItemId, effectiveNextUrl, navContext, navigateNext])
-
   // When focus is inside the article, Up/Down scroll natively. Outside it, they navigate.
   useEffect(() => {
     const onKeyDown = createScrollNavKeyHandler({ navigatePrevious, navigateNext })
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [navigatePrevious, navigateNext])
-
   useEffect(() => {
     function onItemHidden(event: Event) {
       if (!(event instanceof CustomEvent) || typeof event.detail?.id !== 'string') return
@@ -162,7 +163,6 @@ function RssFeedItemModalShellContent({
     window.addEventListener(RSS_ITEM_HIDDEN_EVENT, onItemHidden)
     return () => window.removeEventListener(RSS_ITEM_HIDDEN_EVENT, onItemHidden)
   }, [currentItemId, effectiveNextUrl, navigateNext, navigateClose])
-
   return (
     <Dialog
       open
