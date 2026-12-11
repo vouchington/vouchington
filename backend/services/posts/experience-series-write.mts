@@ -9,8 +9,6 @@ export async function resolveExperienceSeries(
   isAnonymous: boolean,
   options: QueryOptions,
 ): Promise<string> {
-  // lock-reason: prevents: concurrent first follow-ups splitting one anchor into two series,
-  // or deletion/anonymity edits racing the membership write; writer: post updates and follow-ups.
   const {
     rows: [anchor],
   } = await write<{
@@ -27,6 +25,7 @@ export async function resolveExperienceSeries(
       AND (series.id IS NULL OR (series.author_user_id = p.created_by_id
         AND series.is_anonymous = p.is_anonymous
         AND series.subject_individual_id IS NOT DISTINCT FROM e.subject_individual_id))
+    -- lock-reason: prevents: duplicate series or inconsistent membership; writer: follow-ups and post deletion or anonymity edits.
     FOR NO KEY UPDATE OF p
   `,
     options,
