@@ -2673,6 +2673,7 @@
       .github/workflows/static.yml: [cancel-static-code-analysis, static, static-code-analysis]
       .github/workflows/storybook.yml: [storybook]
       .github/workflows/sync-articles.yml: [articles-deploy-intent, detect-changes, gate, publish]
+      .github/workflows/test-plan-digest.yml: [digest]
       .github/workflows/tests-backend-credentialed.yml:
         [backend-credentialed-tests, prepare-postgres]
       .github/workflows/tests-backend-live-providers.yml:
@@ -2960,6 +2961,8 @@
       .github/workflows/storybook.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [sha, input-resource] }
       .github/workflows/sync-articles.yml:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+      .github/workflows/test-plan-digest.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/tooling.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha, event] }

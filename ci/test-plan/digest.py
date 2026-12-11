@@ -1,0 +1,154 @@
+"""Collect a UTC day's test plan reports and carry forward six weeks in one JSONL file."""
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from zipfile import ZipFile
+
+REPORT_NAME = "test-plan-report"
+DIGEST_NAME = "test-plan-digest"
+DAY = timedelta(days=1)
+PAGE_SIZE = 100
+MAX_PAGES = 6
+REPORT_LIMIT = 2 * 1024 * 1024
+DIGEST_LIMIT = 256 * 1024 * 1024
+
+
+class GitHub:
+    def __init__(self, repository, token, api_url):
+        self.base_url = f"{api_url}/repos/{repository}/actions"
+        self.token = token
+
+    def read(self, path, limit):
+        request = Request(
+            self.base_url + path,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+        )
+        # Artifact downloads redirect to signed storage URLs. Keep the token on the API request.
+        request.add_unredirected_header("Authorization", f"Bearer {self.token}")
+        with urlopen(request, timeout=20) as response:
+            content = response.read(limit + 1)
+        if len(content) > limit:
+            raise ValueError(f"{path} exceeds {limit} bytes")
+        return content
+
+    def listing(self, path, **query):
+        return json.loads(self.read(f"/{path}?{urlencode(query)}", REPORT_LIMIT))
+
+    def artifacts(self, name, page=1):
+        return self.listing("artifacts", name=name, per_page=PAGE_SIZE, page=page)["artifacts"]
+
+    def download(self, artifact_id, limit):
+        if type(artifact_id) is not int or artifact_id <= 0:
+            raise ValueError("invalid artifact ID")
+        return ZipFile(BytesIO(self.read(f"/artifacts/{artifact_id}/zip", limit)))
+
+
+def report_artifacts(github, start, end):
+    matches = {}
+    for page in range(1, MAX_PAGES + 1):
+        artifacts = github.artifacts(REPORT_NAME, page)
+        for artifact in artifacts:
+            created = datetime.fromisoformat(artifact["created_at"])
+            if created < start:
+                return matches.values()
+            if created < end and not artifact["expired"]:
+                matches[artifact["id"]] = artifact
+        if len(artifacts) < PAGE_SIZE:
+            return matches.values()
+    raise ValueError("report listing reached its page limit before the date boundary")
+
+
+def download_report(github, artifact):
+    with github.download(artifact["id"], REPORT_LIMIT) as archive:
+        entry, = archive.infolist()
+        if entry.filename != f"{REPORT_NAME}.json" or entry.file_size > REPORT_LIMIT:
+            raise ValueError(f"unexpected report archive {artifact['id']}")
+        report = json.loads(archive.read(entry))
+    if report["run"]["id"] != str(artifact["workflow_run"]["id"]):
+        raise ValueError(f"report run ID does not match artifact {artifact['id']}")
+    return {
+        "createdAt": artifact["created_at"],
+        "artifactId": artifact["id"],
+        "report": report,
+    }
+
+
+def previous_digest(github, branch):
+    runs = github.listing(
+        f"workflows/{DIGEST_NAME}.yml/runs", branch=branch, status="success", per_page=10
+    )["workflow_runs"]
+    run_ids = {run["id"] for run in runs}
+    for artifact in github.artifacts(DIGEST_NAME):
+        if not artifact["expired"] and artifact["workflow_run"]["id"] in run_ids:
+            return github.download(artifact["id"], DIGEST_LIMIT)
+    return None
+
+
+def write_line(output, value):
+    output.write(json.dumps(value, ensure_ascii=True, separators=(",", ":")).encode() + b"\n")
+    if output.tell() > DIGEST_LIMIT:
+        raise ValueError("combined digest exceeds the size limit")
+
+
+def collect(github, previous, end, output):
+    start = end - DAY
+    history_cutoff = end - 42 * DAY
+    fetch_start = start
+    lines = None
+    if previous is not None:
+        entry, = previous.infolist()
+        if entry.filename != f"{DIGEST_NAME}.jsonl" or entry.file_size > DIGEST_LIMIT:
+            raise ValueError("unexpected previous digest archive")
+        lines = previous.open(entry)
+        header = json.loads(lines.readline(REPORT_LIMIT + 1))
+        fetch_start = datetime.fromisoformat(header["end"])
+        if fetch_start > end:
+            raise ValueError("previous digest ends after the requested period")
+        if fetch_start < end - 6 * DAY:
+            raise ValueError("previous digest is too old to recover all missing reports")
+        start = max(history_cutoff, datetime.fromisoformat(header["start"]))
+
+    write_line(output, {"start": start.isoformat(), "end": end.isoformat()})
+    carried = 0
+    if lines is not None:
+        with lines:
+            for line in lines:
+                record = json.loads(line)
+                if datetime.fromisoformat(record["createdAt"]) >= start:
+                    write_line(output, record)
+                    carried += 1
+
+    artifacts = report_artifacts(github, fetch_start, end) if fetch_start < end else []
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        added = 0
+        for record in pool.map(lambda artifact: download_report(github, artifact), artifacts):
+            write_line(output, record)
+            added += 1
+    print(f"Collected {added} new reports and carried forward {carried} reports")
+
+
+def main():
+    github = GitHub(
+        os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"], os.environ["GITHUB_API_URL"]
+    )
+    midnight = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    previous = previous_digest(github, os.environ["GITHUB_REF_NAME"])
+    with Path(os.environ["DIGEST_PATH"]).open("wb") as output:
+        try:
+            collect(github, previous, midnight, output)
+        finally:
+            if previous is not None:
+                previous.close()
+
+
+if __name__ == "__main__":
+    main()

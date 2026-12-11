@@ -1,6 +1,7 @@
-import { appendFileSync, readFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { describePlan } from './report.mts'
 import {
   encodeSelection,
   playwrightSelection,
@@ -11,35 +12,85 @@ import {
 const plans = process.env['PLANS_DIR']!
 const output = process.env['GITHUB_OUTPUT']!
 
-function publish(framework: string, selections: () => Array<[string, readonly string[]]>): void {
+function readOptional(path: string): string | undefined {
   try {
-    const entries = selections()
-    const lines = entries.map(([suite, files]) => `${suite}=${encodeSelection(files)}\n`)
-    // GitHub approximates its 1 MiB per-job output limit using UTF-16. Leave room for Playwright
-    // and the output names. Missing outputs deliberately request the full suite.
-    if (lines.join('').length > 400_000)
-      throw new Error('test selection exceeds the job output budget')
-    appendFileSync(output, lines.join(''))
-    for (const [suite, files] of entries) console.log(`${suite}: ${files.length} selected files`)
+    return readFileSync(path, 'utf8')
   } catch (err) {
-    console.warn(`${framework}: full suite (${err instanceof Error ? err.message : String(err)})`)
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+    return undefined
   }
 }
 
-if (process.env['VITEST_FULL'] === 'true') {
-  console.log('Vitest: full suite (vitest:full)')
-} else {
-  publish('Vitest', () => {
-    const selection = vitestSelection(readFileSync(join(plans, 'vitest.json'), 'utf8'))
-    const suites = [...Object.values(vitestSuites), 'storybook-node', 'storybook-browser'] as const
-    return suites.map(suite => [suite, selection.get(suite) ?? []])
-  })
+function publish(
+  framework: string,
+  full: boolean,
+  selections: (text: string) => Array<[string, readonly string[]]>,
+) {
+  const plan = readOptional(join(plans, `${framework}.json`))
+  const rawMetrics = readOptional(join(plans, `${framework}.metrics`))
+  const metrics =
+    rawMetrics === undefined
+      ? null
+      : (JSON.parse(rawMetrics) as {
+          wallTimeMs: number
+          exitCode: number
+        })
+  let selectedBySuite: Record<string, number> | null = null
+  let executionReason: string | null = null
+  try {
+    if (full) throw new Error(`${framework}:full label`)
+    if (plan === undefined) {
+      throw new Error(metrics ? `planner exited with code ${metrics.exitCode}` : 'plan unavailable')
+    }
+    const entries = selections(plan)
+    const lines = entries.map(([suite, files]) => `${suite}=${encodeSelection(files)}\n`).join('')
+    // GitHub approximates its 1 MiB per-job output limit using UTF-16. Leave room for Playwright
+    // and the output names. Missing outputs deliberately request the full suite.
+    if (lines.length > 400_000) throw new Error('test selection exceeds the job output budget')
+    appendFileSync(output, lines)
+    selectedBySuite = {}
+    for (const [suite, files] of entries) {
+      selectedBySuite[suite] = files.length
+      console.log(`${suite}: ${files.length} selected files`)
+    }
+  } catch (err) {
+    executionReason = err instanceof Error ? err.message : String(err)
+    console.warn(`${framework}: full suite (${executionReason})`)
+  }
+  return { plan, metrics, selectedBySuite, executionReason }
 }
 
-if (process.env['PLAYWRIGHT_FULL'] === 'true') {
-  console.log('Playwright: full suite (playwright:full)')
-} else {
-  publish('Playwright', () => [
-    ['playwright', playwrightSelection(readFileSync(join(plans, 'playwright.json'), 'utf8'))],
-  ])
+const vitest = publish('vitest', process.env['VITEST_FULL'] === 'true', text => {
+  const selection = vitestSelection(text)
+  const suites = [...Object.values(vitestSuites), 'storybook-node', 'storybook-browser'] as const
+  return suites.map(suite => [suite, selection.get(suite) ?? []])
+})
+const playwright = publish('playwright', process.env['PLAYWRIGHT_FULL'] === 'true', text => [
+  ['playwright', playwrightSelection(text)],
+])
+
+const report = {
+  run: {
+    id: process.env['GITHUB_RUN_ID'],
+    attempt: Number(process.env['GITHUB_RUN_ATTEMPT']),
+    event: process.env['GITHUB_EVENT_NAME'],
+    workflow: process.env['GITHUB_WORKFLOW'],
+    headSha: process.env['GITHUB_SHA'],
+    base: process.env['BASE_SHA'],
+  },
+  frameworks: {
+    vitest: describePlan(
+      vitest.plan,
+      vitest.metrics,
+      vitest.selectedBySuite,
+      vitest.executionReason,
+    ),
+    playwright: describePlan(
+      playwright.plan,
+      playwright.metrics,
+      playwright.selectedBySuite,
+      playwright.executionReason,
+    ),
+  },
 }
+writeFileSync(process.env['REPORT_PATH']!, `${JSON.stringify(report)}\n`)

@@ -11,6 +11,8 @@
     "playwright-timings",
     "backend-unit-timings",
     "test-plan-main",
+    "test-plan-report",
+    "test-plan-digest",
     "backend-junit-shard-*",
     "backend-file-progress-shard-*",
     "retained-relation-bootstrap-*",

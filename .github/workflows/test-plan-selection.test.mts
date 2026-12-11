@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { describePlan } from '../../ci/test-plan/report.mts'
 import {
   decodeSelection,
   encodeSelection,
@@ -50,5 +51,46 @@ describe('PR test selection', () => {
     expect(decodeSelection(encodeSelection(paths))).toEqual(['playwright/tests/example.spec.mts'])
     expect(decodeSelection(encodeSelection([]))).toEqual([])
     expect(decodeSelection()).toBeUndefined()
+  })
+
+  it('reports an owning-project fallback as a subset even when CI requests full suites', () => {
+    const fallbackReason = 'Vitest setup configuration changed; selected owning project tests'
+    const text = JSON.stringify({
+      changed_files: ['config/setup.mts', 'docs/README.md'],
+      fallback_triggered: true,
+      fallback_reason: fallbackReason,
+      selected_tests: [
+        {
+          ...test('./web/example.test.tsx', 'web'),
+          reasons: [{ changed_file: 'config/setup.mts', via: ['Vitest setup fallback'] }],
+        },
+      ],
+    })
+    expect(describePlan(text, { wallTimeMs: 39, exitCode: 0 }, null, fallbackReason)).toMatchObject(
+      {
+        changedFiles: ['config/setup.mts', 'docs/README.md'],
+        fallback: true,
+        fallbackReason,
+        fallbackTriggerFiles: ['config/setup.mts'],
+        plannedFiles: 1,
+        selectedBySuite: null,
+        selectedTests: ['web/example.test.tsx'],
+        selectionMode: 'subset',
+        wallTimeMs: 39,
+      },
+    )
+  })
+
+  it('records failed planner wall time without counting it as an empty selection', () => {
+    const reason = 'planner exited with code 124'
+    expect(
+      describePlan(undefined, { wallTimeMs: 160_080, exitCode: 124 }, null, reason),
+    ).toMatchObject({
+      fallback: true,
+      plannerError: { error: reason, exitCode: 124 },
+      selectedTests: null,
+      selectionMode: 'unavailable',
+      wallTimeMs: 160_080,
+    })
   })
 })
