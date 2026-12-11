@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { approveTestPost, createTestPost, createTestUser } from '@voucha/test-helpers'
-import { cachePostForTest } from '@voucha/test-helpers/post-cache-entry'
+import { readPostCacheRowForTest } from '@voucha/test-helpers/entities/post-cache-row'
 import { caches } from '@services/entity-cache/caches'
 import searchPostsTool from '../search-posts.mts'
 
@@ -12,8 +12,11 @@ describe('search-posts with a post already in the post cache', () => {
     const user = await createTestUser()
     const post = await createTestPost({ user, title: 'Cached entry title' })
     await approveTestPost(post.id)
-    onTestFinished(() => caches.posts.delete(post.id))
-    await cachePostForTest(post.id)
+    onTestFinished(async () => {
+      await caches.posts.delete(post.id)
+    })
+    // Plant the real row: never write a non-`Post` value to `caches.posts`.
+    await caches.posts.set(post.id, await readPostCacheRowForTest(post.id))
 
     const result = await searchPostsTool.function(user)({ sort: 'new', limit: 25 })
 
