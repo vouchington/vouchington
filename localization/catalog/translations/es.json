@@ -6456,6 +6456,7 @@
 {"id":"copy.proof.fileLabel","value":"Archivo de prueba (PNG, JPEG o PDF, hasta 1 MiB)"},
 {"id":"copy.proof.heading","value":"Pruebas"},
 {"id":"copy.proof.holdBlocks","value":"Una orden de conservación impide la eliminación."},
+{"id":"copy.proof.holdCaseReference","value":"Referencia del caso"},
 {"id":"copy.proof.holdLifted","value":"Orden de conservación levantada"},
 {"id":"copy.proof.holdPlaced","value":"Orden de conservación aplicada"},
 {"id":"copy.proof.invalidDeadline","value":"Elige un plazo futuro."},

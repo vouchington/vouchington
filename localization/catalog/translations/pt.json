@@ -6456,6 +6456,7 @@
 {"id":"copy.proof.fileLabel","value":"Arquivo de comprovação (PNG, JPEG ou PDF, até 1 MiB)"},
 {"id":"copy.proof.heading","value":"Comprovação"},
 {"id":"copy.proof.holdBlocks","value":"Uma ordem de preservação impede a exclusão."},
+{"id":"copy.proof.holdCaseReference","value":"Referência do caso"},
 {"id":"copy.proof.holdLifted","value":"Ordem de preservação suspensa"},
 {"id":"copy.proof.holdPlaced","value":"Ordem de preservação aplicada"},
 {"id":"copy.proof.invalidDeadline","value":"Escolha um prazo futuro."},
