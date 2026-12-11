@@ -84,8 +84,9 @@ the timeout as a query-plan failure or rerunning the job.
   exceed four times the greater of 128 buffers per row or the measured bound for that capture.
   The margin accommodates changes in plan, touched pages, and output cardinality. The baseline
   records measured overages and their dominant plan operations. The analyzer reports an exact
-  entry as stale when both captures use at most 128 buffers per returned row. Remove the reported
-  entries from the baseline. [Buffer criteria](../../../../backend/scripts/explain-analyze/buffer-gate.mts) · [Tracked overages](https://github.com/vouchington/vouchington/issues/7665)
+  entry as stale, without failing, when both captures use at most 128 buffers per returned row.
+  A capture near 128 can cross it between runs, so failing on staleness would eject unrelated PRs.
+  Remove an entry once it is reported stale consistently. [Buffer criteria](../../../../backend/scripts/explain-analyze/buffer-gate.mts) · [Tracked overages](https://github.com/vouchington/vouchington/issues/7665)
 - **Plan mode in CI baseline identities.** CI runs compare mode, so an `auto` baseline key has no
   effect there. For the buffer baseline, record only the plan modes with confirmed overages.
   Copy each exact identity from a compare-mode capture.
