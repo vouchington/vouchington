@@ -49,7 +49,7 @@ const submit = createAdminTool<{
 }>({
   name: 'merge_topic',
   description:
-    'Queue a topic merge. If the topics have different experience templates, send the key to keep, or null if one topic has no template and that option should be kept. Read get_topic_merge with the source and operation ID until completed or failed. Participants cannot be edited while the merge runs.',
+    'Queue a topic merge. When templates differ, pass the key to keep or null if a topic has none. Use get_topic_merge to check completion.',
   scope: 'editorial:write',
   api: { method: 'POST', path: '/api/v1/topics/:sourceIdOrSlug/merges' },
   parameters: adminInput(

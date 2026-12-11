@@ -27,7 +27,7 @@ export async function seed(family: SettingsFamily, step: string) {
     `settings-${family.route}-${step}-${suffix}`,
     family.topicType,
   )
-  return { suffix, name, id }
+  return { suffix, name, id, topicType: family.topicType }
 }
 
 export type Seeded = Awaited<ReturnType<typeof seed>>
@@ -46,7 +46,7 @@ export async function assertDomainsStep(page: Page, seeded: Seeded): Promise<voi
 export async function assertMergeStep(page: Page, seeded: Seeded): Promise<void> {
   await expect(page.getByTestId('topic-settings-merge')).toContainText(seeded.name)
   await expect(page.getByTestId('merge-topic-submit')).toBeDisabled()
-  await selectOwnedMergeDestination(page, seeded.suffix, seeded.name)
+  await selectOwnedMergeDestination(page, seeded)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(seeded.name)
 }
 
@@ -72,14 +72,14 @@ async function persistOwnedDomain(page: Page, id: string, suffix: string): Promi
 
 async function selectOwnedMergeDestination(
   page: Page,
-  suffix: string,
-  sourceName: string,
+  { suffix, name: sourceName, topicType }: Seeded,
 ): Promise<void> {
   const name = `Merge destination ${suffix}`
-  await insertTestTopic(name, `merge-destination-${suffix}`, 'topic')
+  await insertTestTopic(name, `merge-destination-${suffix}`, topicType)
   const search = page.getByTestId('topic-autocomplete-input')
   await search.pressSequentially(name)
   await page.getByTestId('topic-autocomplete-item').filter({ hasText: name }).click()
+  await expect(page.getByTestId('merge-topic-experience-template')).toBeHidden()
   const confirmation = page.getByTestId('merge-topic-confirmation-input')
   await confirmation.pressSequentially(sourceName)
   await expect(confirmation).toHaveValue(sourceName)

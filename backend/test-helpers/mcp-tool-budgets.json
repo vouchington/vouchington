@@ -1011,8 +1011,8 @@
       },
       "merge_topic": {
         "measured": {
-          "list": 1423,
-          "core": 521
+          "list": 1405,
+          "core": 503
         },
         "max": {
           "list": 2000,
