@@ -38,6 +38,7 @@ export function usePostFormProtectedSubmit({
   proofFile,
   push,
   reviews,
+  reviewExperienceIds,
   saveToProfile,
   setExperienceFieldErrors,
   slugRef,
@@ -70,6 +71,7 @@ export function usePostFormProtectedSubmit({
   proofFile: File | null
   push: (href: string) => void
   reviews: ReturnType<typeof useReviewTopicState>
+  reviewExperienceIds?: string[]
   saveToProfile: boolean
   setExperienceFieldErrors: Dispatch<SetStateAction<ExperienceFieldErrors>>
   slugRef: RefObject<string>
@@ -115,6 +117,7 @@ export function usePostFormProtectedSubmit({
       postType,
       privacy,
       reviewTopics: reviews.reviewTopics,
+      reviewExperienceIds,
       saveToProfile,
       ...(slugRef.current !== initialSlugRef.current && { slug: slugRef.current }),
       structuredData,

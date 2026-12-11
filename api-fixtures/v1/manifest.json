@@ -15573,7 +15573,7 @@
     },
     "GET:/api/v1/content-limits": {
       "bodyKind": "content",
-      "hash": "b88a0a25c8431857806eda971949531ed1f32d50c00c20c2299f915cda4ec63f",
+      "hash": "47a15f6c46ec0ac72ddf294316804deeb588c7e64b1ea976214715612a2255f5",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -15596,6 +15596,12 @@
                 }
               },
               "post_images_max": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "review_experience_links_max_items": {
                 "required": true,
                 "schema": {
                   "type": "number"
@@ -107489,7 +107495,7 @@
       "path": "/api/v1/content-limits",
       "pending": true,
       "responseSchema": {
-        "hash": "50a227f9cf9d2165eab4c122cc65155c1fa5fb5fdfcfc130e0d8d7832616bd9e",
+        "hash": "e548367c2aa5c52b47affce1413c38e2c48c1425d9c69976beeb153794a551c2",
         "key": "native.content-limits.default"
       },
       "route": {
@@ -107600,7 +107606,7 @@
       "migratedFrom": ["backend/api/v1/dynamic-config/dynamic-config.mts"],
       "path": "/api/v1/dynamic-config/namespaces/post-content-limits-config",
       "responseSchema": {
-        "hash": "b57bde05248210f71140ede1b28c80983162e9d52e81199dc44a90e36a102d4c",
+        "hash": "ff626ab4df8ee0d3f740c491f76ad7180571e39e39ddadbb5a7e3f34d1d3d686",
         "key": "native.dynamic-config.namespace.integer"
       },
       "route": {

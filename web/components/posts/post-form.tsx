@@ -12,6 +12,7 @@ import { HoneypotFields } from './post-form/honeypot-fields'
 import { RelatedUrls } from './post-form/related-urls'
 import { TitleField } from './post-form/title-field'
 import { PostTypeFields } from './post-form/post-type-fields'
+import { ReviewExperiencePicker } from './post-form/review-experience-picker'
 import { PostSlugField } from './post-form/post-slug-field'
 import { UsernameRetryDialog } from './post-form/username-retry-dialog'
 import { TurnstileField } from '@/components/shared/turnstile-field'
@@ -20,6 +21,8 @@ import type { PostFormProps } from './post-form/types'
 
 export function PostForm(props: PostFormProps) {
   const form = usePostFormController(props)
+  const savedReviewExperiences =
+    props.initialReviewExperiences?.[form.isAnonymous ? 'anonymous' : 'named']
   const t = useTranslations()
   return (
     <>
@@ -78,6 +81,21 @@ export function PostForm(props: PostFormProps) {
               )}
           </div>
         )}
+        {form.postType === 'review' &&
+          !form.contentLocked &&
+          (!form.isEdit || props.initialReviewExperiences !== undefined) && (
+            <ReviewExperiencePicker
+              key={String(form.isAnonymous)}
+              selected={form.selectedReviewExperiences}
+              saved={savedReviewExperiences}
+              preservedLinkCount={Math.max(
+                0,
+                (props.initialReviewExperienceCount ?? 0) - (savedReviewExperiences?.length ?? 0),
+              )}
+              onChange={form.handleReviewExperiencesChange}
+              isAnonymous={form.isAnonymous}
+            />
+          )}
         <RelatedUrls urls={form.initialRelatedUrls} />
         <ImagesFieldset
           images={form.imageState.images}

@@ -6581,6 +6581,45 @@
                             "structured_data"
                           ],
                           "additionalProperties": false
+                        },
+                        "review_linked_experiences": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "lingua_rs_detected_language": {
+                                "type": ["string", "null"]
+                              },
+                              "series_preview": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "slug": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "slug", "title"],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "lingua_rs_detected_language", "title"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         }
                       },
                       "required": ["success", "post"],
@@ -11142,6 +11181,15 @@
                 "slug": {
                   "type": "string"
                 },
+                "review_experience_ids": {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 100,
+                  "type": "array",
+                  "uniqueItems": true
+                },
                 "structured_data": {},
                 "title": {
                   "type": "string"
@@ -11408,6 +11456,15 @@
                         },
                         "slug": {
                           "type": "string"
+                        },
+                        "review_experience_ids": {
+                          "items": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "maxItems": 100,
+                          "type": "array",
+                          "uniqueItems": true
                         },
                         "structured_data": {},
                         "title": {

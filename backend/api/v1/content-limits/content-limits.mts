@@ -7,14 +7,17 @@ import { getFollowerDistributionRecipientsMax } from '@services/user-product-lim
 
 type ContentLimitsResponse = {
   post_images_max: number
+  review_experience_links_max_items: number
   copyright_claimant_targets_max: number
   follower_distribution_recipients_max: number
 }
 
 app.route('/api/v1/content-limits').get((ctx: Context) => {
   setPrivateNoStoreCacheHeaders(ctx)
+  const { post_images_max, review_experience_links_max_items } = getPostContentLimitsConfig()
   const body: ContentLimitsResponse = {
-    post_images_max: getPostContentLimitsConfig().post_images_max,
+    post_images_max,
+    review_experience_links_max_items,
     copyright_claimant_targets_max: getCopyrightClaimantTargetsMax(),
     follower_distribution_recipients_max: getFollowerDistributionRecipientsMax(),
   }

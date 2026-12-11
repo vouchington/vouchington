@@ -9,6 +9,8 @@ import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 
 const DESCRIPTIONS: Record<keyof PostContentLimitsConfig, string> = {
   experience_topic_ids_max_items: 'Maximum topic IDs allowed in one experience payload.',
+  review_experience_links_max_items:
+    'Maximum direct experience links per review. Lowering it preserves saved links and limits new link selections.',
   review_topic_ratings_max_items: 'Maximum review topic ratings allowed in one review payload.',
   post_images_max:
     'Maximum images attached to one post. Lowering it rejects new writes above it; posts already stored above it stay readable.',
@@ -17,7 +19,7 @@ const DESCRIPTIONS: Record<keyof PostContentLimitsConfig, string> = {
 export const postContentLimitsRegistryEntry = defineDynamicConfigNamespace({
   namespace: 'post-content-limits-config',
   label: 'Post Content Limits',
-  description: 'Limits for topic IDs, review ratings and images in post payloads.',
+  description: 'Limits for experience topics, review links, ratings and images in post payloads.',
   config: postContentLimitsConfig,
   access: { update_roles: ['moderator'] },
   fields: Object.fromEntries(

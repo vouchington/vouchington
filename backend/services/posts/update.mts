@@ -136,7 +136,7 @@ export const updatePost = async (
         changed,
         changes,
         contentChanged: hasContentUpdates || hasAiSummaryUpdate,
-        creatorId: creator.id,
+        creator,
         query,
         post: currentPost,
       })

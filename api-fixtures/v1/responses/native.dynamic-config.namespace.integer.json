@@ -4,10 +4,12 @@
     "can_view": true,
     "config": {
       "experience_topic_ids_max_items": 5,
+      "post_images_max": 20,
+      "review_experience_links_max_items": 20,
       "review_topic_ratings_max_items": 5
     },
-    "description": "Limits for topic IDs and review ratings in post payloads.",
-    "field_count": 2,
+    "description": "Limits for experience topics, review links, ratings and images in post payloads.",
+    "field_count": 4,
     "fields": [
       {
         "default_value": 5,
@@ -20,14 +22,34 @@
         "value": 5
       },
       {
+        "default_value": 20,
+        "description": "Maximum direct experience links per review. Lowering it preserves saved links and limits new link selections.",
+        "integer": true,
+        "max_value": 100,
+        "min_value": 1,
+        "name": "review_experience_links_max_items",
+        "type": "number",
+        "value": 20
+      },
+      {
         "default_value": 5,
         "description": "Maximum review topic ratings allowed in one review payload.",
         "integer": true,
-        "max_value_exemption": "The effective ceiling is bounded by the configured contribution payload size.",
+        "max_value": 100,
         "min_value": 2,
         "name": "review_topic_ratings_max_items",
         "type": "number",
         "value": 5
+      },
+      {
+        "default_value": 20,
+        "description": "Maximum images attached to one post. Lowering it rejects new writes above it; posts already stored above it stay readable.",
+        "integer": true,
+        "max_value": 50,
+        "min_value": 1,
+        "name": "post_images_max",
+        "type": "number",
+        "value": 20
       }
     ],
     "label": "Post Content Limits",

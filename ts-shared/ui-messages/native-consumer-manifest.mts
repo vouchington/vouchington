@@ -64,6 +64,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_59_COPYRIGHT_SUBMISSION_IN_PROGRESS } f
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_60_EXPERIENCE_FIELD_ERRORS } from './native-consumer-manifest/claims-60-experience-field-errors.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS } from './native-consumer-manifest/claims-61-email-resend-topic-followers.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_62_EXPERIENCE_SERIES } from './native-consumer-manifest/claims-62-experience-series.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_63_REVIEW_EXPERIENCE_LINKS } from './native-consumer-manifest/claims-63-review-experience-links.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
 export type {
@@ -139,6 +140,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_60_EXPERIENCE_FIELD_ERRORS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_62_EXPERIENCE_SERIES,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_63_REVIEW_EXPERIENCE_LINKS,
 ]
 
 export const NATIVE_CONSUMER_MANIFEST =

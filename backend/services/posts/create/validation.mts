@@ -16,6 +16,7 @@ import type { ContributionLimitMembershipPlan } from '@services/contribution-gat
 import type { QueryOptions } from '@data-stores/psql/types'
 import { assertCanCreateAdminOnlyPostType } from './admin-only-post-type.mts'
 import { validatePostCategories } from './validation-categories.mts'
+import { assertReviewExperienceLinkInput } from '../review-experience-links.mts'
 
 export { validatePostCategories } from './validation-categories.mts'
 
@@ -52,6 +53,7 @@ export async function validateCreatePostInput(
   updates.post_type ||= 'discussion'
   const postType = updates.post_type
   assert(isSupportedPostType(postType), 422, 'Unsupported post_type')
+  assertReviewExperienceLinkInput(postType, updates.review_experience_ids)
   assert(
     updates.follow_up_to_post_id === undefined ||
       (postType === 'experience' && isUUID(updates.follow_up_to_post_id)),

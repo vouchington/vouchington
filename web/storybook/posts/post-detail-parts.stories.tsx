@@ -3,6 +3,7 @@ import { PostDetailBody } from '@/components/posts/post-detail-body'
 import { PostDetailHeading } from '@/components/posts/post-detail-heading'
 import { ExperienceSeriesPanel } from '@/components/posts/experience-series-panel'
 import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
+import { ReviewLinkedExperiences } from '@/components/posts/review-linked-experiences'
 import { posts } from '@/storybook/entities/fixtures/posts'
 import { StoryFrame } from '@/storybook/story-frame'
 
@@ -70,6 +71,23 @@ export const ExperienceSeries: Story = {
             next: [{ id: 'decision', slug: 'my-card-decision', title: 'I received a decision' }],
           },
         }}
+      />
+    </StoryFrame>
+  ),
+}
+
+export const LinkedExperiences: Story = {
+  render: () => (
+    <StoryFrame width='max-w-2xl'>
+      <ReviewLinkedExperiences
+        experiences={[
+          {
+            id: post.id,
+            title: 'My application arrived by mail',
+            series_preview: [{ id: posts[1]!.id, title: 'I received a decision', slug: null }],
+          },
+        ]}
+        t={defaultTranslator}
       />
     </StoryFrame>
   ),

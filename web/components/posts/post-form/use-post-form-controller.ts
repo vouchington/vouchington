@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ExperienceTemplateKey } from '../experience-fields-state'
 import type { ExperienceFieldErrors } from '../experience-validation'
+import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import { useDiscussionCategoryState } from './discussion-category-state'
 import { usePostImageState } from './image-state'
 import { getAudienceDefaults, getInitialStructuredData } from './initial-state'
@@ -22,6 +23,7 @@ export function usePostFormController({
   userFinancialProfile,
   isAdmin = false,
   initialReviewTopic,
+  initialReviewExperiences,
   initialExperienceTopic,
   experienceFollowUp,
   initialDiscussionCategories,
@@ -71,6 +73,13 @@ export function usePostFormController({
   const [isAnonymous, setIsAnonymous] = useState(
     experienceFollowUp?.isAnonymous ?? post?.is_anonymous ?? false,
   )
+  const [reviewExperienceSelections, setReviewExperienceSelections] = useState<
+    Partial<Record<'anonymous' | 'named', ReviewLinkedExperience[]>>
+  >({})
+  const reviewExperienceAudience = isAnonymous ? 'anonymous' : 'named'
+  const reviewExperiences = reviewExperienceSelections[reviewExperienceAudience]
+  const initialSelection = initialReviewExperiences?.[reviewExperienceAudience]
+  const selectedReviewExperiences = reviewExperiences ?? initialSelection ?? []
   const [language, setLanguage] = useState<string | null>(post?.declared_language ?? null)
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [saveToProfile, setSaveToProfile] = useState(false)
@@ -110,6 +119,7 @@ export function usePostFormController({
     proofFile,
     push,
     reviews,
+    reviewExperienceIds: reviewExperiences?.map(experience => experience.id),
     saveToProfile,
     setExperienceFieldErrors,
     slugRef,
@@ -161,6 +171,12 @@ export function usePostFormController({
     privacy,
     proofFile,
     reviews,
+    selectedReviewExperiences,
+    handleReviewExperiencesChange: (experiences: ReviewLinkedExperience[]) =>
+      setReviewExperienceSelections(selections => ({
+        ...selections,
+        [reviewExperienceAudience]: experiences,
+      })),
     saveToProfile,
     selectedCommunitySlug,
     setBroadcast,

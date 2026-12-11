@@ -175,6 +175,7 @@ export type CreatePostUpdates = TopicRecommendationInputFields & {
   broadcast?: PostBroadcast
   privacy?: PostPrivacy
   is_anonymous?: boolean
+  review_experience_ids?: string[]
   community_id?: string
   images?: Array<{ image_id: string; order_index: number; caption?: string }>
   archive?: boolean // true = archive, false = unarchive

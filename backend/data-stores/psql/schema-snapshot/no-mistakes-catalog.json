@@ -149491,6 +149491,134 @@
       },
       "uniqueConstraints": {}
     },
+    "review_experience_links": {
+      "checkConstraints": {
+        "review_experience_links_distinct_posts": {
+          "definition": "CHECK ((review_post_id <> experience_post_id))",
+          "validated": true
+        }
+      },
+      "columns": {
+        "experience_post_id": {
+          "collation": null,
+          "comment": "Experience selected as support for the review.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "review_post_id": {
+          "collation": null,
+          "comment": "Review whose author selected the experience.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": "Experiences selected by the review author. Links are removed when either referenced record is purged.",
+      "foreignKeys": {
+        "review_experience_links_experience_post_id_fkey": {
+          "columns": ["experience_post_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (experience_post_id) REFERENCES experiences(post_id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["post_id"],
+          "referencedTable": "experiences",
+          "validated": true
+        },
+        "review_experience_links_review_post_id_fkey": {
+          "columns": ["review_post_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (review_post_id) REFERENCES posts(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "posts",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "idx_review_experience_links__experience_post_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_review_experience_links__experience_post_id ON public.review_experience_links USING btree (experience_post_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "experience_post_id",
+              "descending": false,
+              "expression": "experience_post_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "review_experience_links_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX review_experience_links_pkey ON public.review_experience_links USING btree (review_post_id, experience_post_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "review_post_id",
+              "descending": false,
+              "expression": "review_post_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "experience_post_id",
+              "descending": false,
+              "expression": "experience_post_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["review_post_id", "experience_post_id"],
+        "definition": "PRIMARY KEY (review_post_id, experience_post_id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "review_succession_topics": {
       "checkConstraints": {},
       "columns": {

@@ -118,17 +118,17 @@ describe('post and story read tool output schemas', () => {
   })
 
   it.each([
-    ['read_posts', getPostTool, ['post']],
-    ['read_posts', getPostAncestorsTool, ['ancestors', 'page_info']],
-    ['read_posts', getPostDescendantsTool, ['descendants', 'page_info']],
-    ['get_story', getStoryTool, ['story', 'items', 'page_info']],
-  ] as const)('publishes %s as a found-or-not-found object', (name, tool, fields) => {
+    ['read_posts', getPostTool, ['post'], ['review_linked_experiences']],
+    ['read_posts', getPostAncestorsTool, ['ancestors', 'page_info'], []],
+    ['read_posts', getPostDescendantsTool, ['descendants', 'page_info'], []],
+    ['get_story', getStoryTool, ['story', 'items', 'page_info'], []],
+  ] as const)('publishes %s as a found-or-not-found object', (name, tool, fields, optional) => {
     const schema = tool.meta?.outputSchema as JsonSchema
     const [found, notFound] = branches(tool)
 
     expect(getRegisteredToolByName(name)?.schema.name).toBe(name)
     expect(schema['type']).toBe('object')
-    expect(Object.keys(propertiesOf(found!))).toEqual(['success', ...fields])
+    expect(Object.keys(propertiesOf(found!))).toEqual(['success', ...fields, ...optional])
     expect(found!['required']).toEqual(['success', ...fields])
     expect(found!['additionalProperties']).toBe(false)
     expect(propertiesOf(notFound!)).toEqual({
