@@ -13,7 +13,6 @@ import {
   listBlacklistDomainsBySource,
   observeTestPostgresClientQueries,
 } from '@voucha/test-helpers'
-import { ADDED_DOMAINS_TABLE } from './sync-cache.mts'
 import { writeCommDiff, writeSortedDesiredDomains } from './diff-files.mts'
 import { syncDomainsWithDatabase } from './sync-db.mts'
 import { stageBothDiffFiles } from './membership-diff-stage.mts'
@@ -59,7 +58,9 @@ describe('blocklist file diff', () => {
       expect(
         observed.queries.some(query => query.text.includes('tmp_domain_blacklist_new_domains')),
       ).toBe(false)
-      expect(observed.queries.some(query => query.text.includes(ADDED_DOMAINS_TABLE))).toBe(true)
+      expect(
+        observed.queries.some(query => query.text.includes('tmp_domain_blacklist_added_domains')),
+      ).toBe(true)
       await expect(listBlacklistDomainsBySource(sourceId)).resolves.toEqual([domain])
     } finally {
       await deleteTestBlacklistSource(sourceId)

@@ -1,9 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import { getEntityCacheWorkLimit } from '@services/entity-cache/work-limits'
 
-export const ADDED_DOMAINS_TABLE = 'tmp_domain_blacklist_added_domains'
-export const REMOVED_DOMAINS_TABLE = 'tmp_domain_blacklist_removed_domains'
-
 /** Persist both added and removed hostname identities while the staged diff still exists. */
 export async function enqueueChangedHostnameCaches(query: TransactionQuery): Promise<string[]> {
   const { rows } = await query<{ url_hostname_id: string }>(
@@ -12,9 +9,9 @@ export async function enqueueChangedHostnameCaches(query: TransactionQuery): Pro
       INSERT INTO url_hostname_cache_invalidation_work_items (url_hostname_id)
       SELECT DISTINCT hostname.id
       FROM (
-        SELECT domain FROM ${ADDED_DOMAINS_TABLE}
+        SELECT domain FROM tmp_domain_blacklist_added_domains
         UNION
-        SELECT domain FROM ${REMOVED_DOMAINS_TABLE}
+        SELECT domain FROM tmp_domain_blacklist_removed_domains
       ) changed
       JOIN url_hostnames hostname ON hostname.hostname = changed.domain
       ORDER BY hostname.id ASC NULLS LAST

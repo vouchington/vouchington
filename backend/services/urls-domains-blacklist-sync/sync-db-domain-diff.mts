@@ -1,6 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import type { DomainBlacklistSourceId } from '@services/urls-domains-blacklist/sources'
-import { ADDED_DOMAINS_TABLE, REMOVED_DOMAINS_TABLE } from './sync-cache.mts'
 
 export async function persistDomainDiff(
   query: TransactionQuery,
@@ -13,7 +12,7 @@ export async function persistDomainDiff(
     `/* syncDomainsWithDatabase */
       INSERT INTO url_hostnames (hostname, publicly_introduced_at)
       SELECT domain, CASE WHEN $1::text = 'url' THEN CURRENT_TIMESTAMP ELSE NULL END
-      FROM ${ADDED_DOMAINS_TABLE}
+      FROM tmp_domain_blacklist_added_domains
       ORDER BY domain
       ON CONFLICT (hostname) DO UPDATE SET
         publicly_introduced_at = COALESCE(url_hostnames.publicly_introduced_at, EXCLUDED.publicly_introduced_at)
@@ -28,7 +27,7 @@ export async function persistDomainDiff(
         WITH inserted AS (
           INSERT INTO blocklisted_domains (source_id, domain, url_hostname_id)
           SELECT $1::bigint AS source_id, added.domain, hostname.id
-          FROM ${ADDED_DOMAINS_TABLE} added
+          FROM tmp_domain_blacklist_added_domains added
           JOIN url_hostnames hostname ON hostname.hostname = added.domain
           ORDER BY added.domain ASC NULLS LAST, source_id ASC NULLS LAST
           ON CONFLICT (domain, source_id) DO NOTHING
@@ -42,7 +41,7 @@ export async function persistDomainDiff(
     `/* syncDomainsWithDatabase */
         -- no-mistakes-disable-next-line postgres-bounded-statements: source-version fencing applies the complete COPY-staged removal diff atomically for this source; the source feed has no row cap, and a LIMIT would retain removed memberships.
         DELETE FROM blocklisted_domains d
-        USING ${REMOVED_DOMAINS_TABLE} r
+        USING tmp_domain_blacklist_removed_domains r
         WHERE d.source_id = $1 AND d.domain = r.domain
     `,
     [sourceId],
@@ -57,7 +56,7 @@ async function lockExistingAffectedHostnames(query: TransactionQuery): Promise<v
   // no-mistakes-disable-next-line postgres-bounded-statements: the source apply transaction must lock every existing added hostname and ancestor before inheriting staff blocks; the complete staged feed and ancestor expansion are uncapped.
   await query(`/* syncDomainsWithDatabase:lockAffectedHostnames */
     WITH RECURSIVE parent_candidates(child_hostname, parent_hostname) AS (
-      SELECT domain, domain FROM ${ADDED_DOMAINS_TABLE}
+      SELECT domain, domain FROM tmp_domain_blacklist_added_domains
       UNION ALL
       SELECT child_hostname, substring(parent_hostname FROM position('.' IN parent_hostname) + 1)
       FROM parent_candidates
@@ -83,7 +82,7 @@ async function persistInheritedParentBlocks(query: TransactionQuery): Promise<vo
   // The added-domain staging table keeps this one statement bounded by this feed's diff.
   await query(`/* syncDomainsWithDatabase:inheritedParentBlocks */
     WITH RECURSIVE parent_candidates(child_hostname, parent_hostname) AS (
-      SELECT domain, domain FROM ${ADDED_DOMAINS_TABLE}
+      SELECT domain, domain FROM tmp_domain_blacklist_added_domains
       UNION ALL
       SELECT child_hostname, substring(parent_hostname FROM position('.' IN parent_hostname) + 1)
       FROM parent_candidates

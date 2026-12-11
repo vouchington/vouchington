@@ -2,7 +2,6 @@ import { createReadStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import type { PoolClient } from '@data-stores/psql'
 import { from as copyFrom } from 'pg-copy-streams'
-import { ADDED_DOMAINS_TABLE, REMOVED_DOMAINS_TABLE } from './sync-cache.mts'
 
 export type MembershipDiffPaths = {
   membershipPath: string
@@ -20,8 +19,8 @@ export async function stageBothDiffFiles(
   addedPath: string,
   removedPath: string,
 ): Promise<void> {
-  await stageDiffFile(client, ADDED_DOMAINS_TABLE, addedPath)
-  await stageDiffFile(client, REMOVED_DOMAINS_TABLE, removedPath)
+  await stageDiffFile(client, 'tmp_domain_blacklist_added_domains', addedPath)
+  await stageDiffFile(client, 'tmp_domain_blacklist_removed_domains', removedPath)
 }
 
 async function stageDiffFile(
@@ -30,11 +29,17 @@ async function stageDiffFile(
   path: string,
 ): Promise<void> {
   await client.query(
-    `/* syncDomainsWithDatabase */ CREATE TEMP TABLE ${table} (domain TEXT NOT NULL)`,
+    table === 'tmp_domain_blacklist_added_domains'
+      ? '/* syncDomainsWithDatabase */ CREATE TEMP TABLE tmp_domain_blacklist_added_domains (domain TEXT NOT NULL)'
+      : '/* syncDomainsWithDatabase */ CREATE TEMP TABLE tmp_domain_blacklist_removed_domains (domain TEXT NOT NULL)',
   )
   const copyStream = client.query(
     copyFrom(`/* syncDomainsWithDatabase */ COPY ${table} (domain) FROM STDIN`),
   )
   await pipeline(createReadStream(path), copyStream)
-  await client.query(`/* syncDomainsWithDatabase */ CREATE INDEX ON ${table} (domain)`)
+  await client.query(
+    table === 'tmp_domain_blacklist_added_domains'
+      ? '/* syncDomainsWithDatabase */ CREATE INDEX ON tmp_domain_blacklist_added_domains (domain)'
+      : '/* syncDomainsWithDatabase */ CREATE INDEX ON tmp_domain_blacklist_removed_domains (domain)',
+  )
 }
