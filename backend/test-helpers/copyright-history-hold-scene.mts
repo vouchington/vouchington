@@ -38,7 +38,7 @@ async function insertNotice(
   return rows[0]!.id
 }
 
-/** Every history row uses an existing monthly child; the transaction rolls back all fixture DML. */
+/** Use precreated future children so current-month holds cannot affect the probes. */
 export async function withCopyrightHistoryHoldScene(
   run: (scene: {
     placeHold: (party: Party) => Promise<string>
@@ -53,8 +53,10 @@ export async function withCopyrightHistoryHoldScene(
 ): Promise<void> {
   await using query = await beginTransaction()
   const now = new Date()
-  const year = now.getUTCFullYear()
-  const month = now.getUTCMonth() + 1
+  // Keep a full month between this fixture and live writes, even if the suite crosses month-end.
+  const at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 15))
+  const year = at.getUTCFullYear()
+  const month = at.getUTCMonth() + 1
   const childUpper = new Date(Date.UTC(year, month, 1))
   const lifecycle = {
     table: 'copyright_notice_lifecycle_changes',
@@ -66,7 +68,6 @@ export async function withCopyrightHistoryHoldScene(
     partition: buildMonthlyPartitionName('copyright_repeat_infringer_reviews', year, month),
     upperBound: childUpper,
   }
-  const at = new Date(Date.UTC(year, month - 1, 15))
   const referenceDate = new Date(
     Date.UTC(childUpper.getUTCFullYear() + 6, childUpper.getUTCMonth(), 1),
   )
