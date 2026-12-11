@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { experienceLandingCopy, experienceLandingTitleKey } from './experience-landing-copy.mts'
+import { experienceLandingCopy } from './experience-landing-copy.mts'
+import { experienceLandingTitleKey } from './experience-landing-titles.mts'
 import {
   EXPERIENCE_LANDING_PATHS,
   findExperienceLandingSlug,

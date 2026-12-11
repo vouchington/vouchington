@@ -5,7 +5,7 @@ import { PostListPage } from '@/components/posts/post-list-page'
 import { postRouteConfigs } from '@/lib/route-configs'
 import { createPageMetadata } from '@/lib/seo/metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { experienceLandingTitleKey } from '@ts-shared/route-classification/experience-landing-copy'
+import { experienceLandingTitleKey } from '@ts-shared/route-classification/experience-landing-titles'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations()
