@@ -1,3 +1,4 @@
+import { getGooglePlayVerificationMapping } from './verification-mapping.mts'
 import { getContext } from './verification-context.mts'
 import { createHash } from 'node:crypto'
 import { beginTransaction } from '@data-stores/psql'
@@ -15,7 +16,6 @@ import { terminalizeKnownGooglePlaySource } from './permanent-lookup-loss.mts'
 import { verifyGooglePlaySubscription } from './subscription-verifier.mts'
 import {
   allocateGooglePlayObservationOrder,
-  getMapping,
   getPurchaseToken,
   reject,
   terminalizeGooglePlayConflict,
@@ -79,7 +79,7 @@ export async function processGooglePlayMembershipVerification(
     await using finalizeQuery = await beginTransaction()
     const fresh = await getContext(verificationId, finalizeQuery)
     if (!fresh) return
-    const mapping = await getMapping(fresh, subscription, finalizeQuery)
+    const mapping = await getGooglePlayVerificationMapping(fresh, subscription, finalizeQuery)
     if (!mapping) return await reject(fresh, 'wrong_product', finalizeQuery)
     const result = verifyGooglePlaySubscription({
       subscription,
