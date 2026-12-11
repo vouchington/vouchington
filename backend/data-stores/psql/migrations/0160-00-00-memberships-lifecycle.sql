@@ -125,6 +125,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_lineage_bindings__current_famil
 CREATE INDEX IF NOT EXISTS idx_membership_lineage_bindings__lineage_id ON membership_lineage_bindings (membership_provider_lineage_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_membership_lineage_bindings__user_id ON membership_lineage_bindings (user_id, id DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_lineage_bindings__id_lineage_id ON membership_lineage_bindings (id, membership_provider_lineage_id);
+CREATE INDEX IF NOT EXISTS idx_membership_lineage_bindings__purged_id ON membership_lineage_bindings (id) WHERE user_id IS NULL AND released_at IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS membership_provider_evidence_records (
   id UUID PRIMARY KEY DEFAULT uuidv7(), membership_provider_context_id UUID NOT NULL REFERENCES membership_provider_contexts(id) ON DELETE RESTRICT,
@@ -397,7 +398,7 @@ CREATE INDEX IF NOT EXISTS idx_memberships__vote_weight_expiry
     AND past_due_at IS NULL AND paused_at IS NULL AND expires_at IS NOT NULL;
 
 CREATE TABLE membership_refund_attributions (
-  membership_lineage_binding_id UUID NOT NULL REFERENCES membership_lineage_bindings(id) ON DELETE CASCADE,
+  membership_lineage_binding_id UUID NOT NULL REFERENCES membership_lineage_bindings(id) ON DELETE RESTRICT,
   membership_id UUID NOT NULL REFERENCES retained_membership_identities(id) ON DELETE RESTRICT,
   user_id UUID NOT NULL REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
   latest_change_id UUID NOT NULL,
@@ -412,7 +413,7 @@ CREATE INDEX idx_membership_refund_attributions__user_id
 CREATE UNIQUE INDEX uq_membership_refund_attributions__latest_change_id
   ON membership_refund_attributions (latest_change_id);
 COMMENT ON TABLE membership_refund_attributions IS 'Minimal attribution for Stripe refunds to an account that held a subscription before it was rebound. Refund intake reads one row per billing binding and membership.
-Retention window: Retained while the billing lineage binding is open; after the binding is released, a bounded sweep deletes the attribution once the seven-year fiscal audit window has elapsed since release, the latest audit row has expired, no incomplete membership operation references the binding, and no account legal preservation hold is open. Attribution also cascades if the binding is removed.
+Retention window: Retained while the billing lineage binding is open; after the binding is released, a bounded sweep deletes the attribution once the seven-year fiscal audit window has elapsed since release, the latest audit row has expired, no incomplete membership operation references the binding, and no account legal preservation hold is open. The attribution must retire before the binding can be deleted.
 Retention owner: runDataRetentionCleanup (Payments).';
 COMMENT ON COLUMN membership_refund_attributions.membership_lineage_binding_id IS 'Ownership interval selected using the Stripe charge creation time.';
 COMMENT ON COLUMN membership_refund_attributions.membership_id IS 'Membership projection identity originally associated with the charge owner.';
@@ -1129,7 +1130,7 @@ COMMENT ON COLUMN membership_provider_lineages.membership_provider_context_id IS
 COMMENT ON COLUMN membership_provider_lineages.provider_lineage_id IS 'Stable provider-defined purchase or entitlement lineage identity.';
 COMMENT ON COLUMN membership_provider_lineages.provider_account_id IS 'Optional provider account identity observed with the lineage.';
 
-COMMENT ON TABLE membership_lineage_bindings IS 'Durable lineage-to-user binding history, retained through account deletion.';
+COMMENT ON TABLE membership_lineage_bindings IS 'Lineage-to-user binding history. Data retention deletes released bindings in bounded pages after final account purge, seven completed UTC calendar years following release, and retirement of all dependent rows.';
 COMMENT ON COLUMN membership_lineage_bindings.membership_provider_lineage_id IS 'Provider lineage claimed by this binding.';
 COMMENT ON COLUMN membership_lineage_bindings.user_id IS 'Bound Voucha user; cleared only after final account purge.';
 COMMENT ON COLUMN membership_lineage_bindings.source_kind IS 'Direct owner or family-recipient binding class for the lineage.';

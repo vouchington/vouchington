@@ -68,6 +68,7 @@ export const EMBEDDINGS_CAPACITY_SCENARIO_IDS: readonly string[] = [
   'membership-stripe-event-recovery',
   'membership-stripe-event-retention-idle',
   'membership-operation-retention-idle',
+  'membership-lineage-retention-idle',
   'membership-stripe-event-retention-blocked-backlog',
   'membership-operation-retention-blocked-backlog',
   'membership-operation-retention-resumed-after-blocked',

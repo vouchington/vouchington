@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
 import { cleanupPaymentLedgers } from '@services/data-retention/cleanup-payment-ledgers'
+import { cleanupHistories } from '@services/data-retention/cleanup-histories'
 import { runPaymentLedgerRetentionBacklogScenarios } from './payment-ledger-retention-backlog.mts'
 import { runMembershipReversalCaseCreationScenario } from './membership-reversal-case-creation.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -68,4 +69,46 @@ export async function runPaymentLedgerRetentionScenarios(): Promise<void> {
     'selectExpiredMembershipOperationLedgerPage',
   )
   await runPaymentLedgerRetentionBacklogScenarios()
+  await runMembershipLineageRetentionScenario()
+}
+
+async function runMembershipLineageRetentionScenario(): Promise<void> {
+  const lowerBoundDate = new Date()
+  await write(
+    `/* seedExplainActiveLineageBindings */
+     WITH context AS (
+       SELECT fn_upsert_membership_provider_context_id('stripe', 'test', $1) AS id
+     ), lineages AS (
+       INSERT INTO membership_provider_lineages (membership_provider_context_id, provider_lineage_id)
+       SELECT context.id, $1 || n FROM context CROSS JOIN generate_series(1, 2000) AS n
+       RETURNING id
+     )
+     INSERT INTO membership_lineage_bindings (membership_provider_lineage_id, user_id)
+     SELECT id, $2 FROM lineages`,
+    [`explain-binding-retention-${randomUUID()}`, seedUser.id],
+  )
+  await write('/* analyzeExplainLineageBindings */ ANALYZE membership_lineage_bindings')
+  registerScenarioContract('membership-lineage-retention-idle', {
+    expectations: [
+      {
+        kind: 'usesIndexes',
+        indexes: ['idx_membership_lineage_bindings__purged_id'],
+        noSort: true,
+      },
+    ],
+    seededRows: { membership_lineage_bindings: 2_000 },
+    allowEmptyResult: true,
+  })
+  await runAndCapture(
+    'membership-lineage-retention-idle',
+    () =>
+      cleanupHistories({
+        kinds: ['membership_lineage_bindings'],
+        batchSize: 20,
+        maxBatches: 1,
+        lowerBoundDate,
+      }),
+    undefined,
+    'listRawMembershipLineageBindingCandidates',
+  )
 }

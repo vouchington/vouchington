@@ -23,6 +23,7 @@ export function historyCutoffFor(kind: HistoryKind, now: Date): Date {
         -getReviewDisputeHistoryRetentionMonths(),
       ),
       membership_refund_attributions: fiscalCutoff,
+      membership_lineage_bindings: fiscalCutoff,
       community_agent_prompt_revisions: now,
       copyright_trusted_flagger_changes: getRetentionCutoffDate(trustedDays, now),
     } satisfies Record<HistoryKind, Date>

@@ -50,6 +50,11 @@ export async function cleanupHistoryFixtureIds(kind: HistoryKind, ids: string[])
         sql`/* cleanTestMembershipChanges */ DELETE FROM membership_changes WHERE id = ANY(${ids}::uuid[])`,
       )
       break
+    case 'membership_lineage_bindings':
+      await query(
+        sql`/* cleanTestMembershipLineageBindings */ DELETE FROM membership_lineage_bindings WHERE id = ANY(${ids}::uuid[])`,
+      )
+      break
     case 'membership_refund_attributions':
       await query(
         sql`/* cleanTestMembershipRefundAttributions */ DELETE FROM membership_refund_attributions WHERE latest_change_id = ANY(${ids}::uuid[])`,

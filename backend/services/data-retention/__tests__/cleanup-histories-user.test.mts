@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { beginTransaction, createTestTopic, createTestUser } from '@voucha/test-helpers'
+import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import { insertTestPost } from '@voucha/test-helpers/entities/posts'
 import {
   createHistoryRetentionWindow,
@@ -11,6 +12,7 @@ import {
   readRemainingHistoryIds,
   reserveHistoryRetentionFixtureIds,
 } from '@voucha/test-helpers/history-retention-reads'
+import { runDataRetentionCleanup } from '../cleanup.mts'
 import { cleanupHistories } from '../cleanup-histories.mts'
 import { listResidualCandidate, type HistoryKind } from '../cleanup-histories-candidates.mts'
 
@@ -63,6 +65,35 @@ describe('bounded import history retention', () => {
     }).then(cleanupResult => cleanupResult.followed_user_import_requests)
     expect(result).toEqual({ scanned: 2, changed: 1, hasMore: false })
     expect(await readRemainingHistoryIds('followed_user_import_requests', ids)).toEqual([ids[1]])
+  })
+
+  it('commits followed history cleanup before a session cleanup failure', async () => {
+    const kind = 'followed_user_import_requests'
+    const ownedIds = await reserveHistoryRetentionFixtureIds(kind)
+    const { base, ...range } = createHistoryRetentionWindow(5)
+    const user = await createTestUser()
+    const topic = await createTestTopic({ user })
+    ownedIds.push(await insertFollowedImportAt(user.id, topic.id, base, base))
+
+    const failure = new Error('session retention failed')
+    const restore = runBeforePostgresStatementForTest('listAuthSessionRetentionCandidates', () =>
+      Promise.reject(failure),
+    )
+    try {
+      await expect(
+        runDataRetentionCleanup(
+          { batchSize: 1, maxBatches: 1 },
+          {
+            families: ['histories', 'expiredUserSessions'],
+            histories: { kinds: [kind], ...range, now: new Date(base.getTime() + 91 * day) },
+            expiredUserSessions: { lowerBoundDate: range.lowerBoundDate },
+          },
+        ),
+      ).rejects.toBe(failure)
+      expect(await readRemainingHistoryIds(kind, ownedIds)).toEqual([])
+    } finally {
+      restore()
+    }
   })
 
   it('expires pending imports only after 180 days', async () => {

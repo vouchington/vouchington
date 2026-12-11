@@ -11,6 +11,7 @@ import type { DataRetentionCleanupOptions } from './cleanup-run-options.mts'
 import type { DataRetentionCleanupResult } from './cleanup-run-result.mts'
 import { cleanupExpiredAccountFamilies } from './cleanup-expired-account-families.mts'
 import { cleanupMembershipAuthFamilies } from './cleanup-membership-auth-families.mts'
+import { cleanupHistories } from './cleanup-histories.mts'
 import { cleanupModerationEmbeddingFamilies } from './cleanup-moderation-embedding-families.mts'
 import { cleanupClassifierVoteFamilies } from './cleanup-classifier-vote-families.mts'
 import { cleanupTerminalRetentionFamilies } from './cleanup-terminal-retention-families.mts'
@@ -44,14 +45,27 @@ export async function runDataRetentionCleanup(
   const hackerNewsReferences = hackerNewsActive
     ? await cleanupHackerNewsReferences()
     : { deleted: 0, hasMore: false }
-  // ast-grep-ignore: no-three-sequential-awaits -- retention phases stay in dependent cleanup order
-  const account = await cleanupExpiredAccountFamilies(limits, options, topicImportLimits)
+  const bindingHistoryKind = 'membership_lineage_bindings'
+  const bindingHistoryActive =
+    (options.families?.includes('histories') ?? true) &&
+    (options.histories?.kinds?.includes(bindingHistoryKind) ?? true)
+  // ast-grep-ignore: no-three-sequential-awaits -- binding history follows account purge and payment ledger retirement.
+  const { histories, ...account } = await cleanupExpiredAccountFamilies(
+    limits,
+    options,
+    topicImportLimits,
+  )
   const membership = await cleanupMembershipAuthFamilies(limits, options)
+  const bindingHistories = await cleanupHistories({
+    ...applyRetentionLimits(limits, options.histories),
+    kinds: bindingHistoryActive ? [bindingHistoryKind] : [],
+  })
   const moderation = await cleanupModerationEmbeddingFamilies(limits, options)
   const classifier = await cleanupClassifierVoteFamilies(limits, options)
   const terminal = await cleanupTerminalRetentionFamilies(limits, options, retainedPageSize)
   return {
     hackerNewsReferences,
+    histories: { ...histories, [bindingHistoryKind]: bindingHistories[bindingHistoryKind] },
     ...terminal,
     ...account,
     ...membership,

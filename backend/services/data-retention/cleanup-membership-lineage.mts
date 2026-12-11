@@ -34,3 +34,40 @@ export async function detachProviderMembershipSources(
     WHERE id IN (SELECT id FROM candidates) AND user_id = ${userId}`)
   return rowCount ?? 0
 }
+
+export async function deleteExpiredMembershipLineageBindings(
+  query: QueryExecutor,
+  ids: string[],
+  cutoff: Date,
+): Promise<number> {
+  // Final purge clears user_id only after it has checked account preservation holds.
+  const result = await query(
+    `/* deleteExpiredMembershipLineageBindings */
+     DELETE FROM membership_lineage_bindings AS binding
+     WHERE binding.id = ANY($1::uuid[])
+       AND binding.released_at < $2::timestamptz
+       AND binding.user_id IS NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM membership_operations operation
+         WHERE operation.membership_lineage_binding_id = binding.id
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM membership_ineligible_purchase_reversal_cases reversal_case
+         WHERE reversal_case.membership_lineage_binding_id = binding.id
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM membership_stripe_purchase_collision_reviews review
+         WHERE review.membership_lineage_binding_id = binding.id
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM membership_stripe_purchase_collision_work_items work
+         WHERE work.membership_lineage_binding_id = binding.id
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM membership_refund_attributions attribution
+         WHERE attribution.membership_lineage_binding_id = binding.id
+       )`,
+    [ids, cutoff],
+  )
+  return result.rowCount ?? 0
+}
