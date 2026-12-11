@@ -283,9 +283,9 @@
       "reason": "RSS URL revision mutation restarts durable related-URL projection work for existing story posts and never serializes post rows."
     },
     {
-      "path": "backend/services/topics/merge-review-rating-page.mts",
+      "path": "backend/services/topics/merge-post-topic-proof-page.mts",
       "classification": "mutation",
-      "reason": "The merge locks a bounded page of review IDs for rating and proof updates without serializing post rows."
+      "reason": "The merge locks a bounded page of post IDs for rating or experience-topic changes and proof invalidation."
     },
     {
       "path": "backend/services/communities/publications/list-user-removed-query.mts",
