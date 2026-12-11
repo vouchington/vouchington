@@ -18,7 +18,6 @@ export function canRetireMonthlyPartitionConcurrently(
     policy &&
     !policy.legalHoldAccountColumn &&
     !policy.copyrightHistory &&
-    !policy.reviewDisputeHistory &&
     !policy.inFlightPredicates?.length &&
     !policy.preDetachReferenceCleanups?.length,
   )

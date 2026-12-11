@@ -9,7 +9,8 @@ CREATE TYPE history_retention_cleanup_names AS ENUM (
   'followed_user_import_requests',
   'pending_user_import_requests',
   'copyright_trusted_flagger_changes',
-  'membership_change_replay_keys',
+  'membership_changes',
+  'review_dispute_lifecycle_changes',
   'membership_refund_attributions'
 );
 
@@ -17,6 +18,7 @@ CREATE TABLE IF NOT EXISTS history_retention_cursors (
   cleanup_name history_retention_cleanup_names PRIMARY KEY,
   cursor_id UUID,
   sweep_cutoff_id UUID,
+  sweep_reference_month_on DATE,
   is_sweep_complete BOOLEAN NOT NULL DEFAULT FALSE,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -30,5 +32,6 @@ COMMENT ON TABLE history_retention_cursors IS 'Durable UUIDv7 progress for bound
 COMMENT ON COLUMN history_retention_cursors.cleanup_name IS 'History family whose pass this row checkpoints.';
 COMMENT ON COLUMN history_retention_cursors.cursor_id IS 'Last raw candidate id scanned, even when its row was a keeper.';
 COMMENT ON COLUMN history_retention_cursors.sweep_cutoff_id IS 'Exclusive frozen end of the active UUIDv7 pass, or last completed end for monotonic families.';
+COMMENT ON COLUMN history_retention_cursors.sweep_reference_month_on IS 'UTC month in which the active or last completed monthly retention pass began.';
 COMMENT ON COLUMN history_retention_cursors.is_sweep_complete IS 'Completed pass marker; the next pass may advance its frozen end.';
 COMMENT ON COLUMN history_retention_cursors.updated_at IS 'Time the pass checkpoint last changed.';

@@ -28,40 +28,12 @@ export const backendPartitionRetirementProjects: TestProjectConfiguration[] = [
     extends: true,
     test: {
       ...backendDataStoreTestDefaults,
-      name: 'backend-review-dispute-retirement',
-      sequence: { groupOrder: 3 },
-      isolate: true,
-      runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
-      include: [
-        'backend/data-stores/psql/migration-runner/review-dispute-history-retirement.test.mts',
-      ],
-      exclude: ['**/node_modules/**', '**/.git/**'],
-    },
-  },
-  {
-    extends: true,
-    test: {
-      ...backendDataStoreTestDefaults,
       name: 'backend-held-rebuild-retirement',
       sequence: { groupOrder: 4 },
       isolate: true,
       runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
       include: [
         'backend/data-stores/psql/migration-runner/rebuild-held-monthly-partition.test.mts',
-      ],
-      exclude: ['**/node_modules/**', '**/.git/**'],
-    },
-  },
-  {
-    extends: true,
-    test: {
-      ...backendDataStoreTestDefaults,
-      name: 'backend-membership-history-retirement',
-      sequence: { groupOrder: 5 },
-      isolate: true,
-      runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
-      include: [
-        'backend/data-stores/psql/migration-runner/__tests__/monthly-partitions.membership-history.test.mts',
       ],
       exclude: ['**/node_modules/**', '**/.git/**'],
     },

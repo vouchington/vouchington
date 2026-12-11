@@ -69,21 +69,17 @@ export async function runMembershipChangeScenarios(): Promise<void> {
     JOIN memberships membership ON membership.id = input.membership_id
     ON CONFLICT DO NOTHING`)
   await write(sql`/* seedExplainMembershipChanges:history */
-    WITH key AS (
-      INSERT INTO membership_change_replay_keys (id, stripe_event_id) VALUES (${changeIds[3]}, ${duplicateEvent})
-      ON CONFLICT (id) DO NOTHING
-    )
-    INSERT INTO membership_changes (id, membership_id, user_id, membership_source_id, membership_grant_id, change_type, membership_change_replay_key_id)
+    INSERT INTO membership_changes (id, membership_id, user_id, membership_source_id, membership_grant_id, change_type, stripe_event_id)
     SELECT input.change_id, membership.id, membership.user_id, membership.membership_source_id,
-      input.grant_id, 'expiration', input.replay_key_id
+      input.grant_id, 'expiration', input.stripe_event_id
     FROM unnest(${changeIds}::uuid[], ${[membershipIds[0], membershipIds[0], membershipIds[1], membershipIds[0]]}::uuid[],
       ${[grantIds[0], grantIds[0], grantIds[1], grantIds[0]]}::uuid[],
-      ${[null, null, null, changeIds[3]]}::uuid[])
-      AS input(change_id, membership_id, grant_id, replay_key_id)
+      ${[null, null, null, duplicateEvent]}::text[])
+      AS input(change_id, membership_id, grant_id, stripe_event_id)
     JOIN memberships membership ON membership.id = input.membership_id
     ON CONFLICT DO NOTHING`)
   await write(
-    '/* seedExplainMembershipChanges:analyze */ ANALYZE memberships, membership_grants, membership_changes, membership_change_replay_keys',
+    '/* seedExplainMembershipChanges:analyze */ ANALYZE memberships, membership_grants, membership_changes',
   )
 
   const changes = [
@@ -110,7 +106,7 @@ export async function runMembershipChangeScenarios(): Promise<void> {
       {
         kind: 'usesIndexes',
         indexes: [
-          'uq_membership_change_replay_keys__stripe_event_id',
+          'uq_membership_changes__stripe_event_id',
           'memberships_pkey',
           'idx_membership_grants__source_id',
         ],

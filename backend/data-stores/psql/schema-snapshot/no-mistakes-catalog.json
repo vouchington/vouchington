@@ -586,7 +586,8 @@
         "followed_user_import_requests",
         "pending_user_import_requests",
         "copyright_trusted_flagger_changes",
-        "membership_change_replay_keys",
+        "membership_changes",
+        "review_dispute_lifecycle_changes",
         "membership_refund_attributions"
       ]
     },
@@ -2144,7 +2145,7 @@
       "returnsSet": false
     },
     "fn_reject_mutation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  actor_column TEXT;\n  actor_columns TEXT[] := COALESCE(TG_ARGV, ARRAY[]::TEXT[]);\n  old_row JSONB;\n  new_row JSONB;\n  partition_root REGCLASS;\nBEGIN\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND (to_jsonb(NEW) - 'reference_generation') IS NOT DISTINCT FROM\n      (to_jsonb(OLD) - 'reference_generation')\n    AND (to_jsonb(NEW) ->> 'reference_generation')::bigint =\n      (to_jsonb(OLD) ->> 'reference_generation')::bigint + 1\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n    AND COALESCE((to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean, false) = false\n    AND COALESCE((to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean, false) = true\n    AND (to_jsonb(OLD) - 'is_deletion_claimed') IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - 'is_deletion_claimed')\n  THEN RETURN NEW; END IF;\n  -- The row trigger fires on the partition, while the purge scopes its permit to the parent.\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND pg_catalog.pg_partition_root(TG_RELID) =\n      pg_catalog.to_regclass('public.copyright_territorial_decisions')\n    AND fn_copyright_case_purge_pointer_cut_permitted(\n      'copyright_territorial_decisions', to_jsonb(OLD), to_jsonb(NEW))\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND starts_with(TG_TABLE_NAME, 'copyright_') THEN\n    partition_root := pg_catalog.pg_partition_root(TG_RELID);\n    IF partition_root = pg_catalog.to_regclass('public.copyright_territorial_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_decisions')\n        AND OLD.copyright_notice_id =\n          NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n      THEN RETURN OLD; END IF;\n    ELSIF partition_root = pg_catalog.to_regclass('public.copyright_territorial_redress_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_redress_decisions')\n        AND EXISTS (\n          SELECT 1 FROM public.copyright_territorial_redress_requests request\n          WHERE request.id = OLD.copyright_territorial_redress_request_id\n            AND request.copyright_notice_id =\n              NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n        )\n      THEN RETURN OLD; END IF;\n    ELSIF fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1\n    AND NOT (TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'amazon_ses_bounce_events')\n  THEN RETURN OLD; END IF;\n  -- Only the bounded history-retention transaction may delete these five audit families.\n  -- Other append-only tables and every UPDATE retain the ordinary mutation guard.\n  IF TG_OP = 'DELETE'\n    AND TG_TABLE_NAME IN (\n      'dynamic_configuration_revisions',\n      'rss_feed_setting_changes',\n      'fediverse_instance_integration_changes',\n      'community_agent_prompt_revisions',\n      'copyright_trusted_flagger_changes'\n    )\n    AND current_setting('app.history_retention_cleanup', true) = 'on'\n  THEN RETURN OLD; END IF;\n  -- Raw SES events remain append-only until this exact retention page has already folded\n  -- every suppressed recipient into the durable per-address summary.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'amazon_ses_bounce_events' THEN\n    IF uuid_extract_timestamp(OLD.id) < nullif(\n        current_setting('app.ses_bounce_retention_cutoff', true), ''\n      )::timestamptz\n      AND OLD.id::text = ANY(string_to_array(\n        current_setting('app.ses_bounce_retention_ids', true), ','\n      ))\n      AND (\n        (OLD.notification_type = 'bounce' AND OLD.bounce_type IS DISTINCT FROM 'permanent')\n        OR NOT EXISTS (\n          SELECT 1 FROM jsonb_array_elements_text(OLD.recipients) recipient(email_address)\n          WHERE NOT EXISTS (\n            SELECT 1 FROM amazon_ses_address_suppressions suppression\n            WHERE suppression.email_address = lower(trim(recipient.email_address))\n          )\n        )\n      )\n    THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  -- An accepted feed deletion drains this append-only child in bounded committed pages.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'rss_feed_setting_changes'\n    AND EXISTS (\n      SELECT 1 FROM public.rss_feeds\n      WHERE id = (to_jsonb(OLD) ->> 'rss_feed_id')::uuid\n        AND hard_delete_requested_at IS NOT NULL\n    ) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' THEN\n    old_row := to_jsonb(OLD);\n    new_row := to_jsonb(NEW);\n    IF (old_row - actor_columns) IS NOT DISTINCT FROM (new_row - actor_columns) THEN\n      FOREACH actor_column IN ARRAY actor_columns LOOP\n        IF new_row -> actor_column IS DISTINCT FROM old_row -> actor_column\n          AND new_row -> actor_column IS DISTINCT FROM 'null'::jsonb THEN\n          RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\n        END IF;\n      END LOOP;\n      RETURN NEW;\n    END IF;\n  END IF;\n  RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  actor_column TEXT;\n  actor_columns TEXT[] := COALESCE(TG_ARGV, ARRAY[]::TEXT[]);\n  old_row JSONB;\n  new_row JSONB;\n  partition_root REGCLASS;\nBEGIN\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND (to_jsonb(NEW) - 'reference_generation') IS NOT DISTINCT FROM\n      (to_jsonb(OLD) - 'reference_generation')\n    AND (to_jsonb(NEW) ->> 'reference_generation')::bigint =\n      (to_jsonb(OLD) ->> 'reference_generation')::bigint + 1\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n    AND COALESCE((to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean, false) = false\n    AND COALESCE((to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean, false) = true\n    AND (to_jsonb(OLD) - 'is_deletion_claimed') IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - 'is_deletion_claimed')\n  THEN RETURN NEW; END IF;\n  -- The row trigger fires on the partition, while the purge scopes its permit to the parent.\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND pg_catalog.pg_partition_root(TG_RELID) =\n      pg_catalog.to_regclass('public.copyright_territorial_decisions')\n    AND fn_copyright_case_purge_pointer_cut_permitted(\n      'copyright_territorial_decisions', to_jsonb(OLD), to_jsonb(NEW))\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND starts_with(TG_TABLE_NAME, 'copyright_') THEN\n    partition_root := pg_catalog.pg_partition_root(TG_RELID);\n    IF partition_root = pg_catalog.to_regclass('public.copyright_territorial_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_decisions')\n        AND OLD.copyright_notice_id =\n          NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n      THEN RETURN OLD; END IF;\n    ELSIF partition_root = pg_catalog.to_regclass('public.copyright_territorial_redress_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_redress_decisions')\n        AND EXISTS (\n          SELECT 1 FROM public.copyright_territorial_redress_requests request\n          WHERE request.id = OLD.copyright_territorial_redress_request_id\n            AND request.copyright_notice_id =\n              NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n        )\n      THEN RETURN OLD; END IF;\n    ELSIF fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1\n    AND NOT (TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'amazon_ses_bounce_events')\n  THEN RETURN OLD; END IF;\n  -- Only the bounded history-retention transaction may delete these audit families.\n  -- Other append-only tables and every UPDATE retain the ordinary mutation guard.\n  IF TG_OP = 'DELETE'\n    AND COALESCE(pg_partition_root(TG_RELID), TG_RELID::regclass)::text IN (\n      'membership_changes',\n      'review_dispute_lifecycle_changes',\n      'dynamic_configuration_revisions',\n      'rss_feed_setting_changes',\n      'fediverse_instance_integration_changes',\n      'community_agent_prompt_revisions',\n      'copyright_trusted_flagger_changes'\n    )\n    AND current_setting('app.history_retention_cleanup', true) = 'on'\n  THEN RETURN OLD; END IF;\n  -- Raw SES events remain append-only until this exact retention page has already folded\n  -- every suppressed recipient into the durable per-address summary.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'amazon_ses_bounce_events' THEN\n    IF uuid_extract_timestamp(OLD.id) < nullif(\n        current_setting('app.ses_bounce_retention_cutoff', true), ''\n      )::timestamptz\n      AND OLD.id::text = ANY(string_to_array(\n        current_setting('app.ses_bounce_retention_ids', true), ','\n      ))\n      AND (\n        (OLD.notification_type = 'bounce' AND OLD.bounce_type IS DISTINCT FROM 'permanent')\n        OR NOT EXISTS (\n          SELECT 1 FROM jsonb_array_elements_text(OLD.recipients) recipient(email_address)\n          WHERE NOT EXISTS (\n            SELECT 1 FROM amazon_ses_address_suppressions suppression\n            WHERE suppression.email_address = lower(trim(recipient.email_address))\n          )\n        )\n      )\n    THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  -- An accepted feed deletion drains this append-only child in bounded committed pages.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'rss_feed_setting_changes'\n    AND EXISTS (\n      SELECT 1 FROM public.rss_feeds\n      WHERE id = (to_jsonb(OLD) ->> 'rss_feed_id')::uuid\n        AND hard_delete_requested_at IS NOT NULL\n    ) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' THEN\n    old_row := to_jsonb(OLD);\n    new_row := to_jsonb(NEW);\n    IF (old_row - actor_columns) IS NOT DISTINCT FROM (new_row - actor_columns) THEN\n      FOREACH actor_column IN ARRAY actor_columns LOOP\n        IF new_row -> actor_column IS DISTINCT FROM old_row -> actor_column\n          AND new_row -> actor_column IS DISTINCT FROM 'null'::jsonb THEN\n          RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\n        END IF;\n      END LOOP;\n      RETURN NEW;\n    END IF;\n  END IF;\n  RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_native_session_mint_mutation()": {
@@ -63666,7 +63667,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
         },
         "sweep_cutoff_id": {
           "collation": null,
@@ -63679,6 +63680,17 @@
           "nullable": true,
           "ordinalPosition": 3
         },
+        "sweep_reference_month_on": {
+          "collation": null,
+          "comment": "UTC month in which the active or last completed monthly retention pass began.",
+          "dataType": "date",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 4
+        },
         "updated_at": {
           "collation": null,
           "comment": "Time the pass checkpoint last changed.",
@@ -63688,7 +63700,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 5
+          "ordinalPosition": 6
         }
       },
       "comment": "Durable UUIDv7 progress for bounded history retention passes.",
@@ -72280,160 +72292,8 @@
       },
       "uniqueConstraints": {}
     },
-    "membership_change_replay_keys": {
-      "checkConstraints": {
-        "chk_membership_change_replay_keys__key": {
-          "definition": "CHECK ((num_nonnulls(stripe_event_id, membership_provider_evidence_record_id) >= 1))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "id": {
-          "collation": null,
-          "comment": "UUIDv7 shared with the audit row for a keyed change.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "membership_provider_evidence_record_id": {
-          "collation": null,
-          "comment": "Verified provider evidence allowed to produce one membership change.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 3
-        },
-        "stripe_event_id": {
-          "collation": null,
-          "comment": "Stripe protocol event whose replay must not append a second change.",
-          "dataType": "text",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 2
-        }
-      },
-      "comment": "Global replay keys for provider-backed membership changes across monthly audit partitions.\nRetention window: A bounded sweep removes keys after the seven-year fiscal audit window once the audit row has expired and no Stripe processing work remains. Keys survive while their audit row remains attached.\nRetention owner: runDataRetentionCleanup (Payments).",
-      "foreignKeys": {
-        "membership_change_replay_keys_membership_provider_evidence_fkey": {
-          "columns": ["membership_provider_evidence_record_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (membership_provider_evidence_record_id) REFERENCES membership_provider_evidence_records(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "membership_provider_evidence_records",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "pk_membership_change_replay_keys": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX pk_membership_change_replay_keys ON public.membership_change_replay_keys USING btree (id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "uq_membership_change_replay_keys__evidence_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX uq_membership_change_replay_keys__evidence_id ON public.membership_change_replay_keys USING btree (membership_provider_evidence_record_id) WHERE (membership_provider_evidence_record_id IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "membership_provider_evidence_record_id",
-              "descending": false,
-              "expression": "membership_provider_evidence_record_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(membership_provider_evidence_record_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "uq_membership_change_replay_keys__stripe_event_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX uq_membership_change_replay_keys__stripe_event_id ON public.membership_change_replay_keys USING btree (stripe_event_id) WHERE (stripe_event_id IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": "pg_catalog.\"default\"",
-              "column": "stripe_event_id",
-              "descending": false,
-              "expression": "stripe_event_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.text_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(stripe_event_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["id"],
-        "definition": "PRIMARY KEY (id)"
-      },
-      "relationKind": "table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {
-        "trigger_membership_change_replay_keys_immutable": {
-          "definition": "CREATE TRIGGER trigger_membership_change_replay_keys_immutable BEFORE UPDATE ON public.membership_change_replay_keys FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
-        }
-      },
-      "uniqueConstraints": {}
-    },
     "membership_changes": {
       "checkConstraints": {
-        "chk_membership_changes__own_replay_key": {
-          "definition": "CHECK ((membership_change_replay_key_id = id))",
-          "validated": true
-        },
         "membership_changes_lifecycle_mutually_exclusive": {
           "definition": "CHECK ((num_nonnulls(cancelled_at, expired_at, past_due_at, paused_at) <= 1))",
           "validated": true
@@ -72453,7 +72313,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 13
         },
         "change_type": {
           "collation": null,
@@ -72486,7 +72346,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 17
+          "ordinalPosition": 18
         },
         "expired_at": {
           "collation": null,
@@ -72497,7 +72357,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13
+          "ordinalPosition": 14
         },
         "from_membership_product_id": {
           "collation": null,
@@ -72521,17 +72381,6 @@
           "nullable": false,
           "ordinalPosition": 1
         },
-        "membership_change_replay_key_id": {
-          "collation": null,
-          "comment": "Globally unique provider replay keys for this change, when applicable.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 11
-        },
         "membership_grant_id": {
           "collation": null,
           "comment": "Administrator grant responsible for this change, when applicable.",
@@ -72553,6 +72402,17 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 2
+        },
+        "membership_provider_evidence_record_id": {
+          "collation": null,
+          "comment": "Verified provider evidence allowed to produce one membership change.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 12
         },
         "membership_source_id": {
           "collation": null,
@@ -72585,7 +72445,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 14
+          "ordinalPosition": 15
         },
         "paused_at": {
           "collation": null,
@@ -72596,7 +72456,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 15
+          "ordinalPosition": 16
         },
         "should_cancel_at_period_end": {
           "collation": null,
@@ -72607,7 +72467,18 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 16
+          "ordinalPosition": 17
+        },
+        "stripe_event_id": {
+          "collation": null,
+          "comment": "Stripe protocol event whose replay must not append a second change.",
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 11
         },
         "to_membership_product_id": {
           "collation": null,
@@ -72632,7 +72503,7 @@
           "ordinalPosition": 3
         }
       },
-      "comment": "Append-only audit log for member account history and billing review.\nRetention window: Whole monthly partitions expire seven full calendar years after the end of the UTC calendar year of their events. Active preservation holds on the member defer retirement.\nRetention owner: cleanupPartitions (Payments).",
+      "comment": "Append-only audit log for member account history and billing review.\nRetention window: Changes expire seven full calendar years after the end of the UTC calendar year of their events. An active preservation hold on the member or outstanding Stripe processing work defers retirement.\nRetention owner: runDataRetentionCleanup (Payments).",
       "foreignKeys": {
         "membership_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -72654,16 +72525,6 @@
           "referencedTable": "membership_products",
           "validated": true
         },
-        "membership_changes_membership_change_replay_key_id_fkey": {
-          "columns": ["membership_change_replay_key_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (membership_change_replay_key_id) REFERENCES membership_change_replay_keys(id) ON DELETE RESTRICT",
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "membership_change_replay_keys",
-          "validated": true
-        },
         "membership_changes_membership_grant_id_fkey": {
           "columns": ["membership_grant_id"],
           "deferrable": false,
@@ -72682,6 +72543,16 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "retained_membership_identities",
+          "validated": true
+        },
+        "membership_changes_membership_provider_evidence_record_id_fkey": {
+          "columns": ["membership_provider_evidence_record_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (membership_provider_evidence_record_id) REFERENCES membership_provider_evidence_records(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "membership_provider_evidence_records",
           "validated": true
         },
         "membership_changes_membership_source_id_fkey": {
@@ -72715,12 +72586,12 @@
           "validated": true
         }
       },
-      "hasDescendants": true,
+      "hasDescendants": false,
       "indexes": {
         "idx_membership_changes__changed_by_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__changed_by_id ON ONLY public.membership_changes USING btree (changed_by_id) WHERE (changed_by_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_membership_changes__changed_by_id ON public.membership_changes USING btree (changed_by_id) WHERE (changed_by_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -72744,7 +72615,7 @@
         "idx_membership_changes__from_product_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__from_product_id ON ONLY public.membership_changes USING btree (from_membership_product_id) WHERE (from_membership_product_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_membership_changes__from_product_id ON public.membership_changes USING btree (from_membership_product_id) WHERE (from_membership_product_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -72768,7 +72639,7 @@
         "idx_membership_changes__grant_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__grant_id ON ONLY public.membership_changes USING btree (membership_grant_id, id DESC) WHERE (membership_grant_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_membership_changes__grant_id ON public.membership_changes USING btree (membership_grant_id, id DESC) WHERE (membership_grant_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -72801,7 +72672,7 @@
         "idx_membership_changes__membership_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__membership_id ON ONLY public.membership_changes USING btree (membership_id, id DESC)",
+          "definition": "CREATE INDEX idx_membership_changes__membership_id ON public.membership_changes USING btree (membership_id, id DESC)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -72831,34 +72702,10 @@
           "unique": false,
           "valid": true
         },
-        "idx_membership_changes__replay_key_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__replay_key_id ON ONLY public.membership_changes USING btree (membership_change_replay_key_id) WHERE (membership_change_replay_key_id IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "membership_change_replay_key_id",
-              "descending": false,
-              "expression": "membership_change_replay_key_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(membership_change_replay_key_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
         "idx_membership_changes__source_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__source_id ON ONLY public.membership_changes USING btree (membership_source_id, id DESC) WHERE (membership_source_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_membership_changes__source_id ON public.membership_changes USING btree (membership_source_id, id DESC) WHERE (membership_source_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -72891,7 +72738,7 @@
         "idx_membership_changes__to_product_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__to_product_id ON ONLY public.membership_changes USING btree (to_membership_product_id) WHERE (to_membership_product_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_membership_changes__to_product_id ON public.membership_changes USING btree (to_membership_product_id) WHERE (to_membership_product_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -72915,7 +72762,7 @@
         "idx_membership_changes__user_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__user_id ON ONLY public.membership_changes USING btree (user_id, id DESC)",
+          "definition": "CREATE INDEX idx_membership_changes__user_id ON public.membership_changes USING btree (user_id, id DESC)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -72948,7 +72795,7 @@
         "membership_changes_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX membership_changes_pkey ON ONLY public.membership_changes USING btree (id)",
+          "definition": "CREATE UNIQUE INDEX membership_changes_pkey ON public.membership_changes USING btree (id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -72968,18 +72815,62 @@
           "ready": true,
           "unique": true,
           "valid": true
+        },
+        "uq_membership_changes__evidence_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX uq_membership_changes__evidence_id ON public.membership_changes USING btree (membership_provider_evidence_record_id) WHERE (membership_provider_evidence_record_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "membership_provider_evidence_record_id",
+              "descending": false,
+              "expression": "membership_provider_evidence_record_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(membership_provider_evidence_record_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_membership_changes__stripe_event_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX uq_membership_changes__stripe_event_id ON public.membership_changes USING btree (stripe_event_id) WHERE (stripe_event_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "stripe_event_id",
+              "descending": false,
+              "expression": "stripe_event_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(stripe_event_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
         }
       },
-      "omittedPartitionLeaves": 5,
-      "physicalPartition": {
-        "defaultOnly": false,
-        "key": "RANGE (id)"
-      },
+      "physicalPartition": null,
       "primaryKey": {
         "columns": ["id"],
         "definition": "PRIMARY KEY (id)"
       },
-      "relationKind": "partitioned table",
+      "relationKind": "table",
       "rowSecurity": {
         "enabled": false,
         "forced": false,
@@ -146622,7 +146513,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Append-only audit history for staff review disputes.\nRetention window: Whole monthly partitions retire under review_dispute_lifecycle_retention_months (36 months default, 6 minimum, 120 maximum). EU Regulation 2022/2065 Article 20(1) requires complaint access “for a period of at least six months following the decision”; open disputes and disputes within six months of resolution or delivery are excluded from scheduled retirement. When a legal hold keeps a past-retention month, the retirement run rebuilds that month around the held and open rows (up to the max_held_rows cap), so rows no hold protects leave on schedule; a later retirement run drops the month once no legal hold, open dispute, or dispute inside the six-month window still blocks it.\nRetention owner: cleanupPartitions (Moderation).",
+      "comment": "Append-only audit history for staff review disputes.\nRetention window: The configured review_dispute_lifecycle_retention_months ages each row (36 months default, 6 minimum, 120 maximum). Open disputes, disputes within six months of the later of resolution or delivery, and rows under legal preservation holds are excluded.\nRetention owner: runDataRetentionCleanup (Moderation).",
       "foreignKeys": {
         "review_dispute_lifecycle_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -146738,9 +146629,9 @@
           "valid": true
         }
       },
-      "omittedPartitionLeaves": 5,
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
-        "defaultOnly": false,
+        "defaultOnly": true,
         "key": "RANGE (id)"
       },
       "primaryKey": {

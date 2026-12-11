@@ -130,7 +130,7 @@ export const backendDataProjects: TestProjectConfiguration[] = [
         'backend/api/v1/platform-stats/platform-stats.test.mts',
         'backend/services/ai-usage/__tests__/record-monthly-partition.test.mts',
         'backend/services/data-retention/cleanup-ai-usage*.test.mts',
-        'backend/data-stores/psql/migration-runner/{concurrent-monthly-retirement,guard-and-retire-monthly-partition,review-dispute-history-retirement,rebuild-held-monthly-partition,__tests__/monthly-partitions.membership-history}.test.mts',
+        'backend/data-stores/psql/migration-runner/{concurrent-monthly-retirement,guard-and-retire-monthly-partition,rebuild-held-monthly-partition}.test.mts',
       ],
     },
   },

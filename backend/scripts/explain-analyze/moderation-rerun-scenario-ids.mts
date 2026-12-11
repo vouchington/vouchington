@@ -20,9 +20,12 @@ export const MODERATION_RERUN_SCENARIO_IDS = [
   'report-rerun-retention',
   'appeal-rerun-retention',
   'review-dispute-rerun-retention',
-  'review-dispute-held-row-copy',
   'review-dispute-current-lifecycle-change',
   'review-dispute-post-lifecycle-changes',
+  'review-dispute-copyright-notice-budget',
+  'review-dispute-copyright-placement-budget',
+  'review-dispute-copyright-assessment-budget',
+  'review-dispute-copyright-shared-assessment-budget',
   'appeal-stuck-run-expiry',
   'report-stuck-run-expiry',
 ] as const

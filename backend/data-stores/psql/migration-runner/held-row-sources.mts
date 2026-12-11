@@ -2,14 +2,9 @@ import { assertSafeSqlIdentifier } from '@vouchington/postgres/partitions'
 import {
   AI_USAGE_RECORDS,
   MCP_CALL_AUDIT,
-  REVIEW_DISPUTE_HISTORY,
   type PartitionDropPolicy,
 } from '../config-driven/utils/partition-drop-policies.mts'
 import { aiUsageReplayKeysSql } from './ai-usage-partition-retirement.mts'
-import {
-  REVIEW_DISPUTE_HOLD_KEY_SOURCES,
-  reviewDisputePendingKeys,
-} from './review-dispute-history-retirement.mts'
 
 /**
  * One way a history row is protected: its `column` value appears among the `keys`, a query
@@ -34,23 +29,16 @@ export function legalHoldSources(policy: PartitionDropPolicy): ProtectionSource[
           },
         ]
       : []),
-    ...(policy.reviewDisputeHistory
-      ? REVIEW_DISPUTE_HOLD_KEY_SOURCES.map(keys => ({ column: 'review_dispute_id', keys }))
-      : []),
   ]
 }
 
 /** Sources that keep rows without a hold (refused on as `in-flight`); a rebuild keeps them too. */
 export function inFlightSources(
-  policy: PartitionDropPolicy,
   referenceDate: Date,
   candidate: { table: string; partition: string },
 ): ProtectionSource[] {
-  if (candidate.table === AI_USAGE_RECORDS) {
-    return [{ column: 'id', keys: aiUsageReplayKeysSql(candidate.partition, referenceDate) }]
-  }
-  return policy.reviewDisputeHistory
-    ? [{ column: 'review_dispute_id', keys: reviewDisputePendingKeys(referenceDate) }]
+  return candidate.table === AI_USAGE_RECORDS
+    ? [{ column: 'id', keys: aiUsageReplayKeysSql(candidate.partition, referenceDate) }]
     : []
 }
 
@@ -73,10 +61,7 @@ export function legalHoldAccountProbe(partition: string, column: string): string
  * deleted user on author deletion) and the clearance transparency community from posts.community_id,
  * so reinserting a held row would rewrite it. Those children stay whole while a hold lasts.
  */
-const REBUILDABLE_HELD_TABLES: ReadonlySet<string> = new Set([
-  REVIEW_DISPUTE_HISTORY,
-  MCP_CALL_AUDIT,
-])
+const REBUILDABLE_HELD_TABLES: ReadonlySet<string> = new Set([MCP_CALL_AUDIT])
 
 export function canRebuildHeldPartition(table: string, policy: PartitionDropPolicy | undefined) {
   return Boolean(

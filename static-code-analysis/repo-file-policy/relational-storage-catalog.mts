@@ -138,8 +138,6 @@ const ALLOWED_NONRELATION_UUID = new Set([
 // roots, publication bridges that mint their own id, and the session JWT sid are their own identity.
 // A shared primary key that points at its parent keeps that foreign key instead of joining this set.
 const ALLOWED_OWN_PRIMARY_UUID = new Set([
-  // The audit row references its key. The key can survive the partition drop while replay is pending.
-  'membership_change_replay_keys.id',
   'oauth_grant_retention_anchors.id',
   'post_publication_community_identities.id',
   'retained_api_key_identities.id',

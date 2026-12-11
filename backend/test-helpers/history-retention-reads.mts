@@ -1,3 +1,4 @@
+import { cleanupHistoryFixtureIds } from './history-retention-cleanup.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { onTestFinished } from 'vitest'
@@ -23,19 +24,27 @@ export async function reserveHistoryRetentionFixtureIds(kind: HistoryKind): Prom
   return ids
 }
 
-export async function positionHistoryCursorForTest(kind: HistoryKind, before: Date): Promise<void> {
+export async function positionHistoryCursorForTest(
+  kind: HistoryKind,
+  before: Date,
+  activeCutoff?: Date,
+  activeMonth?: string,
+): Promise<void> {
   const cursorId = getMinUuidv7ForDate(before)
+  const sweepCutoffId = activeCutoff ? getMinUuidv7ForDate(activeCutoff) : null
   await write(sql`/* positionHistoryCursorForTest */
-    INSERT INTO history_retention_cursors (cleanup_name, cursor_id)
-    VALUES (${kind}::history_retention_cleanup_names, ${cursorId}::uuid)
+    INSERT INTO history_retention_cursors (cleanup_name, cursor_id, sweep_cutoff_id, sweep_reference_month_on)
+    VALUES (${kind}::history_retention_cleanup_names, ${cursorId}::uuid, ${sweepCutoffId}::uuid, ${activeMonth ?? null}::date)
     ON CONFLICT (cleanup_name) DO UPDATE
-      SET cursor_id = EXCLUDED.cursor_id, sweep_cutoff_id = NULL, is_sweep_complete = FALSE`)
+      SET cursor_id = EXCLUDED.cursor_id, sweep_cutoff_id = EXCLUDED.sweep_cutoff_id,
+        sweep_reference_month_on = EXCLUDED.sweep_reference_month_on, is_sweep_complete = FALSE`)
 }
 
 type HistoryCursorSnapshot = {
   cursor_id: string | null
   sweep_cutoff_id: string | null
   is_sweep_complete: boolean
+  sweep_reference_month_on: string | null
 } | null
 
 export async function snapshotHistoryCursorForTest(
@@ -44,7 +53,8 @@ export async function snapshotHistoryCursorForTest(
   const { rows } = await write<
     NonNullable<HistoryCursorSnapshot>
   >(sql`/* snapshotHistoryCursorForTest */
-    SELECT cursor_id, sweep_cutoff_id, is_sweep_complete FROM history_retention_cursors
+    SELECT cursor_id, sweep_cutoff_id, is_sweep_complete,
+      sweep_reference_month_on::text AS sweep_reference_month_on FROM history_retention_cursors
     WHERE cleanup_name = ${kind}::history_retention_cleanup_names`)
   return rows[0] ?? null
 }
@@ -59,11 +69,12 @@ export async function restoreHistoryCursorForTest(
     return
   }
   await write(sql`/* restoreHistoryCursorForTest */
-    INSERT INTO history_retention_cursors (cleanup_name, cursor_id, sweep_cutoff_id, is_sweep_complete)
+    INSERT INTO history_retention_cursors (cleanup_name, cursor_id, sweep_cutoff_id, is_sweep_complete, sweep_reference_month_on)
     VALUES (${kind}::history_retention_cleanup_names, ${prior.cursor_id}::uuid,
-      ${prior.sweep_cutoff_id}::uuid, ${prior.is_sweep_complete})
+      ${prior.sweep_cutoff_id}::uuid, ${prior.is_sweep_complete}, ${prior.sweep_reference_month_on}::date)
     ON CONFLICT (cleanup_name) DO UPDATE SET cursor_id = EXCLUDED.cursor_id,
-      sweep_cutoff_id = EXCLUDED.sweep_cutoff_id, is_sweep_complete = EXCLUDED.is_sweep_complete`)
+      sweep_cutoff_id = EXCLUDED.sweep_cutoff_id, is_sweep_complete = EXCLUDED.is_sweep_complete,
+      sweep_reference_month_on = EXCLUDED.sweep_reference_month_on`)
 }
 
 export async function readRemainingHistoryIds(kind: HistoryKind, ids: string[]): Promise<string[]> {
@@ -89,9 +100,12 @@ export async function readRemainingHistoryIds(kind: HistoryKind, ids: string[]):
     copyright_trusted_flagger_changes: () =>
       write(sql`/* readRemainingTrustedFlaggerHistoryIds */
         SELECT id FROM copyright_trusted_flagger_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
-    membership_change_replay_keys: () =>
-      write(sql`/* readRemainingMembershipChangeReplayKeys */
-        SELECT id FROM membership_change_replay_keys WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    review_dispute_lifecycle_changes: () =>
+      write<{ id: string }>(sql`/* listTestReviewDisputeChanges */
+        SELECT id FROM review_dispute_lifecycle_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    membership_changes: () =>
+      write(sql`/* readRemainingMembershipChanges */
+        SELECT id FROM membership_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
     membership_refund_attributions: () =>
       write(sql`/* readRemainingMembershipRefundAttributions */
         SELECT latest_change_id AS id FROM membership_refund_attributions WHERE latest_change_id = ANY(${ids}::uuid[]) ORDER BY latest_change_id`),
@@ -141,57 +155,4 @@ export async function attemptDirectTrustedFlaggerHistoryDelete(id: string): Prom
 export async function attemptDirectTrustedFlaggerHistoryUpdate(id: string): Promise<void> {
   await write(sql`/* attemptDirectTrustedFlaggerHistoryUpdate */
     UPDATE copyright_trusted_flagger_changes SET reason = 'Mutated reason' WHERE id = ${id}`)
-}
-
-/** Remove only a test's synthetic rows, including immutable histories. */
-export async function cleanupHistoryFixtureIds(kind: HistoryKind, ids: string[]): Promise<void> {
-  if (ids.length === 0) return
-  await using query = await beginTransaction()
-  await query(
-    sql`/* allowTestHistoryRetentionCleanup */ SELECT set_config('app.history_retention_cleanup', 'on', true)`,
-  )
-  switch (kind) {
-    case 'dynamic_configuration_revisions':
-      await query(
-        sql`/* cleanTestConfigHistory */ DELETE FROM dynamic_configuration_revisions WHERE id = ANY(${ids}::uuid[])`,
-      )
-      break
-    case 'rss_feed_setting_changes':
-      await query(
-        sql`/* cleanTestRssSettingHistory */ DELETE FROM rss_feed_setting_changes WHERE id = ANY(${ids}::uuid[])`,
-      )
-      break
-    case 'fediverse_instance_integration_changes':
-      await query(
-        sql`/* cleanTestFediverseHistory */ DELETE FROM fediverse_instance_integration_changes WHERE id = ANY(${ids}::uuid[])`,
-      )
-      break
-    case 'community_agent_prompt_revisions':
-      await query(
-        sql`/* cleanTestPromptHistory */ DELETE FROM community_agent_prompt_revisions WHERE id = ANY(${ids}::uuid[])`,
-      )
-      break
-    case 'followed_user_import_requests':
-    case 'pending_user_import_requests':
-      await query(
-        sql`/* cleanTestImportHistory */ DELETE FROM user_import_requests WHERE id = ANY(${ids}::uuid[])`,
-      )
-      break
-    case 'copyright_trusted_flagger_changes':
-      await query(
-        sql`/* cleanTestTrustedFlaggerHistory */ DELETE FROM copyright_trusted_flagger_changes WHERE id = ANY(${ids}::uuid[])`,
-      )
-      break
-    case 'membership_change_replay_keys':
-      await query(
-        sql`/* cleanTestMembershipChangeReplayKeys */ DELETE FROM membership_change_replay_keys WHERE id = ANY(${ids}::uuid[])`,
-      )
-      break
-    case 'membership_refund_attributions':
-      await query(
-        sql`/* cleanTestMembershipRefundAttributions */ DELETE FROM membership_refund_attributions WHERE latest_change_id = ANY(${ids}::uuid[])`,
-      )
-      break
-  }
-  await query.commit()
 }

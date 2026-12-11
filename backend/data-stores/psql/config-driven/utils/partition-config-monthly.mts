@@ -72,16 +72,6 @@ export const DECISION_HISTORY_PARTITION_TABLES: MonthlyPartitionTableConfig[] = 
   monthlyPartitionTable('community_post_review_changes', { retentionDays: 0, futureMonths: 2 }),
 ]
 
-/** The drop policy uses calendar months supplied by review-dispute-history-retention. */
-export const REVIEW_DISPUTE_HISTORY_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
-  monthlyPartitionTable('review_dispute_lifecycle_changes', { retentionDays: 0, futureMonths: 2 }),
-]
-
-/** The drop policy ages each month from the end of its UTC calendar year. */
-export const MEMBERSHIP_HISTORY_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
-  monthlyPartitionTable('membership_changes', { retentionDays: 0, futureMonths: 2 }),
-]
-
 /** The drop policy uses days supplied by data-retention-config (clamped to the privacy ceiling). */
 export const MCP_CALL_AUDIT_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   monthlyPartitionTable('mcp_call_audit_events', { retentionDays: 0, futureMonths: 2 }),

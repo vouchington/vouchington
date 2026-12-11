@@ -96,17 +96,13 @@ vitest:
           - backend-postgres-schema
           - backend-migration-initializers
           - backend-partition-retirement
-          - backend-review-dispute-retirement
           - backend-held-rebuild-retirement
-          - backend-membership-history-retirement
       - name: vitest-config-backend-retirement
         paths:
           - test-helpers/vitest-config/backend-partition-retirement-project.mts
         targets:
           - backend-partition-retirement
-          - backend-review-dispute-retirement
           - backend-held-rebuild-retirement
-          - backend-membership-history-retirement
       - name: vitest-config-backend-credentialed
         paths:
           - test-helpers/vitest-config/backend-credentialed-*.mts

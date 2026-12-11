@@ -117,10 +117,12 @@ BEGIN
   IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1
     AND NOT (TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'amazon_ses_bounce_events')
   THEN RETURN OLD; END IF;
-  -- Only the bounded history-retention transaction may delete these five audit families.
+  -- Only the bounded history-retention transaction may delete these audit families.
   -- Other append-only tables and every UPDATE retain the ordinary mutation guard.
   IF TG_OP = 'DELETE'
-    AND TG_TABLE_NAME IN (
+    AND COALESCE(pg_partition_root(TG_RELID), TG_RELID::regclass)::text IN (
+      'membership_changes',
+      'review_dispute_lifecycle_changes',
       'dynamic_configuration_revisions',
       'rss_feed_setting_changes',
       'fediverse_instance_integration_changes',

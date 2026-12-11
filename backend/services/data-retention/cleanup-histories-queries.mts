@@ -1,3 +1,7 @@
+import {
+  deleteExpiredMembershipChanges,
+  deleteExpiredReviewDisputeChanges,
+} from './cleanup-monthly-audit-history.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import {
@@ -16,8 +20,8 @@ export async function mutatePage(
   query: TransactionQuery,
   kind: HistoryKind,
   ids: string[],
-  cutoff: Date,
-): Promise<number> {
+  { date: cutoff, now }: { date: Date; now: Date },
+): Promise<number | { changed: number; scanned: number }> {
   switch (kind) {
     case 'dynamic_configuration_revisions': {
       const retained = getConfigHistoryRetainedRevisions()
@@ -98,21 +102,10 @@ export async function mutatePage(
       )
       return result.rowCount ?? 0
     }
-    case 'membership_change_replay_keys': {
-      const result = await query(
-        `/* deleteExpiredMembershipChangeReplayKeys */
-         DELETE FROM membership_change_replay_keys AS replay
-         WHERE replay.id = ANY($1::uuid[])
-           AND NOT EXISTS (SELECT 1 FROM membership_changes change WHERE change.id = replay.id)
-           AND NOT EXISTS (
-             SELECT 1 FROM stripe_events event
-             JOIN stripe_event_processing_work_items work ON work.stripe_event_id = event.id
-             WHERE event.stripe_event_id = replay.stripe_event_id
-           )`,
-        [ids],
-      )
-      return result.rowCount ?? 0
-    }
+    case 'membership_changes':
+      return deleteExpiredMembershipChanges(query, ids, cutoff)
+    case 'review_dispute_lifecycle_changes':
+      return deleteExpiredReviewDisputeChanges(query, ids, cutoff, now)
     case 'membership_refund_attributions': {
       await lockRefundAttributionAccounts(query, ids)
       const result = await query(

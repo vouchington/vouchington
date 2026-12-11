@@ -4,13 +4,10 @@ import {
   MCP_CALL_AUDIT,
   MCP_CALL_AUDIT_RETENTION,
   PARTITION_DROP_POLICIES,
-  REVIEW_DISPUTE_HISTORY,
-  REVIEW_DISPUTE_HISTORY_RETENTION,
   type PartitionDropPolicy,
 } from './partition-drop-policies.mts'
 
 export type MonthlyPartitionRetentionOverrides = {
-  reviewDisputeRetentionMonths?: number
   mcpCallAuditRetentionDays?: number
   aiUsageRawRetentionDays?: number
 }
@@ -31,15 +28,6 @@ function withRetentionOverride(
   return isWithinRetentionBounds(value, bounds)
     ? { ...PARTITION_DROP_POLICIES[table]!, [field]: value }
     : PARTITION_DROP_POLICIES[table]!
-}
-
-export function reviewDisputeHistoryDropPolicy(months: number | undefined): PartitionDropPolicy {
-  return withRetentionOverride(
-    REVIEW_DISPUTE_HISTORY,
-    'minimumRetentionMonths',
-    months,
-    REVIEW_DISPUTE_HISTORY_RETENTION,
-  )
 }
 
 export function mcpCallAuditDropPolicy(days: number | undefined): PartitionDropPolicy {
@@ -75,8 +63,6 @@ export function resolvePartitionDropPolicy(
   table: string,
   overrides?: MonthlyPartitionRetentionOverrides,
 ): PartitionDropPolicy | undefined {
-  if (table === REVIEW_DISPUTE_HISTORY)
-    return reviewDisputeHistoryDropPolicy(overrides?.reviewDisputeRetentionMonths)
   if (table === MCP_CALL_AUDIT) return mcpCallAuditDropPolicy(overrides?.mcpCallAuditRetentionDays)
   if (table === AI_USAGE_RECORDS) return aiUsageDropPolicy(overrides?.aiUsageRawRetentionDays)
   return PARTITION_DROP_POLICIES[table]

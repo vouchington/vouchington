@@ -10,10 +10,6 @@ import type { QueryExecutor } from '../types.mts'
 import { aiUsageReplayKeysSql, getAiUsageReplayRefusal } from './ai-usage-partition-retirement.mts'
 import { copyrightHistoryHoldProbe } from './copyright-history-hold-probe.mts'
 import { legalHoldAccountProbe } from './held-row-sources.mts'
-import {
-  reviewDisputeHistoryHoldProbe,
-  reviewDisputeHistoryPendingProbe,
-} from './review-dispute-history-retirement.mts'
 
 export type PartitionDropRefusal =
   | 'no-declared-retention'
@@ -45,14 +41,6 @@ export function getPartitionDropAgeRefusal(
   if (!candidate.upperBound || !Number.isFinite(candidate.upperBound.getTime()))
     return 'no-declared-retention'
   if (!Number.isFinite(referenceDate.getTime())) return 'no-declared-retention'
-  const minimumCalendarYears = policy?.minimumRetentionCalendarYears
-  if (minimumCalendarYears !== undefined) {
-    if (!Number.isSafeInteger(minimumCalendarYears) || minimumCalendarYears < 0)
-      return 'no-declared-retention'
-    const cutoff = Date.UTC(referenceDate.getUTCFullYear() - minimumCalendarYears, 0, 1)
-    if (!Number.isFinite(cutoff)) return 'no-declared-retention'
-    return candidate.upperBound.getTime() > cutoff ? 'inside-retention' : null
-  }
   if (minimumMonths !== undefined) {
     if (!Number.isSafeInteger(minimumMonths) || minimumMonths < 0) return 'no-declared-retention'
     const cutoff = Date.UTC(
@@ -99,12 +87,6 @@ export async function getPartitionDropStatusRefusals(
     }
     if (policy.copyrightHistory) {
       checks.push(`WHEN ${copyrightHistoryHoldProbe(candidate.table, partition)} THEN 'legal-hold'`)
-    }
-    if (policy.reviewDisputeHistory) {
-      checks.push(`WHEN ${reviewDisputeHistoryHoldProbe(partition)} THEN 'legal-hold'`)
-      checks.push(
-        `WHEN ${reviewDisputeHistoryPendingProbe(partition, referenceDate)} THEN 'in-flight'`,
-      )
     }
     const inFlightChecks = (policy.inFlightPredicates ?? []).map(
       predicate => `EXISTS (SELECT 1 FROM ${partition} WHERE ${predicate} LIMIT 1)`,
@@ -158,17 +140,6 @@ export async function getPartitionDropRefusal(
       SELECT 1 WHERE ${copyrightHistoryHoldProbe(candidate.table, partition)}`)
     if (rows.length > 0) return 'legal-hold'
   }
-  if (policy.reviewDisputeHistory) {
-    const { rows } = await query<{ reason: PartitionDropRefusal | null }>(
-      `/* getPartitionDropRefusal:reviewDisputeHistory */
-       SELECT CASE
-         WHEN ${reviewDisputeHistoryHoldProbe(partition)} THEN 'legal-hold'
-         WHEN ${reviewDisputeHistoryPendingProbe(partition, referenceDate)} THEN 'in-flight'
-       END AS reason`,
-    )
-    if (rows[0]?.reason) return rows[0].reason
-  }
-
   const inFlightPredicates = policy.inFlightPredicates ?? []
   async function hasInFlightAt(index: number): Promise<boolean> {
     const predicate = inFlightPredicates[index]

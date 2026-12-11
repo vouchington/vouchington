@@ -43,10 +43,7 @@ export async function rebuildHeldMonthlyPartition(
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
   const parsed = parseMonthlyPartitionName(candidate.partition)!
-  const sources = [
-    ...legalHoldSources(policy),
-    ...inFlightSources(policy, referenceDate, candidate),
-  ]
+  const sources = [...legalHoldSources(policy), ...inFlightSources(referenceDate, candidate)]
 
   const unprotected = await transaction(unprotectedRowProbeSql(partition, sources))
   if (unprotected.rows.length === 0) return null

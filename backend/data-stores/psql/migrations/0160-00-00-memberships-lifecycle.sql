@@ -396,26 +396,6 @@ CREATE INDEX IF NOT EXISTS idx_memberships__vote_weight_expiry
   WHERE projection_ended_at IS NULL AND cancelled_at IS NULL AND expired_at IS NULL
     AND past_due_at IS NULL AND paused_at IS NULL AND expires_at IS NOT NULL;
 
-CREATE TABLE membership_change_replay_keys (
-  id UUID CONSTRAINT pk_membership_change_replay_keys PRIMARY KEY,
-  stripe_event_id TEXT,
-  membership_provider_evidence_record_id UUID REFERENCES membership_provider_evidence_records(id) ON DELETE RESTRICT,
-  CONSTRAINT chk_membership_change_replay_keys__key
-    CHECK (num_nonnulls(stripe_event_id, membership_provider_evidence_record_id) >= 1)
-);
-CREATE UNIQUE INDEX uq_membership_change_replay_keys__stripe_event_id
-  ON membership_change_replay_keys (stripe_event_id) WHERE stripe_event_id IS NOT NULL;
-CREATE UNIQUE INDEX uq_membership_change_replay_keys__evidence_id
-  ON membership_change_replay_keys (membership_provider_evidence_record_id) WHERE membership_provider_evidence_record_id IS NOT NULL;
-CREATE TRIGGER trigger_membership_change_replay_keys_immutable
-  BEFORE UPDATE ON membership_change_replay_keys FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
-COMMENT ON TABLE membership_change_replay_keys IS 'Global replay keys for provider-backed membership changes across monthly audit partitions.
-Retention window: A bounded sweep removes keys after the seven-year fiscal audit window once the audit row has expired and no Stripe processing work remains. Keys survive while their audit row remains attached.
-Retention owner: runDataRetentionCleanup (Payments).';
-COMMENT ON COLUMN membership_change_replay_keys.id IS 'UUIDv7 shared with the audit row for a keyed change.';
-COMMENT ON COLUMN membership_change_replay_keys.stripe_event_id IS 'Stripe protocol event whose replay must not append a second change.';
-COMMENT ON COLUMN membership_change_replay_keys.membership_provider_evidence_record_id IS 'Verified provider evidence allowed to produce one membership change.';
-
 CREATE TABLE membership_refund_attributions (
   membership_lineage_binding_id UUID NOT NULL REFERENCES membership_lineage_bindings(id) ON DELETE CASCADE,
   membership_id UUID NOT NULL REFERENCES retained_membership_identities(id) ON DELETE RESTRICT,
@@ -444,14 +424,12 @@ CREATE TABLE IF NOT EXISTS membership_changes (
   membership_source_id UUID REFERENCES membership_sources(id) ON DELETE RESTRICT,
   membership_grant_id UUID REFERENCES membership_grants(id) ON DELETE RESTRICT,
   change_type membership_change_types NOT NULL, from_membership_product_id UUID REFERENCES membership_products(id) ON DELETE RESTRICT, to_membership_product_id UUID REFERENCES membership_products(id) ON DELETE RESTRICT, changed_by_id UUID REFERENCES retained_user_identities (id) ON DELETE RESTRICT, note TEXT,
-  membership_change_replay_key_id UUID REFERENCES membership_change_replay_keys(id) ON DELETE RESTRICT,
+  stripe_event_id TEXT,
+  membership_provider_evidence_record_id UUID REFERENCES membership_provider_evidence_records(id) ON DELETE RESTRICT,
   cancelled_at TIMESTAMPTZ, expired_at TIMESTAMPTZ, past_due_at TIMESTAMPTZ, paused_at TIMESTAMPTZ,
   should_cancel_at_period_end BOOLEAN NOT NULL DEFAULT false,
-  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL, CHECK (note IS NULL OR char_length(note) <= 1000),
-  CONSTRAINT chk_membership_changes__own_replay_key
-    CHECK (membership_change_replay_key_id = id)
-) PARTITION BY RANGE (id);
-CREATE TABLE membership_changes_default PARTITION OF membership_changes DEFAULT;
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL, CHECK (note IS NULL OR char_length(note) <= 1000)
+);
 CREATE INDEX IF NOT EXISTS idx_membership_changes__membership_id ON membership_changes (membership_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_membership_changes__user_id ON membership_changes (user_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_membership_changes__changed_by_id ON membership_changes (changed_by_id) WHERE changed_by_id IS NOT NULL;
@@ -459,8 +437,10 @@ CREATE INDEX IF NOT EXISTS idx_membership_changes__source_id ON membership_chang
 CREATE INDEX IF NOT EXISTS idx_membership_changes__grant_id ON membership_changes (membership_grant_id, id DESC) WHERE membership_grant_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_membership_changes__from_product_id ON membership_changes (from_membership_product_id) WHERE from_membership_product_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_membership_changes__to_product_id ON membership_changes (to_membership_product_id) WHERE to_membership_product_id IS NOT NULL;
-CREATE INDEX idx_membership_changes__replay_key_id ON membership_changes (membership_change_replay_key_id)
-  WHERE membership_change_replay_key_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_membership_changes__stripe_event_id
+  ON membership_changes (stripe_event_id) WHERE stripe_event_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_membership_changes__evidence_id
+  ON membership_changes (membership_provider_evidence_record_id) WHERE membership_provider_evidence_record_id IS NOT NULL;
 
 CREATE FUNCTION fn_record_membership_refund_attributions(change_ids UUID[])
 RETURNS VOID LANGUAGE SQL AS $$
@@ -1272,8 +1252,8 @@ COMMENT ON COLUMN memberships.should_cancel_at_period_end IS 'Whether cancellati
 COMMENT ON COLUMN memberships.projection_ended_at IS 'When this projection stopped being the user''s live membership projection; its historical ID remains retained.';
 
 COMMENT ON TABLE membership_changes IS 'Append-only audit log for member account history and billing review.
-Retention window: Whole monthly partitions expire seven full calendar years after the end of the UTC calendar year of their events. Active preservation holds on the member defer retirement.
-Retention owner: cleanupPartitions (Payments).';
+Retention window: Changes expire seven full calendar years after the end of the UTC calendar year of their events. An active preservation hold on the member or outstanding Stripe processing work defers retirement.
+Retention owner: runDataRetentionCleanup (Payments).';
 COMMENT ON TABLE membership_entitlement_effects IS 'Durable at-least-once delivery intents for derived membership entitlement consumers.';
 COMMENT ON COLUMN membership_entitlement_effects.membership_change_id IS 'Immutable membership change that created this delivery intent.';
 COMMENT ON COLUMN membership_entitlement_effects.user_id IS 'User whose derived entitlement consumers must be refreshed.';
@@ -1289,7 +1269,8 @@ COMMENT ON COLUMN membership_changes.from_membership_product_id IS 'Canonical pr
 COMMENT ON COLUMN membership_changes.to_membership_product_id IS 'Canonical product after the change.';
 COMMENT ON COLUMN membership_changes.changed_by_id IS 'Retained user identity of the actor; outlives the live account and never authorizes.';
 COMMENT ON COLUMN membership_changes.note IS 'Optional bounded note explaining the change.';
-COMMENT ON COLUMN membership_changes.membership_change_replay_key_id IS 'Globally unique provider replay keys for this change, when applicable.';
+COMMENT ON COLUMN membership_changes.stripe_event_id IS 'Stripe protocol event whose replay must not append a second change.';
+COMMENT ON COLUMN membership_changes.membership_provider_evidence_record_id IS 'Verified provider evidence allowed to produce one membership change.';
 COMMENT ON COLUMN membership_changes.cancelled_at IS 'Cancellation timestamp snapshot after the change.';
 COMMENT ON COLUMN membership_changes.expired_at IS 'Expiration timestamp snapshot after the change.';
 COMMENT ON COLUMN membership_changes.past_due_at IS 'Past-due timestamp snapshot after the change.';

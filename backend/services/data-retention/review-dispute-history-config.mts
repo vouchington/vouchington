@@ -1,6 +1,7 @@
-import { REVIEW_DISPUTE_HISTORY_RETENTION } from '@data-stores/psql/config-driven/utils/partition-drop-policies'
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
+
+export const REVIEW_DISPUTE_HISTORY_RETENTION = { minimum: 6, default: 36, maximum: 120 } as const
 
 export const reviewDisputeHistoryRetentionConfig = new DynamicConfig({
   key: 'review-dispute-history-retention',

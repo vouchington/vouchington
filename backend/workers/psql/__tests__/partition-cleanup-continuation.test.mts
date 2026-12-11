@@ -3,7 +3,6 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { partitionCleanupConfig } from '@queues/psql/enqueues/partition-cleanup-config'
 import { dataRetentionConfig } from '@services/data-retention/config'
-import { reviewDisputeHistoryRetentionConfig } from '@services/data-retention/review-dispute-history-config'
 import { psql } from '@queues/psql/queues'
 import type { cleanupPartitions as cleanupPartitionsService } from '@data-stores/psql/migration-runner/monthly-partitions'
 import processPsql from '../processors.mts'
@@ -98,11 +97,6 @@ describe('monthly partition cleanup continuation', () => {
     })
     onTestFinished(restore)
     onTestFinished(
-      overrideDynamicConfigFieldsForTest(reviewDisputeHistoryRetentionConfig, {
-        review_dispute_lifecycle_retention_months: 42,
-      }),
-    )
-    onTestFinished(
       overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
         mcp_call_audit_retention_days: 200,
         ai_usage_raw_retention_days: 210,
@@ -134,7 +128,6 @@ describe('monthly partition cleanup continuation', () => {
       scheduledAiUsageRebuild: true,
       limit: 1,
       after,
-      reviewDisputeRetentionMonths: 42,
       mcpCallAuditRetentionDays: 200,
       aiUsageRawRetentionDays: 210,
     })

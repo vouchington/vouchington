@@ -14,7 +14,6 @@ import {
   MCP_CALL_AUDIT,
   MCP_CALL_AUDIT_RETENTION,
   PARTITION_DROP_POLICIES,
-  REVIEW_DISPUTE_HISTORY,
 } from './partition-drop-policies.mts'
 import {
   mcpCallAuditDropPolicy,
@@ -43,9 +42,7 @@ describe('partition drop policy coverage', () => {
           'post_revisions',
           'post_clearance_changes',
           'community_post_review_changes',
-          'review_dispute_lifecycle_changes',
           'mcp_call_audit_events',
-          'membership_changes',
         ].includes(config.table)
           ? null
           : config.retentionDays,
@@ -72,13 +69,12 @@ describe('partition drop policy coverage', () => {
       mcpCallAuditDropPolicy(MCP_CALL_AUDIT_RETENTION.maximum + 1)?.minimumRetentionDays,
     ).toBeNull()
     expect(mcpCallAuditDropPolicy(undefined)?.minimumRetentionDays).toBeNull()
-    const overrides = { reviewDisputeRetentionMonths: 24, mcpCallAuditRetentionDays: 180 }
+    const overrides = { mcpCallAuditRetentionDays: 180 }
     const resolvedMap = resolvePartitionDropPolicies(overrides)
-    for (const table of [REVIEW_DISPUTE_HISTORY, MCP_CALL_AUDIT, 'crawls']) {
+    for (const table of [MCP_CALL_AUDIT, 'crawls']) {
       expect(resolvePartitionDropPolicy(table, overrides)).toEqual(resolvedMap[table])
     }
     expect(resolvedMap[MCP_CALL_AUDIT]?.minimumRetentionDays).toBe(180)
-    expect(resolvedMap[REVIEW_DISPUTE_HISTORY]?.minimumRetentionMonths).toBe(24)
     for (const table of ['post_clearance_changes', 'community_post_review_changes']) {
       expect(PARTITION_DROP_POLICIES[table]?.minimumRetentionMonths).toBe(72)
       expect(PARTITION_DROP_POLICIES[table]?.legalHoldAccountColumn).toBe('post_author_user_id')

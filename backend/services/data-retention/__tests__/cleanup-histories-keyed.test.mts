@@ -1,3 +1,4 @@
+import { cleanupHistoryFixtureIds } from '@voucha/test-helpers/history-retention-cleanup'
 import { describe, expect, it } from 'vitest'
 import {
   createTestTopic,
@@ -22,7 +23,6 @@ import {
   attemptDirectConfigHistoryDelete,
   attemptDirectConfigHistoryUpdate,
   attemptFlaggedConfigHistoryUpdate,
-  cleanupHistoryFixtureIds,
   readHistoryCursor,
   readRemainingHistoryIds,
   reserveHistoryRetentionFixtureIds,
