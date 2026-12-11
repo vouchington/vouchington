@@ -97,6 +97,7 @@ async function claimRecoverableDataRequestsOn(
         )
       ORDER BY request.id
       LIMIT ${batchSize}
+      -- lock-reason: prevents: recovery waiting on a busy export while holding account locks; writer: export completion or another recovery claim.
       FOR UPDATE SKIP LOCKED
     )
     UPDATE user_data_requests request
