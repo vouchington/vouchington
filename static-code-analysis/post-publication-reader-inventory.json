@@ -283,6 +283,11 @@
       "reason": "RSS URL revision mutation restarts durable related-URL projection work for existing story posts and never serializes post rows."
     },
     {
+      "path": "backend/services/topics/merge-review-rating-page.mts",
+      "classification": "mutation",
+      "reason": "The merge locks a bounded page of review IDs for rating and proof updates without serializing post rows."
+    },
+    {
       "path": "backend/services/communities/publications/list-user-removed-query.mts",
       "classification": "private-reader",
       "reason": "Viewer-specific removed-publication history.",
