@@ -9,6 +9,7 @@ import {
   ACCOUNT_LIFECYCLE_CLEANUP_EXPORTS_JOB,
   ACCOUNT_LIFECYCLE_EXPORT_REQUEST_JOB,
   ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB,
+  ACCOUNT_LIFECYCLE_RECOVER_EXPORTS_JOB,
   ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB,
   ACCOUNT_LIFECYCLE_USER_DELETION_JOB,
 } from '@queues/background/enqueues/account-lifecycle-jobs'
@@ -159,6 +160,18 @@ describe('account-lifecycle real worker', () => {
         if (id) await (await background.getJob(id))?.remove()
       }
     }
+  })
+
+  it('routes the scheduled export recovery job through the account-lifecycle worker', async () => {
+    onTestFinished(
+      runBeforePostgresStatementForTest('claimRecoverableDataRequests:candidates', async () => {
+        throw new Error('export recovery worker routed')
+      }),
+    )
+
+    await expect(runJob(ACCOUNT_LIFECYCLE_RECOVER_EXPORTS_JOB.name, {}, 100)).rejects.toThrow(
+      'export recovery worker routed',
+    )
   })
 
   it('routes the deleted-user ballot sweep job through the account-lifecycle worker', async () => {
