@@ -44,10 +44,22 @@ export async function resolveExperienceSeries(
         AND series.author_user_id = p.created_by_id
         AND series.is_anonymous = p.is_anonymous
         AND series.subject_individual_id IS NOT DISTINCT FROM e.subject_individual_id
+      -- lock-reason: prevents: retirement draining bookmarks while a follow-up joins; writer: series cleanup.
+      FOR KEY SHARE OF series
     `,
       options,
     )
     assert(series, 404, 'Experience not found')
+    // After waiting for retention, recheck membership in a fresh snapshot while holding the lock.
+    const { rowCount } = await write(
+      sql`/* resolveExperienceSeries.recheckAnchor */
+      SELECT id FROM posts
+      WHERE id = ${anchorId} AND experience_series_id = ${series.id}
+        AND deleted_at IS NULL AND archived_at IS NULL
+    `,
+      options,
+    )
+    assert(rowCount, 404, 'Experience not found')
     assertSeriesDetails(series, isAnonymous, subjectIndividualId)
     return series.id
   }

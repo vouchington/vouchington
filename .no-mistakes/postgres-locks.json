@@ -427,6 +427,11 @@
       "category": "for-update"
     },
     {
+      "key": "4202fa3da9106491719f4e9dc6b8d1ee#1",
+      "file": "backend/services/data-retention/cleanup-experience-series.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "4231a6a2e1db2a0f5830bfa52e96dfdd#1",
       "file": "backend/services/memberships/apple/notification-context.mts",
       "category": "for-update"
@@ -1077,6 +1082,11 @@
       "category": "for-key-share"
     },
     {
+      "key": "b66391ae366dd80bf7319bd102f8d106#1",
+      "file": "backend/services/data-retention/cleanup-experience-series.mts",
+      "category": "for-update"
+    },
+    {
       "key": "b73166b2af92b6a5c2092aa70431e5e7#1",
       "file": "backend/services/copyright-notices/action-delivery-placement-locking.mts",
       "category": "for-update"
@@ -1120,6 +1130,11 @@
       "key": "bd92abf52bcf449d84b99559cbf4fe87#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "be2229b5a9ef8fbbae3b8a678ed0fee4#1",
+      "file": "backend/services/posts/experience-series-write.mts",
+      "category": "for-key-share"
     },
     {
       "key": "bf677ea8539a189f47e1e287758ae39f#1",
@@ -1444,11 +1459,6 @@
     {
       "key": "f585ddc5de1cb460ba54029379d8b409#1",
       "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "f597b903ed4a3159b8e502b766b2acc9#1",
-      "file": "backend/services/data-retention/cleanup-experience-series.mts",
       "category": "for-update"
     },
     {

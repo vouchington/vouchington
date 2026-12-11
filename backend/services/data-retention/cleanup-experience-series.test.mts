@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { beginTransaction } from '@data-stores/psql'
 import { seedExperienceSeriesCleanup } from '@voucha/test-helpers/experience-series-cleanup'
 import { cleanupExperienceSeriesPage } from './cleanup-experience-series.mts'
 
@@ -23,7 +24,7 @@ describe('empty experience series cleanup', () => {
   it('drains follows and subscriptions in bounded batches before retiring the series', async () => {
     await using fixture = await seedExperienceSeriesCleanup()
     const { query, live, empty, end } = fixture
-    await fixture.addInterestsToEmptySeries()
+    await fixture.addInterests()
 
     const page = { query, batchSize: 1, afterId: live, sweepEnd: end }
     expect(await cleanupExperienceSeriesPage(page)).toEqual({
@@ -36,5 +37,30 @@ describe('empty experience series cleanup', () => {
       deleted: 1,
       last_id: empty,
     })
+  })
+
+  it('preserves follows and subscriptions during a concurrent follow-up', async () => {
+    await using fixture = await seedExperienceSeriesCleanup()
+    const { query, from, live, empty } = fixture
+    await fixture.addInterests(live)
+    await query.commit()
+
+    await using append = await beginTransaction()
+    await fixture.attachFollowUp(append)
+    await using remove = await beginTransaction()
+    await fixture.deleteMember(remove)
+    await remove.commit()
+
+    await using cleanup = await beginTransaction()
+    const page = { query: cleanup, batchSize: 1, afterId: from, sweepEnd: empty }
+    expect(await cleanupExperienceSeriesPage(page)).toEqual({
+      scanned: 1,
+      deleted: 0,
+      last_id: live,
+    })
+    await cleanup.commit()
+    await append.commit()
+
+    expect(await fixture.countLiveInterests()).toEqual({ follows: 2, subscriptions: 2 })
   })
 })

@@ -19917,6 +19917,9 @@
                           "experience_series_anonymity_locked": {
                             "type": "boolean"
                           },
+                          "can_follow_experience_series": {
+                            "type": "boolean"
+                          },
                           "experience_series_preview": {
                             "$ref": "#/$defs/S8"
                           },
