@@ -28,3 +28,12 @@ export async function lockTopicMergeProofPostForTest(query: TransactionQuery, po
     [postId],
   )
 }
+
+export async function hardDeleteTopicMergeProofPostForTest(
+  query: TransactionQuery,
+  postId: string,
+) {
+  await query('/* hardDeleteTopicMergeProofPostForTest */ DELETE FROM posts WHERE id = $1', [
+    postId,
+  ])
+}

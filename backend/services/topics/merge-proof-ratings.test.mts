@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { createTestPost, createTestTopic, createTestUser } from '@voucha/test-helpers'
+import {
+  beginTransaction,
+  createTestPost,
+  createTestTopic,
+  createTestUser,
+} from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { beginTransaction } from '@data-stores/psql'
 import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
+import { commitTestPostgresHolderAfterActionOrWait } from '@voucha/test-helpers/postgres-lock-skip'
 import { processTopicMergeReviewRatingPage } from './merge-review-rating-page.mts'
 import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
 import { captureAddedPublicationEffectsForScopes } from '@voucha/test-helpers/publication-effect-jobs'
 import {
   getTopicMergeProofRatings,
   lockTopicMergeProofPostForTest,
+  hardDeleteTopicMergeProofPostForTest,
   seedTopicMergeProofRatings,
 } from '@voucha/test-helpers/topic-merge-proof-ratings'
 
@@ -91,6 +97,50 @@ describe('topic merge proof verification', () => {
     ).resolves.toBe(1)
     await query.commit()
     expect(await getTopicMergeProofRatings(review.id)).toEqual([
+      { topic_id: destination.id, rating: 2 },
+    ])
+  })
+  it('keeps scanning when the selected post is hard-deleted before its lock is acquired', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const [source, destination] = await Promise.all([
+      createTestTopic({ user: admin }),
+      createTestTopic({ user: admin }),
+    ])
+    const reviews = await Promise.all([
+      createTestPost({ user: admin, post_type: 'review' }),
+      createTestPost({ user: admin, post_type: 'review' }),
+    ])
+    reviews.sort((a, b) => a.id.localeCompare(b.id))
+    await Promise.all(
+      reviews.map(review =>
+        seedTopicMergeProofRatings(review.id, source.id, destination.id, false),
+      ),
+    )
+    await using holder = await beginTransaction()
+    await hardDeleteTopicMergeProofPostForTest(holder, reviews[0]!.id)
+    const first = await commitTestPostgresHolderAfterActionOrWait(
+      holder,
+      'topicMergeReviewRatingPage:lockPosts',
+      async () => {
+        await using query = await beginTransaction()
+        const processed = await processTopicMergeReviewRatingPage(
+          query,
+          source.id,
+          destination.id,
+          1,
+        )
+        await query.commit()
+        return processed
+      },
+    )
+    expect(first).toBe(1)
+    expect(await getTopicMergeProofRatings(reviews[1]!.id)).toEqual([
+      { topic_id: source.id, rating: 2 },
+    ])
+    await using query = await beginTransaction()
+    expect(await processTopicMergeReviewRatingPage(query, source.id, destination.id, 1)).toBe(1)
+    await query.commit()
+    expect(await getTopicMergeProofRatings(reviews[1]!.id)).toEqual([
       { topic_id: destination.id, rating: 2 },
     ])
   })
