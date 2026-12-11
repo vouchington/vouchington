@@ -44,7 +44,9 @@ export function analyzePairedResults(
       `Sequential scans within a near-tie of an index plan (advisory): ${nearTies.join(',')}`,
     )
   assertNoPressureRegressions(results, repeatedResults, baseline)
-  assertBufferBudget(results, repeatedResults)
+  const staleBufferExceptions = assertBufferBudget(results, repeatedResults)
+  if (staleBufferExceptions.length > 0)
+    console.error(`Stale buffer exceptions (advisory): ${staleBufferExceptions.join(', ')}`)
   assertNoGenericPlanRegressions(results, repeatedResults)
   console.error(`Loaded ${results.length} query results`)
 

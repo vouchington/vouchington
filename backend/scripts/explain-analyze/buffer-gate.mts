@@ -4,13 +4,14 @@ import { buffersPerReturnedRow } from './plan-work.mts'
 
 const DEFAULT_BUFFERS_PER_RETURNED_ROW = 128
 const EXCESSIVE_BUFFER_MULTIPLIER = 4
+const DEFAULT_BUFFER_LIMIT = DEFAULT_BUFFERS_PER_RETURNED_ROW * EXCESSIVE_BUFFER_MULTIPLIER
 type BufferBaseline = Readonly<Record<string, { measured: number; reason: string }>>
 
 export function assertBufferBudget(
   results: readonly ExplainResult[],
   repeatedResults: readonly ExplainResult[],
   baseline: BufferBaseline = bufferBaseline,
-): void {
+): string[] {
   const repeated = new Map(
     repeatedResults.map(result => [
       getExplainResultIdentity(result),
@@ -28,8 +29,11 @@ export function assertBufferBudget(
     const recorded = baseline[identity]
     if (recorded && Math.max(first, second) <= DEFAULT_BUFFERS_PER_RETURNED_ROW)
       stale.push(identity)
-    const bound = Math.max(DEFAULT_BUFFERS_PER_RETURNED_ROW, recorded?.measured ?? 0)
-    const limit = bound * EXCESSIVE_BUFFER_MULTIPLIER
+    const measured = recorded?.measured ?? 0
+    const limit =
+      measured < DEFAULT_BUFFER_LIMIT
+        ? DEFAULT_BUFFER_LIMIT
+        : measured * EXCESSIVE_BUFFER_MULTIPLIER
     // One resample can choose a different plan. Require excess work on both captures.
     if (Math.min(first, second) > limit) {
       failures.push(
@@ -39,9 +43,6 @@ export function assertBufferBudget(
   }
   if (repeated.size)
     throw new Error(`Unexpected repeated buffer captures: ${[...repeated.keys()].join(', ')}`)
-  const reports: string[] = []
-  if (failures.length) reports.push(`EXPLAIN buffer budget exceeded:\n${failures.join('\n')}`)
-  if (stale.length)
-    reports.push(`EXPLAIN buffer baseline changed: stale [${stale.toSorted().join(', ')}]`)
-  if (reports.length) throw new Error(reports.join('\n'))
+  if (failures.length) throw new Error(`EXPLAIN buffer budget exceeded:\n${failures.join('\n')}`)
+  return stale.toSorted()
 }

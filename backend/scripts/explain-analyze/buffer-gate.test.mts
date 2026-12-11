@@ -53,18 +53,29 @@ describe('EXPLAIN shared buffer budget', () => {
   it('allows ordinary variation around a measured capture bound', () => {
     const baseline = {
       'find-page|0|findPage:force_generic_plan|force_generic_plan': {
-        measured: 200,
+        measured: 600,
         reason: 'Existing scan',
       },
     }
-    const recorded = bufferCapture(1, 650, 0)
-    const regressed = bufferCapture(1, 801, 0)
+    const recorded = bufferCapture(1, 2_400, 0)
+    const regressed = bufferCapture(1, 2_401, 0)
     const anotherCapture = { ...recorded, capture_index: 1 }
     expect(() => assertBufferBudget([recorded], [recorded], baseline)).not.toThrow()
-    expect(() => assertBufferBudget([regressed], [regressed], baseline)).toThrow('limit 800')
+    expect(() => assertBufferBudget([regressed], [regressed], baseline)).toThrow('limit 2400')
     expect(() => assertBufferBudget([anotherCapture], [anotherCapture], baseline)).toThrow(
       'limit 512',
     )
+  })
+
+  it('uses the common limit for entries measured below it', () => {
+    const baseline = {
+      'find-page|0|findPage:force_generic_plan|force_generic_plan': {
+        measured: 511,
+        reason: 'Former exception below the common limit',
+      },
+    }
+    const overLimit = bufferCapture(1, 513, 0)
+    expect(() => assertBufferBudget([overLimit], [overLimit], baseline)).toThrow('limit 512')
   })
 
   it('accepts a higher ratio when an existing capture returns fewer rows with less work', () => {
@@ -84,7 +95,7 @@ describe('EXPLAIN shared buffer budget', () => {
     )
   })
 
-  it('rejects the exact exceptions within the common budget on both passes', () => {
+  it('reports exact stale exceptions without failing when plans vary across captures or runs', () => {
     const identity = 'find-page|0|findPage:force_generic_plan|force_generic_plan'
     const baseline = {
       [identity]: { measured: 600, reason: 'Existing scan' },
@@ -96,9 +107,11 @@ describe('EXPLAIN shared buffer budget', () => {
     const cheap = bufferCapture(1, 50, 0)
     const atBudget = bufferCapture(1, 128, 0)
     const aboveBudget = bufferCapture(1, 129, 0)
+    const needsException = bufferCapture(1, 600, 0)
 
-    expect(() => assertBufferBudget([cheap], [aboveBudget], baseline)).not.toThrow()
-    expect(() => assertBufferBudget([aboveBudget], [cheap], baseline)).not.toThrow()
-    expect(() => assertBufferBudget([cheap], [atBudget], baseline)).toThrow(`stale [${identity}]`)
+    expect(assertBufferBudget([cheap], [aboveBudget], baseline)).toEqual([])
+    expect(assertBufferBudget([aboveBudget], [cheap], baseline)).toEqual([])
+    expect(assertBufferBudget([cheap], [atBudget], baseline)).toEqual([identity])
+    expect(assertBufferBudget([needsException], [needsException], baseline)).toEqual([])
   })
 })

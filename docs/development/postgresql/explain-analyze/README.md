@@ -77,11 +77,10 @@ the timeout as a query-plan failure or rerunning the job.
 
 - **Shared buffers per returned row.** The check measures execution-root shared hits plus reads
   per returned row. Empty results and writes without `RETURNING` use one row. Both captures must
-  exceed four times the greater of 128 buffers per row or the measured bound for that capture.
-  The margin accommodates changes in plan, touched pages, and output cardinality. The baseline
-  records measured overages and their dominant plan operations. The analyzer reports an exact
-  entry as stale when both captures use at most 128 buffers per returned row. Remove the reported
-  entries from the baseline. [Buffer criteria](../../../../backend/scripts/explain-analyze/buffer-gate.mts) · [Tracked overages](https://github.com/vouchington/vouchington/issues/7665)
+  exceed the applicable limit to fail. An exception must measure at least the common enforcement
+  limit before it can raise the limit for an exact capture. The analyzer reports potentially stale
+  entries as advisories when both captures meet the common budget before applying the margin.
+  Compare independent seeded runs before removing a reported entry. [Buffer criteria](../../../../backend/scripts/explain-analyze/buffer-gate.mts) · [Tracked overages](https://github.com/vouchington/vouchington/issues/7665)
 - **Plan mode in CI baseline identities.** CI runs compare mode, so an `auto` baseline key has no
   effect there. For the buffer baseline, record only the plan modes with confirmed overages.
   Copy each exact identity from a compare-mode capture.
