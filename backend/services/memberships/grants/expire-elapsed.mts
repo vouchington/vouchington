@@ -20,7 +20,7 @@ export async function expireElapsedMemberships(
 ): Promise<MembershipExpiryResult> {
   const { maxBatches } = options.limits ?? getMembershipWorkLimits()
   // Each page expires one current projection before considering its queued replacement.
-  // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches bounded pages of batchSize rows per run; a short page ends the run
+  // no-mistakes-disable-next-line query-reached-per-item: each step expires the current projection and may activate its replacement, which determines eligibility for the next step.
   const { processed: expired, hasMore: reachedPageLimit } = await runBoundedPages(
     { batchSize: 1, maxBatches },
     () => expireElapsedMembershipPage(userId, query, options),

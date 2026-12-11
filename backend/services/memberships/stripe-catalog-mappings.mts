@@ -102,7 +102,7 @@ async function findStripeCatalogMappings(
   while (true) {
     const cursorId: string | null = afterId
     // oxlint-disable-next-line no-await-in-loop -- keyset page advances sequentially through matching Stripe catalog mappings
-    const result: { rows: StripeCatalogMapping[] } = await write<StripeCatalogMapping>( // no-mistakes-disable-line query-reached-per-item: keyset pagination over matching Stripe catalog mappings in DynamicConfig batchSize pages (hard max 5000)
+    const result: { rows: StripeCatalogMapping[] } = await write<StripeCatalogMapping>( // no-mistakes-disable-line query-reached-per-item: each capped page resumes after the last mapping ID so publication can reject conflicts with retired as well as active identities.
       sql`/* findStripeCatalogMappings */
           SELECT mapping.id, mapping.membership_product_id, mapping.provider_product_id,
             mapping.sku_id, mapping.price_minor_units, mapping.currency_code, mapping.retired_at

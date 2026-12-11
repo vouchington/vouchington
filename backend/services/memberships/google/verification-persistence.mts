@@ -3,14 +3,9 @@ import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import { GooglePlayLineageConflictError } from './lineage.mts'
-import {
-  matchesDeferredGooglePlayReplacement,
-  matchesExpectedGooglePlayProduct,
-  verifyGooglePlaySubscription,
-} from './subscription-verifier.mts'
-import type { GooglePlayMembershipObservation } from './types.mts'
+import { getGooglePlayLineItemProduct } from './subscription-verifier.mts'
+import type { GooglePlayMembershipObservation, GooglePlaySubscriptionV2 } from './types.mts'
 import type { Context } from './process-verification-types.mts'
-import { getMembershipWorkLimits } from '../work-limits.mts'
 export async function allocateGooglePlayObservationOrder(): Promise<number> {
   const { rows } = await write<{ provider_order: string }>(
     sql`/* allocateGooglePlayObservationOrder */ SELECT nextval('membership_google_play_observation_order_seq') AS provider_order`,
@@ -41,52 +36,63 @@ export function getPurchaseToken(context: Context): string | null {
     return null
   }
 }
-export async function getMapping(
-  context: Context,
-  subscription: Parameters<typeof verifyGooglePlaySubscription>[0]['subscription'],
-  query: QueryExecutor,
-): Promise<{
+type GooglePlayMapping = {
   membershipProductId: string
   membershipProviderProductId: string
   providerProductId: string
   basePlanId: string | null
   offerId: string | null
-} | null> {
-  const { batchSize } = getMembershipWorkLimits()
-  const rows: Array<{
-    membershipProductId: string
-    membershipProviderProductId: string
-    providerProductId: string
-    basePlanId: string | null
-    offerId: string | null
-  }> = []
-  let afterId: string | null = null
-  while (true) {
-    const cursorId: string | null = afterId
-    // oxlint-disable-next-line no-await-in-loop -- keyset page advances sequentially through provider product mappings
-    const result: { rows: (typeof rows)[number][] } = await query<(typeof rows)[number]>( // no-mistakes-disable-line query-reached-per-item: keyset pagination over provider product mappings in DynamicConfig batchSize pages (hard max 5000)
-      sql`/* getGooglePlayVerificationMapping */
-        SELECT mapping.id AS "membershipProviderProductId", mapping.membership_product_id AS "membershipProductId", mapping.provider_product_id AS "providerProductId", mapping.base_plan_id AS "basePlanId", mapping.offer_id AS "offerId"
-        FROM membership_provider_products mapping
-        WHERE mapping.membership_provider_context_id = ${context.providerContextId}::UUID
-          AND (${context.purchaseIntentId}::UUID IS NULL OR mapping.id = (SELECT membership_provider_product_id FROM membership_purchase_intents WHERE id = ${context.purchaseIntentId}::UUID AND user_id = ${context.userId} AND membership_provider_context_id = ${context.providerContextId}::UUID))
-          AND (${cursorId}::UUID IS NULL OR mapping.id > ${cursorId}::UUID)
-        ORDER BY mapping.id ASC
-        LIMIT ${batchSize}`,
-    )
-    rows.push(...result.rows)
-    if (result.rows.length < batchSize) break
-    afterId = result.rows.at(-1)!.membershipProviderProductId
-  }
-  const exact = rows.find(row =>
-    subscription.lineItems?.some(item => matchesExpectedGooglePlayProduct(item, row)),
+}
+
+export async function getMapping(
+  context: Context,
+  subscription: GooglePlaySubscriptionV2,
+  query: QueryExecutor,
+): Promise<GooglePlayMapping | null> {
+  const lineItems = subscription.lineItems ?? []
+  const exactProducts = lineItems.map(getGooglePlayLineItemProduct)
+  const deferredProductIds = lineItems
+    .map(item => item.deferredItemReplacement?.productId)
+    .filter(id => id !== undefined)
+  const candidateProductIds = [
+    ...exactProducts.map(item => item.providerProductId).filter(id => id !== undefined),
+    ...deferredProductIds,
+  ]
+  if (candidateProductIds.length === 0) return null
+
+  // Exact matches win by mapping ID. Two deferred matches are enough to reject ambiguity.
+  const {
+    rows: [first, second],
+  } = await query<GooglePlayMapping & { exact: boolean | null }>(
+    sql`/* getGooglePlayVerificationMapping */
+      SELECT mapping.id AS "membershipProviderProductId",
+        mapping.membership_product_id AS "membershipProductId",
+        mapping.provider_product_id AS "providerProductId",
+        mapping.base_plan_id AS "basePlanId", mapping.offer_id AS "offerId", exact.matched AS exact
+      FROM membership_provider_products mapping
+      LEFT JOIN LATERAL (
+        SELECT TRUE AS matched
+        FROM jsonb_to_recordset(${JSON.stringify(exactProducts)}::jsonb)
+          AS item("providerProductId" text, "basePlanId" text, "offerId" text)
+        WHERE item."providerProductId" = mapping.provider_product_id
+          AND item."basePlanId" IS NOT DISTINCT FROM mapping.base_plan_id
+          AND item."offerId" IS NOT DISTINCT FROM mapping.offer_id
+        LIMIT 1
+      ) exact ON TRUE
+      WHERE mapping.membership_provider_context_id = ${context.providerContextId}::uuid
+        AND mapping.provider_product_id = ANY(${candidateProductIds}::text[])
+        AND (exact.matched IS TRUE OR mapping.provider_product_id = ANY(${deferredProductIds}::text[]))
+        AND (${context.purchaseIntentId}::uuid IS NULL OR mapping.id = (
+          SELECT membership_provider_product_id FROM membership_purchase_intents
+          WHERE id = ${context.purchaseIntentId}::uuid AND user_id = ${context.userId}
+            AND membership_provider_context_id = ${context.providerContextId}::uuid
+        ))
+      ORDER BY exact.matched DESC NULLS LAST, mapping.id ASC
+      LIMIT 2`,
   )
-  if (exact) return exact
-  const deferred = rows.filter(row =>
-    subscription.lineItems?.some(item => matchesDeferredGooglePlayReplacement(item, row)),
-  )
-  // A deferred replacement identifies a product; without a purchase intent, require one mapping.
-  return deferred.length === 1 ? deferred[0]! : null
+  if (!first || (!first.exact && second)) return null
+  const { exact: _exact, ...mapping } = first
+  return mapping
 }
 export async function acceptObservation(
   context: Context,

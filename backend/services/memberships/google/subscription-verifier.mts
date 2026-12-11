@@ -113,14 +113,25 @@ function parseGoogleTimestamp(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+export function getGooglePlayLineItemProduct(
+  item: NonNullable<GooglePlaySubscriptionV2['lineItems']>[number],
+) {
+  return {
+    providerProductId: item.productId,
+    basePlanId: requiredText(item.offerDetails?.basePlanId),
+    offerId: requiredText(item.offerDetails?.offerId),
+  }
+}
+
 export function matchesExpectedGooglePlayProduct(
   item: NonNullable<GooglePlaySubscriptionV2['lineItems']>[number],
   expected: GooglePlayMembershipExpectedProduct,
 ): boolean {
+  const { providerProductId, basePlanId, offerId } = getGooglePlayLineItemProduct(item)
   return (
-    item.productId === expected.providerProductId &&
-    requiredText(item.offerDetails?.basePlanId) === (expected.basePlanId ?? null) &&
-    requiredText(item.offerDetails?.offerId) === (expected.offerId ?? null)
+    providerProductId === expected.providerProductId &&
+    basePlanId === (expected.basePlanId ?? null) &&
+    offerId === (expected.offerId ?? null)
   )
 }
 

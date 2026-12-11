@@ -107,7 +107,7 @@ describe('Google Play verification persistence', () => {
     })
   })
 
-  it('selects the configured base plan and offer from an otherwise shared Play product', async () => {
+  it('prefers an exact Play offer over ambiguous deferred replacements', async () => {
     const user = await createTestUser()
     const applicationId = `ai.voucha.google-${randomUUID()}`
     const productId = `plus.${randomUUID()}`
@@ -135,6 +135,23 @@ describe('Google Play verification persistence', () => {
         offerId: 'intro',
       }),
     ])
+    const deferred = await createMembershipVerification({
+      userId: user.id,
+      provider: 'google_play',
+      purchaseIntentId: null,
+      idempotencyKey: randomUUID(),
+      trustedProviderContext: { environment: 'test', applicationId },
+      evidence: { purchase_token: `google-token-${randomUUID()}` },
+    })
+    await processWithGooglePlay(
+      deferred.id,
+      makeClient({ productId: 'previous-plan', deferredProductId: productId, userId: user.id }),
+    )
+    await expect(getMembershipVerification(user.id, deferred.id)).resolves.toMatchObject({
+      status: 'rejected',
+      reason_code: 'wrong_product',
+    })
+
     const verification = await createMembershipVerification({
       userId: user.id,
       provider: 'google_play',
@@ -151,6 +168,7 @@ describe('Google Play verification persistence', () => {
         userId: user.id,
         basePlanId: 'annual',
         offerId: 'intro',
+        deferredProductId: productId,
       }),
     )
 
@@ -210,6 +228,7 @@ function makeClient(options: {
   basePlanId?: string
   offerId?: string
   orderId?: string
+  deferredProductId?: string
 }): GooglePlaySubscriptionsV2Client {
   return {
     getSubscription: async () => ({
@@ -223,6 +242,9 @@ function makeClient(options: {
       lineItems: [
         {
           productId: options.productId,
+          deferredItemReplacement: options.deferredProductId
+            ? { productId: options.deferredProductId }
+            : undefined,
           expiryTime: new Date(Date.now() + 60 * 86_400_000).toISOString(),
           offerDetails:
             options.basePlanId || options.offerId
