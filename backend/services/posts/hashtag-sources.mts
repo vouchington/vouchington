@@ -43,7 +43,6 @@ export async function getExistingHashtagSources(
 export async function replacePostHashtagSources(
   postId: string,
   sources: PostHashtagSource[],
-  existingSources: ExistingHashtagSource[],
   options: QueryOptions,
 ): Promise<void> {
   const aliasIds = sources.map(source => source.aliasId)
@@ -70,15 +69,13 @@ export async function replacePostHashtagSources(
     return
   }
   const { rows: removed } = await deleteRemoved
-  const retainedKeys = new Set(existingSources.map(row => `${row.topic_alias_id}:${row.source}`))
   const removedByAge = removed.toSorted((left, right) => left.id.localeCompare(right.id))
   const sourceIds = sources.map(source => {
-    if (retainedKeys.has(`${source.aliasId}:${source.source}`)) return null
     const previous = removedByAge.findIndex(
       row =>
         row.topic_alias_id === source.aliasId && row.contributor_user_id === source.contributorId,
     )
-    // Reuse a moved hashtag's UUID so changing its location keeps the original topic timestamp.
+    // Transfer the timestamp to a surviving source while the hashtag remains attached.
     return previous < 0 ? null : removedByAge.splice(previous, 1)[0]!.id
   })
   await write(
@@ -94,10 +91,16 @@ export async function replacePostHashtagSources(
       )
       ORDER BY topic_alias_id ASC NULLS LAST, source ASC NULLS LAST
       ON CONFLICT (post_id, topic_alias_id, source) DO UPDATE SET
+        id = CASE WHEN post_topic_alias_sources.contributor_user_id = EXCLUDED.contributor_user_id
+          THEN LEAST(post_topic_alias_sources.id, EXCLUDED.id)
+          ELSE post_topic_alias_sources.id
+        END,
         contributor_user_id = EXCLUDED.contributor_user_id,
         authored_token = EXCLUDED.authored_token
       WHERE (post_topic_alias_sources.contributor_user_id, post_topic_alias_sources.authored_token)
-        IS DISTINCT FROM (EXCLUDED.contributor_user_id, EXCLUDED.authored_token)`,
+        IS DISTINCT FROM (EXCLUDED.contributor_user_id, EXCLUDED.authored_token)
+        OR (post_topic_alias_sources.contributor_user_id = EXCLUDED.contributor_user_id
+          AND EXCLUDED.id < post_topic_alias_sources.id)`,
     [
       postId,
       aliasIds,

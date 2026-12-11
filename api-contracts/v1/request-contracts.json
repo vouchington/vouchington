@@ -53433,7 +53433,12 @@
             "type": "array"
           },
           "ratings": {
-            "items": { "$ref": "#/components/schemas/CreatePostRatingBody" },
+            "items": {
+              "allOf": [
+                { "$ref": "#/components/schemas/CreatePostRatingBody" },
+                { "properties": { "order_index": { "maximum": 2147483647, "type": "number" } } }
+              ]
+            },
             "type": "array"
           }
         },

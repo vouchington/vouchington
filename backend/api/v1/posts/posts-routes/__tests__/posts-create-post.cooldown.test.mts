@@ -1,4 +1,4 @@
-import { POSTING_COOLDOWN } from '@modules/on-error/error-codes'
+import { POSTING_COOLDOWN, POST_WRITE_SERIALIZATION_CONFLICT } from '@modules/on-error/error-codes'
 import { rateLimitConfig } from '@services/user-rate-limits/config'
 import { createTestMembership, createTestUserWithAge, insertTestTopic } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -32,8 +32,15 @@ describe('POST /api/v1/posts posting cooldown', () => {
     })
     try {
       const { request, body } = await discussionRequest()
-      await request.post('/api/v1/posts').send(body).expect(201)
-      const response = await request.post('/api/v1/posts').send(body).expect(429)
+      const submit = async () => {
+        const response = await request.post('/api/v1/posts').send(body)
+        if (response.status === 409 && response.body.code === POST_WRITE_SERIALIZATION_CONFLICT)
+          return request.post('/api/v1/posts').send(body)
+        return response
+      }
+      expect((await submit()).status).toBe(201)
+      const response = await submit()
+      expect(response.status).toBe(429)
       expect(response.body).toMatchObject({
         code: POSTING_COOLDOWN,
         retry_after_seconds: expect.toSatisfy(

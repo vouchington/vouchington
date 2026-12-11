@@ -29,7 +29,6 @@ import {
   postTypeCooldownApplies,
   admissionPostTypeCooldownEnabled,
 } from '@services/user-rate-limits/config'
-import { retrySerializationFailureOnce } from '@modules/utils/serialization-conflict'
 import { throwPostCreationError } from './create/transaction-error.mts'
 export const preparePostWithCommunityReviews = async (
   creator: PrivateUser,
@@ -168,11 +167,9 @@ export const preparePostWithCommunityReviews = async (
   }
   const createOwned = () =>
     runWithTransaction(undefined, createInTransaction, { serializable: cooldownEnabled })
-  const post = await (
-    options.query
-      ? createInTransaction(options.query)
-      : retrySerializationFailureOnce(createOwned, cooldownEnabled)
-  ).catch((err: unknown) => throwPostCreationError(err, cooldownEnabled))
+  const post = await (options.query ? createInTransaction(options.query) : createOwned()).catch(
+    (err: unknown) => throwPostCreationError(err, cooldownEnabled),
+  )
   const response = { post: post!, communityReviews }
   const finalize = async () => {
     void enqueueReconcileMediaDeliveryRegistry()

@@ -12,12 +12,17 @@ import {
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { retryPostWriteForTest } from '@voucha/test-helpers/post-write-retry'
 import { insertTestPostDataTopics } from '@voucha/test-helpers/publication-test-queries'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPost } from '../create.mts'
+import { createPost as createPostOnce } from '../create.mts'
 import { deletePost } from '../delete.mts'
 import { updatePost } from '../update.mts'
 import type { CreatePostInput } from '../types.mts'
+
+function createPost(...args: Parameters<typeof createPostOnce>) {
+  return retryPostWriteForTest(() => createPostOnce(...args))
+}
 
 function experienceInput(topicIds: string[]): CreatePostInput {
   return {

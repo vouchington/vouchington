@@ -11,14 +11,19 @@ import {
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { retryPostWriteForTest } from '@voucha/test-helpers/post-write-retry'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createPost } from '../create.mts'
+import { createPost as createPostOnce } from '../create.mts'
 import { deletePost } from '../delete.mts'
 import { getPostByAny } from '../get.mts'
 import { getRetainedPostCategories } from '../hashtag-retained-categories.mts'
 import { addPostRating } from '../post-ratings.mts'
 import { updatePost } from '../update.mts'
 import type { CreatePostInput } from '../types.mts'
+
+function createPost(...args: Parameters<typeof createPostOnce>) {
+  return retryPostWriteForTest(() => createPostOnce(...args))
+}
 
 const reviewMarkdown =
   'This credit card earned rewards on purchases I already made, and I used it for a year. ' +

@@ -18,18 +18,6 @@ function isSerializationFailure(error: unknown): boolean {
   return (error as { code?: string } | null)?.code === '40001'
 }
 
-export async function retrySerializationFailureOnce<T>(
-  work: () => Promise<T>,
-  enabled: boolean,
-): Promise<T> {
-  try {
-    return await work()
-  } catch (err) {
-    if (!enabled || !isSerializationFailure(err)) throw err
-    return work()
-  }
-}
-
 export function throwPostWriteSerializationConflict(error: unknown): never {
   if (!isSerializationFailure(error)) throw error
   throw createHttpError(409, 'Conflicting post change; please retry.', {

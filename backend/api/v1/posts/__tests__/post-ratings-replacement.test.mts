@@ -96,6 +96,15 @@ describe('review rating replacement', () => {
         (rating, order_index) => ({ ...rating, order_index }),
       )
       await request.put(`/api/v1/posts/${post.id}/ratings`).send({ ratings }).expect(422)
+      await request
+        .put(`/api/v1/posts/${post.id}/ratings`)
+        .send({
+          ratings: ratings.map((rating, index) =>
+            index === 0 ? { ...rating, order_index: 2_147_483_648 } : rating,
+          ),
+          expected_ratings,
+        })
+        .expect(422)
       const enable = overrideDynamicConfigFieldsForTest(rateLimitConfig, {
         post_type_cooldowns_enabled: true,
       })

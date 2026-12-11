@@ -30,7 +30,9 @@ export async function replacePostRatings(
   assert(post.post_type === 'review', 422, 'Post is not a review')
   for (const rating of ratings) {
     assert(
-      Number.isInteger(rating.order_index) && rating.order_index >= 0,
+      Number.isInteger(rating.order_index) &&
+        rating.order_index >= 0 &&
+        rating.order_index <= 2_147_483_647,
       422,
       'Invalid order_index',
     )
