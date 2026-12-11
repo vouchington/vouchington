@@ -1,31 +1,44 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
+import { loginAsUser } from '../../helpers/auth.mts'
 import { TEST_PNG } from 'vouchington-tooling/playwright'
-import { insertTestImage } from '../../../backend/test-helpers/entities/images.mts'
+import {
+  insertTestImage,
+  markImageDeleted,
+} from '../../../backend/test-helpers/entities/images.mts'
 import { allowTestUserProfileImageDelivery } from '../../../backend/test-helpers/entities/image-surface-placements.mts'
 import { setTestUserProfileImage } from '../../../backend/test-helpers/entities/media-surface-writes.mts'
+import { createTestUser, softDeleteUser } from '../../../backend/test-helpers/entities/users.mts'
 import { invalidate } from '../../../backend/services/entity-cache/index.mts'
 
-const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
+async function createIdentityUser(cleanup: AsyncDisposableStack) {
+  const user = await createTestUser()
+  cleanup.defer(async () => {
+    await softDeleteUser(user.id)
+    await invalidate.users(user.id)
+  })
+  return user
+}
+
+async function seedProfileImage(page: Page, userId: string, cleanup: AsyncDisposableStack) {
+  const imageId = await insertTestImage(userId)
+  cleanup.defer(() => markImageDeleted(imageId))
+  cleanup.defer(() => setTestUserProfileImage(userId, null))
+  await setTestUserProfileImage(userId, imageId)
+  await allowTestUserProfileImageDelivery({ userId, imageId })
+
+  // The fixture creates a database asset. Supply its bytes at the image delivery boundary.
+  await page.route(
+    url => url.pathname.startsWith('/images/placements/') && url.pathname.endsWith(`/${imageId}`),
+    route => route.fulfill({ body: TEST_PNG, contentType: 'image/png', status: 200 }),
+  )
+}
 
 test.describe('Identity Profile Image', () => {
-  test.use({ storageState: AUTH_STATE })
-  test.describe.configure({ mode: 'serial' })
-
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    // Reset profile_image_id so reruns start from a clean state.
-    // These tests must update TEST_USER_ID directly — a generic per-spec login
-    // user would require a new test-login endpoint (larger refactor).
-    await setTestUserProfileImage(TEST_USER_ID, null)
-    // Invalidate entity cache so the reset is visible on the next page load.
-    await invalidate.users(TEST_USER_ID)
-  })
-
   test('shows profile image section with upload button', async ({ page }) => {
-    // beforeAll already reset profile_image_id = NULL; navigate now so the
-    // entity cache is populated with the correct (null) state.
+    await using cleanup = new AsyncDisposableStack()
+    const user = await createIdentityUser(cleanup)
+    await loginAsUser(page, user.id)
     await navigateTo(page, '/my/identity')
     await expect(page.getByTestId('identity-profile-image-heading')).toBeVisible()
 
@@ -35,36 +48,22 @@ test.describe('Identity Profile Image', () => {
   })
 
   test('shows avatar preview when profile image is already set', async ({ page }) => {
-    const imageId = await insertTestImage(TEST_USER_ID)
-    await setTestUserProfileImage(TEST_USER_ID, imageId)
-    await allowTestUserProfileImageDelivery({ userId: TEST_USER_ID, imageId })
-    await invalidate.users(TEST_USER_ID)
-
-    await page.route(
-      url => new URL(url.toString()).pathname.startsWith('/images/'),
-      route => route.fulfill({ body: TEST_PNG, contentType: 'image/png', status: 200 }),
-    )
-
+    await using cleanup = new AsyncDisposableStack()
+    const user = await createIdentityUser(cleanup)
+    await seedProfileImage(page, user.id, cleanup)
+    await loginAsUser(page, user.id)
     await navigateTo(page, '/my/identity')
 
-    // Avatar image should now be visible
-    await expect(page.getByTestId('user-avatar').first()).toBeVisible()
-
-    // Remove button should appear
+    const avatar = page.getByRole('main').getByTestId('user-avatar')
+    await expect(avatar.getByRole('img', { name: user.username ?? '', exact: true })).toBeVisible()
     await expect(page.getByTestId('identity-profile-image-remove')).toBeVisible()
   })
 
   test('removes profile image when clicking remove', async ({ page }) => {
-    const imageId = await insertTestImage(TEST_USER_ID)
-    await setTestUserProfileImage(TEST_USER_ID, imageId)
-    await allowTestUserProfileImageDelivery({ userId: TEST_USER_ID, imageId })
-    await invalidate.users(TEST_USER_ID)
-
-    await page.route(
-      url => new URL(url.toString()).pathname.startsWith('/images/'),
-      route => route.fulfill({ body: TEST_PNG, contentType: 'image/png', status: 200 }),
-    )
-
+    await using cleanup = new AsyncDisposableStack()
+    const user = await createIdentityUser(cleanup)
+    await seedProfileImage(page, user.id, cleanup)
+    await loginAsUser(page, user.id)
     await navigateTo(page, '/my/identity')
 
     // Remove button should be visible (image is seeded)

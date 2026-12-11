@@ -1,5 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
 import {
   createTestUser,
   insertTestCommunity,
@@ -7,24 +7,24 @@ import {
   setTestBanEvasionFlag,
   insertTestSystemModerationReport,
   getTestActiveCommunityBan,
-  reviewPendingTestModerationReportsByNotePrefixes,
+  deleteTestCommunity,
+  softDeleteUser,
 } from '../../../backend/test-helpers/index.mts'
+import { deleteTestModerationReports } from '../../../backend/test-helpers/entities/moderation-report-clusters.mts'
 import { loginAsAdmin, loginAsUser, createSiteModeratorUser } from '../../helpers/auth.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 
-test.describe.configure({ mode: 'serial' })
-
 const seededFlatReportsUrl = '/reports?cluster=none&sort=created_at_desc&limit=100'
 const seededReportCreatedAt = new Date(Date.UTC(9999, 11, 31, 23, 59, 59, 999))
-const suiteReportNotePrefix = 'Suspected ban evasion ban-evasion-badge'
 
-async function seedBanEvasionReport(suffix: string) {
+async function seedBanEvasionReport(cleanup: AsyncDisposableStack) {
+  const suffix = randomSuffix()
   const source = await createTestUser({ username: `ban-source-${suffix}` })
-  if (!source) throw new Error('Failed to create source user')
+  cleanup.defer(() => softDeleteUser(source.id))
 
   const suspect = await createTestUser({ username: `ban-suspect-${suffix}` })
-  if (!suspect) throw new Error('Failed to create suspect user')
+  cleanup.defer(() => softDeleteUser(suspect.id))
 
   const communitySlug = `ban-evasion-test-${suffix}`
   const community = await insertTestCommunity({
@@ -32,6 +32,7 @@ async function seedBanEvasionReport(suffix: string) {
     visibility: 'public',
     slug: communitySlug,
   })
+  cleanup.defer(() => deleteTestCommunity({ communityId: community.id, deletedById: source.id }))
   await insertTestCommunityMember({ communityId: community.id, userId: source.id, role: 'owner' })
   await insertTestCommunityMember({ communityId: community.id, userId: suspect.id })
 
@@ -45,44 +46,45 @@ async function seedBanEvasionReport(suffix: string) {
   const reportId = await insertTestSystemModerationReport(
     'user',
     suspect.id,
-    `${suiteReportNotePrefix} ${suffix}`,
+    `Suspected ban evasion ban-evasion-badge ${suffix}`,
     seededReportCreatedAt,
     community.id,
   )
 
+  cleanup.defer(() => deleteTestModerationReports([reportId]))
+
   return { communitySlug, reportId, communityId: community.id, suspectId: suspect.id }
 }
 
-let communitySlug = ''
-let reportId = ''
-
-test.beforeAll(async () => {
-  protectPlaywrightHookTimeouts(test.info())
-  await reviewPendingTestModerationReportsByNotePrefixes([suiteReportNotePrefix])
-  const result = await seedBanEvasionReport(randomSuffix())
-  communitySlug = result.communitySlug
-  reportId = result.reportId
-})
+function reportRowFor(page: Page, reportId: string) {
+  return page
+    .getByTestId('report-row')
+    .and(page.locator(`[data-moderation-queue-key="${reportId}"]`))
+}
 
 test.describe('Ban-evasion badge in admin reports queue', () => {
   test('admin sees ban-evasion badge on flagged user report', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { reportId } = await seedBanEvasionReport(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, seededFlatReportsUrl)
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
 
-    const reportRow = page.locator(`[data-moderation-queue-key="${reportId}"]`)
+    const reportRow = reportRowFor(page, reportId)
     await expect(reportRow).toBeVisible()
     await expect(reportRow.getByTestId('ban-evasion-badge')).toBeVisible()
   })
 
   test('admin can open ban-evasion detail popover', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { reportId, communitySlug } = await seedBanEvasionReport(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, seededFlatReportsUrl)
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
 
-    const reportRow = page.locator(`[data-moderation-queue-key="${reportId}"]`)
+    const reportRow = reportRowFor(page, reportId)
     await expect(reportRow).toBeVisible()
     await reportRow.getByTestId('ban-evasion-badge').click()
 
@@ -92,64 +94,50 @@ test.describe('Ban-evasion badge in admin reports queue', () => {
   })
 
   test('admin sees confirm and dismiss ban-evasion buttons', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { reportId } = await seedBanEvasionReport(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, seededFlatReportsUrl)
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
 
-    const reportRow = page.locator(`[data-moderation-queue-key="${reportId}"]`)
+    const reportRow = reportRowFor(page, reportId)
     await expect(reportRow).toBeVisible()
     await expect(reportRow.getByTestId('ban-evasion-confirm')).toBeVisible()
     await expect(reportRow.getByTestId('ban-evasion-dismiss')).toBeVisible()
   })
 
-  // Dismiss mutates its own isolated fixture to avoid interfering with the read-only tests above.
-  test.describe('dismiss action', () => {
-    let dismissReportId = ''
-
-    test.beforeAll(async () => {
-      protectPlaywrightHookTimeouts(test.info())
-      const result = await seedBanEvasionReport(randomSuffix())
-      dismissReportId = result.reportId
-    })
-
-    test('admin can dismiss the ban-evasion flag', async ({ page }) => {
-      await loginAsAdmin(page)
-      await navigateTo(page, seededFlatReportsUrl)
-
-      await expect(page.getByTestId('reports-list')).toBeVisible()
-
-      const reportRow = page.locator(`[data-moderation-queue-key="${dismissReportId}"]`)
-      await expect(reportRow).toBeVisible()
-      const dismissBtn = reportRow.getByTestId('ban-evasion-dismiss')
-      await expect(dismissBtn).toBeVisible()
-      await dismissBtn.click()
-
-      // After dismiss, the specific report row disappears from the pending queue
-      await expect(reportRow).toBeHidden()
-    })
-  })
-})
-
-test.describe('Ban-evasion badge — Site Moderator', () => {
-  let smModeratorId = ''
-  let smReportId = ''
-
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    const moderator = await createSiteModeratorUser()
-    smModeratorId = moderator.id
-    const result = await seedBanEvasionReport(randomSuffix())
-    smReportId = result.reportId
-  })
-
-  test('site moderator sees ban-evasion controls on /reports', async ({ page }) => {
-    await loginAsUser(page, smModeratorId)
+  test('admin can dismiss the ban-evasion flag', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { reportId } = await seedBanEvasionReport(cleanup)
+    await loginAsAdmin(page)
     await navigateTo(page, seededFlatReportsUrl)
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
 
-    const reportRow = page.locator(`[data-moderation-queue-key="${smReportId}"]`)
+    const reportRow = reportRowFor(page, reportId)
+    await expect(reportRow).toBeVisible()
+    const dismissBtn = reportRow.getByTestId('ban-evasion-dismiss')
+    await expect(dismissBtn).toBeVisible()
+    await dismissBtn.click()
+
+    // After dismiss, the specific report row disappears from the pending queue.
+    await expect(reportRow).toBeHidden()
+  })
+})
+
+test.describe('Ban-evasion badge — Site Moderator', () => {
+  test('site moderator sees ban-evasion controls on /reports', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { reportId } = await seedBanEvasionReport(cleanup)
+    const moderator = await createSiteModeratorUser()
+    cleanup.defer(() => softDeleteUser(moderator.id))
+    await loginAsUser(page, moderator.id)
+    await navigateTo(page, seededFlatReportsUrl)
+
+    await expect(page.getByTestId('reports-list')).toBeVisible()
+
+    const reportRow = reportRowFor(page, reportId)
     await expect(reportRow).toBeVisible()
     await expect(reportRow.getByTestId('ban-evasion-badge')).toBeVisible()
     await expect(reportRow.getByTestId('ban-evasion-confirm')).toBeVisible()
@@ -157,13 +145,16 @@ test.describe('Ban-evasion badge — Site Moderator', () => {
   })
 
   test('site moderator can dismiss the ban-evasion flag', async ({ page }) => {
-    const result = await seedBanEvasionReport(randomSuffix())
-    await loginAsUser(page, smModeratorId)
+    await using cleanup = new AsyncDisposableStack()
+    const { reportId } = await seedBanEvasionReport(cleanup)
+    const moderator = await createSiteModeratorUser()
+    cleanup.defer(() => softDeleteUser(moderator.id))
+    await loginAsUser(page, moderator.id)
     await navigateTo(page, seededFlatReportsUrl)
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
 
-    const reportRow = page.locator(`[data-moderation-queue-key="${result.reportId}"]`)
+    const reportRow = reportRowFor(page, reportId)
     await expect(reportRow).toBeVisible()
     await reportRow.getByTestId('ban-evasion-dismiss').click()
 
@@ -174,24 +165,14 @@ test.describe('Ban-evasion badge — Site Moderator', () => {
 test.describe('Ban-evasion badge — SA confirm', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
-  let saReportId = ''
-  let saConfirmCommunityId = ''
-  let saConfirmSuspectId = ''
-
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    const result = await seedBanEvasionReport(randomSuffix())
-    saReportId = result.reportId
-    saConfirmCommunityId = result.communityId
-    saConfirmSuspectId = result.suspectId
-  })
-
   test('admin can confirm ban-evasion flag and ban is created', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { reportId, communityId, suspectId } = await seedBanEvasionReport(cleanup)
     await navigateTo(page, seededFlatReportsUrl)
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
 
-    const reportRow = page.locator(`[data-moderation-queue-key="${saReportId}"]`)
+    const reportRow = reportRowFor(page, reportId)
     await expect(reportRow).toBeVisible()
 
     const confirmBtn = reportRow.getByTestId('ban-evasion-confirm')
@@ -204,7 +185,7 @@ test.describe('Ban-evasion badge — SA confirm', () => {
     await confirmResponse
 
     // Verify the ban was created in the database
-    const ban = await getTestActiveCommunityBan(saConfirmCommunityId, saConfirmSuspectId)
+    const ban = await getTestActiveCommunityBan(communityId, suspectId)
     expect(ban).not.toBeNull()
   })
 })

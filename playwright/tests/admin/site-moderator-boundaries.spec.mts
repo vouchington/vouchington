@@ -13,7 +13,7 @@
  */
 
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
@@ -21,76 +21,71 @@ import {
   createTestUser,
   insertTestPost,
   insertTestModerationReport,
-  reviewPendingTestModerationReportsByPostSlugPrefixes,
-  reviewPendingTestModerationReportsByReporterUsernamePrefixes,
+  deleteTestPost,
+  reviewTestModerationReports,
+  softDeleteUser,
 } from '../../../backend/test-helpers/index.mts'
-
-// Run tests serially: with fullyParallel: true, Playwright can split this
-// file's tests across multiple workers, each running beforeAll. A worker's
-// cleanup sweep would then mark a concurrent worker's freshly-seeded report as
-// reviewed before that worker reaches the bulk-action specs.
-test.describe.configure({ mode: 'serial' })
 
 const flatReportsUrl = '/reports?cluster=none&sort=created_at_desc'
 const clusterReportsUrl = '/reports?sort=created_at_desc'
 
-let moderatorId = ''
-let targetUserId = ''
-
-test.beforeAll(async () => {
-  protectPlaywrightHookTimeouts(test.info())
-  const suffix = randomSuffix()
-
-  // Clean up pending reports from all prior runs that used these stable prefixes.
-  // Suffix-scoped prefixes would only match the current run and never clean up
-  // orphaned rows from previous runs — so we use the bare prefix here.
-  await Promise.all([
-    reviewPendingTestModerationReportsByPostSlugPrefixes(['smod-post-']),
-    reviewPendingTestModerationReportsByReporterUsernamePrefixes(['smod-reporter-']),
-  ])
-
+async function loginAsModerator(page: Page, cleanup: AsyncDisposableStack) {
   const moderator = await createSiteModeratorUser()
-  moderatorId = moderator.id
+  cleanup.defer(() => softDeleteUser(moderator.id))
+  await loginAsUser(page, moderator.id)
+}
 
-  const reporter = await createTestUser({ username: `smod-reporter-${suffix}` })
-  if (!reporter) throw new Error('Failed to create reporter')
+async function seedTargetUser(cleanup: AsyncDisposableStack) {
+  const target = await createTestUser()
+  cleanup.defer(() => softDeleteUser(target.id))
+  return target.id
+}
 
-  const target = await createTestUser({ username: `smod-target-${suffix}` })
-  if (!target) throw new Error('Failed to create target user')
-  targetUserId = target.id
+async function seedReportedPost(cleanup: AsyncDisposableStack) {
+  const targetUserId = await seedTargetUser(cleanup)
+  const reporter = await createTestUser()
+  cleanup.defer(() => softDeleteUser(reporter.id))
 
+  const suffix = randomSuffix()
+  const postTitle = `Site mod boundary post ${suffix}`
   const postId = await insertTestPost({
-    title: `Site mod boundary post ${suffix}`,
+    title: postTitle,
     slug: `smod-post-${suffix}`,
-    createdById: target.id,
+    createdById: targetUserId,
     markdown: 'Content for site moderator boundary test.',
   })
+  cleanup.defer(() => deleteTestPost(postId))
 
-  await insertTestModerationReport({
+  const reportId = await insertTestModerationReport({
     reporterUserId: reporter.id,
     entityType: 'post',
     entityId: postId,
     reason: 'spam',
   })
-})
+  cleanup.defer(() => reviewTestModerationReports([reportId]))
+  return postTitle
+}
 
 test.describe('site moderator — /reports access', () => {
   test('moderator sees the staff reports page heading', async ({ page }) => {
-    await loginAsUser(page, moderatorId)
+    await using cleanup = new AsyncDisposableStack()
+    await loginAsModerator(page, cleanup)
     await navigateTo(page, clusterReportsUrl)
 
     await expect(page.getByTestId('reports-heading')).toBeVisible()
   })
 
   test('moderator sees the clustered reports list with staff UI', async ({ page }) => {
-    await loginAsUser(page, moderatorId)
+    await using cleanup = new AsyncDisposableStack()
+    await loginAsModerator(page, cleanup)
     await navigateTo(page, clusterReportsUrl)
 
     await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
   })
 
   test('moderator sees the flat reports list with staff sort options', async ({ page }) => {
-    await loginAsUser(page, moderatorId)
+    await using cleanup = new AsyncDisposableStack()
+    await loginAsModerator(page, cleanup)
     await navigateTo(page, flatReportsUrl)
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
@@ -103,15 +98,19 @@ test.describe('site moderator — bulk-remove restriction', () => {
   test('moderator: Remove button is disabled, Dismiss is enabled after selecting a row', async ({
     page,
   }) => {
-    await loginAsUser(page, moderatorId)
+    await using cleanup = new AsyncDisposableStack()
+    await loginAsModerator(page, cleanup)
+    const reportedPostTitle = await seedReportedPost(cleanup)
     await navigateTo(page, flatReportsUrl)
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
 
-    // Select the first report row to trigger the bulk toolbar
-    const firstCheckbox = page.getByTestId('report-row-checkbox').first()
-    await expect(firstCheckbox).toBeVisible()
-    await firstCheckbox.click()
+    const reportCheckbox = page
+      .getByTestId('report-row')
+      .filter({ hasText: reportedPostTitle })
+      .getByTestId('report-row-checkbox')
+    await expect(reportCheckbox).toBeVisible()
+    await reportCheckbox.click()
 
     // Toolbar should now render (selectedCount > 0)
     await expect(page.getByTestId('moderation-selected-count')).toBeVisible()
@@ -131,7 +130,8 @@ test.describe('site moderator — bulk-remove restriction', () => {
 
 test.describe('site moderator — /appeals access', () => {
   test('moderator sees the appeals page heading', async ({ page }) => {
-    await loginAsUser(page, moderatorId)
+    await using cleanup = new AsyncDisposableStack()
+    await loginAsModerator(page, cleanup)
     await navigateTo(page, '/appeals')
 
     await expect(page.getByTestId('appeals-heading')).toBeVisible()
@@ -140,7 +140,8 @@ test.describe('site moderator — /appeals access', () => {
 
 test.describe('site moderator — /admin/modlog access denied', () => {
   test('moderator is redirected away from /admin/modlog (admin-only)', async ({ page }) => {
-    await loginAsUser(page, moderatorId)
+    await using cleanup = new AsyncDisposableStack()
+    await loginAsModerator(page, cleanup)
     await navigateTo(page, '/admin/modlog')
 
     // requireAdmin() redirects non-admins off /admin/modlog — assert we are
@@ -153,7 +154,9 @@ test.describe('site moderator — /admin/modlog access denied', () => {
 
 test.describe('site moderator — /user/:id/admin access denied', () => {
   test('moderator cannot access user admin panel (returns 404)', async ({ page }) => {
-    await loginAsUser(page, moderatorId)
+    await using cleanup = new AsyncDisposableStack()
+    await loginAsModerator(page, cleanup)
+    const targetUserId = await seedTargetUser(cleanup)
     await navigateTo(page, `/user/${targetUserId}/admin`)
 
     // notFound() renders the 404 status page — assert the positive condition first
@@ -172,13 +175,18 @@ test.describe('admin positive controls', () => {
   })
 
   test('admin: Remove button is enabled after selecting a row', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const reportedPostTitle = await seedReportedPost(cleanup)
     await navigateTo(page, flatReportsUrl)
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
 
-    const firstCheckbox = page.getByTestId('report-row-checkbox').first()
-    await expect(firstCheckbox).toBeVisible()
-    await firstCheckbox.click()
+    const reportCheckbox = page
+      .getByTestId('report-row')
+      .filter({ hasText: reportedPostTitle })
+      .getByTestId('report-row-checkbox')
+    await expect(reportCheckbox).toBeVisible()
+    await reportCheckbox.click()
 
     await expect(page.getByTestId('moderation-selected-count')).toBeVisible()
     await expect(page.getByTestId('bulk-remove-button')).toBeEnabled()
@@ -208,6 +216,8 @@ test.describe('admin positive controls', () => {
   })
 
   test('admin can access user admin panel', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const targetUserId = await seedTargetUser(cleanup)
     await navigateTo(page, `/user/${targetUserId}/admin`)
 
     await expect(page.getByTestId('user-administration-title')).toBeVisible()
