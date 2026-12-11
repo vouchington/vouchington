@@ -3,26 +3,37 @@ import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getMyFinancialProfileClient } from '@/lib/api/client/financial-profile'
 import type { FinancialProfile } from '@/types/my'
-import type { StructuredDataState } from '../../experience-fields-state'
+import { prepareDataForVertical, type StructuredDataState } from '../../experience-fields-state'
 import { useExperienceProfileState } from '../use-experience-profile-state'
 
 vi.mock(import('@/lib/api/client/financial-profile'), () => ({
   getMyFinancialProfileClient: vi.fn<typeof getMyFinancialProfileClient>(),
 }))
 
-const memberProfile = { currency: 'usd', credit_score_range: '670-739' } as FinancialProfile
+const memberProfile = {
+  currency: 'cad',
+  credit_score_range: '670-739',
+  total_credit_limit: { amount: 1_000_000, currency: 'cad' },
+} as FinancialProfile
 
-function useProfileForm(isEdit: boolean) {
-  const [structuredData, setStructuredData] = useState<StructuredDataState>({
-    topic_ids: ['card-topic'],
-    credit_score_range: '740-799',
-  })
+function useProfileForm(isEdit: boolean, draft: StructuredDataState = {}) {
+  const [structuredData, setStructuredData] = useState<StructuredDataState>(() =>
+    prepareDataForVertical(
+      'credit_card',
+      {
+        topic_ids: ['card-topic'],
+        credit_score_range: '740-799',
+        ...draft,
+      },
+      null,
+    ),
+  )
   const [saveToProfile, setSaveToProfile] = useState(true)
   const profileState = useExperienceProfileState({
     currentUserId: 'author',
     initialSubjectId: isEdit ? 'member-individual' : undefined,
     isEdit,
-    initialLoadFailed: isEdit,
+    initialLoadFailed: true,
     experienceTemplateKey: 'credit_card',
     setStructuredData,
     setSaveToProfile,
@@ -55,7 +66,31 @@ describe('experience subject prefill', () => {
     await waitFor(() => expect(result.current.profile).toBe(memberProfile))
     expect(getMyFinancialProfileClient).toHaveBeenCalledWith('member-individual')
     expect(result.current.structuredData.credit_score_range).toBe('740-799')
+    expect(result.current.structuredData).not.toHaveProperty('total_credit_limit_all_cards')
     expect(result.current.subjectIndividualId).toBeUndefined()
+  })
+
+  it('adopts the profile currency and balances after retrying a failed initial read', async () => {
+    const { result } = renderHook(() => useProfileForm(false))
+
+    act(() => result.current.handleRetry())
+
+    await waitFor(() =>
+      expect(result.current.structuredData).toMatchObject({
+        currency: 'cad',
+        total_credit_limit_all_cards: memberProfile.total_credit_limit,
+      }),
+    )
+  })
+
+  it('retains the author’s chosen currency after retrying a failed initial read', async () => {
+    const { result } = renderHook(() => useProfileForm(false, { currency: 'usd' }))
+
+    act(() => result.current.handleRetry())
+
+    await waitFor(() => expect(result.current.profile).toBe(memberProfile))
+    expect(result.current.structuredData.currency).toBe('usd')
+    expect(result.current.structuredData).not.toHaveProperty('total_credit_limit_all_cards')
   })
 
   it('allows the selected member’s profile to be retried after a failed request', async () => {

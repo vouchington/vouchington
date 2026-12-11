@@ -34,6 +34,12 @@ export async function upsertUserFinancialProfile(
           AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
           AND experience.subject_individual_id IS NOT NULL
           AND experience.template_key IN ('credit_card', 'bank_account')
+          AND (
+            experience.subject_household_member_id IS NULL OR EXISTS (
+              SELECT 1 FROM users subject
+              WHERE subject.individual_id = experience.subject_individual_id AND subject.deleted_at IS NULL
+            )
+          )
       `)
   const individualId = ownerResult.rows[0]?.individual_id
   assert(
@@ -91,6 +97,7 @@ export async function upsertUserFinancialProfile(
   if (input.cards_opened_24m !== undefined)
     updates.push(sql`cards_opened_24m = ${input.cards_opened_24m}`)
 
+  // lock-reason: prevents a delegated financial-profile write after revocation; membership removal and account deletion.
   const statement = sql`/* upsertUserFinancialProfile */
     INSERT INTO individual_financial_profiles (
       individual_id,
@@ -112,16 +119,25 @@ export async function upsertUserFinancialProfile(
       ${currency},
       ${input.years_of_credit_history ?? null},
       ${input.hard_inquiries_12m ?? null},
-      ${input.cards_opened_24m ?? null}`
-  if (experiencePostId !== undefined) {
-    // Recheck the private subject in the writing snapshot in case the membership was removed.
-    statement.append(sql`
-      WHERE EXISTS (
-        SELECT 1 FROM experiences
-        WHERE post_id = ${experiencePostId} AND subject_individual_id = ${individualId}
-          AND template_key IN ('credit_card', 'bank_account')
-      )`)
-  }
+      ${input.cards_opened_24m ?? null}
+      WHERE ${experiencePostId ?? null}::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM experiences experience
+        JOIN posts post ON post.id = experience.post_id
+        WHERE experience.post_id = ${experiencePostId ?? null}
+          AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
+          AND experience.subject_individual_id = ${individualId}
+          AND experience.template_key IN ('credit_card', 'bank_account')
+          AND (
+            experience.subject_household_member_id IS NULL OR EXISTS (
+              SELECT 1 FROM users subject
+              JOIN household_members member ON member.individual_id = subject.individual_id
+              WHERE subject.individual_id = ${individualId} AND subject.deleted_at IS NULL
+                AND member.id = experience.subject_household_member_id
+              FOR SHARE OF subject NOWAIT
+              FOR KEY SHARE OF member NOWAIT
+            )
+          )
+      )`
   statement.append(sql` ON CONFLICT (individual_id) DO UPDATE SET `)
   if (updates.length === 0)
     updates.push(sql`currency_code = individual_financial_profiles.currency_code`)
@@ -153,6 +169,8 @@ export async function upsertUserFinancialProfile(
     ;({ rows } = await transactionQuery<UserFinancialProfileRow>(statement))
   } catch (err) {
     const pgError = err as { code?: string }
+    if (pgError.code === '55P03')
+      assert(false, 409, 'The experience subject is changing. Try again.')
     if (pgError.code === '23503') assert(false, 422, 'currency must be supported')
     if (pgError.code === '23514' || pgError.code === '22003') {
       assert(false, 422, 'financial profile money is outside the supported range')

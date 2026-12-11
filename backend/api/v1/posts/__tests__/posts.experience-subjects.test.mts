@@ -4,6 +4,8 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { createPost } from '@services/posts/create'
 import { rejectQuery } from '@voucha/test-helpers/injected-failures'
 import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
+import { deleteTestHouseholdMembership } from '@voucha/test-helpers/entities/households'
+import { softDeleteUser } from '@voucha/test-helpers/entities/users-lifecycle'
 import {
   approveTestPost,
   CONTRIBUTING_USER_AGE_MS,
@@ -48,6 +50,40 @@ async function setupHousehold() {
 }
 
 describe('household experience subjects', () => {
+  it('denies delegated financial profile access when a member deletes their account', async () => {
+    const { member, ownerRequest, experience } = await setupHousehold()
+    const subject = { subject_individual_id: member.individual_id }
+    const created = await ownerRequest
+      .post('/api/v1/posts')
+      .send({ ...experience, ...subject, post_type: 'experience' })
+      .expect(201)
+    await softDeleteUser(member.id)
+
+    await ownerRequest.get('/api/v1/my/financial-profile').query(subject).expect(404)
+    await ownerRequest
+      .put('/api/v1/my/financial-profile')
+      .query({ experience_post_id: created.body.post.id })
+      .send({ credit_score_range: '740-799' })
+      .expect(404)
+  })
+
+  it('rejects a financial profile update while the subject membership is being removed', async () => {
+    const { member, ownerRequest, membership, experience } = await setupHousehold()
+    const created = await ownerRequest
+      .post('/api/v1/posts')
+      .send({ ...experience, subject_individual_id: member.individual_id, post_type: 'experience' })
+      .expect(201)
+
+    await withPostgresTransactionForTest(async query => {
+      await deleteTestHouseholdMembership(membership.id, { query })
+      await ownerRequest
+        .put('/api/v1/my/financial-profile')
+        .query({ experience_post_id: created.body.post.id })
+        .send({ credit_score_range: '740-799' })
+        .expect(409)
+    })
+  })
+
   it('prefills and saves the selected member profile, and keeps the subject private', async () => {
     const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
     const subject = { individual_id: member.individual_id, name: member.username }

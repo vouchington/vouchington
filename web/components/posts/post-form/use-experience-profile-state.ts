@@ -45,7 +45,10 @@ export function useExperienceProfileState({
       )
       if (requestId !== requestIdRef.current) return
       setProfile(response.financial_profile)
-      if (experienceTemplateKey === 'credit_card' || experienceTemplateKey === 'bank_account') {
+      if (
+        !isEdit &&
+        (experienceTemplateKey === 'credit_card' || experienceTemplateKey === 'bank_account')
+      ) {
         const loadedProfile = response.financial_profile
         setStructuredData(previous =>
           prepareDataForVertical(experienceTemplateKey, previous, loadedProfile),

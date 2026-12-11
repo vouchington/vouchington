@@ -76,6 +76,7 @@ export async function getUserFinancialProfile(
         OR EXISTS (
           SELECT 1 FROM households h
           JOIN household_members hm ON hm.household_id = h.id
+          JOIN users subject ON subject.individual_id = hm.individual_id AND subject.deleted_at IS NULL
           WHERE h.owner_user_id = u.id AND hm.individual_id = ${subjectIndividualId}
         )
       )`)

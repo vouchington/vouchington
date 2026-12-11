@@ -16,7 +16,7 @@ export function getPostStructuredData(input: ExperienceSubmission) {
     schema_version: _schemaVersion,
     ...fields
   } = input.structuredData
-  return Object.fromEntries(
+  const data = Object.fromEntries(
     Object.entries(fields).filter(
       ([key, value]) =>
         value != null &&
@@ -24,6 +24,13 @@ export function getPostStructuredData(input: ExperienceSubmission) {
         !(input.experienceTemplateKey === 'bank_account' && key === 'total_credit_limit_all_cards'),
     ),
   )
+  if (
+    input.experienceTemplateKey === 'credit_card' ||
+    input.experienceTemplateKey === 'bank_account'
+  ) {
+    data.currency ??= 'usd'
+  }
+  return data
 }
 
 export function hasExperienceSubmissionChanged(input: ExperienceSubmission, post: Post): boolean {
