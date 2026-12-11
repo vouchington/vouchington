@@ -10,6 +10,7 @@ export type ExperienceSeriesPostFields = {
   }
   can_add_experience_follow_up?: boolean
   experience_series_anonymity_locked?: boolean
+  can_follow_experience_series?: boolean
 }
 
 export type ExperienceTemplateKey =

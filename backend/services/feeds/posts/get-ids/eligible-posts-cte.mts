@@ -60,6 +60,7 @@ export function appendEligiblePostsSelect(
       SELECT
         posts.id,
         posts.post_type,
+        posts.experience_series_id,
         posts.created_at,
         posts.created_by_id,
         posts.broadcast,

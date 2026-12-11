@@ -15,6 +15,24 @@ type SeriesRow = {
   slug: string | null
 }
 
+export async function getExperienceSeriesForMember(currentUser: PrivateUser, postId: string) {
+  const visible = buildDirectPostEligibilityFilter('member', 'member', {
+    currentUserId: currentUser.id,
+    isModerationStaff: isModerationStaff(currentUser),
+  })
+  const statement = sql`/* getExperienceSeriesForMember */
+      SELECT member.experience_series_id
+      FROM posts member
+      WHERE member.id = ${postId}
+        AND member.experience_series_id IS NOT NULL
+        AND member.deleted_at IS NULL AND `
+  statement.append(visible)
+  const {
+    rows: [member],
+  } = await read<{ experience_series_id: string }>(statement, { readOnly: false })
+  return member?.experience_series_id
+}
+
 export async function attachExperienceSeriesPreviews<T extends Post | null | undefined>(
   currentUser: PrivateUser | null | undefined,
   posts: T[],

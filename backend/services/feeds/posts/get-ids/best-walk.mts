@@ -22,7 +22,7 @@ export function appendBestWalk(
       SELECT eligible_posts.id AS result_id, 'direct'::text AS delivery_type,
         NULL::uuid AS shared_by_id, NULL::timestamptz AS shared_at
       WHERE `)
-    .append(buildDirectMatchCondition(options))
+    .append(buildDirectMatchCondition({ ...options, currentUserId }))
   if (cutoff)
     query.append(sql`
         AND eligible_posts.id >= ${getMinUuidv7ForDate(cutoff)}`)

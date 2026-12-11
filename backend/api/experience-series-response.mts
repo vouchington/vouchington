@@ -46,6 +46,7 @@ export async function postDetailWithExperienceSeries(
     ...(currentUser?.id === post.created_by_id &&
       !post.archived_at && { can_add_experience_follow_up: true }),
     ...(canUpdatePost && rows.length > 0 && { experience_series_anonymity_locked: true }),
+    ...(currentUser && rows.length > 0 && { can_follow_experience_series: true }),
     experience_series_neighbors: { previous, next },
   }
 }

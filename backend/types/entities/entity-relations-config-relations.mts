@@ -40,6 +40,10 @@ export const entityRelations: EntityRelations = {
       hide: {},
       mentioned: {},
     },
+    experience_series: {
+      follow: {},
+      subscribe: {},
+    },
     topic: {
       category: {},
       follow: {},

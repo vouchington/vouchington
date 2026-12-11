@@ -35,7 +35,7 @@ CREATE INDEX IF NOT EXISTS idx_experience_series__author_user_id
 CREATE INDEX IF NOT EXISTS idx_experience_series__subject_individual_id
   ON experience_series (subject_individual_id) WHERE subject_individual_id IS NOT NULL;
 
-COMMENT ON TABLE experience_series IS 'Groups follow-up experiences for reading and saved-post notifications. The scheduled series cleanup retires rows with no live members.';
+COMMENT ON TABLE experience_series IS 'Groups follow-up experiences for reading, feeds and subscriptions. The scheduled series cleanup retires rows with no live members.';
 COMMENT ON COLUMN experience_series.id IS 'UUIDv7 of the first experience. Also bounds the post partitions a series can occupy.';
 COMMENT ON COLUMN experience_series.author_user_id IS 'Only this author may add follow-ups.';
 COMMENT ON COLUMN experience_series.subject_individual_id IS 'Subject shared by each member of the series.';

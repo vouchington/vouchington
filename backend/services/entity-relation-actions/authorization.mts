@@ -72,6 +72,7 @@ export async function currentUserCanBookmarkTarget(
       }
     case 'card':
     case 'discussion':
+    case 'experience_series':
     case 'image':
     case 'referral_program':
     case 'remote_actor':

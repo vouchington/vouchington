@@ -66,10 +66,6 @@ describe('experience series', () => {
     }
 
     const first = await createExperience(0)
-    const saver = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
-    const saverRequest = createRequest()
-    await saverRequest.authenticateAs(saver)
-    await saverRequest.put(`/api/v1/bookmarks/post/${first}/save`).expect(200)
     const second = await createExperience(1, first)
     const members = [first, second, ...(await seedExperienceSeriesMembers(first, author.id, 11))]
     // The author can pick any earlier member. It still appends to the existing series.
@@ -100,11 +96,86 @@ describe('experience series', () => {
     expect(neighborIds(search.body.posts[anchor].experience_series_preview)).toEqual(
       members.slice(-5).toReversed(),
     )
-    const snapshot = await getPostNotificationSnapshot(followUp)
+    await request.patch(`/api/v1/posts/${first}`).send({ is_anonymous: true }).expect(422)
+  })
+
+  it('delivers by series follow and subscription after the first post is deleted', async () => {
+    const [author, follower, subscriber, saver] = await Promise.all([
+      createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+      createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+      createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+      createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+    ])
+    const [authorRequest, followerRequest, subscriberRequest, saverRequest] = [
+      createRequest(),
+      createRequest(),
+      createRequest(),
+      createRequest(),
+    ] as const
+    const [topic] = await Promise.all([
+      insertTestTopic({
+        name: `Delivery series ${author.id}`,
+        slug: `series-delivery-${author.id}`,
+        createdById: author.id,
+      }),
+      authorRequest.authenticateAs(author),
+      followerRequest.authenticateAs(follower),
+      subscriberRequest.authenticateAs(subscriber),
+      saverRequest.authenticateAs(saver),
+    ])
+    async function createExperience(title: string, anchor?: string) {
+      const { body } = await authorRequest
+        .post('/api/v1/posts')
+        .send({
+          post_type: 'experience',
+          title,
+          markdown: 'I received an update about my application.',
+          experience_template_key: null,
+          follow_up_to_post_id: anchor,
+          structured_data: {
+            topic_ids: [topic],
+            outcome_text: 'Received an update',
+            application_date: '2026-11-02',
+          },
+        })
+        .expect(201)
+      const id = body.post.id as string
+      await approveTestPost(id)
+      return id
+    }
+
+    const first = await createExperience('My application report')
+    const second = await createExperience('The application is under review', first)
+    const firstSeries = `/api/v1/bookmarks/experience_series/${first}`
+    await Promise.all([
+      followerRequest.put(`${firstSeries}/follow`).expect(200),
+      subscriberRequest.put(`${firstSeries}/subscribe`).expect(200),
+      saverRequest.put(`/api/v1/bookmarks/post/${second}/save`).expect(200),
+    ])
+    await authorRequest.delete(`/api/v1/posts/${first}`).expect(204)
+    const followUp = await createExperience('The application was approved', second)
+    const feed = '/api/v1/feeds/posts/any?sort=new'
+    const survivingSeries = `/api/v1/bookmarks/experience_series/${second}`
+    const [followerFeed, subscriberFeed, saverFeed, followerState, subscriberState, snapshot] =
+      await Promise.all([
+        followerRequest.get(feed).expect(200),
+        subscriberRequest.get(feed).expect(200),
+        saverRequest.get(feed).expect(200),
+        followerRequest.get(survivingSeries).expect(200),
+        subscriberRequest.get(survivingSeries).expect(200),
+        getPostNotificationSnapshot(followUp),
+      ])
+    expect(followerFeed.body.posts).toHaveProperty(followUp)
+    expect(subscriberFeed.body.posts).not.toHaveProperty(followUp)
+    expect(saverFeed.body.posts).not.toHaveProperty(followUp)
+    expect(followerState.body.bookmarks).toEqual({ follow: true })
+    expect(subscriberState.body.bookmarks).toEqual({ subscribe: true })
     expect(snapshot).not.toBeNull()
     const recipients = await insertPostNotificationBatch(snapshot!, { afterUserId: null, limit: 5 })
-    expect(recipients.map(row => row.user_id)).toEqual([saver.id])
-    await request.patch(`/api/v1/posts/${first}`).send({ is_anonymous: true }).expect(422)
+    expect(recipients.map(row => row.user_id)).toEqual([subscriber.id])
+    await followerRequest.delete(`${survivingSeries}/follow`).expect(204)
+    const unfollowedFeed = await followerRequest.get(feed).expect(200)
+    expect(unfollowedFeed.body.posts).not.toHaveProperty(followUp)
   })
 
   it('restricts follow-ups to the author and preserves anonymity', async () => {

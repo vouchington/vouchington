@@ -60,6 +60,7 @@ and five later members. Each read applies the viewer's access rules to each memb
 an experience removes it from the series. The daily database retention job removes empty
 series in bounded pages and resumes its scan across runs.
 
-Saving an experience makes the viewer eligible for notifications about future follow-ups.
-The ordinary subscription delivery path checks access and deduplicates recipients who saved
-more than one member or also subscribed through a topic.
+Saving an experience bookmarks that post. Members can follow a series to see its follow-ups
+in their personalized feed, and independently subscribe for notifications about new follow-ups.
+Both actions apply to the series and survive deletion of an individual experience. Feed and
+notification delivery check access, and notifications deduplicate recipients across subscriptions.

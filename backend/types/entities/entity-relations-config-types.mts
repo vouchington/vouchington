@@ -1,6 +1,7 @@
 export type EntityRelationEntityType =
   | 'user'
   | 'post'
+  | 'experience_series'
   | 'topic'
   | 'topic_alias'
   | 'rss_feed'
