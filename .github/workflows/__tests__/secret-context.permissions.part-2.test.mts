@@ -25,7 +25,7 @@ function pathFilterSection(workflow: string, filterName: string): string {
 
 describe('secret-backed workflow context gates (permissions and security)', () => {
   it('passes trusted context into the single backend workflow call', () => {
-    const workflow = read('.github/workflows/backend.yml')
+    const workflow = read('.github/workflows/backend-web.yml')
     const staticAnalysis = jobSection(read('.github/workflows/static.yml'), 'static-code-analysis')
     const backendUnit = jobSection(workflow, 'test-backend-unit')
     const backendIntegration = jobSection(workflow, 'test-backend-credentialed')
@@ -79,7 +79,9 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     ]
 
     for (const [area, job] of coverageTransportJobs) {
-      const workflow = read(`.github/workflows/${area}.yml`)
+      const workflow = read(
+        `.github/workflows/${area === 'backend' || area === 'web' ? 'backend-web' : area}.yml`,
+      )
       const section = jobSection(workflow, job)
 
       expect(section).toContain('permissions:')
@@ -90,7 +92,9 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     }
 
     for (const [area, job] of localOnlyJobs) {
-      const workflow = read(`.github/workflows/${area}.yml`)
+      const workflow = read(
+        `.github/workflows/${area === 'backend' || area === 'web' ? 'backend-web' : area}.yml`,
+      )
       const section = jobSection(workflow, job)
 
       expect(section).toContain('permissions:')
@@ -99,7 +103,7 @@ describe('secret-backed workflow context gates (permissions and security)', () =
       expect(section).not.toContain('secrets: inherit')
     }
 
-    const playwrightJob = jobSection(read('.github/workflows/web.yml'), 'test-playwright')
+    const playwrightJob = jobSection(read('.github/workflows/backend-web.yml'), 'test-playwright')
     expect(playwrightJob).toContain('permissions:')
     expect(playwrightJob).toContain('contents: read')
     expect(playwrightJob).not.toContain('id-token: write')
@@ -112,14 +116,19 @@ describe('secret-backed workflow context gates (permissions and security)', () =
       ['backend', 'changes'],
       ['static', 'static-code-analysis'],
     ]) {
-      const section = jobSection(read(`.github/workflows/${area}.yml`), job)
+      const section = jobSection(
+        read(
+          `.github/workflows/${area === 'backend' || area === 'web' ? 'backend-web' : area}.yml`,
+        ),
+        job,
+      )
 
       expect(section).toContain('permissions:')
       expect(section).toContain('contents: read')
       expect(section).not.toContain('id-token: write')
     }
 
-    expect(jobSection(read('.github/workflows/backend.yml'), 'changes')).toContain(
+    expect(jobSection(read('.github/workflows/backend-web.yml'), 'changes')).toContain(
       'pull-requests: read',
     )
   })

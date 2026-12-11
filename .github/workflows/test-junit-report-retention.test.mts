@@ -95,7 +95,10 @@ describe('JUnit report retention', () => {
     expect(writerIndex).toBeGreaterThan(clearIndex)
     expect(uploaderIndex).toBeGreaterThan(writerIndex)
     expect(uploader).toMatchObject({
-      if: '${{ !cancelled() }}',
+      if:
+        report.file === 'storybook.yml'
+          ? "${{ !cancelled() && inputs.browser_test_selection != '[]' }}"
+          : '${{ !cancelled() }}',
       'continue-on-error': true,
       with: {
         'if-no-files-found': 'ignore',

@@ -32,7 +32,7 @@ describe('backend live-provider workflow', () => {
   it('is reachable only by dispatch and as a called workflow, never from a PR or merge group', () => {
     expect(Object.keys(workflow.on).toSorted()).toEqual(['workflow_call', 'workflow_dispatch'])
 
-    const callers = ['.github/workflows/nightly.yml', '.github/workflows/backend.yml'].map(
+    const callers = ['.github/workflows/nightly.yml', '.github/workflows/backend-web.yml'].map(
       path =>
         [
           path,
@@ -43,7 +43,7 @@ describe('backend live-provider workflow', () => {
     )
     expect(callers.map(([path, jobs]) => [path, jobs.length])).toEqual([
       ['.github/workflows/nightly.yml', 1],
-      ['.github/workflows/backend.yml', 0],
+      ['.github/workflows/backend-web.yml', 0],
     ])
   })
 

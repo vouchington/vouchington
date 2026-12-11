@@ -2536,32 +2536,50 @@
       - types: [ready_for_review, converted_to_draft]
     jobInventory:
       .github/workflows/actionlint.yml: [actionlint]
-      .github/workflows/backend.yml:
+      .github/workflows/backend-web.yml:
         [
           backend,
           backend-smoke,
           cancel-backend-smoke,
           cancel-prepare-postgres,
           cancel-publish-backend-images,
+          cancel-publish-web-images,
           cancel-static-backend,
+          cancel-storybook,
           cancel-test-backend-modules,
           cancel-test-backend-unit,
           cancel-test-explain-analyze,
+          cancel-test-playwright,
           cancel-test-postgres-schema,
+          cancel-test-web,
+          cancel-test-web-api,
+          cancel-test-web-integration,
           cancel-typecheck-bun,
           changes,
           coverage,
           explain-shard-selection-shadow-report,
+          plan,
           prepare-postgres,
           publish-backend-images,
+          publish-web-images,
           static-backend,
+          static-web,
+          storybook,
           test-backend-credentialed,
           test-backend-modules,
           test-backend-unit,
           test-explain-analyze,
+          test-playwright,
+          test-playwright-credentialed,
           test-postgres-schema,
+          test-web,
+          test-web-api,
+          test-web-integration,
           typecheck-bun,
           validate-backend-images,
+          validate-web-images,
+          web,
+          web-coverage,
         ]
       .github/workflows/cancel-dequeued-merge-group-runs.yml: [cancel]
       .github/workflows/cancel-replaced-merge-group-runs.yml: [cancel]
@@ -2673,7 +2691,6 @@
       .github/workflows/tests-web-api.yml: [prep, web-api-tests]
       .github/workflows/tests-web-integration.yml: [prep, web-integration-tests]
       .github/workflows/tests-web.yml: [prep, web-tests]
-      .github/workflows/test-plan-shadow.yml: [shadow]
       .github/workflows/tooling.yml:
         [
           cancel-initialize-smoke-test,
@@ -2688,39 +2705,18 @@
           test-ts-shared,
           tooling,
         ]
-      .github/workflows/web.yml:
-        [
-          cancel-publish-web-images,
-          cancel-storybook,
-          cancel-test-playwright,
-          cancel-test-web,
-          cancel-test-web-api,
-          cancel-test-web-integration,
-          changes,
-          coverage,
-          publish-web-images,
-          static-web,
-          storybook,
-          test-playwright,
-          test-playwright-credentialed,
-          test-web,
-          test-web-api,
-          test-web-integration,
-          validate-web-images,
-          web,
-        ]
       ci/no-mistakes-workflows/ci-path-coverage.yml: [detect-changes]
     requiredJobs:
       - '.github/workflows/static.yml#static'
-      - '.github/workflows/backend.yml#backend'
-      - '.github/workflows/web.yml#web'
+      - '.github/workflows/backend-web.yml#backend'
+      - '.github/workflows/backend-web.yml#web'
       - '.github/workflows/cloudflare-worker.yml#cloudflare-worker'
       - '.github/workflows/lambdas.yml#lambdas'
       - '.github/workflows/tooling.yml#tooling'
       - '.github/workflows/gitleaks.yml#gitleaks'
     requiredDirectEdges:
-      - - '.github/workflows/backend.yml#changes'
-        - '.github/workflows/backend.yml#backend-smoke'
+      - - '.github/workflows/backend-web.yml#changes'
+        - '.github/workflows/backend-web.yml#backend-smoke'
       - - '.github/workflows/explain-analyze.yml#prepare-postgres'
         - '.github/workflows/explain-analyze.yml#seed-explain'
       - - '.github/workflows/explain-analyze.yml#seed-explain'
@@ -2735,22 +2731,22 @@
         - '.github/workflows/checks-backend-smoke.yml#smoke'
       - - '.github/workflows/tests-postgres-schema.yml#prepare-postgres'
         - '.github/workflows/tests-postgres-schema.yml#postgres-schema-tests'
-      - - '.github/workflows/backend.yml#changes'
-        - '.github/workflows/backend.yml#prepare-postgres'
-      - - '.github/workflows/backend.yml#prepare-postgres'
-        - '.github/workflows/backend.yml#test-backend-unit'
-      - - '.github/workflows/backend.yml#prepare-postgres'
-        - '.github/workflows/backend.yml#test-explain-analyze'
-      - - '.github/workflows/backend.yml#prepare-postgres'
-        - '.github/workflows/backend.yml#backend-smoke'
-      - - '.github/workflows/backend.yml#prepare-postgres'
-        - '.github/workflows/backend.yml#test-postgres-schema'
-      - - '.github/workflows/backend.yml#prepare-postgres'
-        - '.github/workflows/backend.yml#test-backend-credentialed'
-      - - '.github/workflows/backend.yml#prepare-postgres'
-        - '.github/workflows/backend.yml#coverage'
-      - - '.github/workflows/backend.yml#prepare-postgres'
-        - '.github/workflows/backend.yml#backend'
+      - - '.github/workflows/backend-web.yml#changes'
+        - '.github/workflows/backend-web.yml#prepare-postgres'
+      - - '.github/workflows/backend-web.yml#prepare-postgres'
+        - '.github/workflows/backend-web.yml#test-backend-unit'
+      - - '.github/workflows/backend-web.yml#prepare-postgres'
+        - '.github/workflows/backend-web.yml#test-explain-analyze'
+      - - '.github/workflows/backend-web.yml#prepare-postgres'
+        - '.github/workflows/backend-web.yml#backend-smoke'
+      - - '.github/workflows/backend-web.yml#prepare-postgres'
+        - '.github/workflows/backend-web.yml#test-postgres-schema'
+      - - '.github/workflows/backend-web.yml#prepare-postgres'
+        - '.github/workflows/backend-web.yml#test-backend-credentialed'
+      - - '.github/workflows/backend-web.yml#prepare-postgres'
+        - '.github/workflows/backend-web.yml#coverage'
+      - - '.github/workflows/backend-web.yml#prepare-postgres'
+        - '.github/workflows/backend-web.yml#backend'
       - - '.github/workflows/main-backend.yml#detect-image-publication'
         - '.github/workflows/main-backend.yml#backend-deploy-intent'
       - - '.github/workflows/main-backend.yml#detect-image-publication'
@@ -2764,12 +2760,10 @@
       - - '.github/workflows/main-web.yml#resolve-published-images'
         - '.github/workflows/main-web.yml#web-deploy-intent'
     exactCallerJobs:
-      .github/workflows/backend.yml: []
-      .github/workflows/web.yml: []
       .github/workflows/prepare-postgres.yml:
         - '.github/workflows/main-tests.yml#prepare-postgres'
         - '.github/workflows/nightly.yml#prepare-postgres'
-        - '.github/workflows/backend.yml#prepare-postgres'
+        - '.github/workflows/backend-web.yml#prepare-postgres'
         - '.github/workflows/tests-backend-credentialed.yml#prepare-postgres'
         - '.github/workflows/tests-backend-unit.yml#prepare-postgres'
         - '.github/workflows/tests-postgres-schema.yml#prepare-postgres'
@@ -2779,59 +2773,58 @@
         - '.github/workflows/tests-backend-live-providers.yml#prepare-postgres'
       .github/workflows/checks-backend-smoke.yml:
         - '.github/workflows/main-tests.yml#backend-smoke'
-        - '.github/workflows/backend.yml#backend-smoke'
+        - '.github/workflows/backend-web.yml#backend-smoke'
       .github/workflows/checks-static.yml:
         - '.github/workflows/nightly.yml#static-backend'
         - '.github/workflows/nightly.yml#static-web'
-        - '.github/workflows/backend.yml#static-backend'
+        - '.github/workflows/backend-web.yml#static-backend'
         - '.github/workflows/cloudflare-worker.yml#static-cloudflare-worker'
         - '.github/workflows/lambdas.yml#static-lambdas'
-        - '.github/workflows/web.yml#static-web'
+        - '.github/workflows/backend-web.yml#static-web'
       .github/workflows/ci-area-coverage.yml:
-        - '.github/workflows/backend.yml#coverage'
+        - '.github/workflows/backend-web.yml#coverage'
         - '.github/workflows/cloudflare-worker.yml#coverage'
         - '.github/workflows/lambdas.yml#coverage'
         - '.github/workflows/tooling.yml#coverage'
-        - '.github/workflows/web.yml#coverage'
+        - '.github/workflows/backend-web.yml#web-coverage'
       .github/workflows/ci-detect-changes.yml:
-        - '.github/workflows/backend.yml#changes'
+        - '.github/workflows/backend-web.yml#changes'
         - '.github/workflows/cloudflare-worker.yml#changes'
         - '.github/workflows/lambdas.yml#changes'
         - '.github/workflows/tooling.yml#changes'
-        - '.github/workflows/web.yml#changes'
       .github/workflows/cloudflare-worker.yml:
         - '.github/workflows/nightly.yml#cloudflare-worker'
       .github/workflows/explain-analyze.yml:
         - '.github/workflows/main-tests.yml#explain-analyze'
-        - '.github/workflows/backend.yml#test-explain-analyze'
+        - '.github/workflows/backend-web.yml#test-explain-analyze'
       .github/workflows/initialize-smoke-test.yml:
         - '.github/workflows/tooling.yml#initialize-smoke-test'
       .github/workflows/lambdas.yml:
         - '.github/workflows/nightly.yml#lambdas'
       .github/workflows/publish-backend-images.yml:
-        - '.github/workflows/backend.yml#publish-backend-images'
-        - '.github/workflows/backend.yml#validate-backend-images'
+        - '.github/workflows/backend-web.yml#publish-backend-images'
+        - '.github/workflows/backend-web.yml#validate-backend-images'
       .github/workflows/publish-web-images.yml:
-        - '.github/workflows/web.yml#publish-web-images'
-        - '.github/workflows/web.yml#validate-web-images'
+        - '.github/workflows/backend-web.yml#publish-web-images'
+        - '.github/workflows/backend-web.yml#validate-web-images'
       .github/workflows/static-code-analysis.yml:
         - '.github/workflows/static.yml#static-code-analysis'
       .github/workflows/static.yml:
         - '.github/workflows/nightly.yml#static'
       .github/workflows/storybook.yml:
         - '.github/workflows/main-tests.yml#storybook'
-        - '.github/workflows/web.yml#storybook'
+        - '.github/workflows/backend-web.yml#storybook'
       .github/workflows/tests-backend-credentialed.yml:
         - '.github/workflows/nightly.yml#test-backend-credentialed'
-        - '.github/workflows/backend.yml#test-backend-credentialed'
+        - '.github/workflows/backend-web.yml#test-backend-credentialed'
       .github/workflows/tests-backend-live-providers.yml:
         - '.github/workflows/nightly.yml#backend-live-providers'
       .github/workflows/tests-backend-modules.yml:
         - '.github/workflows/main-tests.yml#backend-modules'
-        - '.github/workflows/backend.yml#test-backend-modules'
+        - '.github/workflows/backend-web.yml#test-backend-modules'
       .github/workflows/tests-backend-unit.yml:
         - '.github/workflows/main-tests.yml#backend-unit'
-        - '.github/workflows/backend.yml#test-backend-unit'
+        - '.github/workflows/backend-web.yml#test-backend-unit'
       .github/workflows/tests-cloudflare-worker.yml:
         - '.github/workflows/main-tests.yml#cloudflare-worker'
         - '.github/workflows/cloudflare-worker.yml#test-cloudflare-worker'
@@ -2840,28 +2833,28 @@
         - '.github/workflows/lambdas.yml#test-lambdas'
       .github/workflows/tests-playwright-credentialed.yml:
         - '.github/workflows/nightly.yml#test-playwright-credentialed'
-        - '.github/workflows/web.yml#test-playwright-credentialed'
+        - '.github/workflows/backend-web.yml#test-playwright-credentialed'
       .github/workflows/tests-playwright.yml:
         - '.github/workflows/main-tests.yml#playwright'
-        - '.github/workflows/web.yml#test-playwright'
+        - '.github/workflows/backend-web.yml#test-playwright'
       .github/workflows/tests-portability.yml:
         - '.github/workflows/tooling.yml#test-portability'
       .github/workflows/tests-postgres-schema.yml:
         - '.github/workflows/main-tests.yml#postgres-schema'
-        - '.github/workflows/backend.yml#test-postgres-schema'
+        - '.github/workflows/backend-web.yml#test-postgres-schema'
       .github/workflows/tests-tooling.yml:
         - '.github/workflows/tooling.yml#test-tooling'
       .github/workflows/tests-ts-shared.yml:
         - '.github/workflows/tooling.yml#test-ts-shared'
       .github/workflows/tests-web-api.yml:
         - '.github/workflows/main-tests.yml#web-api'
-        - '.github/workflows/web.yml#test-web-api'
+        - '.github/workflows/backend-web.yml#test-web-api'
       .github/workflows/tests-web-integration.yml:
         - '.github/workflows/main-tests.yml#web-integration'
-        - '.github/workflows/web.yml#test-web-integration'
+        - '.github/workflows/backend-web.yml#test-web-integration'
       .github/workflows/tests-web.yml:
         - '.github/workflows/main-tests.yml#web-vitest'
-        - '.github/workflows/web.yml#test-web'
+        - '.github/workflows/backend-web.yml#test-web'
       .github/workflows/tooling.yml:
         - '.github/workflows/nightly.yml#tooling'
     unlockedWorkflowReasons:
@@ -2900,7 +2893,7 @@
     concurrencyPolicy:
       .github/workflows/actionlint.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha] }
-      .github/workflows/backend.yml:
+      .github/workflows/backend-web.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha, event] }
       .github/workflows/dependency-mirror.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
@@ -2968,11 +2961,7 @@
         { pending: coalesce-latest, cancellation: conditional, scope: [sha, input-resource] }
       .github/workflows/sync-articles.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
-      .github/workflows/test-plan-shadow.yml:
-        { pending: coalesce-latest, cancellation: retain-running, scope: [event] }
       .github/workflows/tooling.yml:
-        { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha, event] }
-      .github/workflows/web.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha, event] }
     forbidConcurrencyGroupCollisions: true
 
@@ -3663,13 +3652,12 @@
   scope: repository
   options:
     workflows:
-      - .github/workflows/backend.yml
       - .github/workflows/cloudflare-worker.yml
       - .github/workflows/gitleaks.yml
       - .github/workflows/lambdas.yml
       - .github/workflows/static.yml
       - .github/workflows/tooling.yml
-      - .github/workflows/web.yml
+      - .github/workflows/backend-web.yml
 
 - name: checkouts are never sparse
   rule: no-sparse-checkout

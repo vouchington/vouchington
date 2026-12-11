@@ -74,7 +74,7 @@ describe('secret-backed workflow context gates (permissions and security)', () =
   })
 
   it('keeps PR-controlled patch coverage uncredentialed', () => {
-    const workflow = read('.github/workflows/backend.yml')
+    const workflow = read('.github/workflows/backend-web.yml')
     const areaCoverageWorkflow = read('.github/workflows/ci-area-coverage.yml')
     const coverageJob = jobSection(areaCoverageWorkflow, 'coverage')
 
@@ -90,7 +90,7 @@ describe('secret-backed workflow context gates (permissions and security)', () =
   })
 
   it('passes trusted_secret_context only to backend area credentialed tests', () => {
-    const workflow = read('.github/workflows/backend.yml')
+    const workflow = read('.github/workflows/backend-web.yml')
     const credentialedJob = jobSection(workflow, 'test-backend-credentialed')
 
     expect(credentialedJob).toContain('uses: ./.github/workflows/tests-backend-credentialed.yml')
@@ -99,10 +99,10 @@ describe('secret-backed workflow context gates (permissions and security)', () =
   })
 
   it('runs Storybook tests through the web area after static analysis', () => {
-    const workflow = read('.github/workflows/web.yml')
+    const workflow = read('.github/workflows/backend-web.yml')
     const runtimeFilters = read('.github/ci-path-filters.yml')
     const storybookJob = jobSection(workflow, 'storybook')
-    const coverageJob = jobSection(workflow, 'coverage')
+    const coverageJob = jobSection(workflow, 'web-coverage')
     const testsJob = jobSection(workflow, 'web')
     const storybookWorkflow = read('.github/workflows/storybook.yml')
 
@@ -113,7 +113,7 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     expect(runtimeFilters).toContain('vitest.config.mts')
     expect(runtimeFilters).toContain('package.json')
     expect(runtimeFilters).toContain('pnpm-lock.yaml')
-    expect(storybookJob).toContain('needs: [changes, static-web]')
+    expect(storybookJob).toContain('needs: [changes, static-web, plan]')
     expect(storybookJob).toContain("needs.changes.outputs.trusted-secret-context == 'true' ||")
     expect(storybookJob).toContain("needs.changes.outputs.dependency-bot-test-context == 'true'")
     expect(storybookJob).toContain('uses: ./.github/workflows/storybook.yml')
@@ -133,11 +133,11 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     )
     expect(storybookJob).not.toContain('secrets: inherit')
     expect(coverageJob).toContain('storybook]')
-    expect(testsJob).toContain('coverage,')
+    expect(testsJob).toContain('web-coverage,')
     expect(storybookWorkflow).toContain('workflow_call:')
     expect(storybookWorkflow).toContain('runs-on: ubuntu-latest')
     expect(storybookWorkflow).toContain(
-      'VITEST_COVERAGE_SCOPE=web-storybook pnpm exec ./ci/with-node-test-options vitest run --bail=3',
+      'VITEST_COVERAGE_SCOPE=web-storybook run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3',
     )
     expect(storybookWorkflow).toContain("VITEST_STORYBOOK_BROWSER_MAX_WORKERS: '1'")
     expect(vitestConfig).toContain('VITEST_STORYBOOK_BROWSER_MAX_WORKERS')

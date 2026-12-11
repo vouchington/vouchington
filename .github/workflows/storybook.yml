@@ -3,6 +3,14 @@ name: Storybook
 on:
   workflow_call:
     inputs:
+      node_test_selection:
+        description: 'Snapshot selection from the PR planner, empty for a full suite'
+        type: string
+        required: false
+      browser_test_selection:
+        description: 'Browser story selection from the PR planner, empty for a full suite'
+        type: string
+        required: false
       cancel_in_progress:
         description: 'Whether newer Storybook runs should cancel older runs for the same concurrency group'
         required: false
@@ -95,14 +103,19 @@ jobs:
         with:
           deadline-seconds: '270'
       - name: Run Storybook snapshots
+        shell: bash
+        if: inputs.node_test_selection != '[]'
         env:
+          CI_TEST_SELECTION: ${{ inputs.node_test_selection }}
           VITEST_CI_REPORTERS: run
           VITEST_JUNIT_OUTPUT_FILE: storybook-test-report.junit.xml
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
-        run: VITEST_COVERAGE_SCOPE=web-storybook pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-storybook
+        run: |
+          source ci/test-plan/vitest-args.sh
+          VITEST_COVERAGE_SCOPE=web-storybook run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-storybook
         timeout-minutes: 3
       - name: Upload Storybook snapshot JUnit report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && inputs.node_test_selection != '[]' }}
         timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -113,12 +126,12 @@ jobs:
           if-no-files-found: warn
       - name: Preserve full web-storybook LCOV
         timeout-minutes: 1
-        if: ${{ !cancelled() && inputs.publish_coverage }}
+        if: ${{ !cancelled() && inputs.publish_coverage && inputs.node_test_selection != '[]' }}
         shell: bash
         run: source .github/workflows/storybook/preserve-node-lcov.sh
       - name: Upload full web-storybook LCOV to GitHub (attempt 1)
         id: full-lcov-1
-        if: ${{ inputs.publish_coverage }}
+        if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' }}
         continue-on-error: true
         timeout-minutes: 1
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
@@ -126,7 +139,7 @@ jobs:
           suite: web-storybook
       - name: Upload full web-storybook LCOV to GitHub (attempt 2)
         id: full-lcov-1-retry
-        if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
+        if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
@@ -135,7 +148,7 @@ jobs:
           name-suffix: -retry
       - name: Require a persisted full web-storybook LCOV
         id: full-lcov-outcome-1
-        if: ${{ inputs.publish_coverage }}
+        if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' }}
         timeout-minutes: 1
         env:
           FAMILY: full-lcov
@@ -144,16 +157,22 @@ jobs:
           RETRY_OUTCOME: ${{ steps.full-lcov-1-retry.outcome }}
         run: node ci/artifact-upload-outcome.mts "$FAMILY" "$SUITE" "$FIRST_OUTCOME" "$RETRY_OUTCOME"
       - name: Install Playwright Chromium
+        if: inputs.browser_test_selection != '[]'
         uses: vouchington/vouchington-tooling/.github/actions/setup-playwright@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
         timeout-minutes: 5
       - name: Clear stale coverage before browser run
+        if: inputs.browser_test_selection != '[]'
         timeout-minutes: 1
         run: rm -f coverage/lcov.info
       - name: Clear stale Storybook browser JUnit report
+        if: inputs.browser_test_selection != '[]'
         timeout-minutes: 1
         run: rm -f storybook-browser-test-report.junit.xml
       - name: Run Storybook browser tests
+        shell: bash
+        if: inputs.browser_test_selection != '[]'
         env:
+          CI_TEST_SELECTION: ${{ inputs.browser_test_selection }}
           VITEST_CI_REPORTERS: run
           VITEST_JUNIT_OUTPUT_FILE: storybook-browser-test-report.junit.xml
           VITEST_STORYBOOK_BROWSER: '1'
@@ -162,15 +181,15 @@ jobs:
           # Browser mode remains serial despite the two-worker CI fallback.
           VITEST_MAX_WORKERS: '1'
         run: |
-          VITEST_STORYBOOK_BROWSER_API_PORT=$(python3 node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py 1)
-          export VITEST_STORYBOOK_BROWSER_API_PORT
-          pnpm exec vouchington storybook-browser-runner --project web-storybook-browser --result-file .vitest-reports/web-storybook-browser.json --result-file coverage/lcov.info --result-file storybook-browser-test-report.junit.xml --completion-file .vitest-reports/web-storybook-browser.json --optimize-deps-config test-helpers/vitest-config/storybook-browser-optimize-deps.mts --progress-prefix '[storybook-browser-progress]' -- exec ./ci/with-node-test-options vitest run --bail=3 --project web-storybook-browser
+          source ci/test-plan/vitest-args.sh
+          api_port=$(python3 node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py 1)
+          VITEST_STORYBOOK_BROWSER_API_PORT="$api_port" run_vitest_with_selection pnpm exec vouchington storybook-browser-runner --project web-storybook-browser --result-file .vitest-reports/web-storybook-browser.json --result-file coverage/lcov.info --result-file storybook-browser-test-report.junit.xml --completion-file .vitest-reports/web-storybook-browser.json --optimize-deps-config test-helpers/vitest-config/storybook-browser-optimize-deps.mts --progress-prefix '[storybook-browser-progress]' -- exec ./ci/with-node-test-options vitest run --bail=3 --project web-storybook-browser
         # The runner owns one monotonic 300-second session budget across at most three startup
         # attempts. Semantic module progress disables retry and distinguishes active browser work
         # from a pre-test startup failure. Leave one workflow minute for process-group cleanup.
         timeout-minutes: 6
       - name: Upload Storybook browser JUnit report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && inputs.browser_test_selection != '[]' }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -181,7 +200,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Upload bounded Storybook browser diagnostics
-        if: ${{ failure() }}
+        if: ${{ failure() && inputs.browser_test_selection != '[]' }}
         timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -192,12 +211,12 @@ jobs:
           if-no-files-found: ignore
       - name: Preserve full web-storybook-browser LCOV
         timeout-minutes: 1
-        if: ${{ !cancelled() && inputs.publish_coverage }}
+        if: ${{ !cancelled() && inputs.publish_coverage && inputs.browser_test_selection != '[]' }}
         shell: bash
         run: source .github/workflows/storybook/preserve-browser-lcov.sh
       - name: Upload full web-storybook-browser LCOV to GitHub (attempt 1)
         id: full-lcov-2
-        if: ${{ inputs.publish_coverage }}
+        if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' }}
         continue-on-error: true
         timeout-minutes: 1
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
@@ -205,7 +224,7 @@ jobs:
           suite: web-storybook-browser
       - name: Upload full web-storybook-browser LCOV to GitHub (attempt 2)
         id: full-lcov-2-retry
-        if: ${{ inputs.publish_coverage && steps.full-lcov-2.outcome == 'failure' }}
+        if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' && steps.full-lcov-2.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
@@ -214,7 +233,7 @@ jobs:
           name-suffix: -retry
       - name: Require a persisted full web-storybook-browser LCOV
         id: full-lcov-outcome-2
-        if: ${{ inputs.publish_coverage }}
+        if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' }}
         timeout-minutes: 1
         env:
           FAMILY: full-lcov

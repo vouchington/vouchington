@@ -254,6 +254,7 @@ workflow-action-changes:
   - '.nvmrc'
   - '.github/workflows/**'
   - '.github/actions/**'
+  - 'ci/test-plan/**'
   - 'ci/build-infra/validate-shared-build-cache-mode.sh'
   - 'ci/build-infra/validate-restored-web-targets.sh'
   - 'ci/build-infra/build-web-targets.sh'
@@ -351,7 +352,7 @@ lambdas:
   - 'lambdas/**'
 explain-analyze:
   - '.github/ci-path-filters.yml'
-  - '.github/workflows/backend.yml'
+  - '.github/workflows/backend-web.yml'
   - '.github/workflows/ci-detect-changes.yml'
   - '.github/workflows/ci-detect-changes/**'
   - '.github/workflows/explain-analyze*.{yml,sh}'

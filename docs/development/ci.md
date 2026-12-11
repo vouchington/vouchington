@@ -38,6 +38,17 @@ before the `Main CI` success that releases deploys. A pushed but unattested imag
   and record the observation in the PR. Disabling an expensive feature such as TurboSnap or
   `onlyChanged` is a cost, coverage, and runtime tradeoff that the PR must state.
 
+## Pull request and merge queue test selection
+
+[Backend and Web CI](../../.github/workflows/backend-web.yml) computes one Vitest plan and one
+Playwright plan in a shared job. The area filters still decide which suites are eligible, and
+the required `backend` and `web` checks report even when their area or a selected suite is empty.
+A planner failure, timeout, or framework fallback runs the affected full suite.
+
+Use `vitest:full` or `playwright:full` to force the corresponding full suites. The planner reads
+the current PR labels, including on reruns. In the merge queue, it reads labels from the PR named
+in the queue ref. Label changes take effect on the next run or rerun.
+
 ## Main tests and Nightly
 
 [`main-tests.yml`](../../.github/workflows/main-tests.yml) runs every full backend and web suite on

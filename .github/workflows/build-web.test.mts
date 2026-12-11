@@ -28,7 +28,7 @@ function readBuildWebImagesSteps(): Step[] {
 
 describe('web image workflow', () => {
   it('keeps the Sentry token out of validation builds', () => {
-    const ciSource = readFileSync('.github/workflows/web.yml', 'utf8')
+    const ciSource = readFileSync('.github/workflows/backend-web.yml', 'utf8')
 
     const validationJob = ciSource
       .split('\n  validate-web-images:')[1]

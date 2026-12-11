@@ -49,7 +49,10 @@ describe('secret-backed workflow context gates (permissions and security)', () =
       jobSection(read('.github/workflows/tests-playwright.yml'), 'playwright-tests'),
     ).not.toContain('id-token: write')
     // The web area gates its credentialed suite on trusted context; the callee has secrets+OIDC.
-    const credJob = jobSection(read('.github/workflows/web.yml'), 'test-playwright-credentialed')
+    const credJob = jobSection(
+      read('.github/workflows/backend-web.yml'),
+      'test-playwright-credentialed',
+    )
     expect(credJob).toContain("needs.changes.outputs.trusted-secret-context == 'true'")
     expect(credJob).not.toContain('OPENAI_API_KEY')
     expect(credJob).toContain('id-token: write')

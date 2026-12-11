@@ -8,7 +8,7 @@ import {
 } from './workflow-area-coverage-model.mts'
 
 const coverageGuard =
-  /^\$\{\{\s*inputs\.publish_coverage(?:\s*&&\s*!inputs\.skip_\w+)*(?:\s*&&\s*needs\.([\w-]+)\.result\s*==\s*'success')?\s*\}\}$/
+  /^\$\{\{\s*inputs\.publish_coverage(?:\s*&&\s*!inputs\.skip_\w+)*(?:\s*&&\s*inputs\.(?:node|browser)_test_selection\s*!=\s*'\[\]')?(?:\s*&&\s*needs\.([\w-]+)\.result\s*==\s*'success')?\s*\}\}$/
 
 /** Preserve the upload/finalizer protocol independently of the PR-only coverage job. */
 export function areaLcovViolations(documents: Documents): string[] {

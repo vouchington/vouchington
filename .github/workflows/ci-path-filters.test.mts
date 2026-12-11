@@ -135,7 +135,7 @@ describe('detect-changes path filters', () => {
 
   it('fails open for filter changes and routes CI control workflows through topology', () => {
     const filterPaths = ['.github/ci-path-filters.yml']
-    const areaPaths = ['backend', 'web', 'cloudflare-worker', 'lambdas', 'tooling', 'static'].map(
+    const areaPaths = ['backend-web', 'cloudflare-worker', 'lambdas', 'tooling', 'static'].map(
       area => `.github/workflows/${area}.yml`,
     )
     const workflowPaths = [
