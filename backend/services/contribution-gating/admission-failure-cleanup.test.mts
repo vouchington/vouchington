@@ -10,6 +10,8 @@ import { createCodedError } from '@vouchington/sentry'
 import { DUPLICATE_TOPIC } from '@modules/on-error/error-codes'
 import { runContributionAdmission } from './admission.mts'
 import { getContributionAdmissionAttemptsForTest } from '@voucha/test-helpers/contribution-admission-attempts'
+import { rateLimitConfig } from '@services/user-rate-limits/config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 
 describe('contribution admission failure cleanup', () => {
   it('does not record a retryable failure after the precondition loses its lease', async () => {
@@ -77,6 +79,37 @@ describe('contribution admission failure cleanup', () => {
     await expect(
       getContributionAdmissionReservationStateForTest({ actorId: user.id, idempotencyKey }),
     ).resolves.toBe('in_progress')
+  })
+
+  it('returns a retryable 409 when cooldown admission loses a serialization race', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(rateLimitConfig, {
+      post_type_cooldowns_enabled: true,
+    })
+    try {
+      const user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+      const input = {
+        actorId: user.id,
+        idempotencyKey: crypto.randomUUID(),
+        intent: { post_type: 'discussion' },
+      }
+      const failure = Object.assign(new Error('Serialization failure'), { code: '40001' })
+      await expect(
+        runContributionAdmission({
+          ...input,
+          execute: async () => {
+            throw failure
+          },
+        }),
+      ).rejects.toMatchObject({ status: 409, cause: failure })
+      await expect(getContributionAdmissionReservationStateForTest(input)).resolves.toBe(
+        'in_progress',
+      )
+      await expect(
+        runContributionAdmission({ ...input, execute: executeTestAdmittedPost }),
+      ).resolves.toMatchObject({ kind: 'created' })
+    } finally {
+      restore()
+    }
   })
 
   it('discards a rejected precondition before the mutation begins', async () => {
