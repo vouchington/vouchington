@@ -1,11 +1,26 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
-import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { insertTestCrawler } from '../../helpers/insert-test-crawler.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
+import { randomSuffix } from 'vouchington-tooling/playwright'
+import {
+  deleteTestCrawlerFixture,
+  insertTestCrawler,
+  insertTestUrlHostname,
+} from '../../../backend/test-helpers/index.mts'
 
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 // Seeded crawler for read-only tests
 const SEEDED_CRAWLER_ID = '019c64e6-3000-7000-8000-000000000001'
+
+async function seedMutableCrawler(cleanup: AsyncDisposableStack) {
+  const suffix = randomSuffix()
+  const hostname = `pw-crawler-${suffix}.example.net`
+  const description = `Mutable test crawler ${suffix}`
+  const hostnameId = await insertTestUrlHostname({ hostname })
+  cleanup.defer(() => deleteTestCrawlerFixture(hostnameId))
+  const id = await insertTestCrawler({ hostnameId, description })
+  return { id, description, hostname }
+}
 
 test.describe('Admin Crawlers list', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
@@ -25,37 +40,26 @@ test.describe('Admin Crawlers list', () => {
   })
 
   test('should open crawler details and edit from the hostname row', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { id, hostname } = await seedMutableCrawler(cleanup)
     await navigateTo(page, '/crawlers')
 
-    await page
-      .getByRole('row')
-      .filter({ hasText: 'Example.com crawler' })
-      .getByTestId('crawler-row')
-      .filter({ hasText: 'example.com' })
-      .click()
-    await expect(page).toHaveURL(`/crawler/${SEEDED_CRAWLER_ID}`)
+    await page.getByTestId('crawler-row').filter({ hasText: hostname }).click()
+    await expect(page).toHaveURL(`/crawler/${id}`)
     await expect(page.getByTestId('crawler-detail-heading')).toBeVisible()
 
     await page.getByTestId('crawler-edit-link').click()
-    await expect(page).toHaveURL(`/crawler/${SEEDED_CRAWLER_ID}/edit`)
+    await expect(page).toHaveURL(`/crawler/${id}/edit`)
     await expect(page.getByTestId('crawler-edit-heading')).toBeVisible()
   })
 })
 
 test.describe('Admin Crawlers', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
-  test.describe.configure({ mode: 'serial' })
-
-  let crawlerId: string
 
   async function waitForCrawlerEditHydration(page: Page) {
     await page.locator('form[data-hydrated="true"]').waitFor()
   }
-
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    crawlerId = await insertTestCrawler('Mutable test crawler')
-  })
 
   test('should redirect unauthenticated users to home', async ({ page }) => {
     await page.context().clearCookies()
@@ -80,7 +84,7 @@ test.describe('Admin Crawlers', () => {
   })
 
   test('should navigate to crawler edit page', async ({ page }) => {
-    await navigateTo(page, `/crawler/${crawlerId}/edit`)
+    await navigateTo(page, `/crawler/${SEEDED_CRAWLER_ID}/edit`)
     await waitForCrawlerEditHydration(page)
 
     await expect(page.getByTestId('crawler-edit-heading')).toContainText('Edit Crawler')
@@ -102,6 +106,8 @@ test.describe('Admin Crawlers', () => {
   })
 
   test('should update crawler description', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { id: crawlerId } = await seedMutableCrawler(cleanup)
     await navigateTo(page, `/crawler/${crawlerId}/edit`)
     await waitForCrawlerEditHydration(page)
 
@@ -114,12 +120,9 @@ test.describe('Admin Crawlers', () => {
   })
 
   test('should cancel crawler edit', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { id: crawlerId, description } = await seedMutableCrawler(cleanup)
     await navigateTo(page, `/crawler/${crawlerId}`)
-    // Snapshot the live detail text ourselves rather than hardcoding a prior
-    // sibling test's output — this keeps the check correct regardless of
-    // what earlier serial-mode tests did, and even if this test is ever run
-    // in isolation.
-    const descriptionBeforeEdit = (await page.locator('dl').textContent()) ?? ''
 
     await page.getByRole('link', { name: 'Edit Crawler' }).click()
     await expect(page).toHaveURL(`/crawler/${crawlerId}/edit`)
@@ -131,12 +134,12 @@ test.describe('Admin Crawlers', () => {
     await page.getByTestId('crawler-cancel-link').click()
     await expect(page).toHaveURL(`/crawler/${crawlerId}`)
 
-    // Cancel must restore exactly what was showing before this test's own
-    // edit — not silently persist it.
-    await expect(page.locator('dl')).toHaveText(descriptionBeforeEdit)
+    await expect(page.locator('dl')).toContainText(description)
   })
 
   test('should update crawler type', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { id: crawlerId } = await seedMutableCrawler(cleanup)
     await navigateTo(page, `/crawler/${crawlerId}/edit`)
     await waitForCrawlerEditHydration(page)
 
@@ -150,6 +153,8 @@ test.describe('Admin Crawlers', () => {
   })
 
   test('should update CSS selectors', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { id: crawlerId } = await seedMutableCrawler(cleanup)
     await navigateTo(page, `/crawler/${crawlerId}/edit`)
     await waitForCrawlerEditHydration(page)
 
