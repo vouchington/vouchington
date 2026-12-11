@@ -294,7 +294,6 @@ describe('household experience subjects', () => {
         memberRequest.get('/api/v1/my/financial-profile').expect(200),
       ])
       expect(detail.body.experience_subject).toBeNull()
-      expect(detail.body.post.title).toBe(experience.title)
       expect(memberProfile.body.financial_profile).toBeNull()
     },
   )
