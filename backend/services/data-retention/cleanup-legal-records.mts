@@ -106,16 +106,17 @@ async function cleanupLegalRecordPage(
   if (family === 'post_proof_legal_hold') {
     const { rows } = await query<{ id: string }>(
       `/* deleteExpiredReleasedPostProofHoldPage */
-       DELETE FROM post_proof_legal_holds source
-       WHERE source.id = ANY(ARRAY(
+       WITH candidates AS (
          SELECT id FROM post_proof_legal_holds
          WHERE released_at <= $1::timestamptz
            AND released_at + make_interval(months => $3::integer) <= $2::timestamptz
            AND ($4::uuid[] IS NULL OR id = ANY($4::uuid[]))
          ORDER BY released_at, id LIMIT $5
-       ))
-       AND source.released_at <= $1::timestamptz
-       AND source.released_at + make_interval(months => $3::integer) <= $2::timestamptz
+       )
+       DELETE FROM post_proof_legal_holds source USING candidates
+       WHERE source.id = candidates.id
+         AND source.released_at <= $1::timestamptz
+         AND source.released_at + make_interval(months => $3::integer) <= $2::timestamptz
        RETURNING source.id`,
       [upperDate, now, months, recordIds ?? null, pageSize],
     )

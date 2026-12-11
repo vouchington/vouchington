@@ -23,7 +23,7 @@ export async function getPostProofState(currentUser: PrivateUser, postId: string
     proof_deadline_at: Date | null
     legal_hold: boolean
   }>(sql`/* getPostProofState */
-    SELECT post.created_by_id, proof.review_id AS proof_id, proof.verified_at IS NOT NULL AS proof_verified,
+    SELECT post.created_by_id, proof.review_token AS proof_id, proof.verified_at IS NOT NULL AS proof_verified,
       report.proof_deadline_at,
       EXISTS (
         SELECT 1 FROM post_proof_legal_holds hold

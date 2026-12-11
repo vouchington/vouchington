@@ -72,7 +72,7 @@ export async function verifyPostProof(currentUser: PrivateUser, postId: string, 
       UPDATE post_proofs
       SET verified_at = COALESCE(verified_at, CURRENT_TIMESTAMP),
           verified_by_id = COALESCE(verified_by_id, $1)
-      WHERE post_id = $2 AND review_id = $3
+      WHERE post_id = $2 AND review_token = $3
       RETURNING (
         SELECT id FROM moderation_reports
         WHERE post_id = $2 AND reviewed_at IS NULL AND proof_deadline_at IS NOT NULL

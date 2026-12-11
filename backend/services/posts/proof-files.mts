@@ -69,17 +69,17 @@ export async function uploadPostProof(currentUser: PrivateUser, postId: string, 
 export async function downloadPostProof(currentUser: PrivateUser, postId: string) {
   assert(isAdminUser(currentUser), 403, 'Forbidden')
   const { rows } = await write<{
-    review_id: string
+    review_token: string
     content_ciphertext: string
   }>(sql`/* downloadPostProof */
-    SELECT proof.review_id, proof.content_ciphertext
+    SELECT proof.review_token, proof.content_ciphertext
     FROM post_proofs proof JOIN posts post ON post.id = proof.post_id
     WHERE proof.post_id = ${postId} AND post.deleted_at IS NULL
   `)
   const row = rows[0]
   assert(row, 404, 'Proof not found')
   const file = Buffer.from(decryptSecret(row.content_ciphertext, `post-proof:${postId}`), 'base64')
-  return { file, proofId: row.review_id, extension: getProofExtension(file) }
+  return { file, proofId: row.review_token, extension: getProofExtension(file) }
 }
 
 export async function removePostProof(currentUser: PrivateUser, postId: string) {

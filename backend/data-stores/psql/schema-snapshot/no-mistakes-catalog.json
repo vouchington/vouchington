@@ -107540,7 +107540,7 @@
           "nullable": false,
           "ordinalPosition": 1
         },
-        "review_id": {
+        "review_token": {
           "collation": null,
           "comment": "Verification target for this attachment and the current proof-backed post fields.",
           "dataType": "uuid",

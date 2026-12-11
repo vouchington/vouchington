@@ -8,6 +8,6 @@ export async function invalidatePostProofVerification(
 ) {
   await query(sql`/* invalidatePostProofVerification */
     UPDATE post_proofs
-    SET review_id = uuidv7(), verified_at = NULL, verified_by_id = NULL
+    SET review_token = uuidv7(), verified_at = NULL, verified_by_id = NULL
     WHERE post_id = ${postId}`)
 }

@@ -14,6 +14,7 @@ Start with the index owned by the domain, then follow its links to the relevant 
 
 ## Reference index
 
+- [Notifications worker recovery](../backend/workers/notifications/README.md)
 - [Contributor Covenant Code of Conduct](../CODE_OF_CONDUCT.md)
 - [Contributing](../CONTRIBUTING.md)
 - [Voucha](../README.md)

@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS post_proofs (
   post_id uuid PRIMARY KEY REFERENCES posts (id) ON DELETE CASCADE,
   id uuid NOT NULL UNIQUE DEFAULT uuidv7(),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  review_id uuid NOT NULL DEFAULT uuidv7(),
+  review_token uuid NOT NULL DEFAULT uuidv7(),
   content_ciphertext text NOT NULL CHECK (char_length(content_ciphertext) BETWEEN 1 AND 1900000),
   verified_by_id uuid REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   verified_at timestamptz,
@@ -14,7 +14,7 @@ CREATE INDEX IF NOT EXISTS idx_post_proofs__verified_by_id
 
 COMMENT ON TABLE post_proofs IS 'Private encrypted post evidence. Post deletion or author removal deletes the evidence unless an open legal hold preserves it.';
 COMMENT ON COLUMN post_proofs.post_id IS 'Post that owns the private evidence.';
-COMMENT ON COLUMN post_proofs.review_id IS 'Verification target for this attachment and the current proof-backed post fields.';
+COMMENT ON COLUMN post_proofs.review_token IS 'Verification target for this attachment and the current proof-backed post fields.';
 COMMENT ON COLUMN post_proofs.content_ciphertext IS 'Administrator-only encrypted file content. Never project this column into a post, media, notification or moderation report response.';
 COMMENT ON COLUMN post_proofs.verified_by_id IS 'Retained identity of the administrator who verified this attachment.';
 COMMENT ON COLUMN post_proofs.verified_at IS 'When an administrator verified this attachment.';
