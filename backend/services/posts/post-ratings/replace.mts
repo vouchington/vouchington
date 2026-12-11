@@ -23,6 +23,7 @@ export async function replacePostRatings(
   user: PrivateUser,
   post: Post,
   ratings: NewPostRating[],
+  expectedRatings: NewPostRating[],
   membershipPlan: ContributionLimitMembershipPlan = null,
 ) {
   assert(currentUserCanUpdatePost(user, post), 403, 'Forbidden')
@@ -39,9 +40,20 @@ export async function replacePostRatings(
   const impactedTopicIds = await runWithTransaction(
     undefined,
     async query => {
-      const { rows: existing } = await query<{ topic_id: string }>(sql`/* replacePostRatings.read */
-      SELECT topic_id FROM post_review_topic_ratings WHERE post_id = ${post.id}
+      const { rows: existing } = await query<NewPostRating>(sql`/* replacePostRatings.read */
+      SELECT topic_id, rating, order_index FROM post_review_topic_ratings WHERE post_id = ${post.id}
     `)
+      const expectedByTopic = new Map(expectedRatings.map(rating => [rating.topic_id, rating]))
+      assert(
+        expectedByTopic.size === expectedRatings.length &&
+          existing.length === expectedRatings.length &&
+          existing.every(rating => {
+            const expected = expectedByTopic.get(rating.topic_id)
+            return expected?.rating === rating.rating && expected.order_index === rating.order_index
+          }),
+        409,
+        'Ratings changed since you opened this review. Refresh and try again',
+      )
       const previousIds = new Set(existing.map(row => row.topic_id))
       const topicIds = ratings.map(rating => rating.topic_id)
       const addedIds = topicIds.filter(id => !previousIds.has(id))

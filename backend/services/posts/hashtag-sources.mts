@@ -43,11 +43,16 @@ export async function getExistingHashtagSources(
 export async function replacePostHashtagSources(
   postId: string,
   sources: PostHashtagSource[],
+  existingSources: ExistingHashtagSource[],
   options: QueryOptions,
 ): Promise<void> {
   const aliasIds = sources.map(source => source.aliasId)
   const sourceKinds = sources.map(source => source.source)
-  await write(
+  const deleteRemoved = write<{
+    id: string
+    topic_alias_id: string
+    contributor_user_id: string
+  }>(
     `/* syncPostHashtagCategoriesInTransaction.clearSources */
       -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by post_topic_alias_sources_post_id_topic_alias_id_source_key; a LIMIT would leave stale rows. MAX_MANUAL_TAGS = 20 and the three unique source kinds give up to 60 rows per post.
       DELETE FROM post_topic_alias_sources previous
@@ -55,20 +60,37 @@ export async function replacePostHashtagSources(
         AND NOT EXISTS (
           SELECT 1 FROM unnest($2::uuid[], $3::post_topic_alias_source_types[]) current(topic_alias_id, source)
           WHERE current.topic_alias_id = previous.topic_alias_id AND current.source = previous.source
-        )`,
+        )
+      RETURNING id, topic_alias_id, contributor_user_id`,
     [postId, aliasIds, sourceKinds],
     options,
   )
-  if (sources.length === 0) return
+  if (sources.length === 0) {
+    await deleteRemoved
+    return
+  }
+  const { rows: removed } = await deleteRemoved
+  const retainedKeys = new Set(existingSources.map(row => `${row.topic_alias_id}:${row.source}`))
+  const removedByAge = removed.toSorted((left, right) => left.id.localeCompare(right.id))
+  const sourceIds = sources.map(source => {
+    if (retainedKeys.has(`${source.aliasId}:${source.source}`)) return null
+    const previous = removedByAge.findIndex(
+      row =>
+        row.topic_alias_id === source.aliasId && row.contributor_user_id === source.contributorId,
+    )
+    // Reuse a moved hashtag's UUID so changing its location keeps the original topic timestamp.
+    return previous < 0 ? null : removedByAge.splice(previous, 1)[0]!.id
+  })
   await write(
     `/* syncPostHashtagCategoriesInTransaction.insertSources */
-      INSERT INTO post_topic_alias_sources (post_id, topic_alias_id, contributor_user_id, source, authored_token)
-      SELECT $1, topic_alias_id, contributor_user_id, source, authored_token
-      FROM unnest($2::uuid[], $3::uuid[], $4::post_topic_alias_source_types[], $5::text[]) AS input(
+      INSERT INTO post_topic_alias_sources (post_id, topic_alias_id, contributor_user_id, source, authored_token, id)
+      SELECT $1, topic_alias_id, contributor_user_id, source, authored_token, COALESCE(id, uuidv7())
+      FROM unnest($2::uuid[], $3::uuid[], $4::post_topic_alias_source_types[], $5::text[], $6::uuid[]) AS input(
         topic_alias_id,
         contributor_user_id,
         source,
-        authored_token
+        authored_token,
+        id
       )
       ON CONFLICT (post_id, topic_alias_id, source) DO UPDATE SET
         contributor_user_id = EXCLUDED.contributor_user_id,
@@ -81,6 +103,7 @@ export async function replacePostHashtagSources(
       sources.map(source => source.contributorId),
       sourceKinds,
       sources.map(source => source.authored),
+      sourceIds,
     ],
     options,
   )

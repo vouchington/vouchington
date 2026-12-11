@@ -25,5 +25,9 @@ export async function syncReviewRatings(
     )
   )
     return
-  await replacePostRatings(saved.id, ratings)
+  await replacePostRatings(
+    saved.id,
+    ratings,
+    original.map(({ topic_id, rating, order_index }) => ({ topic_id, rating, order_index })),
+  )
 }

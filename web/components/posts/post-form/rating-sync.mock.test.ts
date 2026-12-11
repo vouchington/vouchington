@@ -17,8 +17,10 @@ describe('syncReviewRatings', () => {
     await syncReviewRatings(post, post, [
       { key: 'new', topicId: 'new', topicName: 'New', rating: 4 },
     ])
-    expect(replacePostRatings).toHaveBeenCalledWith('post-1', [
-      { topic_id: 'new', rating: 4, order_index: 0 },
-    ])
+    expect(replacePostRatings).toHaveBeenCalledWith(
+      'post-1',
+      [{ topic_id: 'new', rating: 4, order_index: 0 }],
+      [{ topic_id: 'old', rating: 3, order_index: 0 }],
+    )
   })
 })

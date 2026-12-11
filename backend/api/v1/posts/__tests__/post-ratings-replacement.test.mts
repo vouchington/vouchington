@@ -28,18 +28,20 @@ describe('review rating replacement', () => {
         .slice(0, 5)
         .map((topic, index) => ({ topic_id: topic.id, rating: index + 1 }))
       const post = await review(originals)
+      const expected_ratings = originals.map((rating, order_index) => ({ ...rating, order_index }))
       const request = createRequest()
       await request.authenticateAs(user)
       const ratings = [...originals.slice(0, 4), { topic_id: topics[5]!.id, rating: 5 }].map(
         (rating, order_index) => ({ ...rating, order_index }),
       )
+      await request.put(`/api/v1/posts/${post.id}/ratings`).send({ ratings }).expect(422)
       const enable = overrideDynamicConfigFieldsForTest(rateLimitConfig, {
         post_type_cooldowns_enabled: true,
       })
       try {
         const response = await request
           .put(`/api/v1/posts/${post.id}/ratings`)
-          .send({ ratings })
+          .send({ ratings, expected_ratings })
           .expect(429)
         expect(response.body.code).toBe(POSTING_COOLDOWN)
         const unchanged = await getPostByAny(post.id, { readOnly: false })
@@ -51,15 +53,27 @@ describe('review rating replacement', () => {
       }
       await request
         .put(`/api/v1/posts/${post.id}/ratings`)
-        .send({ ratings: ratings.map(rating => ({ ...rating, rating: 1 })) })
+        .send({ ratings: ratings.map(rating => ({ ...rating, rating: 1 })), expected_ratings })
         .expect(422)
       const afterInvalid = await getPostByAny(post.id, { readOnly: false })
       expect(afterInvalid?.review_topic_ratings?.map(rating => rating.topic_id).toSorted()).toEqual(
         originals.map(rating => rating.topic_id).toSorted(),
       )
-      await request.put(`/api/v1/posts/${post.id}/ratings`).send({ ratings }).expect(204)
+      await request
+        .put(`/api/v1/posts/${post.id}/ratings`)
+        .send({ ratings, expected_ratings })
+        .expect(204)
       const saved = await getPostByAny(post.id, { readOnly: false })
       expect(saved?.review_topic_ratings?.map(rating => rating.topic_id).toSorted()).toEqual(
+        ratings.map(rating => rating.topic_id).toSorted(),
+      )
+      const staleResponse = await request
+        .put(`/api/v1/posts/${post.id}/ratings`)
+        .send({ ratings: expected_ratings, expected_ratings })
+        .expect(409)
+      expect(staleResponse.body.message).toContain('Refresh')
+      const afterStale = await getPostByAny(post.id, { readOnly: false })
+      expect(afterStale?.review_topic_ratings?.map(rating => rating.topic_id).toSorted()).toEqual(
         ratings.map(rating => rating.topic_id).toSorted(),
       )
     } finally {

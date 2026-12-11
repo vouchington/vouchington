@@ -58,7 +58,12 @@ export async function syncPostHashtagCategoriesInTransaction(
       })
     }
   }
-  await replacePostHashtagSources(postId, [...firstByAliasAndSource.values()], options)
+  await replacePostHashtagSources(
+    postId,
+    [...firstByAliasAndSource.values()],
+    existingSources,
+    options,
+  )
   const aliasRelation = getEntityRelationMetadataOrThrow({
     subjectType: 'post',
     objectType: 'topic_alias',

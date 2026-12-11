@@ -130,8 +130,8 @@ describe('posting cooldown', () => {
     expect(await getRetainedPostCategories(post.id)).toEqual(
       expect.arrayContaining([tag(retained), tag(removed)]),
     )
-    await updatePost(author, post, { categories: [tag(retained)] })
-    expect(await getRetainedPostCategories(post.id)).toEqual([tag(retained)])
+    await updatePost(author, post, { categories: [] })
+    expect(await getRetainedPostCategories(post.id)).toEqual([])
   })
 
   it('checks the new rating topic when editing a review', async () => {

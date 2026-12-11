@@ -94,8 +94,12 @@ export async function addPostRating(
 export async function replacePostRatings(
   postId: string,
   ratings: Array<{ topic_id: string; rating: number; order_index: number }>,
+  expectedRatings: Array<{ topic_id: string; rating: number; order_index: number }>,
 ): Promise<void> {
-  await clientApi.put(`/api/v1/posts/${postId}/ratings`, { ratings })
+  await clientApi.put(`/api/v1/posts/${postId}/ratings`, {
+    ratings,
+    expected_ratings: expectedRatings,
+  })
 }
 
 export async function updatePostRating(

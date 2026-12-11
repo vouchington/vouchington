@@ -1,6 +1,24 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import type { Post } from '../types.mts'
+import type { Post, UpdatePostChanges } from '../types.mts'
+import type { PostHashtagIntent } from '../update/hashtag-intent.mts'
+import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
+
+export function postEditCooldownApplies(
+  post: Post,
+  changes: UpdatePostChanges,
+  hashtagIntent?: PostHashtagIntent,
+): boolean {
+  return (
+    ['discussion', 'experience'].includes(post.post_type) &&
+    postTypeCooldownApplies(post.post_type) &&
+    (changes.title !== undefined ||
+      changes.markdown !== undefined ||
+      changes.structured_data !== undefined ||
+      (changes.categories?.length ?? 0) > 0 ||
+      hashtagIntent?.change.op === 'add')
+  )
+}
 
 function selectAuthoredTopics(postId: string, authorId: string) {
   return sql`

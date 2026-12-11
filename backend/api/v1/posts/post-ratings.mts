@@ -32,7 +32,10 @@ type UpdatePostRatingBody = {
   order_index?: number
 }
 
-type ReplacePostRatingsBody = { ratings: CreatePostRatingBody[] }
+type ReplacePostRatingsBody = {
+  ratings: CreatePostRatingBody[]
+  expected_ratings: CreatePostRatingBody[]
+}
 
 app.route('/api/v1/posts/:idOrSlug/ratings').put(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'PUT:/api/v1/posts/:idOrSlug/ratings')
@@ -42,7 +45,7 @@ app.route('/api/v1/posts/:idOrSlug/ratings').put(async (ctx: Context) => {
   const body = (await parseJsonBody(ctx, '1mb')) as ReplacePostRatingsBody
   validateRequestContract(ctx, 'PUT:/api/v1/posts/:idOrSlug/ratings', { body, path: ctx.params })
   await assertWithinContributionActionLimit(currentUser, membershipPlan, 'post_rating')
-  await replacePostRatings(currentUser, post, body.ratings, membershipPlan)
+  await replacePostRatings(currentUser, post, body.ratings, body.expected_ratings, membershipPlan)
   ctx.setStatus(204)
 })
 

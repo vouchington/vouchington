@@ -36,9 +36,8 @@ import {
 } from './update/hashtag-intent.mts'
 import { loadWritablePost } from './authorization.mts'
 import { mapPostUpdateError } from './update/post-update-error.mts'
-import { retrySerializationFailureOnce } from '@modules/utils/serialization-conflict'
-import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
 import { assertPostingCooldown } from './create/posting-cooldown.mts'
+import { postEditCooldownApplies } from './create/posting-cooldown-topics.mts'
 
 export const updatePost = async (
   creator: PrivateUser,
@@ -50,8 +49,7 @@ export const updatePost = async (
 ) => {
   await assertValidPostUpdate(creator, post, requestedChanges, membershipPlan, !!hashtagIntent)
   const assessment = await assessPostLinkEdit(post, requestedChanges)
-  const checkCooldown =
-    ['discussion', 'experience'].includes(post.post_type) && postTypeCooldownApplies(post.post_type)
+  const checkCooldown = postEditCooldownApplies(post, requestedChanges, hashtagIntent)
   async function updatePostInTransaction() {
     let normalizedChanges = assessment.changes
     let changed = false
@@ -188,8 +186,6 @@ export const updatePost = async (
     await query.commit()
     return { changes, contentChanged, previousPost, shouldEnqueuePostUpdated, updatedPost: result! }
   }
-  const updated = await retrySerializationFailureOnce(updatePostInTransaction, checkCooldown).catch(
-    mapPostUpdateError,
-  )
+  const updated = await updatePostInTransaction().catch(mapPostUpdateError)
   return finalizePostUpdateAndDeliver(updated)
 }

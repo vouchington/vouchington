@@ -226,11 +226,12 @@ describe('posts client', () => {
 
     it('replaces a review rating set in one request', async () => {
       const ratings = [{ topic_id: 'topic-1', rating: 4, order_index: 0 }]
+      const expected_ratings = [{ topic_id: 'topic-1', rating: 3, order_index: 0 }]
       await expectApiWrapperCall({
         mock: mockPut,
         response: undefined,
-        call: () => replacePostRatings('post-1', ratings),
-        expectedArgs: ['/api/v1/posts/post-1/ratings', { ratings }],
+        call: () => replacePostRatings('post-1', ratings, expected_ratings),
+        expectedArgs: ['/api/v1/posts/post-1/ratings', { ratings, expected_ratings }],
       })
     })
 

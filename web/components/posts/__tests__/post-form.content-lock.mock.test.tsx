@@ -15,7 +15,6 @@ vi.mock(
     }) as unknown as typeof import('next/navigation'),
 )
 
-// PostSlugField (admin-only) reads useAuth; provide a non-admin user so it renders nothing.
 vi.mock(
   import('@/lib/auth/context'),
   () =>
@@ -108,7 +107,6 @@ const mockDiscussion: Post = {
   clearance_status: 'approved',
 }
 
-// Must meet REVIEW_MIN_CHARACTERS (150), REVIEW_MIN_WORDS (30), REVIEW_MIN_SENTENCES (3).
 const VALID_REVIEW_MARKDOWN =
   'This credit card offers fantastic rewards and I have been using it for over a year now. ' +
   'The annual fee is absolutely worth every penny when you factor in all the benefits available. ' +
@@ -249,20 +247,23 @@ describe('PostForm review edit flow', () => {
       />,
     )
 
-    // Change the rating of the first star widget (topic-1 rated 3→5)
-    // With 2 topics, there are 10 radio buttons total; index 4 = 5th star of first topic
     const starButtons = screen.getAllByRole('radio', { name: /star/i })
-    fireEvent.click(starButtons[4]!) // 5th star of first rating widget
+    fireEvent.click(starButtons[4]!)
 
     fireEvent.click(screen.getByText('Save Changes'))
     await waitFor(() => {
-      // Only rating changed (order_index 0 unchanged), so only rating is sent
-      expect(mockReplacePostRatings).toHaveBeenCalledWith('review-1', [
-        { topic_id: 'topic-1', rating: 5, order_index: 0 },
-        { topic_id: 'topic-2', rating: 4, order_index: 1 },
-      ])
+      expect(mockReplacePostRatings).toHaveBeenCalledWith(
+        'review-1',
+        [
+          { topic_id: 'topic-1', rating: 5, order_index: 0 },
+          { topic_id: 'topic-2', rating: 4, order_index: 1 },
+        ],
+        [
+          { topic_id: 'topic-1', rating: 3, order_index: 0 },
+          { topic_id: 'topic-2', rating: 4, order_index: 1 },
+        ],
+      )
     })
-    // topic-2 rating unchanged, should not be updated
     expect(mockReplacePostRatings).toHaveBeenCalledTimes(1)
     expect(mockAddPostRating).not.toHaveBeenCalled()
     expect(mockDeletePostRating).not.toHaveBeenCalled()
@@ -279,15 +280,19 @@ describe('PostForm review edit flow', () => {
       />,
     )
 
-    // Remove the second topic (topic-2) by clicking its Remove button
     const removeButtons = screen.getAllByLabelText('Remove topic')
-    fireEvent.click(removeButtons[1]!) // remove second topic
+    fireEvent.click(removeButtons[1]!)
 
     fireEvent.click(screen.getByText('Save Changes'))
     await waitFor(() => {
-      expect(mockReplacePostRatings).toHaveBeenCalledWith('review-1', [
-        { topic_id: 'topic-1', rating: 3, order_index: 0 },
-      ])
+      expect(mockReplacePostRatings).toHaveBeenCalledWith(
+        'review-1',
+        [{ topic_id: 'topic-1', rating: 3, order_index: 0 }],
+        [
+          { topic_id: 'topic-1', rating: 3, order_index: 0 },
+          { topic_id: 'topic-2', rating: 4, order_index: 1 },
+        ],
+      )
     })
     expect(mockReplacePostRatings).toHaveBeenCalledTimes(1)
     expect(mockAddPostRating).not.toHaveBeenCalled()

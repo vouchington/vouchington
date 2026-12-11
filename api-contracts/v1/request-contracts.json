@@ -53428,12 +53428,16 @@
       "body": {
         "additionalProperties": false,
         "properties": {
+          "expected_ratings": {
+            "items": { "$ref": "#/components/schemas/CreatePostRatingBody" },
+            "type": "array"
+          },
           "ratings": {
             "items": { "$ref": "#/components/schemas/CreatePostRatingBody" },
             "type": "array"
           }
         },
-        "required": ["ratings"],
+        "required": ["expected_ratings", "ratings"],
         "type": "object"
       },
       "path": {
