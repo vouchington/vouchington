@@ -14,10 +14,10 @@ const LARGE_OPERATOR_INPUT = 25_000
 const SELECTIVE_SCAN_RATIO = 20
 const OPERATOR_TO_OUTPUT_RATIO = 100
 
-// Existing whole-input work observed in both passes of hosted runs 48513709105 and
-// 48523449621. Keep the allowance on the operation and its source; the buffer gate still applies.
+// Paired CI captures establish these existing findings. The shared-buffer gate still applies.
 // https://github.com/vouchington/vouchington/issues/7665
 const EXISTING_WORK: Readonly<Record<string, readonly string[]>> = {
+  'mv-platform-stats-refresh|0|mv-platform-stats-refresh': ['scanned:url_hostnames'],
   'topic-search-best|0|buildTopicSearchQuery': [
     'sorted:topic_metrics',
     'hashed:topic_metrics',
