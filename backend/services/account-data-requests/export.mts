@@ -33,7 +33,7 @@ const EXPORT_CSV_STRINGIFY_OPTIONS = {
 }
 
 const RELATION_CSV_HEADER_LINE = 'object_id,object_label,predicate,created_at\n'
-const BOOKMARK_CSV_HEADER_LINE = 'object_id,predicate,created_at\n'
+const BOOKMARK_CSV_HEADER_LINE = 'object_id,predicate,created_at,object_type\n'
 
 /** Writes all export CSVs into exportDir. */
 export async function writeExportFiles(userId: string, exportDir: string): Promise<void> {

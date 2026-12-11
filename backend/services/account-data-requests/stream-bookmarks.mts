@@ -20,7 +20,8 @@ export function streamBookmarks(userId: string): BookmarkStream[] {
     const query = sql`/* streamBookmarks */ SELECT `
     const isSeries = relation.object_type === 'experience_series'
     query.append(isSeries ? 'visible_member.id AS object_id' : 'bookmark.object_id')
-    query.append(sql`, ${relation.predicate} AS predicate, bookmark.created_at FROM `)
+    query.append(sql`, ${relation.predicate} AS predicate, bookmark.created_at,
+      ${relation.object_type} AS object_type FROM `)
     query.append(relation.table_name)
     query.append(sql` bookmark `)
     if (isSeries) {

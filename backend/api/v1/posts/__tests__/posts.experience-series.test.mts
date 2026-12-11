@@ -12,6 +12,11 @@ import { approveTestPost } from '@voucha/test-helpers/entities/post-clearance'
 import { insertTestPostSlugsInOneMillisecond } from '@voucha/test-helpers/entities/posts'
 import { seedExperienceSeriesMembers } from '@voucha/test-helpers/experience-series-members'
 import { streamBookmarks } from '@services/account-data-requests/stream-bookmarks'
+import { writeExportFiles } from '@services/account-data-requests/export'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { parseCsvRows } from '@modules/csv'
 
 describe('experience series', () => {
   it('rejects a follow-up ID for the RSS-backed link workflow before resolving its source', async () => {
@@ -151,9 +156,22 @@ describe('experience series', () => {
     await Promise.all([
       followerRequest.put(`${firstSeries}/follow`).expect(200),
       subscriberRequest.put(`${firstSeries}/subscribe`).expect(200),
+      subscriberRequest.put(`/api/v1/bookmarks/post/${first}/subscribe`).expect(200),
       saverRequest.put(`/api/v1/bookmarks/post/${second}/save`).expect(200),
     ])
     expect(await exportSeriesBookmarkTargets(follower.id, 'follow')).toEqual([first])
+    const subscriptions = await readBookmarkExport(subscriber.id)
+    expect(subscriptions).toHaveLength(2)
+    expect(subscriptions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          object_type: 'experience_series',
+          predicate: 'subscribe',
+          object_id: first,
+        }),
+        expect.objectContaining({ object_type: 'post', predicate: 'subscribe', object_id: first }),
+      ]),
+    )
     await authorRequest.delete(`/api/v1/posts/${first}`).expect(204)
     const followUp = await createExperience('The application was approved', second)
     const feed = '/api/v1/feeds/posts/any?sort=new'
@@ -239,4 +257,15 @@ async function exportSeriesBookmarkTargets(userId: string, predicate: 'follow' |
   const targets: unknown[] = []
   for await (const row of exported) targets.push(row.object_id)
   return targets
+}
+
+async function readBookmarkExport(userId: string) {
+  const dir = await mkdtemp(join(tmpdir(), 'voucha-series-export-'))
+  const exportDir = join(dir, 'export')
+  try {
+    await writeExportFiles(userId, exportDir)
+    return parseCsvRows(await readFile(join(exportDir, 'bookmarks.csv'), 'utf8'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 }

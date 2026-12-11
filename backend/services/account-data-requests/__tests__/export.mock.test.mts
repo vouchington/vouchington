@@ -48,7 +48,7 @@ describe('mergeCsvFiles', () => {
     const { mergeCsvFiles } = await import('../export-merge.mts')
 
     await expect(
-      mergeCsvFiles('/tmp/out.csv', [], 'object_id,predicate,created_at\n'),
+      mergeCsvFiles('/tmp/out.csv', [], 'object_id,predicate,created_at,object_type\n'),
     ).rejects.toThrow('write failed')
     expect(stream.endCalls).toBe(1)
   })
