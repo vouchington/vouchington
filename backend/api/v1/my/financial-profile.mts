@@ -3,6 +3,7 @@ import type { Context } from '@jongleberry/api-server'
 import { defineQueryContract, queryUuid } from '@vouchington/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { listExperienceSubjects } from '@services/experiences/subjects'
+import { addApprovedExperienceToProfile } from '@services/experiences/profile-record'
 import { apiQuery } from '../../api-query-contract.mts'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import {
@@ -33,6 +34,14 @@ app.route('/api/v1/my/experience-subjects').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/experience-subjects')
   ctx.set('Cache-Control', 'private, no-store')
   ctx.json({ subjects: await listExperienceSubjects(currentUser) })
+})
+
+app.route('/api/v1/my/experience-profile-records/:postId').put(async (ctx: Context) => {
+  const route = 'PUT:/api/v1/my/experience-profile-records/:postId'
+  const currentUser = await requireAuth(ctx, route)
+  validateRequestContract(ctx, route, { path: ctx.params })
+  await addApprovedExperienceToProfile(currentUser.id, ctx.params.postId!)
+  ctx.json({})
 })
 
 // PUT /api/v1/my/financial-profile

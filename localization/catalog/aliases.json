@@ -9957,6 +9957,8 @@
 {"alias":"shared.experienceTemplate.employer","consumer":"web","copyId":"copy.shared.experienceTemplate.employer"},
 {"alias":"shared.experienceTemplate.existing_relationship","consumer":"web","copyId":"copy.shared.experienceTemplate.existing_relationship"},
 {"alias":"shared.experienceTemplate.financial_aid","consumer":"web","copyId":"copy.shared.experienceTemplate.financial_aid"},
+{"alias":"shared.experienceTemplate.form.addApprovedCard","consumer":"web","copyId":"copy.shared.experienceTemplate.form.addApprovedCard"},
+{"alias":"shared.experienceTemplate.form.addSubjectApprovedCard","consumer":"web","copyId":"copy.shared.experienceTemplate.form.addSubjectApprovedCard"},
 {"alias":"shared.experienceTemplate.form.additionalTopics","consumer":"web","copyId":"copy.shared.experienceTemplate.form.additionalTopics"},
 {"alias":"shared.experienceTemplate.form.attempt","consumer":"web","copyId":"copy.shared.experienceTemplate.form.attempt"},
 {"alias":"shared.experienceTemplate.form.clearAmountToChangeCurrency","consumer":"web","copyId":"copy.shared.experienceTemplate.form.clearAmountToChangeCurrency"},

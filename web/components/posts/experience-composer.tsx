@@ -26,7 +26,10 @@ import { ExperienceSubjectFields } from './experience-subject-fields'
 import { ExperienceTemplateFields } from './experience-template-fields'
 import type { ExperienceFieldErrors } from './experience-validation'
 
+export type ApprovedCardOptIn = { checked: boolean; setChecked: (checked: boolean) => void }
+
 type Props = {
+  approvedCardOptIn?: ApprovedCardOptIn
   templateKey: BuiltInExperienceTemplateKey | null
   onTemplateChange: (key: BuiltInExperienceTemplateKey | null) => void
   data: StructuredDataState
@@ -54,6 +57,7 @@ type Props = {
 const emptySubjectOptions: MyExperienceSubjectsResponseBody['subjects'] = []
 
 export function ExperienceComposer({
+  approvedCardOptIn,
   templateKey,
   onTemplateChange,
   data,
@@ -218,6 +222,21 @@ export function ExperienceComposer({
               })
             }}
           />
+          {approvedCardOptIn && canSaveProfile && (
+            <div className='flex items-center gap-2'>
+              <Checkbox
+                id='experience-add-approved-card'
+                checked={approvedCardOptIn.checked}
+                disabled={disabled || profileLoading}
+                onCheckedChange={checked => approvedCardOptIn.setChecked(checked === true)}
+              />
+              <Label htmlFor='experience-add-approved-card'>
+                {selectedSubjectId === currentUserId
+                  ? t('shared.experienceTemplate.form.addApprovedCard')
+                  : t('shared.experienceTemplate.form.addSubjectApprovedCard')}
+              </Label>
+            </div>
+          )}
           {keepsFinancialProfile && canSaveProfile && (
             <div className='flex items-center gap-2'>
               <Checkbox

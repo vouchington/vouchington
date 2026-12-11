@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMyFinancialProfileClient, updateMyFinancialProfile } from './financial-profile'
+import {
+  getMyFinancialProfileClient,
+  saveApprovedExperienceToProfile,
+  updateMyFinancialProfile,
+} from './financial-profile'
 import { clientApi } from './instance'
 
 vi.mock(
@@ -32,6 +36,14 @@ describe('financial profile client', () => {
     expect(clientApi.put).toHaveBeenCalledWith(
       '/api/v1/my/financial-profile?experience_post_id=experience-1',
       { credit_score_range: '670-739' },
+    )
+  })
+
+  it('adds an approved card using the saved experience ID', async () => {
+    await saveApprovedExperienceToProfile('experience-1')
+    expect(clientApi.put).toHaveBeenCalledWith(
+      '/api/v1/my/experience-profile-records/experience-1',
+      {},
     )
   })
 })

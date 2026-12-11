@@ -82,6 +82,7 @@ export function usePostFormController({
   const [saveToProfile, setSaveToProfile] = useState(false)
   const [proofFile, setProofFile] = useState<File | null>(null)
   const experienceProfile = useExperienceProfileState({
+    structuredData,
     initialProfile: userFinancialProfile,
     initialLoadFailed: initialFinancialProfileLoadFailed,
     currentUserId,
@@ -101,6 +102,7 @@ export function usePostFormController({
   const discussions = useDiscussionCategoryState(initialDiscussionCategories)
   const imageState = usePostImageState(post)
   const protectedSubmit = usePostFormProtectedSubmit({
+    addApprovedCard: experienceProfile.approvedCardOptIn?.checked,
     broadcast: community.broadcast,
     contentLocked,
     experienceTemplateKey,

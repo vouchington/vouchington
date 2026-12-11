@@ -97,7 +97,7 @@ export async function upsertUserFinancialProfile(
   if (input.cards_opened_24m !== undefined)
     updates.push(sql`cards_opened_24m = ${input.cards_opened_24m}`)
 
-  // lock-reason: prevents a delegated financial-profile write after revocation; membership removal and account deletion.
+  // lock-reason: prevents: delegated financial-profile write after revocation; writer: membership removal and account deletion.
   const statement = sql`/* upsertUserFinancialProfile */
     INSERT INTO individual_financial_profiles (
       individual_id,
@@ -133,6 +133,7 @@ export async function upsertUserFinancialProfile(
               JOIN household_members member ON member.individual_id = subject.individual_id
               WHERE subject.individual_id = ${individualId} AND subject.deleted_at IS NULL
                 AND member.id = experience.subject_household_member_id
+              -- lock-reason: prevents: delegated writes after account or membership revocation; writer: account deletion and household membership removal.
               FOR SHARE OF subject NOWAIT
               FOR KEY SHARE OF member NOWAIT
             )

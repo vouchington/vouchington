@@ -13,6 +13,7 @@ import type { PostFormProps } from './types'
 import type { Post, PostBroadcast, PostPrivacy } from '@/types/posts'
 
 export function usePostFormProtectedSubmit({
+  addApprovedCard,
   broadcast,
   contentLocked,
   experienceTemplateKey,
@@ -48,6 +49,7 @@ export function usePostFormProtectedSubmit({
   subjectIndividualId,
   profileBlocksSubmit,
 }: {
+  addApprovedCard?: boolean
   broadcast: PostBroadcast
   contentLocked: boolean
   experienceTemplateKey: ExperienceTemplateKey | null
@@ -99,6 +101,7 @@ export function usePostFormProtectedSubmit({
     onSubmitted,
     proofFile,
     submitInput: () => ({
+      addApprovedCard,
       broadcast,
       cfTurnstileResponse: turnstile.token ?? undefined,
       recaptchaToken: recaptchaTokenRef.current,

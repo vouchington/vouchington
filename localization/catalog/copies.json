@@ -6667,6 +6667,8 @@
 {"descriptor":null,"id":"copy.shared.experienceTemplate.employer"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.existing_relationship"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.financial_aid"},
+{"descriptor":null,"id":"copy.shared.experienceTemplate.form.addApprovedCard"},
+{"descriptor":null,"id":"copy.shared.experienceTemplate.form.addSubjectApprovedCard"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.additionalTopics"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.attempt"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.clearAmountToChangeCurrency"},

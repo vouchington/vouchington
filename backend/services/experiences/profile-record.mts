@@ -1,0 +1,78 @@
+import { beginTransaction } from '@data-stores/psql'
+import assert from 'http-assert'
+import sql from 'sql-template-strings'
+
+type ApprovedTopic = {
+  individual_id: string
+  topic_id: string
+  topic_type: 'card' | 'rewards_program_status'
+}
+
+export async function addApprovedExperienceToProfile(
+  userId: string,
+  postId: string,
+): Promise<void> {
+  try {
+    await using query = await beginTransaction()
+    const {
+      rows: [target],
+    } = await query<ApprovedTopic>(sql`/* addApprovedExperienceToProfile:target */
+      SELECT subject.individual_id, topic.id AS topic_id,
+        CASE WHEN topic.topic_type = 'card' THEN 'card' ELSE 'rewards_program_status' END AS topic_type
+      FROM experiences experience
+      JOIN posts post ON post.id = experience.post_id
+      JOIN users subject ON subject.individual_id = experience.subject_individual_id
+      JOIN post_experience_topics primary_topic
+        ON primary_topic.post_id = experience.post_id AND primary_topic.order_index = 0
+      JOIN topics topic ON topic.id = primary_topic.topic_id
+      WHERE experience.post_id = ${postId}
+        AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
+        AND subject.deleted_at IS NULL
+        AND experience.template_key = 'credit_card'
+        AND experience.attempt_key = 'apply' AND experience.outcome = 'approved'
+        AND (
+          topic.topic_type = 'card' OR EXISTS (
+            SELECT 1 FROM rewards_program_status_topics status WHERE status.topic_id = topic.id
+          )
+        )
+        AND topic.deleted_at IS NULL AND topic.merged_into_topic_id IS NULL
+        AND (
+          subject.id = ${userId} OR EXISTS (
+            SELECT 1 FROM household_members member
+            JOIN households household ON household.id = member.household_id
+            WHERE member.id = experience.subject_household_member_id
+              AND member.individual_id = subject.individual_id AND household.owner_user_id = ${userId}
+            -- lock-reason: prevents: saving a card after membership revocation; writer: household membership removal.
+            FOR KEY SHARE OF member NOWAIT
+          )
+        )
+      LIMIT 1
+      -- lock-reason: prevents: profile writes racing account deletion and duplicate saves; writer: account deletion and another profile save.
+      FOR NO KEY UPDATE OF subject NOWAIT`)
+    assert(target, 404, 'Approved card experience not found')
+
+    if (target.topic_type === 'card') {
+      await query(sql`/* addApprovedExperienceToProfile:card */
+        INSERT INTO individual_cards (individual_id, card_topic_id)
+        SELECT ${target.individual_id}, ${target.topic_id}
+        WHERE NOT EXISTS (
+          SELECT 1 FROM individual_cards
+          WHERE individual_id = ${target.individual_id} AND card_topic_id = ${target.topic_id}
+        )`)
+    } else {
+      await query(sql`/* addApprovedExperienceToProfile:status */
+        INSERT INTO individual_rewards_program_statuses (individual_id, rewards_program_status_topic_id)
+        SELECT ${target.individual_id}, ${target.topic_id}
+        WHERE NOT EXISTS (
+          SELECT 1 FROM individual_rewards_program_statuses
+          WHERE individual_id = ${target.individual_id} AND rewards_program_status_topic_id = ${target.topic_id}
+        )`)
+    }
+    await query.commit()
+  } catch (err) {
+    if (err instanceof Error && 'code' in err && err.code === '55P03') {
+      assert(false, 409, 'The experience subject is changing. Try again.')
+    }
+    throw err
+  }
+}

@@ -57,6 +57,7 @@ export function PostForm(props: PostFormProps) {
           reviews={form.reviews}
           saveToProfile={form.saveToProfile}
           savedExperience={props.post}
+          approvedCardOptIn={form.experienceProfile.approvedCardOptIn}
           setExperienceTemplateKey={form.setExperienceTemplateKey}
           setSaveToProfile={form.setSaveToProfile}
           setStructuredData={form.setStructuredData}

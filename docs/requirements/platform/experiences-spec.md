@@ -41,10 +41,15 @@ analysis. Schemas and validation live in `ts-shared/experiences` and
 - **Profile pre-fill is opt-in on the way back.** Profile-sourced fields are pre-filled and
   overridable per submission. Writing changes back to the profile requires an unchecked-by-default
   choice and is best effort. A failed profile save leaves the post published.
+- **Approved cards are a separate opt-in.** After an approved card application, the composer offers
+  an unchecked option to add the primary card or rewards-program status to the subject's profile.
+  The record is saved after publishing. The post stays published if that save fails.
 - **Household subjects are private.** Experiences default to the author. A household owner can
   choose a member, whose profile supplies the pre-fill and receives any opted-in update. Only the
   author and administrators can see the subject. Removing the authorizing membership clears the
-  subject link and ends profile updates through that experience. The post and its author remain,
+  subject link and ends profile updates through that experience. Publishing fixes the subject.
+  The link stays cleared even if the author owns another household the subject belongs to.
+  The post and its author remain,
   and any referral attribution belongs to the author.
 - **Per-application facts stay per-application.** For example, an existing relationship with an
   issuer reflects the applicant's state at that application and is deliberately not profile-scoped.

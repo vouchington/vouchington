@@ -12,7 +12,7 @@ import type { ReviewTopicEntry } from '../post-form-sections'
 import type { ImageEntry } from '../post-form-images-fieldset'
 import { syncImages } from './image-state'
 import { linkRelatedUrls } from './related-url-links'
-import { updateProfileFromStructuredData } from './profile-sync'
+import { addApprovedExperienceToProfile, updateProfileFromStructuredData } from './profile-sync'
 import { syncReviewRatings } from './rating-sync'
 import { getPostStructuredData, hasExperienceSubmissionChanged } from './structured-data'
 import type { RelatedUrl } from './types'
@@ -20,6 +20,7 @@ import type { FinancialProfile } from '@/types/my'
 import { getPostImageUpdateFailureMessage } from '@/lib/api/image-placement-limit'
 
 export interface SubmitPostInput {
+  addApprovedCard?: boolean
   broadcast: PostBroadcast
   /** Cloudflare Turnstile token; required by the backend when creating (not editing) a post. */
   cfTurnstileResponse?: string
@@ -83,6 +84,9 @@ export async function submitPost(
   if (input.postType === 'experience' && input.saveToProfile) {
     const { structuredData, userFinancialProfile } = input
     await updateProfileFromStructuredData(structuredData, userFinancialProfile, result.post.id)
+  }
+  if (input.postType === 'experience' && !input.isEdit && input.addApprovedCard) {
+    await addApprovedExperienceToProfile(result.post.id)
   }
   return result
 }

@@ -2,7 +2,7 @@
 
 import type { Dispatch, SetStateAction } from 'react'
 import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields-state'
-import { ExperienceComposer } from '../experience-composer'
+import { ExperienceComposer, type ApprovedCardOptIn } from '../experience-composer'
 import { DiscussionFields, type DiscussionCategoryEntry } from '../discussion-fields'
 import { ReviewTopicsFieldset, type ReviewTopicEntry } from '../post-form-sections'
 import type { FinancialProfile } from '@/types/my'
@@ -11,6 +11,7 @@ import type { ExperienceFieldErrors } from '../experience-validation'
 import type { MyExperienceSubjectsResponseBody, PostResponseBody } from '@/types/api-responses'
 
 export function PostTypeFields({
+  approvedCardOptIn,
   contentLocked,
   clearExperienceFieldErrors,
   experienceFieldErrors,
@@ -37,6 +38,7 @@ export function PostTypeFields({
   onExperienceSubjectChange,
   onRetryExperienceProfile,
 }: {
+  approvedCardOptIn?: ApprovedCardOptIn
   contentLocked: boolean
   clearExperienceFieldErrors: () => void
   experienceFieldErrors: ExperienceFieldErrors
@@ -67,6 +69,7 @@ export function PostTypeFields({
     <>
       {postType === 'experience' && (
         <ExperienceComposer
+          approvedCardOptIn={approvedCardOptIn}
           templateKey={experienceTemplateKey}
           onTemplateChange={setExperienceTemplateKey}
           data={structuredData}

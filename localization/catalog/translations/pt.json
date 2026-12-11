@@ -6661,6 +6661,8 @@
 {"id":"copy.shared.experienceTemplate.employer","value":"Empregador"},
 {"id":"copy.shared.experienceTemplate.existing_relationship","value":"Relacionamento anterior"},
 {"id":"copy.shared.experienceTemplate.financial_aid","value":"Solicitar auxílio financeiro"},
+{"id":"copy.shared.experienceTemplate.form.addApprovedCard","value":"Adicionar este cartão ao meu perfil"},
+{"id":"copy.shared.experienceTemplate.form.addSubjectApprovedCard","value":"Adicionar este cartão ao perfil da pessoa"},
 {"id":"copy.shared.experienceTemplate.form.additionalTopics","value":"Tópicos adicionais"},
 {"id":"copy.shared.experienceTemplate.form.attempt","value":"Tentativa"},
 {"id":"copy.shared.experienceTemplate.form.clearAmountToChangeCurrency","value":"Limpe o valor para mudar a moeda."},

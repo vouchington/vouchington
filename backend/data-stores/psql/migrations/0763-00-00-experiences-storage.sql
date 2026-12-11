@@ -95,7 +95,9 @@ COMMENT ON COLUMN experiences.details IS 'Display-only template values, validate
 CREATE FUNCTION fn_update_experience_subject_on_membership_removal() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  NEW.subject_individual_id := NULL;
+  IF OLD.subject_household_member_id IS NOT NULL AND NEW.subject_household_member_id IS NULL THEN
+    NEW.subject_individual_id := NULL;
+  END IF;
   RETURN NEW;
 END;
 $$;
@@ -103,7 +105,6 @@ $$;
 CREATE TRIGGER trigger_experiences_clear_subject_on_membership_removal
   BEFORE UPDATE OF subject_household_member_id ON experiences
   FOR EACH ROW
-  WHEN (OLD.subject_household_member_id IS NOT NULL AND NEW.subject_household_member_id IS NULL)
   EXECUTE FUNCTION fn_update_experience_subject_on_membership_removal();
 
 CREATE TABLE financial_experiences (

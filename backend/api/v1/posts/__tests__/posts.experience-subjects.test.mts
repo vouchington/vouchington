@@ -4,8 +4,13 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { createPost } from '@services/posts/create'
 import { rejectQuery } from '@voucha/test-helpers/injected-failures'
 import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
-import { deleteTestHouseholdMembership } from '@voucha/test-helpers/entities/households'
+import {
+  deleteTestHouseholdMembership,
+  insertTestHousehold,
+} from '@voucha/test-helpers/entities/households'
 import { softDeleteUser } from '@voucha/test-helpers/entities/users-lifecycle'
+import { insertTestRewardsProgramStatus } from '@voucha/test-helpers/entities/rewards-program-statuses'
+import { setTopicExperienceFacet } from '@services/topics/experience-facet'
 import {
   approveTestPost,
   CONTRIBUTING_USER_AGE_MS,
@@ -50,6 +55,38 @@ async function setupHousehold() {
 }
 
 describe('household experience subjects', () => {
+  it.each(['card', 'rewards_program_status'] as const)(
+    'adds the approved %s to the subject profile once',
+    async kind => {
+      const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
+      const [cardId] = experience.structured_data.topic_ids
+      const topicId =
+        kind === 'card' ? cardId : await insertTestRewardsProgramStatus({ createdById: owner.id })
+      await setTopicExperienceFacet(topicId, 'credit_card', {})
+      const payload = {
+        ...experience,
+        post_type: 'experience',
+        subject_individual_id: member.individual_id,
+        structured_data: { ...experience.structured_data, topic_ids: [topicId] },
+      }
+      const created = await ownerRequest.post('/api/v1/posts').send(payload).expect(201)
+      const listPath = kind === 'card' ? '/api/v1/my/cards' : '/api/v1/my/rewards-program-statuses'
+      const savePath = `/api/v1/my/experience-profile-records/${created.body.post.id}`
+
+      expect((await memberRequest.get(listPath).expect(200)).body.results).toEqual([])
+      await memberRequest.put(savePath).expect(404)
+      await ownerRequest.put(savePath).expect(200)
+      await ownerRequest.put(savePath).expect(200)
+
+      const profileItem =
+        kind === 'card' ? { card_topic_id: topicId } : { rewards_program_status_topic_id: topicId }
+      expect((await memberRequest.get(listPath).expect(200)).body.results).toEqual([
+        expect.objectContaining(profileItem),
+      ])
+      expect((await ownerRequest.get(listPath).expect(200)).body.results).toEqual([])
+    },
+  )
+
   it('denies delegated financial profile access when a member deletes their account', async () => {
     const { member, ownerRequest, experience } = await setupHousehold()
     const subject = { subject_individual_id: member.individual_id }
@@ -67,7 +104,7 @@ describe('household experience subjects', () => {
       .expect(404)
   })
 
-  it('rejects a financial profile update while the subject membership is being removed', async () => {
+  it('rejects profile saves while the subject membership is being removed', async () => {
     const { member, ownerRequest, membership, experience } = await setupHousehold()
     const created = await ownerRequest
       .post('/api/v1/posts')
@@ -76,6 +113,9 @@ describe('household experience subjects', () => {
 
     await withPostgresTransactionForTest(async query => {
       await deleteTestHouseholdMembership(membership.id, { query })
+      await ownerRequest
+        .put(`/api/v1/my/experience-profile-records/${created.body.post.id}`)
+        .expect(409)
       await ownerRequest
         .put('/api/v1/my/financial-profile')
         .query({ experience_post_id: created.body.post.id })
@@ -210,16 +250,27 @@ describe('household experience subjects', () => {
     },
   )
 
-  it.each(['membership', 'household'] as const)(
-    'clears the private subject when the %s is removed',
-    async removal => {
-      const { member, ownerRequest, memberRequest, householdId, membership, experience } =
+  it.each([
+    ['membership', false, 404],
+    ['household', false, 404],
+    ['membership', true, 200],
+  ] as const)(
+    'clears the private subject when the %s is removed (another household: %s)',
+    async (removal, otherHousehold, prefillStatus) => {
+      const { owner, member, ownerRequest, memberRequest, householdId, membership, experience } =
         await setupHousehold()
       const subjectQuery = { subject_individual_id: member.individual_id }
       const created = await ownerRequest
         .post('/api/v1/posts')
         .send({ post_type: 'experience', ...experience, ...subjectQuery })
         .expect(201)
+      if (otherHousehold) {
+        const second = await insertTestHousehold(owner.id)
+        await insertTestHouseholdMembership({
+          householdId: second.id,
+          individualId: member.individual_id!,
+        })
+      }
       const postPath = `/api/v1/posts/${created.body.post.id}`
       const householdPath = `/api/v1/households/${householdId}`
       await ownerRequest
@@ -229,8 +280,10 @@ describe('household experience subjects', () => {
             : householdPath,
         )
         .expect(204)
-      await ownerRequest.get('/api/v1/my/financial-profile').query(subjectQuery).expect(404)
-
+      await ownerRequest
+        .get('/api/v1/my/financial-profile')
+        .query(subjectQuery)
+        .expect(prefillStatus)
       await ownerRequest
         .put('/api/v1/my/financial-profile')
         .query({ experience_post_id: created.body.post.id })

@@ -33,3 +33,7 @@ export function updateMyFinancialProfile(
       : `${path}?experience_post_id=${encodeURIComponent(experiencePostId)}`
   return clientApi.put<FinancialProfileResponseBody>(url, body)
 }
+
+export function saveApprovedExperienceToProfile(postId: string): Promise<Record<string, never>> {
+  return clientApi.put(`/api/v1/my/experience-profile-records/${encodeURIComponent(postId)}`, {})
+}

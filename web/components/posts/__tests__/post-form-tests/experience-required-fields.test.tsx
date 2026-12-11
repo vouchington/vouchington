@@ -3,6 +3,7 @@ import {
   mockDiscussion,
   mockGetMyFinancialProfileClient,
   mockRouterPush,
+  mockSaveApprovedExperienceToProfile,
   mockToastError,
   mockUpdateMyFinancialProfile,
 } from '@/test-helpers/components/posts/post-form.mock-support'
@@ -35,12 +36,43 @@ function fillRequiredFields() {
 describe('PostForm experience required fields', () => {
   beforeEach(() => {
     mockCreatePost.mockReset()
+    mockSaveApprovedExperienceToProfile.mockReset()
     mockToastError.mockClear()
   })
 
   it('offers optional proof on a new experience', () => {
     render(<PostForm postType='experience' />)
     expect(screen.getByLabelText(/optional proof/i)).toBeInTheDocument()
+  })
+
+  it.each([false, true])('only adds the approved card when opted in (%s)', async optedIn => {
+    mockCreatePost.mockResolvedValueOnce({
+      post: { ...mockDiscussion, id: 'experience-1', post_type: 'experience' },
+    })
+    mockRouterPush.mockClear()
+    mockSaveApprovedExperienceToProfile.mockRejectedValueOnce(new Error('Card unavailable'))
+    render(
+      <PostForm
+        postType='experience'
+        initialExperienceTopic={cardTopic}
+        currentUserId='author-1'
+      />,
+    )
+    expect(screen.queryByRole('checkbox', { name: 'Add this card to my profile' })).toBeNull()
+    fillContent()
+    fillRequiredFields()
+    const checkbox = screen.getByRole('checkbox', { name: 'Add this card to my profile' })
+    expect(checkbox).not.toBeChecked()
+    if (optedIn) fireEvent.click(checkbox)
+    fireEvent.click(screen.getByText('Post'))
+
+    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith('/experience/experience-1'))
+    expect(mockSaveApprovedExperienceToProfile.mock.calls).toEqual(
+      optedIn ? [['experience-1']] : [],
+    )
+    expect(mockToastError.mock.calls).toEqual(
+      optedIn ? [['The post was saved. The card could not be added to the profile.']] : [],
+    )
   })
 
   it('requires an attempt, outcome and date on a templated topic', () => {

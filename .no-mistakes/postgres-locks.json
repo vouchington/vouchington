@@ -197,6 +197,11 @@
       "category": "for-update"
     },
     {
+      "key": "1b79d99c16c916c5820bdf405d185c40#1",
+      "file": "backend/services/experiences/profile-record.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "1d73cc2fe91a6ac9b5a97d51aa9a48f1#1",
       "file": "backend/services/crawls/cleanup.mts",
       "category": "for-update"
@@ -687,6 +692,16 @@
       "category": "skip-locked"
     },
     {
+      "key": "70c0f6badbaa752d652190a45d32b428#1",
+      "file": "backend/services/experiences/profile-record.mts",
+      "category": "nowait"
+    },
+    {
+      "key": "70c0f6badbaa752d652190a45d32b428#2",
+      "file": "backend/services/experiences/profile-record.mts",
+      "category": "nowait"
+    },
+    {
       "key": "710b0b94cc83dc389fccf80f241d9272#1",
       "file": "backend/services/hostname-blocking/unblock-hostname.mts",
       "category": "for-update"
@@ -695,6 +710,11 @@
       "key": "72454906f472b4eca222367be0943454#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "724a5605d8db019478aba71d0d1838e8#1",
+      "file": "backend/services/experiences/profile-record.mts",
+      "category": "for-key-share"
     },
     {
       "key": "72e81822f70289b60ab0fc964581646b#1",

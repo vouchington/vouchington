@@ -53339,6 +53339,18 @@
         "type": "object"
       }
     },
+    "PUT:/api/v1/my/experience-profile-records/:postId": {
+      "path": {
+        "properties": {
+          "postId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["postId"],
+        "type": "object"
+      }
+    },
     "PUT:/api/v1/my/financial-profile": {
       "body": {
         "$ref": "#/components/schemas/UserFinancialProfileInput"

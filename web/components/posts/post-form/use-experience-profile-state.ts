@@ -15,6 +15,7 @@ export function useExperienceProfileState({
   initialSubjectId,
   isEdit,
   experienceTemplateKey,
+  structuredData,
   setStructuredData,
   setSaveToProfile,
 }: {
@@ -24,6 +25,7 @@ export function useExperienceProfileState({
   initialSubjectId?: string
   isEdit: boolean
   experienceTemplateKey: ExperienceTemplateKey | null
+  structuredData?: StructuredDataState
   setStructuredData: Dispatch<SetStateAction<StructuredDataState>>
   setSaveToProfile: (save: boolean) => void
 }) {
@@ -33,6 +35,7 @@ export function useExperienceProfileState({
   const [profile, setProfile] = useState(initialProfile ?? null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(initialLoadFailed)
+  const [approvedCardTopicId, setApprovedCardTopicId] = useState<string>()
   const requestIdRef = useRef(0)
 
   const loadProfile = async (individualId: string) => {
@@ -67,6 +70,7 @@ export function useExperienceProfileState({
     setSelectedSubjectId(individualId)
     setProfile(null)
     setSaveToProfile(false)
+    setApprovedCardTopicId(undefined)
     setStructuredData(previous => clearExperienceValuesForSubject(previous))
     void loadProfile(individualId)
   }
@@ -74,6 +78,16 @@ export function useExperienceProfileState({
   const handleRetry = () => {
     if (selectedSubjectId) void loadProfile(selectedSubjectId)
   }
+
+  const primaryTopicId = Array.isArray(structuredData?.topic_ids)
+    ? (structuredData.topic_ids[0] as unknown)
+    : undefined
+  const showApprovedCardOptIn =
+    !isEdit &&
+    experienceTemplateKey === 'credit_card' &&
+    structuredData?.attempt === 'apply' &&
+    structuredData.result === 'approved' &&
+    typeof primaryTopicId === 'string'
 
   return {
     selectedSubjectId,
@@ -84,5 +98,12 @@ export function useExperienceProfileState({
     error,
     handleSubjectChange,
     handleRetry,
+    approvedCardOptIn: showApprovedCardOptIn
+      ? {
+          checked: approvedCardTopicId === primaryTopicId,
+          setChecked: (checked: boolean) =>
+            setApprovedCardTopicId(checked ? primaryTopicId : undefined),
+        }
+      : undefined,
   }
 }

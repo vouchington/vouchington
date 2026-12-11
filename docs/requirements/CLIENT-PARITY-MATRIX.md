@@ -856,6 +856,10 @@ creation accepts the same optional subject ID. An opted-in financial profile upd
 and administrators receive the private subject in the REST detail response. Removing the
 authorizing membership clears the private link.
 
+For approved card applications, web offers a separate unchecked option to add the primary card or
+rewards-program status. After publishing, web uses
+`PUT /api/v1/my/experience-profile-records/:postId` to save it for the report's subject.
+
 Web supports the household chooser and profile sync. Swift and .NET adoption is pending. Released
 clients can continue omitting the fields and creating experiences about themselves. MCP retains its
 existing author-subject behavior.
