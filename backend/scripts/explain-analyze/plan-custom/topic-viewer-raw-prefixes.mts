@@ -5,7 +5,7 @@ import { validTopicViewerPrefixCondition } from './topic-viewer-prefix-condition
 
 const RAW_PREFIX_INPUTS = [
   { cte: 'viewer_review_inputs', relation: 'post_review_topic_ratings' },
-  { cte: 'viewer_data_point_inputs', relation: 'post_data_point_topics' },
+  { cte: 'viewer_experience_inputs', relation: 'post_experience_topics' },
 ] as const
 
 export function assertTopicViewerRawPrefixesBounded(

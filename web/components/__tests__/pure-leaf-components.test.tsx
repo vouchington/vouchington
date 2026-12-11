@@ -5,7 +5,7 @@ import { VoteStoreProvider } from '@/lib/votes/vote-store-provider'
 import { UserAccountBadge } from '@/components/shared/user-account-badge'
 import { RssFeedLink } from '@/components/shared/rss-feed-link'
 import { SearchInput } from '@/components/shared/search-input'
-import { DataPointResultBadge, DataPointRow } from '@/components/posts/data-point-detail-fields'
+import { ExperienceResultBadge, ExperienceRow } from '@/components/posts/experience-detail-fields'
 import { ReviewContentCounter } from '@/components/posts/review-content-counter'
 import { TopicVouchDisavowVote } from '@/components/topics/topic-vouch-disavow-vote'
 import { HostnameVouchDisavowVote } from '@/components/hostnames/hostname-vouch-disavow-vote'
@@ -43,14 +43,14 @@ describe('pure leaf component contracts', () => {
     expect(screen.getByLabelText('Search')).toHaveAttribute('data-pw', 'custom-search')
   })
 
-  it('renders DataPointRow, DataPointResultBadge, and ReviewContentCounter data-pw hooks', () => {
+  it('renders ExperienceRow, ExperienceResultBadge, and ReviewContentCounter data-pw hooks', () => {
     const { container } = render(
       <>
-        <DataPointRow
+        <ExperienceRow
           label='Result'
           value='Approved'
         />
-        <DataPointResultBadge
+        <ExperienceResultBadge
           result='approved'
           label='Approved'
         />
@@ -62,8 +62,8 @@ describe('pure leaf component contracts', () => {
       </>,
     )
 
-    expect(container.querySelector('[data-pw="data-point-row"]')).not.toBeNull()
-    expect(container.querySelector('[data-pw="data-point-result-badge"]')).not.toBeNull()
+    expect(container.querySelector('[data-pw="experience-row"]')).not.toBeNull()
+    expect(container.querySelector('[data-pw="experience-result-badge"]')).not.toBeNull()
     expect(container.querySelector('[data-pw="review-content-counter"]')).not.toBeNull()
   })
 

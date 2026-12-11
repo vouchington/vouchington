@@ -6,7 +6,7 @@
   "workspaces": [
     "../backend/types",
     "../ts-shared/cache",
-    "../ts-shared/data-points",
+    "../ts-shared/experiences",
     "../ts-shared/feed-capabilities",
     "../ts-shared/feature-flags",
     "../ts-shared/languages",
@@ -52,7 +52,7 @@
     "@sentry/nextjs": "^11.23.0",
     "@simplewebauthn/browser": "^14.0.0",
     "@ts-shared/cache": "workspace:^",
-    "@ts-shared/data-points": "workspace:^",
+    "@ts-shared/experiences": "workspace:^",
     "@ts-shared/feature-flags": "workspace:^",
     "@ts-shared/feed-capabilities": "workspace:^",
     "@ts-shared/languages": "workspace:^",

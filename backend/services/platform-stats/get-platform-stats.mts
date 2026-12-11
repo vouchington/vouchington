@@ -4,7 +4,7 @@ import type { PlatformStats } from './types.mts'
 
 export async function getPlatformStats(): Promise<PlatformStats> {
   const query = sql`/* getPlatformStats */
-    SELECT topic_count, rss_feed_count, post_count, review_count, data_point_count, hostname_count
+    SELECT topic_count, rss_feed_count, post_count, review_count, experience_count, hostname_count
     FROM mv_platform_stats
     WHERE singleton_id = 1
   `

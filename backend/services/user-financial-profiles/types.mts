@@ -1,1 +1,1 @@
-export type { UserFinancialProfile } from '@voucha/types/entities/data-point'
+export type { UserFinancialProfile } from '@voucha/types/entities/experience'

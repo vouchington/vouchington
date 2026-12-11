@@ -54,7 +54,7 @@ const communityData = {
     markdown: null,
     archived_at: null,
     should_allow_review_posts: true,
-    should_allow_data_point_posts: false,
+    should_allow_experience_posts: false,
   },
   membership: { removed_at: null },
 }
@@ -100,7 +100,7 @@ describe('CommunityPage', () => {
         communitySlug: 'rewards',
         canCreatePost: true,
         allowReviewPosts: true,
-        allowDataPointPosts: false,
+        allowExperiencePosts: false,
       }),
       undefined,
     )

@@ -78,9 +78,9 @@ export function PostDetailWithViewer({
         postedBy: authorName =>
           t('extracted.posts.postDetailMetadata.postedByAuthorname_425d3980', { authorName }),
         metadataSeparator: t('extracted.posts.postDetailMetadata.text_4f8865ab'),
-        dataPoint: {
-          creditCard: t('extracted.posts.dataPointDetail.creditCardDataPoint_7ab2e7d7'),
-          bankAccount: t('extracted.posts.dataPointDetail.bankAccountDataPoint_06847f5e'),
+        experience: {
+          creditCard: t('extracted.posts.experienceDetail.creditCardExperience_7ab2e7d7'),
+          bankAccount: t('extracted.posts.experienceDetail.bankAccountExperience_06847f5e'),
         },
       }}
       community={community}

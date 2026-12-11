@@ -9,19 +9,19 @@ describe('getPlatformStats', () => {
     expect(stats.rss_feed_count).toBeTypeOf('number')
     expect(stats.post_count).toBeTypeOf('number')
     expect(stats.review_count).toBeTypeOf('number')
-    expect(stats.data_point_count).toBeTypeOf('number')
+    expect(stats.experience_count).toBeTypeOf('number')
     expect(stats.hostname_count).toBeTypeOf('number')
 
     expect(stats.topic_count).toBeGreaterThanOrEqual(0)
     expect(stats.rss_feed_count).toBeGreaterThanOrEqual(0)
     expect(stats.post_count).toBeGreaterThanOrEqual(0)
     expect(stats.review_count).toBeGreaterThanOrEqual(0)
-    expect(stats.data_point_count).toBeGreaterThanOrEqual(0)
+    expect(stats.experience_count).toBeGreaterThanOrEqual(0)
     expect(stats.hostname_count).toBeGreaterThanOrEqual(0)
   })
 
-  it('should return consistent counts (review + data_point <= post)', async () => {
+  it('should return consistent counts (review + experience <= post)', async () => {
     const stats = await getPlatformStats()
-    expect(stats.review_count + stats.data_point_count).toBeLessThanOrEqual(stats.post_count)
+    expect(stats.review_count + stats.experience_count).toBeLessThanOrEqual(stats.post_count)
   })
 })

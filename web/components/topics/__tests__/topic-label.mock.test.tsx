@@ -64,14 +64,14 @@ describe('TopicLabel', () => {
     expect(container.querySelector('a')?.getAttribute('href')).toBe('/topic/foo/posts')
   })
 
-  it('appends data-points tab', () => {
+  it('appends experiences tab', () => {
     const { container } = render(
       <TopicLabel
         topic={baseTopic}
-        tab='data-points'
+        tab='experiences'
       />,
     )
-    expect(container.querySelector('a')?.getAttribute('href')).toBe('/topic/foo/data-points')
+    expect(container.querySelector('a')?.getAttribute('href')).toBe('/topic/foo/experiences')
   })
 
   it('renders topic name as default child', () => {

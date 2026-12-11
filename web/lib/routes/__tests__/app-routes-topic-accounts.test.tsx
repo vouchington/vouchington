@@ -5,7 +5,7 @@ import { assert, describe, expect, it } from 'vitest'
 // Static imports execute each thin route's module-level factory call.
 // The static route coverage check owns the complete file inventory.
 
-import * as bankAccountIdDataPointsPage from '../../../app/(topics)/bank-account/[id]/data-points/page'
+import * as bankAccountIdExperiencesPage from '../../../app/(topics)/bank-account/[id]/experiences/page'
 import * as bankAccountIdDiscussionsPage from '../../../app/(topics)/bank-account/[id]/discussions/page'
 import * as bankAccountIdLatestPage from '../../../app/(topics)/bank-account/[id]/latest/page'
 import * as bankAccountIdLayout from '../../../app/(topics)/bank-account/[id]/layout'
@@ -21,7 +21,7 @@ import * as bankAccountIdSettingsDomainsPage from '../../../app/(topics)/bank-ac
 import * as bankAccountIdSettingsMergePage from '../../../app/(topics)/bank-account/[id]/settings/merge/page'
 import * as bankAccountIdSettingsPage from '../../../app/(topics)/bank-account/[id]/settings/page'
 import * as bankAccountIdSettingsSourcePage from '../../../app/(topics)/bank-account/[id]/settings/source/page'
-import * as cardIdDataPointsPage from '../../../app/(topics)/card/[id]/data-points/page'
+import * as cardIdExperiencesPage from '../../../app/(topics)/card/[id]/experiences/page'
 import * as cardIdDiscussionsPage from '../../../app/(topics)/card/[id]/discussions/page'
 import * as cardIdLatestPage from '../../../app/(topics)/card/[id]/latest/page'
 import * as cardIdLayout from '../../../app/(topics)/card/[id]/layout'
@@ -39,7 +39,7 @@ import * as cardIdSettingsPage from '../../../app/(topics)/card/[id]/settings/pa
 import * as cardIdSettingsSourcePage from '../../../app/(topics)/card/[id]/settings/source/page'
 
 const topicRoutes = [
-  bankAccountIdDataPointsPage,
+  bankAccountIdExperiencesPage,
   bankAccountIdDiscussionsPage,
   bankAccountIdLatestPage,
   bankAccountIdLayout,
@@ -55,7 +55,7 @@ const topicRoutes = [
   bankAccountIdSettingsMergePage,
   bankAccountIdSettingsPage,
   bankAccountIdSettingsSourcePage,
-  cardIdDataPointsPage,
+  cardIdExperiencesPage,
   cardIdDiscussionsPage,
   cardIdLatestPage,
   cardIdLayout,

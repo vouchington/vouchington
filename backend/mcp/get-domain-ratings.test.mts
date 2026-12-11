@@ -126,7 +126,7 @@ describe('get_domain_ratings tool — real DB', () => {
       content_counts: {
         discussions: expect.any(Number),
         reviews: expect.any(Number),
-        data_points: expect.any(Number),
+        experiences: expect.any(Number),
         news: expect.any(Number),
       },
       followers: expect.any(Number),

@@ -1,10 +1,10 @@
 # Voucha
 
-Voucha is a multi-vertical consumer intelligence platform built on human trust signals. Structured crowd-sourced data (reviews, data points, votes) creates layered trust across product domains. The social graph determines whose opinion matters to you.
+Voucha is a multi-vertical consumer intelligence platform built on human trust signals. Structured crowd-sourced data (reviews, experiences, votes) creates layered trust across product domains. The social graph determines whose opinion matters to you.
 
 ## Launch Verticals
 
-| Vertical              | What Users Get                                       | Example Data Point                                     |
+| Vertical              | What Users Get                                       | Example Experience                                     |
 | --------------------- | ---------------------------------------------------- | ------------------------------------------------------ |
 | **Credit Cards**      | Approval odds, spending optimization, referral links | "Approved for CSR, 740 score, 2 inquiries"             |
 | **Computer Hardware** | Real-world benchmarks, failure rates, compatibility  | "RTX 5090 failed after 8 months, RMA approved"         |
@@ -12,7 +12,7 @@ Voucha is a multi-vertical consumer intelligence platform built on human trust s
 
 ## Key Features
 
-- **Structured data points** — Queryable approval/failure/ownership data
+- **Structured experiences** — Queryable approval/failure/ownership data
 - **Multi-topic reviews** — Forced-different ratings in head-to-head comparisons
 - **Trust-scored RSS &amp; domain authority** — Community votes on news sources
 - **Social graph prioritization** — Your friend's referral link > stranger's

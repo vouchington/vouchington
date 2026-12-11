@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Topic, TopicMetrics, TopicElection } from '@/types/topics'
-import type { TopicDataPointInsights } from '@/types/topic-data-point-insights'
+import type { TopicExperienceInsights } from '@/types/topic-experience-insights'
 import { formatNumber, type NumberFormatLocale } from '@ts-shared/utils/format'
 import type { Translator } from '@ts-shared/ui-messages'
 import { CompareStatRow } from './compare-stat-row'
@@ -18,8 +18,8 @@ interface ComparePageProps {
   metricsB?: TopicMetrics
   electionA?: TopicElection | null
   electionB?: TopicElection | null
-  insightsA?: TopicDataPointInsights
-  insightsB?: TopicDataPointInsights
+  insightsA?: TopicExperienceInsights
+  insightsB?: TopicExperienceInsights
   uiLocale: NumberFormatLocale
   t: Translator
 }
@@ -132,9 +132,9 @@ export function ComparePage({
             t={t}
           />
           <CompareStatRow
-            label={t('extracted.compare.comparePage.dataPoints_1da65e3a')}
-            valueA={formatNumber(metricsA?.count?.['data-points'] ?? 0, uiLocale)}
-            valueB={formatNumber(metricsB?.count?.['data-points'] ?? 0, uiLocale)}
+            label={t('extracted.compare.comparePage.experiences_1da65e3a')}
+            valueA={formatNumber(metricsA?.count?.['experiences'] ?? 0, uiLocale)}
+            valueB={formatNumber(metricsB?.count?.['experiences'] ?? 0, uiLocale)}
             topicAName={topicA.name}
             topicBName={topicB.name}
             t={t}

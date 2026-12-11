@@ -1,5 +1,5 @@
 import assert from 'http-assert'
-import { CREDIT_SCORE_RANGES } from '@ts-shared/data-points'
+import { CREDIT_SCORE_RANGES } from '@ts-shared/experiences'
 import {
   isCurrencyCode,
   isMoney,

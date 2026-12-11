@@ -1,11 +1,11 @@
-import type { DataPointVertical, StructuredDataState } from '../data-point-fields'
+import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields'
 
 export function getPostStructuredData(input: {
   structuredData: StructuredDataState
-  dataPointVertical: DataPointVertical | null
+  experienceTemplateKey: ExperienceTemplateKey | null
 }) {
   const schemaStructuredData =
-    input.dataPointVertical === 'bank_account'
+    input.experienceTemplateKey === 'bank_account'
       ? Object.fromEntries(
           Object.entries(input.structuredData).filter(
             ([key]) => key !== 'total_credit_limit_all_cards',
@@ -15,7 +15,7 @@ export function getPostStructuredData(input: {
   return {
     ...schemaStructuredData,
     topic_name: undefined,
-    vertical: input.dataPointVertical,
+    vertical: input.experienceTemplateKey,
     schema_version: 1,
   }
 }

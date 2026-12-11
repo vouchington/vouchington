@@ -64,7 +64,7 @@ export function keyedTopicMembershipExists(postIdColumn: string, topicId: string
   return sql`(`.append(keyedTopicAttachmentExists(postIdColumn, topicId)).append(sql`)`)
 }
 
-/** A keyed check across direct relations, linked aliases, review ratings and data-point topics. */
+/** A keyed check across direct relations, linked aliases, review ratings and experience topics. */
 export function keyedUniversalTopicMembershipExists(
   postIdColumn: string,
   topicId: string,
@@ -85,10 +85,10 @@ export function keyedUniversalTopicMembershipExists(
     .append(sql` OR `)
     .append(
       buildFencedMembershipProbe(
-        'post_data_point_topics',
-        'data_point',
+        'post_experience_topics',
+        'experience',
         postIdColumn,
-        sql`data_point.topic_id = ${topicId}`,
+        sql`experience.topic_id = ${topicId}`,
         'post_id',
       ),
     )

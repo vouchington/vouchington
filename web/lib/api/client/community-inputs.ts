@@ -13,7 +13,7 @@ export interface CreateCommunityInput {
   member_roster_visibility?: CommunityMemberRosterVisibility
   post_approval_required_at?: boolean
   should_allow_review_posts?: boolean
-  should_allow_data_point_posts?: boolean
+  should_allow_experience_posts?: boolean
   member_invites_allowed_at?: boolean
   cf_turnstile_response?: string
 }
@@ -21,7 +21,7 @@ export type UpdateCommunityInput = Partial<
   Omit<
     CreateCommunityInput,
     | 'should_allow_review_posts'
-    | 'should_allow_data_point_posts'
+    | 'should_allow_experience_posts'
     | 'cf_turnstile_response'
     | 'markdown'
   >

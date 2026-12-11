@@ -82,7 +82,7 @@ const metrics: GrowthMetrics = {
     total_posts: 1234,
     posts_by_type: {
       review: 1234,
-      data_point: 2345,
+      experience: 2345,
       discussion: 3456,
       comment: 4567,
       story: 5678,
@@ -152,7 +152,7 @@ describe('growth metric formatting', () => {
           ...metrics.content_production,
           posts_by_type: {
             review: 0,
-            data_point: 2,
+            experience: 2,
             discussion: 0,
             comment: 3,
             story: 0,

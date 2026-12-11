@@ -34,12 +34,12 @@ test.describe('Storybook pure component stories', { tag: '@smoke' }, () => {
     await expect(page.getByTestId('input').first()).toBeVisible()
   })
 
-  test('renders data point and review counter pure leaves', async ({ page }) => {
+  test('renders experience and review counter pure leaves', async ({ page }) => {
     await requireCurrentStorybookBundle(page)
-    await openStory(page, 'design-system-pure-components--data-point-details')
+    await openStory(page, 'design-system-pure-components--experience-details')
 
-    await expect(page.getByTestId('data-point-row')).toHaveCount(2)
-    await expect(page.getByTestId('data-point-result-badge')).toBeVisible()
+    await expect(page.getByTestId('experience-row')).toHaveCount(2)
+    await expect(page.getByTestId('experience-result-badge')).toBeVisible()
     await expect(page.getByTestId('review-content-counter')).toBeVisible()
   })
 

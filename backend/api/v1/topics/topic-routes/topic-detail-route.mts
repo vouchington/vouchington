@@ -1,3 +1,4 @@
+import { experienceTopicWire } from '../../../native-experience-response.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 // Side-effect import: registers the image-exists guard consulted when updateTopic
 // receives logo_image_id/hero_image_id changes (topics cannot depend on images).
@@ -118,7 +119,7 @@ app
       )
     }
     ctx.setType('json')
-    await ctx.pipeline(streamJsonObject(output))
+    await ctx.pipeline(streamJsonObject(experienceTopicWire(ctx, output)))
   })
   .patch(async (ctx: Context) => {
     const currentUser = await requireAuth(ctx, 'PATCH:/api/v1/topics/:idOrSlug')

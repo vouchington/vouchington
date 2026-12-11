@@ -27,7 +27,7 @@ describe('read_topic.metrics tool — real DB', () => {
     expect(result.topic_id).toBe(topicId)
     expect(typeof result.discussions).toBe('number')
     expect(typeof result.reviews).toBe('number')
-    expect(typeof result.data_points).toBe('number')
+    expect(typeof result.experiences).toBe('number')
     expect(typeof result.news).toBe('number')
     expect(typeof result.followers).toBe('number')
     expect(result.ratings).toMatchObject({

@@ -16,7 +16,7 @@ Here's what communities are, how to find them, and what to expect as a member.
 
 Most discussion platforms treat communities as isolated containers. A post in a subreddit stays in that subreddit. Activity inside a Discord stays inside that Discord.
 
-On Voucha, communities are connected. Posts can surface in the broader public feed. Contributors build a trust track record that applies platform-wide. Data points submitted inside a community feed into the same aggregate database that everyone on Voucha queries.
+On Voucha, communities are connected. Posts can surface in the broader public feed. Contributors build a trust track record that applies platform-wide. Experiences submitted inside a community feed into the same aggregate database that everyone on Voucha queries.
 
 Your activity inside a community doesn't stay siloed — it compounds.
 
@@ -49,7 +49,7 @@ Posts in a community can also be set to broadcast to the broader public feed. A 
 Everything you do inside a community feeds your platform-wide trust profile:
 
 - Votes you cast carry your trust weight
-- Reviews and data points you contribute go into the global aggregate
+- Reviews and experiences you contribute go into the global aggregate
 - Your reputation in one community transfers to your reputation everywhere
 
 There's no separate community reputation system. Being a trusted contributor in a hardware community means your hardware reviews carry weight platform-wide, not just locally.

@@ -10,8 +10,8 @@ function post({ notification, hydration }: NotificationTextInput) {
 
 function postTypeKey(
   type: string | undefined,
-): 'review' | 'discussion' | 'data_point' | 'link' | 'other' {
-  return type === 'review' || type === 'discussion' || type === 'data_point' || type === 'link'
+): 'review' | 'discussion' | 'experience' | 'link' | 'other' {
+  return type === 'review' || type === 'discussion' || type === 'experience' || type === 'link'
     ? type
     : 'other'
 }
@@ -25,9 +25,9 @@ const NEW_TITLES = {
     anonymous: 'notifications.kind.post_new.discussion.anonymous',
     byUser: 'notifications.kind.post_new.discussion.byUser',
   },
-  data_point: {
-    anonymous: 'notifications.kind.post_new.data_point.anonymous',
-    byUser: 'notifications.kind.post_new.data_point.byUser',
+  experience: {
+    anonymous: 'notifications.kind.post_new.experience.anonymous',
+    byUser: 'notifications.kind.post_new.experience.byUser',
   },
   link: {
     anonymous: 'notifications.kind.post_new.link.anonymous',
@@ -48,9 +48,9 @@ const MANUAL_SEND_TITLES = {
     anonymous: 'notifications.kind.post_manual_send.discussion.anonymous',
     byUser: 'notifications.kind.post_manual_send.discussion.byUser',
   },
-  data_point: {
-    anonymous: 'notifications.kind.post_manual_send.data_point.anonymous',
-    byUser: 'notifications.kind.post_manual_send.data_point.byUser',
+  experience: {
+    anonymous: 'notifications.kind.post_manual_send.experience.anonymous',
+    byUser: 'notifications.kind.post_manual_send.experience.byUser',
   },
   link: {
     anonymous: 'notifications.kind.post_manual_send.link.anonymous',

@@ -41,6 +41,23 @@ describe('topics', () => {
         expect(response.headers['cache-control']).toBe('public')
       })
 
+      it('keeps an empty native topic search private while adapting the streamed response', async () => {
+        const request = createRequest()
+        request.setClientInfo({
+          'x-voucha-client': 'swift',
+          'x-voucha-platform': 'ios',
+          'x-voucha-app-version': 'test',
+        })
+        const response = await request
+          .get('/api/v1/topics')
+          .query({ q: `#missing-topic-${crypto.randomUUID()}` })
+          .expect(200)
+
+        expect(response.body.results).toEqual([])
+        expect(response.body.topics).toEqual({})
+        expect(response.headers['cache-control']).toBe('private, no-store')
+      })
+
       it('should return topics as objects (streaming pattern)', async () => {
         const random = Math.random().toString(36).slice(2, 8)
         const topicId = await insertTestTopic({

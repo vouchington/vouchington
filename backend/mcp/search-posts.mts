@@ -98,7 +98,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
             topic: args.topic,
             topics: args.topics,
             review_topic: args.review_topic,
-            data_point_topic: args.data_point_topic,
+            experience_topic: args.experience_topic,
           }),
           args.creator ? canonicalEntityId('user', args.creator) : Promise.resolve(undefined),
         ])
@@ -116,13 +116,15 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
             ...(args.trending_min_score !== undefined && {
               trending_min_score: args.trending_min_score,
             }),
-            ...(topics.data_point_topic && { data_point_topic: topics.data_point_topic }),
-            ...(args.data_point_vertical && { data_point_vertical: args.data_point_vertical }),
-            ...(args.data_point_result !== undefined && {
-              data_point_result: args.data_point_result,
+            ...(topics.experience_topic && { experience_topic: topics.experience_topic }),
+            ...(args.experience_template_key && {
+              experience_template_key: args.experience_template_key,
             }),
-            ...(args.data_point_credit_score_range !== undefined && {
-              data_point_credit_score_range: args.data_point_credit_score_range,
+            ...(args.experience_result !== undefined && {
+              experience_result: args.experience_result,
+            }),
+            ...(args.experience_credit_score_range !== undefined && {
+              experience_credit_score_range: args.experience_credit_score_range,
             }),
             ...(topics.review_topic && { review_topic: topics.review_topic }),
             ...(args.story_id && { story_id: args.story_id }),

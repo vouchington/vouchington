@@ -20,7 +20,7 @@ type ToolResult =
       topic_id: string
       discussions: number
       reviews: number
-      data_points: number
+      experiences: number
       news: number
       followers: number
       ratings: {
@@ -76,7 +76,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
         topic_id: metrics.id,
         discussions: metrics.count.discussions,
         reviews: metrics.count.reviews,
-        data_points: metrics.count['data-points'],
+        experiences: metrics.count['experiences'],
         news: metrics.count.news,
         followers: metrics.bookmarks.follow,
         ratings: {

@@ -3,7 +3,7 @@ import { validateCreatePostUrl } from './validation-url.mts'
 import type { PrivateUser } from '@services/users/types'
 import type { CreatePostInput, PostType } from '../types.mts'
 import assert from 'http-assert'
-import { assertValidStructuredData } from '@services/data-points'
+import { assertValidStructuredData } from '@services/experiences'
 import { getTopicsByAnyBatch } from '@services/topics/get-batch'
 import type { Topic } from '@services/topics/types'
 import { getPostContentLimitsConfig } from '@services/post-content-limits'
@@ -29,7 +29,7 @@ export type CreatePostDefaults = {
 const POST_TYPES = new Set<PostType>([
   'discussion',
   'review',
-  'data_point',
+  'experience',
   'topic_recommendation',
   'comment',
   'story',
@@ -62,7 +62,7 @@ export async function validateCreatePostInput(
   assertCanCreateAdminOnlyPostType(creator, postType)
   await validateCreatePostUrl(updates, options)
   assertOfficialAccountCanCreatePost(creator, postType)
-  const { topicIds: dataPointTopicIds, loadedTopics } = await validateStructuredData(
+  const { topicIds: experienceTopicIds, loadedTopics } = await validateStructuredData(
     updates,
     postType,
     options,
@@ -80,7 +80,7 @@ export async function validateCreatePostInput(
     assertValidReviewContent(updates.markdown ?? '')
   }
   await validatePostCategories(creator, membershipPlan, updates, {
-    dataPointTopicIds,
+    experienceTopicIds,
     loadedTopics,
     queryOptions: options,
   })
@@ -102,36 +102,37 @@ async function validateStructuredData(
   topicIds: ReadonlySet<string>
   loadedTopics: ReadonlyMap<string, Topic | null | undefined>
 }> {
-  if (postType !== 'data_point') {
+  if (postType !== 'experience') {
     assert(
-      updates.data_point_vertical === undefined,
+      updates.experience_template_key === undefined,
       422,
-      'data_point_vertical is only allowed for data_point posts',
+      'experience_template_key is only allowed for experience posts',
     )
     assert(
       updates.structured_data === undefined,
       422,
-      'structured_data is only allowed for data_point posts',
+      'structured_data is only allowed for experience posts',
     )
     return { topicIds: new Set(), loadedTopics: new Map() }
   }
   assert(
-    typeof updates.data_point_vertical === 'string',
+    typeof updates.experience_template_key === 'string',
     422,
-    'data_point_vertical is required for data_point posts',
+    'experience_template_key is required for experience posts',
   )
   assert(
     updates.structured_data !== undefined,
     422,
-    'structured_data is required for data_point posts',
+    'structured_data is required for experience posts',
   )
-  const { data_point_topic_ids_max_items } = getPostContentLimitsConfig()
-  assertValidStructuredData(updates.data_point_vertical, updates.structured_data, {
-    topicIdsMaxItems: data_point_topic_ids_max_items,
+  const { experience_topic_ids_max_items } = getPostContentLimitsConfig()
+  assertValidStructuredData(updates.experience_template_key, updates.structured_data, {
+    topicIdsMaxItems: experience_topic_ids_max_items,
   })
   const topicIds = (updates.structured_data as { topic_ids: string[] }).topic_ids
-  const expectedTopicType = updates.data_point_vertical === 'credit_card' ? 'card' : 'bank_account'
-  // Read valid category identifiers alongside data-point topics without moving category errors
+  const expectedTopicType =
+    updates.experience_template_key === 'credit_card' ? 'card' : 'bank_account'
+  // Read valid category identifiers alongside experience topics without moving category errors
   // ahead of structured-data, audience, image, or review validation.
   const categoryIds = Array.isArray(updates.categories)
     ? updates.categories.flatMap(category =>
@@ -149,7 +150,7 @@ async function validateStructuredData(
     assert(
       topic.topic_type === expectedTopicType,
       422,
-      `Topic must be of type '${expectedTopicType}' for ${updates.data_point_vertical} data points`,
+      `Topic must be of type '${expectedTopicType}' for ${updates.experience_template_key} experiences`,
     )
   }
 

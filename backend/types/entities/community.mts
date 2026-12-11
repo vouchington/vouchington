@@ -28,7 +28,7 @@ export type Community = {
   member_invites_allowed_at: Date | null
   post_approval_required_at: Date | null
   should_allow_review_posts: boolean
-  should_allow_data_point_posts: boolean
+  should_allow_experience_posts: boolean
   automod_action: CommunityAutomodAction
   trusted_at: Date | null
   profile_image_id: string | null

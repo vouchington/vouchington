@@ -53,7 +53,7 @@ export function renderCommunityModerationSummaryText(
     `${t('totalActiveMembers')}: ${displayCount(community.totalActiveMembers, countCap, t)}`,
     `${t('newDiscussions')}: ${displayCount(community.newDiscussionPosts, countCap, t)}`,
     `${t('newReviews')}: ${displayCount(community.newReviewPosts, countCap, t)}`,
-    `${t('newDataPoints')}: ${displayCount(community.newDataPointPosts, countCap, t)}`,
+    `${t('newExperiences')}: ${displayCount(community.newExperiencePosts, countCap, t)}`,
     ...(community.topDiscussionTitle !== null
       ? [
           `${t('topDiscussion')}: ${community.topDiscussionTitle} (${displayTopDiscussionReplies(community.topDiscussionReplyCount, countCap, t)})`,

@@ -1,5 +1,5 @@
 import { getTopicSearchTermLimit, searchParamsMaxValues } from './config.mts'
-import { postDataPointFilters } from './post-data-point-filters.mts'
+import { postExperienceFilters } from './post-experience-filters.mts'
 import { postRecommendationFilters, isRecommendationOnly } from './post-recommendation-filters.mts'
 import { isUUID } from '@modules/utils'
 import { parseBooleanish } from '@ts-shared/utils/query'
@@ -44,17 +44,17 @@ export function preparePostsSearchParams(
     similarPostIdentifier: extractIdentifier(query, 'similar_post'),
     similarTopicIdentifier: extractIdentifier(query, 'similar_topic'),
     reviewTopicIdentifier: extractIdentifier(query, 'review_topic'),
-    dataPointTopicIdentifier: extractIdentifier(query, 'data_point_topic'),
+    experienceTopicIdentifier: extractIdentifier(query, 'experience_topic'),
     similarRssFeedItemIdentifier: extractRssFeedItemId(query, 'similar_rss_feed_item'),
     uniqueTopicIdentifiers: extractIdentifiers(query, ['topic', 'topics'], topicLimit),
     uniqueCategoryIdentifiers: extractIdentifiers(query, ['category', 'categories'], topicLimit),
     storyIdRaw: typeof query.story_id === 'string' ? query.story_id : undefined,
     drafts: query.drafts,
     hasHackerNewsReferences: query.has_hacker_news_references,
-    dataPointVertical: query.data_point_vertical,
+    experienceTemplateKey: query.experience_template_key,
     topicRecommendationStatus: query.topic_recommendation_status,
-    dataPointResult: query.data_point_result,
-    dataPointCreditScoreRange: query.data_point_credit_score_range,
+    experienceResult: query.experience_result,
+    experienceCreditScoreRange: query.experience_credit_score_range,
     q: query.q,
   }
 }
@@ -71,17 +71,17 @@ export async function resolvePostsSearchParams(
     similarPostIdentifier,
     similarTopicIdentifier,
     reviewTopicIdentifier,
-    dataPointTopicIdentifier,
+    experienceTopicIdentifier,
     similarRssFeedItemIdentifier,
     uniqueTopicIdentifiers,
     uniqueCategoryIdentifiers,
     storyIdRaw,
     drafts,
     hasHackerNewsReferences,
-    dataPointVertical,
+    experienceTemplateKey,
     topicRecommendationStatus,
-    dataPointResult,
-    dataPointCreditScoreRange,
+    experienceResult,
+    experienceCreditScoreRange,
     q,
   } = prepared
   const hashtagSearch = await resolveHashtagTopicSearch(
@@ -94,7 +94,7 @@ export async function resolvePostsSearchParams(
     [similarPostId],
     [similarTopicId],
     [reviewTopicId],
-    [dataPointTopicId],
+    [experienceTopicId],
     resolvedTopicIds,
     resolvedCategoryIds,
   ] = await resolveFilterIds([
@@ -103,7 +103,7 @@ export async function resolvePostsSearchParams(
     { entityType: 'post', identifiers: optionalIdentifier(similarPostIdentifier) },
     { entityType: 'topic', identifiers: optionalIdentifier(similarTopicIdentifier) },
     { entityType: 'topic', identifiers: optionalIdentifier(reviewTopicIdentifier) },
-    { entityType: 'topic', identifiers: optionalIdentifier(dataPointTopicIdentifier) },
+    { entityType: 'topic', identifiers: optionalIdentifier(experienceTopicIdentifier) },
     { entityType: 'topic', identifiers: uniqueTopicIdentifiers },
     { entityType: 'topic', identifiers: uniqueCategoryIdentifiers },
   ])
@@ -116,7 +116,7 @@ export async function resolvePostsSearchParams(
         { identifier: similarPostIdentifier, resolved: similarPostId },
         { identifier: similarTopicIdentifier, resolved: similarTopicId },
         { identifier: reviewTopicIdentifier, resolved: reviewTopicId },
-        { identifier: dataPointTopicIdentifier, resolved: dataPointTopicId },
+        { identifier: experienceTopicIdentifier, resolved: experienceTopicId },
       ],
       [
         { identifiers: uniqueTopicIdentifiers, resolved: resolvedTopicIds },
@@ -147,7 +147,7 @@ export async function resolvePostsSearchParams(
     ...(similarPostId && { similar_post_id: similarPostId }),
     ...(similarTopicId && { similar_topic_id: similarTopicId }),
     ...(reviewTopicId && { review_topic_ids: [reviewTopicId] }),
-    ...(dataPointTopicId && { data_point_topic_ids: [dataPointTopicId] }),
+    ...(experienceTopicId && { experience_topic_ids: [experienceTopicId] }),
     ...(similarRssFeedItemIdentifier && {
       similar_rss_feed_item_id: similarRssFeedItemIdentifier,
     }),
@@ -162,10 +162,10 @@ export async function resolvePostsSearchParams(
     ...(hasHackerNewsReferences !== undefined && {
       has_hacker_news_references: parseBooleanish(hasHackerNewsReferences),
     }),
-    ...(typeof dataPointVertical === 'string' && dataPointVertical.trim()
-      ? { data_point_vertical: dataPointVertical.trim() }
+    ...(typeof experienceTemplateKey === 'string' && experienceTemplateKey.trim()
+      ? { experience_template_key: experienceTemplateKey.trim() }
       : {}),
-    ...postDataPointFilters(dataPointResult, dataPointCreditScoreRange),
+    ...postExperienceFilters(experienceResult, experienceCreditScoreRange),
     ...(storyId && { story_id: storyId }),
   }
   return {

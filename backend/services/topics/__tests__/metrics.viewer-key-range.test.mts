@@ -3,14 +3,14 @@ import {
   createTestTopic,
   createTestUser,
   insertTestReview,
-  insertTestDataPoint,
+  insertTestExperience,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { topicsWorkConfig } from '../work-limits.mts'
 import { getTopicViewerCounts } from '../metrics.mts'
 
 describe('topic viewer attachment key intervals', () => {
-  it.each(['reviews', 'data-points'] as const)(
+  it.each(['reviews', 'experiences'] as const)(
     'includes old and current %s only for the requested topic',
     async kind => {
       await topicsWorkConfig.waitForInitialization()
@@ -34,7 +34,7 @@ describe('topic viewer attachment key intervals', () => {
                 createdAt,
               })
             else
-              await insertTestDataPoint({
+              await insertTestExperience({
                 title: `Interval ${topic.id}`,
                 slug: `interval-${topic.id}-${createdAt.getTime()}`,
                 createdById: viewer.id,

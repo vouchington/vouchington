@@ -40,7 +40,7 @@ export function formatUtcDateTime(value: string, locale: string): string {
  * User-facing labels for known post type slugs.
  */
 const POST_TYPE_LABELS: Record<string, string> = {
-  data_point: 'Data Point',
+  experience: 'Experience',
   discussion: 'Discussion',
   review: 'Review',
   comment: 'Comment',

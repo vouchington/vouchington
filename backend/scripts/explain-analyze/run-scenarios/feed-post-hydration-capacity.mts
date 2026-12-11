@@ -5,7 +5,7 @@ import { runAndCapture } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
 
 const excludedPostIndices = new Set([3, 5, 10])
-const seededPostTypes = ['discussion', 'review', 'data_point'] as const
+const seededPostTypes = ['discussion', 'review', 'experience'] as const
 
 export async function runFeedPostHydrationCapacityScenario(): Promise<void> {
   const limit = paginationMaxima.max_limit

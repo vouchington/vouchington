@@ -15,7 +15,7 @@ function requirePost(postType: Post['post_type']): Post {
 export const reviewPost = requirePost('review')
 
 export const discussionPost = requirePost('discussion')
-export const dataPointPost = requirePost('data_point')
+export const experiencePost = requirePost('experience')
 export const commentPost = requirePost('comment')
 
 function requireTopic(index: number) {

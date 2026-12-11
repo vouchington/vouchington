@@ -45,11 +45,11 @@ export async function ContributeCtaAside({ showWaits = false }: { showWaits?: bo
       icon: EntityActionIcons.startDiscussion,
     },
     {
-      href: '/data-points/create',
-      action: 'data_point',
-      label: 'extracted.asides.contributeCtaAside.addADataPoint_9ef13d31',
+      href: '/experiences/create',
+      action: 'experience',
+      label: 'extracted.asides.contributeCtaAside.addAExperience_9ef13d31',
       description: 'extracted.asides.contributeCtaAside.shareASpecificFactOrMetric_1684a6e7',
-      icon: EntityActionIcons.shareDataPoint,
+      icon: EntityActionIcons.shareExperience,
     },
   ]
   const locale = await getResolvedUiLocale()

@@ -44,13 +44,13 @@ Contrast the incentivized, identified, vendor-facilitated reviews on G2 with wha
 
 "How long have you actually used this product?" is one of the most important signals in software evaluation. A review from someone who's used a tool for 2 weeks tells you about the onboarding experience. A review from someone who's used it for 2 years tells you about long-term reliability, scaling issues, and vendor relationship quality.
 
-Most G2 reviews don't meaningfully distinguish between these timeframes. On Voucha, usage duration is a structured field that's visible on every review and data point.
+Most G2 reviews don't meaningfully distinguish between these timeframes. On Voucha, usage duration is a structured field that's visible on every review and experience.
 
 ### Migration Difficulty
 
 One of the highest-value questions in B2B software: "How hard is it to switch away from this product?" Lock-in is a feature vendors build deliberately, but lock-in data is something no vendor will publish.
 
-Structured data points tracking migrations — what you switched from, what you switched to, how long the migration took, what data was lost or degraded — create a migration difficulty index that helps buyers assess not just whether a product is good, but whether they can leave if it stops being good.
+Structured experiences tracking migrations — what you switched from, what you switched to, how long the migration took, what data was lost or degraded — create a migration difficulty index that helps buyers assess not just whether a product is good, but whether they can leave if it stops being good.
 
 ### Hidden Costs
 
@@ -79,7 +79,7 @@ Reviews that capture support responsiveness, issue resolution rates, and account
 
 The most damning signal for a B2B product: "What percentage of users switch away within 12 months, and where do they go?"
 
-This data is invisible on existing review platforms. No vendor publishes churn data. But when users share data points tracking their tool switches — including what they switched from, what they switched to, and why — the aggregate reveals real adoption and retention patterns.
+This data is invisible on existing review platforms. No vendor publishes churn data. But when users share experiences tracking their tool switches — including what they switched from, what they switched to, and why — the aggregate reveals real adoption and retention patterns.
 
 "35% of users who adopted Tool X switched to Tool Y within 18 months, citing integration limitations and pricing" is intelligence that can save a company months of failed adoption and significant switching costs.
 
@@ -87,7 +87,7 @@ This data is invisible on existing review platforms. No vendor publishes churn d
 
 Voucha's structured data model applies directly to SaaS evaluation:
 
-| Data Point Field     | What It Reveals                                                                  |
+| Experience Field     | What It Reveals                                                                  |
 | -------------------- | -------------------------------------------------------------------------------- |
 | Tool name            | Canonical product identification                                                 |
 | Use case             | Primary workflow this tool serves                                                |

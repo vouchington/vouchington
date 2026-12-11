@@ -31,6 +31,7 @@ import {
   assertSetValue,
   resolveTargetUser,
 } from './collection-route-helpers.mts'
+import { experiencePostsCollectionWire } from '../../native-experience-response.mts'
 
 const usersSearchRouteQueryContract = defineQueryContract({
   q: queryString({ description: 'Search the collection by username prefix' }),
@@ -56,13 +57,15 @@ app.route('/api/v1/users/:idOrSlug/posts/:listType').get(async (ctx: Context) =>
     { limit, after },
   )
 
-  ctx.json({
-    ...collection,
-    results: await attachPostProvenance(collection.results, resolved.currentUser),
-    post_hacker_news_references: await getPostHackerNewsSummaries(
-      collection.results.map(post => post.id),
-    ),
-  })
+  ctx.json(
+    experiencePostsCollectionWire(ctx, {
+      ...collection,
+      results: await attachPostProvenance(collection.results, resolved.currentUser),
+      post_hacker_news_references: await getPostHackerNewsSummaries(
+        collection.results.map(post => post.id),
+      ),
+    }),
+  )
 })
 
 app.route('/api/v1/users/:idOrSlug/users/:listType').get(async (ctx: Context) => {

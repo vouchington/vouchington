@@ -38,7 +38,7 @@ export type CreateTestPostOptions = {
   community_id?: string
   is_anonymous?: boolean
   provenance?: ContentProvenance
-  data_point_vertical?: string
+  experience_template_key?: string
   structured_data?: unknown
 }
 
@@ -136,10 +136,10 @@ export async function createTestPost(options: CreateTestPostOptions = {}) {
     // visible to all users in search/feed queries (insertTestPost defaults to this).
   })
 
-  if (options.data_point_vertical !== undefined || options.structured_data !== undefined) {
+  if (options.experience_template_key !== undefined || options.structured_data !== undefined) {
     await write(sql`/* createTestPost */
       UPDATE posts
-      SET data_point_vertical = ${options.data_point_vertical ?? null},
+      SET experience_template_key = ${options.experience_template_key ?? null},
         structured_data = ${
           options.structured_data === undefined ? null : JSON.stringify(options.structured_data)
         }::jsonb

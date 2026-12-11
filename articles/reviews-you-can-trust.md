@@ -52,7 +52,7 @@ Sub-ratings across 6 dimensions create a profile that's hard to fake at scale. A
 
 Most reviews are free text. "Great card, easy approval" cannot be verified, aggregated, or cross-referenced.
 
-On Voucha, data points are structured submissions with specific fields. When someone reports a credit card approval, they submit their credit score range, income bracket, inquiry count, and result. These fields feed into aggregates that are visible to everyone. If a contributor's data points consistently diverge from the pattern everyone else is seeing, it becomes apparent.
+On Voucha, experiences are structured submissions with specific fields. When someone reports a credit card approval, they submit their credit score range, income bracket, inquiry count, and result. These fields feed into aggregates that are visible to everyone. If a contributor's experiences consistently diverge from the pattern everyone else is seeing, it becomes apparent.
 
 Individual dishonest submissions still happen. But they're detectable in the aggregate, and honest submissions produce more value for the community because they have structure to aggregate against.
 
@@ -78,7 +78,7 @@ That graduated system means gaming Voucha requires sustained effort over time â€
 
 ### Recent reviews carry more weight
 
-A review from three years ago for a product that has since been revised twice is misleading if it sits alongside current reviews with equal weight. Voucha applies time decay to all content, so recent reviews and data points carry more influence than older ones.
+A review from three years ago for a product that has since been revised twice is misleading if it sits alongside current reviews with equal weight. Voucha applies time decay to all content, so recent reviews and experiences carry more influence than older ones.
 
 If a product improved or declined in the last year, recent reviews carry the signal. You see the current product, not historical sentiment.
 

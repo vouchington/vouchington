@@ -18,7 +18,7 @@ test.describe('Post Detail Pages', () => {
   // Requires seed data:
   // - Discussion:  '019c64e6-f720-7001-a001-000000000001'
   // - Review:      '019c64e6-f720-7002-a002-000000000001'
-  // - Data Point:  '019c64e6-f720-7003-a003-000000000001'
+  // - Experience:  '019c64e6-f720-7003-a003-000000000001'
   // - Story:       '019c64e6-f720-7004-a004-000000000001'
   // - Article:     '019c64e6-f720-7005-a005-000000000001'
   // - Blog Post:   '019c64e6-f720-7006-a006-000000000001'
@@ -41,10 +41,10 @@ test.describe('Post Detail Pages', () => {
       contentRegex: /Great travel card/,
     },
     {
-      type: 'data_point',
-      segment: 'data-point',
+      type: 'experience',
+      segment: 'experience',
       id: '019c64e6-f720-7003-a003-000000000001',
-      badgeType: 'data_point',
+      badgeType: 'experience',
       contentTarget: 'content',
       contentRegex: /Approved with 720 credit score/,
     },

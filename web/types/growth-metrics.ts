@@ -1,6 +1,6 @@
 export type GrowthRange = 'today' | '7d' | '30d' | '90d' | 'all'
 
-interface DailyDataPoint {
+interface DailyExperience {
   date: string // ISO date string YYYY-MM-DD
   count: number
 }
@@ -11,12 +11,12 @@ export interface UserGrowth {
   dau: number
   mau: number
   dau_mau_ratio: number
-  signups_over_time: DailyDataPoint[]
+  signups_over_time: DailyExperience[]
 }
 
 interface ContentByType {
   review: number
-  data_point: number
+  experience: number
   discussion: number
   comment: number
   story: number
@@ -27,7 +27,7 @@ export interface ContentProduction {
   posts_by_type: ContentByType
   contributions_per_active_user: number
   clearance_approval_rate: number
-  content_over_time: DailyDataPoint[]
+  content_over_time: DailyExperience[]
 }
 
 export interface Engagement {
@@ -35,9 +35,9 @@ export interface Engagement {
   comments_created: number
   follows_created: number
   avg_follows_per_user: number
-  votes_over_time: DailyDataPoint[]
-  comments_over_time: DailyDataPoint[]
-  follows_over_time: DailyDataPoint[]
+  votes_over_time: DailyExperience[]
+  comments_over_time: DailyExperience[]
+  follows_over_time: DailyExperience[]
 }
 
 export interface NetworkEffects {

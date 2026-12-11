@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateMyFinancialProfile } from '@/lib/api/client/financial-profile'
 import { updateProfileFromStructuredData } from '../post-form/profile-sync'
-import { changeStructuredDataCurrency, prepareDataForVertical } from '../data-point-fields-state'
+import { changeStructuredDataCurrency, prepareDataForVertical } from '../experience-fields-state'
 import { getPostStructuredData } from '../post-form/structured-data'
 import type { FinancialProfile } from '@/types/my'
 
@@ -185,7 +185,7 @@ describe('updateProfileFromStructuredData', () => {
     })
     const postStructuredData = getPostStructuredData({
       structuredData: internalState,
-      dataPointVertical: 'bank_account',
+      experienceTemplateKey: 'bank_account',
     })
     expect(postStructuredData).toMatchObject({
       currency: 'jpy',
@@ -204,7 +204,7 @@ describe('updateProfileFromStructuredData', () => {
           stated_income_range: null,
           total_credit_limit_all_cards: null,
         },
-        dataPointVertical: 'credit_card',
+        experienceTemplateKey: 'credit_card',
       }),
     ).toMatchObject({
       stated_income_range: null,

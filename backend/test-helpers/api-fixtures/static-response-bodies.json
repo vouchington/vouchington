@@ -3387,16 +3387,16 @@
       "can_view": true,
       "can_update": false,
       "config": {
-        "data_point_topic_ids_max_items": 5,
+        "experience_topic_ids_max_items": 5,
         "review_topic_ratings_max_items": 5
       },
       "fields": [
         {
-          "name": "data_point_topic_ids_max_items",
+          "name": "experience_topic_ids_max_items",
           "type": "number",
           "value": 5,
           "default_value": 5,
-          "description": "Maximum topic IDs allowed in one data point payload.",
+          "description": "Maximum topic IDs allowed in one experience payload.",
           "min_value": 1,
           "max_value": 100,
           "integer": true

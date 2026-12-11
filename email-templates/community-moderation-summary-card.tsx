@@ -111,8 +111,8 @@ export function CommunityModerationSummaryCard({
         {displayCount(community.newReviewPosts, countCap, t)}
       </Text>
       <Text style={statLine}>
-        <strong style={statLabel}>{`${t('newDataPoints')}:`}</strong>{' '}
-        {displayCount(community.newDataPointPosts, countCap, t)}
+        <strong style={statLabel}>{`${t('newExperiences')}:`}</strong>{' '}
+        {displayCount(community.newExperiencePosts, countCap, t)}
       </Text>
       {community.topDiscussionTitle !== null ? (
         <Text style={statLine}>

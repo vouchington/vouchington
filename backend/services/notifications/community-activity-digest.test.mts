@@ -161,7 +161,7 @@ describe('community activity digest', () => {
         await listNotifications(owner.id),
         row.notificationId,
       )
-      expect(body).toContain('0 discussions, 1 reviews, 1 data points, 1 comments')
+      expect(body).toContain('0 discussions, 1 reviews, 1 experiences, 1 comments')
       expect(body).toContain('top discussion: ')
       expect(body).toContain('(1 replies)')
     }),

@@ -24,7 +24,7 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/psql": "workspace:^",
-    "@ts-shared/data-points": "workspace:^",
+    "@ts-shared/experiences": "workspace:^",
     "@ts-shared/money": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/utils": "^0.14.0",

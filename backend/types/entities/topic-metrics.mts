@@ -4,7 +4,7 @@ export type TopicMetrics = {
   count: {
     discussions: number
     reviews: number
-    'data-points': number
+    experiences: number
     news: number
     latest: number
   }
@@ -13,14 +13,14 @@ export type TopicMetrics = {
   count_capped?: {
     discussions: boolean
     reviews: boolean
-    'data-points': boolean
+    experiences: boolean
     news: boolean
     latest: boolean
   }
   viewer_count?: {
     discussions: number
     reviews: number
-    'data-points': number
+    experiences: number
   }
   // Viewer flags also mark bounded input exhaustion: counts are lower bounds, including zero.
   viewer_count_capped?: {

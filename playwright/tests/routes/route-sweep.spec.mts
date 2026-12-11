@@ -102,7 +102,7 @@ test.beforeAll(async () => {
     slug: communitySlug,
     createdById: communityOwner.id,
     should_allow_review_posts: true,
-    should_allow_data_point_posts: true,
+    should_allow_experience_posts: true,
   })
   await insertTestCommunityMember({
     communityId: community.id,

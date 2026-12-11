@@ -24,7 +24,7 @@ const COMMUNITY_FIELDS = [
   'member_roster_visibility',
   'list_type',
   'should_allow_review_posts',
-  'should_allow_data_point_posts',
+  'should_allow_experience_posts',
   'archived_at',
   'created_at',
   'updated_at',
@@ -50,7 +50,7 @@ type McpCommunity = {
   member_roster_visibility: Community['member_roster_visibility']
   list_type: Community['list_type']
   should_allow_review_posts: boolean
-  should_allow_data_point_posts: boolean
+  should_allow_experience_posts: boolean
   archived_at: string | null
   created_at: string
   updated_at: string
@@ -107,7 +107,7 @@ async function toMcpCommunity(community: Community): Promise<McpCommunity> {
     member_roster_visibility: community.member_roster_visibility,
     list_type: community.list_type,
     should_allow_review_posts: community.should_allow_review_posts,
-    should_allow_data_point_posts: community.should_allow_data_point_posts,
+    should_allow_experience_posts: community.should_allow_experience_posts,
     archived_at: community.archived_at ? iso(community.archived_at) : null,
     created_at: iso(community.created_at),
     updated_at: iso(community.updated_at),

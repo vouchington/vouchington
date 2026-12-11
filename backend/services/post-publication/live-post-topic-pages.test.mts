@@ -23,7 +23,7 @@ describe('live post topic continuation', () => {
       slug: `paged-topic-identities-${nonce}`,
       markdown: '',
       createdById: user.id,
-      postType: 'data_point',
+      postType: 'experience',
     })
     onTestFinished(() => hardDeleteTestPosts([postId]))
     const topics = await Promise.all(

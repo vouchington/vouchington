@@ -41,7 +41,7 @@ describe('search filter references', () => {
         similar_post: postSlug,
         similar_topic: `filter-a-${suffix}`,
         review_topic: `filter-b-${suffix}`,
-        data_point_topic: `filter-c-${suffix}`,
+        experience_topic: `filter-c-${suffix}`,
         topics: `filter-d-${suffix}`,
         categories: `filter-e-${suffix}`,
       })
@@ -54,7 +54,7 @@ describe('search filter references', () => {
       similar_post_id: postId,
       similar_topic_id: topicIds[0],
       review_topic_ids: [topicIds[1]],
-      data_point_topic_ids: [topicIds[2]],
+      experience_topic_ids: [topicIds[2]],
       universal_topic_ids: [topicIds[3]],
       related_topic_ids: [topicIds[4]],
     })

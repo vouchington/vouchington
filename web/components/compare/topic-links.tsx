@@ -22,9 +22,9 @@ export function TopicLinks({ topic, path, metrics, t }: TopicLinksProps) {
       count: metrics?.count?.discussions ?? 0,
     },
     {
-      label: t('extracted.compare.topicLinks.dataPoints_1da65e3a'),
-      subpath: 'data-points',
-      count: metrics?.count?.['data-points'] ?? 0,
+      label: t('extracted.compare.topicLinks.experiences_1da65e3a'),
+      subpath: 'experiences',
+      count: metrics?.count?.['experiences'] ?? 0,
     },
   ].filter(l => l.count > 0)
 

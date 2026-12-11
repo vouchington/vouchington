@@ -46,7 +46,7 @@ export function postWriteParameters(
       enum: [
         'discussion',
         'review',
-        'data_point',
+        'experience',
         'topic_recommendation',
         'comment',
         'story',

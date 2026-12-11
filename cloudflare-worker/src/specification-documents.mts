@@ -35,7 +35,7 @@ Public content listed here needs no authentication. The one authenticated interf
 
 ## Docs
 
-- [Posts](/md/posts): Browse public unauthenticated posts including discussions, reviews, stories, articles, blog posts, and data points
+- [Posts](/md/posts): Browse public unauthenticated posts including discussions, reviews, stories, articles, blog posts, and experiences
 - [Topics](/md/topics): Browse public unauthenticated topics including rewards programs, credit cards, and referral programs
 - [User Profiles](/md/users/{username}): View public unauthenticated user profiles
 
@@ -60,7 +60,7 @@ RSS endpoints also support optional API keys for identity rate limiting, but key
 
 ## API
 
-Posts support filtering by \`post_types\` (discussion, review, data_point, story, article, blog_post) and \`topic\` (topic slug or ID). Topics support filtering by \`topic_types\` (rewards_program, card, referral_program, rewards_program_status).
+Posts support filtering by \`post_types\` (discussion, review, experience, story, article, blog_post) and \`topic\` (topic slug or ID). Topics support filtering by \`topic_types\` (rewards_program, card, referral_program, rewards_program_status).
 
 All list endpoints support \`limit\` (1-25 unauthenticated, 1-100 authenticated, default 25) and \`after\` (cursor) for pagination.
 

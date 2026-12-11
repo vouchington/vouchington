@@ -53,7 +53,7 @@ describe('static pages sitemap', () => {
       '/posts',
       '/podcasts',
       '/podcast-episodes',
-      '/data-points',
+      '/experiences',
       '/referral-programs',
       '/rewards-programs',
       '/spending-categories',

@@ -108,7 +108,7 @@ describe('GET /api/v1/users/:idOrSlug communities collections', () => {
       'profile_image_id',
       'profile_image_placement',
       'rules_markdown',
-      'should_allow_data_point_posts',
+      'should_allow_experience_posts',
       'should_allow_review_posts',
       'slug',
       'trusted_at',

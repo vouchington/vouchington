@@ -15,7 +15,7 @@ if (!workerOrigin || !traceOrigin || !artifactsDir || !devSeedPosts) {
 const POST_PAGE_PATH: Readonly<Record<string, string>> = {
   article: 'article',
   blog_post: 'blog-post',
-  data_point: 'data-point',
+  experience: 'experience',
   discussion: 'discussion',
   link: 'link',
   review: 'review',

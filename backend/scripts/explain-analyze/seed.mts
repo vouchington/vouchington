@@ -15,7 +15,7 @@ import {
   seedCrawls,
   seedHostnameVoteAggregation,
   seedPostCategoryRelationVoteDensity,
-  seedPostDataPointTopics,
+  seedPostExperienceTopics,
   seedPostReviewTopicRatings,
   seedPostSlugs,
   seedProfileLinks,
@@ -174,7 +174,7 @@ await withLocalExplainLock(async () => {
   await seedProfileLinksAtCapacity()
   await seedCommunitySearchFixtures()
   await seedConversationPaginationRows(1000)
-  await seedPostDataPointTopics(1000)
+  await seedPostExperienceTopics(1000)
   await seedPostReviewTopicRatings(1000)
   await seedAnchorPostReviewTopicRating()
   await seedViewPostsAndUserImportApproval()

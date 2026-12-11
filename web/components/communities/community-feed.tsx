@@ -20,7 +20,7 @@ interface CommunityFeedProps {
   /** Why posting is on hold and for how long, so the wait shows before anyone clicks Start. */
   contributionWait?: ContributionWait | null
   allowReviewPosts?: boolean
-  allowDataPointPosts?: boolean
+  allowExperiencePosts?: boolean
   nextPageParams?: PaginatedListParams
 }
 
@@ -32,7 +32,7 @@ export function CommunityFeed({
   canCreatePost = false,
   contributionWait = null,
   allowReviewPosts = false,
-  allowDataPointPosts = false,
+  allowExperiencePosts = false,
   nextPageParams = EMPTY_PAGE_PARAMS,
 }: CommunityFeedProps) {
   const t = useTranslations()
@@ -63,7 +63,7 @@ export function CommunityFeed({
     <CommunityContributeActions
       communitySlug={communitySlug}
       allowReviewPosts={allowReviewPosts}
-      allowDataPointPosts={allowDataPointPosts}
+      allowExperiencePosts={allowExperiencePosts}
       contributionWait={contributionWait}
     />
   ) : null

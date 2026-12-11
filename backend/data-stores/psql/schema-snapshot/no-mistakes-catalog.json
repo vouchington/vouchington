@@ -240,7 +240,7 @@
         "discussion",
         "review",
         "comment",
-        "data_point",
+        "experience",
         "link",
         "story",
         "rss_item_discussion",
@@ -1242,7 +1242,7 @@
       "values": [
         "discussion",
         "review",
-        "data_point",
+        "experience",
         "topic_recommendation",
         "comment",
         "story",
@@ -18136,9 +18136,9 @@
           "nullable": true,
           "ordinalPosition": 18
         },
-        "should_allow_data_point_posts": {
+        "should_allow_experience_posts": {
           "collation": null,
-          "comment": "When true, active community members can create data point posts in this community.",
+          "comment": "When true, active community members can create experience posts in this community.",
           "dataType": "boolean",
           "defaultExpression": "false",
           "generated": null,
@@ -63369,12 +63369,12 @@
           "definition": "CHECK ((comment_count >= 0))",
           "validated": true
         },
-        "growth_metric_daily_totals_data_point_count_check": {
-          "definition": "CHECK ((data_point_count >= 0))",
-          "validated": true
-        },
         "growth_metric_daily_totals_discussion_count_check": {
           "definition": "CHECK ((discussion_count >= 0))",
+          "validated": true
+        },
+        "growth_metric_daily_totals_experience_count_check": {
+          "definition": "CHECK ((experience_count >= 0))",
           "validated": true
         },
         "growth_metric_daily_totals_follow_count_check": {
@@ -63444,17 +63444,6 @@
           "nullable": true,
           "ordinalPosition": 2
         },
-        "data_point_count": {
-          "collation": null,
-          "comment": "Non-deleted data-point posts created on this day.",
-          "dataType": "bigint",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "day": {
           "collation": null,
           "comment": "UTC creation day of the counted source rows.",
@@ -63476,6 +63465,17 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 8
+        },
+        "experience_count": {
+          "collation": null,
+          "comment": "Non-deleted experience posts created on this day.",
+          "dataType": "bigint",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 7
         },
         "follow_count": {
           "collation": null,
@@ -68699,7 +68699,7 @@
           "ordinalPosition": 7
         }
       },
-      "comment": "Self-reported financial profile used to pre-fill data point submission forms.",
+      "comment": "Self-reported financial profile used to pre-fill experience submission forms.",
       "foreignKeys": {
         "individual_financial_profiles_currency_code_fkey": {
           "columns": ["currency_code"],
@@ -94996,7 +94996,7 @@
           "validated": true
         },
         "chk_notifications__params_shape": {
-          "definition": "CHECK (((jsonb_typeof(params) = 'object'::text) AND (octet_length((params)::text) <= 2048) AND\nCASE kind\n    WHEN 'referral_signup'::notification_kinds THEN ((params ?& ARRAY['referral_count'::text]) AND ((params - 'referral_count'::text) = '{}'::jsonb) AND (jsonb_typeof((params -> 'referral_count'::text)) = 'number'::text))\n    WHEN 'community_role_changed'::notification_kinds THEN ((params ?& ARRAY['from_role'::text, 'to_role'::text]) AND (((params - 'from_role'::text) - 'to_role'::text) = '{}'::jsonb) AND ((params ->> 'from_role'::text) = ANY (ARRAY['owner'::text, 'moderator'::text, 'member'::text])) AND ((params ->> 'to_role'::text) = ANY (ARRAY['owner'::text, 'moderator'::text, 'member'::text])) AND (jsonb_typeof((params -> 'from_role'::text)) = 'string'::text) AND (jsonb_typeof((params -> 'to_role'::text)) = 'string'::text))\n    WHEN 'community_activity_digest'::notification_kinds THEN ((params ?& ARRAY['community_count'::text, 'joins'::text, 'departures'::text, 'discussions'::text, 'reviews'::text, 'data_points'::text, 'comments'::text, 'active_posters'::text, 'total_members'::text, 'moderation_workload'::text]) AND ((((((((((((params - 'community_count'::text) - 'joins'::text) - 'departures'::text) - 'discussions'::text) - 'reviews'::text) - 'data_points'::text) - 'comments'::text) - 'active_posters'::text) - 'total_members'::text) - 'moderation_workload'::text) - 'top_discussion_replies'::text) = '{}'::jsonb) AND (jsonb_typeof((params -> 'community_count'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'joins'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'departures'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'discussions'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'reviews'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'data_points'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'comments'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'active_posters'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'total_members'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'moderation_workload'::text)) = 'number'::text) AND ((NOT (params ? 'top_discussion_replies'::text)) OR (jsonb_typeof((params -> 'top_discussion_replies'::text)) = 'number'::text)))\n    WHEN 'copyright_status_update'::notification_kinds THEN (((params - 'ai_assisted'::text) = '{}'::jsonb) AND ((NOT (params ? 'ai_assisted'::text)) OR ((params -> 'ai_assisted'::text) = 'true'::jsonb)))\n    ELSE (params = '{}'::jsonb)\nEND))",
+          "definition": "CHECK (((jsonb_typeof(params) = 'object'::text) AND (octet_length((params)::text) <= 2048) AND\nCASE kind\n    WHEN 'referral_signup'::notification_kinds THEN ((params ?& ARRAY['referral_count'::text]) AND ((params - 'referral_count'::text) = '{}'::jsonb) AND (jsonb_typeof((params -> 'referral_count'::text)) = 'number'::text))\n    WHEN 'community_role_changed'::notification_kinds THEN ((params ?& ARRAY['from_role'::text, 'to_role'::text]) AND (((params - 'from_role'::text) - 'to_role'::text) = '{}'::jsonb) AND ((params ->> 'from_role'::text) = ANY (ARRAY['owner'::text, 'moderator'::text, 'member'::text])) AND ((params ->> 'to_role'::text) = ANY (ARRAY['owner'::text, 'moderator'::text, 'member'::text])) AND (jsonb_typeof((params -> 'from_role'::text)) = 'string'::text) AND (jsonb_typeof((params -> 'to_role'::text)) = 'string'::text))\n    WHEN 'community_activity_digest'::notification_kinds THEN ((params ?& ARRAY['community_count'::text, 'joins'::text, 'departures'::text, 'discussions'::text, 'reviews'::text, 'experiences'::text, 'comments'::text, 'active_posters'::text, 'total_members'::text, 'moderation_workload'::text]) AND ((((((((((((params - 'community_count'::text) - 'joins'::text) - 'departures'::text) - 'discussions'::text) - 'reviews'::text) - 'experiences'::text) - 'comments'::text) - 'active_posters'::text) - 'total_members'::text) - 'moderation_workload'::text) - 'top_discussion_replies'::text) = '{}'::jsonb) AND (jsonb_typeof((params -> 'community_count'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'joins'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'departures'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'discussions'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'reviews'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'experiences'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'comments'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'active_posters'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'total_members'::text)) = 'number'::text) AND (jsonb_typeof((params -> 'moderation_workload'::text)) = 'number'::text) AND ((NOT (params ? 'top_discussion_replies'::text)) OR (jsonb_typeof((params -> 'top_discussion_replies'::text)) = 'number'::text)))\n    WHEN 'copyright_status_update'::notification_kinds THEN (((params - 'ai_assisted'::text) = '{}'::jsonb) AND ((NOT (params ? 'ai_assisted'::text)) OR ((params -> 'ai_assisted'::text) = 'true'::jsonb)))\n    ELSE (params = '{}'::jsonb)\nEND))",
           "validated": true
         },
         "chk_notifications__structured_target": {
@@ -104343,190 +104343,6 @@
       },
       "uniqueConstraints": {}
     },
-    "post_data_point_topics": {
-      "checkConstraints": {
-        "post_data_point_topics_order_index_check": {
-          "definition": "CHECK ((order_index >= 0))",
-          "validated": true
-        }
-      },
-      "columns": {
-        "created_at": {
-          "collation": null,
-          "comment": null,
-          "dataType": "timestamp with time zone",
-          "defaultExpression": "CURRENT_TIMESTAMP",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 4
-        },
-        "order_index": {
-          "collation": null,
-          "comment": "Display order of this topic within the data point (0-based).",
-          "dataType": "integer",
-          "defaultExpression": "0",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 3
-        },
-        "post_id": {
-          "collation": null,
-          "comment": "The data point post this topic belongs to.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "topic_id": {
-          "collation": null,
-          "comment": "The topic this data point is about.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "updated_at": {
-          "collation": null,
-          "comment": null,
-          "dataType": "timestamp with time zone",
-          "defaultExpression": "CURRENT_TIMESTAMP",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 5
-        }
-      },
-      "comment": "Subject topics for data point posts. A data point can be about multiple topics (e.g., approved for a specific credit card).",
-      "foreignKeys": {
-        "post_data_point_topics_post_id_fkey": {
-          "columns": ["post_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "posts",
-          "validated": true
-        },
-        "post_data_point_topics_topic_id_fkey": {
-          "columns": ["topic_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "topics",
-          "validated": true
-        }
-      },
-      "hasDescendants": true,
-      "indexes": {
-        "idx_post_data_point_topics__topic_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_post_data_point_topics__topic_id ON ONLY public.post_data_point_topics USING btree (topic_id, post_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "topic_id",
-              "descending": false,
-              "expression": "topic_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "post_id",
-              "descending": false,
-              "expression": "post_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "post_data_point_topics_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX post_data_point_topics_pkey ON ONLY public.post_data_point_topics USING btree (post_id, topic_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "post_id",
-              "descending": false,
-              "expression": "post_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "topic_id",
-              "descending": false,
-              "expression": "topic_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "omittedPartitionLeaves": 1,
-      "physicalPartition": {
-        "defaultOnly": true,
-        "key": "RANGE (post_id)"
-      },
-      "primaryKey": {
-        "columns": ["post_id", "topic_id"],
-        "definition": "PRIMARY KEY (post_id, topic_id)"
-      },
-      "relationKind": "partitioned table",
-      "rowSecurity": {
-        "enabled": false,
-        "forced": false,
-        "policies": {}
-      },
-      "triggers": {
-        "trigger_active_topic_references": {
-          "definition": "CREATE TRIGGER trigger_active_topic_references BEFORE INSERT OR DELETE OR UPDATE ON public.post_data_point_topics FOR EACH ROW EXECUTE FUNCTION fn_ensure_active_topic_references('topic_id')"
-        },
-        "trigger_post_data_point_topics_updated_at": {
-          "definition": "CREATE TRIGGER trigger_post_data_point_topics_updated_at BEFORE UPDATE ON public.post_data_point_topics FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-        },
-        "trigger_topic_references_after_foreign_key": {
-          "definition": "CREATE TRIGGER trigger_topic_references_after_foreign_key AFTER INSERT OR DELETE OR UPDATE ON public.post_data_point_topics FOR EACH ROW EXECUTE FUNCTION fn_ensure_active_topic_references('topic_id')"
-        }
-      },
-      "uniqueConstraints": {}
-    },
     "post_dispute_annotations": {
       "checkConstraints": {
         "post_dispute_annotations_body_text_check": {
@@ -104852,6 +104668,190 @@
       "triggers": {},
       "uniqueConstraints": {}
     },
+    "post_experience_topics": {
+      "checkConstraints": {
+        "post_experience_topics_order_index_check": {
+          "definition": "CHECK ((order_index >= 0))",
+          "validated": true
+        }
+      },
+      "columns": {
+        "created_at": {
+          "collation": null,
+          "comment": null,
+          "dataType": "timestamp with time zone",
+          "defaultExpression": "CURRENT_TIMESTAMP",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "order_index": {
+          "collation": null,
+          "comment": "Display order of this topic within the experience (0-based).",
+          "dataType": "integer",
+          "defaultExpression": "0",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "post_id": {
+          "collation": null,
+          "comment": "The experience post this topic belongs to.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "topic_id": {
+          "collation": null,
+          "comment": "The topic this experience is about.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "updated_at": {
+          "collation": null,
+          "comment": null,
+          "dataType": "timestamp with time zone",
+          "defaultExpression": "CURRENT_TIMESTAMP",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 5
+        }
+      },
+      "comment": "Subject topics for experience posts. An experience can be about multiple topics (e.g., approved for a specific credit card).",
+      "foreignKeys": {
+        "post_experience_topics_post_id_fkey": {
+          "columns": ["post_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "posts",
+          "validated": true
+        },
+        "post_experience_topics_topic_id_fkey": {
+          "columns": ["topic_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "topics",
+          "validated": true
+        }
+      },
+      "hasDescendants": true,
+      "indexes": {
+        "idx_post_experience_topics__topic_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_post_experience_topics__topic_id ON ONLY public.post_experience_topics USING btree (topic_id, post_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "topic_id",
+              "descending": false,
+              "expression": "topic_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "post_id",
+              "descending": false,
+              "expression": "post_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "post_experience_topics_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX post_experience_topics_pkey ON ONLY public.post_experience_topics USING btree (post_id, topic_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "post_id",
+              "descending": false,
+              "expression": "post_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "topic_id",
+              "descending": false,
+              "expression": "topic_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": {
+        "defaultOnly": true,
+        "key": "RANGE (post_id)"
+      },
+      "primaryKey": {
+        "columns": ["post_id", "topic_id"],
+        "definition": "PRIMARY KEY (post_id, topic_id)"
+      },
+      "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {
+        "trigger_active_topic_references": {
+          "definition": "CREATE TRIGGER trigger_active_topic_references BEFORE INSERT OR DELETE OR UPDATE ON public.post_experience_topics FOR EACH ROW EXECUTE FUNCTION fn_ensure_active_topic_references('topic_id')"
+        },
+        "trigger_post_experience_topics_updated_at": {
+          "definition": "CREATE TRIGGER trigger_post_experience_topics_updated_at BEFORE UPDATE ON public.post_experience_topics FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
+        },
+        "trigger_topic_references_after_foreign_key": {
+          "definition": "CREATE TRIGGER trigger_topic_references_after_foreign_key AFTER INSERT OR DELETE OR UPDATE ON public.post_experience_topics FOR EACH ROW EXECUTE FUNCTION fn_ensure_active_topic_references('topic_id')"
+        }
+      },
+      "uniqueConstraints": {}
+    },
     "post_explicit_topic_categories": {
       "checkConstraints": {},
       "columns": {
@@ -104900,7 +104900,7 @@
           "ordinalPosition": 4
         }
       },
-      "comment": "Explicit topic categories authored for a post, independent of relation votes and structured data-point topics.",
+      "comment": "Explicit topic categories authored for a post, independent of relation votes and structured experience topics.",
       "foreignKeys": {
         "post_explicit_topic_categories_post_id_fkey": {
           "columns": ["post_id"],
@@ -110404,8 +110404,8 @@
     },
     "posts": {
       "checkConstraints": {
-        "chk_data_point_vertical_consistency": {
-          "definition": "CHECK (((data_point_vertical IS NULL) = (structured_data IS NULL)))",
+        "chk_experience_template_key_consistency": {
+          "definition": "CHECK (((experience_template_key IS NULL) = (structured_data IS NULL)))",
           "validated": true
         },
         "chk_posts__single_clearance_state": {
@@ -110441,7 +110441,7 @@
           "validated": true
         },
         "chk_structured_data_post_type": {
-          "definition": "CHECK (((structured_data IS NULL) OR (post_type = 'data_point'::post_types)))",
+          "definition": "CHECK (((structured_data IS NULL) OR (post_type = 'experience'::post_types)))",
           "validated": true
         },
         "posts_ban_evasion_post_embedding_input_sha256_length": {
@@ -110737,17 +110737,6 @@
           "nullable": true,
           "ordinalPosition": 45
         },
-        "data_point_vertical": {
-          "collation": null,
-          "comment": "Discriminator for the structured data point schema (credit_card, bank_account). NULL for non-data-point posts.",
-          "dataType": "text",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 42
-        },
         "declared_language": {
           "collation": null,
           "comment": "User-declared ISO 639-1 language opt-in (default null)",
@@ -110780,6 +110769,17 @@
           "identity": null,
           "nullable": true,
           "ordinalPosition": 39
+        },
+        "experience_template_key": {
+          "collation": null,
+          "comment": "Discriminator for the structured experience schema (credit_card, bank_account). NULL for non-experience posts.",
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 42
         },
         "gemini_embedding_2_content_sha256": {
           "collation": null,
@@ -110981,7 +110981,7 @@
         },
         "post_type": {
           "collation": null,
-          "comment": "Discriminator: discussion, review, data_point, topic_recommendation, comment, story, link, article, or blog_post.",
+          "comment": "Discriminator: discussion, review, experience, topic_recommendation, comment, story, link, article, or blog_post.",
           "dataType": "post_types",
           "defaultExpression": null,
           "generated": null,
@@ -111036,7 +111036,7 @@
         },
         "structured_data": {
           "collation": null,
-          "comment": "Structured JSONB payload for data point posts. Schema is determined by data_point_vertical.",
+          "comment": "Structured JSONB payload for experience posts. Schema is determined by experience_template_key.",
           "dataType": "jsonb",
           "defaultExpression": null,
           "generated": null,
@@ -111200,7 +111200,7 @@
           "ordinalPosition": 14
         }
       },
-      "comment": "User-generated posts: discussions, reviews, data points, recommendations, stories, and comments. RANGE-partitioned by id.",
+      "comment": "User-generated posts: discussions, reviews, experiences, recommendations, stories, and comments. RANGE-partitioned by id.",
       "foreignKeys": {
         "fk_posts_community_id": {
           "columns": ["community_id"],
@@ -111925,10 +111925,34 @@
           "unique": false,
           "valid": true
         },
-        "idx_posts__data_point_credit_score_range__positive__id": {
+        "idx_posts__deleted_by_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_posts__data_point_credit_score_range__positive__id ON ONLY public.posts USING btree (((structured_data ->> 'credit_score_range'::text)), id DESC) INCLUDE (votes_score_sort) WHERE ((deleted_at IS NULL) AND (community_id IS NULL) AND (post_type = 'data_point'::post_types) AND (votes_score_net > (0)::double precision) AND (structured_data IS NOT NULL))",
+          "definition": "CREATE INDEX idx_posts__deleted_by_id ON ONLY public.posts USING btree (deleted_by_id) WHERE (deleted_by_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "deleted_by_id",
+              "descending": false,
+              "expression": "deleted_by_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(deleted_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_posts__experience_credit_score_range__positive__id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_posts__experience_credit_score_range__positive__id ON ONLY public.posts USING btree (((structured_data ->> 'credit_score_range'::text)), id DESC) INCLUDE (votes_score_sort) WHERE ((deleted_at IS NULL) AND (community_id IS NULL) AND (post_type = 'experience'::post_types) AND (votes_score_net > (0)::double precision) AND (structured_data IS NOT NULL))",
           "immediate": true,
           "includedColumns": ["votes_score_sort"],
           "keys": [
@@ -111952,16 +111976,16 @@
             }
           ],
           "live": true,
-          "predicate": "((deleted_at IS NULL) AND (community_id IS NULL) AND (post_type = 'data_point'::post_types) AND (votes_score_net > (0)::double precision) AND (structured_data IS NOT NULL))",
+          "predicate": "((deleted_at IS NULL) AND (community_id IS NULL) AND (post_type = 'experience'::post_types) AND (votes_score_net > (0)::double precision) AND (structured_data IS NOT NULL))",
           "primary": false,
           "ready": true,
           "unique": false,
           "valid": true
         },
-        "idx_posts__data_point_result__positive__id": {
+        "idx_posts__experience_result__positive__id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_posts__data_point_result__positive__id ON ONLY public.posts USING btree (((structured_data ->> 'result'::text)), id DESC) INCLUDE (votes_score_sort) WHERE ((deleted_at IS NULL) AND (community_id IS NULL) AND (post_type = 'data_point'::post_types) AND (votes_score_net > (0)::double precision) AND (structured_data IS NOT NULL))",
+          "definition": "CREATE INDEX idx_posts__experience_result__positive__id ON ONLY public.posts USING btree (((structured_data ->> 'result'::text)), id DESC) INCLUDE (votes_score_sort) WHERE ((deleted_at IS NULL) AND (community_id IS NULL) AND (post_type = 'experience'::post_types) AND (votes_score_net > (0)::double precision) AND (structured_data IS NOT NULL))",
           "immediate": true,
           "includedColumns": ["votes_score_sort"],
           "keys": [
@@ -111985,24 +112009,24 @@
             }
           ],
           "live": true,
-          "predicate": "((deleted_at IS NULL) AND (community_id IS NULL) AND (post_type = 'data_point'::post_types) AND (votes_score_net > (0)::double precision) AND (structured_data IS NOT NULL))",
+          "predicate": "((deleted_at IS NULL) AND (community_id IS NULL) AND (post_type = 'experience'::post_types) AND (votes_score_net > (0)::double precision) AND (structured_data IS NOT NULL))",
           "primary": false,
           "ready": true,
           "unique": false,
           "valid": true
         },
-        "idx_posts__data_point_vertical": {
+        "idx_posts__experience_template_key": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_posts__data_point_vertical ON ONLY public.posts USING btree (data_point_vertical, id DESC) WHERE ((data_point_vertical IS NOT NULL) AND (deleted_at IS NULL))",
+          "definition": "CREATE INDEX idx_posts__experience_template_key ON ONLY public.posts USING btree (experience_template_key, id DESC) WHERE ((experience_template_key IS NOT NULL) AND (deleted_at IS NULL))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
             {
               "collation": "pg_catalog.\"default\"",
-              "column": "data_point_vertical",
+              "column": "experience_template_key",
               "descending": false,
-              "expression": "data_point_vertical",
+              "expression": "experience_template_key",
               "nullsFirst": false,
               "opclass": "pg_catalog.text_ops",
               "orderingSupported": true
@@ -112018,24 +112042,24 @@
             }
           ],
           "live": true,
-          "predicate": "((data_point_vertical IS NOT NULL) AND (deleted_at IS NULL))",
+          "predicate": "((experience_template_key IS NOT NULL) AND (deleted_at IS NULL))",
           "primary": false,
           "ready": true,
           "unique": false,
           "valid": true
         },
-        "idx_posts__data_point_vertical__votes_score_sort__id": {
+        "idx_posts__experience_template_key__votes_score_sort__id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_posts__data_point_vertical__votes_score_sort__id ON ONLY public.posts USING btree (data_point_vertical, votes_score_sort DESC, id DESC) WHERE ((data_point_vertical IS NOT NULL) AND (deleted_at IS NULL))",
+          "definition": "CREATE INDEX idx_posts__experience_template_key__votes_score_sort__id ON ONLY public.posts USING btree (experience_template_key, votes_score_sort DESC, id DESC) WHERE ((experience_template_key IS NOT NULL) AND (deleted_at IS NULL))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
             {
               "collation": "pg_catalog.\"default\"",
-              "column": "data_point_vertical",
+              "column": "experience_template_key",
               "descending": false,
-              "expression": "data_point_vertical",
+              "expression": "experience_template_key",
               "nullsFirst": false,
               "opclass": "pg_catalog.text_ops",
               "orderingSupported": true
@@ -112060,31 +112084,7 @@
             }
           ],
           "live": true,
-          "predicate": "((data_point_vertical IS NOT NULL) AND (deleted_at IS NULL))",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_posts__deleted_by_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_posts__deleted_by_id ON ONLY public.posts USING btree (deleted_by_id) WHERE (deleted_by_id IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "deleted_by_id",
-              "descending": false,
-              "expression": "deleted_by_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(deleted_by_id IS NOT NULL)",
+          "predicate": "((experience_template_key IS NOT NULL) AND (deleted_at IS NULL))",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -112378,7 +112378,7 @@
         "idx_posts__post_type__id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_posts__post_type__id ON ONLY public.posts USING btree (post_type, id DESC) WHERE ((deleted_at IS NULL) AND (post_type = ANY (ARRAY['story'::post_types, 'data_point'::post_types, 'topic_recommendation'::post_types])))",
+          "definition": "CREATE INDEX idx_posts__post_type__id ON ONLY public.posts USING btree (post_type, id DESC) WHERE ((deleted_at IS NULL) AND (post_type = ANY (ARRAY['story'::post_types, 'experience'::post_types, 'topic_recommendation'::post_types])))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -112402,7 +112402,7 @@
             }
           ],
           "live": true,
-          "predicate": "((deleted_at IS NULL) AND (post_type = ANY (ARRAY['story'::post_types, 'data_point'::post_types, 'topic_recommendation'::post_types])))",
+          "predicate": "((deleted_at IS NULL) AND (post_type = ANY (ARRAY['story'::post_types, 'experience'::post_types, 'topic_recommendation'::post_types])))",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -112453,7 +112453,7 @@
         "idx_posts__post_type__votes_score_sort__id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_posts__post_type__votes_score_sort__id ON ONLY public.posts USING btree (post_type, votes_score_sort DESC, id DESC) WHERE ((deleted_at IS NULL) AND (post_type = ANY (ARRAY['story'::post_types, 'data_point'::post_types, 'topic_recommendation'::post_types])))",
+          "definition": "CREATE INDEX idx_posts__post_type__votes_score_sort__id ON ONLY public.posts USING btree (post_type, votes_score_sort DESC, id DESC) WHERE ((deleted_at IS NULL) AND (post_type = ANY (ARRAY['story'::post_types, 'experience'::post_types, 'topic_recommendation'::post_types])))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -112486,7 +112486,7 @@
             }
           ],
           "live": true,
-          "predicate": "((deleted_at IS NULL) AND (post_type = ANY (ARRAY['story'::post_types, 'data_point'::post_types, 'topic_recommendation'::post_types])))",
+          "predicate": "((deleted_at IS NULL) AND (post_type = ANY (ARRAY['story'::post_types, 'experience'::post_types, 'topic_recommendation'::post_types])))",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -113053,7 +113053,7 @@
           "definition": "CREATE TRIGGER trigger_posts_post_moderation_retention_hash AFTER UPDATE OF llm_moderation_content_sha256 ON public.posts FOR EACH ROW WHEN ((old.llm_moderation_content_sha256 IS DISTINCT FROM new.llm_moderation_content_sha256)) EXECUTE FUNCTION fn_create_post_moderation_retention_post_hash_work_item()"
         },
         "trigger_posts_updated_at": {
-          "definition": "CREATE TRIGGER trigger_posts_updated_at BEFORE UPDATE OF post_type, title, markdown, ai_summary_markdown, parent_post_id, root_post_id, broadcast, privacy, is_anonymous, community_id, clearance_changed_at, clearance_version, clearance_changed_by_id, clearance_public_reason_code, clearance_is_platform_override, has_creation_moderation_bypass, approved_at, rejected_at, in_review_at, created_by_id, updated_by_id, deleted_at, deleted_by_id, archived_at, archived_by_id, data_point_vertical, structured_data, declared_language, gemini_embedding_2_input_sha256, gemini_embedding_2_embedding, gemini_embedding_2_embedding_created_at, gemini_embedding_2_input_token_count ON public.posts FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
+          "definition": "CREATE TRIGGER trigger_posts_updated_at BEFORE UPDATE OF post_type, title, markdown, ai_summary_markdown, parent_post_id, root_post_id, broadcast, privacy, is_anonymous, community_id, clearance_changed_at, clearance_version, clearance_changed_by_id, clearance_public_reason_code, clearance_is_platform_override, has_creation_moderation_bypass, approved_at, rejected_at, in_review_at, created_by_id, updated_by_id, deleted_at, deleted_by_id, archived_at, archived_by_id, experience_template_key, structured_data, declared_language, gemini_embedding_2_input_sha256, gemini_embedding_2_embedding, gemini_embedding_2_embedding_created_at, gemini_embedding_2_input_token_count ON public.posts FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
         },
         "trigger_preserve_held_post_proof_on_delete": {
           "definition": "CREATE TRIGGER trigger_preserve_held_post_proof_on_delete BEFORE DELETE ON public.posts FOR EACH ROW EXECUTE FUNCTION fn_project_post_proof_deletion()"
@@ -191131,7 +191131,7 @@
     },
     "mv_platform_stats": {
       "columns": {
-        "data_point_count": {
+        "experience_count": {
           "dataType": "integer",
           "ordinalPosition": 6
         },
@@ -191161,7 +191161,7 @@
         }
       },
       "comment": "Cached public platform counts, refreshed on the PostgreSQL materialized-view schedule.",
-      "definition": " WITH post_counts AS (\n         SELECT count(*)::integer AS post_count,\n            count(*) FILTER (WHERE view_public_post_eligibility.post_type = 'review'::post_types)::integer AS review_count,\n            count(*) FILTER (WHERE view_public_post_eligibility.post_type = 'data_point'::post_types)::integer AS data_point_count\n           FROM view_public_post_eligibility\n        )\n SELECT 1 AS singleton_id,\n    ( SELECT count(*)::integer AS count\n           FROM topics\n          WHERE topics.deleted_at IS NULL AND topics.merged_into_topic_id IS NULL) AS topic_count,\n    ( SELECT count(*)::integer AS count\n           FROM rss_feeds\n          WHERE rss_feeds.deleted_at IS NULL AND rss_feeds.is_enabled = true) AS rss_feed_count,\n    post_count,\n    review_count,\n    data_point_count,\n    ( SELECT count(*)::integer AS count\n           FROM url_hostnames\n          WHERE url_hostnames.votes_count_up > 0 AND NOT url_hostnames.is_blocked) AS hostname_count\n   FROM post_counts;",
+      "definition": " WITH post_counts AS (\n         SELECT count(*)::integer AS post_count,\n            count(*) FILTER (WHERE view_public_post_eligibility.post_type = 'review'::post_types)::integer AS review_count,\n            count(*) FILTER (WHERE view_public_post_eligibility.post_type = 'experience'::post_types)::integer AS experience_count\n           FROM view_public_post_eligibility\n        )\n SELECT 1 AS singleton_id,\n    ( SELECT count(*)::integer AS count\n           FROM topics\n          WHERE topics.deleted_at IS NULL AND topics.merged_into_topic_id IS NULL) AS topic_count,\n    ( SELECT count(*)::integer AS count\n           FROM rss_feeds\n          WHERE rss_feeds.deleted_at IS NULL AND rss_feeds.is_enabled = true) AS rss_feed_count,\n    post_count,\n    review_count,\n    experience_count,\n    ( SELECT count(*)::integer AS count\n           FROM url_hostnames\n          WHERE url_hostnames.votes_count_up > 0 AND NOT url_hostnames.is_blocked) AS hostname_count\n   FROM post_counts;",
       "indexes": {
         "idx_mv_platform_stats__singleton_id": {
           "accessMethod": "btree",
@@ -192525,10 +192525,6 @@
           "dataType": "uuid",
           "ordinalPosition": 25
         },
-        "data_point_vertical": {
-          "dataType": "text",
-          "ordinalPosition": 23
-        },
         "declared_language": {
           "dataType": "text",
           "ordinalPosition": 38
@@ -192540,6 +192536,10 @@
         "deleted_by_id": {
           "dataType": "uuid",
           "ordinalPosition": 28
+        },
+        "experience_template_key": {
+          "dataType": "text",
+          "ordinalPosition": 23
         },
         "id": {
           "dataType": "uuid",
@@ -192651,7 +192651,7 @@
         }
       },
       "comment": "Current post response projection; callers enforce publication, deletion and audience access.",
-      "definition": " SELECT 'post'::text AS __entity_type,\n    posts.id,\n    posts.post_type,\n    posts.title,\n    posts.markdown,\n    posts.ai_summary_markdown,\n    posts.root_post_id,\n    posts.parent_post_id,\n    posts.broadcast,\n    posts.privacy,\n    posts.is_anonymous,\n    posts.created_at,\n    posts.updated_at,\n    ( SELECT row_to_json(eu.*) AS row_to_json\n           FROM view_embedded_users eu\n          WHERE eu.id = posts.created_by_id) AS created_by,\n    ( SELECT row_to_json(eu.*) AS row_to_json\n           FROM view_embedded_users eu\n          WHERE eu.id = posts.updated_by_id) AS updated_by,\n    ( SELECT post_slugs.slug\n           FROM post_slugs\n          WHERE post_slugs.post_id = posts.id\n          ORDER BY post_slugs.id DESC\n         LIMIT 1) AS slug,\n        CASE\n            WHEN posts.post_type = 'review'::post_types THEN COALESCE(( SELECT json_agg(jsonb_build_object('topic_id', prtr.topic_id, 'rating', prtr.rating, 'order_index', prtr.order_index, 'updated_at', prtr.updated_at, 'topic', to_jsonb(review_topics.*), 'category_slug', cat.slug) ORDER BY prtr.order_index) AS json_agg\n               FROM post_review_topic_ratings prtr\n                 JOIN view_embedded_topics review_topics ON prtr.topic_id = review_topics.id\n                 LEFT JOIN LATERAL ( SELECT t_cat.slug\n                       FROM relation__topic__category__topic rel_cat\n                         JOIN topics t_cat ON t_cat.id = rel_cat.object_id AND t_cat.deleted_at IS NULL\n                      WHERE rel_cat.subject_id = prtr.topic_id AND rel_cat.deleted_at IS NULL AND rel_cat.votes_score_net > 0::double precision\n                      ORDER BY rel_cat.votes_score_sort DESC, rel_cat.created_at DESC, rel_cat.object_id\n                     LIMIT 1) cat ON true\n              WHERE prtr.post_id = posts.id), '[]'::json)\n            ELSE NULL::json\n        END AS review_topic_ratings,\n    COALESCE(( SELECT json_agg(to_jsonb(topics.*) ORDER BY top5.votes_score_sort DESC, top5.created_at DESC, top5.object_id DESC) AS json_agg\n           FROM ( SELECT rel.object_id,\n                    rel.votes_score_sort,\n                    rel.created_at\n                   FROM relation__post__category__topic rel\n                  WHERE rel.subject_id = posts.id AND rel.deleted_at IS NULL AND rel.votes_score_net > 0::double precision\n                  ORDER BY rel.votes_score_sort DESC, rel.created_at DESC, rel.object_id DESC\n                 LIMIT 5) top5\n             JOIN view_embedded_topics topics ON topics.id = top5.object_id), '[]'::json) AS post_related_topics,\n    COALESCE(( SELECT json_agg(jsonb_build_object('id', alias.id, 'key', alias.alias, 'display_token', source.authored_token, 'topic_id', alias.topic_id) ORDER BY alias.alias) AS json_agg\n           FROM ( SELECT DISTINCT ON (post_topic_alias_sources.topic_alias_id) post_topic_alias_sources.topic_alias_id,\n                    post_topic_alias_sources.authored_token\n                   FROM post_topic_alias_sources\n                  WHERE post_topic_alias_sources.post_id = posts.id\n                  ORDER BY post_topic_alias_sources.topic_alias_id, (\n                        CASE post_topic_alias_sources.source\n                            WHEN 'title'::post_topic_alias_source_types THEN 0\n                            WHEN 'markdown'::post_topic_alias_source_types THEN 1\n                            ELSE 2\n                        END)) source\n             JOIN topic_aliases alias ON alias.id = source.topic_alias_id), '[]'::json) AS post_hashtags,\n    COALESCE(( SELECT json_agg(explicit_categories.category ORDER BY explicit_categories.category_type, explicit_categories.category_label) AS json_agg\n           FROM ( SELECT jsonb_build_object('type', 'topic', 'topic_id', topic.id, 'topic_name', topic.name) AS category,\n                    'topic'::text AS category_type,\n                    topic.name AS category_label\n                   FROM post_explicit_topic_categories explicit\n                     JOIN view_embedded_topics topic ON topic.id = explicit.topic_id\n                  WHERE explicit.post_id = posts.id\n                UNION ALL\n                 SELECT jsonb_build_object('type', 'hashtag', 'hashtag', source.authored_token) AS category,\n                    'hashtag'::text AS category_type,\n                    source.authored_token AS category_label\n                   FROM post_topic_alias_sources source\n                  WHERE source.post_id = posts.id AND source.source = 'explicit'::post_topic_alias_source_types) explicit_categories), '[]'::json) AS post_explicit_categories,\n    COALESCE(( WITH selected_post_images AS MATERIALIZED (\n                 SELECT post_images_1.post_id,\n                    post_images_1.image_id,\n                    post_images_1.order_index,\n                    post_images_1.caption\n                   FROM post_images post_images_1\n                  WHERE post_images_1.post_id = posts.id\n                  ORDER BY post_images_1.order_index\n                )\n         SELECT json_agg(json_build_object('image_id', post_images.image_id, 'placement_id', placement.id, 'placement_revision', placement.revision, 'order_index', post_images.order_index, 'caption', post_images.caption) ORDER BY post_images.order_index) AS json_agg\n           FROM selected_post_images post_images\n             JOIN image_placements image_placement ON image_placement.post_id = post_images.post_id AND image_placement.image_id = post_images.image_id\n             JOIN media_placements placement ON placement.id = image_placement.placement_id AND placement.retired_at IS NULL\n             JOIN view_publicly_projected_image_placements public_delivery ON public_delivery.placement_id = placement.id AND public_delivery.placement_revision = placement.revision AND public_delivery.image_id = post_images.image_id\n          WHERE post_images.post_id = posts.id), '[]'::json) AS images,\n    posts.community_id,\n    posts.data_point_vertical,\n    posts.structured_data,\n    posts.created_by_id,\n    posts.updated_by_id,\n    posts.deleted_at,\n    posts.deleted_by_id,\n        CASE\n            WHEN openai_moderation.disposition IS NULL THEN NULL::boolean\n            ELSE openai_moderation.disposition <> 'pass'::post_moderation_disposition_types\n        END AS is_flagged_by_openai_omni_moderation,\n    clearance.clearance_status,\n    clearance.clearance_updated_at,\n        CASE\n            WHEN posts.post_type = 'topic_recommendation'::post_types THEN ( SELECT jsonb_build_object('post_id', ptr.post_id, 'topic_title', ptr.topic_title, 'topic_slug', ptr.topic_slug, 'topic_markdown', ptr.topic_markdown, 'aliases', ptr.aliases, 'hostname_id', ptr.hostname_id, 'hostname', ( SELECT to_jsonb(vuh.*) AS to_jsonb\n                       FROM view_url_hostnames vuh\n                      WHERE vuh.id = ptr.hostname_id\n                     LIMIT 1), 'hostnames', COALESCE(( SELECT json_agg(to_jsonb(vuh.*) ORDER BY vuh.hostname) AS json_agg\n                       FROM post_topic_recommendation_hostnames ptrh\n                         JOIN view_url_hostnames vuh ON vuh.id = ptrh.hostname_id\n                      WHERE ptrh.post_id = ptr.post_id), '[]'::json), 'topic_type', ptr.topic_type, 'example_referral_link', ( SELECT urls.url\n                       FROM urls\n                      WHERE urls.id = ptr.example_referral_url_id), 'landing_page_urls', COALESCE(( SELECT array_agg(urls.url ORDER BY submitted.sort_order) AS array_agg\n                       FROM post_topic_recommendation_landing_page_urls submitted\n                         JOIN urls ON urls.id = submitted.url_id\n                      WHERE submitted.post_id = ptr.post_id), '{}'::text[]), 'approval_error_message', ptr.approval_error_message, 'status',\n                    CASE\n                        WHEN ptr.reviewed_at IS NULL THEN 'pending'::text\n                        WHEN ptr.created_topic_id IS NOT NULL THEN 'approved'::text\n                        ELSE 'rejected'::text\n                    END, 'reviewed_at', ptr.reviewed_at, 'reviewed_by_id', ptr.reviewed_by_id, 'rejection_reason', ptr.rejection_reason, 'created_topic_id', ptr.created_topic_id, 'created_topic_slug', ( SELECT t.slug\n                       FROM topics t\n                      WHERE t.id = ptr.created_topic_id AND t.deleted_at IS NULL\n                     LIMIT 1)) AS jsonb_build_object\n               FROM post_topic_recommendations ptr\n              WHERE ptr.post_id = posts.id\n              ORDER BY ptr.created_at DESC\n             LIMIT 1)\n            ELSE NULL::jsonb\n        END AS topic_recommendation,\n    posts.archived_at,\n    posts.archived_by_id,\n    posts.approved_at,\n    posts.rejected_at,\n    posts.in_review_at,\n    posts.declared_language,\n    posts.lingua_rs_detected_language,\n    posts.url_id,\n    pl.locked_at,\n    pl.locked_by_id,\n    clearance.clearance_reason,\n    (EXISTS ( SELECT 1\n           FROM post_proofs proof\n          WHERE proof.post_id = posts.id AND proof.verified_at IS NOT NULL)) AS proof_verified\n   FROM posts\n     JOIN view_post_clearance_status clearance ON clearance.post_id = posts.id\n     LEFT JOIN LATERAL ( SELECT disposition.disposition\n           FROM post_moderation_dispositions disposition\n          WHERE disposition.version_id = (( SELECT version.id\n                   FROM post_moderation_versions version\n                  WHERE ROW(version.post_id, version.content_sha256, version.policy_revision)::post_moderation_version_keys = ROW(posts.id, posts.llm_moderation_content_sha256, '2026-09-09.1'::text)::post_moderation_version_keys)) AND disposition.source = 'openai_omni'::post_moderation_sources\n          ORDER BY disposition.id DESC\n         LIMIT 1) openai_moderation ON true\n     LEFT JOIN LATERAL ( SELECT post_locks.created_at AS locked_at,\n            post_locks.locked_by_id\n           FROM post_locks\n          WHERE post_locks.post_id = posts.id AND post_locks.lifted_at IS NULL\n          ORDER BY post_locks.id DESC\n         LIMIT 1) pl ON true\n  WHERE posts.deleted_at IS NULL;",
+      "definition": " SELECT 'post'::text AS __entity_type,\n    posts.id,\n    posts.post_type,\n    posts.title,\n    posts.markdown,\n    posts.ai_summary_markdown,\n    posts.root_post_id,\n    posts.parent_post_id,\n    posts.broadcast,\n    posts.privacy,\n    posts.is_anonymous,\n    posts.created_at,\n    posts.updated_at,\n    ( SELECT row_to_json(eu.*) AS row_to_json\n           FROM view_embedded_users eu\n          WHERE eu.id = posts.created_by_id) AS created_by,\n    ( SELECT row_to_json(eu.*) AS row_to_json\n           FROM view_embedded_users eu\n          WHERE eu.id = posts.updated_by_id) AS updated_by,\n    ( SELECT post_slugs.slug\n           FROM post_slugs\n          WHERE post_slugs.post_id = posts.id\n          ORDER BY post_slugs.id DESC\n         LIMIT 1) AS slug,\n        CASE\n            WHEN posts.post_type = 'review'::post_types THEN COALESCE(( SELECT json_agg(jsonb_build_object('topic_id', prtr.topic_id, 'rating', prtr.rating, 'order_index', prtr.order_index, 'updated_at', prtr.updated_at, 'topic', to_jsonb(review_topics.*), 'category_slug', cat.slug) ORDER BY prtr.order_index) AS json_agg\n               FROM post_review_topic_ratings prtr\n                 JOIN view_embedded_topics review_topics ON prtr.topic_id = review_topics.id\n                 LEFT JOIN LATERAL ( SELECT t_cat.slug\n                       FROM relation__topic__category__topic rel_cat\n                         JOIN topics t_cat ON t_cat.id = rel_cat.object_id AND t_cat.deleted_at IS NULL\n                      WHERE rel_cat.subject_id = prtr.topic_id AND rel_cat.deleted_at IS NULL AND rel_cat.votes_score_net > 0::double precision\n                      ORDER BY rel_cat.votes_score_sort DESC, rel_cat.created_at DESC, rel_cat.object_id\n                     LIMIT 1) cat ON true\n              WHERE prtr.post_id = posts.id), '[]'::json)\n            ELSE NULL::json\n        END AS review_topic_ratings,\n    COALESCE(( SELECT json_agg(to_jsonb(topics.*) ORDER BY top5.votes_score_sort DESC, top5.created_at DESC, top5.object_id DESC) AS json_agg\n           FROM ( SELECT rel.object_id,\n                    rel.votes_score_sort,\n                    rel.created_at\n                   FROM relation__post__category__topic rel\n                  WHERE rel.subject_id = posts.id AND rel.deleted_at IS NULL AND rel.votes_score_net > 0::double precision\n                  ORDER BY rel.votes_score_sort DESC, rel.created_at DESC, rel.object_id DESC\n                 LIMIT 5) top5\n             JOIN view_embedded_topics topics ON topics.id = top5.object_id), '[]'::json) AS post_related_topics,\n    COALESCE(( SELECT json_agg(jsonb_build_object('id', alias.id, 'key', alias.alias, 'display_token', source.authored_token, 'topic_id', alias.topic_id) ORDER BY alias.alias) AS json_agg\n           FROM ( SELECT DISTINCT ON (post_topic_alias_sources.topic_alias_id) post_topic_alias_sources.topic_alias_id,\n                    post_topic_alias_sources.authored_token\n                   FROM post_topic_alias_sources\n                  WHERE post_topic_alias_sources.post_id = posts.id\n                  ORDER BY post_topic_alias_sources.topic_alias_id, (\n                        CASE post_topic_alias_sources.source\n                            WHEN 'title'::post_topic_alias_source_types THEN 0\n                            WHEN 'markdown'::post_topic_alias_source_types THEN 1\n                            ELSE 2\n                        END)) source\n             JOIN topic_aliases alias ON alias.id = source.topic_alias_id), '[]'::json) AS post_hashtags,\n    COALESCE(( SELECT json_agg(explicit_categories.category ORDER BY explicit_categories.category_type, explicit_categories.category_label) AS json_agg\n           FROM ( SELECT jsonb_build_object('type', 'topic', 'topic_id', topic.id, 'topic_name', topic.name) AS category,\n                    'topic'::text AS category_type,\n                    topic.name AS category_label\n                   FROM post_explicit_topic_categories explicit\n                     JOIN view_embedded_topics topic ON topic.id = explicit.topic_id\n                  WHERE explicit.post_id = posts.id\n                UNION ALL\n                 SELECT jsonb_build_object('type', 'hashtag', 'hashtag', source.authored_token) AS category,\n                    'hashtag'::text AS category_type,\n                    source.authored_token AS category_label\n                   FROM post_topic_alias_sources source\n                  WHERE source.post_id = posts.id AND source.source = 'explicit'::post_topic_alias_source_types) explicit_categories), '[]'::json) AS post_explicit_categories,\n    COALESCE(( WITH selected_post_images AS MATERIALIZED (\n                 SELECT post_images_1.post_id,\n                    post_images_1.image_id,\n                    post_images_1.order_index,\n                    post_images_1.caption\n                   FROM post_images post_images_1\n                  WHERE post_images_1.post_id = posts.id\n                  ORDER BY post_images_1.order_index\n                )\n         SELECT json_agg(json_build_object('image_id', post_images.image_id, 'placement_id', placement.id, 'placement_revision', placement.revision, 'order_index', post_images.order_index, 'caption', post_images.caption) ORDER BY post_images.order_index) AS json_agg\n           FROM selected_post_images post_images\n             JOIN image_placements image_placement ON image_placement.post_id = post_images.post_id AND image_placement.image_id = post_images.image_id\n             JOIN media_placements placement ON placement.id = image_placement.placement_id AND placement.retired_at IS NULL\n             JOIN view_publicly_projected_image_placements public_delivery ON public_delivery.placement_id = placement.id AND public_delivery.placement_revision = placement.revision AND public_delivery.image_id = post_images.image_id\n          WHERE post_images.post_id = posts.id), '[]'::json) AS images,\n    posts.community_id,\n    posts.experience_template_key,\n    posts.structured_data,\n    posts.created_by_id,\n    posts.updated_by_id,\n    posts.deleted_at,\n    posts.deleted_by_id,\n        CASE\n            WHEN openai_moderation.disposition IS NULL THEN NULL::boolean\n            ELSE openai_moderation.disposition <> 'pass'::post_moderation_disposition_types\n        END AS is_flagged_by_openai_omni_moderation,\n    clearance.clearance_status,\n    clearance.clearance_updated_at,\n        CASE\n            WHEN posts.post_type = 'topic_recommendation'::post_types THEN ( SELECT jsonb_build_object('post_id', ptr.post_id, 'topic_title', ptr.topic_title, 'topic_slug', ptr.topic_slug, 'topic_markdown', ptr.topic_markdown, 'aliases', ptr.aliases, 'hostname_id', ptr.hostname_id, 'hostname', ( SELECT to_jsonb(vuh.*) AS to_jsonb\n                       FROM view_url_hostnames vuh\n                      WHERE vuh.id = ptr.hostname_id\n                     LIMIT 1), 'hostnames', COALESCE(( SELECT json_agg(to_jsonb(vuh.*) ORDER BY vuh.hostname) AS json_agg\n                       FROM post_topic_recommendation_hostnames ptrh\n                         JOIN view_url_hostnames vuh ON vuh.id = ptrh.hostname_id\n                      WHERE ptrh.post_id = ptr.post_id), '[]'::json), 'topic_type', ptr.topic_type, 'example_referral_link', ( SELECT urls.url\n                       FROM urls\n                      WHERE urls.id = ptr.example_referral_url_id), 'landing_page_urls', COALESCE(( SELECT array_agg(urls.url ORDER BY submitted.sort_order) AS array_agg\n                       FROM post_topic_recommendation_landing_page_urls submitted\n                         JOIN urls ON urls.id = submitted.url_id\n                      WHERE submitted.post_id = ptr.post_id), '{}'::text[]), 'approval_error_message', ptr.approval_error_message, 'status',\n                    CASE\n                        WHEN ptr.reviewed_at IS NULL THEN 'pending'::text\n                        WHEN ptr.created_topic_id IS NOT NULL THEN 'approved'::text\n                        ELSE 'rejected'::text\n                    END, 'reviewed_at', ptr.reviewed_at, 'reviewed_by_id', ptr.reviewed_by_id, 'rejection_reason', ptr.rejection_reason, 'created_topic_id', ptr.created_topic_id, 'created_topic_slug', ( SELECT t.slug\n                       FROM topics t\n                      WHERE t.id = ptr.created_topic_id AND t.deleted_at IS NULL\n                     LIMIT 1)) AS jsonb_build_object\n               FROM post_topic_recommendations ptr\n              WHERE ptr.post_id = posts.id\n              ORDER BY ptr.created_at DESC\n             LIMIT 1)\n            ELSE NULL::jsonb\n        END AS topic_recommendation,\n    posts.archived_at,\n    posts.archived_by_id,\n    posts.approved_at,\n    posts.rejected_at,\n    posts.in_review_at,\n    posts.declared_language,\n    posts.lingua_rs_detected_language,\n    posts.url_id,\n    pl.locked_at,\n    pl.locked_by_id,\n    clearance.clearance_reason,\n    (EXISTS ( SELECT 1\n           FROM post_proofs proof\n          WHERE proof.post_id = posts.id AND proof.verified_at IS NOT NULL)) AS proof_verified\n   FROM posts\n     JOIN view_post_clearance_status clearance ON clearance.post_id = posts.id\n     LEFT JOIN LATERAL ( SELECT disposition.disposition\n           FROM post_moderation_dispositions disposition\n          WHERE disposition.version_id = (( SELECT version.id\n                   FROM post_moderation_versions version\n                  WHERE ROW(version.post_id, version.content_sha256, version.policy_revision)::post_moderation_version_keys = ROW(posts.id, posts.llm_moderation_content_sha256, '2026-09-09.1'::text)::post_moderation_version_keys)) AND disposition.source = 'openai_omni'::post_moderation_sources\n          ORDER BY disposition.id DESC\n         LIMIT 1) openai_moderation ON true\n     LEFT JOIN LATERAL ( SELECT post_locks.created_at AS locked_at,\n            post_locks.locked_by_id\n           FROM post_locks\n          WHERE post_locks.post_id = posts.id AND post_locks.lifted_at IS NULL\n          ORDER BY post_locks.id DESC\n         LIMIT 1) pl ON true\n  WHERE posts.deleted_at IS NULL;",
       "indexes": {},
       "materialized": false
     },

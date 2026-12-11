@@ -46,11 +46,11 @@ export function TopicDetailTabs({
   const totalPostCount =
     (metrics?.count?.discussions ?? 0) +
     (metrics?.count?.reviews ?? 0) +
-    (metrics?.count?.['data-points'] ?? 0)
+    (metrics?.count?.['experiences'] ?? 0)
   const totalViewerCount =
     (metrics?.viewer_count?.discussions ?? 0) +
     (metrics?.viewer_count?.reviews ?? 0) +
-    (metrics?.viewer_count?.['data-points'] ?? 0)
+    (metrics?.viewer_count?.['experiences'] ?? 0)
   const isOnPostsRoute = isActiveSegment(pathname, 'posts')
   const postsLabel = t('extracted.topics.topicDetailTabs.posts_a80811cf')
   const lowerBound = hasCappedPostCounts(metrics)
@@ -80,11 +80,11 @@ export function TopicDetailTabs({
     })
   }
   pushPostTab(tabs, metrics, {
-    countKey: 'data-points',
-    label: t('extracted.topics.topicDetailTabs.dataPoints_1da65e3a'),
-    name: 'data-points',
-    path: `/${topicType}/${idOrSlug}/data-points`,
-    isActive: isActiveSegment(pathname, 'data-points'),
+    countKey: 'experiences',
+    label: t('extracted.topics.topicDetailTabs.experiences_1da65e3a'),
+    name: 'experiences',
+    path: `/${topicType}/${idOrSlug}/experiences`,
+    isActive: isActiveSegment(pathname, 'experiences'),
     uiLocale,
   })
   if (topicTypeName === 'referral_program' || referralProgramId != null) {

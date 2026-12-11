@@ -1,3 +1,4 @@
+import { experienceFeedWire } from '../../native-experience-response.mts'
 import app from '../../app.mts'
 import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
@@ -138,7 +139,7 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   }
 
   ctx.setType('json')
-  await ctx.pipeline(streamJsonObject(output))
+  await ctx.pipeline(streamJsonObject(experienceFeedWire(ctx, output)))
 })
 
 app.route('/api/v1/communities/:idOrSlug/posts/pending').get(async (ctx: Context) => {
@@ -192,5 +193,5 @@ app.route('/api/v1/communities/:idOrSlug/posts/pending').get(async (ctx: Context
   }
 
   ctx.setType('json')
-  await ctx.pipeline(streamJsonObject(output))
+  await ctx.pipeline(streamJsonObject(experienceFeedWire(ctx, output)))
 })

@@ -41,7 +41,7 @@ function PolicyFields() {
 function DetailsFields() {
   const [name, setName] = useState('Credit Cards')
   const [slug, setSlug] = useState('credit-cards')
-  const [markdown, setMarkdown] = useState('Card reviews and application data points.')
+  const [markdown, setMarkdown] = useState('Card reviews and application experiences.')
   const [visibility, setVisibility] = useState<'public' | 'private'>('public')
   const [allowMemberInvites, setAllowMemberInvites] = useState(true)
   return (

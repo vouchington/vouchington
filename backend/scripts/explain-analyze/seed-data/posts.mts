@@ -7,8 +7,8 @@ export async function seedPosts(
   startIndex = 0,
   postTypeForIndex: (
     index: number,
-  ) => 'discussion' | 'review' | 'data_point' | 'topic_recommendation' = index =>
-    index % 3 === 0 ? 'discussion' : index % 3 === 1 ? 'review' : 'data_point',
+  ) => 'discussion' | 'review' | 'experience' | 'topic_recommendation' = index =>
+    index % 3 === 0 ? 'discussion' : index % 3 === 1 ? 'review' : 'experience',
   idForIndex: (index: number) => string = index => seedUuid(index, '05'),
 ): Promise<void> {
   console.log(`Seeding ${count} posts...`)
@@ -45,9 +45,9 @@ export async function seedPosts(
           const title = `Seed Post ${idx}`
           const markdown = `Content for seed post ${idx}`
           const hash = contentHash(`post-${idx}`)
-          const isDataPoint = postType === 'data_point'
-          const dataPointVertical = isDataPoint ? 'credit_card' : null
-          const structuredData = isDataPoint
+          const isExperience = postType === 'experience'
+          const experienceTemplateKey = isExperience ? 'credit_card' : null
+          const structuredData = isExperience
             ? JSON.stringify({
                 result: idx % 2 === 0 ? 'approved' : 'denied',
                 credit_score_range: ['300-579', '580-669', '670-739', '740-799', '800-850'][
@@ -61,7 +61,7 @@ export async function seedPosts(
           markdowns.push(markdown)
           userIds.push(userId)
           hashes.push(hash)
-          verticals.push(dataPointVertical)
+          verticals.push(experienceTemplateKey)
           structuredDataValues.push(structuredData)
         }
         await diagnostics.operation('insert', batchIndex, () =>
@@ -70,7 +70,7 @@ export async function seedPosts(
           created_via, id, post_type, title, markdown, created_by_id,
           gemini_embedding_2_content_sha256,
           llm_moderation_content_sha256,
-          data_point_vertical, structured_data
+          experience_template_key, structured_data
         ) SELECT 'system', id, post_type, title, markdown, author_id,
             hash, hash, vertical, data
           FROM UNNEST($1::uuid[], $2::post_types[], $3::text[], $4::text[],

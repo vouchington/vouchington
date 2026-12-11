@@ -30,7 +30,7 @@ const STATIC_PAGE_PATHS = [
   '/reviews',
   '/discussions',
   '/posts',
-  '/data-points',
+  '/experiences',
   '/referral-programs',
   '/rewards-programs',
   '/spending-categories',

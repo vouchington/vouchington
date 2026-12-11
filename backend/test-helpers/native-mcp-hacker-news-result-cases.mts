@@ -46,7 +46,7 @@ export const hackerNewsMcpResultCases: readonly McpResultFixtureCase[] = [
     structuredContent: {
       success: true,
       post: {
-        data_point_vertical: null,
+        experience_template_key: null,
         structured_data: null,
         id,
         slug: 'example-post',

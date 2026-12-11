@@ -9,8 +9,8 @@ const VENTURE_TOPIC_ID = '019c64e6-f716-722f-b05c-f4c4f7b93cd0'
 
 test.describe('Topic Detail Menubar', () => {
   // Requires seed data:
-  // - "Chase Sapphire Preferred" card with discussions, reviews, and data-points
-  // - "American Express Gold" card with reviews and discussions (but no data-points)
+  // - "Chase Sapphire Preferred" card with discussions, reviews, and experiences
+  // - "American Express Gold" card with reviews and discussions (but no experiences)
   // - "Capital One Venture" card with no content (empty state)
 
   test('redirects base topic URL to first non-empty tab (posts)', async ({ page }) => {
@@ -39,8 +39,8 @@ test.describe('Topic Detail Menubar', () => {
     // Verify specific items exist with counts in their label
     await expect(page.getByTestId('topic-detail-tab-posts')).toHaveText(/Posts \(\d+\+?\)/)
     await expect(page.getByTestId('topic-detail-tab-reviews')).toHaveText(/Reviews \(\d+\+?\)/)
-    await expect(page.getByTestId('topic-detail-tab-data-points')).toHaveText(
-      /Data Points \(\d+\+?\)/,
+    await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveText(
+      /Experiences \(\d+\+?\)/,
     )
 
     expect(requests.some(url => url.includes('/api/v1/rss-feeds?topic='))).toBe(false)
@@ -55,7 +55,7 @@ test.describe('Topic Detail Menubar', () => {
   })
 
   test('shows available navigation items for card with partial content', async ({ page }) => {
-    // American Express Gold has reviews and discussions but no data points
+    // American Express Gold has reviews and discussions but no experiences
     await navigateTo(page, `/card/${AMEX_TOPIC_ID}/reviews`)
 
     // Verify on reviews tab
@@ -70,8 +70,8 @@ test.describe('Topic Detail Menubar', () => {
     // Posts item should be visible (AMEX has 1 discussion)
     await expect(page.getByTestId('topic-detail-tab-posts')).toHaveText(/Posts \(\d+\+?\)/)
 
-    // Data Points item should not be in the DOM at all (AMEX has no data points)
-    await expect(page.getByTestId('topic-detail-tab-data-points')).toHaveCount(0)
+    // Experiences item should not be in the DOM at all (AMEX has no experiences)
+    await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveCount(0)
   })
 
   test('handles card with no content (empty state)', async ({ page }) => {
@@ -87,7 +87,7 @@ test.describe('Topic Detail Menubar', () => {
 
     // Other count-driven items must not appear for a topic with no content
     await expect(page.getByTestId('topic-detail-tab-reviews')).toHaveCount(0)
-    await expect(page.getByTestId('topic-detail-tab-data-points')).toHaveCount(0)
+    await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveCount(0)
     await expect(page.getByTestId('topic-detail-tab-latest')).toHaveCount(0)
     await expect(page.getByTestId('topic-detail-tab-news')).toHaveCount(0)
   })
@@ -99,25 +99,25 @@ test.describe('Topic Detail Menubar', () => {
     await page.getByTestId('topic-detail-tab-reviews').click()
     await expect(page).toHaveURL(`/card/${CHASE_TOPIC_SLUG}/reviews`)
 
-    // Click Data Points tab — still slug
-    await page.getByTestId('topic-detail-tab-data-points').click()
-    await expect(page).toHaveURL(`/card/${CHASE_TOPIC_SLUG}/data-points`)
+    // Click Experiences tab — still slug
+    await page.getByTestId('topic-detail-tab-experiences').click()
+    await expect(page).toHaveURL(`/card/${CHASE_TOPIC_SLUG}/experiences`)
   })
 
   test('hides empty items unless on the empty item URL', async ({ page }) => {
-    // AMEX has reviews and discussions but no data points (per seed comment above)
-    await navigateTo(page, `/card/${AMEX_TOPIC_ID}/data-points`)
+    // AMEX has reviews and discussions but no experiences (per seed comment above)
+    await navigateTo(page, `/card/${AMEX_TOPIC_ID}/experiences`)
 
     await expect(page.getByTestId('entity-menubar-nav')).toBeVisible()
 
-    // Data Points item is visible because user navigated directly to /data-points,
+    // Experiences item is visible because user navigated directly to /experiences,
     // but shown without a count since the count is 0
-    await expect(page.getByTestId('topic-detail-tab-data-points')).toHaveText('Data Points')
+    await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveText('Experiences')
 
-    // Navigate away to an item with content — Data Points should now be hidden
+    // Navigate away to an item with content — Experiences should now be hidden
     await page.getByRole('menuitem', { name: /^Reviews/ }).click()
 
     await expect(page).toHaveURL(/\/card\/[^/]+\/reviews/)
-    await expect(page.getByTestId('topic-detail-tab-data-points')).toHaveCount(0)
+    await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveCount(0)
   })
 })

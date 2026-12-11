@@ -13,7 +13,7 @@ import {
   setUrlHostnameVotes,
 } from '@voucha/test-helpers'
 import { assignReferralProgramToCard, insertTestCard } from '@voucha/test-helpers/entities/cards'
-import { insertTestDataPoint } from '@voucha/test-helpers/entities/data-points'
+import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
 import { getRssFeedById } from '@services/rss-feeds/get'
 import { createTestRssFeed } from '@voucha/test-helpers/rss-feed-create'
@@ -186,16 +186,16 @@ describe('MCP output schema contract for the other read tools — real DB', () =
     expect(result).toEqual({ success: false, error: 'Topic not found' })
   })
 
-  it('returns non-empty read_posts.search data-point filter', async () => {
+  it('returns non-empty read_posts.search experience filter', async () => {
     const topicId = await insertTestTopic({
       name: `Contract Data Topic ${suffix}`,
       slug: `contract-data-topic-${suffix}`,
       createdById: caller.id,
       topicType: 'card',
     })
-    const id = await insertTestDataPoint({
-      title: `Contract Data Point ${suffix}`,
-      slug: `contract-data-point-${suffix}`,
+    const id = await insertTestExperience({
+      title: `Contract Experience ${suffix}`,
+      slug: `contract-experience-${suffix}`,
       createdById: caller.id,
       topicId,
       result: 'approved',
@@ -207,10 +207,10 @@ describe('MCP output schema contract for the other read tools — real DB', () =
       caller,
       'read_posts',
       optionArgs('search', {
-        data_point_topic: topicId,
-        data_point_result: 'approved',
-        data_point_credit_score_range: '740-799',
-        post_types: ['data_point'],
+        experience_topic: topicId,
+        experience_result: 'approved',
+        experience_credit_score_range: '740-799',
+        post_types: ['experience'],
       }),
       ['posts:read'],
     )
@@ -218,17 +218,17 @@ describe('MCP output schema contract for the other read tools — real DB', () =
     expect(result['results']).toEqual([
       {
         id,
-        title: `Contract Data Point ${suffix}`,
-        post_type: 'data_point',
+        title: `Contract Experience ${suffix}`,
+        post_type: 'experience',
       },
     ])
   })
 
-  it('returns the not-found result of read_posts.search data-point filter', async () => {
+  it('returns the not-found result of read_posts.search experience filter', async () => {
     const result = await callStructuredMcpTool(
       caller,
       'read_posts',
-      optionArgs('search', { data_point_topic: `missing-topic-${suffix}` }),
+      optionArgs('search', { experience_topic: `missing-topic-${suffix}` }),
       ['posts:read'],
     )
 

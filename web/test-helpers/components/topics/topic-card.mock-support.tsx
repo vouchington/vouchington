@@ -118,7 +118,7 @@ export const mockMetrics: TopicMetrics = {
   count: {
     discussions: 10,
     reviews: 20,
-    'data-points': 5,
+    experiences: 5,
     news: 2,
     latest: 0,
   },

@@ -50,7 +50,7 @@ export type TopReferralProgramsViewModel = ReferralProgramPreviewItem[]
 
 export type PlatformStatsViewModel = Pick<
   PlatformStatsResponse,
-  'data_point_count' | 'topic_count' | 'review_count' | 'hostname_count'
+  'experience_count' | 'topic_count' | 'review_count' | 'hostname_count'
 >
 
 export function projectTrendingFeeds(
@@ -123,7 +123,7 @@ export function projectPlatformStats(
 ): PlatformStatsViewModel | null {
   if (data === null) return null
   return {
-    data_point_count: data.data_point_count,
+    experience_count: data.experience_count,
     topic_count: data.topic_count,
     review_count: data.review_count,
     hostname_count: data.hostname_count,

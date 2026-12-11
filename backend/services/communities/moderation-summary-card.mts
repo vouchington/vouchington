@@ -30,7 +30,7 @@ export function toCard(
     totalActiveMembers: total,
     newDiscussionPosts: n('new_discussion_posts'),
     newReviewPosts: n('new_review_posts'),
-    newDataPointPosts: n('new_data_point_posts'),
+    newExperiencePosts: n('new_experience_posts'),
     topDiscussionTitle: title,
     topDiscussionReplyCount: title === null ? 0 : (discussion?.replies ?? 0),
     activeMemberCount: active,

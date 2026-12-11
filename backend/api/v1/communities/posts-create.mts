@@ -1,3 +1,6 @@
+import { isNativeClientTransportRequest } from '@modules/request-client-info'
+import { normalizeNativeExperiencePostBody } from '@modules/request-client-info/native-experience-wire'
+import { nativePostResponse } from '../../native-experience-response.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
@@ -68,9 +71,13 @@ app.route('/api/v1/communities/:idOrSlug/posts').post(async (ctx: Context) => {
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   const { community } = await loadCommunityForViewer(currentUser, idOrSlug)
 
-  const membershipPlan = await getAuthorizedPostContributionMembershipPlan(currentUser)
-
-  const body = (await parseJsonBody(ctx, '1mb')) as CreateCommunityPostInput & {
+  const [membershipPlan, rawBody] = await Promise.all([
+    getAuthorizedPostContributionMembershipPlan(currentUser),
+    parseJsonBody(ctx, '1mb'),
+  ])
+  const body = (
+    isNativeClientTransportRequest(ctx.req) ? normalizeNativeExperiencePostBody(rawBody) : rawBody
+  ) as CreateCommunityPostInput & {
     hp_website?: string
     hp_phone?: string
     cf_turnstile_response?: string
@@ -141,7 +148,7 @@ app.route('/api/v1/communities/:idOrSlug/posts').post(async (ctx: Context) => {
 
   ctx.setStatus(201)
   ctx.json({
-    post,
+    post: nativePostResponse(ctx, post),
     community_post_review: communityReview
       ? {
           community_id: communityReview.community_id,

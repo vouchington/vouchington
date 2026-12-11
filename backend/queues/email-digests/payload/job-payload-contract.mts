@@ -86,7 +86,7 @@ export const communityItemVariableKeys = {
   totalActiveMembers: 'number',
   newDiscussionPosts: 'number',
   newReviewPosts: 'number',
-  newDataPointPosts: 'number',
+  newExperiencePosts: 'number',
   topDiscussionReplyCount: 'number',
   activeMemberCount: 'number',
   activeMemberRate: true,

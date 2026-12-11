@@ -22,7 +22,7 @@ Performance-critical paths run in Rust via the `@jongleberry/vurst-*` N-API pack
 
 ### PostgreSQL + pgvector
 
-PostgreSQL handles the relational data model (users, posts, data points, trust scores) with RANGE partitioning on UUIDv7 keys for time-series query optimization. pgvector powers similarity search for the AI chat feature, embedding structured data points and reviews for retrieval-augmented generation.
+PostgreSQL handles the relational data model (users, posts, experiences, trust scores) with RANGE partitioning on UUIDv7 keys for time-series query optimization. pgvector powers similarity search for the AI chat feature, embedding structured experiences and reviews for retrieval-augmented generation.
 
 Materialized views handle expensive aggregations (approval rates, failure rates, decay-ranked referral links) with scheduled refreshes rather than real-time computation. This keeps read-heavy pages fast without complex caching logic.
 
@@ -72,11 +72,11 @@ For developers building news aggregation or content curation tools, domain trust
 
 ## Trust-Filtered AI
 
-Voucha's AI chat feature is grounded in community-verified data, not raw internet text. The RAG pipeline retrieves structured data points and trust-scored reviews, filtered by the trust system, to provide responses that reflect what trusted community members have actually experienced.
+Voucha's AI chat feature is grounded in community-verified data, not raw internet text. The RAG pipeline retrieves structured experiences and trust-scored reviews, filtered by the trust system, to provide responses that reflect what trusted community members have actually experienced.
 
 This is a different approach from general-purpose AI search:
 
-- Responses cite specific data points with contributor trust levels
+- Responses cite specific experiences with contributor trust levels
 - Aggregate statistics come with confidence intervals
 - The social graph influences which data the AI prioritizes in responses
 - Low-trust content is deprioritized in retrieval
@@ -99,7 +99,7 @@ If the standard exists and works, use it. Don't reinvent protocols. Don't build 
 
 Beyond using the platform as consumers (hardware and AI tool decisions are the most common), developers engage with Voucha in specific ways:
 
-- **Contribute to AI tool data** — Developer-specific tools (IDEs, hosting platforms, CI/CD, monitoring) benefit from structured data points and comparison reviews from actual practitioners
+- **Contribute to AI tool data** — Developer-specific tools (IDEs, hosting platforms, CI/CD, monitoring) benefit from structured experiences and comparison reviews from actual practitioners
 - **Build on the API** — Integrate structured consumer data into your own projects
 - **Consume RSS feeds** — Follow topics and contributors through standard feed readers
 - **Study the patterns** — The trust-weighted, structured-data approach to aggregating reviews is an interesting engineering problem with applications well beyond product reviews

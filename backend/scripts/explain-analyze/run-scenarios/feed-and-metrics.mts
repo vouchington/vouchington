@@ -147,7 +147,7 @@ export async function runFeedAndMetricScenarios() {
       { kind: 'maxProcessedRows', relation: 'relation__post__category__topic_alias', max: 500 },
       { kind: 'maxProcessedRows', relation: 'posts', max: 100 },
       { kind: 'maxProcessedRows', relation: 'post_review_topic_ratings', max: 20 },
-      { kind: 'maxProcessedRows', relation: 'post_data_point_topics', max: 20 },
+      { kind: 'maxProcessedRows', relation: 'post_experience_topics', max: 20 },
       { kind: 'custom', name: 'topicViewerBoundedInputs' },
     ],
     crossPartition: {
@@ -160,10 +160,10 @@ export async function runFeedAndMetricScenarios() {
     if (
       counts.discussions !== 1 ||
       counts.reviews !== 1 ||
-      counts['data-points'] !== 1 ||
+      counts['experiences'] !== 1 ||
       counts.count_capped.discussions ||
       counts.count_capped.reviews ||
-      counts.count_capped['data-points']
+      counts.count_capped['experiences']
     )
       throw new Error('The anchor topic must count each eligible post once')
   })

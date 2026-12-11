@@ -70,12 +70,12 @@ export const postRouteConfigs = {
     pluralPath: 'blog',
     singularPath: 'blog-post',
   },
-  'data-points': {
-    title: 'extracted.lib.routeConfigs.dataPoints_1da65e3a',
-    description: 'extracted.lib.routeConfigs.seeUserSubmittedDataPointsApprovals_2e996bf3',
-    postTypes: ['data_point'] as PostType[],
-    pluralPath: 'data-points',
-    singularPath: 'data-point',
+  experiences: {
+    title: 'extracted.lib.routeConfigs.experiences_1da65e3a',
+    description: 'extracted.lib.routeConfigs.seeUserSubmittedExperiencesApprovals_2e996bf3',
+    postTypes: ['experience'] as PostType[],
+    pluralPath: 'experiences',
+    singularPath: 'experience',
   },
   links: {
     title: 'extracted.lib.routeConfigs.links_9024c197',
@@ -151,7 +151,7 @@ export const topicRouteConfigs = {
 const postSlugToType: Record<string, PostType> = {
   review: 'review',
   discussion: 'discussion',
-  'data-point': 'data_point',
+  experience: 'experience',
   article: 'article',
   'blog-post': 'blog_post',
   story: 'story',

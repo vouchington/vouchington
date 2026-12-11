@@ -28,7 +28,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
           count: {
             discussions: 3,
             reviews: 5,
-            'data-points': 0,
+            experiences: 0,
             news: 0,
             latest: 0,
           },
@@ -51,7 +51,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
           count: {
             discussions: 2,
             reviews: 4,
-            'data-points': 0,
+            experiences: 0,
             news: 0,
             latest: 0,
           },
@@ -70,7 +70,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicId='topic-1'
         topicTypeName='referral_program'
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -87,7 +87,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicTypeName='card'
         referralProgramId='rp-123'
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -104,7 +104,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicTypeName='card'
         referralProgramId={null}
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -120,7 +120,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicId='topic-1'
         isAuthenticated
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -136,7 +136,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicId='topic-1'
         isAuthenticated
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -153,7 +153,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
         topicId='topic-1'
         isAuthenticated
         metrics={makeMetrics({
-          count: { discussions: 1, reviews: 0, 'data-points': 0, news: 0, latest: 0 },
+          count: { discussions: 1, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
@@ -172,7 +172,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
           count: {
             discussions: 0,
             reviews: 0,
-            'data-points': 0,
+            experiences: 0,
             news: 0,
             latest: 0,
           },
@@ -194,7 +194,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
           count: {
             discussions: 0,
             reviews: 0,
-            'data-points': 0,
+            experiences: 0,
             news: 5,
             latest: 0,
           },

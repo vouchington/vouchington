@@ -13,7 +13,7 @@ export interface InteractionStats {
 }
 
 interface PostSchemaOptions {
-  kind: 'review' | 'article' | 'blog-post' | 'discussion' | 'comment' | 'data-point'
+  kind: 'review' | 'article' | 'blog-post' | 'discussion' | 'comment' | 'experience'
   title: string
   description: string
   path: string

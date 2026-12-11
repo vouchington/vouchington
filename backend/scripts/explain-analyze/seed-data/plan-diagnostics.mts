@@ -11,7 +11,7 @@ export async function printPlanDiagnostics(vacuumTargets: readonly string[]): Pr
     'idx_comm_post_reviews__approved_visible',
     'relation__post__category__topic__default',
     'post_review_topic_ratings__default',
-    'post_data_point_topics__default',
+    'post_experience_topics__default',
   ]
   const relationStats = await write(
     `/* seedExplainData */ SELECT c.relname, c.relpages, c.reltuples,
@@ -64,10 +64,10 @@ export async function printPlanDiagnostics(vacuumTargets: readonly string[]): Pr
       md5(COALESCE(string_agg(post_id::text || ':' || topic_id::text,
         ',' ORDER BY post_id, topic_id), ''))
     FROM post_review_topic_ratings
-    UNION ALL SELECT 'post_data_point_topics', count(*),
+    UNION ALL SELECT 'post_experience_topics', count(*),
       md5(COALESCE(string_agg(post_id::text || ':' || topic_id::text,
         ',' ORDER BY post_id, topic_id), ''))
-    FROM post_data_point_topics`,
+    FROM post_experience_topics`,
   )
   console.log(
     'EXPLAIN seed plan diagnostics:',

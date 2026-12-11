@@ -29,19 +29,19 @@ describe('feed capability catalogs', () => {
     expect(VALID_FILTERABLE_POST_TYPES).toEqual([
       'discussion',
       'review',
-      'data_point',
+      'experience',
       'comment',
       'link',
       'article',
       'blog_post',
       'story',
     ])
-    expect(VALID_RSS_POST_TYPES).toEqual(['discussion', 'review', 'data_point'])
+    expect(VALID_RSS_POST_TYPES).toEqual(['discussion', 'review', 'experience'])
     expect(VALID_SEARCH_POST_TYPES).toEqual([
       ...VALID_FILTERABLE_POST_TYPES,
       'topic_recommendation',
     ])
-    expect(VALID_TRENDING_POST_TYPES).toEqual(['discussion', 'review', 'data_point', 'story'])
+    expect(VALID_TRENDING_POST_TYPES).toEqual(['discussion', 'review', 'experience', 'story'])
   })
 
   it('defines distinct feed and trending time ranges', () => {

@@ -23,7 +23,7 @@ export function digestBody(
     total,
     discussions: Number(p.discussions ?? 0),
     reviews: Number(p.reviews ?? 0),
-    dataPoints: Number(p.data_points ?? 0),
+    experiences: Number(p.experiences ?? 0),
     comments: Number(p.comments ?? 0),
     active,
     rate: total === 0 ? 0 : Math.round((active * 100) / total),

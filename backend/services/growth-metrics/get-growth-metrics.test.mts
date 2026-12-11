@@ -59,7 +59,7 @@ describe('getContentProduction', () => {
 
     const { posts_by_type } = result
     expect(typeof posts_by_type.review).toBe('number')
-    expect(typeof posts_by_type.data_point).toBe('number')
+    expect(typeof posts_by_type.experience).toBe('number')
     expect(typeof posts_by_type.discussion).toBe('number')
     expect(typeof posts_by_type.comment).toBe('number')
     expect(typeof posts_by_type.story).toBe('number')

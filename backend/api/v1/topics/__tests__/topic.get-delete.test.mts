@@ -108,13 +108,13 @@ describe('topic', () => {
         expect(authResponse.body.topic_metrics.viewer_count).toEqual({
           discussions: 2,
           reviews: 0,
-          'data-points': 0,
+          experiences: 0,
         })
         expect(authResponse.body.topic_metrics.viewer_count).not.toHaveProperty('news')
         expect(authResponse.body.topic_metrics.viewer_count_capped).toEqual({
           discussions: false,
           reviews: false,
-          'data-points': false,
+          experiences: false,
         })
         expect(authResponse.body.topic_metrics.viewer_count).not.toHaveProperty('count_capped')
       })

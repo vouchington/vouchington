@@ -1,3 +1,7 @@
+import {
+  experienceCommunityRequest,
+  experienceCommunityWire,
+} from '../../native-experience-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit } from '@services/pagination'
 import { validateTopicSearchTerms, resolveCommunityHashtagQuery } from '@services/search-params'
@@ -82,6 +86,7 @@ app
       }
     }
     const query = prepareQueryForValidation(ctx.query, communitiesQuery.queryContract)
+    if (eligiblePostType !== undefined) query.eligible_post_type = eligiblePostType
     if (limit !== undefined) query.limit = limit
     if (ctx.query.has_list_type !== undefined) query.has_list_type = hasListType
     if (ctx.query.has_list_items !== undefined) query.has_list_items = hasListItems
@@ -134,7 +139,9 @@ app
     const output: Record<string, unknown> = {
       results: searchResults,
       page_info: result.page_info,
-      communities: indexById(labelledCommunities),
+      communities: indexById(
+        labelledCommunities.map(community => experienceCommunityWire(ctx, community)),
+      ),
       users: result.users,
       community_metrics: result.community_metrics,
     }
@@ -161,14 +168,22 @@ app
     const { owner: _owner, ...communityData } = community
 
     ctx.setStatus(201)
-    ctx.json({ community: await attachWrittenCommunityProvenance(communityData, currentUser) })
+    ctx.json({
+      community: experienceCommunityWire(
+        ctx,
+        await attachWrittenCommunityProvenance(communityData, currentUser),
+      ),
+    })
   })
 
 async function prepareCommunityCreateInput(
   ctx: Context,
   currentUser: PrivateUser,
 ): Promise<CreateCommunityInput> {
-  const raw = (await parseJsonBody(ctx, '1mb')) as Record<string, unknown>
+  const raw = experienceCommunityRequest(ctx, await parseJsonBody(ctx, '1mb')) as Record<
+    string,
+    unknown
+  >
   validateRequestContract(ctx, 'POST:/api/v1/communities', { body: raw })
   const body = raw as CreateCommunityInput
   body.member_invites_allowed_at = raw.member_invites_allowed_at ? new Date() : null

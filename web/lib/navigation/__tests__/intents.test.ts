@@ -12,7 +12,7 @@ const cases: Array<{ title: string; checks: ActiveIntentCheck[] }> = [
   { title: 'resolves /feed/posts to posts', checks: [['/feed/posts', 'posts']] },
   { title: 'resolves /discussions to posts', checks: [['/discussions', 'posts']] },
   { title: 'resolves /reviews to posts', checks: [['/reviews', 'posts']] },
-  { title: 'resolves /data-points to posts', checks: [['/data-points', 'posts']] },
+  { title: 'resolves /experiences to posts', checks: [['/experiences', 'posts']] },
   { title: 'resolves /articles to posts', checks: [['/articles', 'posts']] },
   { title: 'resolves /blog to posts', checks: [['/blog', 'posts']] },
   { title: 'resolves /topics to topics', checks: [['/topics', 'topics']] },

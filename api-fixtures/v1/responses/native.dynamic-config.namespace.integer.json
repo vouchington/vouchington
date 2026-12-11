@@ -3,7 +3,7 @@
     "can_update": false,
     "can_view": true,
     "config": {
-      "data_point_topic_ids_max_items": 5,
+      "experience_topic_ids_max_items": 5,
       "review_topic_ratings_max_items": 5
     },
     "description": "Limits for topic IDs and review ratings in post payloads.",
@@ -11,11 +11,11 @@
     "fields": [
       {
         "default_value": 5,
-        "description": "Maximum topic IDs allowed in one data point payload.",
+        "description": "Maximum topic IDs allowed in one experience payload.",
         "integer": true,
         "max_value": 100,
         "min_value": 1,
-        "name": "data_point_topic_ids_max_items",
+        "name": "experience_topic_ids_max_items",
         "type": "number",
         "value": 5
       },

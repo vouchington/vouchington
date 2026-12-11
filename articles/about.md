@@ -34,7 +34,7 @@ You build a circle of people and sources you trust, and everything flows through
 
 The more your judgment lines up with the community over time, the more your vouch counts. People you follow count more to you than strangers. There's no karma for memes. There's no pay-to-rank.
 
-Trust is contextual: if you consistently submit accurate data points about credit cards, your credit card reviews carry more weight. It builds by category, by behavior, by track record.
+Trust is contextual: if you consistently submit accurate experiences about credit cards, your credit card reviews carry more weight. It builds by category, by behavior, by track record.
 
 ## What Makes It Different
 

@@ -2,7 +2,7 @@ import { getCommunities } from '@/lib/api/server'
 import type { PostType } from '@/types/posts'
 import type { CommunityPostOption } from './types'
 
-type CommunityRootPostType = Extract<PostType, 'discussion' | 'review' | 'data_point'>
+type CommunityRootPostType = Extract<PostType, 'discussion' | 'review' | 'experience'>
 
 const COMMUNITY_OPTIONS_LIMIT = 100
 

@@ -19,14 +19,14 @@ test.describe(
   () => {
     const TOLERANCE_PX = 16
 
-    // Representative subset of PostListPage routes (also covers /stories, /reviews, /data-points
+    // Representative subset of PostListPage routes (also covers /stories, /reviews, /experiences
     // which share the same PostListPage component and are not exhaustively listed here)
     const postListPages = [
       { path: '/discussions', title: '/discussions content wrapper spans the full 1200px column' },
       { path: '/posts', title: '/posts content wrapper spans the full 1200px column' },
       { path: '/stories', title: '/stories content wrapper spans the full 1200px column' },
       { path: '/reviews', title: '/reviews content wrapper spans the full 1200px column' },
-      { path: '/data-points', title: '/data-points content wrapper spans the full 1200px column' },
+      { path: '/experiences', title: '/experiences content wrapper spans the full 1200px column' },
     ]
 
     // Representative subset of TopicListPage routes (also covers /cards, /rewards-programs,

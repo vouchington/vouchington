@@ -25,9 +25,9 @@ const REFERRAL_CTAS = [
   },
   {
     href: '/discussions',
-    labelKey: 'extracted.components.referralCtaAside.shareADataPointOrReview_01ac7a87',
+    labelKey: 'extracted.components.referralCtaAside.shareAExperienceOrReview_01ac7a87',
     descriptionKey: 'extracted.components.referralCtaAside.contributeToTheCommunity_8b485b74',
-    icon: EntityActionIcons.shareDataPoint,
+    icon: EntityActionIcons.shareExperience,
   },
   {
     href: '/my/landing-pages',

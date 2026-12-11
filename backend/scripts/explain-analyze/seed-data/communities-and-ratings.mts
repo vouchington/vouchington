@@ -74,8 +74,8 @@ export async function seedCommunities(communityCount = 5, pubsPerCommunity = 200
   }
 }
 
-export async function seedPostDataPointTopics(count = 1000, postTypeCount = count): Promise<void> {
-  console.log(`Seeding ${count} post data point topic relations...`)
+export async function seedPostExperienceTopics(count = 1000, postTypeCount = count): Promise<void> {
+  console.log(`Seeding ${count} post experience topic relations...`)
   {
     await using transaction = await beginTransaction()
     for (let i = 0; i < count; i += 1000) {
@@ -91,7 +91,7 @@ export async function seedPostDataPointTopics(count = 1000, postTypeCount = coun
         rows.push(`($${base}, $${base + 1}, 0)`)
       }
       await transaction(
-        `/* seedExplainData */ INSERT INTO post_data_point_topics (post_id, topic_id, order_index)
+        `/* seedExplainData */ INSERT INTO post_experience_topics (post_id, topic_id, order_index)
          VALUES ${rows.join(', ')} ON CONFLICT DO NOTHING`,
         values,
       )

@@ -5,7 +5,12 @@ import { GENERATED_FINITE_VALUES } from '../finite-values/index.mts'
 export default function createFiniteValueTypes(): string {
   return Object.entries(GENERATED_FINITE_VALUES)
     .map(([name, values]) => {
-      const labels = values.map(value => `'${value.replaceAll("'", "''")}'`).join(', ')
+      // Preserve the bootstrap SQL fingerprint. Migration 0762 renames this stored label.
+      const bootstrapValues =
+        name === 'contribution_policy_sources'
+          ? values.map(value => (value === 'experience' ? 'data_point' : value))
+          : values
+      const labels = bootstrapValues.map(value => `'${value.replaceAll("'", "''")}'`).join(', ')
       return `DO $$ BEGIN
   CREATE TYPE ${name} AS ENUM (${labels});
 EXCEPTION WHEN duplicate_object THEN NULL;

@@ -65,11 +65,11 @@ export function assertOfficialAccountCanCreatePost(
   currentUser: PrivateUser,
   postType: CreatePostInput['post_type'],
 ): void {
-  if (!isPlatformAccount(currentUser) || (postType !== 'review' && postType !== 'data_point'))
+  if (!isPlatformAccount(currentUser) || (postType !== 'review' && postType !== 'experience'))
     return
   throw createCodedError(
     403,
-    'Official and automated accounts cannot create community reviews or data points.',
+    'Official and automated accounts cannot create community reviews or experiences.',
     OFFICIAL_ACCOUNT_TRUST_SIGNAL_FORBIDDEN,
   )
 }

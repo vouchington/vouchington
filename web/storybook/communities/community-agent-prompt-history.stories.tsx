@@ -24,7 +24,7 @@ const updatedEntry: CommunityAgentPromptHistoryEntry = {
   changed_fields: {
     prompt: {
       previous: 'Flag bare referral links.',
-      next: 'Flag credit card referral links that do not include a personal data point.',
+      next: 'Flag credit card referral links that do not include a personal experience.',
     },
   },
   created_at: '2026-05-12T16:40:00.000Z',

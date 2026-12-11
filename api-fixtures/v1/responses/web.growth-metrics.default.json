@@ -14,8 +14,8 @@
     "contributions_per_active_user": 1.4,
     "posts_by_type": {
       "comment": 70,
-      "data_point": 80,
       "discussion": 150,
+      "experience": 80,
       "review": 120,
       "story": 10
     },

@@ -7,7 +7,7 @@ preview would run contributor-controlled JavaScript after a reviewer enters the 
 
 ## Brand Identity
 
-**Voucha** = trust through transparency. Real people vouching for things they know — reviews, data points, and recommendations grounded in lived experience. The UI should feel credible, legible, and purposeful.
+**Voucha** = trust through transparency. Real people vouching for things they know — reviews, experiences, and recommendations grounded in lived experience. The UI should feel credible, legible, and purposeful.
 
 **Design principles:**
 

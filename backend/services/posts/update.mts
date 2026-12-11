@@ -17,7 +17,7 @@ import { assertValidPostCategoryUpdate, assertValidPostUpdate } from './update/v
 import { assertValidAudienceUpdate } from './update/audience.mts'
 import { writePostUpdates } from './update/post-update-query.mts'
 import { createUpdatePostRevision } from './update/revisions.mts'
-import { syncPostDataPointTopicsInTransaction } from './update/data-point-relations.mts'
+import { syncPostExperienceTopicsInTransaction } from './update/experience-relations.mts'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import sql from 'sql-template-strings'
 import { finalizePostUpdateAndDeliver } from './update/post-commit-delivery.mts'
@@ -150,7 +150,7 @@ export const updatePost = async (
 
       await Promise.all([
         createUpdatePostRevision(currentPost, changes, creator.id, options),
-        syncPostDataPointTopicsInTransaction(currentPost, changes, options),
+        syncPostExperienceTopicsInTransaction(currentPost, changes, options),
       ])
       await synchronizePostCategoriesInTransaction({
         changes,

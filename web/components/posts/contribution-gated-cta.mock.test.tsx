@@ -196,10 +196,10 @@ describe('ContributionGatedCta', () => {
         <ContributionGatedCta
           status={{ allowed: false }}
           canUpgrade={false}
-          actionNoun='share a data point'
+          actionNoun='share an experience'
         />,
       )
-      expect(screen.getByText(/You can't share a data point right now/)).toBeInTheDocument()
+      expect(screen.getByText(/You can't share an experience right now/)).toBeInTheDocument()
     })
 
     it('does not render a secondary link', () => {

@@ -69,7 +69,7 @@ describe('dynamic-config-admin registry validators', () => {
 
     expect(() =>
       validateRegistryChange(entry, {
-        data_point_topic_ids_max_items: 1,
+        experience_topic_ids_max_items: 1,
         review_topic_ratings_max_items: 1,
       }),
     ).toThrow('Field review_topic_ratings_max_items must be greater than or equal to 2')

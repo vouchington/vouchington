@@ -61,7 +61,7 @@ describe('processFollowerDistributionChunk', () => {
     expect(() =>
       assertDistributablePost({ ...post, broadcast: 'followers' }, 'user-1', 'send'),
     ).toThrow('Only broadly visible posts can be sent')
-    expect(getPostRouteSlug('data_point')).toBe('data-points')
+    expect(getPostRouteSlug('experience')).toBe('experiences')
     expect(getPostRouteSlug('review')).toBe('reviews')
     expect(getPostRouteSlug('link')).toBe('link')
     expect(getPostRouteSlug('article')).toBe('articles')

@@ -46,20 +46,20 @@ export function PostForm(props: PostFormProps) {
         )}
         <PostTypeFields
           contentLocked={form.contentLocked}
-          dataPointFieldErrors={form.dataPointFieldErrors}
-          dataPointVertical={form.dataPointVertical}
+          experienceFieldErrors={form.experienceFieldErrors}
+          experienceTemplateKey={form.experienceTemplateKey}
           discussions={form.discussions}
           postType={form.postType}
           reviews={form.reviews}
           saveToProfile={form.saveToProfile}
-          setDataPointFieldErrors={form.setDataPointFieldErrors}
-          setDataPointVertical={form.setDataPointVertical}
+          setExperienceFieldErrors={form.setExperienceFieldErrors}
+          setExperienceTemplateKey={form.setExperienceTemplateKey}
           setSaveToProfile={form.setSaveToProfile}
           setStructuredData={form.setStructuredData}
           structuredData={form.structuredData}
           userFinancialProfile={form.userFinancialProfile}
         />
-        {!form.isEdit && (form.postType === 'review' || form.postType === 'data_point') && (
+        {!form.isEdit && (form.postType === 'review' || form.postType === 'experience') && (
           <div className='space-y-2'>
             <Label htmlFor='post-proof-file'>{t('shared.proof.optionalFileLabel')}</Label>
             <p>{t('shared.proof.privacy')}</p>

@@ -47,7 +47,7 @@ Append `apikey=YOUR_KEY` as a query parameter to any RSS feed endpoint:
 | Parameter   | Description                                          |
 | ----------- | ---------------------------------------------------- |
 | `topics`    | Comma-separated topic slugs to filter by             |
-| `post_type` | Filter by type: `discussion`, `review`, `data_point` |
+| `post_type` | Filter by type: `discussion`, `review`, `experience` |
 | `user`      | Filter by username                                   |
 | `apikey`    | Your API key (required)                              |
 
@@ -83,7 +83,7 @@ With access to structured, trust-weighted community data via RSS, the natural in
 
 - **Feed readers** — subscribe to Voucha topic feeds in your preferred reader alongside other sources
 - **Home dashboards** — surface community-verified product intelligence next to price trackers and news feeds
-- **Automated alerts** — poll for new reviews or data points on topics you're monitoring and trigger notifications
+- **Automated alerts** — poll for new reviews or experiences on topics you're monitoring and trigger notifications
 - **Research pipelines** — pull structured community data into analysis workflows
 
 The data you access reflects Voucha's trust weighting: low-trust accounts' contributions are present but carry appropriate weight in aggregates, and the community's vote-verified content surfaces first.

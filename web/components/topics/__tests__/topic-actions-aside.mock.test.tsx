@@ -122,9 +122,9 @@ describe('TopicActionsAside', () => {
       const reviewLink = screen.getByRole('link', { name: 'Write a Review' })
       expect(reviewLink).toHaveAttribute('href', '/reviews/create?topic_id=topic-1')
       expect(reviewLink.querySelector('svg')).not.toBeNull()
-      const dataPointLink = screen.getByRole('link', { name: 'Share a Data Point' })
-      expect(dataPointLink).toHaveAttribute('href', '/data-points/create?topic_id=topic-1')
-      expect(dataPointLink.querySelector('svg')).not.toBeNull()
+      const experienceLink = screen.getByRole('link', { name: 'Share an Experience' })
+      expect(experienceLink).toHaveAttribute('href', '/experiences/create?topic_id=topic-1')
+      expect(experienceLink.querySelector('svg')).not.toBeNull()
       const discussionLink = screen.getByRole('link', { name: 'Start a Discussion' })
       expect(discussionLink).toHaveAttribute('href', '/discussions/create?topic_id=topic-1')
       expect(discussionLink.querySelector('svg')).not.toBeNull()
@@ -139,11 +139,11 @@ describe('TopicActionsAside', () => {
       )
 
       expect(screen.getByRole('link', { name: 'Write a Review' })).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Share a Data Point' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Share an Experience' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Start a Discussion' })).toBeInTheDocument()
     })
 
-    it('hides data point link for a non-data-point topic type', () => {
+    it('hides experience link for a non-experience topic type', () => {
       render(
         <TopicActionsAside
           {...baseProps}
@@ -151,10 +151,10 @@ describe('TopicActionsAside', () => {
         />,
       )
 
-      expect(screen.queryByRole('link', { name: 'Share a Data Point' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Share an Experience' })).not.toBeInTheDocument()
     })
 
-    it('hides data point link for referral_program topic', () => {
+    it('hides experience link for referral_program topic', () => {
       render(
         <TopicActionsAside
           {...baseProps}
@@ -162,7 +162,7 @@ describe('TopicActionsAside', () => {
         />,
       )
 
-      expect(screen.queryByRole('link', { name: 'Share a Data Point' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Share an Experience' })).not.toBeInTheDocument()
     })
 
     it('hides review link but shows discussion when reviews are not allowed', () => {
@@ -235,7 +235,7 @@ describe('TopicActionsAside', () => {
       render(<TopicActionsAside {...baseProps} />)
 
       expect(screen.queryByRole('link', { name: 'Write a Review' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: 'Share a Data Point' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Share an Experience' })).not.toBeInTheDocument()
       expect(screen.queryByRole('link', { name: 'Start a Discussion' })).not.toBeInTheDocument()
     })
   })

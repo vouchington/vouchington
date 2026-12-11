@@ -6,7 +6,7 @@ import {
 import { createManageEntityTool } from './create-manage-entity-tool.mts'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
 import { entityIdOrMissing } from '@services/entity-references'
-import { moneySchema } from '@ts-shared/data-points/json-schemas'
+import { moneySchema } from '@ts-shared/experiences/json-schemas'
 import type { Money } from '@ts-shared/money'
 
 export default createManageEntityTool({

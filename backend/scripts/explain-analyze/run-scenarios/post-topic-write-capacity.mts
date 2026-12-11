@@ -9,14 +9,14 @@ import { validateCreatePostInput } from '@services/posts/create/validation'
 import { assertValidPostUpdate } from '@services/posts/update/validation'
 import { MAX_MANUAL_TAGS, manualTagLimitConfig } from '@services/tag-limits'
 import { getPostByAny } from '@services/posts/get'
-import { syncPostDataPointTopicsInTransaction } from '@services/posts/update/data-point-relations'
+import { syncPostExperienceTopicsInTransaction } from '@services/posts/update/experience-relations'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
 import {
   seedCardTopicFixture,
-  dataPointInput,
+  experienceInput,
   orderedTopics,
   seedPostTopicFixture,
   readPointTopics,
@@ -28,17 +28,17 @@ import { withRolledBackCapture } from './rollback-capture.mts'
 
 const reviewLimit = POST_CONTENT_LIMITS_MAX_VALUES.review_topic_ratings_max_items
 const topicLimit = Math.min(
-  POST_CONTENT_LIMITS_MAX_VALUES.data_point_topic_ids_max_items,
+  POST_CONTENT_LIMITS_MAX_VALUES.experience_topic_ids_max_items,
   MAX_MANUAL_TAGS,
 )
 
-async function withDataPointLimit(run: () => Promise<void>): Promise<void> {
+async function withExperienceLimit(run: () => Promise<void>): Promise<void> {
   await Promise.all([
     postContentLimitsConfig.waitForInitialization(),
     manualTagLimitConfig.waitForInitialization(),
   ])
   const restoreContentLimit = overrideDynamicConfigFieldsForTest(postContentLimitsConfig, {
-    data_point_topic_ids_max_items: topicLimit,
+    experience_topic_ids_max_items: topicLimit,
   })
   const restoreTagLimit = overrideDynamicConfigFieldsForTest(manualTagLimitConfig, {
     just_joined: topicLimit,
@@ -101,16 +101,16 @@ export async function runReviewRatingWriteCapacity(): Promise<void> {
   }
 }
 
-export async function runDataPointTopicInsertCapacity(): Promise<void> {
-  const scenario = 'post-data-point-topics-insert-at-cap'
+export async function runExperienceTopicInsertCapacity(): Promise<void> {
+  const scenario = 'post-experience-topics-insert-at-cap'
   registerScenarioContract(scenario, {
     allowEmptyResult: true,
     expectations: [{ kind: 'maxInputRows', nodeType: 'Function Scan', max: topicLimit }],
   })
-  await withDataPointLimit(async () => {
+  await withExperienceLimit(async () => {
     await using query = await beginTransaction()
     const topicIds = await seedCardTopicFixture(query, topicLimit)
-    const postId = await seedPostTopicFixture(query, 'data_point')
+    const postId = await seedPostTopicFixture(query, 'experience')
     await runAndCapture(
       scenario,
       () =>
@@ -118,44 +118,44 @@ export async function runDataPointTopicInsertCapacity(): Promise<void> {
           const unrelatedId = seedUuid(2, '05')
           const unrelated = await readPointTopics(query, unrelatedId)
           assert.ok(unrelated.length > 0)
-          const updates = { post_type: 'data_point' as const, ...dataPointInput(topicIds) }
+          const updates = { post_type: 'experience' as const, ...experienceInput(topicIds) }
           await validateCreatePostInput(seedUser, updates, null, { query })
           await applyPostTransactionSideEffects({
             creator: seedUser,
             options: { query },
             post: { id: postId, title: null },
-            postType: 'data_point',
+            postType: 'experience',
             updates,
           })
           assert.deepEqual(await readPointTopics(query, postId), orderedTopics(topicIds))
           assert.deepEqual(await readPointTopics(query, unrelatedId), unrelated)
         }),
       undefined,
-      'insertPostDataPointTopics',
+      'insertPostExperienceTopics',
       { transaction: query },
     )
   })
 }
 
-export async function runDataPointTopicReplaceCapacity(): Promise<void> {
-  const scenario = 'post-data-point-topics-replace-at-cap'
+export async function runExperienceTopicReplaceCapacity(): Promise<void> {
+  const scenario = 'post-experience-topics-replace-at-cap'
   registerScenarioContract(scenario, {
     allowEmptyResult: true,
     expectations: [
-      { kind: 'maxProcessedRows', relation: 'post_data_point_topics', max: 2 * topicLimit },
+      { kind: 'maxProcessedRows', relation: 'post_experience_topics', max: 2 * topicLimit },
     ],
-    forbidSequentialScans: ['post_data_point_topics'],
+    forbidSequentialScans: ['post_experience_topics'],
   })
   const removedCount = Math.floor(topicLimit / 2)
-  await withDataPointLimit(async () => {
+  await withExperienceLimit(async () => {
     await using query = await beginTransaction()
     const topicIds = await seedCardTopicFixture(query, topicLimit + removedCount)
-    const postId = await seedPostTopicFixture(query, 'data_point')
+    const postId = await seedPostTopicFixture(query, 'experience')
     const previous = topicIds.slice(0, topicLimit)
     const replacement = topicIds.slice(removedCount).toReversed()
     await seedPointTopics(query, postId, previous)
     const post = await getPostByAny(postId, { query })
-    assert.ok(post, 'The replacement fixture needs a data-point post')
+    assert.ok(post, 'The replacement fixture needs an experience post')
 
     await runAndCapture(
       scenario,
@@ -165,14 +165,14 @@ export async function runDataPointTopicReplaceCapacity(): Promise<void> {
           const unrelated = await readPointTopics(query, unrelatedId)
           assert.ok(unrelated.length > 0)
           assert.deepEqual(await readPointTopics(query, postId), orderedTopics(previous))
-          const changes = dataPointInput(replacement)
+          const changes = experienceInput(replacement)
           await assertValidPostUpdate(seedUser, post, changes, null, false, { query })
-          await syncPostDataPointTopicsInTransaction(post, changes, { query })
+          await syncPostExperienceTopicsInTransaction(post, changes, { query })
           assert.deepEqual(await readPointTopics(query, postId), orderedTopics(replacement))
           assert.deepEqual(await readPointTopics(query, unrelatedId), unrelated)
         }),
       undefined,
-      'updatePost:syncDataPointTopics',
+      'updatePost:syncExperienceTopics',
       { transaction: query },
     )
   })

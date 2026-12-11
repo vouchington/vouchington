@@ -1,3 +1,4 @@
+import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import type { Context } from '@jongleberry/api-server'
 import type { PrivateUser } from '@services/users/types'
 import {
@@ -20,10 +21,12 @@ export function parseEligiblePostType(
   ctx: Context,
   currentUser: PrivateUser | null,
 ): CommunityRootPostType | undefined {
-  const eligiblePostTypeParam = ctx.query.eligible_post_type as string | undefined
+  const rawType = ctx.query.eligible_post_type
+  const eligiblePostTypeParam =
+    rawType === 'data_point' && isNativeClientTransportRequest(ctx.req) ? 'experience' : rawType
   if (eligiblePostTypeParam === undefined) return undefined
   ctx.assert(
-    isCommunityRootPostType(eligiblePostTypeParam),
+    typeof eligiblePostTypeParam === 'string' && isCommunityRootPostType(eligiblePostTypeParam),
     400,
     'Invalid eligible_post_type value',
   )
@@ -41,7 +44,7 @@ export const communitiesQuery = defineQueryContract({
   limit: queryInteger({ minimum: 1, maximum: 100, default: 20 }),
   after: queryString(),
   member_id: queryEnum(['me']),
-  eligible_post_type: queryEnum(['discussion', 'review', 'data_point']),
+  eligible_post_type: queryEnum(['discussion', 'review', 'experience']),
   sort: queryEnum(COMMUNITY_SORT_MODES),
   list_type: queryEnum(VALID_LIST_TYPES),
   list_scope: queryEnum(VALID_LIST_SCOPES),

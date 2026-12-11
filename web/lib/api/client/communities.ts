@@ -33,7 +33,7 @@ export function updateCommunity(
 }
 export function updateCommunityPostTypeSettings(
   idOrSlug: string,
-  input: { should_allow_review_posts?: boolean; should_allow_data_point_posts?: boolean },
+  input: { should_allow_review_posts?: boolean; should_allow_experience_posts?: boolean },
 ): Promise<CommunityPostTypeSettingsResponseBody> {
   return clientApi.patch<CommunityPostTypeSettingsResponseBody>(
     `/api/v1/communities/${idOrSlug}/post-type-settings`,

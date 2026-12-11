@@ -12741,7 +12741,7 @@
       "properties": {
         "actions_over_time": {
           "items": {
-            "$ref": "#/components/schemas/DailyTypedCountDataPoint"
+            "$ref": "#/components/schemas/DailyTypedCountExperience"
           },
           "type": "array"
         },
@@ -13751,7 +13751,7 @@
             }
           ]
         },
-        "should_allow_data_point_posts": {
+        "should_allow_experience_posts": {
           "type": "boolean"
         },
         "should_allow_review_posts": {
@@ -13799,7 +13799,7 @@
         "post_approval_required_at",
         "profile_image_id",
         "rules_markdown",
-        "should_allow_data_point_posts",
+        "should_allow_experience_posts",
         "should_allow_review_posts",
         "slug",
         "trusted_at",
@@ -15040,7 +15040,7 @@
         "comment": {
           "type": "number"
         },
-        "data_point": {
+        "experience": {
           "type": "number"
         },
         "discussion": {
@@ -15053,7 +15053,7 @@
           "type": "number"
         }
       },
-      "required": ["comment", "data_point", "discussion", "review", "story"],
+      "required": ["comment", "experience", "discussion", "review", "story"],
       "type": "object"
     },
     "ContentProduction": {
@@ -15064,7 +15064,7 @@
         },
         "content_over_time": {
           "items": {
-            "$ref": "#/components/schemas/DailyDataPoint"
+            "$ref": "#/components/schemas/DailyExperience"
           },
           "type": "array"
         },
@@ -15096,7 +15096,7 @@
             "blog_post",
             "comment",
             "community",
-            "data_point",
+            "experience",
             "discussion",
             "fediverse_instance",
             "post_rating",
@@ -18223,7 +18223,7 @@
           "format": "uuid",
           "type": ["string", "null"]
         },
-        "should_allow_data_point_posts": {
+        "should_allow_experience_posts": {
           "type": "boolean"
         },
         "should_allow_review_posts": {
@@ -18679,7 +18679,7 @@
         "community_id": {
           "type": "string"
         },
-        "data_point_vertical": {
+        "experience_template_key": {
           "type": "string"
         },
         "declared_language": {
@@ -18725,7 +18725,7 @@
             "article",
             "blog_post",
             "comment",
-            "data_point",
+            "experience",
             "discussion",
             "link",
             "review",
@@ -19637,7 +19637,7 @@
       "required": ["page_info", "results"],
       "type": "object"
     },
-    "DailyCountDataPoint": {
+    "DailyCountExperience": {
       "additionalProperties": false,
       "properties": {
         "count": {
@@ -19650,7 +19650,7 @@
       "required": ["count", "date"],
       "type": "object"
     },
-    "DailyDataPoint": {
+    "DailyExperience": {
       "additionalProperties": false,
       "properties": {
         "count": {
@@ -19682,7 +19682,7 @@
       "required": ["clicks", "date", "unique_visitors", "visits"],
       "type": "object"
     },
-    "DailyTypedCountDataPoint": {
+    "DailyTypedCountExperience": {
       "additionalProperties": false,
       "properties": {
         "count": {
@@ -20748,7 +20748,7 @@
         },
         "comments_over_time": {
           "items": {
-            "$ref": "#/components/schemas/DailyDataPoint"
+            "$ref": "#/components/schemas/DailyExperience"
           },
           "type": "array"
         },
@@ -20757,7 +20757,7 @@
         },
         "follows_over_time": {
           "items": {
-            "$ref": "#/components/schemas/DailyDataPoint"
+            "$ref": "#/components/schemas/DailyExperience"
           },
           "type": "array"
         },
@@ -20766,7 +20766,7 @@
         },
         "votes_over_time": {
           "items": {
-            "$ref": "#/components/schemas/DailyDataPoint"
+            "$ref": "#/components/schemas/DailyExperience"
           },
           "type": "array"
         }
@@ -20811,7 +20811,7 @@
             "article",
             "blog_post",
             "comment",
-            "data_point",
+            "experience",
             "discussion",
             "link",
             "review",
@@ -20831,7 +20831,7 @@
             "article",
             "blog_post",
             "comment",
-            "data_point",
+            "experience",
             "discussion",
             "link",
             "review",
@@ -26013,7 +26013,7 @@
               },
               "weekly_counts": {
                 "items": {
-                  "$ref": "#/components/schemas/DailyTypedCountDataPoint"
+                  "$ref": "#/components/schemas/DailyTypedCountExperience"
                 },
                 "type": "array"
               }
@@ -27368,7 +27368,7 @@
         "community_id": {
           "type": "string"
         },
-        "data_point_vertical": {
+        "experience_template_key": {
           "type": "string"
         },
         "declared_language": {
@@ -27414,7 +27414,7 @@
             "article",
             "blog_post",
             "comment",
-            "data_point",
+            "experience",
             "discussion",
             "link",
             "review",
@@ -29553,7 +29553,7 @@
     "PlatformStats": {
       "additionalProperties": false,
       "properties": {
-        "data_point_count": {
+        "experience_count": {
           "type": "number"
         },
         "hostname_count": {
@@ -29573,7 +29573,7 @@
         }
       },
       "required": [
-        "data_point_count",
+        "experience_count",
         "hostname_count",
         "post_count",
         "review_count",
@@ -29808,7 +29808,7 @@
             }
           ]
         },
-        "data_point_vertical": {
+        "experience_template_key": {
           "anyOf": [
             {
               "type": "null"
@@ -30662,7 +30662,7 @@
         "article",
         "blog_post",
         "comment",
-        "data_point",
+        "experience",
         "discussion",
         "link",
         "review",
@@ -31783,13 +31783,13 @@
       "properties": {
         "clearance_actions_over_time": {
           "items": {
-            "$ref": "#/components/schemas/DailyTypedCountDataPoint"
+            "$ref": "#/components/schemas/DailyTypedCountExperience"
           },
           "type": "array"
         },
         "moderator_actions_over_time": {
           "items": {
-            "$ref": "#/components/schemas/DailyTypedCountDataPoint"
+            "$ref": "#/components/schemas/DailyTypedCountExperience"
           },
           "type": "array"
         },
@@ -31798,7 +31798,7 @@
         },
         "reports_over_time": {
           "items": {
-            "$ref": "#/components/schemas/DailyCountDataPoint"
+            "$ref": "#/components/schemas/DailyCountExperience"
           },
           "type": "array"
         },
@@ -34864,7 +34864,7 @@
         },
         "reasons_over_time": {
           "items": {
-            "$ref": "#/components/schemas/DailyTypedCountDataPoint"
+            "$ref": "#/components/schemas/DailyTypedCountExperience"
           },
           "type": "array"
         }
@@ -36934,7 +36934,7 @@
         "count": {
           "additionalProperties": false,
           "properties": {
-            "data-points": {
+            "experiences": {
               "type": "number"
             },
             "discussions": {
@@ -36950,7 +36950,7 @@
               "type": "number"
             }
           },
-          "required": ["data-points", "discussions", "latest", "news", "reviews"],
+          "required": ["experiences", "discussions", "latest", "news", "reviews"],
           "type": "object"
         },
         "id": {
@@ -36998,7 +36998,7 @@
         "viewer_count": {
           "additionalProperties": false,
           "properties": {
-            "data-points": {
+            "experiences": {
               "type": "number"
             },
             "discussions": {
@@ -37008,7 +37008,7 @@
               "type": "number"
             }
           },
-          "required": ["data-points", "discussions", "reviews"],
+          "required": ["experiences", "discussions", "reviews"],
           "type": "object"
         }
       },
@@ -37172,7 +37172,7 @@
     "UpdateCommunityPostTypeSettingsInput": {
       "additionalProperties": false,
       "properties": {
-        "should_allow_data_point_posts": {
+        "should_allow_experience_posts": {
           "type": "boolean"
         },
         "should_allow_review_posts": {
@@ -38648,7 +38648,7 @@
         },
         "signups_over_time": {
           "items": {
-            "$ref": "#/components/schemas/DailyDataPoint"
+            "$ref": "#/components/schemas/DailyExperience"
           },
           "type": "array"
         },
@@ -41971,7 +41971,7 @@
             "article",
             "blog_post",
             "comment",
-            "data_point",
+            "experience",
             "discussion",
             "link",
             "review",
@@ -44122,7 +44122,7 @@
             "type": "string"
           },
           "eligible_post_type": {
-            "enum": ["discussion", "review", "data_point"],
+            "enum": ["discussion", "review", "experience"],
             "type": "string"
           },
           "feed_category": {
@@ -44317,7 +44317,7 @@
             "enum": [
               "discussion",
               "review",
-              "data_point",
+              "experience",
               "story",
               "topic_recommendation",
               "comment",
@@ -44338,7 +44338,7 @@
             "enum": [
               "discussion",
               "review",
-              "data_point",
+              "experience",
               "story",
               "topic_recommendation",
               "comment",
@@ -45676,7 +45676,7 @@
               "enum": [
                 "discussion",
                 "review",
-                "data_point",
+                "experience",
                 "comment",
                 "link",
                 "article",
@@ -46336,7 +46336,7 @@
               "discussion",
               "review",
               "comment",
-              "data_point",
+              "experience",
               "article",
               "blog_post",
               "community",
@@ -46869,11 +46869,11 @@
           "creator": {
             "type": "string"
           },
-          "data_point_credit_score_range": {
+          "experience_credit_score_range": {
             "type": "string",
             "enum": ["300-579", "580-669", "670-739", "740-799", "800-850"]
           },
-          "data_point_result": {
+          "experience_result": {
             "type": "string",
             "enum": [
               "approved",
@@ -46885,10 +46885,10 @@
               "offer"
             ]
           },
-          "data_point_topic": {
+          "experience_topic": {
             "type": "string"
           },
-          "data_point_vertical": {
+          "experience_template_key": {
             "type": "string"
           },
           "drafts": {
@@ -46908,7 +46908,7 @@
               "enum": [
                 "discussion",
                 "review",
-                "data_point",
+                "experience",
                 "comment",
                 "link",
                 "article",
@@ -49309,7 +49309,7 @@
           "community_id": {
             "type": "string"
           },
-          "data_point_vertical": {
+          "experience_template_key": {
             "type": "string"
           },
           "declared_language": {
@@ -49355,7 +49355,7 @@
               "article",
               "blog_post",
               "comment",
-              "data_point",
+              "experience",
               "discussion",
               "link",
               "review",
@@ -50475,7 +50475,7 @@
           "community_id": {
             "type": "string"
           },
-          "data_point_vertical": {
+          "experience_template_key": {
             "type": "string"
           },
           "declared_language": {
@@ -50527,7 +50527,7 @@
               "article",
               "blog_post",
               "comment",
-              "data_point",
+              "experience",
               "discussion",
               "link",
               "review",
@@ -52231,7 +52231,7 @@
           "community_id": {
             "type": "string"
           },
-          "data_point_vertical": {
+          "experience_template_key": {
             "type": "string"
           },
           "declared_language": {
@@ -52283,7 +52283,7 @@
               "article",
               "blog_post",
               "comment",
-              "data_point",
+              "experience",
               "discussion",
               "link",
               "review",

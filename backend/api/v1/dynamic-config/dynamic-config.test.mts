@@ -152,7 +152,7 @@ describe('dynamic-config', () => {
 
       await request
         .patch('/api/v1/dynamic-config/namespaces/post-content-limits-config')
-        .send({ config: { data_point_topic_ids_max_items: 0 } })
+        .send({ config: { experience_topic_ids_max_items: 0 } })
         .expect(400)
 
       await request

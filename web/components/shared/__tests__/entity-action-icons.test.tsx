@@ -33,7 +33,7 @@ describe('EntityActionIcons', () => {
       saved: LucideIcons.BookmarkCheck,
       sendChatMessage: LucideIcons.Send,
       sendToFollowers: LucideIcons.Send,
-      shareDataPoint: LucideIcons.BarChart3,
+      shareExperience: LucideIcons.BarChart3,
       shareWithFollowers: LucideIcons.Share2,
       startDiscussion: LucideIcons.MessageSquarePlus,
       subscribe: LucideIcons.BellPlus,

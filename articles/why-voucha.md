@@ -46,7 +46,7 @@ That structure is what makes the numbers useful. Instead of reading through 50 c
 
 ### Trust that actually means something
 
-Voucha's trust system reflects how people actually decide who to believe. Votes on posts, reviews, data points, and sources create layered signals that shape what you see and how it's weighted.
+Voucha's trust system reflects how people actually decide who to believe. Votes on posts, reviews, experiences, and sources create layered signals that shape what you see and how it's weighted.
 
 This is fundamentally different from Reddit's karma, where upvotes on a meme count the same as upvotes on a careful product analysis. On Voucha, trust is built by category and by track record. A user who consistently submits accurate credit card data has earned credibility in that domain. Their contributions carry more weight in credit card results than a brand-new account's.
 
@@ -60,7 +60,7 @@ Your friend's experience with a credit card means more to you than a stranger's.
 
 You're researching a specific travel credit card.
 
-On NerdWallet, you find a glowing review — but the card pays the highest affiliate commission in its category. On Reddit, you find scattered data points across three different threads from different months. On the card issuer's site, you find a marketing page.
+On NerdWallet, you find a glowing review — but the card pays the highest affiliate commission in its category. On Reddit, you find scattered experiences across three different threads from different months. On the card issuer's site, you find a marketing page.
 
 On Voucha, you see the aggregate approval rate broken down by credit score range, built from hundreds of submissions. You see that a friend you follow was approved last month with a similar profile. You see comparison reviews where real cardholders rate this card against alternatives on rewards value, annual fee, customer service, and perks. And if you decide to apply, the referral link that surfaces first belongs to someone in your social graph — not a stranger.
 

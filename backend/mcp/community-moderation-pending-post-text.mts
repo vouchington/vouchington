@@ -56,7 +56,7 @@ async function sanitizedPostText(post: Post): Promise<Partial<Post>> {
   }
 }
 
-/** Preserve typed data-point values while fencing its one user-authored free-text field. */
+/** Preserve typed experience values while fencing its one user-authored free-text field. */
 async function sanitizedStructuredData(value: unknown): Promise<unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value
   const data = value as Record<string, unknown>

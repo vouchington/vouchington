@@ -154,7 +154,7 @@ CREATE OR REPLACE VIEW view_posts AS
     ), '[]'::json) AS images,
 
     posts.community_id,
-    posts.data_point_vertical,
+    posts.experience_template_key,
     posts.structured_data,
     posts.created_by_id,
     posts.updated_by_id,

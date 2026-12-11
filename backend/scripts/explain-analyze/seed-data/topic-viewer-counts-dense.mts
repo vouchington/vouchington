@@ -10,7 +10,7 @@ const ALIAS_DISCUSSIONS = 100
 const UNRELATED_ALIAS_RELATIONS = 10_000
 const NONPOSITIVE_TOPIC_RELATIONS = 20_000
 const REVIEWS = 10_000
-const DATA_POINTS = 10_000
+const EXPERIENCES = 10_000
 // This scale fixture uses the default/full topic input budget; output caps may be smaller.
 export const TOPIC_VIEWER_INPUT_CAP = topicsWorkMaxValues.viewer_count_input_cap
 
@@ -20,16 +20,16 @@ export function getDenseTopicViewerCounts() {
   return {
     discussions: Math.min(discussions, countCap),
     reviews: Math.min(REVIEWS, TOPIC_VIEWER_INPUT_CAP, countCap),
-    'data-points': Math.min(DATA_POINTS, TOPIC_VIEWER_INPUT_CAP, countCap),
+    experiences: Math.min(EXPERIENCES, TOPIC_VIEWER_INPUT_CAP, countCap),
     count_capped: {
       discussions: discussions > countCap,
       reviews: true,
-      'data-points': true,
+      experiences: true,
     },
   }
 }
 
-// Topic 2400 has no positively voted direct/alias post relation or review/data-point attachment
+// Topic 2400 has no positively voted direct/alias post relation or review/experience attachment
 // in the ordinary seed. These older seeded posts are outside its existing relation range and the
 // top-hashtag fixture, so this scenario can exercise substantial matches without changing the
 // anchor topic's one-discussion assertion or the preceding plan captures.
@@ -51,7 +51,7 @@ export async function seedDenseTopicViewerCounts(): Promise<void> {
   const nonpositiveAliasPostIds = Array.from({ length: NONPOSITIVE_TOPIC_RELATIONS }, (_, i) =>
     seedUuid(72_000 + i, '05'),
   )
-  const dataPointPostIds = Array.from({ length: DATA_POINTS }, (_, i) =>
+  const experiencePostIds = Array.from({ length: EXPERIENCES }, (_, i) =>
     seedUuid(60_002 + i * 3, '05'),
   )
 
@@ -123,10 +123,10 @@ export async function seedDenseTopicViewerCounts(): Promise<void> {
     [reviewPostIds, DENSE_TOPIC_VIEWER_TOPIC_ID],
   )
   await transaction(
-    `/* seedDenseTopicViewerCounts */ INSERT INTO post_data_point_topics (post_id, topic_id)
+    `/* seedDenseTopicViewerCounts */ INSERT INTO post_experience_topics (post_id, topic_id)
      SELECT p.id, $2 FROM posts p WHERE p.id = ANY($1::uuid[])
      ON CONFLICT DO NOTHING`,
-    [dataPointPostIds, DENSE_TOPIC_VIEWER_TOPIC_ID],
+    [experiencePostIds, DENSE_TOPIC_VIEWER_TOPIC_ID],
   )
   await transaction.commit()
 
@@ -134,6 +134,6 @@ export async function seedDenseTopicViewerCounts(): Promise<void> {
   // same accurate cardinality estimates as the second capture's stability pass.
   await write(
     `/* seedDenseTopicViewerCounts */ ANALYZE relation__post__category__topic,
-      relation__post__category__topic_alias, post_review_topic_ratings, post_data_point_topics`,
+      relation__post__category__topic_alias, post_review_topic_ratings, post_experience_topics`,
   )
 }

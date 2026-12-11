@@ -55,11 +55,11 @@ describe('post MCP write guards — real services', () => {
     [{ post_type: 'article' }, 'Only administrators'],
     [{ post_type: 'blog_post' }, 'Only administrators'],
     [{ post_type: 'review', markdown: 'Short' }, 'Review'],
-    [{ post_type: 'data_point' }, 'data_point_vertical'],
+    [{ post_type: 'experience' }, 'experience_template_key'],
     [{ post_type: 'link' }, 'url or url_id'],
     [{ post_type: 'comment' }, 'parent_post_id'],
     [{ slug: 'custom' }, 'Only admins'],
-    [{ post_type: 'discussion', structured_data: {} }, 'only allowed for data_point'],
+    [{ post_type: 'discussion', structured_data: {} }, 'only allowed for experience'],
   ])('enforces the shared per-type rule for %j', async (fields, message) => {
     expect(
       await callRejectedMcpTool(await caller(), 'create_post', input(fields), SCOPES),

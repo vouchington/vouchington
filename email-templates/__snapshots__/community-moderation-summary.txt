@@ -13,7 +13,7 @@ Member change: +5
 Total active members: 99+
 New discussions: 4
 New reviews: 2
-New data points: 1
+New experiences: 1
 Top discussion: Best credit card for a Japan trip? (12 replies)
 Active members: 41 (32%)
 Open Community: https://voucha.ai/communities/travel-hackers/settings/moderation
@@ -29,7 +29,7 @@ Member change: -1
 Total active members: 64
 New discussions: 0
 New reviews: 0
-New data points: 0
+New experiences: 0
 Active members: 6 (9%)
 Open Community: https://voucha.ai/communities/card-pros/settings/moderation
 

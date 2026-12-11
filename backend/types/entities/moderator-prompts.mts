@@ -65,7 +65,7 @@ Flag vague posts when:
 Do NOT flag when:
 - The post is short but includes the information needed for a useful discussion
 - Missing details are minor and readers can still answer the question
-- The post is a clear news link, data point, review, or discussion prompt`
+- The post is a clear news link, experience, review, or discussion prompt`
 
 export const shitPostPolicy = `Your task is to determine if a post is a low-effort shit post.
 

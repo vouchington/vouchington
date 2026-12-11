@@ -23,7 +23,7 @@ export const moderationSummaryMetrics = {
   active_member_count: 5,
   new_discussion_posts: 4,
   new_review_posts: 1,
-  new_data_point_posts: 0,
+  new_experience_posts: 0,
 }
 
 export const moderationSummaryCollectionFixture = {
@@ -64,7 +64,7 @@ export const moderationSummaryCommunityFixture = {
   totalActiveMembers: 12,
   newDiscussionPosts: 4,
   newReviewPosts: 1,
-  newDataPointPosts: 0,
+  newExperiencePosts: 0,
   topDiscussionTitle: 'Plan a trip',
   topDiscussionReplyCount: 4,
   pendingPostReviews: 2,

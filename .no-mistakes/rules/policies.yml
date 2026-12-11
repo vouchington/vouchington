@@ -1702,9 +1702,10 @@
         kind: ts-string-union
         target: PostType
       - name: sqlPostTypes
-        file: backend/data-stores/psql/migrations/0070-00-00-posts-feed-content.sql
-        kind: sql-enum
-        target: post_types
+        file: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+        kind: yaml-string-selector
+        key: enums.post_types.values.[]
+        minSize: 1
     comparisons:
       - left: postTypes
         right: sqlPostTypes

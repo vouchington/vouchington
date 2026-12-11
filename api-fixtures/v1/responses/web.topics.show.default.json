@@ -63,8 +63,8 @@
     },
     "bookmarks__updated_at": "2026-01-01T00:00:00Z",
     "count": {
-      "data-points": 0,
       "discussions": 1,
+      "experiences": 0,
       "latest": 1,
       "news": 0,
       "reviews": 0
@@ -81,13 +81,13 @@
     },
     "ratings__updated_at": "2026-01-01T00:00:00Z",
     "viewer_count": {
-      "data-points": 0,
       "discussions": 1,
+      "experiences": 0,
       "reviews": 0
     },
     "viewer_count_capped": {
-      "data-points": false,
       "discussions": false,
+      "experiences": false,
       "reviews": false
     }
   },

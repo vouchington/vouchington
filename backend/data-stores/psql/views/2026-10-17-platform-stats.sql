@@ -6,7 +6,7 @@ CREATE MATERIALIZED VIEW mv_platform_stats AS
 WITH post_counts AS (
   SELECT COUNT(*)::INTEGER AS post_count,
     COUNT(*) FILTER (WHERE post_type = 'review')::INTEGER AS review_count,
-    COUNT(*) FILTER (WHERE post_type = 'data_point')::INTEGER AS data_point_count
+    COUNT(*) FILTER (WHERE post_type = 'experience')::INTEGER AS experience_count
   FROM view_public_post_eligibility
 )
 SELECT
@@ -17,7 +17,7 @@ SELECT
    WHERE deleted_at IS NULL AND is_enabled = TRUE) AS rss_feed_count,
   post_counts.post_count,
   post_counts.review_count,
-  post_counts.data_point_count,
+  post_counts.experience_count,
   (SELECT COUNT(*)::INTEGER FROM url_hostnames
    WHERE votes_count_up > 0 AND NOT is_blocked) AS hostname_count
 FROM post_counts;

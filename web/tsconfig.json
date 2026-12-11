@@ -35,8 +35,8 @@
       "@voucha/types/*": [
         "../backend/types/*.mts"
       ],
-      "@ts-shared/data-points": [
-        "../ts-shared/data-points/index.mts"
+      "@ts-shared/experiences": [
+        "../ts-shared/experiences/index.mts"
       ],
       "@ts-shared/languages": [
         "../ts-shared/languages/index.mts"

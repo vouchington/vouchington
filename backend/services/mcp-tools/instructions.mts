@@ -8,7 +8,7 @@ const TOO_LARGE =
 // Sent in the `initialize` result. Tool names are left out so a rename never makes this stale.
 export const MCP_SERVER_INSTRUCTIONS: Record<McpServerConfig['audience'], string> = {
   user: [
-    'Voucha is a community for credit card, banking, and rewards-program knowledge: topics (cards, banks, rewards programs), member posts, reviews, and data points, plus the caller’s own wallet.',
+    'Voucha is a community for credit card, banking, and rewards-program knowledge: topics (cards, banks, rewards programs), member posts, reviews, and experiences, plus the caller’s own wallet.',
     'Find a topic with a search tool first, then pass its id or slug to the topic tools.',
     'For a paged result, pass page_info.end_cursor as after while page_info.has_next_page is true; a short page can still have a next page. The cursor is opaque and can skip past rows the caller cannot see. Keep applicable filters, sort, status, and foreign-key bindings unchanged. Where the advertised result admits { success: false, error: "Invalid cursor" }, malformed, foreign, or mismatched cursors produce that result; other tools report invalid pagination as a request error.',
     'A private, deleted, or unknown public community returns { success: false, error: "Community not found" } wherever a public community is required.',

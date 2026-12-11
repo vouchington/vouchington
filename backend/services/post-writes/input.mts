@@ -75,7 +75,7 @@ export async function validatePostWriteInput(
       body.images === undefined &&
         body.categories === undefined &&
         body.structured_data === undefined &&
-        body.data_point_vertical === undefined &&
+        body.experience_template_key === undefined &&
         body.review_topic_ratings === undefined,
       422,
       'Unsupported fields for this post workflow',

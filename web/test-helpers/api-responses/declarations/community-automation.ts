@@ -107,7 +107,7 @@ export const COMMUNITY_AUTOMATION_DECLARATIONS = [
     context =>
       context.client.communities.updateCommunityPostTypeSettings('test-community', {
         should_allow_review_posts: true,
-        should_allow_data_point_posts: true,
+        should_allow_experience_posts: true,
       }),
   ),
   defineWebApiFixture<SavedRepliesResponseBody>()(

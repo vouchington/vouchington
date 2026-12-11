@@ -12,17 +12,17 @@ import {
 } from '@/components/ui/select'
 import { TopicAutocomplete } from './topic-autocomplete'
 import { BankAccountMoneyInput } from './bank-account-money-input'
-import { BANK_ACCOUNT_RESULTS, BANK_ACCOUNT_TYPES } from '@ts-shared/data-points'
+import { BANK_ACCOUNT_RESULTS, BANK_ACCOUNT_TYPES } from '@ts-shared/experiences'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CurrencyCode, Money } from '@ts-shared/money'
-import { DataPointFieldError } from './data-point-field-error'
-import { dataPointFieldAria, type DataPointFieldErrors } from './data-point-validation'
+import { ExperienceFieldError } from './experience-field-error'
+import { experienceFieldAria, type ExperienceFieldErrors } from './experience-validation'
 
 interface FieldsProps {
   data: Record<string, unknown>
   onUpdate: (key: string, value: unknown) => void
   disabled?: boolean
-  errors?: DataPointFieldErrors
+  errors?: ExperienceFieldErrors
 }
 
 export function BankAccountFields({ data, onUpdate, disabled, errors }: FieldsProps) {
@@ -48,9 +48,9 @@ export function BankAccountFields({ data, onUpdate, disabled, errors }: FieldsPr
           }}
           placeholder={t('extracted.posts.bankAccountFields.searchForABankAccount_d740e1f7')}
           disabled={disabled}
-          inputAria={dataPointFieldAria(errors, 'topic_ids')}
+          inputAria={experienceFieldAria(errors, 'topic_ids')}
         />
-        <DataPointFieldError
+        <ExperienceFieldError
           errors={errors}
           field='topic_ids'
           vertical='bank_account'
@@ -70,7 +70,7 @@ export function BankAccountFields({ data, onUpdate, disabled, errors }: FieldsPr
         >
           <SelectTrigger
             id='dp-ba-result'
-            {...dataPointFieldAria(errors, 'result')}
+            {...experienceFieldAria(errors, 'result')}
           >
             <SelectValue
               placeholder={t('extracted.posts.bankAccountFields.selectResult_bf0e064c')}
@@ -87,7 +87,7 @@ export function BankAccountFields({ data, onUpdate, disabled, errors }: FieldsPr
             ))}
           </SelectContent>
         </Select>
-        <DataPointFieldError
+        <ExperienceFieldError
           errors={errors}
           field='result'
         />

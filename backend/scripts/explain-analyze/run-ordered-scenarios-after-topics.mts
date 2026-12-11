@@ -9,8 +9,8 @@ import { seedCategoryProjectionFeedHistory } from './seed-data/category-projecti
 import { runUrlEmbedCapacityScenario } from './run-scenarios/url-embed-capacity.mts'
 import {
   runReviewRatingWriteCapacity,
-  runDataPointTopicInsertCapacity,
-  runDataPointTopicReplaceCapacity,
+  runExperienceTopicInsertCapacity,
+  runExperienceTopicReplaceCapacity,
 } from './run-scenarios/post-topic-write-capacity.mts'
 import { runCommunityActiveRestrictionCapacity } from './run-scenarios/community-active-restrictions-at-cap.mts'
 import { runCommunityAutoTaggerCatalogCapacity } from './run-scenarios/community-auto-tagger-catalog-capacity.mts'
@@ -32,8 +32,8 @@ export const AFTER_TOPICS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   seedCategoryProjectionFeedHistory,
   runUrlEmbedCapacityScenario,
   runReviewRatingWriteCapacity,
-  runDataPointTopicInsertCapacity,
-  runDataPointTopicReplaceCapacity,
+  runExperienceTopicInsertCapacity,
+  runExperienceTopicReplaceCapacity,
   // The ingest fixture updates item statistics. Run it after the publisher and URL embed plans.
   runRssIngestExistingItemsCapacity,
 ]

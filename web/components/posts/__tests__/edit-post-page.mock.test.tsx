@@ -58,7 +58,7 @@ vi.mock(import('@/components/posts/post-form'), () => ({
     return (
       <div
         data-testid='post-form'
-        data-initial-topic={JSON.stringify(props.initialDataPointTopic ?? null)}
+        data-initial-topic={JSON.stringify(props.initialExperienceTopic ?? null)}
       />
     )
   },
@@ -74,18 +74,18 @@ vi.mock(
     }) as unknown as typeof import('@/components/asides/posts-discovery-aside'),
 )
 vi.mock(import('@/lib/route-configs'), () => ({
-  getPostSlugFromType: () => 'data-points',
+  getPostSlugFromType: () => 'experiences',
 }))
 
 import { EditPostPage } from '../edit-post-page'
 
 const user = { id: 'user-1', roles: [] as string[], account_type: null }
 
-function makeDataPointPost(overrides: Record<string, unknown> = {}) {
+function makeExperiencePost(overrides: Record<string, unknown> = {}) {
   return {
     post: {
       id: 'post-1',
-      post_type: 'data_point',
+      post_type: 'experience',
       created_by_id: 'user-1',
       community_id: null,
       structured_data: { topic_ids: ['topic-1'], result: 'approved' },
@@ -112,7 +112,7 @@ const bankTopic = {
   },
 }
 
-describe('EditPostPage — data_point topic hydration', () => {
+describe('EditPostPage — experience topic hydration', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockGetCurrentUser.mockResolvedValue(user)
@@ -122,11 +122,11 @@ describe('EditPostPage — data_point topic hydration', () => {
     mockHeaders.mockResolvedValue({ get: () => null })
   })
 
-  it('passes initialDataPointTopic with credit_card vertical when topic_type is card', async () => {
-    mockGetPost.mockResolvedValue(makeDataPointPost())
+  it('passes initialExperienceTopic with credit_card vertical when topic_type is card', async () => {
+    mockGetPost.mockResolvedValue(makeExperiencePost())
     mockGetTopic.mockResolvedValue(cardTopic)
 
-    const result = await EditPostPage({ id: 'post-1', postType: 'data_point', title: 'Edit' })
+    const result = await EditPostPage({ id: 'post-1', postType: 'experience', title: 'Edit' })
     render(result)
 
     expect(mockGetTopic).toHaveBeenCalledWith('topic-1')
@@ -139,13 +139,13 @@ describe('EditPostPage — data_point topic hydration', () => {
     })
   })
 
-  it('passes initialDataPointTopic with bank_account vertical when topic_type is bank_account', async () => {
+  it('passes initialExperienceTopic with bank_account vertical when topic_type is bank_account', async () => {
     mockGetPost.mockResolvedValue(
-      makeDataPointPost({ structured_data: { topic_ids: ['topic-2'], result: 'approved' } }),
+      makeExperiencePost({ structured_data: { topic_ids: ['topic-2'], result: 'approved' } }),
     )
     mockGetTopic.mockResolvedValue(bankTopic)
 
-    const result = await EditPostPage({ id: 'post-1', postType: 'data_point', title: 'Edit' })
+    const result = await EditPostPage({ id: 'post-1', postType: 'experience', title: 'Edit' })
     render(result)
 
     const el = screen.getByTestId('post-form')
@@ -157,11 +157,11 @@ describe('EditPostPage — data_point topic hydration', () => {
     })
   })
 
-  it('omits initialDataPointTopic when getTopic fails', async () => {
-    mockGetPost.mockResolvedValue(makeDataPointPost())
+  it('omits initialExperienceTopic when getTopic fails', async () => {
+    mockGetPost.mockResolvedValue(makeExperiencePost())
     mockGetTopic.mockRejectedValue(new Error('network error'))
 
-    const result = await EditPostPage({ id: 'post-1', postType: 'data_point', title: 'Edit' })
+    const result = await EditPostPage({ id: 'post-1', postType: 'experience', title: 'Edit' })
     render(result)
 
     const el = screen.getByTestId('post-form')
@@ -169,9 +169,9 @@ describe('EditPostPage — data_point topic hydration', () => {
   })
 
   it('does not call getTopic when post has no topic_ids', async () => {
-    mockGetPost.mockResolvedValue(makeDataPointPost({ structured_data: { result: 'approved' } }))
+    mockGetPost.mockResolvedValue(makeExperiencePost({ structured_data: { result: 'approved' } }))
 
-    const result = await EditPostPage({ id: 'post-1', postType: 'data_point', title: 'Edit' })
+    const result = await EditPostPage({ id: 'post-1', postType: 'experience', title: 'Edit' })
     render(result)
 
     expect(mockGetTopic).not.toHaveBeenCalled()
@@ -179,7 +179,7 @@ describe('EditPostPage — data_point topic hydration', () => {
     expect(el.getAttribute('data-initial-topic')).toBe('null')
   })
 
-  it('does not call getTopic for non-data_point post types', async () => {
+  it('does not call getTopic for non-experience post types', async () => {
     mockGetMyFinancialProfile.mockResolvedValue(null)
     mockGetPost.mockResolvedValue({
       post: {
@@ -238,9 +238,9 @@ describe('EditPostPage — data_point topic hydration', () => {
       roles: ['administrator'],
       account_type: 'official',
     })
-    mockGetPost.mockResolvedValue(makeDataPointPost())
+    mockGetPost.mockResolvedValue(makeExperiencePost())
 
-    const result = await EditPostPage({ id: 'post-1', postType: 'data_point', title: 'Edit' })
+    const result = await EditPostPage({ id: 'post-1', postType: 'experience', title: 'Edit' })
     const { container } = render(result)
 
     expect(container.querySelector('[data-pw="official-account-edit-post-gate"]')).not.toBeNull()

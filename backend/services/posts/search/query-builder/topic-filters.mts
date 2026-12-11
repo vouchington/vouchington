@@ -8,7 +8,7 @@ import type { PostSearchOptions } from '../types.mts'
 import { POST_TOPIC_CATEGORY_RELATION_TABLE } from '@services/entity-relations/metadata'
 
 export function buildTopicFilters({
-  data_point_topic_ids,
+  experience_topic_ids,
   related_topic_ids,
   review_topic_ids,
   url_id,
@@ -17,7 +17,7 @@ export function buildTopicFilters({
     ...(url_id ? [buildUrlFilter()] : []),
     ...(related_topic_ids?.length ? buildRelatedTopicFilters(related_topic_ids) : []),
     ...(review_topic_ids?.length ? buildReviewTopicFilters(review_topic_ids) : []),
-    ...(data_point_topic_ids?.length ? buildDataPointTopicFilters(data_point_topic_ids) : []),
+    ...(experience_topic_ids?.length ? buildExperienceTopicFilters(experience_topic_ids) : []),
   ]
 }
 
@@ -87,18 +87,18 @@ function buildReviewTopicFilters(topicIds: string[]): SQLStatement[] {
   ]
 }
 
-const DATA_POINT_TOPIC_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const EXPERIENCE_TOPIC_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-function buildDataPointTopicFilters(topicIds: string[]): SQLStatement[] {
-  return [sql`posts.post_type = 'data_point'`, ...topicIds.map(dataPointTopicExists)]
+function buildExperienceTopicFilters(topicIds: string[]): SQLStatement[] {
+  return [sql`posts.post_type = 'experience'`, ...topicIds.map(experienceTopicExists)]
 }
 
-function dataPointTopicExists(topicId: string): SQLStatement {
-  const topicIdMatch = DATA_POINT_TOPIC_ID.exec(topicId)
+function experienceTopicExists(topicId: string): SQLStatement {
+  const topicIdMatch = EXPERIENCE_TOPIC_ID.exec(topicId)
   return sql`EXISTS (
-        SELECT 1 FROM post_data_point_topics
-        WHERE post_data_point_topics.post_id = posts.id
-          AND post_data_point_topics.topic_id = `
+        SELECT 1 FROM post_experience_topics
+        WHERE post_experience_topics.post_id = posts.id
+          AND post_experience_topics.topic_id = `
     .append(topicIdMatch ? `'${topicIdMatch[0].toLowerCase()}'::uuid` : sql`${topicId}`)
     .append(')')
 }

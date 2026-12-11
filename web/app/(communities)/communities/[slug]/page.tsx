@@ -126,7 +126,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
             canCreatePost={canCreatePost}
             contributionWait={contributionWait}
             allowReviewPosts={community.should_allow_review_posts}
-            allowDataPointPosts={community.should_allow_data_point_posts}
+            allowExperiencePosts={community.should_allow_experience_posts}
             nextPageParams={nextPageParams}
           />
         ) : (

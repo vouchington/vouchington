@@ -43,7 +43,7 @@ export async function listLivePostTopicPage(
     // This closed map cannot be influenced by job data beyond its named family.
     const source = {
       post_data_topics: {
-        table: 'post_data_point_topics',
+        table: 'post_experience_topics',
         subject: 'post_id',
         object: 'topic_id',
         join: '',

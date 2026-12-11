@@ -11,7 +11,7 @@ function topicMetricsSelectSql(probeParam: string): string {
       topic_metrics.topic_id AS id,
       COALESCE(discussion_counts.count, 0)::bigint AS count__discussions,
       COALESCE(review_counts.count, 0)::bigint AS count__reviews,
-      COALESCE(data_point_counts.count, 0)::bigint AS count__data_points,
+      COALESCE(experience_counts.count, 0)::bigint AS count__experiences,
       COALESCE(news_counts.count, 0)::bigint AS count__news,
       COALESCE(latest_counts.count, 0)::bigint AS count__latest,
       topic_metrics.ratings__count__1,

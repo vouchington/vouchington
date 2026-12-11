@@ -23,15 +23,15 @@ test.beforeAll(async () => {
   await insertTestBankAccount({ createdById: SEEDED_ADMIN_ID, name: bankTopicName })
 })
 
-test.describe('Data Point Create — submit redirects to post detail', () => {
-  test('submitting a bank account data point redirects to /data-point/:slug', async ({ page }) => {
+test.describe('Experience Create — submit redirects to post detail', () => {
+  test('submitting a bank account experience redirects to /experience/:slug', async ({ page }) => {
     await loginAsUser(page, contributorId)
-    await navigateTo(page, '/data-points/create')
+    await navigateTo(page, '/experiences/create')
 
     const suffix = randomSuffix()
 
-    await page.getByTestId('data-point-vertical-trigger').press(' ')
-    await page.getByTestId('data-point-vertical-option-bank-account').click()
+    await page.getByTestId('experience-template-key-trigger').press(' ')
+    await page.getByTestId('experience-template-key-option-bank-account').click()
 
     await page.getByTestId('topic-autocomplete-input').pressSequentially(bankTopicName)
     await page.getByTestId('topic-autocomplete-item').filter({ hasText: bankTopicName }).click()
@@ -39,14 +39,14 @@ test.describe('Data Point Create — submit redirects to post detail', () => {
     await page.getByLabel('Result *').click()
     await page.getByRole('listbox').getByRole('option', { name: 'Approved' }).click()
 
-    await page.getByTestId('post-form-title-input').pressSequentially(`Test Data Point ${suffix}`)
+    await page.getByTestId('post-form-title-input').pressSequentially(`Test Experience ${suffix}`)
     await page
       .getByTestId('post-form-content-textarea')
-      .pressSequentially('Test data point content.')
+      .pressSequentially('Test experience content.')
 
     await expect(page.getByTestId('post-form-submit')).toBeEnabled()
     await page.getByTestId('post-form-submit').click()
 
-    await expect(page).toHaveURL(/\/data-point\/[^/]+$/)
+    await expect(page).toHaveURL(/\/experience\/[^/]+$/)
   })
 })

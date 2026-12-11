@@ -1,3 +1,4 @@
+import { experienceFeedWire } from '../../native-experience-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import { apiQuery } from '../../api-query-contract.mts'
@@ -58,7 +59,7 @@ app
     })
 
     ctx.setType('json')
-    await ctx.pipeline(streamJsonObject(output))
+    await ctx.pipeline(streamJsonObject(experienceFeedWire(ctx, output)))
   })
   .post(async (ctx: Context) => {
     const currentUser = await requireAuth(

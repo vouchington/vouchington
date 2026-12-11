@@ -68,7 +68,7 @@ export type ExistingFiniteValues = {
   readonly post_types: readonly [
     'discussion',
     'review',
-    'data_point',
+    'experience',
     'topic_recommendation',
     'comment',
     'story',

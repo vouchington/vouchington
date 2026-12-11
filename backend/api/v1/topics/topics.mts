@@ -1,3 +1,4 @@
+import { experienceTopicWire } from '../../native-experience-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import app from '../../app.mts'
@@ -79,7 +80,7 @@ app
       }
 
       ctx.setType('json')
-      await ctx.pipeline(streamJsonObject(output))
+      await ctx.pipeline(streamJsonObject(experienceTopicWire(ctx, output)))
       return
     }
 
@@ -146,7 +147,7 @@ app
     }
 
     ctx.setType('json')
-    await ctx.pipeline(streamJsonObject(output))
+    await ctx.pipeline(streamJsonObject(experienceTopicWire(ctx, output)))
   })
   .post(async (ctx: Context) => {
     const currentUser = await requireAuth(ctx, 'POST:/api/v1/topics')

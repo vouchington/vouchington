@@ -245,7 +245,7 @@ describe('PostCard', () => {
     })
   })
 
-  describe('Images and DataPoint suppressed on rejected posts', () => {
+  describe('Images and Experience suppressed on rejected posts', () => {
     it('does not render post-card-images for a rejected post (non-staff viewer)', () => {
       mockCurrentUser = { account_type: null, id: 'other-user', roles: [] } as User
       const postWithImages: Post = {
@@ -266,18 +266,18 @@ describe('PostCard', () => {
       expect(container.querySelector('img')).toBeNull()
     })
 
-    it('does not render DataPointDetail for a rejected post', () => {
+    it('does not render ExperienceDetail for a rejected post', () => {
       mockCurrentUser = { account_type: null, id: 'other-user', roles: [] } as User
-      const dataPointPost: Post = {
+      const experiencePost: Post = {
         ...mockPost,
-        post_type: 'data_point',
+        post_type: 'experience',
         clearance_status: 'rejected',
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: { credit_score_range: '700-749', result: 'approved' },
       }
-      const { container } = render(<PostCard post={dataPointPost} />)
-      // DataPointDetail renders one row per structured-data field; rejected posts hide it.
-      expect(container.querySelector('[data-pw="data-point-row"]')).toBeNull()
+      const { container } = render(<PostCard post={experiencePost} />)
+      // ExperienceDetail renders one row per structured-data field; rejected posts hide it.
+      expect(container.querySelector('[data-pw="experience-row"]')).toBeNull()
     })
   })
 

@@ -36,14 +36,14 @@ const communityFixture: Community = {
   id: communities[0]!.id,
   name: communities[0]!.name,
   slug: communities[0]!.slug,
-  markdown: 'A public community for card reviews and application data points.',
+  markdown: 'A public community for card reviews and application experiences.',
   visibility: 'public',
   member_roster_visibility: 'members',
   list_type: 'follow',
   member_invites_allowed_at: '2026-02-01T00:00:00.000Z',
   post_approval_required_at: '2026-02-01T00:00:00.000Z',
   should_allow_review_posts: true,
-  should_allow_data_point_posts: true,
+  should_allow_experience_posts: true,
   automod_action: 'record_only',
   trusted_at: '2026-03-01T00:00:00.000Z',
   profile_image_id: null,
@@ -55,7 +55,7 @@ const communityFixture: Community = {
   deleted_by_id: null,
   archived_at: null,
   archived_by_id: null,
-  rules_markdown: 'Share your own data points. Put referral links in a review.',
+  rules_markdown: 'Share your own experiences. Put referral links in a review.',
 }
 
 function ActiveSettings({ community }: { community: Community }) {

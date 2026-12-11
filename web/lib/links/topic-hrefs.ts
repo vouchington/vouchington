@@ -2,7 +2,7 @@ import { getTopicTypeSlug } from '@/types/topics'
 import type { PostType } from '@/types/posts'
 import { getPostSlugFromType } from '@/lib/route-configs'
 
-export type TopicTab = 'posts' | 'reviews' | 'data-points' | 'news' | 'latest' | 'referral-links'
+export type TopicTab = 'posts' | 'reviews' | 'experiences' | 'news' | 'latest' | 'referral-links'
 
 export type TopicSettingsSubPage =
   | 'about'
@@ -62,8 +62,8 @@ export function topicTabForPostType(postType: PostType | undefined): TopicTab | 
     case 'review': {
       return 'reviews'
     }
-    case 'data_point': {
-      return 'data-points'
+    case 'experience': {
+      return 'experiences'
     }
     case 'discussion':
     case 'story':

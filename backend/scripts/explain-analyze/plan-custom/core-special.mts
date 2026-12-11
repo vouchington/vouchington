@@ -14,7 +14,7 @@ export function assertCorePlanCheck(name: string, result: ExplainResult): void {
           [
             'relation__post__category__topic',
             'post_review_topic_ratings',
-            'post_data_point_topics',
+            'post_experience_topics',
           ].includes(baseRelationName(node)) &&
           /\b(subject_id|post_id) = /.test(stringFromUnknown(node['Index Cond'] ?? '')),
       )

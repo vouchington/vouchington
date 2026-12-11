@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import compareTopicsTool from './compare-topics.mts'
 import {
-  insertTestCardTopicsWithDataPoints,
-  type CardTopicDataPointFixture,
+  insertTestCardTopicsWithExperiences,
+  type CardTopicExperienceFixture,
   type CardTopicFixture,
-} from '@voucha/test-helpers/entities/card-topic-data-points'
+} from '@voucha/test-helpers/entities/card-topic-experiences'
 import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
 import type { PrivateUser } from '@services/users/types'
 
@@ -15,7 +15,7 @@ const topics: readonly CardTopicFixture[] = [
   { name: `Compare Topic B ${suffix}`, slug: `compare-topic-b-${suffix}` },
 ]
 
-const dataPoints: readonly CardTopicDataPointFixture[] = [
+const experiences: readonly CardTopicExperienceFixture[] = [
   // Topic A: 2 approved, 1 denied
   {
     title: `Compare A Approved 1 ${suffix}`,
@@ -70,7 +70,7 @@ describe('read_topic.compare tool — real DB', () => {
   let topicIdB: string
 
   beforeAll(async () => {
-    const seeded = await insertTestCardTopicsWithDataPoints({ topics, dataPoints })
+    const seeded = await insertTestCardTopicsWithExperiences({ topics, experiences })
     user = seeded.user
     topicIdA = seeded.topicIds[0]
     topicIdB = seeded.topicIds[1]
@@ -144,7 +144,7 @@ describe('read_topic.compare tool — real DB', () => {
     expect(result.topic_a.approval_rate!).toBeGreaterThan(result.topic_b.approval_rate!)
   })
 
-  it('returns zeros for topic with no data points', async () => {
+  it('returns zeros for topic with no experiences', async () => {
     const emptyTopicId = await insertTestTopic({
       name: `Compare Empty Topic ${suffix}`,
       slug: `compare-empty-topic-${suffix}`,

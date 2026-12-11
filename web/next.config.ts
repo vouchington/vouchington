@@ -102,6 +102,19 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  async redirects() {
+    return [
+      { source: '/data-points', destination: '/experiences', permanent: true },
+      { source: '/data-points/create', destination: '/experiences/create', permanent: true },
+      { source: '/data-point/:id/:path*', destination: '/experience/:id/:path*', permanent: true },
+      {
+        source:
+          '/:kind(bank-account|card|instance|referral-program|rewards-program-status|rewards-program|source|topic)/:id/data-points',
+        destination: '/:kind/:id/experiences',
+        permanent: true,
+      },
+    ]
+  },
   async rewrites() {
     if (process.env.NODE_ENV !== 'development') {
       return []

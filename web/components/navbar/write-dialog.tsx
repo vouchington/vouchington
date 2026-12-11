@@ -37,10 +37,10 @@ const writeOptions: Array<{
     dataPw: 'write-dialog-link-reviews-create',
   },
   {
-    href: '/data-points/create',
-    title: 'extracted.navbar.writeDialog.newDataPoint_e87814dd',
+    href: '/experiences/create',
+    title: 'extracted.navbar.writeDialog.newExperience_e87814dd',
     description: 'extracted.navbar.writeDialog.shareAVerifiedExperience_6207007d',
-    dataPw: 'write-dialog-link-data-points-create',
+    dataPw: 'write-dialog-link-experiences-create',
   },
   {
     href: '/topic-recommendations/create',

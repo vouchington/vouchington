@@ -18,8 +18,8 @@ describe('dense viewer fixture output caps', () => {
         expect(getDenseTopicViewerCounts()).toEqual({
           discussions,
           reviews,
-          'data-points': reviews,
-          count_capped: { discussions: discussionCapped, reviews: true, 'data-points': true },
+          experiences: reviews,
+          count_capped: { discussions: discussionCapped, reviews: true, experiences: true },
         })
       } finally {
         restore()

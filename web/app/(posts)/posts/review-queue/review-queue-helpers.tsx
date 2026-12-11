@@ -93,7 +93,7 @@ export function ModerationSummary({
 const POST_TYPE_BADGE_VARIANTS = new Set([
   'discussion',
   'review',
-  'data_point',
+  'experience',
   'topic_recommendation',
   'comment',
   'story',

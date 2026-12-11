@@ -2,7 +2,7 @@ import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedTopicId, seedUser } from '../run-support.mts'
 import { getPostIds } from '../run-services.mts'
 
-/** Review, data-point, and universal topic filters. Split from search-and-facets.mts for max-lines. */
+/** Review, experience, and universal topic filters. Split from search-and-facets.mts for max-lines. */
 export async function runPostSearchRelationshipFilterScenarios(): Promise<void> {
   registerScenarioContract('post-search-review-topic', {
     expectations: [],
@@ -16,17 +16,17 @@ export async function runPostSearchRelationshipFilterScenarios(): Promise<void> 
     () => getPostIds(seedUser, { review_topic_ids: [seedTopicId], limit: 25 }),
     'review-topic',
   )
-  registerScenarioContract('post-search-data-point-topic', {
+  registerScenarioContract('post-search-experience-topic', {
     expectations: [],
     crossPartition: {
-      posts: 'Data-point-topic search ranks matching posts across id ranges.',
-      post_data_point_topics: 'The topic filter matches data points across many posts.',
+      posts: 'Experience-topic search ranks matching posts across id ranges.',
+      post_experience_topics: 'The topic filter matches experiences across many posts.',
     },
   })
   await runAndCapture(
-    'post-search-data-point-topic',
-    () => getPostIds(seedUser, { data_point_topic_ids: [seedTopicId], limit: 25 }),
-    'data-point-topic',
+    'post-search-experience-topic',
+    () => getPostIds(seedUser, { experience_topic_ids: [seedTopicId], limit: 25 }),
+    'experience-topic',
   )
   registerScenarioContract('post-search-universal-topic', {
     expectations: [{ kind: 'custom', name: 'universalTopicCandidates' }],
@@ -35,7 +35,7 @@ export async function runPostSearchRelationshipFilterScenarios(): Promise<void> 
       relation__post__category__topic:
         'Universal-topic search reads category relations across posts.',
       post_review_topic_ratings: 'Universal-topic search reads ratings across posts.',
-      post_data_point_topics: 'Universal-topic search reads data points across posts.',
+      post_experience_topics: 'Universal-topic search reads experiences across posts.',
     },
   })
   await runAndCapture(
@@ -51,7 +51,7 @@ export async function runPostSearchRelationshipFilterScenarios(): Promise<void> 
       relation__post__category__topic:
         'Universal-topic search reads category relations across posts.',
       post_review_topic_ratings: 'Universal-topic search reads ratings across posts.',
-      post_data_point_topics: 'Universal-topic search reads data points across posts.',
+      post_experience_topics: 'Universal-topic search reads experiences across posts.',
     },
   })
   await runAndCapture(

@@ -13,12 +13,12 @@ import {
 export function CommunityContributeActions({
   communitySlug,
   allowReviewPosts,
-  allowDataPointPosts,
+  allowExperiencePosts,
   contributionWait,
 }: {
   communitySlug: string
   allowReviewPosts: boolean
-  allowDataPointPosts: boolean
+  allowExperiencePosts: boolean
   contributionWait: ContributionWait | null
 }) {
   const t = useTranslations()
@@ -27,7 +27,7 @@ export function CommunityContributeActions({
   /* c8 ignore start -- icon aliases are covered by Vitest; selected browser coverage does not visit community CTAs */
   const StartDiscussionIcon = EntityActionIcons.startDiscussion
   const WriteReviewIcon = EntityActionIcons.writeReview
-  const ShareDataPointIcon = EntityActionIcons.shareDataPoint
+  const ShareExperienceIcon = EntityActionIcons.shareExperience
   /* c8 ignore stop */
 
   return (
@@ -62,19 +62,19 @@ export function CommunityContributeActions({
             </Link>
           </Button>
         )}
-        {allowDataPointPosts && (
+        {allowExperiencePosts && (
           <Button
             asChild
             size='sm'
             variant='outline'
           >
             <Link
-              href={`/data-points/create?${communityParam}`}
-              data-pw='community-feed-share-data-point'
+              href={`/experiences/create?${communityParam}`}
+              data-pw='community-feed-share-experience'
               prefetch={false}
             >
-              <ShareDataPointIcon data-icon='inline-start' />
-              {t('extracted.communities.communityFeed.shareDataPoint_3de8c756')}
+              <ShareExperienceIcon data-icon='inline-start' />
+              {t('extracted.communities.communityFeed.shareExperience_3de8c756')}
             </Link>
           </Button>
         )}

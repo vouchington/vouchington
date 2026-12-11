@@ -1,6 +1,6 @@
 import { searchParamsMaxValues } from '@services/search-params/config'
 import type { PagedSearchArgs } from './paged-search.mts'
-import { CREDIT_CARD_RESULTS, CREDIT_SCORE_RANGES } from '@ts-shared/data-points'
+import { CREDIT_CARD_RESULTS, CREDIT_SCORE_RANGES } from '@ts-shared/experiences'
 import type { PostSearchSort } from '@services/posts/search/types'
 import { topicReferenceSchema, userReferenceSchema } from './entity-reference-schema.mts'
 import { VALID_SEARCH_POST_TYPES, type SearchPostType } from '@ts-shared/feed-capabilities'
@@ -51,10 +51,10 @@ export function postSearchFilterSchemaProperties() {
       minimum: 0,
       description: 'Minimum age-decayed score for trending.',
     },
-    data_point_topic: topicReferenceSchema,
-    data_point_vertical: { type: 'string' },
-    data_point_result: { type: 'string', enum: CREDIT_CARD_RESULTS.map(option => option.value) },
-    data_point_credit_score_range: {
+    experience_topic: topicReferenceSchema,
+    experience_template_key: { type: 'string' },
+    experience_result: { type: 'string', enum: CREDIT_CARD_RESULTS.map(option => option.value) },
+    experience_credit_score_range: {
       type: 'string',
       enum: CREDIT_SCORE_RANGES.map(option => option.value),
     },
@@ -91,10 +91,10 @@ export type SearchPostArgs = PagedSearchArgs & {
   creator?: string
   community_id?: string
   trending_min_score?: number
-  data_point_topic?: string
-  data_point_result?: string
-  data_point_credit_score_range?: string
-  data_point_vertical?: string
+  experience_topic?: string
+  experience_result?: string
+  experience_credit_score_range?: string
+  experience_template_key?: string
   review_topic?: string
   topic_recommendation_status?: 'pending' | 'approved' | 'rejected'
   story_id?: string

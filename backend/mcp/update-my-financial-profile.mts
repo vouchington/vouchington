@@ -4,12 +4,12 @@ import {
   assertValidFinancialProfile,
   upsertUserFinancialProfile,
 } from '@services/user-financial-profiles'
-import { CREDIT_SCORE_RANGES } from '@ts-shared/data-points'
+import { CREDIT_SCORE_RANGES } from '@ts-shared/experiences'
 import {
   currencyCodeSchema,
   moneyRangeSchema,
   moneySchema,
-} from '@ts-shared/data-points/json-schemas'
+} from '@ts-shared/experiences/json-schemas'
 import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
 import { successSchema, objectSchema } from '@vouchington/mcp-server/schema'
 import { requireActiveToolUser } from './private-user.mts'
@@ -58,7 +58,7 @@ const tool: Tool<ToolArgs, ToolResult> = {
     name: 'update_my_financial_profile',
     type: 'function',
     description:
-      "Update the current user's financial profile used for personalized data point comparisons. Only provide fields you want to update — omitted fields are unchanged.",
+      "Update the current user's financial profile used for personalized experience comparisons. Only provide fields you want to update — omitted fields are unchanged.",
     parameters: {
       type: 'object',
       properties: {

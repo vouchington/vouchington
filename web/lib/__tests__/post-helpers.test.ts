@@ -28,7 +28,7 @@ function makePost(overrides: Partial<Post> = {}): Post {
 const postTypePathCases = [
   ['discussion', 'discussion'],
   ['review', 'review'],
-  ['data_point', 'data-point'],
+  ['experience', 'experience'],
   ['topic_recommendation', 'topic-recommendations'],
   ['story', 'story'],
   ['article', 'article'],
@@ -104,9 +104,9 @@ describe('getPostTitle', () => {
     expect(getPostTitle(post)).toBe('Untitled Review')
   })
 
-  it('returns Untitled Data Point for data_point type', () => {
-    const post = makePost({ post_type: 'data_point' })
-    expect(getPostTitle(post)).toBe('Untitled Data Point')
+  it('returns Untitled Experience for experience type', () => {
+    const post = makePost({ post_type: 'experience' })
+    expect(getPostTitle(post)).toBe('Untitled Experience')
   })
 
   it('returns Untitled Comment for comment type', () => {
@@ -135,8 +135,8 @@ describe('getPostCollectionLabel', () => {
     expect(getPostCollectionLabel('review')).toBe('Reviews')
   })
 
-  it('returns Data Points for data-point slug', () => {
-    expect(getPostCollectionLabel('data-point')).toBe('Data Points')
+  it('returns Experiences for experience slug', () => {
+    expect(getPostCollectionLabel('experience')).toBe('Experiences')
   })
 
   it('returns Articles for article slug', () => {
@@ -165,8 +165,8 @@ describe('getPostCollectionPath', () => {
     expect(getPostCollectionPath('review')).toBe('/reviews')
   })
 
-  it('returns /data-points for data-point', () => {
-    expect(getPostCollectionPath('data-point')).toBe('/data-points')
+  it('returns /experiences for experience', () => {
+    expect(getPostCollectionPath('experience')).toBe('/experiences')
   })
 
   it('returns /articles for article', () => {
@@ -226,8 +226,8 @@ describe('getPostSchemaKind', () => {
     expect(getPostSchemaKind('blog-post')).toBe('blog-post')
   })
 
-  it('returns data-point for data-point slug', () => {
-    expect(getPostSchemaKind('data-point')).toBe('data-point')
+  it('returns experience for experience slug', () => {
+    expect(getPostSchemaKind('experience')).toBe('experience')
   })
 
   it('returns discussion for discussion slug', () => {

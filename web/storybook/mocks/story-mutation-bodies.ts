@@ -180,7 +180,7 @@ export function automodSimulation(body: unknown): unknown {
         lingua_rs_detected_language: 'en',
         post_type: 'discussion',
         approved_at: storyMutationAt,
-        content_excerpt: 'Referral link without a personal data point',
+        content_excerpt: 'Referral link without a personal experience',
         flagged: true,
       },
     ],

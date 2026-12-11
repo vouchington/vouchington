@@ -1,3 +1,4 @@
+import { experienceFeedWire } from '../../../native-experience-response.mts'
 import { validateTopicSearchTerms } from '@services/search-params'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
@@ -141,5 +142,5 @@ app.route('/api/v1/feeds/posts/:feed_type').get(async (ctx: Context) => {
   })
 
   ctx.setType('json')
-  await ctx.pipeline(streamJsonObject(output))
+  await ctx.pipeline(streamJsonObject(experienceFeedWire(ctx, output)))
 })

@@ -47,7 +47,7 @@ export function mapCommunitySearchResult(
       member_invites_allowed_at: row.member_invites_allowed_at,
       post_approval_required_at: row.post_approval_required_at,
       should_allow_review_posts: row.should_allow_review_posts,
-      should_allow_data_point_posts: row.should_allow_data_point_posts,
+      should_allow_experience_posts: row.should_allow_experience_posts,
       automod_action: row.automod_action,
       trusted_at: row.trusted_at,
       profile_image_id: row.profile_image_id,

@@ -11,7 +11,7 @@ import {
   setPostModerationComplete,
   insertTestCommunity,
   insertTestReview,
-  insertTestDataPoint,
+  insertTestExperience,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 
@@ -104,14 +104,14 @@ describe('getTopicViewerCounts — eligibility and dedup', () => {
     expect(counts.discussions).toBe(1)
   })
 
-  // count__reviews and count__data_points never touch the topic relation this issue rewrites --
+  // count__reviews and count__experiences never touch the topic relation this issue rewrites --
   // this guards their existing behavior, which previously had zero non-zero-count coverage.
-  it('counts reviews and data points attached to the topic', async () => {
+  it('counts reviews and experiences attached to the topic', async () => {
     const author = (await createTestUser()) as PrivateUser
     const viewer = (await createTestUser()) as PrivateUser
     const topic = await createTestTopic({
       user: author,
-      name: `Viewer Reviews And Data Points ${Math.random().toString(36).slice(2, 8)}`,
+      name: `Viewer Reviews And Experiences ${Math.random().toString(36).slice(2, 8)}`,
       topic_type: 'topic',
     })
 
@@ -119,9 +119,9 @@ describe('getTopicViewerCounts — eligibility and dedup', () => {
       userId: author.id,
       topicRatings: [{ topicId: topic.id, rating: 5 }],
     })
-    await insertTestDataPoint({
-      title: `Data Point ${Date.now()}`,
-      slug: `viewer-data-point-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    await insertTestExperience({
+      title: `Experience ${Date.now()}`,
+      slug: `viewer-experience-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       createdById: author.id,
       topicId: topic.id,
     })
@@ -129,6 +129,6 @@ describe('getTopicViewerCounts — eligibility and dedup', () => {
     const counts = await getTopicViewerCounts(viewer, topic.id)
 
     expect(counts.reviews).toBe(1)
-    expect(counts['data-points']).toBe(1)
+    expect(counts['experiences']).toBe(1)
   })
 })

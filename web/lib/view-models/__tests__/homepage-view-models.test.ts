@@ -88,14 +88,14 @@ describe('homepage view models', () => {
   it('projects feed, topic, community, referral, and platform responses to display-only data', () => {
     expect(
       projectPlatformStats({
-        data_point_count: 1,
+        experience_count: 1,
         topic_count: 2,
         review_count: 3,
         hostname_count: 4,
         rss_feed_count: 99,
         post_count: 98,
       }),
-    ).toEqual({ data_point_count: 1, topic_count: 2, review_count: 3, hostname_count: 4 })
+    ).toEqual({ experience_count: 1, topic_count: 2, review_count: 3, hostname_count: 4 })
 
     const community = makeCommunity({ id: 'c-1', name: 'Cards', slug: 'cards' })
     expect(

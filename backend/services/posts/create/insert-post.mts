@@ -48,7 +48,7 @@ export async function insertPost({
       | 'privacy'
       | 'is_anonymous'
       | 'structured_data'
-      | 'data_point_vertical'
+      | 'experience_template_key'
       | 'declared_language'
       | 'deleted_at'
       | 'archived_at'
@@ -61,21 +61,21 @@ export async function insertPost({
         post_type, title, markdown, created_by_id, parent_post_id, root_post_id, community_id,
         broadcast, privacy, is_anonymous, gemini_embedding_2_content_sha256,
         llm_moderation_content_sha256,
-        data_point_vertical, structured_data, declared_language, url_id, creation_source_url_id,
+        experience_template_key, structured_data, declared_language, url_id, creation_source_url_id,
         created_via, created_via_oauth_client_id
       )
       VALUES (
         ${defaults.postType}, ${updates.title || ''}, ${updates.markdown || ''}, ${creator.id},
         ${scope.parentId}, ${scope.rootId}, ${scope.communityId}, ${defaults.broadcast},
         ${defaults.privacy}, ${defaults.isAnonymous}, ${embeddingContentSha},
-        ${moderationContentSha}, ${updates.data_point_vertical ?? null},
+        ${moderationContentSha}, ${updates.experience_template_key ?? null},
         ${updates.structured_data != null ? JSON.stringify(updates.structured_data) : null},
         ${normalizeContentLanguageTag(updates.declared_language ?? null)},
         ${defaults.postType === 'link' ? (updates.url_id ?? null) : null}, ${sourceUrlId ?? null},
         ${provenance.createdVia}, ${provenance.oauthClientId}
       )
       RETURNING id, title, markdown, ai_summary_markdown, broadcast, privacy, is_anonymous, structured_data,
-        data_point_vertical, declared_language, deleted_at, archived_at, community_id, root_post_id
+        experience_template_key, declared_language, deleted_at, archived_at, community_id, root_post_id
     `,
     options,
   )

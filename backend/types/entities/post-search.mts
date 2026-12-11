@@ -28,17 +28,17 @@ type PostSearchFilterOptions = {
   related_topic_ids?: string[] // Filter by tagged/category topics (AND logic) — used by `categories=` param
   hashtag_topic_ids?: string[] // Linked hashtag topic filters (AND logic)
   hashtag_alias_ids?: string[] // Exact unlinked hashtag filters (AND logic)
-  universal_topic_ids?: string[] // Filter by any topic relationship: tagged OR reviewed OR data-pointed (OR logic per topic, AND across topics)
+  universal_topic_ids?: string[] // Filter by any topic relationship: tagged OR reviewed OR experienceed (OR logic per topic, AND across topics)
   review_topic_ids?: string[] // Filter reviews for specific topics (AND logic)
-  data_point_topic_ids?: string[] // Filter data points for specific topics (AND logic)
+  experience_topic_ids?: string[] // Filter experiences for specific topics (AND logic)
   text_search_query?: string // Full-text search
   semantic_search_query?: string // Embedding similarity search
   post_types?: PostType[] // Filter by post type
   // Profile totals inline one type so custom and generic plans use that type's author index.
   profileCountPostType?: 'review' | 'discussion' | 'comment'
-  data_point_vertical?: string // Filter data_point posts by vertical (e.g. 'credit_card', 'bank_account')
-  data_point_result?: string // Filter data_point posts by structured_data.result
-  data_point_credit_score_range?: string // Filter data_point posts by structured_data.credit_score_range
+  experience_template_key?: string // Filter experience posts by vertical (e.g. 'credit_card', 'bank_account')
+  experience_result?: string // Filter experience posts by structured_data.result
+  experience_credit_score_range?: string // Filter experience posts by structured_data.credit_score_range
   story_id?: string // Filter posts linked to a specific story
   has_hacker_news_references?: boolean // Posts whose URL is seen or mentioned on Hacker News (true) or not (false)
   drafts?: boolean // Show unpublished posts

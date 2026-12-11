@@ -68,7 +68,7 @@ function fixture(): ExplainResult {
   })
   for (const [cte, relation] of [
     ['viewer_review_inputs', 'post_review_topic_ratings'],
-    ['viewer_data_point_inputs', 'post_data_point_topics'],
+    ['viewer_experience_inputs', 'post_experience_topics'],
   ] as const)
     inputs.push({
       ...limit({ ...scan(relation, 'topic_id = $1'), 'Index Name': `idx_${relation}__topic_id` }),
@@ -198,7 +198,7 @@ describe('bounded viewer input plans', () => {
       'relation__post__category__topic_alias',
     )
   })
-  describe.each(['viewer_review_inputs', 'viewer_data_point_inputs'])('%s physical prefix', cte => {
+  describe.each(['viewer_review_inputs', 'viewer_experience_inputs'])('%s physical prefix', cte => {
     function prefix(result: ExplainResult): Node {
       return nodes(result).find(node => node['Subplan Name'] === `CTE ${cte}`)!
     }

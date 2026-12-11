@@ -31,7 +31,7 @@ export async function resolvedTopicFilters(filters: {
   topic?: string
   topics?: string[]
   review_topic?: string
-  data_point_topic?: string
+  experience_topic?: string
   category_topic?: string
   category_topics?: string[]
   similar_topic_id?: string
@@ -39,7 +39,7 @@ export async function resolvedTopicFilters(filters: {
   const singles = [
     filters.topic,
     filters.review_topic,
-    filters.data_point_topic,
+    filters.experience_topic,
     filters.category_topic,
     filters.similar_topic_id,
   ]
@@ -58,7 +58,7 @@ export async function resolvedTopicFilters(filters: {
   return {
     topic: take(filters.topic),
     review_topic: take(filters.review_topic),
-    data_point_topic: take(filters.data_point_topic),
+    experience_topic: take(filters.experience_topic),
     category_topic: take(filters.category_topic),
     similar_topic_id: take(filters.similar_topic_id),
     topics: takeList(filters.topics),

@@ -152,12 +152,12 @@ describe('post and comment MCP writes — real services', () => {
     },
   )
 
-  it('creates a data point through the existing structured validation', async () => {
+  it('creates an experience through the existing structured validation', async () => {
     const user = await caller()
     const topic = await insertTestCard({ createdById: user.id })
     const payload = input({
-      post_type: 'data_point',
-      data_point_vertical: 'credit_card',
+      post_type: 'experience',
+      experience_template_key: 'credit_card',
       structured_data: {
         vertical: 'credit_card',
         schema_version: 1,
@@ -168,7 +168,7 @@ describe('post and comment MCP writes — real services', () => {
       },
     })
     const result = await callStructuredMcpTool(user, 'create_post', payload, SCOPES)
-    expect(result.post).toMatchObject({ post_type: 'data_point' })
+    expect(result.post).toMatchObject({ post_type: 'experience' })
   })
 
   it('records a non-null OAuth client for MCP content', async () => {

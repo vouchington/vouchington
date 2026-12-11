@@ -12,8 +12,8 @@ import { topicTypes } from '@voucha/types/entities/topic'
 
 describe('validatePostTypes', () => {
   it('should parse valid post types from comma-separated string', () => {
-    const result = validatePostTypes('discussion,review,data_point,comment')
-    expect(result).toEqual(['discussion', 'review', 'data_point', 'comment'])
+    const result = validatePostTypes('discussion,review,experience,comment')
+    expect(result).toEqual(['discussion', 'review', 'experience', 'comment'])
   })
 
   it('should parse valid post types from array', () => {
@@ -42,8 +42,8 @@ describe('validatePostTypes', () => {
   })
 
   it('should handle whitespace in comma-separated values', () => {
-    const result = validatePostTypes('discussion, review , data_point')
-    expect(result).toEqual(['discussion', 'review', 'data_point'])
+    const result = validatePostTypes('discussion, review , experience')
+    expect(result).toEqual(['discussion', 'review', 'experience'])
   })
 
   it('accepts every cataloged filterable post type', () => {

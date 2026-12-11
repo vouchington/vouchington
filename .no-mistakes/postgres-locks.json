@@ -3458,8 +3458,8 @@
       "count": 1
     },
     {
-      "file": "backend/services/data-points/insights.mts",
-      "key": "1eab32c7ae74c6bde453f85d033e05d5#1",
+      "file": "backend/services/experiences/insights.mts",
+      "key": "8bf0328d6b403a84627fd4c6b309a52e#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

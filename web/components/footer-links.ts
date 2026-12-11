@@ -33,7 +33,7 @@ export const footerSiteLinks: FooterLink[] = [
 export const footerContentLinks: FooterLink[] = [
   { label: 'Stories', href: '/stories', dataPw: 'footer-content-link-stories' },
   { label: 'Discussions', href: '/discussions', dataPw: 'footer-content-link-discussions' },
-  { label: 'Data Points', href: '/data-points', dataPw: 'footer-content-link-data-points' },
+  { label: 'Experiences', href: '/experiences', dataPw: 'footer-content-link-experiences' },
   { label: 'Reviews', href: '/reviews', dataPw: 'footer-content-link-reviews' },
   { label: 'Blog Posts', href: '/blog', dataPw: 'footer-content-link-blog-posts' },
   { label: 'Domains', href: '/domains', dataPw: 'footer-content-link-domains' },

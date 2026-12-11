@@ -12,7 +12,7 @@ const MODMAIL = 'modmail threads have no natural key'
 const postTypes = [
   'article',
   'blog-post',
-  'data-point',
+  'experience',
   'discussion',
   'link',
   'review',

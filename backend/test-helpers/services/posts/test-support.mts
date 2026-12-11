@@ -25,7 +25,7 @@ export type CreateTestPostOptions = {
   privacy?: PostPrivacy
   community_id?: string
   is_anonymous?: boolean
-  data_point_vertical?: string
+  experience_template_key?: string
   structured_data?: unknown
 }
 
@@ -56,7 +56,7 @@ export async function createTestPost(options: CreateTestPostOptions = {}) {
     privacy: options.privacy,
     is_anonymous: options.is_anonymous,
     community_id: options.community_id,
-    data_point_vertical: options.data_point_vertical,
+    experience_template_key: options.experience_template_key,
     structured_data: options.structured_data,
   })
   // Test posts bypass the moderation pipeline — approve immediately so

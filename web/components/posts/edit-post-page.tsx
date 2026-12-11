@@ -4,13 +4,13 @@ import { getCommunity, getPost, getMyFinancialProfile, getTopic } from '@/lib/ap
 import { PostForm } from '@/components/posts/post-form'
 import { EditPostPageBody } from './edit-post-page-body'
 import { getPostSlugFromType } from '@/lib/route-configs'
-import { toDataPointTopic } from './post-form/initial-state'
+import { toExperienceTopic } from './post-form/initial-state'
 import { isPlatformAccount } from '@/lib/auth/account-type'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 interface Props {
   id: string
-  postType: 'discussion' | 'review' | 'data_point' | 'article' | 'blog_post'
+  postType: 'discussion' | 'review' | 'experience' | 'article' | 'blog_post'
   title: string
 }
 
@@ -21,7 +21,7 @@ export async function EditPostPage({ id, postType, title }: Props) {
 
   const [postData, financialProfileData] = await Promise.all([
     getPost(id),
-    postType === 'data_point' ? getMyFinancialProfile().catch(() => null) : Promise.resolve(null),
+    postType === 'experience' ? getMyFinancialProfile().catch(() => null) : Promise.resolve(null),
   ])
   if (!postData) notFound()
 
@@ -32,8 +32,8 @@ export async function EditPostPage({ id, postType, title }: Props) {
     redirect(`/${slug}/${id}`)
   }
 
-  const dataPointTopicId =
-    postType === 'data_point'
+  const experienceTopicId =
+    postType === 'experience'
       ? (
           (post.structured_data as Record<string, unknown> | null)?.topic_ids as
             | string[]
@@ -41,15 +41,15 @@ export async function EditPostPage({ id, postType, title }: Props) {
         )?.[0]
       : undefined
 
-  const [communityData, dataPointTopicData] = await Promise.all([
+  const [communityData, experienceTopicData] = await Promise.all([
     post.community_id ? getCommunity(post.community_id) : Promise.resolve(null),
-    dataPointTopicId ? getTopic(dataPointTopicId).catch(() => null) : Promise.resolve(null),
+    experienceTopicId ? getTopic(experienceTopicId).catch(() => null) : Promise.resolve(null),
   ])
-  const initialDataPointTopic = dataPointTopicData
-    ? toDataPointTopic(dataPointTopicData.topic)
+  const initialExperienceTopic = experienceTopicData
+    ? toExperienceTopic(experienceTopicData.topic)
     : undefined
   const isOfficialConsumerTrustPost =
-    isPlatformAccount(user) && (postType === 'review' || postType === 'data_point')
+    isPlatformAccount(user) && (postType === 'review' || postType === 'experience')
   const initialDiscussionCategories =
     postType === 'discussion'
       ? (post.post_explicit_categories ?? []).map(category =>
@@ -75,7 +75,7 @@ export async function EditPostPage({ id, postType, title }: Props) {
           isAdmin={user.roles.includes('administrator')}
           userFinancialProfile={financialProfileData?.financial_profile ?? null}
           communityVisibility={communityData?.community.visibility}
-          initialDataPointTopic={initialDataPointTopic}
+          initialExperienceTopic={initialExperienceTopic}
           initialDiscussionCategories={initialDiscussionCategories}
         />
       ) : null}

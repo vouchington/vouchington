@@ -15,6 +15,7 @@ import {
   insertUnlinkedTopicAliasForTest,
   setPostDeclaredLanguage,
 } from '@voucha/test-helpers'
+import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { createTopicAliases } from '@services/topics/aliases'
 import { withDominantPostFixtures } from '@voucha/test-helpers/entities/trending-posts'
 
@@ -54,6 +55,32 @@ describe('GET /api/v1/search', () => {
       domains: [],
       communities: [],
     })
+  })
+
+  it('returns experience results with the released native post discriminator', async () => {
+    const suffix = createRandomString(10)
+    const postId = await insertTestExperience({
+      title: `Native experience search ${suffix}`,
+      slug: `native-experience-search-${suffix}`,
+      createdById: user.id,
+    })
+    const request = createRequest()
+    request.setClientInfo({
+      'x-voucha-client': 'swift',
+      'x-voucha-platform': 'ios',
+      'x-voucha-app-version': 'test',
+    })
+    await request.authenticateAs(user)
+
+    const response = await request
+      .get('/api/v1/search')
+      .query({ q: `Native experience search ${suffix}` })
+      .expect(200)
+
+    expect(response.body.posts).toContainEqual(
+      expect.objectContaining({ id: postId, post_type: 'data_point' }),
+    )
+    expect(response.headers['cache-control']).toBe('private, no-store')
   })
 
   it('sets Cache-Control for anonymous requests', async () => {

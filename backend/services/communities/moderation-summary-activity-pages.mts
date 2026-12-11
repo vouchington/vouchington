@@ -115,7 +115,7 @@ export async function collectModerationSummaryActivityPostPage(
       ),
     options,
   )
-  let { new_discussion_posts, new_review_posts, new_data_point_posts } = scan.metrics
+  let { new_discussion_posts, new_review_posts, new_experience_posts } = scan.metrics
   const bump = (count: number) => capModerationSummaryCount(count, countCap)
   let bestDiscussion = scan.bestDiscussion
   let afterId = scan.afterId
@@ -124,7 +124,7 @@ export async function collectModerationSummaryActivityPostPage(
     if (row.deleted_at !== null) continue
     if (row.post_type === 'discussion') new_discussion_posts = bump(new_discussion_posts)
     if (row.post_type === 'review') new_review_posts = bump(new_review_posts)
-    if (row.post_type === 'data_point') new_data_point_posts = bump(new_data_point_posts)
+    if (row.post_type === 'experience') new_experience_posts = bump(new_experience_posts)
     // First ascending discussion with a saturated reply count wins every later tie.
     if (row.post_type === 'discussion' && bestDiscussion?.replies !== countCap) {
       if (!row.has_children) {
@@ -142,7 +142,7 @@ export async function collectModerationSummaryActivityPostPage(
             ...scan.metrics,
             new_discussion_posts,
             new_review_posts,
-            new_data_point_posts,
+            new_experience_posts,
           },
           bestDiscussion,
         },
@@ -153,7 +153,7 @@ export async function collectModerationSummaryActivityPostPage(
   const state = {
     ...scan,
     afterId,
-    metrics: { ...scan.metrics, new_discussion_posts, new_review_posts, new_data_point_posts },
+    metrics: { ...scan.metrics, new_discussion_posts, new_review_posts, new_experience_posts },
     bestDiscussion,
   }
   return { state, next: rows.length < size ? 'card' : null }

@@ -60,7 +60,7 @@ export const SEEDED_ROW_COUNT_TARGETS: readonly TableInfo[] = [
   { table: 'community_members', column: 'community_id' },
   { table: 'community_post_reviews', column: 'community_id' },
   { table: 'community_list_topics', column: 'community_id' },
-  { table: 'post_data_point_topics', column: 'post_id' },
+  { table: 'post_experience_topics', column: 'post_id' },
   { table: 'post_review_topic_ratings', column: 'post_id' },
   { table: 'hostname_votes', column: 'hostname_id' },
   { table: 'relation__post__related__url', column: 'object_id' },

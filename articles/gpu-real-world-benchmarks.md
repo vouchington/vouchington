@@ -104,7 +104,7 @@ Editorial GPU reviews are valuable but limited:
 
 When you look at what actual owners report, these problems go away:
 
-- **Statistical significance**: Hundreds of data points reveal the true performance distribution
+- **Statistical significance**: Hundreds of experiences reveal the true performance distribution
 - **Real environments**: Tested in actual cases with real airflow configurations
 - **Long-term data**: Includes performance at 6, 12, and 24 months, capturing driver improvements and thermal degradation
 - **Workload diversity**: Owners test their actual applications, not a standardized suite

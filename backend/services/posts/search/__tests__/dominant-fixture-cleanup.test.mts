@@ -21,7 +21,7 @@ describe('trending post fixture cleanup on failure', () => {
 
     const dominantSpec = {
       votesScoreUp: 2_000_000_000,
-      postType: 'data_point',
+      postType: 'experience',
       createdAt: new Date('9999-12-31T23:59:59.000Z'),
     } as const
 
@@ -40,7 +40,7 @@ describe('trending post fixture cleanup on failure', () => {
     let ownedPostId: string | undefined
     const specWithSmuggledId = {
       votesScoreUp: 2_000_000_000,
-      postType: 'data_point',
+      postType: 'experience',
       createdAt: new Date('9999-12-31T23:59:59.000Z'),
       postId: existingFixture.postId,
     } as const satisfies DominantPostFixtureSpec & { postId: string }
@@ -97,7 +97,7 @@ describe('trending post fixture cleanup on failure', () => {
           [
             {
               votesScoreUp: 2_000_000_000,
-              postType: 'data_point',
+              postType: 'experience',
               createdAt: new Date('9999-12-31T23:59:59.000Z'),
             },
           ],
@@ -125,7 +125,7 @@ describe('trending post fixture cleanup on failure', () => {
         [
           {
             votesScoreUp,
-            postType: 'data_point',
+            postType: 'experience',
             createdAt: new Date('9999-12-31T23:59:59.000Z'),
           },
         ],
@@ -141,7 +141,7 @@ describe('trending post fixture cleanup on failure', () => {
     const result = await getPostIds(undefined, {
       sort: 'trending',
       time_range: '1d',
-      post_types: ['data_point'],
+      post_types: ['experience'],
       limit: 100,
       trending_min_score: 0.1,
     })

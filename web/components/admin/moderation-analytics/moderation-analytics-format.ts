@@ -1,6 +1,6 @@
-import type { DailyTypedCountDataPoint } from '@/types/moderation-analytics'
+import type { DailyTypedCountExperience } from '@/types/moderation-analytics'
 
-export function pivotTypedSeries(points: DailyTypedCountDataPoint[]) {
+export function pivotTypedSeries(points: DailyTypedCountExperience[]) {
   const keys = [...new Set(points.map(point => point.type))].toSorted()
   const byDate = new Map<string, Record<string, string | number>>()
 

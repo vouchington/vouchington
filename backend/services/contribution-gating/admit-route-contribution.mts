@@ -22,7 +22,7 @@ export function contributionPolicySourceForPostType(
   if (capacityExempt && postType === 'blog_post') return 'blog_post'
   if (postType === 'review') return 'review'
   if (postType === 'comment') return 'comment'
-  if (postType === 'data_point') return 'data_point'
+  if (postType === 'experience') return 'experience'
   if (postType === 'link') return 'link'
   return 'discussion'
 }

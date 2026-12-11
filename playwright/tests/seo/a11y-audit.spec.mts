@@ -13,7 +13,7 @@ const publicRoutes = [
   { name: 'home page', path: '/' },
   { name: 'reviews page', path: '/reviews' },
   { name: 'discussions page', path: '/discussions' },
-  { name: 'data-points page', path: '/data-points' },
+  { name: 'experiences page', path: '/experiences' },
   { name: 'topics page', path: '/topics' },
   { name: 'cards page', path: '/cards' },
   { name: 'domains page', path: '/domains' },

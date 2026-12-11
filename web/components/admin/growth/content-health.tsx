@@ -22,8 +22,8 @@ export function ContentHealth({ contentProduction }: Props) {
   const pieData = [
     { name: t('extracted.growth.contentHealth.reviews_3a7c9e12'), value: posts_by_type.review },
     {
-      name: t('extracted.growth.contentHealth.dataPoints_5d1b8f43'),
-      value: posts_by_type.data_point,
+      name: t('extracted.growth.contentHealth.experiences_5d1b8f43'),
+      value: posts_by_type.experience,
     },
     {
       name: t('extracted.growth.contentHealth.discussions_9e2f0a76'),

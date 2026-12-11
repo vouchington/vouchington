@@ -26,7 +26,7 @@
         "via": "api"
       },
       "rules_markdown": null,
-      "should_allow_data_point_posts": false,
+      "should_allow_experience_posts": false,
       "should_allow_review_posts": false,
       "slug": "test-community",
       "trusted_at": null,
@@ -62,7 +62,7 @@
         "via": "mcp"
       },
       "rules_markdown": null,
-      "should_allow_data_point_posts": false,
+      "should_allow_experience_posts": false,
       "should_allow_review_posts": false,
       "slug": "test-community",
       "trusted_at": null,
@@ -90,7 +90,7 @@
       "post_approval_required_at": null,
       "profile_image_id": null,
       "rules_markdown": null,
-      "should_allow_data_point_posts": false,
+      "should_allow_experience_posts": false,
       "should_allow_review_posts": false,
       "slug": "test-community",
       "trusted_at": null,

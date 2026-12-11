@@ -7,6 +7,12 @@ export const REQUEST_KIND_HEADER = 'x-voucha-request-kind'
 
 export type BackendRequestKind = 'bot' | 'cache-fill'
 
+/** Native REST responses can have a different wire schema from cached public responses. */
+export function declaresNativeClient(headers: Headers): boolean {
+  const client = headers.get('x-voucha-client')
+  return client === 'swift' || client === 'dotnet'
+}
+
 type ClientInfoOptions = {
   method: string
   requestOrigin: string

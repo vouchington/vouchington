@@ -3,7 +3,7 @@ import { getMarkdownAlternatePath as alternatePath } from '@vouchington/utils/se
 const POST_PREFIXES = new Set([
   'article',
   'blog-post',
-  'data-point',
+  'experience',
   'discussion',
   'review',
   'story',

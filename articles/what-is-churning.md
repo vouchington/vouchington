@@ -34,7 +34,7 @@ Before diving deeper, here are the terms you'll encounter constantly in churning
 | **5/24**            | Chase's rule limiting approvals if you've opened 5+ personal cards in 24 months.        |
 | **AF**              | Annual fee. The yearly cost of holding a card.                                          |
 | **PC**              | Product change. Converting one card to another within the same issuer.                  |
-| **DP**              | Data point. A reported outcome (approval, denial, bonus receipt) from a real applicant. |
+| **DP**              | Experience. A reported outcome (approval, denial, bonus receipt) from a real applicant. |
 | **MR / UR / TYP**   | Amex Membership Rewards / Chase Ultimate Rewards / Citi ThankYou Points.                |
 | **P2**              | Player 2. A partner or spouse who also churns, doubling household earning potential.    |
 | **MS**              | Manufactured spending. Techniques to meet MSR without organic purchases.                |
@@ -80,22 +80,22 @@ If you're starting from zero, a common beginner approach looks like this:
 
 6. **Move to the next card.** Space applications 2 to 3 months apart to manage inquiries and avoid raising red flags with issuers.
 
-## Why Community Data Points Matter
+## Why Community Experiences Matter
 
 Here's where churning gets interesting — and where many beginners make their first mistake: relying on outdated blog posts instead of current data.
 
 Credit card issuers change their rules constantly. Blog posts written 18 months ago may describe approval criteria, bonus amounts, or application rules that no longer apply. What matters is what's happening right now, to real applicants.
 
-This is where data points come in. A data point is a report from someone who applied for a card — their credit score, number of recent accounts, income, and whether they were approved or denied. When you have hundreds or thousands of those reports together, patterns emerge that no single editorial review can match:
+This is where experiences come in. An experience is a report from someone who applied for a card — their credit score, number of recent accounts, income, and whether they were approved or denied. When you have hundreds or thousands of those reports together, patterns emerge that no single editorial review can match:
 
 - What credit score ranges are actually getting approved for a given card
 - Whether a particular issuer is enforcing a rule strictly or loosely this month
 - How long it takes for bonuses to post after meeting the MSR
 - Whether retention offers are available and what they look like
 
-The difference between a churner who reads data points and one who doesn't is the difference between applying strategically and applying blind. When you can see that 87% of applicants with a 740+ score and fewer than 3 recent inquiries were approved for a specific card, you can make informed decisions instead of guessing.
+The difference between a churner who reads experiences and one who doesn't is the difference between applying strategically and applying blind. When you can see that 87% of applicants with a 740+ score and fewer than 3 recent inquiries were approved for a specific card, you can make informed decisions instead of guessing.
 
-On Voucha, people share these outcomes as structured, searchable records — so you can filter by card, issuer, credit score range, and result. The more people contribute their own data points, the more accurate and useful the picture becomes for everyone.
+On Voucha, people share these outcomes as structured, searchable records — so you can filter by card, issuer, credit score range, and result. The more people contribute their own experiences, the more accurate and useful the picture becomes for everyone.
 
 ## Getting Started
 

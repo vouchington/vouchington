@@ -7,8 +7,8 @@ const FIRST_AUTHOR_INDEX = 100
 // The out-of-network list ranks every active link in a program, and `user_contributions` and
 // `user_reviews` read the posts of every one of those authors. One program with one link hides
 // that cost, so the seeded program gets many authors who already own seeded posts (post `i` is
-// authored by user `i`, and its type is `i % 3`: discussion, review, data point), each with their
-// own url row, and their reviews and data points are tied to the program topic so the ranking
+// authored by user `i`, and its type is `i % 3`: discussion, review, experience), each with their
+// own url row, and their reviews and experiences are tied to the program topic so the ranking
 // counts them.
 export async function seedLargeReferralProgram(
   referralProgramId: string,
@@ -19,7 +19,7 @@ export async function seedLargeReferralProgram(
   const userIds = authors.map(index => seedUuid(index, '01'))
   const urlIds = authors.map((_, i) => referralBenchmarkUrlId(i))
   const reviewPostIds = authors.filter(index => index % 3 === 1).map(index => seedUuid(index, '05'))
-  const dataPointPostIds = authors
+  const experiencePostIds = authors
     .filter(index => index % 3 === 2)
     .map(index => seedUuid(index, '05'))
 
@@ -38,9 +38,9 @@ export async function seedLargeReferralProgram(
     [referralProgramId, reviewPostIds],
   )
   await transaction(
-    `/* seedExplainData */ INSERT INTO post_data_point_topics (post_id, topic_id, order_index)
+    `/* seedExplainData */ INSERT INTO post_experience_topics (post_id, topic_id, order_index)
      SELECT post, $1, 0 FROM unnest($2::uuid[]) AS t(post) ON CONFLICT DO NOTHING`,
-    [referralProgramId, dataPointPostIds],
+    [referralProgramId, experiencePostIds],
   )
   await transaction.commit()
 }

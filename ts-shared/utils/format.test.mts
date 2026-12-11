@@ -5,7 +5,7 @@ describe('humanizePostType', () => {
   it('returns labels for known post types', () => {
     expect(humanizePostType('discussion')).toBe('Discussion')
     expect(humanizePostType('review')).toBe('Review')
-    expect(humanizePostType('data_point')).toBe('Data Point')
+    expect(humanizePostType('experience')).toBe('Experience')
     expect(humanizePostType('comment')).toBe('Comment')
     expect(humanizePostType('story')).toBe('Story')
   })

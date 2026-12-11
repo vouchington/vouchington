@@ -1,6 +1,6 @@
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
-import { assertValidStructuredData } from '@services/data-points'
+import { assertValidStructuredData } from '@services/experiences'
 import { getTopicsByAnyBatch } from '@services/topics/get-batch'
 import { getPostContentLimitsConfig } from '@services/post-content-limits'
 import { currentUserCanUpdatePost, assertPostContentEditable } from '../authorization.mts'
@@ -45,8 +45,8 @@ export async function assertValidPostUpdate(
       'declared_language must be a string or null',
     )
   }
-  if (changes.structured_data !== undefined || changes.data_point_vertical !== undefined) {
-    await assertValidDataPointUpdate(creator, membershipPlan, post, changes, options)
+  if (changes.structured_data !== undefined || changes.experience_template_key !== undefined) {
+    await assertValidExperienceUpdate(creator, membershipPlan, post, changes, options)
   }
 }
 
@@ -76,11 +76,11 @@ export function assertPostUpdatePreflight(
   ) {
     if (
       isPlatformAccount(creator) &&
-      (post.post_type === 'review' || post.post_type === 'data_point')
+      (post.post_type === 'review' || post.post_type === 'experience')
     ) {
       throw createCodedError(
         403,
-        'Official and automated accounts cannot edit community reviews or data points.',
+        'Official and automated accounts cannot edit community reviews or experiences.',
         OFFICIAL_ACCOUNT_TRUST_SIGNAL_FORBIDDEN,
       )
     }
@@ -138,7 +138,7 @@ function getFinalPostCategoryTopicIds(
   categories: NonNullable<UpdatePostChanges['categories']>,
 ): Set<string> {
   const structuredDataTopicIds =
-    post.post_type === 'data_point'
+    post.post_type === 'experience'
       ? (((changes.structured_data ?? post.structured_data) as { topic_ids?: string[] } | null)
           ?.topic_ids ?? [])
       : []
@@ -148,7 +148,7 @@ function getFinalPostCategoryTopicIds(
   ])
 }
 
-async function assertValidDataPointUpdate(
+async function assertValidExperienceUpdate(
   creator: PrivateUser,
   membershipPlan: ContributionLimitMembershipPlan,
   post: Post,
@@ -156,33 +156,34 @@ async function assertValidDataPointUpdate(
   options: QueryOptions,
 ) {
   assert(
-    post.post_type === 'data_point',
+    post.post_type === 'experience',
     422,
-    'structured_data can only be updated on data_point posts',
+    'structured_data can only be updated on experience posts',
   )
   assert(
-    changes.structured_data !== undefined && changes.data_point_vertical !== undefined,
+    changes.structured_data !== undefined && changes.experience_template_key !== undefined,
     422,
-    'data_point_vertical and structured_data must be updated together',
+    'experience_template_key and structured_data must be updated together',
   )
-  const { data_point_topic_ids_max_items } = getPostContentLimitsConfig()
-  assertValidStructuredData(changes.data_point_vertical!, changes.structured_data, {
-    topicIdsMaxItems: data_point_topic_ids_max_items,
+  const { experience_topic_ids_max_items } = getPostContentLimitsConfig()
+  assertValidStructuredData(changes.experience_template_key!, changes.structured_data, {
+    topicIdsMaxItems: experience_topic_ids_max_items,
   })
 
   const topicIds = (changes.structured_data as { topic_ids: string[] }).topic_ids
-  const expectedTopicType = changes.data_point_vertical === 'credit_card' ? 'card' : 'bank_account'
+  const expectedTopicType =
+    changes.experience_template_key === 'credit_card' ? 'card' : 'bank_account'
   const topics = await getTopicsByAnyBatch(topicIds, options)
   for (const [i, topic] of topics.entries()) {
     assert(topic, 422, `Topic not found: ${topicIds[i]}`)
     assert(
       topic.topic_type === expectedTopicType,
       422,
-      `Topic must be of type '${expectedTopicType}' for ${changes.data_point_vertical} data points`,
+      `Topic must be of type '${expectedTopicType}' for ${changes.experience_template_key} experiences`,
     )
   }
 
-  // data_point edits replace the entire topic_ids set rather than adding incrementally, so the
+  // experience edits replace the entire topic_ids set rather than adding incrementally, so the
   // limit check must validate the final total against the cap. Passing subjectId=null skips the
   // existing-count query (which would otherwise double-count topics being replaced 1-for-1) and
   // topicIds.length is the post-replacement total, not just the net-new additions.

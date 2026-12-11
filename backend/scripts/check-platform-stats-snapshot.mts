@@ -18,7 +18,7 @@ const EXPECTED_DELTA: PlatformStats = {
   rss_feed_count: 1,
   post_count: 7,
   review_count: 3,
-  data_point_count: 4,
+  experience_count: 4,
   hostname_count: 5,
 }
 
@@ -31,13 +31,13 @@ async function readIndependentPlatformStats(): Promise<PlatformStats> {
        JOIN view_rss_feed_current_states current_state
          ON current_state.rss_feed_id = rss_feeds.id
        WHERE deleted_at IS NULL AND current_state.is_enabled = TRUE) AS rss_feed_count,
-      post_counts.post_count, post_counts.review_count, post_counts.data_point_count,
+      post_counts.post_count, post_counts.review_count, post_counts.experience_count,
       (SELECT COUNT(*)::INTEGER FROM url_hostnames
        WHERE votes_count_up > 0 AND NOT is_blocked) AS hostname_count
     FROM (
       SELECT COUNT(*)::INTEGER AS post_count,
         COUNT(*) FILTER (WHERE post_type = 'review')::INTEGER AS review_count,
-        COUNT(*) FILTER (WHERE post_type = 'data_point')::INTEGER AS data_point_count
+        COUNT(*) FILTER (WHERE post_type = 'experience')::INTEGER AS experience_count
       FROM view_public_post_eligibility
     ) post_counts
   `)
@@ -59,7 +59,7 @@ async function main(): Promise<void> {
       rss_feed_count: before.rss_feed_count + EXPECTED_DELTA.rss_feed_count,
       post_count: before.post_count + EXPECTED_DELTA.post_count,
       review_count: before.review_count + EXPECTED_DELTA.review_count,
-      data_point_count: before.data_point_count + EXPECTED_DELTA.data_point_count,
+      experience_count: before.experience_count + EXPECTED_DELTA.experience_count,
       hostname_count: before.hostname_count + EXPECTED_DELTA.hostname_count,
     }
     const actualReference = await readIndependentPlatformStats()
@@ -73,7 +73,7 @@ async function main(): Promise<void> {
     const {
       rows: [published],
     } = await read<PlatformStats>(sql`/* checkPlatformStatsSnapshot.published */
-      SELECT topic_count, rss_feed_count, post_count, review_count, data_point_count, hostname_count
+      SELECT topic_count, rss_feed_count, post_count, review_count, experience_count, hostname_count
       FROM mv_platform_stats
       WHERE singleton_id = 1
     `)

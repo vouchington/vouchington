@@ -1,7 +1,7 @@
 const POST_DETAIL_PREFIXES = new Map([
   ['article', 'article'],
   ['blog-post', 'blog_post'],
-  ['data-point', 'data_point'],
+  ['experience', 'experience'],
   ['discussion', 'discussion'],
   ['review', 'review'],
   ['story', 'story'],
@@ -21,7 +21,7 @@ const LIST_ALIASES = new Map([
   ['/posts.md', '/md/posts'],
   ['/articles.md', '/md/posts?post_types=article'],
   ['/blog.md', '/md/posts?post_types=blog_post'],
-  ['/data-points.md', '/md/posts?post_types=data_point'],
+  ['/experiences.md', '/md/posts?post_types=experience'],
   ['/discussions.md', '/md/posts?post_types=discussion'],
   ['/reviews.md', '/md/posts?post_types=review'],
   ['/stories.md', '/md/posts?post_types=story'],

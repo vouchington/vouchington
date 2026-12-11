@@ -9,12 +9,12 @@ export type ModerationAnalyticsScope =
       communityId: string
     }
 
-export type DailyCountDataPoint = {
+export type DailyCountExperience = {
   date: string
   count: number
 }
 
-export type DailyTypedCountDataPoint = {
+export type DailyTypedCountExperience = {
   date: string
   type: string
   count: number
@@ -23,9 +23,9 @@ export type DailyTypedCountDataPoint = {
 export type QueueVolumeMetrics = {
   total_reports: number
   pending_reports: number
-  reports_over_time: DailyCountDataPoint[]
-  clearance_actions_over_time: DailyTypedCountDataPoint[]
-  moderator_actions_over_time: DailyTypedCountDataPoint[]
+  reports_over_time: DailyCountExperience[]
+  clearance_actions_over_time: DailyTypedCountExperience[]
+  moderator_actions_over_time: DailyTypedCountExperience[]
 }
 
 export type RuleViolationMetrics = {
@@ -33,7 +33,7 @@ export type RuleViolationMetrics = {
     reason: string
     count: number
   }[]
-  reasons_over_time: DailyTypedCountDataPoint[]
+  reasons_over_time: DailyTypedCountExperience[]
 }
 
 export type AutomodPerformanceMetrics = {
@@ -42,7 +42,7 @@ export type AutomodPerformanceMetrics = {
   reviewed_count: number
   false_positive_count: number
   false_positive_rate: number | null
-  actions_over_time: DailyTypedCountDataPoint[]
+  actions_over_time: DailyTypedCountExperience[]
   confidence_distribution: {
     bucket: string
     count: number
@@ -58,7 +58,7 @@ export type ModeratorWorkloadMetrics = {
     actor_user_id: string
     total: number
     counts: Record<string, number>
-    weekly_counts: DailyTypedCountDataPoint[]
+    weekly_counts: DailyTypedCountExperience[]
   }[]
   users: Record<string, unknown>
 }

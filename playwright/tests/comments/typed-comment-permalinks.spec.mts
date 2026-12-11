@@ -58,21 +58,21 @@ test.describe('Typed comment permalink routes', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
   })
 
-  test('data-point comment belongs to its genuine root and returns to it', async ({ page }) => {
+  test('experience comment belongs to its genuine root and returns to it', async ({ page }) => {
     const suffix = randomSuffix()
-    const title = `Permalink data-point ${suffix}`
-    const body = `Owned comment data-point ${suffix}`
-    const root = await createTestPost({ title, post_type: 'data_point' })
+    const title = `Permalink experience ${suffix}`
+    const body = `Owned comment experience ${suffix}`
+    const root = await createTestPost({ title, post_type: 'experience' })
     const comment = await createTestPost({
       post_type: 'comment',
       parent_post_id: root.id,
       markdown: body,
     })
-    await navigateTo(page, `/data-point/${root.id}/comment/${comment.id}`)
+    await navigateTo(page, `/experience/${root.id}/comment/${comment.id}`)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Comment on ${title}`)
     await expect(page.locator('main')).toContainText(body)
     const rootLink = page.locator('main').getByTestId('comment-permalink-root-link')
-    await expect(rootLink).toHaveAttribute('href', `/data-point/${root.slug}`)
+    await expect(rootLink).toHaveAttribute('href', `/experience/${root.slug}`)
     await rootLink.click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
   })

@@ -13,10 +13,10 @@ import * as blogPostIdCommentCommentIdPage from '../../../app/(posts)/blog-post/
 import * as blogPostIdEditPage from '../../../app/(posts)/blog-post/[id]/edit/page'
 import * as blogPostIdPage from '../../../app/(posts)/blog-post/[id]/page'
 import * as blogPostIdTagsObjectTypePage from '../../../app/(posts)/blog-post/[id]/tags/[objectType]/page'
-import * as dataPointIdCommentCommentIdPage from '../../../app/(posts)/data-point/[id]/comment/[commentId]/page'
-import * as dataPointIdEditPage from '../../../app/(posts)/data-point/[id]/edit/page'
-import * as dataPointIdPage from '../../../app/(posts)/data-point/[id]/page'
-import * as dataPointIdTagsObjectTypePage from '../../../app/(posts)/data-point/[id]/tags/[objectType]/page'
+import * as experienceIdCommentCommentIdPage from '../../../app/(posts)/experience/[id]/comment/[commentId]/page'
+import * as experienceIdEditPage from '../../../app/(posts)/experience/[id]/edit/page'
+import * as experienceIdPage from '../../../app/(posts)/experience/[id]/page'
+import * as experienceIdTagsObjectTypePage from '../../../app/(posts)/experience/[id]/tags/[objectType]/page'
 import * as discussionIdCommentCommentIdPage from '../../../app/(posts)/discussion/[id]/comment/[commentId]/page'
 import * as discussionIdEditPage from '../../../app/(posts)/discussion/[id]/edit/page'
 import * as discussionIdPage from '../../../app/(posts)/discussion/[id]/page'
@@ -41,10 +41,10 @@ const postRoutes = [
   blogPostIdEditPage,
   blogPostIdPage,
   blogPostIdTagsObjectTypePage,
-  dataPointIdCommentCommentIdPage,
-  dataPointIdEditPage,
-  dataPointIdPage,
-  dataPointIdTagsObjectTypePage,
+  experienceIdCommentCommentIdPage,
+  experienceIdEditPage,
+  experienceIdPage,
+  experienceIdTagsObjectTypePage,
   discussionIdCommentCommentIdPage,
   discussionIdEditPage,
   discussionIdPage,

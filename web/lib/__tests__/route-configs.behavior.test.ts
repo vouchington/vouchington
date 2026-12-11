@@ -75,7 +75,7 @@ describe('getDefaultTopicSubpage', () => {
       count: {
         discussions: 0,
         reviews: 0,
-        'data-points': 0,
+        experiences: 0,
         news: 0,
         latest: 0,
         ...count,
@@ -95,8 +95,8 @@ describe('getDefaultTopicSubpage', () => {
     expect(getDefaultTopicSubpage(makeMetrics({ reviews: 1 }), baseTopic)).toBe('posts')
   })
 
-  it('returns posts when data-points count > 0', () => {
-    expect(getDefaultTopicSubpage(makeMetrics({ 'data-points': 1 }), baseTopic)).toBe('posts')
+  it('returns posts when experiences count > 0', () => {
+    expect(getDefaultTopicSubpage(makeMetrics({ experiences: 1 }), baseTopic)).toBe('posts')
   })
 
   it('returns referral-links for referral_program topic type', () => {
@@ -151,7 +151,7 @@ describe('getDefaultTopicSubpage', () => {
   it('uses viewer_count to trigger posts tab when public count is 0', () => {
     const metricsWithViewer: TopicMetrics = {
       ...makeMetrics({}),
-      viewer_count: { discussions: 1, reviews: 0, 'data-points': 0 },
+      viewer_count: { discussions: 1, reviews: 0, experiences: 0 },
     }
     expect(getDefaultTopicSubpage(metricsWithViewer, baseTopic)).toBe('posts')
   })

@@ -11,7 +11,7 @@ export const SPLIT_PARENT_PATHS = [
   'docs/requirements/navigation/NAVIGATION.md',
   'docs/requirements/navigation/SIDEBAR.md',
   'docs/requirements/platform/JOB-REPLAYABILITY.md',
-  'docs/requirements/platform/data-points-spec.md',
+  'docs/requirements/platform/experiences-spec.md',
   'docs/requirements/security/SECURITY.md',
   'docs/requirements/trust-safety/trust-system.md',
   'docs/requirements/users/REFERRAL-LINKS.md',

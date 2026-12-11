@@ -8,7 +8,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { createStaffResolutionFixture } from '@voucha/test-helpers/staff-resolution-history'
 import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
-import { insertTestDataPoint } from '@voucha/test-helpers/entities/data-points'
+import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import {
   sdkCatalogCases as cases,
   connectSdkCatalog,
@@ -168,17 +168,17 @@ describe('registered catalog SDK', () => {
     }
   })
 
-  it('searches only owned data points through the SDK', async () => {
+  it('searches only owned experiences through the SDK', async () => {
     const owner = await createTestUser()
     const suffix = crypto.randomUUID()
     const topicId = await insertTestTopic({
-      name: `SDK data points ${suffix}`,
-      slug: `sdk-data-points-${suffix}`,
+      name: `SDK experiences ${suffix}`,
+      slug: `sdk-experiences-${suffix}`,
       createdById: owner.id,
     })
-    const postId = await insertTestDataPoint({
-      title: `SDK data point ${suffix}`,
-      slug: `sdk-data-point-${suffix}`,
+    const postId = await insertTestExperience({
+      title: `SDK experience ${suffix}`,
+      slug: `sdk-experience-${suffix}`,
       createdById: owner.id,
       topicId,
       result: 'approved',
@@ -187,9 +187,9 @@ describe('registered catalog SDK', () => {
     try {
       const catalog = await createSdkCatalogAssertions(client)
       const result = await callAndValidate(catalog, 'read_posts', 'search', {
-        data_point_topic: topicId,
-        data_point_result: 'approved',
-        post_types: ['data_point'],
+        experience_topic: topicId,
+        experience_result: 'approved',
+        post_types: ['experience'],
       })
       expect(result).toMatchObject({
         success: true,

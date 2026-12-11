@@ -3,7 +3,7 @@ import { nullable, objectSchema, type JsonSchema } from '@vouchington/mcp-server
 
 export const countSchema: JsonSchema = { type: 'integer', minimum: 0 }
 
-/** Aggregate data point statistics, as `getTopicDataPointInsights` returns them. */
+/** Aggregate experience statistics, as `getTopicExperienceInsights` returns them. */
 export const INSIGHTS_PROPERTIES: Record<string, JsonSchema> = {
   total_count: countSchema,
   approved_count: countSchema,
@@ -18,7 +18,7 @@ export const INSIGHTS_PROPERTIES: Record<string, JsonSchema> = {
 export const CONTENT_COUNT_PROPERTIES: Record<string, JsonSchema> = {
   discussions: countSchema,
   reviews: countSchema,
-  data_points: countSchema,
+  experiences: countSchema,
   news: countSchema,
 }
 

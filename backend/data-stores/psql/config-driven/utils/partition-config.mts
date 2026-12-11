@@ -17,7 +17,7 @@ export {
 export const POST_PARTITION_TABLES: string[] = [
   'posts',
   'post_review_topic_ratings',
-  'post_data_point_topics',
+  'post_experience_topics',
   'post_explicit_topic_categories',
   'post_topic_recommendations',
   'agent_moderations',

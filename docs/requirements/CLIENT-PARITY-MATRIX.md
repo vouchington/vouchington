@@ -64,7 +64,7 @@ the shared response contract without adding a native UI parity claim; clients ad
 | Behavior                                                                                                                                                                                                                                            | Web                                           | Swift                                                                         | .NET                                                                          |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Read every page of community moderation summaries before showing a result count                                                                                                                                                                     | No runtime consumer; shared contracts updated | Pending [#571](https://github.com/vouchington/vouchington-clients/issues/571) | Pending [#571](https://github.com/vouchington/vouchington-clients/issues/571) |
-| Show the field-level copy for `STRUCTURED_DATA_FIELD_REQUIRED` and `STRUCTURED_DATA_INVALID` (422 with a `field` property) when a data point is rejected                                                                                            | Full                                          | Pending client adoption                                                       | Pending client adoption                                                       |
+| Show the field-level copy for `STRUCTURED_DATA_FIELD_REQUIRED` and `STRUCTURED_DATA_INVALID` (422 with a `field` property) when an experience is rejected                                                                                           | Full                                          | Pending client adoption                                                       | Pending client adoption                                                       |
 | Render Turnstile fallback with its operation action and configured web origin                                                                                                                                                                       | Full                                          | Pending client adoption                                                       | Pending client adoption                                                       |
 | Complete a server-directed bot challenge and retry the pending mutation once                                                                                                                                                                        | Full                                          | Pending client adoption                                                       | Pending client adoption                                                       |
 | Read image, claimant-target and follower-recipient caps from `GET /api/v1/content-limits`                                                                                                                                                           | Full                                          | Pending client adoption                                                       | Pending client adoption                                                       |
@@ -123,19 +123,19 @@ header render this for the author, a stranger, and an anonymous viewer. Swift an
 native work is a vouchington-clients follow-up and does not gate this producer change. MCP has no
 user-metrics tool, so the change adds no MCP surface.
 
-`topic_metrics.count` uses that same cap for discussions, reviews, data points, news, and latest.
+`topic_metrics.count` uses that same cap for discussions, reviews, experiences, news, and latest.
 `topic_metrics.count_capped` uses the same boolean-per-key shape. Markdown topic listings print a
 trailing plus when a shown count is capped. Swift and .NET render it the same way as profile counts;
 that native work does not gate this producer change.
 
 Authenticated topic metrics also expose `viewer_count_capped`, parallel to `viewer_count`.
 A true viewer flag means the displayed count is a conservative lower bound. Discussions, reviews,
-and data points each have an independently reported flag; each category is flagged when its output
+and experiences each have an independently reported flag; each category is flagged when its output
 count cap or its inputs reach the shared `viewer_count_input_cap`. Reaching that input cap is
 conservative even when the observed count equals the actual total or is zero, so a viewer count
 with a true flag can display as `0+`. A false flag means the viewer count is exact. Public
 `count_capped` keeps its output-overflow meaning.
-Posts, Reviews, and Data Points tab labels retain a plus when either the public count or viewer
+Posts, Reviews, and Experiences tab labels retain a plus when either the public count or viewer
 count is capped, including when the two numbers are equal or zero ("0+").
 Swift and .NET must preserve these flags and the same lower-bound presentation; native adoption
 does not gate this producer change. Feed clients must continue through short or empty pages when
@@ -792,17 +792,21 @@ Swift and .NET adoption is tracked in
 [vouchington-clients#543](https://github.com/vouchington/vouchington-clients/issues/543) and does not
 block the producer. No native parity completion is claimed here.
 
-## Story and data-point search pages
+## Story and experience search pages
 
 `GET /api/v1/posts?post_types=story` and MCP `read_posts` rank story posts with the normal post
 page for new, best, and hot. A story post is included when `story_posts` links it to a live story
 that has a feed item in an enabled, discoverable, undeleted feed. REST and MCP `read_posts` search
-use that same post page, with `post_types=data_point` and enum-validated result and credit-score
+use that same post page, with `post_types=experience` and enum-validated result and credit-score
 filters, and return
 `page_info`. Clients page with the returned post cursor. Swift and .NET follow the producer and
-do not gate this repository. Topic data-point insights use MCP `read_topic` with the
-`data_point_insights` option and `topics:read`; data-point search uses `posts:read`. Clients
+do not gate this repository. Topic experience insights use MCP `read_topic` with the
+`experience_insights` option and `topics:read`; experience search uses `posts:read`. Clients
 request those resource scopes.
+
+Swift and .NET adoption of the renamed post discriminator, search fields, template key, topic
+counts, and community settings is pending. Declared Swift and .NET REST transports use their
+released wire contract while the web, MCP, and general REST contracts use the experience names.
 
 ## Web search pages
 

@@ -1,16 +1,16 @@
 import type { MergedToolSource } from './create-merged-tool.mts'
 import type { BasicUser } from '@services/users/types'
 import {
-  getTopicDataPointInsightsBatch,
-  type TopicDataPointInsights,
-} from '@services/data-points/insights'
-import { DATA_POINT_VERTICALS } from '@ts-shared/data-points'
+  getTopicExperienceInsightsBatch,
+  type TopicExperienceInsights,
+} from '@services/experiences/insights'
+import { EXPERIENCE_TEMPLATE_KEYS } from '@ts-shared/experiences'
 import { resolveTopics } from '@services/entity-references/resolve-topic'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
 import { objectSchema, outcomeSchema } from '@vouchington/mcp-server/schema'
 import { INSIGHTS_PROPERTIES } from './topic-output-schema-parts.mts'
 
-const VERTICALS = DATA_POINT_VERTICALS.map(o => o.value)
+const VERTICALS = EXPERIENCE_TEMPLATE_KEYS.map(o => o.value)
 
 // The REST twin streams an untyped body, so the tool owns this schema.
 const comparison = objectSchema({
@@ -25,7 +25,7 @@ type ToolArgs = {
   vertical?: string
 }
 
-type TopicComparison = TopicDataPointInsights & {
+type TopicComparison = TopicExperienceInsights & {
   topic_id: string
   topic_name: string
 }
@@ -43,7 +43,7 @@ type ToolResult =
 
 const tool: MergedToolSource<ToolArgs, ToolResult> = {
   schema: {
-    description: 'Compare recent public data-point statistics (capped).',
+    description: 'Compare recent public experience statistics (capped).',
     parameters: {
       type: 'object',
       properties: {
@@ -74,7 +74,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       }
 
       const options = { vertical: args.vertical }
-      const insights = await getTopicDataPointInsightsBatch([topicA.id, topicB.id], options)
+      const insights = await getTopicExperienceInsightsBatch([topicA.id, topicB.id], options)
       const insightsA = insights.get(topicA.id)
       const insightsB = insights.get(topicB.id)
       if (!insightsA || !insightsB) return { success: false, error: 'Topic not found' }

@@ -79,9 +79,9 @@ test.describe('contribution gating — account_too_new', () => {
     await expect(page.getByTestId('post-form')).not.toBeAttached()
   })
 
-  test('data-points/create shows CTA with wait, hides form', async ({ page }) => {
+  test('experiences/create shows CTA with wait, hides form', async ({ page }) => {
     await loginAsUser(page, tooNewUserId)
-    await navigateTo(page, '/data-points/create')
+    await navigateTo(page, '/experiences/create')
 
     await expect(page.getByTestId('contribution-gated-cta')).toBeVisible()
     await expect(page.getByTestId('contribution-gated-cta-description')).toContainText(
@@ -122,9 +122,9 @@ test.describe('contribution gating — email_verification_required', () => {
     await expect(page.getByTestId('post-form')).not.toBeAttached()
   })
 
-  test('data-points/create shows CTA with secondary link, hides form', async ({ page }) => {
+  test('experiences/create shows CTA with secondary link, hides form', async ({ page }) => {
     await loginAsUser(page, unverifiedUserId)
-    await navigateTo(page, '/data-points/create')
+    await navigateTo(page, '/experiences/create')
 
     await expect(page.getByTestId('contribution-gated-cta')).toBeVisible()
     await expect(page.getByTestId('contribution-gated-cta-secondary')).toBeVisible()
@@ -167,11 +167,11 @@ test.describe('contribution gating — official accounts', () => {
     await expect(page.getByTestId('post-form')).not.toBeAttached()
   })
 
-  test('data-points/create shows official account gate and hides form', async ({ page }) => {
+  test('experiences/create shows official account gate and hides form', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, '/data-points/create')
+    await navigateTo(page, '/experiences/create')
 
-    await expect(page.getByTestId('official-account-data-point-gate')).toBeVisible()
+    await expect(page.getByTestId('official-account-experience-gate')).toBeVisible()
     await expect(page.getByTestId('post-form')).not.toBeAttached()
   })
 })

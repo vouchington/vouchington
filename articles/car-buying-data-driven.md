@@ -30,7 +30,7 @@ Most car reviews happen in two windows: the first week of ownership (excitement 
 
 ## What Structured Owner Data Could Look Like
 
-Imagine a car topic page on Voucha with 500 structured data points from real owners. The data point fields for automotive might include:
+Imagine a car topic page on Voucha with 500 structured experiences from real owners. The experience fields for automotive might include:
 
 | Field                   | Type              | What It Reveals              |
 | ----------------------- | ----------------- | ---------------------------- |
@@ -44,7 +44,7 @@ Imagine a car topic page on Voucha with 500 structured data points from real own
 | Would buy again         | Boolean           | Net satisfaction signal      |
 | Major issues            | Structured text   | Common failure patterns      |
 
-With enough data points, the aggregates become genuinely useful:
+With enough experiences, the aggregates become genuinely useful:
 
 - **Real-world fuel economy** — Actual MPG reported by owners across different driving patterns, not EPA test numbers
 - **Repair cost curves** — How maintenance costs change at 30k, 60k, 90k, and 120k miles
@@ -54,13 +54,13 @@ With enough data points, the aggregates become genuinely useful:
 
 ## Why What Real Owners Report Is Uniquely Valuable for Cars
 
-Cars are different from most products because of the ownership timeline. A credit card data point (approved/denied) is a single event. A hardware data point might cover 6-18 months. A car data point can span a decade.
+Cars are different from most products because of the ownership timeline. A credit card experience (approved/denied) is a single event. A hardware experience might cover 6-18 months. A car experience can span a decade.
 
 This long ownership period means that reliability data is extremely valuable and extremely scarce. No professional reviewer drives a car for 5 years before publishing their assessment. No manufacturer publishes real-world failure rates. Only owners have this data.
 
 ### Variance Matters
 
-Cars of the same make and model can have dramatically different ownership experiences. Manufacturing tolerances, assembly plant differences, regional climate effects, and maintenance patterns all introduce variance. A single review — even a detailed one — is one data point from this distribution.
+Cars of the same make and model can have dramatically different ownership experiences. Manufacturing tolerances, assembly plant differences, regional climate effects, and maintenance patterns all introduce variance. A single review — even a detailed one — is one experience from this distribution.
 
 What you need to make a good decision is not one person's experience. It's the distribution: what percentage of owners report transmission issues within 60,000 miles? How does real-world range vary by climate zone for an EV? What's the actual average annual repair cost after the warranty expires?
 
@@ -76,12 +76,12 @@ Aggregate data with confidence intervals gives you exactly this kind of pre-purc
 
 Voucha is expanding into automotive data collection because cars represent one of the clearest applications of the trust-based, structured data model.
 
-The platform's existing infrastructure — typed data points, aggregate calculations with confidence intervals, trust-weighted contributions, social graph prioritization — translates directly to automotive use cases. The same trust system that prevents fake credit card data points prevents fake car reliability reports.
+The platform's existing infrastructure — typed experiences, aggregate calculations with confidence intervals, trust-weighted contributions, social graph prioritization — translates directly to automotive use cases. The same trust system that prevents fake credit card experiences prevents fake car reliability reports.
 
 What this means in practice:
 
 - **Before you buy**: Check aggregate reliability data, real-world cost of ownership, and owner satisfaction rates for the models you're considering
-- **After you buy**: Submit your own ownership data points as your experience accumulates. Report real-world MPG, repair costs, and issues as they arise.
+- **After you buy**: Submit your own ownership experiences as your experience accumulates. Report real-world MPG, repair costs, and issues as they arise.
 - **When you're ready**: Access trust-ranked recommendations from your network and the broader community
 
-The automotive vertical is in development, and early contributors will help establish the data foundation that makes the aggregates meaningful. Every car you own is a data point the community needs.
+The automotive vertical is in development, and early contributors will help establish the data foundation that makes the aggregates meaningful. Every car you own is an experience the community needs.

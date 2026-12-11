@@ -43,7 +43,7 @@ function isRecentAutomodPostType(value: string) {
   return (
     value === 'discussion' ||
     value === 'review' ||
-    value === 'data_point' ||
+    value === 'experience' ||
     value === 'story' ||
     value === 'topic_recommendation' ||
     value === 'comment' ||

@@ -65,11 +65,11 @@ User trust also shapes your personal experience. When you follow someone with hi
 
 ## Layer 4: Content Trust
 
-**The question it answers:** Is this specific piece of content — this review, this data point, this claim — trustworthy?
+**The question it answers:** Is this specific piece of content — this review, this experience, this claim — trustworthy?
 
 Content trust is the most granular layer. It evaluates individual contributions, not their sources. A trusted user posting on a trusted domain can still submit inaccurate data. Content trust captures that.
 
-**How it's set:** Community evaluation of specific content items, weighted by the evaluator's user trust. For structured data like product reviews or credit card comparisons, content trust also incorporates consistency checks — does this data point align with other verified data about the same product?
+**How it's set:** Community evaluation of specific content items, weighted by the evaluator's user trust. For structured data like product reviews or credit card comparisons, content trust also incorporates consistency checks — does this experience align with other verified data about the same product?
 
 **In practice:** When you're reading a specific review or looking at specific data about a product, content trust tells you how confident the community is in that particular piece of information. This is what lets you actually rely on crowd-sourced data for real decisions — you can see not just the data, but how much the community trusts each piece of it.
 

@@ -45,12 +45,12 @@ function getPostRevisionChanges(post: Post, changes: UpdatePostChanges): PostRev
       after: changes.structured_data,
     }
   if (
-    changes.data_point_vertical !== undefined &&
-    changes.data_point_vertical !== post.data_point_vertical
+    changes.experience_template_key !== undefined &&
+    changes.experience_template_key !== post.experience_template_key
   )
-    revisionChanges.data_point_vertical = {
-      before: post.data_point_vertical,
-      after: changes.data_point_vertical,
+    revisionChanges.experience_template_key = {
+      before: post.experience_template_key,
+      after: changes.experience_template_key,
     }
   if (
     changes.declared_language !== undefined &&

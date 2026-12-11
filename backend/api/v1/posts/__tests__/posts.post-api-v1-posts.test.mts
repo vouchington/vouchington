@@ -52,7 +52,7 @@ describe('posts', () => {
         await request.post('/api/v1/posts').send('not json').expect(415)
       })
 
-      it.each(['review', 'data_point'] as const)(
+      it.each(['review', 'experience'] as const)(
         'rejects an official-account %s before malformed body diagnostics',
         async postType => {
           const request = createRequest()

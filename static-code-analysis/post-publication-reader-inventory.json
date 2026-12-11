@@ -55,7 +55,7 @@
       "classification": "mixed-discovery-sql"
     },
     {
-      "path": "backend/services/data-points/insights.mts",
+      "path": "backend/services/experiences/insights.mts",
       "classification": "public-sql"
     },
     {

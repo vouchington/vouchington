@@ -19,7 +19,7 @@ export function insertDigestWithStringCount(userId: string): Promise<unknown> {
     `/* insertDigestWithStringCount */ INSERT INTO notifications
       (user_id, entity_type, kind, event_key, params, target_intent)
       VALUES ($1, 'community_activity_digest', 'community_activity_digest', 'digest-string-count',
-        '{"community_count":"1","joins":0,"departures":0,"discussions":0,"reviews":0,"data_points":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}',
+        '{"community_count":"1","joins":0,"departures":0,"discussions":0,"reviews":0,"experiences":0,"comments":0,"active_posters":0,"total_members":1,"moderation_workload":0}',
         'notifications_inbox')`,
     [userId],
   )

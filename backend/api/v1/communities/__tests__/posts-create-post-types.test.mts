@@ -64,12 +64,12 @@ describe('POST /api/v1/communities/:slug/posts post type gates', () => {
       .expect(422)
   })
 
-  it('rejects data point posts when the community has not enabled them', async () => {
-    const { community, request, user } = await setupCommunityPostTypeRequest('data-point-disabled')
+  it('rejects experience posts when the community has not enabled them', async () => {
+    const { community, request, user } = await setupCommunityPostTypeRequest('experience-disabled')
     const topicSuffix = createRandomString(8)
     const topicId = await insertTestTopic({
-      name: `Data point post type gate topic ${topicSuffix}`,
-      slug: `data-point-post-type-gate-${topicSuffix}`,
+      name: `Experience post type gate topic ${topicSuffix}`,
+      slug: `experience-post-type-gate-${topicSuffix}`,
       createdById: user.id,
       topicType: 'card',
     })
@@ -77,10 +77,10 @@ describe('POST /api/v1/communities/:slug/posts post type gates', () => {
     await request
       .post(`/api/v1/communities/${community.slug}/posts`)
       .send({
-        post_type: 'data_point',
-        title: 'Data point',
-        markdown: 'Data point body',
-        data_point_vertical: 'credit_card',
+        post_type: 'experience',
+        title: 'Experience',
+        markdown: 'Experience body',
+        experience_template_key: 'credit_card',
         structured_data: {
           vertical: 'credit_card',
           schema_version: 1,
@@ -93,14 +93,14 @@ describe('POST /api/v1/communities/:slug/posts post type gates', () => {
       .expect(403)
   })
 
-  it('passes enabled data point posts through to data point validation', async () => {
-    const { community, request } = await setupCommunityPostTypeRequest('data-point-enabled', {
-      should_allow_data_point_posts: true,
+  it('passes enabled experience posts through to experience validation', async () => {
+    const { community, request } = await setupCommunityPostTypeRequest('experience-enabled', {
+      should_allow_experience_posts: true,
     })
 
     await request
       .post(`/api/v1/communities/${community.slug}/posts`)
-      .send({ post_type: 'data_point', title: 'Data point', markdown: 'Data point body' })
+      .send({ post_type: 'experience', title: 'Experience', markdown: 'Experience body' })
       .expect(422)
   })
 })
@@ -109,7 +109,7 @@ async function setupCommunityPostTypeRequest(
   slugPrefix: string,
   options: {
     should_allow_review_posts?: boolean
-    should_allow_data_point_posts?: boolean
+    should_allow_experience_posts?: boolean
     administrator?: boolean
   } = {},
 ) {

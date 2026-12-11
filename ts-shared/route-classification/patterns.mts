@@ -102,8 +102,8 @@ const PRIVATE_USER_PROFILE_COLLECTIONS_RE = new RegExp(
 
 /** All other private dynamic routes (edit/create/settings/admin sub-pages). */
 export const PRIVATE_DYNAMIC_ROUTE_PATTERNS: readonly RegExp[] = [
-  /^\/(article|blog-post|data-point|discussion|review|story)\/[^/]+\/(edit|tags)(?:\/|$)/,
-  /^\/(articles|blog|data-points|discussions|links|reviews)\/create(?:\/|$)/,
+  /^\/(article|blog-post|experience|discussion|review|story)\/[^/]+\/(edit|tags)(?:\/|$)/,
+  /^\/(articles|blog|experiences|discussions|links|reviews)\/create(?:\/|$)/,
   /^\/communities\/[^/]+\/settings(?:\/|$)/,
   /^\/communities\/[^/]+\/(apply|posts\/create)(?:\/|$)/,
   /^\/communities\/(create|invite)(?:\/|$)/,
@@ -123,7 +123,7 @@ export const PUBLIC_STATIC_SITE_NAV_PATHS: ReadonlySet<string> = new Set([
   '/cards',
   '/channels',
   '/communities',
-  '/data-points',
+  '/experiences',
   '/discussions',
   '/domains',
   '/domains/compare',
@@ -147,7 +147,7 @@ export const PUBLIC_STATIC_SITE_NAV_PATHS: ReadonlySet<string> = new Set([
 
 /** Topic sub-page slugs that are publicly indexable. */
 export const INDEXABLE_TOPIC_SUBPAGES: ReadonlySet<string> = new Set([
-  'data-points',
+  'experiences',
   'latest',
   'news',
   'posts',

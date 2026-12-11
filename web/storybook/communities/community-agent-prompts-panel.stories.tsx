@@ -31,7 +31,7 @@ const prompt: CommunityAgentPrompt = {
   created_by_id: publicUsers[0]!.id,
   agent_id: 'agent-community-mod',
   prompt:
-    'Flag posts that push a credit card referral link without a personal review or application data point.',
+    'Flag posts that push a credit card referral link without a personal review or application experience.',
   model_name: 'gpt-4.1-mini',
   model_provider: 'openai',
   is_slot_allocated: true,

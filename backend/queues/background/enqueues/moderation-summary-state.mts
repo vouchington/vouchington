@@ -10,7 +10,7 @@ export const MODERATION_SUMMARY_METRIC_KEYS = [
   'active_member_count',
   'new_discussion_posts',
   'new_review_posts',
-  'new_data_point_posts',
+  'new_experience_posts',
 ] as const
 export type ModerationSummaryMetrics = Record<
   (typeof MODERATION_SUMMARY_METRIC_KEYS)[number],
@@ -81,7 +81,7 @@ export function emptyModerationSummaryMetrics(): ModerationSummaryMetrics {
     active_member_count: 0,
     new_discussion_posts: 0,
     new_review_posts: 0,
-    new_data_point_posts: 0,
+    new_experience_posts: 0,
   }
 }
 export function createModerationSummaryScan(

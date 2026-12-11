@@ -7,7 +7,7 @@ const CARD_TOPIC = {
 }
 
 test.describe('Topic Detail Sub-Tabs', () => {
-  test('switches between posts, reviews, and data-points sub-tabs by clicking', async ({
+  test('switches between posts, reviews, and experiences sub-tabs by clicking', async ({
     page,
   }) => {
     await navigateTo(page, `/card/${CARD_TOPIC.id}/posts`)
@@ -23,10 +23,10 @@ test.describe('Topic Detail Sub-Tabs', () => {
       'page',
     )
 
-    await page.getByTestId('topic-detail-tab-data-points').click()
-    await expect(page).toHaveURL(/\/card\/[^/]+\/data-points$/)
+    await page.getByTestId('topic-detail-tab-experiences').click()
+    await expect(page).toHaveURL(/\/card\/[^/]+\/experiences$/)
     await expect(heading).toBeVisible()
-    await expect(page.getByTestId('topic-detail-tab-data-points')).toHaveAttribute(
+    await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveAttribute(
       'aria-current',
       'page',
     )

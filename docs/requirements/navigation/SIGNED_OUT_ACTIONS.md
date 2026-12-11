@@ -8,7 +8,7 @@ This document is the authoritative policy for which action buttons are visible t
 
 **Hide and Save buttons are never rendered for signed-out users** — these are personal feed preferences that are meaningless without an account. Gate at the call site: `{isLoggedIn && <HideButton … />}` and `{isLoggedIn && <SaveButton … />}`.
 
-**The topic actions aside is visible to all users.** The RSS feed link is always an external RSS link. Mute renders as a login-redirect link (`/login?next=<path>&intent=mute`) when signed out. The Contribute section (Write a Review / Share a Data Point / Start a Discussion) is **signed-in only** because the create pages redirect to `/login` without a `next` parameter, which would lose the `topic_id` context after login.
+**The topic actions aside is visible to all users.** The RSS feed link is always an external RSS link. Mute renders as a login-redirect link (`/login?next=<path>&intent=mute`) when signed out. The Contribute section (Write a Review / Share an Experience / Start a Discussion) is **signed-in only** because the create pages redirect to `/login` without a `next` parameter, which would lose the `topic_id` context after login.
 
 **Block/mute on other surfaces** remain signed-in only (those components are not rendered for signed-out users at their call sites).
 

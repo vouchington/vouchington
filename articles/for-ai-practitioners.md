@@ -44,7 +44,7 @@ The most revealing signal in AI tools isn't adoption — it's who stays and who 
 - What are the stated reasons for switching?
 - Where do people go when they leave a specific tool?
 
-Voucha data points include "switched from" and "switched to" fields. Aggregated across hundreds of practitioners, these fields create migration flow data that reveals real adoption patterns — not launch-week excitement or Twitter hype cycles.
+Voucha experiences include "switched from" and "switched to" fields. Aggregated across hundreds of practitioners, these fields create migration flow data that reveals real adoption patterns — not launch-week excitement or Twitter hype cycles.
 
 "40% of users who adopted Tool A switched to Tool B within 6 months, citing integration limitations" is intelligence you can't get from any blog post. It comes from structured data submitted by people who lived the transition.
 
@@ -52,7 +52,7 @@ Voucha data points include "switched from" and "switched to" fields. Aggregated 
 
 AI tool pricing is complex and changing. Seat-based, usage-based, token-based, hybrid — comparing the actual cost for your specific usage pattern requires data from people with similar patterns.
 
-Structured data points on actual spending — monthly cost, usage volume, team size — create the inputs for real cost comparison. "This tool costs $20/month per seat but we burn through the token limit in two weeks; the effective cost is closer to $40" is the kind of intelligence that pricing pages don't provide and that community data does.
+Structured experiences on actual spending — monthly cost, usage volume, team size — create the inputs for real cost comparison. "This tool costs $20/month per seat but we burn through the token limit in two weeks; the effective cost is closer to $40" is the kind of intelligence that pricing pages don't provide and that community data does.
 
 ## Community-Backed Recommendations by Use Case
 
@@ -80,7 +80,7 @@ You're evaluating whether to switch your team from one AI coding assistant to an
 
 1. You check the comparison reviews between the two tools, filtered to your use case (full-stack development) and reviewers with 3+ months of usage
 2. You see the switch pattern data: what percentage of users made this exact migration, and what they reported about the experience
-3. You check the pricing data points from teams of similar size to estimate real cost
+3. You check the pricing experiences from teams of similar size to estimate real cost
 4. Reviews from two developers you follow — whose judgment you've trusted on previous tool decisions — surface first in your results
 5. You browse the aggregate ratings segmented by use case to see if the tool excels at your specific workflow
 

@@ -53,7 +53,7 @@ describe('contribution policy', () => {
         plus: [1, 1800, 5],
         free: [1, 3600, 3],
       },
-      data_point: {
+      experience: {
         safety: [1, 900, 20],
         pro: [1, 900, 20],
         plus: [1, 1800, 10],
@@ -69,7 +69,7 @@ describe('contribution policy', () => {
       'discussion',
       'review',
       'comment',
-      'data_point',
+      'experience',
       'article',
       'blog_post',
       'community',

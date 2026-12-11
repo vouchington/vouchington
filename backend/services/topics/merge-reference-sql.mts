@@ -30,7 +30,7 @@ export type TopicMergeReferenceTableName =
   | 'user_referral_program_links'
   | 'individual_rewards_program_point_valuations'
   | 'rewards_program_status_topics'
-  | 'post_data_point_topics'
+  | 'post_experience_topics'
   | 'post_explicit_topic_categories'
   | 'post_review_topic_ratings'
   | 'community_list_topics'

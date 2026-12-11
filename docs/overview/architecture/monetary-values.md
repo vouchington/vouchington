@@ -46,7 +46,7 @@ Human-entered major-unit values are parsed from plain decimal strings with integ
 ## PostgreSQL Contract
 
 Tables may use one record-wide currency or a field-specific `*_currency_code` when independent
-values require it. A profile or structured data point has one record currency, and all nested money
+values require it. A profile or structured experience has one record currency, and all nested money
 must match it. Changing that currency replaces or clears its monetary values atomically.
 
 ## Aggregation and Rounding
@@ -73,4 +73,4 @@ payload stays explicitly provider-owned and is not used as the first-party finan
 ## Related
 
 - [Membership requirements](../../requirements/users/memberships.md)
-- [Data point requirements](../../requirements/platform/data-points-spec.md)
+- [Experience requirements](../../requirements/platform/experiences-spec.md)

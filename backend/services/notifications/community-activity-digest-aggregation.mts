@@ -7,7 +7,7 @@ export type CommunityActivityDigestCounts = {
   departures: number
   discussions: number
   reviews: number
-  data_points: number
+  experiences: number
   comments: number
   active_posters: number
   total_members: number
@@ -54,7 +54,7 @@ export async function aggregateCommunityActivityDigestBatch(input: {
       SELECT p.community_id,
         count(*) FILTER (WHERE p.post_type = 'discussion')::int AS discussions,
         count(*) FILTER (WHERE p.post_type = 'review')::int AS reviews,
-        count(*) FILTER (WHERE p.post_type = 'data_point')::int AS data_points,
+        count(*) FILTER (WHERE p.post_type = 'experience')::int AS experiences,
         count(*) FILTER (WHERE p.post_type = 'comment')::int AS comments,
         count(DISTINCT p.created_by_id)::int AS active_posters
       FROM posts p JOIN users u ON u.id = p.created_by_id
@@ -97,7 +97,7 @@ export async function aggregateCommunityActivityDigestBatch(input: {
     ), activity AS (
       SELECT e.user_id, e.community_id, COALESCE(j.value,0) AS joins, COALESCE(d.value,0) AS departures,
         COALESCE(pa.discussions,0) AS discussions, COALESCE(pa.reviews,0) AS reviews,
-        COALESCE(pa.data_points,0) AS data_points, COALESCE(pa.comments,0) AS comments,
+        COALESCE(pa.experiences,0) AS experiences, COALESCE(pa.comments,0) AS comments,
         COALESCE(pa.active_posters,0) AS active_posters, COALESCE(tm.value,0) AS total_members,
         COALESCE(pr.pending,0)+COALESCE(a.pending,0)+COALESCE(r.pending,0)+COALESCE(be.pending,0) AS moderation_workload,
         t.post_id AS top_post_id, COALESCE(t.replies,0) AS top_replies
@@ -106,9 +106,9 @@ export async function aggregateCommunityActivityDigestBatch(input: {
       LEFT JOIN pending_reviews pr USING (community_id) LEFT JOIN applications a USING (community_id)
       LEFT JOIN reports r USING (community_id) LEFT JOIN ban_evaders be USING (community_id)
       LEFT JOIN top_ranked t ON t.community_id=e.community_id AND t.rank=1
-    ), active AS (SELECT * FROM activity WHERE joins+departures+discussions+reviews+data_points+comments+active_posters > 0)
+    ), active AS (SELECT * FROM activity WHERE joins+departures+discussions+reviews+experiences+comments+active_posters > 0)
     SELECT user_id, count(*)::int AS community_count, sum(joins)::int AS joins, sum(departures)::int AS departures,
-      sum(discussions)::int AS discussions, sum(reviews)::int AS reviews, sum(data_points)::int AS data_points,
+      sum(discussions)::int AS discussions, sum(reviews)::int AS reviews, sum(experiences)::int AS experiences,
       sum(comments)::int AS comments, sum(active_posters)::int AS active_posters, sum(total_members)::int AS total_members,
       sum(moderation_workload)::int AS moderation_workload,
       (array_agg(top_post_id ORDER BY top_replies DESC, top_post_id) FILTER (WHERE top_post_id IS NOT NULL))[1] AS top_post_id,

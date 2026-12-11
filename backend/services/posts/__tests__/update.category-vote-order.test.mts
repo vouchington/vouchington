@@ -23,20 +23,20 @@ describe('update category vote order', () => {
     )
   })
 
-  it('leaves scores matching the latest sequential data-point edit', async () => {
+  it('leaves scores matching the latest sequential experience edit', async () => {
     const post = await createPost(owner, WEB_PROVENANCE, {
-      post_type: 'data_point',
+      post_type: 'experience',
       title: `Category score order ${Date.now().toString(36)}`,
-      data_point_vertical: 'credit_card',
+      experience_template_key: 'credit_card',
       structured_data: makeStructuredData([topicA]),
     })
 
     await updatePost(owner, post!, {
-      data_point_vertical: 'credit_card',
+      experience_template_key: 'credit_card',
       structured_data: makeStructuredData([topicB]),
     })
     await updatePost(owner, post!, {
-      data_point_vertical: 'credit_card',
+      experience_template_key: 'credit_card',
       structured_data: makeStructuredData([topicC]),
     })
 

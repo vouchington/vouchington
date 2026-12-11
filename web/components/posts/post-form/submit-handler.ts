@@ -12,7 +12,7 @@ import {
   isEmailVerificationRequired,
   useEmailVerificationRecovery,
 } from '@/lib/email-verification-recovery-context'
-import { getDataPointApiFieldErrors, type DataPointFieldErrors } from '../data-point-validation'
+import { getExperienceApiFieldErrors, type ExperienceFieldErrors } from '../experience-validation'
 import {
   IMAGE_PLACEMENT_LIMIT_MESSAGE,
   IMAGE_PLACEMENT_LIMIT_REACHED,
@@ -25,7 +25,7 @@ export function usePostFormSubmit({
   router,
   submitInput,
   onCaptchaConsumed,
-  onDataPointFieldErrors,
+  onExperienceFieldErrors,
   onSubmitted,
   proofFile,
 }: {
@@ -41,7 +41,7 @@ export function usePostFormSubmit({
    */
   onCaptchaConsumed?: () => void
   /** Called when the API rejects structured data and names a field the form marks inline. */
-  onDataPointFieldErrors?: (errors: DataPointFieldErrors) => void
+  onExperienceFieldErrors?: (errors: ExperienceFieldErrors) => void
   onSubmitted?: (href: string) => void
   proofFile?: File | null
 }) {
@@ -120,17 +120,17 @@ export function usePostFormSubmit({
       setUsernameDialogOpen(true)
       return true
     }
-    const dataPointErrors = getDataPointApiFieldErrors(err)
-    if (dataPointErrors && Object.keys(dataPointErrors).length > 0) {
-      onDataPointFieldErrors?.(dataPointErrors)
+    const experienceErrors = getExperienceApiFieldErrors(err)
+    if (experienceErrors && Object.keys(experienceErrors).length > 0) {
+      onExperienceFieldErrors?.(experienceErrors)
       onCaptchaConsumed?.()
       return true
     }
     onError(err, {
       fallback: 'An unexpected error occurred.',
       displayMessageByCode: {
-        STRUCTURED_DATA_FIELD_REQUIRED: t('shared.dataPointForm.submitInvalid'),
-        STRUCTURED_DATA_INVALID: t('shared.dataPointForm.submitInvalid'),
+        STRUCTURED_DATA_FIELD_REQUIRED: t('shared.experienceForm.submitInvalid'),
+        STRUCTURED_DATA_INVALID: t('shared.experienceForm.submitInvalid'),
         [IMAGE_PLACEMENT_LIMIT_REACHED]: IMAGE_PLACEMENT_LIMIT_MESSAGE,
         POST_IMAGE_LIMIT_REACHED: t('shared.postImageLimit'),
         POST_CATEGORY_LIMIT_REACHED: t('shared.postCategoryLimit'),

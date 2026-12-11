@@ -49,7 +49,7 @@ When you look at what real EV owners share about their range experience, pattern
 
 Owners in northern climates report dramatic seasonal swings. A car rated at 300 miles might deliver 290 in summer and 190 in January. This seasonal data is critical for buyers in cold climates — the EPA number is essentially a summer number for them.
 
-Data points with location and season fields can map range performance geographically, showing prospective buyers what to expect in their specific climate zone.
+Experiences with location and season fields can map range performance geographically, showing prospective buyers what to expect in their specific climate zone.
 
 ### Degradation Over Time
 
@@ -83,7 +83,7 @@ This kind of insight is only possible with data from real owners in real conditi
 
 ## What Voucha Plans for EV Data
 
-The automotive vertical on Voucha will include EV-specific data point fields:
+The automotive vertical on Voucha will include EV-specific experience fields:
 
 - **Real-world range observed** — Under specific conditions (season, driving mix, climate control use)
 - **Charging speed** — Actual time and energy added at specific charger types
@@ -91,7 +91,7 @@ The automotive vertical on Voucha will include EV-specific data point fields:
 - **Climate zone** — Where the car is primarily driven
 - **Driving mix** — City/highway/mixed percentage
 
-Aggregated across hundreds of owners per model, these data points will create the most comprehensive real-world EV range database available — segmented by climate, season, driving pattern, and vehicle age.
+Aggregated across hundreds of owners per model, these experiences will create the most comprehensive real-world EV range database available — segmented by climate, season, driving pattern, and vehicle age.
 
 For prospective EV buyers, this means you'll be able to look up a specific model and see: "In the Northeast, winter range averages 205 miles (EPA: 310). Summer range averages 285 miles. After 3 years, owners report an average 8% degradation." That's a decision you can make with confidence.
 

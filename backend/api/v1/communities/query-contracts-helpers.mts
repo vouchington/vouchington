@@ -70,7 +70,7 @@ export const communityAutomodActionsQuery = defineQueryContract({
   post_type: queryEnum([
     'discussion',
     'review',
-    'data_point',
+    'experience',
     'story',
     'topic_recommendation',
     'comment',
@@ -80,7 +80,7 @@ export const communityAutomodActionsQuery = defineQueryContract({
   content_type: queryEnum([
     'discussion',
     'review',
-    'data_point',
+    'experience',
     'story',
     'topic_recommendation',
     'comment',

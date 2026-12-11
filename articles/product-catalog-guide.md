@@ -16,14 +16,14 @@ Everything you can compare is a [topic](https://voucha.ai/topics). Credit cards,
 
 Retailers are topics too. A retailer topic records the countries it operates in. Because a retailer is a topic, you can read what members say about it just as you would for a product.
 
-## Data points and reviews
+## Experiences and reviews
 
 Two kinds of posts do most of the work.
 
 - **Reviews** are written assessments with ratings.
-- **Data points** are specific facts in typed fields, such as a card approval with a score range and a credit limit.
+- **Experiences** are specific facts in typed fields, such as a card approval with a score range and a credit limit.
 
-Typed fields can be counted. A score of 750 or a count of two recent inquiries is a number you can add up across many posts. A whole sentence such as "Approved with a 750 score and two recent inquiries" cannot, and neither can a paragraph on a forum. For how that works, see [Real Numbers From Real People](./data-points-explained.md) and [Why You Can Trust Reviews on Voucha](./reviews-you-can-trust.md).
+Typed fields can be counted. A score of 750 or a count of two recent inquiries is a number you can add up across many posts. A whole sentence such as "Approved with a 750 score and two recent inquiries" cannot, and neither can a paragraph on a forum. For how that works, see [Real Numbers From Real People](./experiences-explained.md) and [Why You Can Trust Reviews on Voucha](./reviews-you-can-trust.md).
 
 ## Trust weighting
 

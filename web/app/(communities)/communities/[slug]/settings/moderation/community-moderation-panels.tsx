@@ -137,7 +137,7 @@ export function CommunityModerationPanels({
         className='scroll-mt-4 space-y-6'
       >
         <CommunityPostTypeSettingsForm
-          key={`post-types:${community.slug}:${community.should_allow_review_posts}:${community.should_allow_data_point_posts}`}
+          key={`post-types:${community.slug}:${community.should_allow_review_posts}:${community.should_allow_experience_posts}`}
           community={community}
         />
         {restrictions ? (

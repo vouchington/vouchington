@@ -80,7 +80,7 @@ export async function insertTestPostDataTopics(
   topicIds: readonly string[],
 ): Promise<void> {
   await write(
-    `/* insertTestPostDataTopics */ INSERT INTO post_data_point_topics (post_id, topic_id)
+    `/* insertTestPostDataTopics */ INSERT INTO post_experience_topics (post_id, topic_id)
      SELECT $1::uuid, input.topic_id FROM unnest($2::uuid[]) input(topic_id)`,
     [postId, topicIds],
   )

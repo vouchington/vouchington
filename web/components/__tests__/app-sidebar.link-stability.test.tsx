@@ -15,7 +15,7 @@ describe('AppSidebar link stability rule', () => {
 
   it.each([
     ['/', ['All News', 'All News Sources']],
-    ['/posts', ['Discussions', 'Reviews', 'Data Points']],
+    ['/posts', ['Discussions', 'Reviews', 'Experiences']],
   ] as const)(
     'keeps %s intent hrefs identical across authentication states',
     (pathname, labels) => {

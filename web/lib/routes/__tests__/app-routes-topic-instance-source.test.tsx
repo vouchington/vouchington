@@ -5,7 +5,7 @@ import { assert, describe, expect, it } from 'vitest'
 // Static imports execute each thin route's module-level factory call.
 // The static route coverage check owns the complete file inventory.
 
-import * as instanceIdDataPointsPage from '../../../app/(topics)/instance/[id]/data-points/page'
+import * as instanceIdExperiencesPage from '../../../app/(topics)/instance/[id]/experiences/page'
 import * as instanceIdDiscussionsPage from '../../../app/(topics)/instance/[id]/discussions/page'
 import * as instanceIdLatestPage from '../../../app/(topics)/instance/[id]/latest/page'
 import * as instanceIdLayout from '../../../app/(topics)/instance/[id]/layout'
@@ -23,7 +23,7 @@ import * as instanceIdSettingsPage from '../../../app/(topics)/instance/[id]/set
 import * as instanceIdSettingsSourcePage from '../../../app/(topics)/instance/[id]/settings/source/page'
 import * as sourceIdCrawlsCrawlIdPage from '../../../app/(topics)/source/[id]/crawls/[crawlId]/page'
 import * as sourceIdCrawlsPage from '../../../app/(topics)/source/[id]/crawls/page'
-import * as sourceIdDataPointsPage from '../../../app/(topics)/source/[id]/data-points/page'
+import * as sourceIdExperiencesPage from '../../../app/(topics)/source/[id]/experiences/page'
 import * as sourceIdDiscussionsPage from '../../../app/(topics)/source/[id]/discussions/page'
 import * as sourceIdLatestPage from '../../../app/(topics)/source/[id]/latest/page'
 import * as sourceIdLayout from '../../../app/(topics)/source/[id]/layout'
@@ -41,7 +41,7 @@ import * as sourceIdSettingsPage from '../../../app/(topics)/source/[id]/setting
 import * as sourceIdSettingsSourcePage from '../../../app/(topics)/source/[id]/settings/source/page'
 
 const topicRoutes = [
-  instanceIdDataPointsPage,
+  instanceIdExperiencesPage,
   instanceIdDiscussionsPage,
   instanceIdLatestPage,
   instanceIdLayout,
@@ -59,7 +59,7 @@ const topicRoutes = [
   instanceIdSettingsSourcePage,
   sourceIdCrawlsCrawlIdPage,
   sourceIdCrawlsPage,
-  sourceIdDataPointsPage,
+  sourceIdExperiencesPage,
   sourceIdDiscussionsPage,
   sourceIdLatestPage,
   sourceIdLayout,

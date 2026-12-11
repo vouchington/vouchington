@@ -31,8 +31,8 @@ function postTypeAllowanceFilter(eligiblePostType: CommunityRootPostType): SQLSt
   switch (eligiblePostType) {
     case 'review':
       return sql` AND c.should_allow_review_posts = TRUE`
-    case 'data_point':
-      return sql` AND c.should_allow_data_point_posts = TRUE`
+    case 'experience':
+      return sql` AND c.should_allow_experience_posts = TRUE`
     case 'discussion':
       return sql``
     default:

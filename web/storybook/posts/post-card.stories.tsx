@@ -7,7 +7,7 @@ import {
 import { StoryFrame } from '@/storybook/story-frame'
 import {
   creditCardCommunity,
-  dataPointPost,
+  experiencePost,
   electionFor,
   htmlFor,
   metricsFor,
@@ -41,14 +41,14 @@ export const Review: Story = {
   ),
 }
 
-export const DataPoint: Story = {
+export const Experience: Story = {
   render: () => (
     <StoryFrame>
       <PostCard
-        post={dataPointPost}
-        html={htmlFor(dataPointPost)}
-        election={electionFor(dataPointPost)}
-        metrics={metricsFor(dataPointPost)}
+        post={experiencePost}
+        html={htmlFor(experiencePost)}
+        election={electionFor(experiencePost)}
+        metrics={metricsFor(experiencePost)}
         hideDownCount={false}
       />
     </StoryFrame>

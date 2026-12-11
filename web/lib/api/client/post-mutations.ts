@@ -22,7 +22,7 @@ interface CreatePostOptions {
   hp_phone?: string
   cf_turnstile_response?: string
   recaptcha_token?: string
-  data_point_vertical?: string
+  experience_template_key?: string
   structured_data?: unknown
   declared_language?: string | null
   categories?: Array<{ type: 'topic'; topic_id: string } | { type: 'hashtag'; hashtag: string }>
@@ -64,7 +64,7 @@ export async function updatePost(
     broadcast?: PostBroadcast
     privacy?: PostPrivacy
     is_anonymous?: boolean
-    data_point_vertical?: string
+    experience_template_key?: string
     structured_data?: unknown
     categories?: Array<{ type: 'topic'; topic_id: string } | { type: 'hashtag'; hashtag: string }>
   },

@@ -19,7 +19,7 @@ Every Voucha user gets a landing page at their @username URL. It shows:
 - Your display name and avatar
 - A short bio
 - Your referral links, organized by category
-- Trust signals from your platform contributions (data points submitted, reviews written, community standing)
+- Trust signals from your platform contributions (experiences submitted, reviews written, community standing)
 
 When someone visits your page, they see your recommendations alongside the credibility you've built on the platform. If they're logged into Voucha, your links get social graph priority — meaning your referral links rank higher for people who follow you, even on topic pages outside your landing page.
 
@@ -72,7 +72,7 @@ Review how your page looks, then publish. Changes take effect immediately.
 
 ### Be an active contributor first
 
-Your page displays trust signals based on your platform activity. Visitors who see that you've submitted 50 credit card data points and written detailed comparison reviews are more likely to click your links than visitors who see a blank page with just URLs.
+Your page displays trust signals based on your platform activity. Visitors who see that you've submitted 50 credit card experiences and written detailed comparison reviews are more likely to click your links than visitors who see a blank page with just URLs.
 
 The most effective approach: contribute on Voucha first, then let your track record speak for your recommendations.
 
@@ -117,6 +117,6 @@ Here's what makes a Voucha landing page different from any other link-in-bio too
 
 Your landing page isn't just a static list of links — it's the foundation of a referral network where your followers see your links prioritized across the entire platform.
 
-The more followers you build, the more surfaces your links appear on with priority ranking. And because people follow contributors whose data points and reviews they actually find useful, the system naturally aligns incentive with quality.
+The more followers you build, the more surfaces your links appear on with priority ranking. And because people follow contributors whose experiences and reviews they actually find useful, the system naturally aligns incentive with quality.
 
 Build trust through contributions. Earn followers through quality. Let the social graph do the rest.

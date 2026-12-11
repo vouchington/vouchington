@@ -13,7 +13,7 @@ export interface PostFormProps {
   userFinancialProfile?: FinancialProfile | null
   isAdmin?: boolean
   initialReviewTopic?: { id: string; name: string }
-  initialDataPointTopic?: { id: string; name: string; vertical: 'credit_card' | 'bank_account' }
+  initialExperienceTopic?: { id: string; name: string; vertical: 'credit_card' | 'bank_account' }
   initialDiscussionCategories?: Array<{ id: string; name: string; hashtag?: string }>
   communityId?: string
   communitySlug?: string

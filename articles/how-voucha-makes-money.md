@@ -31,7 +31,7 @@ When you look at a referral program, you see a list of links. The order depends 
 5. Voucha's own link, labeled as official.
 6. Everyone else.
 
-Inside a group, people who have posted data points and reviews on that program come first. Links from anyone you have muted or blocked are left out. This is the idea behind "referral links from your inner circle": the person whose link you use is someone you already trust.
+Inside a group, people who have posted experiences and reviews on that program come first. Links from anyone you have muted or blocked are left out. This is the idea behind "referral links from your inner circle": the person whose link you use is someone you already trust.
 
 Links from people in your network come first. Voucha's own link appears after them, in a group of its own, so you always know which one is ours. It shows an Official Voucha badge. Pick whichever link you prefer. The list is there so you can choose.
 
@@ -45,7 +45,7 @@ Paid membership does feed into vote weight. A Plus or Pro member's vote counts f
 
 ## Official accounts cannot vote
 
-Staff, administrators, investors and automated accounts are marked as official or system accounts. They cannot vote on posts, topics, or domains. They cannot write reviews or data points. They cannot endorse a referral link personally. The one exception is the official Voucha link, which is admin-only and visibly labeled.
+Staff, administrators, investors and automated accounts are marked as official or system accounts. They cannot vote on posts, topics, or domains. They cannot write reviews or experiences. They cannot endorse a referral link personally. The one exception is the official Voucha link, which is admin-only and visibly labeled.
 
 Staff who want to take part as ordinary members use separate personal accounts. Those accounts must disclose any material connection to what they post about.
 

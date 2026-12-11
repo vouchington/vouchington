@@ -50,7 +50,7 @@ test.beforeAll(async () => {
     slug: publicSlug,
     name: `Community IDs Public ${suffix}`,
     should_allow_review_posts: true,
-    should_allow_data_point_posts: true,
+    should_allow_experience_posts: true,
   })
   await insertTestCommunityMember({
     communityId: publicCommunity.id,
@@ -110,7 +110,7 @@ test.describe('Community interactive controls', () => {
     await navigateTo(page, `/communities/${publicSlug}`)
     await expect(page.getByTestId('community-feed-start-discussion')).toBeVisible()
     await expect(page.getByTestId('community-feed-write-review')).toBeVisible()
-    await expect(page.getByTestId('community-feed-share-data-point')).toBeVisible()
+    await expect(page.getByTestId('community-feed-share-experience')).toBeVisible()
     const transferOwnershipLink = page.getByTestId('join-button-transfer-ownership')
     await expect(transferOwnershipLink).toBeVisible()
     await expect(transferOwnershipLink).toHaveAttribute(

@@ -6,7 +6,7 @@ export const contributionLimitActions = [
   'discussion',
   'review',
   'comment',
-  'data_point',
+  'experience',
   'article',
   'blog_post',
   'community',
@@ -27,7 +27,7 @@ export const contributionPolicyActions = [
   'discussion',
   'review',
   'comment',
-  'data_point',
+  'experience',
 ] as const
 
 export const contributionPolicyTiers = ['free', 'plus', 'pro', 'safety'] as const

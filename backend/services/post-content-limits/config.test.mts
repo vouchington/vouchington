@@ -29,10 +29,10 @@ describe('getPostContentLimitsConfig', () => {
 
   it('applies valid overrides and keeps unset fields at their default', () => {
     overrideDynamicConfigFieldsForTest(postContentLimitsConfig, {
-      data_point_topic_ids_max_items: 7,
+      experience_topic_ids_max_items: 7,
     })
     expect(getPostContentLimitsConfig()).toEqual({
-      data_point_topic_ids_max_items: 7,
+      experience_topic_ids_max_items: 7,
       review_topic_ratings_max_items: 5,
       post_images_max: 20,
     })

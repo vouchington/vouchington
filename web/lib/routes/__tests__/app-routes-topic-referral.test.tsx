@@ -5,7 +5,7 @@ import { assert, describe, expect, it } from 'vitest'
 // Static imports execute each thin route's module-level factory call.
 // The static route coverage check owns the complete file inventory.
 
-import * as referralProgramIdDataPointsPage from '../../../app/(topics)/referral-program/[id]/data-points/page'
+import * as referralProgramIdExperiencesPage from '../../../app/(topics)/referral-program/[id]/experiences/page'
 import * as referralProgramIdDiscussionsPage from '../../../app/(topics)/referral-program/[id]/discussions/page'
 import * as referralProgramIdLatestPage from '../../../app/(topics)/referral-program/[id]/latest/page'
 import * as referralProgramIdLayout from '../../../app/(topics)/referral-program/[id]/layout'
@@ -27,7 +27,7 @@ import * as referralProgramIdValidationsNewPage from '../../../app/(topics)/refe
 import * as referralProgramIdValidationsPage from '../../../app/(topics)/referral-program/[id]/validations/page'
 
 const topicRoutes = [
-  referralProgramIdDataPointsPage,
+  referralProgramIdExperiencesPage,
   referralProgramIdDiscussionsPage,
   referralProgramIdLatestPage,
   referralProgramIdLayout,

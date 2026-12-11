@@ -27,7 +27,7 @@ export async function runManyAliasTopicViewerCountsScenario(): Promise<void> {
         },
         { kind: 'maxProcessedRows', relation: 'posts', max: 7_000 },
         { kind: 'maxProcessedRows', relation: 'post_review_topic_ratings', max: 1_000 },
-        { kind: 'maxProcessedRows', relation: 'post_data_point_topics', max: 1_000 },
+        { kind: 'maxProcessedRows', relation: 'post_experience_topics', max: 1_000 },
         { kind: 'custom', name: 'topicViewerBoundedInputs' },
       ],
       seededRows: {
@@ -36,7 +36,7 @@ export async function runManyAliasTopicViewerCountsScenario(): Promise<void> {
         relation__post__category__topic_alias:
           (SEEDED_ROWS_BY_RELATION.relation__post__category__topic_alias ?? 0) + positiveCount,
         post_review_topic_ratings: 1_601,
-        post_data_point_topics: 1_600,
+        post_experience_topics: 1_600,
       },
       crossPartition: {
         relation__post__category__topic_alias:
@@ -55,9 +55,9 @@ export async function runManyAliasTopicViewerCountsScenario(): Promise<void> {
           counts.discussions !== positiveCount ||
           !counts.count_capped.discussions ||
           counts.reviews !== 0 ||
-          counts['data-points'] !== 0 ||
+          counts['experiences'] !== 0 ||
           counts.count_capped.reviews ||
-          counts.count_capped['data-points']
+          counts.count_capped['experiences']
         ) {
           throw new Error(
             `Many-alias topic viewer counts returned ${JSON.stringify(counts)}; expected ${positiveCount} eligible discussions and an input lower-bound flag across ${aliasCount} aliases`,

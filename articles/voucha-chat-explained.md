@@ -20,7 +20,7 @@ When you ask ChatGPT a question, it searches the open web and synthesizes whatev
 
 Voucha Chat is designed differently at the retrieval layer. The AI draws from:
 
-- Structured data points submitted by real users (approval rates, failure rates, specs, real-world experiences)
+- Structured experiences submitted by real users (approval rates, failure rates, specs, real-world experiences)
 - Community-voted reviews and discussions on topics you ask about
 - Trust-scored domains and RSS feeds that your community has evaluated
 - Your own profile (cards you hold, spending patterns, preferences you've set)
@@ -29,9 +29,9 @@ The retrieval corpus isn't "the internet." It's the subset of the internet that 
 
 ## What the Chat Agent Will Be Able to Do
 
-**Topic and data search.** Find and retrieve structured data points, community reviews, and discussions about any topic in the Voucha database. Ask "what's the approval rate for the Chase Sapphire Preferred with a 740 credit score?" and the agent queries community-contributed data rather than searching the web.
+**Topic and data search.** Find and retrieve structured experiences, community reviews, and discussions about any topic in the Voucha database. Ask "what's the approval rate for the Chase Sapphire Preferred with a 740 credit score?" and the agent queries community-contributed data rather than searching the web.
 
-**Comparisons.** Compare two or more products or services side by side using community ratings, data point aggregates, and discussion sentiment.
+**Comparisons.** Compare two or more products or services side by side using community ratings, experience aggregates, and discussion sentiment.
 
 **Referral links.** Retrieve community-trusted referral links for topics you ask about, ranked by your social graph — people you follow first.
 
@@ -60,12 +60,12 @@ This prevents a class of attacks where malicious content in a web page or feed i
 | Retrieval corpus            | Community-verified data              | Open web                |
 | Trust filtering             | Yes — domain, feed, user, content    | No                      |
 | Personalization             | Your profile, portfolio, preferences | None (per conversation) |
-| Data point access           | Structured aggregates                | Not available           |
+| Experience access           | Structured aggregates                | Not available           |
 | Referral links              | Social-graph ranked                  | Not available           |
 | Bias from affiliate content | Filtered                             | Present                 |
 
 Voucha Chat will be narrower in scope than general AI assistants — it's designed for product and service decisions, not for writing code or explaining history. Within that scope, the grounding in structured community data is what makes it more reliable than web retrieval.
 
-This is where the trust network pays off. All the vouches, reviews, and data points people have contributed to Voucha become the foundation the AI builds on. The community isn't just using the product — they're making the AI better every time they contribute.
+This is where the trust network pays off. All the vouches, reviews, and experiences people have contributed to Voucha become the foundation the AI builds on. The community isn't just using the product — they're making the AI better every time they contribute.
 
 See also: [An AI That Only Answers from Sources You Trust](ai-chat-trust-filtered.md) for a deeper look at the trust-bounded AI concept.

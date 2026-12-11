@@ -58,7 +58,7 @@ test.describe('Source detail page', () => {
     )
     await expect(aside.getByTestId('topic-actions-aside-write-review')).toHaveCount(0)
     await expect(aside.getByTestId('topic-actions-aside-start-discussion')).toHaveCount(0)
-    await expect(aside.getByTestId('topic-actions-aside-share-data-point')).toHaveCount(0)
+    await expect(aside.getByTestId('topic-actions-aside-share-experience')).toHaveCount(0)
 
     await sourceDomainLink.click()
     await expect(page).toHaveURL(`/domain/${feedHostname}`)
@@ -90,7 +90,7 @@ test.describe('Source detail page', () => {
     await expect(aside.getByTestId('topic-rss-feed-aside')).toBeVisible()
     await expect(aside.getByTestId('topic-actions-aside-write-review')).toBeVisible()
     await expect(aside.getByTestId('topic-actions-aside-start-discussion')).toBeVisible()
-    await expect(aside.getByTestId('topic-actions-aside-share-data-point')).toHaveCount(0)
+    await expect(aside.getByTestId('topic-actions-aside-share-experience')).toHaveCount(0)
     await expect(aside.getByTestId('topic-mute-login-link')).toHaveCount(0)
 
     const muteButton = aside.getByTestId('entity-bookmark-button')

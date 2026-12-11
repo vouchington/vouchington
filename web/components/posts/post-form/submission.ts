@@ -7,7 +7,7 @@ import {
 } from '@/lib/api/client/post-mutations'
 import type { PostMutationResponseBody } from '@/types/api-responses'
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
-import type { StructuredDataState, DataPointVertical } from '../data-point-fields'
+import type { StructuredDataState, ExperienceTemplateKey } from '../experience-fields'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import type { ImageEntry } from '../post-form-images-fieldset'
 import { linkRelatedUrls } from './related-url-links'
@@ -27,7 +27,7 @@ export interface SubmitPostInput {
   communityId?: string
   communitySlug?: string
   contentLocked: boolean
-  dataPointVertical: DataPointVertical | null
+  experienceTemplateKey: ExperienceTemplateKey | null
   discussionCategories: Array<{ topicId: string; hashtag: string }>
   discussionCategoriesChanged?: boolean
   hpPhone: string
@@ -76,7 +76,7 @@ export async function submitPost(
     ? await updateExistingPost(input, uploadedImages, postImageLimitMessage)
     : await createNewPost(input, uploadedImages)
 
-  if (input.postType === 'data_point' && input.saveToProfile) {
+  if (input.postType === 'experience' && input.saveToProfile) {
     await updateProfileFromStructuredData(input.structuredData, input.userFinancialProfile)
   }
   return result
@@ -97,10 +97,10 @@ async function updateExistingPost(
     ...(input.postType === 'discussion' &&
       !input.contentLocked &&
       (input.discussionCategoriesChanged ?? true) && { categories }),
-    ...(input.postType === 'data_point' &&
+    ...(input.postType === 'experience' &&
       !input.contentLocked &&
-      input.dataPointVertical && {
-        data_point_vertical: input.dataPointVertical,
+      input.experienceTemplateKey && {
+        experience_template_key: input.experienceTemplateKey,
         structured_data: getPostStructuredData(input),
       }),
   })
@@ -138,9 +138,9 @@ async function createNewPost(
     ...(input.postType !== 'comment' && { broadcast: input.broadcast, privacy: input.privacy }),
     is_anonymous: input.isAnonymous,
     ...(uploadedImages.length > 0 && { images: uploadedImages }),
-    ...(input.postType === 'data_point' &&
-      input.dataPointVertical && {
-        data_point_vertical: input.dataPointVertical,
+    ...(input.postType === 'experience' &&
+      input.experienceTemplateKey && {
+        experience_template_key: input.experienceTemplateKey,
         structured_data: getPostStructuredData(input),
       }),
     hp_website: input.hpWebsite,

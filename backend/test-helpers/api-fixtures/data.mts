@@ -69,7 +69,7 @@ export const community = {
   member_invites_allowed_at: null,
   post_approval_required_at: null,
   should_allow_review_posts: false,
-  should_allow_data_point_posts: false,
+  should_allow_experience_posts: false,
   automod_action: 'record_only',
   trusted_at: null,
   profile_image_id: null,

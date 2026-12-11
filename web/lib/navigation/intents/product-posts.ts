@@ -38,9 +38,9 @@ export const POSTS_INTENT: NavIntent = {
           dataPw: 'sidebar-nav-reviews',
         },
         {
-          label: 'extracted.intents.productPosts.dataPoints_1da65e3a',
-          href: '/data-points',
-          dataPw: 'sidebar-nav-data-points',
+          label: 'extracted.intents.productPosts.experiences_1da65e3a',
+          href: '/experiences',
+          dataPw: 'sidebar-nav-experiences',
         },
         {
           label: 'extracted.intents.productPosts.links_9024c197',

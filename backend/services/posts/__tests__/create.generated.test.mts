@@ -200,15 +200,15 @@ describe('create.generated', () => {
     expect(post.post_type).toBe('discussion')
   })
 
-  it('createPost accepts multiple data point topics resolved in one batch', async () => {
-    const dataPointUser = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
-    const topicA = await insertTestCard({ createdById: dataPointUser.id })
-    const topicB = await insertTestCard({ createdById: dataPointUser.id })
+  it('createPost accepts multiple experience topics resolved in one batch', async () => {
+    const experienceUser = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    const topicA = await insertTestCard({ createdById: experienceUser.id })
+    const topicB = await insertTestCard({ createdById: experienceUser.id })
 
-    const post = await createPost(dataPointUser, WEB_PROVENANCE, {
-      post_type: 'data_point',
-      title: 'Batched data point topic validation',
-      data_point_vertical: 'credit_card',
+    const post = await createPost(experienceUser, WEB_PROVENANCE, {
+      post_type: 'experience',
+      title: 'Batched experience topic validation',
+      experience_template_key: 'credit_card',
       structured_data: {
         vertical: 'credit_card',
         schema_version: 1,
@@ -222,14 +222,14 @@ describe('create.generated', () => {
     expect((post!.structured_data as { topic_ids: string[] }).topic_ids).toEqual([topicA, topicB])
   })
 
-  it('createPost rejects official accounts creating data points', async () => {
+  it('createPost rejects official accounts creating experiences', async () => {
     const topicId = await insertTestCard({ createdById: admin.id })
 
     await expect(
       createPost(admin, WEB_PROVENANCE, {
-        post_type: 'data_point',
-        title: 'Official account data point',
-        data_point_vertical: 'credit_card',
+        post_type: 'experience',
+        title: 'Official account experience',
+        experience_template_key: 'credit_card',
         structured_data: {
           vertical: 'credit_card',
           schema_version: 1,
@@ -242,7 +242,7 @@ describe('create.generated', () => {
     ).rejects.toMatchObject({
       status: 403,
       code: OFFICIAL_ACCOUNT_TRUST_SIGNAL_FORBIDDEN,
-      message: 'Official and automated accounts cannot create community reviews or data points.',
+      message: 'Official and automated accounts cannot create community reviews or experiences.',
     })
   })
 

@@ -28,7 +28,7 @@ All global keyboard shortcuts:
 ### Search Filtering
 
 - **Comments are excluded** from search results — only top-level post types appear
-- **Post type filter chips** appear above results: All, Discussions, Reviews, Data Points
+- **Post type filter chips** appear above results: All, Discussions, Reviews, Experiences
 - Selecting a filter passes `post_types` to the search API to narrow results
 - Filter resets when the search dialog closes
 

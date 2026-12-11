@@ -37,7 +37,7 @@ export function postRouteConfigs(entries: Record<string, string>) {
   const pluralBySlug: Record<string, string> = {
     article: 'articles',
     'blog-post': 'blog',
-    'data-point': 'data-points',
+    experience: 'experiences',
     discussion: 'discussions',
     review: 'reviews',
     story: 'stories',
@@ -54,7 +54,7 @@ export function publicPostSlugMap(postTypes: string[]) {
   const slugByType: Record<string, string> = {
     article: 'article',
     blog_post: 'blog-post',
-    data_point: 'data-point',
+    experience: 'experience',
     discussion: 'discussion',
     review: 'review',
     story: 'story',

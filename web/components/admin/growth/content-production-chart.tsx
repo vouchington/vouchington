@@ -49,10 +49,10 @@ export function ContentProductionChart({ contentProduction }: Props) {
         </div>
         <div className='rounded bg-green-50 p-2 dark:bg-green-950'>
           <div className='font-bold text-green-700 dark:text-green-300'>
-            {formatNumber(posts_by_type.data_point, uiLocale)}
+            {formatNumber(posts_by_type.experience, uiLocale)}
           </div>
           <div className='text-muted-foreground'>
-            {t('extracted.growth.contentProductionChart.dataPoints_1da65e3a')}
+            {t('extracted.growth.contentProductionChart.experiences_1da65e3a')}
           </div>
         </div>
         <div className='rounded bg-purple-50 p-2 dark:bg-purple-950'>

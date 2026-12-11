@@ -117,7 +117,7 @@ describe('CommunityFeed', () => {
         communitySlug='rewards'
         canCreatePost
         allowReviewPosts
-        allowDataPointPosts
+        allowExperiencePosts
       />,
     )
 
@@ -129,9 +129,9 @@ describe('CommunityFeed', () => {
       'href',
       '/reviews/create?community=rewards',
     )
-    expect(screen.getByText('Share Data Point').closest('a')).toHaveAttribute(
+    expect(screen.getByText('Share Experience').closest('a')).toHaveAttribute(
       'href',
-      '/data-points/create?community=rewards',
+      '/experiences/create?community=rewards',
     )
   })
 
@@ -163,7 +163,7 @@ describe('CommunityFeed', () => {
     ).toBeInTheDocument()
   })
 
-  it('omits review and data point links when the community has not enabled them', () => {
+  it('omits review and experience links when the community has not enabled them', () => {
     render(
       <CommunityFeed
         data={data}
@@ -174,6 +174,6 @@ describe('CommunityFeed', () => {
 
     expect(screen.getByText('Start Discussion')).toBeInTheDocument()
     expect(screen.queryByText('Write Review')).toBeNull()
-    expect(screen.queryByText('Share Data Point')).toBeNull()
+    expect(screen.queryByText('Share Experience')).toBeNull()
   })
 })

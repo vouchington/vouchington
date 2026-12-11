@@ -22,7 +22,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const promptText =
-  'Flag posts that push a credit card referral link without a personal review or application data point.'
+  'Flag posts that push a credit card referral link without a personal review or application experience.'
 
 const allocatedPrompt: CommunityAgentPrompt = {
   id: 'prompt-referral-filter',

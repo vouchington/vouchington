@@ -11,17 +11,17 @@ type ToolArgs = {
   post_id: string
 }
 
-type DetailedPost = McpPost & Pick<Post, 'data_point_vertical' | 'structured_data'>
+type DetailedPost = McpPost & Pick<Post, 'experience_template_key' | 'structured_data'>
 
 const postSchema = mcpPostSchema(true)
-const dataPointFields = ['data_point_vertical', 'structured_data'] as const
+const experienceFields = ['experience_template_key', 'structured_data'] as const
 const detailsSchema = {
   ...postSchema,
   properties: {
     ...(postSchema['properties'] as Record<string, Record<string, unknown>>),
-    ...pickProperties('Post', dataPointFields),
+    ...pickProperties('Post', experienceFields),
   },
-  required: [...(postSchema['required'] as string[]), ...dataPointFields],
+  required: [...(postSchema['required'] as string[]), ...experienceFields],
 }
 
 type ToolResult = { success: true; post: DetailedPost } | { success: false; error: string }
@@ -29,7 +29,7 @@ type ToolResult = { success: true; post: DetailedPost } | { success: false; erro
 const tool: MergedToolSource<ToolArgs, ToolResult> = {
   schema: {
     description:
-      'Details: data_point_vertical, structured_data. REST id/slug access. Hidden/missing/deleted: Post not found. Unreadable deleted/unmoderated comments with replies: placeholders. Threads: ancestors/descendants.',
+      'Details: experience_template_key, structured_data. REST id/slug access. Hidden/missing/deleted: Post not found. Unreadable deleted/unmoderated comments with replies: placeholders. Threads: ancestors/descendants.',
     parameters: {
       type: 'object',
       properties: {
@@ -56,9 +56,9 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
         success: true,
         post: {
           ...post,
-          data_point_vertical: post.placeholder_state
+          experience_template_key: post.placeholder_state
             ? null
-            : (thread.post.data_point_vertical ?? null),
+            : (thread.post.experience_template_key ?? null),
           structured_data: post.placeholder_state ? null : (thread.post.structured_data ?? null),
         },
       }

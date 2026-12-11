@@ -25,7 +25,7 @@ points at it. Domain decisions live in subfolders.
 - [Navigation docs](./navigation/README.md) — navigation policy, UI rules, and accessibility
 - [SEO docs](./seo/README.md) — indexability and discovery rules
 - [Security docs](./security/README.md) — security architecture, CSRF, and the OAuth authorization server
-- [Platform docs](./platform/README.md) — API performance, job replayability, data points, and agent access
+- [Platform docs](./platform/README.md) — API performance, job replayability, experiences, and agent access
 
 ## Related
 

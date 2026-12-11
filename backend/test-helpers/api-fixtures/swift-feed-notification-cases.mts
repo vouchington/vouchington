@@ -80,7 +80,7 @@ export const swiftFeedNotificationApiFixtureCases: ApiFixtureCase[] = [
             departures: 0,
             discussions: 1,
             reviews: 0,
-            data_points: 0,
+            experiences: 0,
             comments: 3,
             active_posters: 2,
             total_members: 10,

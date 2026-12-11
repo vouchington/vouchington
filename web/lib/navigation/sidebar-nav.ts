@@ -43,7 +43,7 @@ export function getNavIcon(href: string) {
     case '/reviews': {
       return Star
     }
-    case '/data-points': {
+    case '/experiences': {
       return BarChart3
     }
     case '/communities': {

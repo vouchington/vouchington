@@ -6,7 +6,7 @@ const PRODUCTION_ORIGIN = 'https://voucha.ai'
 const POST_DETAIL_SEGMENTS = new Set([
   'discussion',
   'review',
-  'data-point',
+  'experience',
   'link',
   'article',
   'blog-post',

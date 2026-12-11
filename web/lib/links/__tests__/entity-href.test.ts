@@ -231,8 +231,8 @@ describe('topicTabForPostType', () => {
   it('maps review → reviews', () => {
     expect(topicTabForPostType('review')).toBe('reviews')
   })
-  it('maps data_point → data-points', () => {
-    expect(topicTabForPostType('data_point')).toBe('data-points')
+  it('maps experience → experiences', () => {
+    expect(topicTabForPostType('experience')).toBe('experiences')
   })
   it('maps discussion → posts', () => {
     expect(topicTabForPostType('discussion')).toBe('posts')
@@ -274,8 +274,8 @@ describe('userTabForPostType', () => {
   it('maps comment → comments', () => {
     expect(userTabForPostType('comment')).toBe('comments')
   })
-  it('returns undefined for data_point', () => {
-    expect(userTabForPostType('data_point')).toBeUndefined()
+  it('returns undefined for experience', () => {
+    expect(userTabForPostType('experience')).toBeUndefined()
   })
   it('returns undefined for undefined', () => {
     const noPostType: PostType | undefined = undefined

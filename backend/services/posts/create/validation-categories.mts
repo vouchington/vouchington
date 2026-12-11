@@ -20,7 +20,7 @@ export async function validatePostCategories(
   membershipPlan: ContributionLimitMembershipPlan,
   updates: CreatePostInput,
   options: {
-    dataPointTopicIds?: ReadonlySet<string>
+    experienceTopicIds?: ReadonlySet<string>
     loadedTopics?: ReadonlyMap<string, Topic | null | undefined>
     standingCounts?: { existing: number; final: number }
     queryOptions?: QueryOptions
@@ -79,7 +79,7 @@ export async function validatePostCategories(
     return
   }
   const incomingCount =
-    new Set([...topicIds, ...(options.dataPointTopicIds ?? [])]).size +
+    new Set([...topicIds, ...(options.experienceTopicIds ?? [])]).size +
     getPostHashtagKeys(updates).length
   assertManualCategoryInputLimit(incomingCount)
   await assertWithinTagAddLimit(creator, membershipPlan, relation, null, incomingCount)

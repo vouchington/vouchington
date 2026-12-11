@@ -9,7 +9,7 @@ export type TopicRecommendationStatus = RecommendationStatus
 export type PostType =
   | 'discussion'
   | 'review'
-  | 'data_point'
+  | 'experience'
   | 'topic_recommendation'
   | 'comment'
   | 'story'
@@ -127,7 +127,7 @@ export type Post = {
     created_topic_id: string | null
     created_topic_slug?: string | null
   } | null
-  data_point_vertical?: string | null
+  experience_template_key?: string | null
   structured_data?: unknown
   declared_language?: string | null
   lingua_rs_detected_language?: string | null
@@ -177,7 +177,7 @@ export type CreatePostUpdates = TopicRecommendationInputFields & {
   community_id?: string
   images?: Array<{ image_id: string; order_index: number; caption?: string }>
   archive?: boolean // true = archive, false = unarchive
-  data_point_vertical?: string
+  experience_template_key?: string
   structured_data?: unknown
   declared_language?: string | null
   categories?: Array<{ type: 'topic'; topic_id: string } | { type: 'hashtag'; hashtag: string }>

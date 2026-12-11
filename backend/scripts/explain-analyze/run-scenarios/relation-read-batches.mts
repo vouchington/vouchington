@@ -7,7 +7,7 @@ import { runHostnameBlockOwnershipLookupScenarios } from './hostname-block-clean
 import { runHostnameOwnershipScenarios } from './hostname-ownership.mts'
 import { getVoteFollowContextBatch } from '@services/users/follow-context'
 import { getFollowedUsersFollowingTopicIds } from '@services/users/follow-context-topic-query'
-import { getTopicDataPointInsightsBatch } from '@services/data-points/insights'
+import { getTopicExperienceInsightsBatch } from '@services/experiences/insights'
 import { getEntityRelationsBatch } from '@services/entity-relations/query'
 import { entityRelationViewerFor } from '@services/users'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -110,12 +110,12 @@ export async function runRelationReadBatchScenarios(): Promise<void> {
   )
   registerScenarioContract('topic-comparison-insights', {
     expectations: [
-      { kind: 'maxProcessedRows', relation: 'post_data_point_topics', max: 3 },
+      { kind: 'maxProcessedRows', relation: 'post_experience_topics', max: 3 },
       { kind: 'maxProcessedRows', relation: 'posts', max: 5 },
     ],
   })
   await runAndCapture('topic-comparison-insights', () =>
-    getTopicDataPointInsightsBatch([seedTopicId, seedUuid(1, '04')]),
+    getTopicExperienceInsightsBatch([seedTopicId, seedUuid(1, '04')]),
   )
   registerScenarioContract('topic-comparison-categories', {
     expectations: [

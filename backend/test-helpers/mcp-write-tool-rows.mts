@@ -59,7 +59,7 @@ export type TestCommunitySettings = {
   member_invites_allowed: boolean
   post_approval_required: boolean
   should_allow_review_posts: boolean
-  should_allow_data_point_posts: boolean
+  should_allow_experience_posts: boolean
   default_language: string | null
 }
 
@@ -71,7 +71,7 @@ export async function readTestCommunitySettings(
     SELECT member_roster_visibility,
       member_invites_allowed_at IS NOT NULL AS member_invites_allowed,
       post_approval_required_at IS NOT NULL AS post_approval_required,
-      should_allow_review_posts, should_allow_data_point_posts, default_language
+      should_allow_review_posts, should_allow_experience_posts, default_language
     FROM communities WHERE id = ${communityId}`)
   return rows[0]!
 }

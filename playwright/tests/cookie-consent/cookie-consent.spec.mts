@@ -2,6 +2,9 @@ import { navigateTo } from '../../helpers/hydration.mts'
 
 import { test, expect } from '../../helpers/test.mts'
 
+// Next.js chunk names can also end in gtm.js.
+const gtmScriptSelector = 'script[src^="https://g.voucha.ai/gtm.js?"]'
+
 test.describe('Cookie Consent Banner', () => {
   test.beforeEach(async ({ page }) => {
     // Clear localStorage before each test so banner always shows on fresh visit
@@ -20,7 +23,7 @@ test.describe('Cookie Consent Banner', () => {
     await expect(page.getByTestId('cookie-consent-essential-only-button')).toBeVisible()
 
     // GTM script should not be injected when no consent
-    const gtmScript = page.locator('script[src*="gtm.js"]')
+    const gtmScript = page.locator(gtmScriptSelector)
     await expect(gtmScript).toHaveCount(0)
   })
 
@@ -45,9 +48,7 @@ test.describe('Cookie Consent Banner', () => {
 
     await page.getByTestId('cookie-consent-accept-all-button').click()
 
-    // GTM script injected after consent
-    await page.waitForFunction(() => document.querySelector('script[src*="gtm.js"]') !== null)
-    const gtmScript = page.locator('script[src*="gtm.js"]')
+    const gtmScript = page.locator(gtmScriptSelector)
     await expect(gtmScript).toHaveCount(1)
   })
 
@@ -69,7 +70,7 @@ test.describe('Cookie Consent Banner', () => {
     expect(consent).toBe('essential')
 
     // GTM script should NOT be injected
-    const gtmScript = page.locator('script[src*="gtm.js"]')
+    const gtmScript = page.locator(gtmScriptSelector)
     await expect(gtmScript).toHaveCount(0)
   })
 

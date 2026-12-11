@@ -71,7 +71,7 @@ export const topicTypes = {
     topic_type: 'card',
   },
   bank_account: {
-    label: 'extracted.posts.dataPointFields.bankAccount_c6f645d8',
+    label: 'extracted.posts.experienceFields.bankAccount_c6f645d8',
     slug: 'bank-account',
     slugPlural: 'bank-accounts',
     sitemap: true,
