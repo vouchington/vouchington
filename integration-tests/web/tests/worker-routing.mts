@@ -106,10 +106,12 @@ describe('web worker routing tests', () => {
       expect(repeated.headers.get('x-voucha-cache')).toBe('DISPATCHED')
     })
 
-    it('keeps anonymous experience lists fresh for follow-ups', async () => {
-      const response = await client.request('/api/v1/posts?post_types=experience')
+    it('preserves public caching for anonymous experience lists without series previews', async () => {
+      const response = await client.request(
+        `/api/v1/posts?post_types=experience&creator=${randomUUID()}`,
+      )
       expect(response.status).toBe(200)
-      expect(response.headers.get('cache-control')).toBe('private, no-store')
+      expect(response.headers.get('cache-control')).toMatch(/^public,/)
     })
 
     it('anon HTML never leaks the cache placeholder nonce and gets a fresh, working nonce per request', async () => {

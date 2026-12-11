@@ -72,6 +72,13 @@ describe('experience series', () => {
     }
 
     const first = await createExperience(0)
+    const anonymous = createRequest()
+    const standalone = await anonymous
+      .get(`/api/v1/posts?post_types=experience&creator=${author.id}&limit=1`)
+      .expect(200)
+    expect(standalone.body.posts[first].experience_series_preview).toBeUndefined()
+    expect(standalone.headers['cache-control']).toMatch(/^public(?:,|$)/)
+
     const second = await createExperience(1, first)
     const members = [first, second, ...(await seedExperienceSeriesMembers(first, author.id, 11))]
     // The author can pick any earlier member. It still appends to the existing series.
@@ -80,7 +87,6 @@ describe('experience series', () => {
     await request.delete(`/api/v1/posts/${members[3]}`).expect(204)
     const anchor = members[7]
     const latestNextSlug = await insertTestPostSlugsInOneMillisecond(members[8])
-    const anonymous = createRequest()
     const detail = await anonymous.get(`/api/v1/posts/${anchor}`).expect(200)
     const neighborIds = (rows: ExperienceSeriesMember[]) => rows.map(row => row.id)
     expect(neighborIds(detail.body.post.experience_series_neighbors.previous)).toEqual([
@@ -102,6 +108,11 @@ describe('experience series', () => {
     expect(neighborIds(search.body.posts[anchor].experience_series_preview)).toEqual(
       members.slice(-5).toReversed(),
     )
+    const publicList = await anonymous
+      .get(`/api/v1/posts?post_types=experience&creator=${author.id}`)
+      .expect(200)
+    expect(publicList.body.posts[anchor].experience_series_preview).toHaveLength(5)
+    expect(publicList.headers['cache-control']).toBe('private, no-store')
     await request.patch(`/api/v1/posts/${first}`).send({ is_anonymous: true }).expect(422)
   })
 
