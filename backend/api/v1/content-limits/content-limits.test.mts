@@ -6,9 +6,10 @@ import { postContentLimitsConfig } from '@services/post-content-limits'
 import { userProductLimitsConfig } from '@services/user-product-limits'
 
 describe('GET /api/v1/content-limits', () => {
-  it('returns the configured post image, claimant target and follower recipient caps without caching', async () => {
+  it('returns the configured content caps without caching', async () => {
     const restorePosts = overrideDynamicConfigFieldsForTest(postContentLimitsConfig, {
       post_images_max: 7,
+      review_experience_links_max_items: 12,
     })
     const restoreCopyright = overrideDynamicConfigFieldsForTest(copyrightConfig, {
       claimantTargetsMax: 9,
@@ -21,6 +22,7 @@ describe('GET /api/v1/content-limits', () => {
       expect(response.headers['cache-control']).toBe('private, no-store')
       expect(response.body).toEqual({
         post_images_max: 7,
+        review_experience_links_max_items: 12,
         copyright_claimant_targets_max: 9,
         follower_distribution_recipients_max: 11,
       })

@@ -11186,7 +11186,7 @@
                     "format": "uuid",
                     "type": "string"
                   },
-                  "maxItems": 20,
+                  "maxItems": 100,
                   "type": "array",
                   "uniqueItems": true
                 },
@@ -11462,7 +11462,7 @@
                             "format": "uuid",
                             "type": "string"
                           },
-                          "maxItems": 20,
+                          "maxItems": 100,
                           "type": "array",
                           "uniqueItems": true
                         },

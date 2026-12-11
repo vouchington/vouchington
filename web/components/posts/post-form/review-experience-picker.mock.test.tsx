@@ -11,6 +11,9 @@ vi.mock(import('@/lib/api/client/posts'), async importOriginal => ({
   fetchPosts,
 }))
 vi.mock(import('@/lib/on-error'), () => ({ default: onError }))
+vi.mock('@/hooks/use-content-limits', () => ({
+  useContentLimits: () => ({ review_experience_links_max_items: 1 }),
+}))
 vi.mock(
   import('@/lib/auth/context'),
   () =>
@@ -64,10 +67,10 @@ describe('ReviewExperiencePicker', () => {
         onChange={onChange}
       />,
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(await screen.findByRole('checkbox', { name: next.title })).toBeDisabled()
     fireEvent.click(screen.getByRole('checkbox', { name: named.title }))
     expect(onChange).toHaveBeenLastCalledWith([])
-    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
-    expect(await screen.findByRole('checkbox', { name: next.title })).toBeInTheDocument()
     expect(fetchPosts).toHaveBeenNthCalledWith(2, expect.objectContaining({ after: 'more' }))
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
   })

@@ -15,6 +15,8 @@ import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/
 import { createPost } from '@services/posts/create'
 import { overridePublication } from '@services/communities'
 import getPostTool from '@voucha/mcp/get-post'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { postContentLimitsConfig } from '@services/post-content-limits'
 
 describe('review experience links', () => {
   it('persists multiple links and rejects replacements that cross ownership or anonymity', async () => {
@@ -142,6 +144,23 @@ describe('review experience links', () => {
     await editor.patch(`/api/v1/posts/${second.id}`).send({ is_anonymous: false }).expect(200)
     const restored = await visitor.get(path).expect(200)
     expect(restored.body.review_linked_experiences).toEqual(expanded.body.review_linked_experiences)
+
+    const restoreLimit = overrideDynamicConfigFieldsForTest(postContentLimitsConfig, {
+      review_experience_links_max_items: 1,
+    })
+    try {
+      await editor
+        .patch(path)
+        .send({ review_experience_ids: [first.id, second.id] })
+        .expect(422)
+      const aboveNewLimit = await visitor.get(path).expect(200)
+      expect(aboveNewLimit.body.review_linked_experiences).toEqual(
+        expanded.body.review_linked_experiences,
+      )
+      await editor.patch(path).send({ review_experience_ids: [first.id] }).expect(200)
+    } finally {
+      restoreLimit()
+    }
 
     await editor.patch(path).send({ is_anonymous: true }).expect(200)
     await editor.patch(path).send({ is_anonymous: false, review_experience_ids: [] }).expect(200)

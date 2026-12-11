@@ -3257,6 +3257,7 @@
   },
   "native.content-limits.default": {
     "post_images_max": 20,
+    "review_experience_links_max_items": 20,
     "copyright_claimant_targets_max": 20,
     "follower_distribution_recipients_max": 100
   },
@@ -3382,13 +3383,15 @@
     "namespace": {
       "namespace": "post-content-limits-config",
       "label": "Post Content Limits",
-      "description": "Limits for topic IDs and review ratings in post payloads.",
-      "field_count": 2,
+      "description": "Limits for experience topics, review links, ratings and images in post payloads.",
+      "field_count": 4,
       "can_view": true,
       "can_update": false,
       "config": {
         "experience_topic_ids_max_items": 5,
-        "review_topic_ratings_max_items": 5
+        "review_experience_links_max_items": 20,
+        "review_topic_ratings_max_items": 5,
+        "post_images_max": 20
       },
       "fields": [
         {
@@ -3402,13 +3405,33 @@
           "integer": true
         },
         {
+          "name": "review_experience_links_max_items",
+          "type": "number",
+          "value": 20,
+          "default_value": 20,
+          "description": "Maximum direct experience links per review. Lowering it preserves saved links and limits new link selections.",
+          "min_value": 1,
+          "max_value": 100,
+          "integer": true
+        },
+        {
           "name": "review_topic_ratings_max_items",
           "type": "number",
           "value": 5,
           "default_value": 5,
           "description": "Maximum review topic ratings allowed in one review payload.",
           "min_value": 2,
-          "max_value_exemption": "The effective ceiling is bounded by the configured contribution payload size.",
+          "max_value": 100,
+          "integer": true
+        },
+        {
+          "name": "post_images_max",
+          "type": "number",
+          "value": 20,
+          "default_value": 20,
+          "description": "Maximum images attached to one post. Lowering it rejects new writes above it; posts already stored above it stay readable.",
+          "min_value": 1,
+          "max_value": 50,
           "integer": true
         }
       ]

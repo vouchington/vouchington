@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
-import { REVIEW_EXPERIENCE_LINK_MAX } from '@ts-shared/utils/post-content-limits'
 import { Button } from '@/components/ui/button'
 import { CheckboxCard } from '@/components/ui/checkbox-card'
+import { useContentLimits } from '@/hooks/use-content-limits'
 import { fetchPosts } from '@/lib/api/client/posts'
 import { useOptionalAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -22,6 +22,7 @@ export function ReviewExperiencePicker({
   const t = useTranslations()
   const pickerId = useId()
   const userId = useOptionalAuth()?.currentUser?.id
+  const maxLinks = useContentLimits()?.review_experience_links_max_items
   const [candidates, setCandidates] = useState<ReviewLinkedExperience[]>([])
   const [after, setAfter] = useState<string | null | undefined>()
   const [loading, setLoading] = useState(false)
@@ -30,7 +31,7 @@ export function ReviewExperiencePicker({
   if (!userId) return null
   const experiences = new Map([...selected, ...candidates].map(item => [item.id, item]))
   const selectedIds = new Set(selected.map(item => item.id))
-  const hasRoom = selected.length < REVIEW_EXPERIENCE_LINK_MAX
+  const hasRoom = maxLinks === undefined || selected.length < maxLinks
 
   async function handleLoadMore() {
     if (requestRef.current || after === null) return

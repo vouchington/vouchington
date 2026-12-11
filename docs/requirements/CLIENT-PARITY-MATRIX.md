@@ -37,7 +37,8 @@ clients keep their existing experience representation and can open follow-ups as
 
 The post create and edit contracts accept optional `review_experience_ids` for reviews. Omitting
 the field preserves saved links on edit. An empty list clears the links the author can edit for
-the selected anonymity. Post detail returns an
+the selected anonymity. `/api/v1/content-limits` returns the configured
+`review_experience_links_max_items`, which defaults to 20 direct links per review. Post detail returns an
 optional `review_linked_experiences` list with the ID and title of each linked experience the
 viewer can read. Each linked experience must belong to the review author and match its anonymity.
 The review shows the latest five visible members of a linked series at page load. Readers can
