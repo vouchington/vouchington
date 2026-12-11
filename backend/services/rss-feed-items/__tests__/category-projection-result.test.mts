@@ -8,7 +8,7 @@ import {
 } from '@voucha/test-helpers'
 import { describe, expect, it } from 'vitest'
 import { applyRssFeedItemCategorySnapshots } from '../category-projection-result.mts'
-import { insertMissingHashtagAliases } from '../categories-chunks.mts'
+import { insertMissingHashtagAliases } from '../category-data.mts'
 import { upsertRssFeedItems } from '../upsert.mts'
 import { upsertRssFeedItemCategories } from '../categories.mts'
 

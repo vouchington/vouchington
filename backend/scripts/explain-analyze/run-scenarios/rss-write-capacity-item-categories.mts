@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import type { TransactionQuery } from '@data-stores/psql'
 import {
   insertMissingCategories,
-  insertMissingHashtagAliases,
   updateMatchedCategories,
 } from '@services/rss-feed-items/categories-chunks'
 import { registerRssCategoryIdentities } from '@services/rss-feed-items/category-identities'
@@ -15,6 +14,7 @@ import {
   rssWriteItemCategoryCapacity,
   type RssWriteCapacityFixture,
 } from './rss-write-capacity-fixture.mts'
+import { runRssItemHashtagAliasWrite } from './rss-write-capacity-hashtag-aliases.mts'
 import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 
 type ItemCategory = { rss_feed_item_id: string; category: string; hashtag_alias: string }
@@ -31,8 +31,7 @@ export async function runRssItemCategoryWriteScenarios(
   )
   assert.equal(rows.length, rssWriteItemCategoryCapacity)
   const half = rows.length / 2
-  const aliases = rows.map(row => row.hashtag_alias)
-  await runHashtagWrite(transaction, aliases)
+  await runRssItemHashtagAliasWrite(transaction, rows)
   // The measured insert follows the registration statement even when replayed by itself.
   await registerRssCategoryIdentities(
     rows.map(row => row.category),
@@ -51,46 +50,6 @@ export async function runRssItemCategoryWriteScenarios(
   } finally {
     restore()
   }
-}
-
-async function runHashtagWrite(transaction: TransactionQuery, aliases: string[]) {
-  const scenario = 'rss-item-category-hashtag-aliases-at-cap'
-  const marker = 'insertMissingHashtagAliases'
-  const half = aliases.length / 2
-  await insertMissingHashtagAliases(aliases.slice(0, half), { query: transaction })
-  const existing = await readAliases(transaction, aliases.slice(0, half))
-  const baseline = new Map(existing.map(row => [row.alias, row.id]))
-  assert.equal(baseline.size, half)
-  registerScenarioContract(scenario, {
-    allowEmptyResult: true,
-    expectations: [
-      { kind: 'maxInputRows', nodeType: 'Sort', max: aliases.length },
-      { kind: 'maxInputRows', nodeType: 'Function Scan', max: aliases.length },
-    ],
-  })
-  await runAndCapture(
-    scenario,
-    () =>
-      withFixtureSavepoint(transaction, async () => {
-        await insertMissingHashtagAliases(aliases, { query: transaction })
-        const rows = await readAliases(transaction, aliases)
-        assert.deepEqual(rows.map(row => row.alias).toSorted(), aliases.toSorted())
-        assert.ok(rows.every(row => !baseline.has(row.alias) || baseline.get(row.alias) === row.id))
-      }),
-    undefined,
-    marker,
-    { exactCapturedNames: [marker, 'checkRssWriteCapacityAliases'], transaction },
-  )
-  // Item-category inserts must resolve every hashtag alias used below.
-  await insertMissingHashtagAliases(aliases.slice(half), { query: transaction })
-}
-
-async function readAliases(transaction: TransactionQuery, aliases: string[]) {
-  const { rows } = await transaction<{ id: string; alias: string }>(
-    '/* checkRssWriteCapacityAliases */ SELECT id, alias FROM topic_aliases WHERE alias = ANY($1::text[])',
-    [aliases],
-  )
-  return rows
 }
 
 async function insertCategoryBaseline(
