@@ -23,14 +23,21 @@ case "${1:-}" in
     fi
     # setsid gives the loop its own process group, so stop can kill the sleep with it. Each pass
     # appends a line to passes, so stop can show that the loop ran; psql's errors go to errors.
+    sampling_url="$DATABASE_URL"
+    # The sampler reads cluster-wide views. Connect outside the seed while it is being copied.
+    if [[ "${EXPLAIN_SHARD:-}" = topics-retention ]]; then
+      sampling_url="${DATABASE_URL%/*}/template1"
+    fi
+    # The child shell expands its positional arguments.
+    # shellcheck disable=SC2016
     setsid bash -c '
       while :; do
         PGAPPNAME=ci-pg-wait-sampler PGCONNECT_TIMEOUT=3 PGOPTIONS="-c statement_timeout=3000" \
-          psql "$DATABASE_URL" -X -At -F "|" -v slow_ms=5000 -f ci/backend-unit-pg-waits.sql 2>>"$3" |
+          psql "$4" -X -At -F "|" -v slow_ms=5000 -f ci/backend-unit-pg-waits.sql 2>>"$3" |
           sed -u "s/^/[explain-pg-waits] /" >>"$1"
         echo . >>"$2"
         sleep 1
-      done' _ "$log" "$passes" "$errors" </dev/null >/dev/null 2>&1 &
+      done' _ "$log" "$passes" "$errors" "$sampling_url" </dev/null >/dev/null 2>&1 &
     echo $! >"$directory/pid"
     ;;
   stop)

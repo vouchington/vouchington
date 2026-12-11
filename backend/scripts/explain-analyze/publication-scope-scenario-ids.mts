@@ -25,4 +25,5 @@ export const PUBLICATION_SCOPE_SCENARIO_IDS = [
   'publication-merge-item-categories-page',
   'publication-rss-delete-next-page',
   'publication-rss-delete-recovery-page',
+  'search-hashtag-topic-resolution-five',
 ] as const

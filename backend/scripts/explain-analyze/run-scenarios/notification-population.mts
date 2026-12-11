@@ -17,54 +17,44 @@ const lastUserId = subscriberIds[cursorIndex + batchSize]!
 
 /** Capture a continuation on a dense author/feed and topic subscription range. */
 export async function runNotificationPopulationScenarios(): Promise<void> {
-  await cleanupSubscribers()
-  try {
-    await seedSubscribers()
-    await analyzeSubscriptions()
-    registerScenarioContract('notification-post-recipient-population', {
-      seededRows: { relation__user__subscribe__user: subscriberCount },
-      expectations: [
-        { kind: 'noSeqScan', relation: 'relation__user__subscribe__user' },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'relation__user__subscribe__user',
-          max: batchSize * 2,
-        },
-        { kind: 'maxProcessedRows', relation: 'relation__post__category__topic', max: 4 },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'relation__user__subscribe_posts__topic',
-          max: batchSize * 2,
-        },
-        { kind: 'maxProcessedRows', relation: 'posts', max: 20 },
-        { kind: 'maxProcessedRows', relation: 'users', max: 5 },
-      ],
-    })
-    await runAndCapture(
-      'notification-post-recipient-population',
-      async () => {
-        const result = await reconcileNotificationsForPost(s.posts[0]!, {
-          afterUserId: cursorUserId,
-          pageSize: batchSize,
-          batchSize,
-        })
-        assert.equal(result.created, batchSize)
-        assert.equal(result.nextAfterUserId, lastUserId)
+  await seedSubscribers()
+  await analyzeSubscriptions()
+  registerScenarioContract('notification-post-recipient-population', {
+    seededRows: { relation__user__subscribe__user: subscriberCount },
+    expectations: [
+      { kind: 'noSeqScan', relation: 'relation__user__subscribe__user' },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'relation__user__subscribe__user',
+        max: batchSize * 2,
       },
-      undefined,
-      'insertPostNotificationBatch',
-      { afterCapture: cleanupCreatedNotifications },
-    )
+      { kind: 'maxProcessedRows', relation: 'relation__post__category__topic', max: 4 },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'relation__user__subscribe_posts__topic',
+        max: batchSize * 2,
+      },
+      { kind: 'maxProcessedRows', relation: 'posts', max: 20 },
+      { kind: 'maxProcessedRows', relation: 'users', max: 5 },
+    ],
+  })
+  await runAndCapture(
+    'notification-post-recipient-population',
+    async () => {
+      const result = await reconcileNotificationsForPost(s.posts[0]!, {
+        afterUserId: cursorUserId,
+        pageSize: batchSize,
+        batchSize,
+      })
+      assert.equal(result.created, batchSize)
+      assert.equal(result.nextAfterUserId, lastUserId)
+    },
+    undefined,
+    'insertPostNotificationBatch',
+    { afterCapture: cleanupCreatedNotifications },
+  )
 
-    await runRssNotificationPopulationScenarios(
-      subscriberIds,
-      batchSize,
-      cleanupCreatedNotifications,
-    )
-  } finally {
-    await cleanupSubscribers()
-    await analyzeSubscriptions()
-  }
+  await runRssNotificationPopulationScenarios(subscriberIds, batchSize, cleanupCreatedNotifications)
 }
 
 async function analyzeSubscriptions(): Promise<void> {
@@ -121,33 +111,5 @@ async function cleanupCreatedNotifications(): Promise<void> {
       WHERE user_id <> $3
         AND (publication_post_id = $1 OR publication_rss_feed_item_id = $2)`,
     [s.posts[0], s.items[0], s.user],
-  )
-}
-
-async function cleanupSubscribers(): Promise<void> {
-  await cleanupCreatedNotifications()
-  await write(
-    '/* cleanupNotificationPopulation:postSubscription */ DELETE FROM relation__user__subscribe__user WHERE subject_id = ANY($1::uuid[]) AND object_id = $2',
-    [subscriberIds, s.user],
-  )
-  await write(
-    '/* cleanupNotificationPopulation:rssSubscription */ DELETE FROM relation__user__subscribe__rss_feed WHERE subject_id = ANY($1::uuid[]) AND object_id = $2',
-    [subscriberIds, s.feed],
-  )
-  await write(
-    '/* cleanupNotificationPopulation:postTopicSubscription */ DELETE FROM relation__user__subscribe_posts__topic WHERE subject_id = ANY($1::uuid[]) AND object_id = $2',
-    [subscriberIds, s.topic],
-  )
-  await write(
-    '/* cleanupNotificationPopulation:itemTopicSubscription */ DELETE FROM relation__user__subscribe_rss_feed_items__topic WHERE subject_id = ANY($1::uuid[]) AND object_id = $2',
-    [subscriberIds, s.topic],
-  )
-  await write(
-    '/* cleanupNotificationPopulation:postTopic */ DELETE FROM relation__post__category__topic WHERE subject_id = $1 AND object_id = $2',
-    [s.posts[0], s.topic],
-  )
-  await write(
-    '/* cleanupNotificationPopulation:itemTopic */ DELETE FROM relation__rss_feed_item__category__topic WHERE subject_id = $1 AND object_id = $2',
-    [s.items[0], s.topic],
   )
 }

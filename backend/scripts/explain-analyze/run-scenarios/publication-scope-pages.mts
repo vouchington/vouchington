@@ -13,33 +13,21 @@ import {
 } from '@services/post-publication/live-topic-merge-category-pages'
 import { getPostPublicationWorkLimit } from '@services/post-publication/work-limits'
 import { listLiveTopicMergedSourcesPage } from '@services/post-publication/live-topic-merged-source-pages'
-import { write } from '@data-stores/psql'
-import { refreshMaterializedView } from '@data-stores/psql/migrate'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
   PUBLICATION_SCOPE_SEED as seed,
   seedPublicationScopePages,
 } from '../seed-data/publication-scope-pages.mts'
-import { cleanupPublicationScopePages } from '../seed-data/publication-scope-cleanup.mts'
 import { preparePublicationScopePlans } from '../seed-data/publication-scope-maintenance.mts'
-import { runAnalyze } from '../seed-data/maintenance.mts'
-import { refreshExplainMaterializedViews } from '../seed-data/materialized-view-maintenance.mts'
 
 export async function runPublicationScopePageScenarios(): Promise<void> {
-  try {
-    await cleanupPublicationScopePages()
-    await seedPublicationScopePages()
-    await preparePublicationScopePlans()
-    await capturePublicationScopePages()
-    await captureAliasUnlinkPrecaptureScenarios()
-    await capturePublicationHardDeleteScenarios()
-    await capturePublicationTopicFeedPages()
-  } finally {
-    await cleanupPublicationScopePages()
-    await runAnalyze()
-    await refreshExplainMaterializedViews(refreshMaterializedView, statement => write(statement))
-  }
+  await seedPublicationScopePages()
+  await preparePublicationScopePlans()
+  await capturePublicationScopePages()
+  await captureAliasUnlinkPrecaptureScenarios()
+  await capturePublicationHardDeleteScenarios()
+  await capturePublicationTopicFeedPages()
 }
 
 async function capturePublicationScopePages(): Promise<void> {

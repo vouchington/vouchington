@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
-import { refreshMaterializedView } from '@data-stores/psql/migrate'
 import {
   reconcilePostContentNotificationVisibility,
   reconcileRssFeedItemContentNotificationVisibility,
@@ -16,25 +15,16 @@ import {
   seedNotificationVisibility,
   resetNotificationVisibilityContent,
 } from '../seed-data/notification-visibility.mts'
-import { cleanupNotificationVisibility } from '../seed-data/notification-visibility-cleanup.mts'
 import { runAnalyze } from '../seed-data/maintenance.mts'
-import { refreshExplainMaterializedViews } from '../seed-data/materialized-view-maintenance.mts'
 import { runNotificationPopulationScenarios } from './notification-population.mts'
 import { seedUuid } from '../seed-data/common.mts'
 
 export async function runNotificationVisibilityScenarios(): Promise<void> {
-  try {
-    await cleanupNotificationVisibility()
-    await seedNotificationVisibility()
-    await runAnalyze()
-    await captureNotificationVisibility()
-    await captureLiveMembershipPrunes()
-    await runNotificationPopulationScenarios()
-  } finally {
-    await cleanupNotificationVisibility()
-    await runAnalyze()
-    await refreshExplainMaterializedViews(refreshMaterializedView, statement => write(statement))
-  }
+  await seedNotificationVisibility()
+  await runAnalyze()
+  await captureNotificationVisibility()
+  await captureLiveMembershipPrunes()
+  await runNotificationPopulationScenarios()
 }
 
 async function captureLiveMembershipPrunes(): Promise<void> {

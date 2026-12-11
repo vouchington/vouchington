@@ -23,6 +23,7 @@ import type { TransactionQuery } from '@data-stores/psql'
 import { withSeedAnchorClock } from './seed-clock.mts'
 import { continuingAfterFailure } from './scenario-failures.mts'
 import { withScenarioSavepoint } from './run-scenarios/rollback-capture.mts'
+import { results, completedScenarioIds } from './capture-results.mts'
 import {
   captureScenarioTwice,
   writeSecondPassResults,
@@ -55,9 +56,6 @@ export const seedHostnameIds = [
   `${SEED_PREFIX}-0200-7000-8000-000000000001`,
   `${SEED_PREFIX}-0200-7000-8000-000000000002`,
 ]
-
-const results: ExplainResult[] = []
-const completedScenarioIds: string[] = []
 
 function collectPlan(result: ExplainResult): void {
   results.push(result)
