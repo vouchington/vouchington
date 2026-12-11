@@ -9,10 +9,12 @@ import {
   insertTestPost,
   getTestBanEvasionFlagState,
   readEnqueuedJob,
+  setTestBanEvasionFlag,
   setTestPostContentSha,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
+import { dismissBanEvasionFlag } from '@services/communities/ban-evasion/dismiss'
 import {
   communitiesWorkConfig,
   MIN_BAN_EMBEDDING_HISTORY_ROW_BUDGET,
@@ -22,7 +24,7 @@ import type { BackgroundHandler } from '@queues/background/types'
 import { moderationSignalsHandlers } from '../workers.mts'
 
 describe('ban history worker continuation', () => {
-  it('carries the winning post pair through the queued continuation before flagging', async () => {
+  async function startBanHistory() {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(communitiesWorkConfig, {
         ban_embedding_history_row_budget: MIN_BAN_EMBEDDING_HISTORY_ROW_BUDGET,
@@ -86,6 +88,34 @@ describe('ban history worker continuation', () => {
     )
     await handler.handle(root)
     const readPage = (page: number) => readEnqueuedJob(backgroundQueue, { id: jobId(page) })
+    return {
+      owner,
+      member,
+      bannedUser,
+      community,
+      candidatePostId,
+      sourcePostId,
+      data,
+      rootJobId,
+      handler,
+      readPage,
+      jobId,
+    }
+  }
+
+  it('carries the winning post pair through the queued continuation before flagging', async () => {
+    const {
+      member,
+      bannedUser,
+      community,
+      candidatePostId,
+      sourcePostId,
+      data,
+      rootJobId,
+      handler,
+      readPage,
+      jobId,
+    } = await startBanHistory()
     await handler.handle(await readPage(1))
     const winningPage = await readPage(2)
     expect(winningPage.data).toMatchObject({
@@ -106,5 +136,28 @@ describe('ban history worker continuation', () => {
       suspected_ban_evader_at: expect.any(Date),
     })
     expect(await backgroundQueue.getJob(jobId(5))).toBeNull()
+  })
+
+  it('keeps a moderator dismissal made between continuation pages', async () => {
+    const { owner, member, bannedUser, community, handler, readPage, jobId } =
+      await startBanHistory()
+    await handler.handle(await readPage(1))
+    const pendingPage = await readPage(2)
+    await setTestBanEvasionFlag({
+      communityId: community.id,
+      userId: member.id,
+      sourceUserId: bannedUser.id,
+    })
+    await dismissBanEvasionFlag(owner, community.id, member.id)
+    const dismissed = await getTestBanEvasionFlagState(community.id, member.id)
+    expect(dismissed).toMatchObject({
+      suspected_ban_evader_dismissed_at: expect.any(Date),
+      suspected_ban_evader_dismissed_by_id: owner.id,
+    })
+
+    await handler.handle(pendingPage)
+
+    expect(await getTestBanEvasionFlagState(community.id, member.id)).toEqual(dismissed)
+    expect(await backgroundQueue.getJob(jobId(3))).toBeNull()
   })
 })
