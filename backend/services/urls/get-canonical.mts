@@ -15,7 +15,7 @@ export async function getCanonicalUrlsByIdBatch(
   const byInputId = new Map<string, ViewUrl>()
   const query = options.readOnly === false ? write : read
   for (let start = 0; start < uniqueIds.length; start += size) {
-    // no-mistakes-disable-next-line query-reached-per-item: each statement resolves one bounded batch of URL identities, not one URL
+    // no-mistakes-disable-next-line query-reached-per-item: each slice limits the source and terminal-root view lookups, preserving input order and misses across batches.
     const { rows } = await query<ViewUrl & { input_id: string }>( // oxlint-disable-line no-await-in-loop -- serialize bounded reads
       `/* getCanonicalUrlsByIdBatch */
       SELECT source.id AS input_id, target.*

@@ -23,7 +23,7 @@ export async function getHackerNewsLookupTargets(
   await hackerNewsWorkConfig.waitForInitialization()
   const batchSize = getHackerNewsWorkLimit('lookup_batch_size')
   for (let start = 0; start < ids.length; start += batchSize) {
-    // no-mistakes-disable-next-line query-reached-per-item: each statement resolves one bounded batch of URL identities, not one URL
+    // no-mistakes-disable-next-line query-reached-per-item: each slice bounds canonical-root and refresh-state probes, with a shared map deduplicating roots across batches.
     const { rows } = await read<HackerNewsLookupTarget>( // oxlint-disable-line no-await-in-loop -- serialize bounded reads
       `/* getHackerNewsLookupTargets */
       SELECT target.id, target.url, target.created_at, totals.looked_up_at

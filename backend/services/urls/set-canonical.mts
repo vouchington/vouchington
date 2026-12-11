@@ -11,7 +11,7 @@ export const setCanonicalUrl = async (
   canonicalUrlId: string,
   options: { promoteVariantTarget?: boolean } = {},
 ): Promise<string> => {
-  // no-mistakes-disable-next-line query-reached-per-item: retries one owned transaction at most getCanonicalRewriteAttempts times, only on a canonical write conflict
+  // no-mistakes-disable-next-line query-reached-per-item: a canonical write conflict requires a fresh transaction to resolve the target root again (at most five attempts).
   await retryCanonicalWrite(() => persistCanonicalRewrite(urlId, canonicalUrlId, options))
 
   // Another canonical rewrite can retarget this URL after commit. Read the primary, and let
