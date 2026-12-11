@@ -4,6 +4,7 @@ import type { Translator } from '@ts-shared/ui-messages'
 import type { Post } from '@/types/posts'
 import { ExperienceSeriesLinks } from './experience-series-links'
 
+// ast-grep-ignore: no-dynamic-server-components -- the authenticated controls are a client component.
 const ExperienceSeriesActions = dynamic(() =>
   import('./experience-series-actions').then(module => module.ExperienceSeriesActions),
 )
