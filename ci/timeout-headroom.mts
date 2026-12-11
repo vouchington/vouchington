@@ -1,15 +1,7 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { parse as parseYaml } from 'yaml'
 
-function attribute(tag: string, name: string): string | undefined {
-  const raw = new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1]
-  return raw
-    ?.replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&apos;', "'")
-    .replaceAll('&amp;', '&')
-}
+import { attribute } from './junit-attribute.mts'
 
 /** A test above this share of its timeout passes only while the runner is healthy. */
 export const TEST_HEADROOM_FRACTION = 0.5
