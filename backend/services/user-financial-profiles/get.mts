@@ -1,4 +1,5 @@
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
+import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import type { UserFinancialProfile } from './types.mts'
 import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
@@ -50,8 +51,9 @@ export function toUserFinancialProfile(row: UserFinancialProfileRow): UserFinanc
 
 export async function getUserFinancialProfile(
   userId: string,
+  subjectIndividualId?: string,
 ): Promise<UserFinancialProfile | null> {
-  const { rows } = await read<UserFinancialProfileRow>(sql`/* getUserFinancialProfile */
+  const statement = sql`/* getUserFinancialProfile */
     SELECT
       ifp.individual_id,
       ifp.credit_score_range,
@@ -63,9 +65,27 @@ export async function getUserFinancialProfile(
       ifp.hard_inquiries_12m,
       ifp.cards_opened_24m,
       ifp.updated_at
-    FROM individual_financial_profiles ifp
-    JOIN users u ON u.individual_id = ifp.individual_id
-    WHERE u.id = ${userId}
-  `)
-  return rows[0] ? toUserFinancialProfile(rows[0]) : null
+    FROM users u
+    LEFT JOIN individual_financial_profiles ifp
+      ON ifp.individual_id = COALESCE(${subjectIndividualId ?? null}::uuid, u.individual_id)
+    WHERE u.id = ${userId}`
+  if (subjectIndividualId !== undefined) {
+    statement.append(sql`
+      AND (
+        u.individual_id = ${subjectIndividualId}
+        OR EXISTS (
+          SELECT 1 FROM households h
+          JOIN household_members hm ON hm.household_id = h.id
+          JOIN users subject ON subject.individual_id = hm.individual_id AND subject.deleted_at IS NULL
+          WHERE h.owner_user_id = u.id AND hm.individual_id = ${subjectIndividualId}
+        )
+      )`)
+  }
+  const {
+    rows: [row],
+  } = await (subjectIndividualId === undefined ? read : write)<
+    UserFinancialProfileRow | { individual_id: null }
+  >(statement)
+  if (subjectIndividualId !== undefined) assert(row, 404, 'Experience subject not found')
+  return row?.individual_id ? toUserFinancialProfile(row) : null
 }

@@ -26,7 +26,7 @@ import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../r
 import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/route-access'
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
 import { nativePostResponse } from '../../../native-experience-response.mts'
-import { postDetailWithExperienceSeries } from '../../../experience-series-response.mts'
+import { postDetailExperienceFields } from '../../../experience-series-response.mts'
 import { reviewExperienceSidecars } from '@services/posts/review-experience-link-reads'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import {
@@ -57,7 +57,6 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     : await getAnonymousPostSnapshotByAnyCached(ctx.params.idOrSlug!)
   ctx.assert(post, 404, 'Post not found')
   ctx.assert(readState, 404, 'Post not found')
-
   ctx.set('Cache-Control', 'private, no-store')
   if (!currentUser && post.post_type !== 'experience' && post.post_type !== 'review')
     setPublicCacheHeaders(ctx)
@@ -81,7 +80,6 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     )
     return
   }
-
   const authorId =
     !post.is_anonymous && post.created_by_id && post.created_by_id !== DELETED_USER_ID
       ? post.created_by_id
@@ -95,7 +93,6 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const adminIds = await getAdminUserIdsFromPosts([post])
   const isAdmin = post.created_by_id ? adminIds.has(post.created_by_id) : false
   const isAuthorAdmin = authorId ? adminIds.has(authorId) : false
-
   const authorBioPromise = authorId ? getUserMarkdown(authorId) : Promise.resolve(null)
   const profileLinksPromise = authorId ? listProfileLinks(authorId) : Promise.resolve([])
   const isFollowingPromise =
@@ -155,7 +152,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   }
 
   const output: Record<string, unknown> = {
-    post: postDetailWithExperienceSeries(ctx, currentUser, post, postResponse, canUpdatePost),
+    ...postDetailExperienceFields(ctx, currentUser, post, postResponse, canUpdatePost),
     html,
     author_aside: authorId
       ? {
@@ -165,8 +162,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
           is_following: isFollowing,
         }
       : null,
-    // The post is already resolved. Key metrics by that id so slug requests share the
-    // entry list hydration and invalidation already use, instead of a separate slug lookup.
+    // Use the resolved id so slug requests share the metrics cache used by list hydration.
     post_metrics: getPostMetricsByAnyCached(post.id),
     post_election: getPostElectionByIdCachedBatch([post.id])
       .then(elections => elections[0] ?? null)

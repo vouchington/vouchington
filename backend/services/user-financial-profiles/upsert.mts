@@ -11,19 +11,70 @@ const DEFAULT_FINANCIAL_PROFILE_CURRENCY: CurrencyCode = 'usd'
 export async function upsertUserFinancialProfile(
   userId: string,
   input: UserFinancialProfileInput,
+  experiencePostId?: string,
 ): Promise<UserFinancialProfile> {
-  await using transactionQuery = await beginTransaction()
-  const ownerResult = await transactionQuery<{ individual_id: string }>(
-    sql`/* upsertUserFinancialProfile:getOwner */
+  try {
+    return await upsertProfile(userId, input, experiencePostId)
+  } catch (err) {
+    const pgError = err as { code?: string }
+    if (pgError.code === '40001')
+      assert(
+        false,
+        409,
+        'The experience subject or financial profile changed. Reload and try again.',
+      )
+    if (pgError.code === '23503') assert(false, 422, 'currency must be supported')
+    if (pgError.code === '23514' || pgError.code === '22003')
+      assert(false, 422, 'financial profile money is outside the supported range')
+    throw err
+  }
+}
+
+async function upsertProfile(
+  userId: string,
+  input: UserFinancialProfileInput,
+  experiencePostId: string | undefined,
+): Promise<UserFinancialProfile> {
+  await using transactionQuery = await beginTransaction({
+    serializable: experiencePostId !== undefined,
+  })
+  const ownerResult =
+    experiencePostId === undefined
+      ? await transactionQuery<{
+          individual_id: string
+        }>(sql`/* upsertUserFinancialProfile:getOwner */
         SELECT i.id AS individual_id
         FROM users u
         JOIN individuals i ON i.id = u.individual_id
         WHERE u.id = ${userId}
-      `,
-  )
+      `)
+      : await transactionQuery<{
+          individual_id: string
+        }>(sql`/* upsertUserFinancialProfile:getExperienceSubject */
+        SELECT experience.subject_individual_id AS individual_id
+        FROM experiences experience
+        JOIN posts post ON post.id = experience.post_id
+        WHERE experience.post_id = ${experiencePostId}
+          AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
+          AND experience.subject_individual_id IS NOT NULL
+          AND experience.template_key IN ('credit_card', 'bank_account')
+          AND (
+            experience.subject_household_member_id IS NULL OR EXISTS (
+              SELECT 1 FROM household_members member
+              JOIN households household ON household.id = member.household_id
+              JOIN users subject ON subject.individual_id = member.individual_id
+              WHERE member.id = experience.subject_household_member_id
+                AND member.individual_id = experience.subject_individual_id
+                AND household.owner_user_id = ${userId} AND subject.deleted_at IS NULL
+            )
+          )
+      `)
   const individualId = ownerResult.rows[0]?.individual_id
-  assert(individualId, 404, 'User not found')
-
+  assert(
+    individualId,
+    404,
+    experiencePostId === undefined ? 'User not found' : 'Experience subject not found',
+  )
   const existingResult = await transactionQuery<{
     currency_code: CurrencyCode
   }>(sql`/* upsertUserFinancialProfile */
@@ -86,7 +137,7 @@ export async function upsertUserFinancialProfile(
       hard_inquiries_12m,
       cards_opened_24m
     )
-    VALUES (
+    SELECT
       ${individualId},
       ${input.credit_score_range ?? null},
       ${input.stated_income_range?.minimum.amount ?? null},
@@ -95,9 +146,8 @@ export async function upsertUserFinancialProfile(
       ${currency},
       ${input.years_of_credit_history ?? null},
       ${input.hard_inquiries_12m ?? null},
-      ${input.cards_opened_24m ?? null}
-    )
-    ON CONFLICT (individual_id) DO UPDATE SET `
+      ${input.cards_opened_24m ?? null}`
+  statement.append(sql` ON CONFLICT (individual_id) DO UPDATE SET `)
   if (updates.length === 0)
     updates.push(sql`currency_code = individual_financial_profiles.currency_code`)
   for (const [index, update] of updates.entries()) {
@@ -123,22 +173,14 @@ export async function upsertUserFinancialProfile(
       updated_at
   `)
 
-  let rows: UserFinancialProfileRow[]
-  try {
-    ;({ rows } = await transactionQuery<UserFinancialProfileRow>(statement))
-  } catch (err) {
-    const pgError = err as { code?: string }
-    if (pgError.code === '23503') assert(false, 422, 'currency must be supported')
-    if (pgError.code === '23514' || pgError.code === '22003') {
-      assert(false, 422, 'financial profile money is outside the supported range')
-    }
-    throw err
-  }
+  const { rows } = await transactionQuery<UserFinancialProfileRow>(statement)
   const row = rows[0]
   assert(
     row,
     409,
-    'Financial profile currency changed concurrently. Reload the profile and try again.',
+    experiencePostId === undefined
+      ? 'Financial profile currency changed concurrently. Reload the profile and try again.'
+      : 'The experience subject or financial profile changed. Reload and try again.',
   )
   const result = toUserFinancialProfile(row)
   await transactionQuery.commit()

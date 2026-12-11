@@ -66,6 +66,11 @@ export interface TopicsSearchResponseBody extends TopicsResponseBody {
 
 export interface PostResponseBody {
   post: Post
+  experience_subject?: {
+    individual_id: string
+    name: string | null
+    is_self: boolean
+  } | null
   html: string
   author_aside?: AuthorAside | null
   post_metrics?: PostMetrics

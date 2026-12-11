@@ -13,6 +13,7 @@ import type { PostFormProps } from './types'
 import type { Post, PostBroadcast, PostPrivacy } from '@/types/posts'
 
 export function usePostFormProtectedSubmit({
+  addApprovedCard,
   broadcast,
   contentLocked,
   experienceTemplateKey,
@@ -45,7 +46,10 @@ export function usePostFormProtectedSubmit({
   structuredData,
   title,
   userFinancialProfile,
+  subjectIndividualId,
+  profileBlocksSubmit,
 }: {
+  addApprovedCard?: boolean
   broadcast: PostBroadcast
   contentLocked: boolean
   experienceTemplateKey: ExperienceTemplateKey | null
@@ -78,6 +82,8 @@ export function usePostFormProtectedSubmit({
   structuredData: StructuredDataState
   title: string
   userFinancialProfile: PostFormProps['userFinancialProfile']
+  subjectIndividualId?: string
+  profileBlocksSubmit: boolean
 }) {
   const turnstile = useTurnstileToken(
     effectiveCommunitySlug ? 'communities.create-post' : 'posts.create',
@@ -95,6 +101,7 @@ export function usePostFormProtectedSubmit({
     onSubmitted,
     proofFile,
     submitInput: () => ({
+      addApprovedCard,
       broadcast,
       cfTurnstileResponse: turnstile.token ?? undefined,
       recaptchaToken: recaptchaTokenRef.current,
@@ -123,11 +130,13 @@ export function usePostFormProtectedSubmit({
       structuredData,
       title,
       userFinancialProfile,
+      subjectIndividualId,
     }),
   })
   const reviewMetrics = getReviewMetrics({ contentLocked, isAdmin, markdown, postType })
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (profileBlocksSubmit) return
     if (
       postType === 'experience' &&
       !contentLocked &&

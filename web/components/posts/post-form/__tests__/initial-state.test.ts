@@ -13,6 +13,7 @@ describe('toExperienceTopic', () => {
     expect(toExperienceTopic(makeTopic('card', 'credit_card'))).toEqual({
       id: 't1',
       name: 'Test Topic',
+      topicType: 'card',
       vertical: 'credit_card',
     })
   })
@@ -21,6 +22,7 @@ describe('toExperienceTopic', () => {
     expect(toExperienceTopic(makeTopic('bank_account', 'bank_account'))).toEqual({
       id: 't1',
       name: 'Test Topic',
+      topicType: 'bank_account',
       vertical: 'bank_account',
     })
   })
@@ -29,6 +31,7 @@ describe('toExperienceTopic', () => {
     expect(toExperienceTopic(makeTopic('rewards_program'))).toEqual({
       id: 't1',
       name: 'Test Topic',
+      topicType: 'rewards_program',
       vertical: null,
     })
   })
@@ -39,7 +42,7 @@ describe('getInitialStructuredData', () => {
     expect(getInitialStructuredData({})).toEqual({})
   })
 
-  it('returns structured data with topic_ids, topic_name and the default currency when only initialExperienceTopic provided', () => {
+  it('seeds the selected topic without saving the display currency as an explicit choice', () => {
     expect(
       getInitialStructuredData({
         initialExperienceTopic: { id: 't1', name: 'Chase Sapphire', vertical: 'credit_card' },
@@ -48,7 +51,6 @@ describe('getInitialStructuredData', () => {
       topic_ids: ['t1'],
       topic_name: 'Chase Sapphire',
       topic_template_key: 'credit_card',
-      currency: 'usd',
     })
   })
 

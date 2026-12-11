@@ -28,6 +28,7 @@
     "@modules/feed-query-builders": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@modules/utils": "workspace:^",
+    "@services/individuals-households": "workspace:^",
     "@ts-shared/experiences": "workspace:^",
     "@ts-shared/money": "workspace:^",
     "@voucha/types": "workspace:^",

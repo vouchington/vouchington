@@ -43,8 +43,9 @@ export function prepareDataForVertical(
   const next = Object.fromEntries(
     Object.entries(structuredData).filter(([key]) => !keysToRemove.has(key)),
   )
-  next.currency ??= userFinancialProfile?.currency ?? 'usd'
   if (!userFinancialProfile) return next
+  const hasDraftMoney = [...MONEY_KEYS].some(key => next[key] != null)
+  next.currency ??= hasDraftMoney ? 'usd' : userFinancialProfile.currency
 
   seedMissing(next, [
     ['credit_score_range', userFinancialProfile.credit_score_range],

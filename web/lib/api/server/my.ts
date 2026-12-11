@@ -13,7 +13,6 @@ import type {
   NotificationRedirectTargetResponseBody,
   NotificationsResponseBody,
   WebPushSubscriptionsResponseBody,
-  FinancialProfileResponseBody,
   ContributionStatusResponseBody,
   ContributionLimitAction,
   ReferralClickLogResponseBody,
@@ -29,6 +28,7 @@ type HeaderOptions = { headers?: Record<string, string> }
 type PaginationOptions = { after?: string; limit?: number; headers?: Record<string, string> }
 
 export { getMyCards } from './my-cards'
+export { getMyFinancialProfile, getMyExperienceSubjects } from './financial-profile'
 
 export const getMyProfile = cache(async (options?: HeaderOptions): Promise<ProfileResponseBody> =>
   serverApi.get<ProfileResponseBody>('/api/v1/my/profile', options),
@@ -129,11 +129,6 @@ export const getMyNotificationRedirectTarget = cache(
       `/api/v1/my/notifications/${notificationId}/redirect-target`,
       options,
     ),
-)
-
-export const getMyFinancialProfile = cache(
-  async (options?: HeaderOptions): Promise<FinancialProfileResponseBody> =>
-    serverApi.get<FinancialProfileResponseBody>('/api/v1/my/financial-profile', options),
 )
 
 const contributionStatusPath = (action?: ContributionLimitAction): string =>

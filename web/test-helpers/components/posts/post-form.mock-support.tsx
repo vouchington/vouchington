@@ -52,7 +52,14 @@ vi.mock(import('@/lib/api/client/images'), () => ({
 }))
 
 vi.mock(import('@/lib/api/client/financial-profile'), () => ({
+  getMyFinancialProfileClient: vi.fn<VitestLooseMock>(),
+  saveApprovedExperienceToProfile: vi.fn<VitestLooseMock>(),
   updateMyFinancialProfile: vi.fn<VitestLooseMock>(),
+}))
+
+vi.mock(import('@/lib/api/client/post-proof'), async importOriginal => ({
+  ...(await importOriginal()),
+  uploadPostProof: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(import('@/lib/api/client/entity-relations'), () => ({
@@ -109,13 +116,19 @@ vi.mock(import('../../../components/posts/topic-autocomplete'), () => ({
 }))
 
 import { createEntityRelation } from '@/lib/api/client/entity-relations'
-import { updateMyFinancialProfile } from '@/lib/api/client/financial-profile'
+import {
+  getMyFinancialProfileClient,
+  saveApprovedExperienceToProfile,
+  updateMyFinancialProfile,
+} from '@/lib/api/client/financial-profile'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import { createPost, updatePost } from '@/lib/api/client/post-mutations'
 
 export const mockCreatePost = vi.mocked(createPost)
 export const mockUpdatePost = vi.mocked(updatePost)
 export const mockPreviewMarkdown = vi.mocked(previewMarkdown)
+export const mockGetMyFinancialProfileClient = vi.mocked(getMyFinancialProfileClient)
+export const mockSaveApprovedExperienceToProfile = vi.mocked(saveApprovedExperienceToProfile)
 export const mockUpdateMyFinancialProfile = vi.mocked(updateMyFinancialProfile)
 export const mockCreateEntityRelation = vi.mocked(createEntityRelation)
 

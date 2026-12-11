@@ -5,22 +5,28 @@ import type { ExperienceFieldErrors } from '../experience-validation'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import { useDiscussionCategoryState } from './discussion-category-state'
 import { usePostImageState } from './image-state'
-import { getAudienceDefaults, getInitialStructuredData } from './initial-state'
+import { getInitialStructuredData } from './initial-state'
 import { useMarkdownPreview } from './markdown-preview'
 import { useReviewTopicState } from './review-topic-state'
 import { useTextareaAutoResize } from './textarea-auto-resize'
-import { communityPendingPostsHref } from '@/lib/links/entity-href'
 import type { PostFormProps } from './types'
 import { usePostFormProtectedSubmit } from './use-post-form-protected-submit'
+import { useExperienceProfileState } from './use-experience-profile-state'
+import { usePostFormCommunity } from './use-post-form-community'
 
 const emptyRelatedUrls: NonNullable<PostFormProps['initialRelatedUrls']> = []
-const emptyCommunityOptions: NonNullable<PostFormProps['communityOptions']> = []
 
 export function usePostFormController({
   postType,
   post,
   initialRelatedUrls = emptyRelatedUrls,
   userFinancialProfile,
+  initialFinancialProfileLoadFailed = false,
+  currentUserId,
+  currentUserName,
+  experienceSubjectOptions,
+  canManageExperienceProfile,
+  experienceProfileSubject,
   isAdmin = false,
   initialReviewTopic,
   initialReviewExperiences,
@@ -32,30 +38,23 @@ export function usePostFormController({
   communityVisibility,
   communityPendingRedirectPath,
   initialCommunitySlug,
-  communityOptions = emptyCommunityOptions,
+  communityOptions,
   onSubmitted,
 }: PostFormProps) {
   const { back, push } = useRouter()
   const isEdit = post !== undefined
+  const canManageProfile = canManageExperienceProfile ?? !isEdit
+  const canSaveExperienceProfile =
+    canManageProfile && (!isEdit || Boolean(experienceProfileSubject))
   const contentLocked = isEdit && post.can_edit_content === false
-  const [selectedCommunitySlug, setSelectedCommunitySlug] = useState(
-    communitySlug ?? initialCommunitySlug ?? '',
-  )
-  const selectedCommunity = communityOptions.find(
-    community => community.slug === selectedCommunitySlug,
-  )
-  const effectiveCommunitySlug = communitySlug ?? selectedCommunity?.slug
-  const effectiveCommunityId = communityId ?? selectedCommunity?.id
-  const effectiveCommunityVisibility = communityVisibility ?? selectedCommunity?.visibility
-  const effectivePendingRedirectPath =
-    communityPendingRedirectPath ??
-    (selectedCommunity?.post_approval_required_at
-      ? communityPendingPostsHref(selectedCommunity)
-      : undefined)
-  const audience = getAudienceDefaults({
+  const community = usePostFormCommunity({
     post,
-    communitySlug: effectiveCommunitySlug,
-    communityVisibility: effectiveCommunityVisibility,
+    communityId,
+    communitySlug,
+    communityVisibility,
+    communityPendingRedirectPath,
+    initialCommunitySlug,
+    communityOptions,
   })
   const [title, setTitle] = useState(post?.title ?? '')
   const [markdown, setMarkdown] = useState(post?.markdown ?? '')
@@ -68,8 +67,6 @@ export function usePostFormController({
     getInitialStructuredData({ post, initialExperienceTopic, userFinancialProfile }),
   )
   const [experienceFieldErrors, setExperienceFieldErrors] = useState<ExperienceFieldErrors>({})
-  const [broadcast, setBroadcast] = useState(audience.initialBroadcast)
-  const [privacy, setPrivacy] = useState(audience.initialPrivacy)
   const [isAnonymous, setIsAnonymous] = useState(
     experienceFollowUp?.isAnonymous ?? post?.is_anonymous ?? false,
   )
@@ -84,6 +81,20 @@ export function usePostFormController({
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [saveToProfile, setSaveToProfile] = useState(false)
   const [proofFile, setProofFile] = useState<File | null>(null)
+  const experienceProfile = useExperienceProfileState({
+    structuredData,
+    initialProfile: userFinancialProfile,
+    initialLoadFailed: initialFinancialProfileLoadFailed,
+    currentUserId,
+    initialSubjectId: experienceProfileSubject?.is_self
+      ? undefined
+      : experienceProfileSubject?.individual_id,
+    isEdit,
+    experienceTemplateKey,
+    setStructuredData,
+    setSaveToProfile,
+    onSubjectChange: () => setProofFile(null),
+  })
   const slugRef = useRef(post?.slug ?? '')
   const initialSlugRef = useRef(post?.slug ?? '')
   const hpWebsiteRef = useRef<HTMLInputElement>(null)
@@ -94,14 +105,15 @@ export function usePostFormController({
   const discussions = useDiscussionCategoryState(initialDiscussionCategories)
   const imageState = usePostImageState(post)
   const protectedSubmit = usePostFormProtectedSubmit({
-    broadcast,
+    addApprovedCard: experienceProfile.approvedCardOptIn?.checked,
+    broadcast: community.broadcast,
     contentLocked,
     experienceTemplateKey,
     followUpToPostId: experienceFollowUp?.id,
     discussions,
-    effectiveCommunityId,
-    effectiveCommunitySlug,
-    effectivePendingRedirectPath,
+    effectiveCommunityId: community.effectiveCommunityId,
+    effectiveCommunitySlug: community.effectiveCommunitySlug,
+    effectivePendingRedirectPath: community.effectivePendingRedirectPath,
     hpPhoneRef,
     hpWebsiteRef,
     imageState,
@@ -115,7 +127,7 @@ export function usePostFormController({
     onSubmitted,
     post,
     postType,
-    privacy,
+    privacy: community.privacy,
     proofFile,
     push,
     reviews,
@@ -125,34 +137,22 @@ export function usePostFormController({
     slugRef,
     structuredData,
     title,
-    userFinancialProfile,
+    userFinancialProfile: experienceProfile.profile,
+    subjectIndividualId: experienceProfile.subjectIndividualId,
+    profileBlocksSubmit: experienceProfile.loading,
   })
   const handleSlugChange = (value: string) => {
     slugRef.current = value
   }
-  const handleSelectedCommunityChange = (nextSlug: string) => {
-    setSelectedCommunitySlug(nextSlug)
-    const nextCommunity = communityOptions.find(community => community.slug === nextSlug)
-    const nextAudience = getAudienceDefaults({
-      communitySlug: nextCommunity?.slug,
-      communityVisibility: nextCommunity?.visibility,
-    })
-    setBroadcast(nextAudience.initialBroadcast)
-    setPrivacy(nextAudience.initialPrivacy)
-  }
   return {
     ...protectedSubmit,
-    audience,
-    broadcast,
-    communityOptions,
-    communitySlug,
+    ...community,
     contentLocked,
     clearExperienceFieldErrors: () => setExperienceFieldErrors({}),
     experienceFieldErrors,
     experienceTemplateKey,
     discussions,
     handleBack: back,
-    handleSelectedCommunityChange,
     handleSlugChange,
     hpPhoneRef,
     hpWebsiteRef,
@@ -168,7 +168,6 @@ export function usePostFormController({
     post,
     postType,
     preview,
-    privacy,
     proofFile,
     reviews,
     selectedReviewExperiences,
@@ -178,15 +177,11 @@ export function usePostFormController({
         [reviewExperienceAudience]: experiences,
       })),
     saveToProfile,
-    selectedCommunitySlug,
-    setBroadcast,
-    setExperienceFieldErrors,
     setExperienceTemplateKey,
     setIsAdvancedOpen,
     setIsAnonymous,
     setLanguage,
     setMarkdown,
-    setPrivacy,
     setProofFile,
     setSaveToProfile,
     setStructuredData,
@@ -194,6 +189,12 @@ export function usePostFormController({
     structuredData,
     textareaRef,
     title,
-    userFinancialProfile,
+    experienceProfile,
+    currentUserId,
+    currentUserName,
+    experienceSubjectOptions,
+    experienceProfileSubject,
+    canManageExperienceProfile: canManageProfile,
+    canSaveExperienceProfile,
   }
 }

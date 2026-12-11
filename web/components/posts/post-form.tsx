@@ -48,7 +48,7 @@ export function PostForm(props: PostFormProps) {
           />
         )}
         <PostTypeFields
-          contentLocked={form.contentLocked}
+          contentLocked={form.contentLocked || form.experienceProfile.loading}
           experienceFieldErrors={form.experienceFieldErrors}
           clearExperienceFieldErrors={form.clearExperienceFieldErrors}
           experienceTemplateKey={form.experienceTemplateKey}
@@ -57,17 +57,30 @@ export function PostForm(props: PostFormProps) {
           reviews={form.reviews}
           saveToProfile={form.saveToProfile}
           savedExperience={props.post}
+          approvedCardOptIn={form.experienceProfile.approvedCardOptIn}
           setExperienceTemplateKey={form.setExperienceTemplateKey}
           setSaveToProfile={form.setSaveToProfile}
           setStructuredData={form.setStructuredData}
           structuredData={form.structuredData}
-          userFinancialProfile={form.userFinancialProfile}
+          userFinancialProfile={form.experienceProfile.profile}
+          currentUserId={form.currentUserId}
+          currentUserName={form.currentUserName}
+          experienceSubjectOptions={form.experienceSubjectOptions}
+          selectedExperienceSubjectId={form.experienceProfile.selectedSubjectId}
+          experienceProfileSubject={form.experienceProfileSubject}
+          canManageExperienceProfile={form.canManageExperienceProfile}
+          canSaveExperienceProfile={form.canSaveExperienceProfile}
+          experienceProfileLoading={form.experienceProfile.loading}
+          experienceProfileError={form.experienceProfile.error}
+          onExperienceSubjectChange={form.experienceProfile.handleSubjectChange}
+          onRetryExperienceProfile={form.experienceProfile.handleRetry}
         />
         {!form.isEdit && (form.postType === 'review' || form.postType === 'experience') && (
           <div className='space-y-2'>
             <Label htmlFor='post-proof-file'>{t('shared.proof.optionalFileLabel')}</Label>
             <p>{t('shared.proof.privacy')}</p>
             <Input
+              key={form.experienceProfile.selectedSubjectId}
               id='post-proof-file'
               type='file'
               accept='image/png,image/jpeg,application/pdf'
@@ -149,6 +162,7 @@ export function PostForm(props: PostFormProps) {
           onCancel={form.handleBack}
           disabled={
             form.submit.isSubmitting ||
+            form.experienceProfile.loading ||
             form.imageState.isUploading ||
             (form.proofFile !== null &&
               (form.proofFile.size === 0 ||

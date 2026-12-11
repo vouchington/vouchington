@@ -1,5 +1,6 @@
 import { persistExperience } from '@services/experiences/persist'
-import type { QueryOptions } from '@data-stores/psql/types'
+import { resolveExperienceSubject } from '@services/experiences/subjects'
+import type { TransactionQuery } from '@data-stores/psql/types'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import type { PrivateUser } from '@services/users/types'
 import type { CreatePostInput } from '../types.mts'
@@ -8,6 +9,7 @@ import type { CreatePostDefaults } from './validation.mts'
 import type { PostScope } from './community-scope-types.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import createHttpError from 'http-errors'
 import { createPostTextEmbeddingContent, createPostModerationContent } from '../content.mts'
 import { setPostClearanceStatus } from '@services/post-clearance'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
@@ -27,17 +29,25 @@ export async function insertPost({
   creator: PrivateUser
   defaults: CreatePostDefaults
   isAdminCreator: boolean
-  options: QueryOptions
+  options: { query: TransactionQuery }
   provenance: ContentProvenance
   scope: PostScope
   sourceUrlId?: string
   updates: CreatePostInput
 }) {
+  const subject =
+    defaults.postType === 'experience'
+      ? await resolveExperienceSubject(
+          creator,
+          updates.subject_individual_id?.toLowerCase(),
+          options.query,
+        )
+      : null
   const experienceSeriesId = updates.follow_up_to_post_id
     ? await resolveExperienceSeries(
         creator.id,
         updates.follow_up_to_post_id,
-        creator.individual_id ?? null,
+        subject?.individualId ?? null,
         defaults.isAnonymous,
         options,
       )
@@ -102,14 +112,27 @@ export async function insertPost({
       options,
     )
   }
-  if (defaults.postType === 'experience') {
-    await persistExperience(
-      post.id,
-      updates.experience_template_key,
-      updates.structured_data,
-      creator.individual_id ?? null,
-      options,
-    )
+  if (subject) {
+    try {
+      await persistExperience(
+        post.id,
+        updates.experience_template_key,
+        updates.structured_data,
+        subject,
+        options,
+      )
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        'constraint' in err &&
+        err.constraint === 'fk_experiences__subject_household_member_id'
+      ) {
+        throw createHttpError(409, 'Experience subject is no longer in your household', {
+          cause: err,
+        })
+      }
+      throw err
+    }
   }
   if (isAdminCreator) {
     await setPostClearanceStatus(

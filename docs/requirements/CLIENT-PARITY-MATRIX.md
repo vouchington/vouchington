@@ -846,6 +846,24 @@ Swift and .NET adoption of the timeline, summary, and referral links is pending.
 clients continue to use their existing experience search, post detail, and topic navigation.
 MCP keeps the existing topic insights option.
 
+## Household experience subjects
+
+The experience composer defaults to the author. A household owner can choose an individual from
+`GET /api/v1/my/experience-subjects`. Prefill uses that individual's financial profile through the
+optional `subject_individual_id` query parameter on `GET /api/v1/my/financial-profile`. Experience
+creation accepts the same optional subject ID. An opted-in financial profile update uses
+`PUT /api/v1/my/financial-profile?experience_post_id=<id>` after saving the post. Only the author
+and administrators receive the private subject in the REST detail response. Removing the
+authorizing membership clears the private link.
+
+For approved card applications, web offers a separate unchecked option to add the primary card or
+rewards-program status. After publishing, web uses
+`PUT /api/v1/my/experience-profile-records/:postId` to save it for the report's subject.
+
+Web supports the household chooser and profile sync. Swift and .NET adoption is pending. Released
+clients can continue omitting the fields and creating experiences about themselves. MCP retains its
+existing author-subject behavior.
+
 ## Web search pages
 
 `GET /api/v1/web-search` and MCP `search_web` accept `after`, the opaque `page_info.end_cursor` of

@@ -46558,6 +46558,18 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/my/financial-profile": {
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "subject_individual_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
     "GET:/api/v1/my/friend-recommendations": {
       "query": {
         "properties": {
@@ -50746,6 +50758,10 @@
           "title": {
             "type": "string"
           },
+          "subject_individual_id": {
+            "format": "uuid",
+            "type": "string"
+          },
           "url": {
             "type": "string"
           },
@@ -52522,6 +52538,10 @@
           "title": {
             "type": "string"
           },
+          "subject_individual_id": {
+            "format": "uuid",
+            "type": "string"
+          },
           "url": {
             "type": "string"
           },
@@ -53319,9 +53339,31 @@
         "type": "object"
       }
     },
+    "PUT:/api/v1/my/experience-profile-records/:postId": {
+      "path": {
+        "properties": {
+          "postId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["postId"],
+        "type": "object"
+      }
+    },
     "PUT:/api/v1/my/financial-profile": {
       "body": {
         "$ref": "#/components/schemas/UserFinancialProfileInput"
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "experience_post_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "PUT:/api/v1/my/landing-pages/:pageId/items": {

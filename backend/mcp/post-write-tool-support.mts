@@ -24,7 +24,14 @@ export function postWriteParameters(
   const fields = Object.fromEntries(
     Object.entries(properties).filter(
       ([name]) =>
-        !['hp_website', 'hp_phone', 'cf_turnstile_response', 'recaptcha_token'].includes(name) &&
+        ![
+          'hp_website',
+          'hp_phone',
+          'cf_turnstile_response',
+          'recaptcha_token',
+          // Post scopes alone do not grant access to household financial profiles.
+          'subject_individual_id',
+        ].includes(name) &&
         !(operation.startsWith('POST:') && name === 'root_post_id') &&
         !(
           operation.startsWith('PATCH:') &&

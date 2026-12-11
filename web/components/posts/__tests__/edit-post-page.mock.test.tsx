@@ -137,6 +137,7 @@ describe('EditPostPage — experience topic hydration', () => {
     expect(initialTopic).toEqual({
       id: 'topic-1',
       name: 'Chase Sapphire Preferred',
+      topicType: 'card',
       vertical: 'credit_card',
     })
   })
@@ -155,6 +156,7 @@ describe('EditPostPage — experience topic hydration', () => {
     expect(initialTopic).toEqual({
       id: 'topic-2',
       name: 'Chase Total Checking',
+      topicType: 'bank_account',
       vertical: 'bank_account',
     })
   })

@@ -19,10 +19,7 @@ export async function EditPostPage({ id, postType, title }: Props) {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
 
-  const [postData, financialProfileData] = await Promise.all([
-    getPost(id),
-    postType === 'experience' ? getMyFinancialProfile().catch(() => null) : Promise.resolve(null),
-  ])
+  const postData = await getPost(id)
   if (!postData) notFound()
 
   const post = postData.post
@@ -31,6 +28,17 @@ export async function EditPostPage({ id, postType, title }: Props) {
   if (user.id !== post.created_by_id && !user.roles.includes('administrator')) {
     redirect(`/${slug}/${id}`)
   }
+
+  const canManageExperienceProfile = postType === 'experience' && user.id === post.created_by_id
+  const experienceProfileSubject = postData.experience_subject ?? null
+  const financialProfileData =
+    canManageExperienceProfile && experienceProfileSubject
+      ? await getMyFinancialProfile({
+          subjectIndividualId: experienceProfileSubject.individual_id,
+        })
+          .then(data => ({ data, failed: false }))
+          .catch(() => ({ data: null, failed: true }))
+      : { data: null, failed: false }
 
   const experienceTopicId =
     postType === 'experience'
@@ -82,7 +90,12 @@ export async function EditPostPage({ id, postType, title }: Props) {
           postType={postType}
           post={post}
           isAdmin={user.roles.includes('administrator')}
-          userFinancialProfile={financialProfileData?.financial_profile ?? null}
+          userFinancialProfile={financialProfileData.data?.financial_profile ?? null}
+          initialFinancialProfileLoadFailed={financialProfileData.failed}
+          currentUserId={user.id}
+          currentUserName={user.username ?? undefined}
+          canManageExperienceProfile={canManageExperienceProfile}
+          experienceProfileSubject={experienceProfileSubject}
           communityVisibility={communityData?.community.visibility}
           initialExperienceTopic={initialExperienceTopic}
           initialReviewExperiences={initialReviewExperiences}

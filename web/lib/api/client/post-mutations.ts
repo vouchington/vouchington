@@ -26,6 +26,7 @@ interface CreatePostOptions {
   recaptcha_token?: string
   experience_template_key?: string | null
   structured_data?: unknown
+  subject_individual_id?: string
   declared_language?: string | null
   categories?: Array<{ type: 'topic'; topic_id: string } | { type: 'hashtag'; hashtag: string }>
 }

@@ -7212,6 +7212,9 @@ importers:
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
+      '@services/individuals-households':
+        specifier: workspace:^
+        version: link:../individuals-households
       '@ts-shared/experiences':
         specifier: workspace:^
         version: link:../../../ts-shared/experiences

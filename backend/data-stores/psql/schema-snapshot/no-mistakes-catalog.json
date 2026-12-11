@@ -2402,6 +2402,10 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_domain_blocklist_hostname_block_source()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  UPDATE url_hostname_blocks block\n  SET blocked_source = CASE NEW.type\n    WHEN 'email' THEN 'email_blocklist'::url_hostname_block_sources\n    ELSE 'url_blocklist'::url_hostname_block_sources\n  END\n  WHERE block.domain_blocklist_source_id = NEW.id\n    AND block.lifted_at IS NULL\n    AND block.blocked_source IS DISTINCT FROM CASE NEW.type\n      WHEN 'email' THEN 'email_blocklist'::url_hostname_block_sources\n      ELSE 'url_blocklist'::url_hostname_block_sources\n    END;\n  IF NEW.type = 'url' THEN\n    UPDATE url_hostnames host\n    SET publicly_introduced_at = COALESCE(host.publicly_introduced_at, CURRENT_TIMESTAMP)\n    FROM blocklisted_domains domain\n    WHERE domain.source_id = NEW.id\n      AND domain.url_hostname_id = host.id\n      AND host.publicly_introduced_at IS NULL;\n  END IF;\n  RETURN NULL;\nEND;\n$function$\n",
       "returnsSet": false
     },
+    "fn_update_experience_subject_on_membership_removal()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_experience_subject_on_membership_removal()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF OLD.subject_household_member_id IS NOT NULL AND NEW.subject_household_member_id IS NULL THEN\n    NEW.subject_individual_id := NULL;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "returnsSet": false
+    },
     "fn_update_media_delivery_change_authority()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_media_delivery_change_authority()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE current_generation bigint; current_desired_state media_delivery_desired_states;\nBEGIN\n  -- lock-reason: prevents: admitting delivery history for a superseded generation; writer: reconcileUnauthorizedMediaDeliveryRecord advances media_delivery_registry_records.\n  SELECT generation, desired_state INTO current_generation, current_desired_state FROM media_delivery_registry_records\n    WHERE id = NEW.media_delivery_registry_record_id FOR NO KEY UPDATE;\n  IF current_generation IS DISTINCT FROM NEW.generation THEN RETURN NULL; END IF;\n  NEW.desired_state := current_desired_state;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
@@ -59298,17 +59302,6 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
-        },
-        "subject_individual_id": {
-          "collation": null,
-          "comment": "Subject shared by each member of the series.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
           "ordinalPosition": 3
         }
       },
@@ -59333,16 +59326,6 @@
           "referencedColumns": ["id"],
           "referencedTable": "retained_post_identities",
           "validated": true
-        },
-        "fk_experience_series__subject_individual_id": {
-          "columns": ["subject_individual_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (subject_individual_id) REFERENCES individuals(id) ON DELETE SET NULL",
-          "onDelete": "SET NULL",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "individuals",
-          "validated": true
         }
       },
       "hasDescendants": true,
@@ -59366,30 +59349,6 @@
           ],
           "live": true,
           "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_experience_series__subject_individual_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_experience_series__subject_individual_id ON ONLY public.experience_series USING btree (subject_individual_id) WHERE (subject_individual_id IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "subject_individual_id",
-              "descending": false,
-              "expression": "subject_individual_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(subject_individual_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -59561,7 +59520,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 9
+          "ordinalPosition": 10
         },
         "occurred_on": {
           "collation": null,
@@ -59618,6 +59577,17 @@
           "nullable": false,
           "ordinalPosition": 1
         },
+        "subject_household_member_id": {
+          "collation": null,
+          "comment": "Membership authorizing an experience about someone other than its author.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 9
+        },
         "subject_individual_id": {
           "collation": null,
           "comment": "Individual whose first-hand experience is reported.",
@@ -59651,6 +59621,16 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "posts",
+          "validated": true
+        },
+        "fk_experiences__subject_household_member_id": {
+          "columns": ["subject_household_member_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (subject_household_member_id) REFERENCES household_members(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "household_members",
           "validated": true
         },
         "fk_experiences__subject_individual_id": {
@@ -59694,6 +59674,30 @@
           ],
           "live": true,
           "predicate": "(outcome IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_experiences__subject_household_member_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_experiences__subject_household_member_id ON public.experiences USING btree (subject_household_member_id) WHERE (subject_household_member_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_household_member_id",
+              "descending": false,
+              "expression": "subject_household_member_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(subject_household_member_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -59801,7 +59805,11 @@
         "forced": false,
         "policies": {}
       },
-      "triggers": {},
+      "triggers": {
+        "trigger_experiences_clear_subject_on_membership_removal": {
+          "definition": "CREATE TRIGGER trigger_experiences_clear_subject_on_membership_removal BEFORE UPDATE OF subject_household_member_id ON public.experiences FOR EACH ROW EXECUTE FUNCTION fn_update_experience_subject_on_membership_removal()"
+        }
+      },
       "uniqueConstraints": {}
     },
     "facebook_accounts": {

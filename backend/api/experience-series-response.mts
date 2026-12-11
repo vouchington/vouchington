@@ -7,6 +7,7 @@ import {
 import type { PrivateUser } from '@services/users/types'
 import type { Post } from '@voucha/types/entities/post'
 import type { ExperienceSeriesMember } from '@voucha/types/entities/experience'
+import { getPrivateExperienceSubject } from '@services/experiences/subjects'
 import { setPublicCacheHeaders } from './cache-headers.mts'
 import { nativePostResponse } from './native-experience-response.mts'
 
@@ -26,16 +27,32 @@ export async function postListWithExperienceSeries<T extends Post | null | undef
   return { posts }
 }
 
-export async function postDetailWithExperienceSeries(
+export function postDetailExperienceFields(
   ctx: Context,
-  currentUser: PrivateUser | null | undefined,
+  currentUser: PrivateUser | null,
   post: Post,
   response: Record<string, unknown>,
   canUpdatePost: boolean,
 ) {
   if (post.post_type !== 'experience' || isNativeClientTransportRequest(ctx.req)) {
-    return nativePostResponse(ctx, response)
+    return { post: nativePostResponse(ctx, response) }
   }
+  const experienceSubject = getPrivateExperienceSubject(currentUser, post)
+  return {
+    post: Promise.resolve(experienceSubject).then(subject =>
+      postDetailWithExperienceSeries(currentUser, post, response, canUpdatePost, Boolean(subject)),
+    ),
+    experience_subject: experienceSubject,
+  }
+}
+
+async function postDetailWithExperienceSeries(
+  currentUser: PrivateUser | null | undefined,
+  post: Post,
+  response: Record<string, unknown>,
+  canUpdatePost: boolean,
+  hasActiveSubject: boolean,
+) {
   const rows = await readExperienceSeries(currentUser, [post.id], 'detail')
   const previous: ExperienceSeriesMember[] = []
   const next: ExperienceSeriesMember[] = []
@@ -46,7 +63,8 @@ export async function postDetailWithExperienceSeries(
   }
   return {
     ...response,
-    ...(currentUser?.id === post.created_by_id &&
+    ...(hasActiveSubject &&
+      currentUser?.id === post.created_by_id &&
       !post.archived_at && { can_add_experience_follow_up: true }),
     ...(canUpdatePost && rows.length > 0 && { experience_series_anonymity_locked: true }),
     ...(currentUser && rows.length > 0 && { can_follow_experience_series: true }),

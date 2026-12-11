@@ -1,12 +1,24 @@
 import onError from '@/lib/on-error'
-import { updateMyFinancialProfile } from '@/lib/api/client/financial-profile'
+import {
+  saveApprovedExperienceToProfile,
+  updateMyFinancialProfile,
+} from '@/lib/api/client/financial-profile'
 import type { StructuredDataState } from '../experience-fields-state'
 import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
 import type { FinancialProfile } from '@/types/my'
 
+export async function addApprovedExperienceToProfile(postId: string): Promise<void> {
+  try {
+    await saveApprovedExperienceToProfile(postId)
+  } catch (err) {
+    onError(err, { fallback: 'The post was saved. The card could not be added to the profile.' })
+  }
+}
+
 export async function updateProfileFromStructuredData(
   structuredData: StructuredDataState,
-  currentProfile?: FinancialProfile | null,
+  currentProfile: FinancialProfile | null | undefined,
+  experiencePostId: string,
 ): Promise<void> {
   try {
     const profilePayload: Parameters<typeof updateMyFinancialProfile>[0] = {}
@@ -42,11 +54,11 @@ export async function updateProfileFromStructuredData(
       profilePayload.hard_inquiries_12m = structuredData.hard_inquiries_12m as number | null
     if (structuredData.cards_opened_24m !== undefined)
       profilePayload.cards_opened_24m = structuredData.cards_opened_24m as number | null
-    if (Object.keys(profilePayload).length > 0) await updateMyFinancialProfile(profilePayload)
+    if (Object.keys(profilePayload).length > 0)
+      await updateMyFinancialProfile(profilePayload, experiencePostId)
   } catch (err) {
     onError(err, {
-      fallback:
-        'Post saved, but profile could not be updated. Please update your profile manually.',
+      fallback: 'The post was saved. The financial profile could not be updated.',
     })
   }
 }

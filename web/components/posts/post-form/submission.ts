@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import {
   createCommunityPost,
   createPost,
-  setPostImages,
+  type setPostImages,
   updatePost,
 } from '@/lib/api/client/post-mutations'
 import type { PostMutationResponseBody } from '@/types/api-responses'
@@ -10,8 +10,9 @@ import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
 import type { StructuredDataState, ExperienceTemplateKey } from '../experience-fields-state'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import type { ImageEntry } from '../post-form-images-fieldset'
+import { syncImages } from './image-state'
 import { linkRelatedUrls } from './related-url-links'
-import { updateProfileFromStructuredData } from './profile-sync'
+import { addApprovedExperienceToProfile, updateProfileFromStructuredData } from './profile-sync'
 import { syncReviewRatings } from './rating-sync'
 import { getPostStructuredData, hasExperienceSubmissionChanged } from './structured-data'
 import type { RelatedUrl } from './types'
@@ -19,6 +20,7 @@ import type { FinancialProfile } from '@/types/my'
 import { getPostImageUpdateFailureMessage } from '@/lib/api/image-placement-limit'
 
 export interface SubmitPostInput {
+  addApprovedCard?: boolean
   broadcast: PostBroadcast
   /** Cloudflare Turnstile token; required by the backend when creating (not editing) a post. */
   cfTurnstileResponse?: string
@@ -49,6 +51,7 @@ export interface SubmitPostInput {
   structuredData: StructuredDataState
   title: string
   userFinancialProfile?: FinancialProfile | null
+  subjectIndividualId?: string
 }
 
 export class PostSavedWithRatingError extends Error {
@@ -78,8 +81,13 @@ export async function submitPost(
     ? await updateExistingPost(input, uploadedImages, postImageLimitMessage)
     : await createNewPost(input, uploadedImages)
 
-  if (input.postType === 'experience' && input.saveToProfile)
-    await updateProfileFromStructuredData(input.structuredData, input.userFinancialProfile)
+  if (input.postType === 'experience' && input.saveToProfile) {
+    const { structuredData, userFinancialProfile } = input
+    await updateProfileFromStructuredData(structuredData, userFinancialProfile, result.post.id)
+  }
+  if (input.postType === 'experience' && !input.isEdit && input.addApprovedCard) {
+    await addApprovedExperienceToProfile(result.post.id)
+  }
   return result
 }
 
@@ -103,7 +111,7 @@ async function updateExistingPost(
       !input.contentLocked &&
       hasExperienceSubmissionChanged(input, post) && {
         experience_template_key: input.experienceTemplateKey,
-        structured_data: getPostStructuredData(input),
+        structured_data: getPostStructuredData(input, input.userFinancialProfile?.currency),
       }),
   })
 
@@ -144,6 +152,7 @@ async function createNewPost(
       experience_template_key: input.experienceTemplateKey,
       ...(input.followUpToPostId && { follow_up_to_post_id: input.followUpToPostId }),
       structured_data: getPostStructuredData(input),
+      ...(input.subjectIndividualId && { subject_individual_id: input.subjectIndividualId }),
     }),
     review_experience_ids: input.reviewExperienceIds,
     hp_website: input.hpWebsite,
@@ -181,20 +190,4 @@ function serializeDiscussionCategories(
     if (hashtag) serialized.push({ type: 'hashtag', hashtag })
   }
   return serialized
-}
-
-async function syncImages(
-  saved: Post,
-  post: Post,
-  uploadedImages: Parameters<typeof setPostImages>[1],
-): Promise<void> {
-  const originalImages = post.images ?? []
-  const originalById = new Map(originalImages.map(img => [img.image_id, img]))
-  const imagesChanged =
-    uploadedImages.length !== originalImages.length ||
-    uploadedImages.some(img => {
-      const orig = originalById.get(img.image_id)
-      return !orig || img.order_index !== orig.order_index || img.caption !== orig.caption
-    })
-  if (imagesChanged) await setPostImages(saved.id, uploadedImages)
 }

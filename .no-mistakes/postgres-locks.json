@@ -37,6 +37,11 @@
       "category": "for-share"
     },
     {
+      "key": "04ba96e1b27fcab17ee362f55ece71d9#1",
+      "file": "backend/services/posts/experience-series-write.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "054a246644bfb48598389e7d9b05a566#1",
       "file": "backend/services/data-retention/security-record-page.mts",
       "category": "skip-locked"
@@ -747,11 +752,6 @@
       "category": "for-update"
     },
     {
-      "key": "799ef35b320dba631e64d74d9c2acf0e#1",
-      "file": "backend/services/posts/experience-series-write.mts",
-      "category": "for-no-key-update"
-    },
-    {
       "key": "7a33625f74b7ac658d7670e250134227#1",
       "file": "backend/services/urls/hacker-news-references-write.mts",
       "category": "for-update"
@@ -920,6 +920,11 @@
       "key": "9cc127098f2badfef0c2285ea5653006#1",
       "file": "backend/services/memberships/provider-source.mts",
       "category": "for-update"
+    },
+    {
+      "key": "9cd8a512d472754ec37aeba0e369318e#1",
+      "file": "backend/services/posts/experience-series-write.mts",
+      "category": "for-key-share"
     },
     {
       "key": "9d38f8184d456efd178c68ce24aab3f8#1",
@@ -1130,11 +1135,6 @@
       "key": "bd92abf52bcf449d84b99559cbf4fe87#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "be2229b5a9ef8fbbae3b8a678ed0fee4#1",
-      "file": "backend/services/posts/experience-series-write.mts",
-      "category": "for-key-share"
     },
     {
       "key": "bf677ea8539a189f47e1e287758ae39f#1",

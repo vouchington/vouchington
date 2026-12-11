@@ -54,6 +54,11 @@ export interface FinancialProfileResponseBody {
   financial_profile: FinancialProfile | null
 }
 
+export interface MyExperienceSubjectsResponseBody {
+  results: Array<{ individual_id: string; name: string | null }>
+  page_info: PageInfo
+}
+
 export interface IdentityResponseBody {
   identity: PrivateIdentity
 }

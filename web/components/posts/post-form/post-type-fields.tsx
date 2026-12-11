@@ -2,14 +2,16 @@
 
 import type { Dispatch, SetStateAction } from 'react'
 import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields-state'
-import { ExperienceComposer } from '../experience-composer'
+import { ExperienceComposer, type ApprovedCardOptIn } from '../experience-composer'
 import { DiscussionFields, type DiscussionCategoryEntry } from '../discussion-fields'
 import { ReviewTopicsFieldset, type ReviewTopicEntry } from '../post-form-sections'
 import type { FinancialProfile } from '@/types/my'
 import type { Post, PostType } from '@/types/posts'
 import type { ExperienceFieldErrors } from '../experience-validation'
+import type { MyExperienceSubjectsResponseBody, PostResponseBody } from '@/types/api-responses'
 
 export function PostTypeFields({
+  approvedCardOptIn,
   contentLocked,
   clearExperienceFieldErrors,
   experienceFieldErrors,
@@ -24,7 +26,19 @@ export function PostTypeFields({
   setStructuredData,
   structuredData,
   userFinancialProfile,
+  currentUserId,
+  currentUserName,
+  experienceSubjectOptions,
+  selectedExperienceSubjectId,
+  experienceProfileSubject,
+  canManageExperienceProfile = true,
+  canSaveExperienceProfile = canManageExperienceProfile,
+  experienceProfileLoading = false,
+  experienceProfileError = false,
+  onExperienceSubjectChange,
+  onRetryExperienceProfile,
 }: {
+  approvedCardOptIn?: ApprovedCardOptIn
   contentLocked: boolean
   clearExperienceFieldErrors: () => void
   experienceFieldErrors: ExperienceFieldErrors
@@ -39,17 +53,40 @@ export function PostTypeFields({
   setStructuredData: Dispatch<SetStateAction<StructuredDataState>>
   structuredData: StructuredDataState
   userFinancialProfile?: FinancialProfile | null
+  currentUserId?: string
+  currentUserName?: string
+  experienceSubjectOptions?: MyExperienceSubjectsResponseBody['results']
+  selectedExperienceSubjectId?: string
+  experienceProfileSubject?: PostResponseBody['experience_subject']
+  canManageExperienceProfile?: boolean
+  canSaveExperienceProfile?: boolean
+  experienceProfileLoading?: boolean
+  experienceProfileError?: boolean
+  onExperienceSubjectChange?: (individualId: string) => void
+  onRetryExperienceProfile?: () => void
 }) {
   return (
     <>
       {postType === 'experience' && (
         <ExperienceComposer
+          approvedCardOptIn={approvedCardOptIn}
           templateKey={experienceTemplateKey}
           onTemplateChange={setExperienceTemplateKey}
           data={structuredData}
           onChange={setStructuredData}
           profile={userFinancialProfile}
           savedExperience={savedExperience}
+          currentUserId={currentUserId}
+          currentUserName={currentUserName}
+          subjectOptions={experienceSubjectOptions}
+          selectedSubjectId={selectedExperienceSubjectId}
+          profileSubject={experienceProfileSubject}
+          canManageProfile={canManageExperienceProfile}
+          canSaveProfile={canSaveExperienceProfile}
+          profileLoading={experienceProfileLoading}
+          profileError={experienceProfileError}
+          onSubjectChange={onExperienceSubjectChange}
+          onRetryProfile={onRetryExperienceProfile}
           saveToProfile={saveToProfile}
           onSaveToProfileChange={setSaveToProfile}
           disabled={contentLocked}

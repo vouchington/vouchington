@@ -120,11 +120,17 @@ export async function insertTestHouseholdMembership(options: {
   return rows[0]!
 }
 
-export async function deleteTestHouseholdMembership(membershipId: string): Promise<void> {
-  await write(sql`/* deleteTestHouseholdMembership */
+export async function deleteTestHouseholdMembership(
+  membershipId: string,
+  options?: Parameters<typeof write>[1],
+): Promise<void> {
+  await write(
+    sql`/* deleteTestHouseholdMembership */
     DELETE FROM household_members
     WHERE id = ${membershipId}
-  `)
+  `,
+    options,
+  )
 }
 
 // households, household_members are this test's own fixtures; individuals, users are also joined
