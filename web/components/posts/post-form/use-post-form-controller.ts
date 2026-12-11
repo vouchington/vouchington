@@ -32,7 +32,7 @@ export function usePostFormController(props: PostFormProps) {
     initialReviewTopic,
     initialReviewExperiences,
     initialExperienceTopic,
-    initialExperienceTemplateKey,
+    initialExperienceTemplateKey = null,
     experienceFollowUp,
     initialDiscussionCategories,
     communityId,
@@ -63,9 +63,9 @@ export function usePostFormController(props: PostFormProps) {
   const [experienceTemplateKey, setExperienceTemplateKey] = useState<ExperienceTemplateKey | null>(
     post
       ? ((post.experience_template_key as ExperienceTemplateKey | null) ?? null)
-      : ((initialExperienceTopic
-          ? initialExperienceTopic.vertical
-          : initialExperienceTemplateKey) ?? null),
+      : initialExperienceTopic
+        ? initialExperienceTopic.vertical
+        : initialExperienceTemplateKey,
   )
   const [structuredData, setStructuredData] = useState(() => getInitialStructuredData(props))
   const [experienceFieldErrors, setExperienceFieldErrors] = useState<ExperienceFieldErrors>({})

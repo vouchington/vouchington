@@ -1,4 +1,4 @@
-import { findExperienceTemplateKey } from '@ts-shared/experiences'
+import { toBuiltInExperienceTemplateKey } from '@ts-shared/experiences/template-labels'
 import type { AudienceDefaults } from './types'
 import type { Post } from '@/types/posts'
 import {
@@ -49,7 +49,7 @@ export function toExperienceTopic(
     id: topic.id,
     name: topic.name,
     ...(topic.topic_type && { topicType: topic.topic_type }),
-    vertical: findExperienceTemplateKey(topic.experience_template_key ?? undefined) ?? null,
+    vertical: toBuiltInExperienceTemplateKey(topic.experience_template_key),
   }
 }
 

@@ -102,14 +102,6 @@ export const EXPERIENCE_TEMPLATES = {
   }),
 } satisfies Record<BuiltInExperienceTemplateKey, ExperienceTemplate>
 
-export function findExperienceTemplateKey(
-  value: string | undefined,
-): BuiltInExperienceTemplateKey | undefined {
-  return value && Object.hasOwn(EXPERIENCE_TEMPLATES, value)
-    ? (value as BuiltInExperienceTemplateKey)
-    : undefined
-}
-
 export function findExperienceTemplateForGuide(
   slug: string,
 ): BuiltInExperienceTemplateKey | undefined {
