@@ -11,6 +11,7 @@ import { assertReviewTopicsAllowReviews } from './validate-review-topic-ratings.
 import assert from 'http-assert'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
+import { assertRatingCountBelowLimit, assertRatingsNotAllSame } from './post-ratings/validation.mts'
 import { deletePostRatingRecord } from './post-ratings/delete.mts'
 import { createPostRevision } from '@services/post-revisions'
 import { recordPostPublicationChange } from '@services/post-publication'
@@ -33,21 +34,6 @@ async function settlePostRatingEffects(postId: string, topicIds: string[]): Prom
     onError(new Error('Post-rating RSS discoverability preparation failed', { cause: err }))
   }
   await entityAdmission
-}
-
-async function assertRatingsNotAllSame(query: TransactionQuery, postId: string) {
-  const { rows } = await query(sql`/* assertRatingsNotAllSame */
-    SELECT COUNT(*) AS total, COUNT(DISTINCT rating) AS distinct_ratings
-    FROM post_review_topic_ratings
-    WHERE post_id = ${postId}
-  `)
-  const total = Number(rows[0].total)
-  const distinctRatings = Number(rows[0].distinct_ratings)
-  assert(
-    total < 2 || distinctRatings > 1,
-    422,
-    'Ratings must not all be the same when comparing multiple topics',
-  )
 }
 
 type NewPostRating = { topic_id: string; rating: number; order_index: number }
@@ -133,23 +119,6 @@ async function addPostRatingInTransaction(
     reason: 'post_ratings_changed',
     impactedTopicIds: [input.topic_id],
   })
-}
-
-async function assertRatingCountBelowLimit(
-  query: TransactionQuery,
-  postId: string,
-  maxItems: number,
-) {
-  const { rows } = await query(sql`/* assertRatingCountBelowLimit */
-    SELECT COUNT(*)::int AS total
-    FROM post_review_topic_ratings
-    WHERE post_id = ${postId}
-  `)
-  assert(
-    Number(rows[0].total) < maxItems,
-    422,
-    `Review topic ratings must not exceed ${maxItems} items`,
-  )
 }
 
 export async function updatePostRating(

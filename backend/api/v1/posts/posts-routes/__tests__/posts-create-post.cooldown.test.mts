@@ -58,8 +58,11 @@ describe('POST /api/v1/posts posting cooldown', () => {
       ])
       expect(responses.filter(response => response.status === 201)).toHaveLength(1)
       const rejected = responses.find(response => response.status !== 201)!
-      expect([409, 429]).toContain(rejected.status)
-      if (rejected.status === 429) expect(rejected.body.code).toBe(POSTING_COOLDOWN)
+      expect(rejected).toMatchObject(
+        rejected.status === 429
+          ? { status: 429, body: { code: POSTING_COOLDOWN } }
+          : { status: 409 },
+      )
       await request.post('/api/v1/posts').send(body).expect(429)
     } finally {
       restoreConfig()

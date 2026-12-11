@@ -1,6 +1,19 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import { recordPostPublicationChange } from '@services/post-publication'
 import type { Post, UpdatePostChanges } from '../types.mts'
+import { preparePostEditCooldown } from '../create/posting-cooldown-topics.mts'
+
+export function loadPostUpdateTopics(
+  query: TransactionQuery,
+  post: Post,
+  topicsMayChange: boolean,
+  checkCooldown: boolean,
+) {
+  return Promise.all([
+    getPreviousPostPublicationTopicIds(query, post.id, topicsMayChange),
+    checkCooldown ? preparePostEditCooldown(query, post, topicsMayChange) : undefined,
+  ])
+}
 
 // Scoped to topic ids that can shift as a side effect of updatePost() changing
 // categories/structured_data. Direct relation__post__category__topic membership and

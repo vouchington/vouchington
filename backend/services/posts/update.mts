@@ -27,7 +27,7 @@ import {
   synchronizePostCategoriesInTransaction,
 } from './update/category-synchronization.mts'
 import {
-  getPreviousPostPublicationTopicIds,
+  loadPostUpdateTopics,
   recordPostUpdatePublicationChanges,
 } from './update/publication-change.mts'
 import {
@@ -37,7 +37,7 @@ import {
 import { loadWritablePost } from './authorization.mts'
 import { mapPostUpdateError } from './update/post-update-error.mts'
 import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
-import { assertPostingCooldown, preparePostEditCooldown } from './create/posting-cooldown.mts'
+import { assertPostingCooldown } from './create/posting-cooldown.mts'
 
 export const updatePost = async (
   creator: PrivateUser,
@@ -95,17 +95,17 @@ export const updatePost = async (
           hashtagIntent,
           options,
         )
-      syncHashtagCategories =
-        changes.title !== undefined ||
-        changes.markdown !== undefined ||
-        changes.categories !== undefined
+      syncHashtagCategories = [changes.title, changes.markdown, changes.categories].some(
+        value => value !== undefined,
+      )
       await assertValidPostCategoryUpdate(creator, currentPost, changes, membershipPlan, options)
       previousPost = currentPost
-      const topicsMayChange = syncHashtagCategories || changes.structured_data !== undefined
-      const [previousTopicIds, editCooldown] = await Promise.all([
-        getPreviousPostPublicationTopicIds(query, currentPost.id, topicsMayChange),
-        checkCooldown ? preparePostEditCooldown(query, currentPost, topicsMayChange) : undefined,
-      ])
+      const [previousTopicIds, editCooldown] = await loadPostUpdateTopics(
+        query,
+        currentPost,
+        syncHashtagCategories || changes.structured_data !== undefined,
+        checkCooldown,
+      )
       const hasContentUpdates =
         changes.markdown !== undefined ||
         changes.title !== undefined ||
@@ -120,19 +120,15 @@ export const updatePost = async (
         await createPostSlug(currentPost, changes.slug, options)
         changed = true
       }
-      if (await assertValidAudienceUpdate(currentPost, changes, options)) {
+      if (await assertValidAudienceUpdate(currentPost, changes, options)) changed = true
+      if (changes.is_anonymous !== undefined && changes.is_anonymous !== currentPost.is_anonymous)
         changed = true
-      }
-      if (changes.is_anonymous !== undefined && changes.is_anonymous !== currentPost.is_anonymous) {
-        changed = true
-      }
       if (
         changes.declared_language !== undefined &&
         normalizeContentLanguageTag(changes.declared_language ?? null) !==
           currentPost.declared_language
-      ) {
+      )
         changed = true
-      }
       if (hasContentUpdates || hasAiSummaryUpdate) contentChanged = true
       shouldEnqueuePostUpdated =
         changed || hasContentUpdates || hasAiSummaryUpdate || changes.categories !== undefined
@@ -173,7 +169,6 @@ export const updatePost = async (
         syncHashtagCategories,
       })
 
-      // Reset clearance atomically so edited content requires moderation.
       if (contentChanged) {
         await resetPostClearance(post.id, creator.id, options)
       }
