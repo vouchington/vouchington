@@ -131,7 +131,7 @@ export function createTopicExperiencesPage(slug: string) {
     const { id } = await params
     try {
       const [topicData, t] = await Promise.all([getTopic(id), getTranslations()])
-      if (!topicData) return createNoIndexMetadata()
+      if (!topicData?.experiences_indexable) return createNoIndexMetadata()
       return createTopicSectionMetadata(topicData.topic, slug, {
         label: t('extracted.routes.topicSubpageFactories.experiences_1da65e3a'),
         path: 'experiences',

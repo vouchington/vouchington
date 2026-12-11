@@ -1,4 +1,5 @@
 import { read, type QueryExecutor } from '@data-stores/psql'
+import { topicExperienceIndexEligibility } from '@services/experiences/topic-indexability'
 import { getTopicTypeSlug, topicTypes } from '@voucha/types/entities/topic'
 import sql from 'sql-template-strings'
 import { buildLandingPagesQuery } from './family-landing-pages-query.mts'
@@ -26,7 +27,9 @@ export async function readSitemapFamilyPage(
   options: FamilyPageOptions,
 ): Promise<SitemapFamilyEntry[]> {
   const statement = sql`/* readSitemapFamilyPage */ SELECT id, path, updated_at FROM (`
-  statement.append(buildSitemapFamilyQuery(family, options)).append(sql`) AS entries WHERE TRUE`)
+  statement
+    .append(await buildSitemapFamilyQuery(family, options))
+    .append(sql`) AS entries WHERE TRUE`)
   if (options.afterId && options.afterPath) {
     statement.append(
       sql` AND (id < ${options.afterId} OR (id = ${options.afterId} AND path > ${options.afterPath}))`,
@@ -69,7 +72,7 @@ function buildUsersQuery(options: FamilyPageOptions) {
   return appendFamilyBounds(query, options)
 }
 
-function buildTopicsQuery(options: FamilyPageOptions) {
+async function buildTopicsQuery(options: FamilyPageOptions) {
   const query = sql`/* buildSitemapTopicsQuery */
     SELECT topics.id, CONCAT('/', `
   query.append(buildTopicSlugCaseSql())
@@ -77,7 +80,9 @@ function buildTopicsQuery(options: FamilyPageOptions) {
     FROM topics
     CROSS JOIN LATERAL (VALUES
       ('posts', TRUE),
-      ('experiences', TRUE),
+      ('experiences', `)
+  query.append(await topicExperienceIndexEligibility(sql`topics.id`))
+  query.append(sql`),
       ('latest', TRUE),
       ('news', TRUE),
       ('reviews', topics.should_allow_reviews IS TRUE),

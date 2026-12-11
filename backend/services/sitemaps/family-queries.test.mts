@@ -1,14 +1,20 @@
 import { randomUUID } from 'node:crypto'
+import { write } from '@data-stores/psql'
+import { topicExperienceInsightsConfig } from '@services/experiences/insights-config'
+import { isTopicExperiencesIndexable } from '@services/experiences/topic-indexability'
 import {
   createTestUser,
   insertTestCommunity,
   insertTestTopic,
   insertTestUrlHostname,
 } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { deleteTestCommunity } from '@voucha/test-helpers/entities/community-archive'
+import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { softDeleteUser, suspendTestUser } from '@voucha/test-helpers/entities/users-lifecycle'
 import { setUrlHostnameVotes } from '@voucha/test-helpers/entities/url-hostnames/votes'
 import { describe, expect, it } from 'vitest'
+import sql from 'sql-template-strings'
 import { readSitemapFamilyPage } from './family-queries.mts'
 
 describe('sitemap family pages', () => {
@@ -101,10 +107,10 @@ describe('sitemap family pages', () => {
 
     const page = await readSitemapFamilyPage('topics', { highWaterId: visible, limit: 5 })
     const paths = page.filter(row => row.id === visible).map(row => row.path)
-    expect(paths).toHaveLength(5)
+    expect(paths).toHaveLength(4)
     expect(paths).toEqual(
       expect.arrayContaining(
-        ['posts', 'experiences', 'latest', 'news', 'reviews'].map(subpage =>
+        ['posts', 'latest', 'news', 'reviews'].map(subpage =>
           expect.stringMatching(new RegExp(`/${slug}/${subpage}$`)),
         ),
       ),
@@ -118,12 +124,52 @@ describe('sitemap family pages', () => {
     const withoutReviewsPaths = withoutReviewsPage
       .filter(row => row.id === withoutReviews)
       .map(row => row.path)
-    expect(withoutReviewsPaths).toHaveLength(4)
+    expect(withoutReviewsPaths).toHaveLength(3)
     expect(withoutReviewsPaths.some(path => path.endsWith('/reviews'))).toBe(false)
     const referralPage = await readSitemapFamilyPage('topics', { highWaterId: referral, limit: 6 })
     expect(
       referralPage.some(row => row.id === referral && row.path.endsWith('/referral-links')),
     ).toBe(true)
+  })
+
+  it('uses the metadata indexing threshold and excludes private experiences', async () => {
+    const user = await createTestUser()
+    const slug = `experience-sitemap-${randomUUID()}`
+    const topicId = await insertTestTopic({ name: slug, slug, createdById: user.id })
+    const addExperience = (suffix: string) =>
+      insertTestExperience({
+        title: `Sitemap experience ${suffix}`,
+        slug: `${slug}-${suffix}`,
+        createdById: user.id,
+        topicId,
+      })
+    const sitemapIncludesExperiences = async () => {
+      const page = await readSitemapFamilyPage('topics', { highWaterId: topicId, limit: 6 })
+      return page.some(row => row.id === topicId && row.path.endsWith('/experiences'))
+    }
+
+    await addExperience('first')
+    await addExperience('second')
+    const privatePostId = await addExperience('private')
+    await write(sql`/* makeSitemapTestExperiencePrivate */ UPDATE posts
+      SET privacy = 'private', broadcast = 'users'
+      WHERE id = ${privatePostId}`)
+    expect(await isTopicExperiencesIndexable(topicId)).toBe(false)
+    expect(await sitemapIncludesExperiences()).toBe(false)
+
+    await addExperience('third')
+    expect(await isTopicExperiencesIndexable(topicId)).toBe(true)
+    expect(await sitemapIncludesExperiences()).toBe(true)
+
+    const restore = overrideDynamicConfigFieldsForTest(topicExperienceInsightsConfig, {
+      index_minimum: 4,
+    })
+    try {
+      expect(await isTopicExperiencesIndexable(topicId)).toBe(false)
+      expect(await sitemapIncludesExperiences()).toBe(false)
+    } finally {
+      restore()
+    }
   })
 
   it('includes only public, live owned communities', async () => {

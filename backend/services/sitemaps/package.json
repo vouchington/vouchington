@@ -28,6 +28,7 @@
     "@data-stores/valkey": "workspace:^",
     "@modules/aws": "workspace:^",
     "@modules/feed-query-builders": "workspace:^",
+    "@services/experiences": "workspace:^",
     "@ts-shared/route-classification": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",

@@ -101,6 +101,7 @@ export interface TopicResponseBody {
   }
   html: string
   topic_metrics?: TopicMetrics
+  experiences_indexable?: boolean
   topic_election?: TopicElection | null
 
   election_vote?: ElectionVote | null

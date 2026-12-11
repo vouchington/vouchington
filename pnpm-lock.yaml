@@ -11394,6 +11394,9 @@ importers:
       '@modules/feed-query-builders':
         specifier: workspace:^
         version: link:../../modules/feed-query-builders
+      '@services/experiences':
+        specifier: workspace:^
+        version: link:../experiences
       '@ts-shared/route-classification':
         specifier: workspace:^
         version: link:../../../ts-shared/route-classification
