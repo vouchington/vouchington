@@ -302,6 +302,16 @@
       "category": "for-update"
     },
     {
+      "key": "2f2d8c2ebc8a7a432acb09bfbb3916d6#1",
+      "file": "backend/services/experiences/profile-record.mts",
+      "category": "nowait"
+    },
+    {
+      "key": "2f2d8c2ebc8a7a432acb09bfbb3916d6#2",
+      "file": "backend/services/experiences/profile-record.mts",
+      "category": "nowait"
+    },
+    {
       "key": "3038cbf1881b1595a24daeeb2df3e129#1",
       "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
       "category": "skip-locked"
@@ -330,11 +340,6 @@
       "key": "33e2d21172071092a5cf8df582f8e496#1",
       "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "346ae9a0ea2f935960180687cbe59f67#1",
-      "file": "backend/services/experiences/profile-record.mts",
-      "category": "for-key-share"
     },
     {
       "key": "348943a959406bda9e9d70703f7077ff#1",
@@ -410,16 +415,6 @@
       "key": "3e281526946e7a540e09a53a7c044609#1",
       "file": "backend/services/topics/merge-operation-page.mts",
       "category": "for-update"
-    },
-    {
-      "key": "3fc346aa7fcf87769fef49aabd2cbc7f#1",
-      "file": "backend/services/experiences/profile-record.mts",
-      "category": "nowait"
-    },
-    {
-      "key": "3fc346aa7fcf87769fef49aabd2cbc7f#2",
-      "file": "backend/services/experiences/profile-record.mts",
-      "category": "nowait"
     },
     {
       "key": "3fc515010b8eb6bc138b4616bb4e2b7e#1",
@@ -872,6 +867,11 @@
       "category": "for-update"
     },
     {
+      "key": "8ec34549facba87f6c24fca0275044b0#1",
+      "file": "backend/services/experiences/profile-record.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "90a447a526acfeae40870c469c4f50cf#1",
       "file": "backend/services/rss-feed-items/hacker-news-flags.mts",
       "category": "for-no-key-update"
@@ -915,11 +915,6 @@
       "key": "980cc3d12e500efba6e80df36945870a#1",
       "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "9811696d00a9486e1d4e5888d3c9fd1f#1",
-      "file": "backend/services/experiences/profile-record.mts",
-      "category": "for-no-key-update"
     },
     {
       "key": "98218f31d5484b5b364d18e2346a2ed8#1",
@@ -1510,6 +1505,11 @@
       "key": "fa16aecffdb62cd3add229e3e64ad694#1",
       "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "fa3718cc0d9b32e014f73382b4b4751c#1",
+      "file": "backend/services/experiences/profile-record.mts",
+      "category": "for-key-share"
     },
     {
       "key": "fad62ceff5a6bd4da64b7e9192938269#1",

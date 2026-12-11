@@ -5,13 +5,15 @@ import { setupHousehold } from '@voucha/test-helpers/experience-subject-fixtures
 
 describe('approved experience profile records', () => {
   it.each([
-    ['card', '2026-11-12', 'day', true],
-    ['rewards_program_status', '2026-11-12', 'day', true],
-    ['card', '2025-01-10', 'day', false],
-    ['rewards_program_status', '2025-01-01', 'month', false],
+    ['card', '2026-11-12', 'day', '2025-01-12', true],
+    ['rewards_program_status', '2026-11-12', 'day', '2025-01-12', true],
+    ['card', '2025-01-10', 'day', '2025-01-05', false],
+    ['rewards_program_status', '2025-01-01', 'month', '2025-01-12', false],
+    ['card', '2025-01-10', 'day', '2025-01-12', true],
+    ['rewards_program_status', '2024-12-01', 'month', '2025-01-12', true],
   ] as const)(
     'saves a %s application reported at %s (%s)',
-    async (kind, applicationDate, precision, addsRecord) => {
+    async (kind, applicationDate, precision, startedOn, addsRecord) => {
       const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
       const [cardId] = experience.structured_data.topic_ids
       const topicId =
@@ -32,6 +34,7 @@ describe('approved experience profile records', () => {
       const listPath = kind === 'card' ? '/api/v1/my/cards' : '/api/v1/my/rewards-program-statuses'
       const savePath = `/api/v1/my/experience-profile-records/${created.body.post.id}`
       const topicKey = `${kind}_topic_id`
+      const startKey = kind === 'card' ? 'opened_on' : 'started_on'
       const inactiveKey = kind === 'card' ? 'closed_on' : 'expires_on'
       expect((await memberRequest.get(listPath).expect(200)).body.results).toEqual([])
       const old = await memberRequest
@@ -40,7 +43,7 @@ describe('approved experience profile records', () => {
         .expect(201)
       await memberRequest
         .patch(`${listPath}/${old.body[kind].id}`)
-        .send({ [inactiveKey]: '2025-01-15' })
+        .send({ [startKey]: startedOn, [inactiveKey]: '2025-01-15' })
         .expect(200)
       await memberRequest.put(savePath).expect(404)
       await ownerRequest.put(savePath).expect(200)
