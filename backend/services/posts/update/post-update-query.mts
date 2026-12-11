@@ -34,10 +34,35 @@ export async function writePostUpdates(params: {
     )
     if (
       changes.experience_template_key !== post.experience_template_key ||
-      !isDeepStrictEqual(changes.structured_data, post.structured_data)
+      !isDeepStrictEqual(experienceSubmissionFacts(changes.structured_data), post.structured_data)
     ) {
       await invalidatePostProofVerification(post.id, { query })
     }
+  }
+}
+
+function experienceSubmissionFacts(input: unknown) {
+  const {
+    vertical: _vertical,
+    schema_version: _schemaVersion,
+    application_date,
+    occurred_precision,
+    attempt,
+    credit_score_range,
+    credit_limit,
+    bonus_requirements,
+    ...details
+  } = input as Record<string, unknown>
+  return {
+    ...details,
+    ...(application_date != null && {
+      application_date,
+      occurred_precision: occurred_precision ?? 'day',
+    }),
+    ...(attempt != null && { attempt }),
+    ...(credit_score_range != null && { credit_score_range }),
+    ...(credit_limit != null && { credit_limit }),
+    ...(bonus_requirements != null && { bonus_requirements }),
   }
 }
 

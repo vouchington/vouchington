@@ -52,9 +52,7 @@ describe('proof verification follows the post details', () => {
   it('preserves verification for post text and clears it when structured details change', async () => {
     const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
     const topic = await insertTestCard({ createdById: author.id })
-    const details = {
-      vertical: 'credit_card',
-      schema_version: 1,
+    const submittedDetails = {
       topic_ids: [topic],
       result: 'approved',
       credit_score_range: '740-799',
@@ -71,13 +69,17 @@ describe('proof verification follows the post details', () => {
         experience_template_key: 'credit_card',
         title: 'My credit card application',
         markdown: 'My application was approved.',
-        structured_data: details,
+        structured_data: { ...submittedDetails, vertical: 'credit_card', schema_version: 1 },
       })
       .expect(201)
     const proof = await attachProof(body.post.id, author)
     const originalProofId = await proof.reviewFile()
     const beforeEdit = await proof.getReview()
-    expect(JSON.parse(beforeEdit.body.proofFacts)[0]).toEqual(details)
+    expect(JSON.parse(beforeEdit.body.proofFacts)).toEqual([
+      { ...submittedDetails, occurred_precision: 'day' },
+      [],
+      'credit_card',
+    ])
     await proof.authorRequest
       .get(`${proof.path}/proof`)
       .expect(200)
@@ -91,7 +93,7 @@ describe('proof verification follows the post details', () => {
         title: 'My application experience',
         markdown: 'Adding some narrative context to the application.',
         experience_template_key: 'credit_card',
-        structured_data: details,
+        structured_data: { ...submittedDetails, vertical: 'credit_card', schema_version: 1 },
       })
       .expect(200)
     await proof.expectVerified(true)
@@ -101,7 +103,9 @@ describe('proof verification follows the post details', () => {
       .send({
         experience_template_key: 'credit_card',
         structured_data: {
-          ...details,
+          ...submittedDetails,
+          vertical: 'credit_card',
+          schema_version: 1,
           credit_limit: { amount: 2_000_000, currency: 'usd' },
           application_date: '2026-03-16',
         },
