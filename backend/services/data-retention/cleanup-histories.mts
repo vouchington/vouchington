@@ -1,7 +1,7 @@
 import { beginTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { reviewDisputeHistoryRetentionConfig } from './review-dispute-history-config.mts'
-import { historyCutoffFor } from './cleanup-history-cutoffs.mts'
+import { getHistoryReferenceMonth, historyCutoffFor } from './cleanup-history-cutoffs.mts'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
 import { dataRetentionConfig } from './config.mts'
@@ -32,14 +32,21 @@ export async function cleanupHistories(
   options: HistoryCleanupOptions,
 ): Promise<Record<HistoryKind, HistoryCleanupResult>> {
   const results = {} as Record<HistoryKind, HistoryCleanupResult>
+  const failures: Error[] = []
   for (const kind of HISTORY_KINDS) {
     if (options.kinds !== undefined && !options.kinds.includes(kind)) {
       results[kind] = { scanned: 0, changed: 0, hasMore: false }
       continue
     }
-    // no-mistakes-disable-next-line query-reached-per-item: fixed history-family sweep, each with its own persisted cursor and bounded page budget.
-    results[kind] = await cleanupHistory(kind, options) // oxlint-disable-line no-await-in-loop -- independent bounded passes share the daily retention budget
+    try {
+      // no-mistakes-disable-next-line query-reached-per-item: fixed history-family sweep, each with its own persisted cursor and bounded page budget.
+      results[kind] = await cleanupHistory(kind, options) // oxlint-disable-line no-await-in-loop -- independent bounded passes share the daily retention budget
+    } catch (err) {
+      failures.push(new Error(`History retention failed for ${kind}`, { cause: err }))
+    }
   }
+  if (failures.length === 1) throw failures[0]
+  if (failures.length > 1) throw new AggregateError(failures, 'History retention failed')
   return results
 }
 
@@ -96,14 +103,8 @@ async function cleanupHistoryPage(
     kind === 'membership_lineage_bindings' ? cutoff.now : cutoff.date,
   )
   if (upperBoundId && upperBoundId < sweepCutoffId) sweepCutoffId = upperBoundId
-  const monthly =
-    kind === 'membership_changes' ||
-    kind === 'review_dispute_lifecycle_changes' ||
-    kind === 'post_revisions' ||
-    kind === 'topic_revisions' ||
-    kind === 'post_clearance_changes' ||
-    kind === 'community_post_review_changes'
-  const referenceMonth = monthly ? `${cutoff.now.toISOString().slice(0, 7)}-01` : null
+  const referenceMonth = getHistoryReferenceMonth(kind, cutoff.now)
+  const monthly = referenceMonth !== null
   let sweepMonth = referenceMonth
   if (persistent) {
     await transaction(

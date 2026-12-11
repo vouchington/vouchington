@@ -14,6 +14,19 @@ import { getReviewDisputeHistoryRetentionMonths } from './review-dispute-history
 
 const MEMBERSHIP_HISTORY_RETENTION_YEARS = 7
 
+const MONTHLY_HISTORY_KINDS = new Set<HistoryKind>([
+  'membership_changes',
+  'review_dispute_lifecycle_changes',
+  'post_revisions',
+  'topic_revisions',
+  'post_clearance_changes',
+  'community_post_review_changes',
+])
+
+export function getHistoryReferenceMonth(kind: HistoryKind, now: Date): string | null {
+  return MONTHLY_HISTORY_KINDS.has(kind) ? `${now.toISOString().slice(0, 7)}-01` : null
+}
+
 export function historyCutoffFor(kind: HistoryKind, now: Date): Date {
   const fiscalYear = now.getUTCFullYear() - MEMBERSHIP_HISTORY_RETENTION_YEARS
   const fiscalCutoff = new Date(Date.UTC(fiscalYear, 0, 1))
