@@ -102,9 +102,10 @@ const tool: Tool<Args, { success: true; post: McpPost }> = {
       body.parent_post_id =
         (await canonicalEntityId('post', body.parent_post_id)) ?? MISSING_REFERENCE_ID
     }
-    if (body.follow_up_to_post_id) {
+    const followUpReference = body.follow_up_to_post_id
+    if (followUpReference) {
       body.follow_up_to_post_id =
-        (await canonicalEntityId('post', body.follow_up_to_post_id)) ?? MISSING_REFERENCE_ID
+        (await canonicalEntityId('post', followUpReference)) ?? MISSING_REFERENCE_ID
     }
     if (body.review_topic_ratings?.length) {
       const topicIds = await canonicalEntityIds(
@@ -121,6 +122,10 @@ const tool: Tool<Args, { success: true; post: McpPost }> = {
       assert(isCommunityRootPostType(postType), 422, 'Unsupported community post_type')
     }
     let rssFeedItem: Awaited<ReturnType<typeof validatePostWriteInput>>
+    // Replay identity keeps the submitted reference even if the anchor is no longer readable.
+    const intentBody = followUpReference
+      ? { ...body, follow_up_to_post_id: followUpReference }
+      : body
     const admitted = await admitDelegatedContribution<AdmittedPost>({
       authority,
       currentUser: user,
@@ -129,8 +134,8 @@ const tool: Tool<Args, { success: true; post: McpPost }> = {
       postType,
       idempotencyKey: idempotency_key,
       intent: communityId
-        ? { route: 'communities.posts.create', community_id: communityId, body }
-        : { route: 'posts.create', body },
+        ? { route: 'communities.posts.create', community_id: communityId, body: intentBody }
+        : { route: 'posts.create', body: intentBody },
       beforeCapacity: async () => {
         assert(
           postType !== 'comment' || (body.broadcast === undefined && body.privacy === undefined),

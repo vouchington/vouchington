@@ -37,7 +37,7 @@ test.describe('Experience create — credit card submit', () => {
     await page.getByLabel('Attempt').selectOption('apply')
     await page.getByLabel('Outcome', { exact: true }).selectOption('approved')
     await page.getByLabel('Date', { exact: true }).fill('2026-11-08')
-    await page.getByTestId('post-form-title-input').fill('My card application')
+    await page.getByTestId('post-form-title-input').pressSequentially('My card application')
 
     // Content is required by the form validator (markdown must be non-empty)
     await page
@@ -73,9 +73,9 @@ test.describe('Experience create — credit card submit', () => {
     await expect(page).toHaveURL(/\/experiences\/create\?follow_up_to=/)
     await expect(page.getByRole('heading', { name: 'Add a follow-up' })).toBeVisible()
     await expect(page.getByRole('main')).toHaveCount(1)
-    await page
-      .getByRole('combobox', { name: 'Primary topic', exact: true })
-      .pressSequentially(SEEDED_CARD_SEARCH)
+    const topicInput = page.getByRole('combobox', { name: 'Primary topic', exact: true })
+    await expect(topicInput).toBeEnabled()
+    await topicInput.pressSequentially(SEEDED_CARD_SEARCH)
     await page
       .getByTestId('topic-autocomplete-item')
       .filter({ hasText: 'Chase Sapphire Preferred' })
@@ -86,7 +86,7 @@ test.describe('Experience create — credit card submit', () => {
     await page.getByLabel('Date', { exact: true }).fill('2026-11-09')
     await page
       .getByTestId('post-form-content-textarea')
-      .fill('I received more details the next day.')
+      .pressSequentially('I received more details the next day.')
     await expect(page.getByTestId('post-form-submit')).toBeEnabled()
     await page.getByTestId('post-form-submit').click()
 

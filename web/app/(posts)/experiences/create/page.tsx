@@ -79,6 +79,7 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
           />
         ) : (
           <PostForm
+            key={followUp?.id ?? 'new'}
             postType='experience'
             userFinancialProfile={financialProfileData?.financial_profile ?? null}
             initialExperienceTopic={initialExperienceTopic}

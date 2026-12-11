@@ -19,4 +19,22 @@ describe('empty experience series cleanup', () => {
       last_id: live,
     })
   })
+
+  it('drains follows and subscriptions in bounded batches before retiring the series', async () => {
+    await using fixture = await seedExperienceSeriesCleanup()
+    const { query, live, empty, end } = fixture
+    await fixture.addInterestsToEmptySeries()
+
+    const page = { query, batchSize: 1, afterId: live, sweepEnd: end }
+    expect(await cleanupExperienceSeriesPage(page)).toEqual({
+      scanned: 1,
+      deleted: 0,
+      last_id: empty,
+    })
+    expect(await cleanupExperienceSeriesPage(page)).toEqual({
+      scanned: 1,
+      deleted: 1,
+      last_id: empty,
+    })
+  })
 })

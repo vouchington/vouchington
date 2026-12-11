@@ -742,6 +742,11 @@
       "category": "for-update"
     },
     {
+      "key": "799ef35b320dba631e64d74d9c2acf0e#1",
+      "file": "backend/services/posts/experience-series-write.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "7a33625f74b7ac658d7670e250134227#1",
       "file": "backend/services/urls/hacker-news-references-write.mts",
       "category": "for-update"
@@ -1262,11 +1267,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "d493ba683e5b4c0a3e1914a962f2870b#1",
-      "file": "backend/services/posts/experience-series-write.mts",
-      "category": "for-no-key-update"
-    },
-    {
       "key": "d4bb58223cc06be5f250d801f3002058#1",
       "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
       "category": "for-update"
@@ -1444,6 +1444,11 @@
     {
       "key": "f585ddc5de1cb460ba54029379d8b409#1",
       "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "f597b903ed4a3159b8e502b766b2acc9#1",
+      "file": "backend/services/data-retention/cleanup-experience-series.mts",
       "category": "for-update"
     },
     {

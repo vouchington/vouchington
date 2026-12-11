@@ -7,6 +7,7 @@ import {
   insertTestPost,
   readTestContentProvenance,
   insertTestCard,
+  insertTestTopic,
 } from '@voucha/test-helpers'
 import { getTestOAuthClientRowId as oauthClientRowId } from '@voucha/test-helpers/entities/oauth-client-management'
 import { createTestPendingOAuthAuthorization } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
@@ -102,6 +103,30 @@ describe('post and comment MCP writes — real services', () => {
       success: true,
     })
     expect(await getPostByAny(comment.id, { readOnly: false })).toBeNull()
+  })
+
+  it('replays a follow-up submitted with a slug after the anchor is deleted', async () => {
+    const user = await caller()
+    const topic = await insertTestTopic({
+      name: `Topic ${user.id}`,
+      slug: `topic-${user.id}`,
+      createdById: user.id,
+    })
+    const experience = {
+      post_type: 'experience',
+      experience_template_key: null,
+      structured_data: {
+        topic_ids: [topic],
+        outcome_text: 'Received an update',
+        application_date: '2026-11-02',
+      },
+    }
+    const original = await callStructuredMcpTool(user, 'create_post', input(experience), SCOPES)
+    const anchor = original.post as { id: string; slug: string }
+    const args = input({ ...experience, follow_up_to_post_id: anchor.slug })
+    const first = await callStructuredMcpTool(user, 'create_post', args, SCOPES)
+    await callStructuredMcpTool(user, 'delete_post', { id: anchor.id }, SCOPES)
+    expect(await callStructuredMcpTool(user, 'create_post', args, SCOPES)).toEqual(first)
   })
 
   it('archives and unarchives the owned post', async () => {

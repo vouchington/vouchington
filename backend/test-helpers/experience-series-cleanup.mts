@@ -39,6 +39,17 @@ export async function seedExperienceSeriesCleanup() {
       live,
       empty,
       end,
+      async addInterestsToEmptySeries() {
+        const otherMember = await createTestUserWithAge(0)
+        await query(sql`/* seedSeriesCleanupFollows */
+          INSERT INTO relation__user__follow__experience_series (subject_id, object_id)
+          VALUES (${author.id}, ${empty}), (${otherMember.id}, ${empty})
+        `)
+        await query(sql`/* seedSeriesCleanupSubscriptions */
+          INSERT INTO relation__user__subscribe__experience_series (subject_id, object_id)
+          VALUES (${author.id}, ${empty}), (${otherMember.id}, ${empty})
+        `)
+      },
       async deleteMember() {
         await query(
           sql`/* deleteSeriesCleanupFixture */ UPDATE posts SET deleted_at = NOW() WHERE id = ${postId}`,

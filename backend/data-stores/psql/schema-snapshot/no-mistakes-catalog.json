@@ -59345,12 +59345,12 @@
           "validated": true
         }
       },
-      "hasDescendants": false,
+      "hasDescendants": true,
       "indexes": {
         "idx_experience_series__author_user_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_experience_series__author_user_id ON public.experience_series USING btree (author_user_id)",
+          "definition": "CREATE INDEX idx_experience_series__author_user_id ON ONLY public.experience_series USING btree (author_user_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -59374,7 +59374,7 @@
         "idx_experience_series__subject_individual_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_experience_series__subject_individual_id ON public.experience_series USING btree (subject_individual_id) WHERE (subject_individual_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_experience_series__subject_individual_id ON ONLY public.experience_series USING btree (subject_individual_id) WHERE (subject_individual_id IS NOT NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -59398,7 +59398,7 @@
         "pk_experience_series": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX pk_experience_series ON public.experience_series USING btree (id)",
+          "definition": "CREATE UNIQUE INDEX pk_experience_series ON ONLY public.experience_series USING btree (id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -59420,12 +59420,16 @@
           "valid": true
         }
       },
-      "physicalPartition": null,
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": {
+        "defaultOnly": true,
+        "key": "RANGE (id)"
+      },
       "primaryKey": {
         "columns": ["id"],
         "definition": "PRIMARY KEY (id)"
       },
-      "relationKind": "table",
+      "relationKind": "partitioned table",
       "rowSecurity": {
         "enabled": false,
         "forced": false,

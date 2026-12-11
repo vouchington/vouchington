@@ -12,31 +12,46 @@ export async function resolveExperienceSeries(
   const {
     rows: [anchor],
   } = await write<{
-    experience_series_id: string | null
     is_anonymous: boolean
     subject_individual_id: string | null
   }>(
     sql`/* resolveExperienceSeries.anchor */
-    SELECT p.experience_series_id, p.is_anonymous, e.subject_individual_id
+    SELECT p.is_anonymous, e.subject_individual_id
     FROM posts p JOIN experiences e ON e.post_id = p.id
-    LEFT JOIN experience_series series ON series.id = p.experience_series_id
     WHERE p.id = ${anchorId} AND p.created_by_id = ${currentUserId}
       AND p.post_type = 'experience' AND p.deleted_at IS NULL AND p.archived_at IS NULL
-      AND (series.id IS NULL OR (series.author_user_id = p.created_by_id
-        AND series.is_anonymous = p.is_anonymous
-        AND series.subject_individual_id IS NOT DISTINCT FROM e.subject_individual_id))
+      AND p.experience_series_id IS NULL
     -- lock-reason: prevents: duplicate series or inconsistent membership; writer: follow-ups and post deletion or anonymity edits.
     FOR NO KEY UPDATE OF p
   `,
     options,
   )
-  assert(anchor, 404, 'Experience not found')
-  assert(
-    anchor.is_anonymous === isAnonymous && anchor.subject_individual_id === subjectIndividualId,
-    422,
-    'Follow-ups must keep the same subject and anonymity',
-  )
-  if (anchor.experience_series_id) return anchor.experience_series_id
+  if (!anchor) {
+    // A concurrent initializer may have set the membership while the lock query waited.
+    const {
+      rows: [series],
+    } = await write<{
+      id: string
+      is_anonymous: boolean
+      subject_individual_id: string | null
+    }>(
+      sql`/* resolveExperienceSeries.existing */
+      SELECT series.id, series.is_anonymous, series.subject_individual_id
+      FROM posts p JOIN experiences e ON e.post_id = p.id
+      JOIN experience_series series ON series.id = p.experience_series_id
+      WHERE p.id = ${anchorId} AND p.created_by_id = ${currentUserId}
+        AND p.post_type = 'experience' AND p.deleted_at IS NULL AND p.archived_at IS NULL
+        AND series.author_user_id = p.created_by_id
+        AND series.is_anonymous = p.is_anonymous
+        AND series.subject_individual_id IS NOT DISTINCT FROM e.subject_individual_id
+    `,
+      options,
+    )
+    assert(series, 404, 'Experience not found')
+    assertSeriesDetails(series, isAnonymous, subjectIndividualId)
+    return series.id
+  }
+  assertSeriesDetails(anchor, isAnonymous, subjectIndividualId)
 
   const {
     rows: [membership],
@@ -55,4 +70,16 @@ export async function resolveExperienceSeries(
     options,
   )
   return membership.experience_series_id
+}
+
+function assertSeriesDetails(
+  series: { is_anonymous: boolean; subject_individual_id: string | null },
+  isAnonymous: boolean,
+  subjectIndividualId: string | null,
+) {
+  assert(
+    series.is_anonymous === isAnonymous && series.subject_individual_id === subjectIndividualId,
+    422,
+    'Follow-ups must keep the same subject and anonymity',
+  )
 }

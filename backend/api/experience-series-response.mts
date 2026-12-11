@@ -17,10 +17,13 @@ export async function postListWithExperienceSeries<T extends Post | null | undef
   allowPublicCache: boolean,
 ) {
   if (isNativeClientTransportRequest(ctx.req)) return { posts: rawPosts }
+  const posts = rawPosts.then(rows => attachExperienceSeriesPreviews(currentUser, rows))
   if (!currentUser && allowPublicCache) {
-    if (!(await rawPosts).some(post => post?.post_type === 'experience')) setPublicCacheHeaders(ctx)
+    // A preview embeds other posts whose visibility can change independently of this list.
+    if (!(await posts).some(post => post?.experience_series_preview?.length))
+      setPublicCacheHeaders(ctx)
   }
-  return { posts: rawPosts.then(posts => attachExperienceSeriesPreviews(currentUser, posts)) }
+  return { posts }
 }
 
 export async function postDetailWithExperienceSeries(

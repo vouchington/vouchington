@@ -64,23 +64,74 @@ export async function cleanupExperienceSeriesPage({
 }) {
   const {
     rows: [page],
-  } = await query<{ scanned: number; deleted: number; last_id: string | null }>(sql`
+  } = await query<{ scanned: number; empty_ids: string[]; last_id: string | null }>(sql`
     /* cleanupExperienceSeries.page */
     WITH candidates AS MATERIALIZED (
       SELECT series.id FROM experience_series series
       WHERE series.id > ${afterId ?? '00000000-0000-0000-0000-000000000000'}
         AND series.id < ${sweepEnd}
       ORDER BY series.id ASC NULLS LAST LIMIT ${batchSize}
-    ), removed AS (
-      DELETE FROM experience_series series USING candidates
-      WHERE series.id = candidates.id AND NOT EXISTS (
-        SELECT 1 FROM posts WHERE experience_series_id = series.id AND posts.id >= series.id
+    ), empty_series AS MATERIALIZED (
+      SELECT id FROM candidates WHERE NOT EXISTS (
+        SELECT 1 FROM posts
+        WHERE experience_series_id = candidates.id AND posts.id >= candidates.id
       )
-      RETURNING series.id
+    ), remove_follows AS (
+      DELETE FROM relation__user__follow__experience_series relation USING (
+        SELECT edge.object_id, edge.subject_id
+        FROM empty_series JOIN relation__user__follow__experience_series edge
+          ON edge.object_id = empty_series.id
+        ORDER BY edge.object_id, edge.subject_id LIMIT ${batchSize}
+      ) batch WHERE relation.object_id = batch.object_id AND relation.subject_id = batch.subject_id
+    ), remove_subscriptions AS (
+      DELETE FROM relation__user__subscribe__experience_series relation USING (
+        SELECT edge.object_id, edge.subject_id
+        FROM empty_series JOIN relation__user__subscribe__experience_series edge
+          ON edge.object_id = empty_series.id
+        ORDER BY edge.object_id, edge.subject_id LIMIT ${batchSize}
+      ) batch WHERE relation.object_id = batch.object_id AND relation.subject_id = batch.subject_id
     )
     SELECT (SELECT count(*)::int FROM candidates) AS scanned,
-      (SELECT count(*)::int FROM removed) AS deleted,
+      ARRAY(SELECT id FROM empty_series) AS empty_ids,
       (SELECT id FROM candidates ORDER BY id DESC NULLS LAST LIMIT 1) AS last_id
   `)
-  return page
+  const deleted = page.empty_ids.length ? await removeDrainedSeries(query, page.empty_ids) : 0
+  return { scanned: page.scanned, deleted, last_id: page.last_id }
+}
+
+async function removeDrainedSeries(query: TransactionQuery, emptyIds: string[]) {
+  const { rows } = await query<{ id: string }>(sql`
+    /* cleanupExperienceSeries.lockDrainedSeries */
+    SELECT series.id FROM experience_series series
+    WHERE series.id = ANY(${emptyIds}::uuid[])
+      AND NOT EXISTS (
+        SELECT 1 FROM relation__user__follow__experience_series WHERE object_id = series.id
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM relation__user__subscribe__experience_series WHERE object_id = series.id
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM posts WHERE experience_series_id = series.id AND posts.id >= series.id
+      )
+    ORDER BY series.id ASC NULLS LAST
+    -- lock-reason: prevents: a concurrent foreign-key insert racing the final delete; writer: follow-ups and series bookmarks.
+    FOR UPDATE OF series
+  `)
+  if (!rows.length) return 0
+  // Take a fresh snapshot after acquiring the parent locks, including any writer we waited for.
+  const { rowCount } = await query(sql`
+    /* cleanupExperienceSeries.deleteDrainedSeries */
+    DELETE FROM experience_series series
+    WHERE series.id = ANY(${rows.map(row => row.id)}::uuid[])
+      AND NOT EXISTS (
+        SELECT 1 FROM relation__user__follow__experience_series WHERE object_id = series.id
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM relation__user__subscribe__experience_series WHERE object_id = series.id
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM posts WHERE experience_series_id = series.id AND posts.id >= series.id
+      )
+  `)
+  return rowCount ?? 0
 }

@@ -28,7 +28,9 @@ CREATE TABLE IF NOT EXISTS experience_series (
   subject_individual_id UUID
     CONSTRAINT fk_experience_series__subject_individual_id REFERENCES individuals(id) ON DELETE SET NULL,
   is_anonymous BOOLEAN NOT NULL
-);
+) PARTITION BY RANGE (id);
+
+CREATE TABLE IF NOT EXISTS experience_series_default PARTITION OF experience_series DEFAULT;
 
 CREATE INDEX IF NOT EXISTS idx_experience_series__author_user_id
   ON experience_series (author_user_id);
