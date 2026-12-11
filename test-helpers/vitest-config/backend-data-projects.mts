@@ -90,11 +90,6 @@ export const backendDataProjects: TestProjectConfiguration[] = [
     test: {
       ...backendDataStoreTestDefaults,
       name: 'backend-data-stores',
-      // Keep this a literal array: the test planner falls back to the full suite on a function call. The route snapshot stays last so earlier vi.mock registrations apply first.
-      setupFiles: [
-        ...backendDataStoreTestDefaults.setupFiles,
-        './backend/test-helpers/vitest.setup.production-routes.mts',
-      ],
       runner: './test-helpers/vitest.runner.backend-data-guards.mts',
       include: [
         'backend/{agents,api,data-stores,entrypoints,md,queues,rss,scripts,service-registrations,services,sitemaps,mcp,worker-runtime,workers}/**/*.test.mts',

@@ -1,6 +1,10 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { listProductionRoutes } from '@voucha/test-helpers/api/production-routes'
+import app from './app.mts'
+
+// With isolate: false, earlier files can register test-only routes on the app. Clear the module
+// cache after the shared setup installs its mocks and before the server helper loads the API.
+vi.hoisted(() => vi.resetModules())
 
 // Deny-list: every registered route must answer an anonymous request with 401 unless it is named
 // below with the reason an anonymous caller may reach it. Route handlers carry no auth metadata
@@ -175,8 +179,20 @@ type RouteMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 type RouteSweep = { route: string; status: number }
 
 function listRegisteredRoutes(): string[] {
-  // The snapshot excludes routes that other test files add to the shared app under `isolate: false`.
-  return listProductionRoutes().filter(route => !route.startsWith('HEAD '))
+  // The router is private to the api-server package and exposes its table as `routes`.
+  const router: unknown = Reflect.get(app, 'router')
+  const table: unknown = router && Reflect.get(router as object, 'routes')
+  if (!Array.isArray(table) || table.length === 0) {
+    throw new Error('The API router has no registered production routes')
+  }
+  const entries = table as { method: string; path: string }[]
+  return [
+    ...new Set(
+      entries
+        .filter(({ method }) => method !== 'HEAD')
+        .map(({ method, path }) => `${method} ${path}`),
+    ),
+  ].toSorted()
 }
 
 function sendAnonymously(route: string) {
