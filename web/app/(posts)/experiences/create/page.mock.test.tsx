@@ -104,13 +104,23 @@ describe('CreateExperiencePage', () => {
     mockPostForm,
   })
 
-  it('returns not found when the follow-up post lookup fails', async () => {
+  it('returns not found when the follow-up post is missing', async () => {
     mockGetCurrentUser.mockResolvedValue(createPostPageUser)
-    mockGetPost.mockRejectedValueOnce(new Error('Post not found'))
+    mockGetPost.mockResolvedValueOnce(null)
 
     await expect(
       CreateExperiencePage({ searchParams: Promise.resolve({ follow_up_to: 'missing' }) }),
     ).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+  })
+
+  it('propagates unexpected follow-up post lookup errors', async () => {
+    const error = new Error('Post service unavailable')
+    mockGetCurrentUser.mockResolvedValue(createPostPageUser)
+    mockGetPost.mockRejectedValueOnce(error)
+
+    await expect(
+      CreateExperiencePage({ searchParams: Promise.resolve({ follow_up_to: 'earlier-report' }) }),
+    ).rejects.toBe(error)
   })
 
   it('opens a follow-up with the anchor anonymity when optional form data is unavailable', async () => {
