@@ -1,0 +1,110 @@
+import { randomBytes } from 'node:crypto'
+import { describe, it, expect, onTestFinished } from 'vitest'
+import {
+  addDummyEmbeddingToPost,
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityBan,
+  insertTestCommunityMember,
+  insertTestPost,
+  getTestBanEvasionFlagState,
+  readEnqueuedJob,
+  setTestPostContentSha,
+} from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
+import {
+  communitiesWorkConfig,
+  MIN_BAN_EMBEDDING_HISTORY_ROW_BUDGET,
+} from '@services/communities/work-limits'
+import { MODERATION_SIGNALS_BAN_EVASION_JOB } from '@queues/background/enqueues/moderation-signals-jobs'
+import type { BackgroundHandler } from '@queues/background/types'
+import { moderationSignalsHandlers } from '../workers.mts'
+
+describe('ban history worker continuation', () => {
+  it('carries the winning post pair through the queued continuation before flagging', async () => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(communitiesWorkConfig, {
+        ban_embedding_history_row_budget: MIN_BAN_EMBEDDING_HISTORY_ROW_BUDGET,
+      }),
+    )
+    const [owner, member, bannedUser] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestUser(),
+    ])
+    const community = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
+    await Promise.all([
+      insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' }),
+      insertTestCommunityMember({ communityId: community.id, userId: member.id }),
+      insertTestCommunityMember({ communityId: community.id, userId: bannedUser.id }),
+    ])
+    const createMatchingPost = (userId: string) =>
+      insertTestPost({
+        title: 'Ban signal match',
+        slug: `ban-history-${userId}`,
+        createdById: userId,
+        communityId: community.id,
+        markdown: 'Matching post content',
+      })
+    const [candidatePostId, sourcePostId] = await Promise.all([
+      createMatchingPost(member.id),
+      createMatchingPost(bannedUser.id),
+    ])
+    const embedding = [1, ...Array<number>(1535).fill(0)]
+    await Promise.all([
+      addDummyEmbeddingToPost(sourcePostId, { embedding }),
+      addDummyEmbeddingToPost(candidatePostId, { embedding }),
+      setTestPostContentSha([sourcePostId, candidatePostId], randomBytes(32)),
+      insertTestCommunityBan({
+        communityId: community.id,
+        userId: bannedUser.id,
+        bannedById: owner.id,
+      }),
+    ])
+
+    const definition = MODERATION_SIGNALS_BAN_EVASION_JOB
+    const handlers: readonly BackgroundHandler[] = moderationSignalsHandlers
+    const handler = handlers.find(candidate => candidate.job.name === definition.name)
+    if (!handler) throw new Error('Expected the registered ban evasion handler')
+
+    const rootJobId = `${member.id}__ban_history_test`
+    const jobId = (page: number) => `ban_evasion_history__${rootJobId}__${page}`
+    const data = { communityId: community.id, userId: member.id, postId: candidatePostId }
+    const pages = [1, 2, 3, 4]
+    onTestFinished(async () => {
+      await Promise.all(
+        [rootJobId, ...pages.map(jobId), jobId(5)].map(async id =>
+          (await backgroundQueue.getJob(id))?.remove(),
+        ),
+      )
+    })
+
+    const root = await readEnqueuedJob(
+      backgroundQueue,
+      await backgroundQueue.add(definition.name, data, { ...definition.options, jobId: rootJobId }),
+    )
+    await handler.handle(root)
+    const readPage = (page: number) => readEnqueuedJob(backgroundQueue, { id: jobId(page) })
+    await handler.handle(await readPage(1))
+    const winningPage = await readPage(2)
+    expect(winningPage.data).toMatchObject({
+      ...data,
+      history: {
+        rootJobId,
+        page: 2,
+        cursor: { best: { sourcePostId, candidatePostId, sourceUserId: bannedUser.id } },
+      },
+    })
+    await expect(getTestBanEvasionFlagState(community.id, member.id)).resolves.toMatchObject({
+      suspected_ban_evader_at: null,
+    })
+    await handler.handle(winningPage)
+    await handler.handle(await readPage(3))
+    await handler.handle(await readPage(4))
+    await expect(getTestBanEvasionFlagState(community.id, member.id)).resolves.toMatchObject({
+      suspected_ban_evader_at: expect.any(Date),
+    })
+    expect(await backgroundQueue.getJob(jobId(5))).toBeNull()
+  })
+})
