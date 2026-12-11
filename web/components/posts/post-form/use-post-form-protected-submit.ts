@@ -16,6 +16,7 @@ export function usePostFormProtectedSubmit({
   broadcast,
   contentLocked,
   experienceTemplateKey,
+  followUpToPostId,
   discussions,
   effectiveCommunityId,
   effectiveCommunitySlug,
@@ -47,6 +48,7 @@ export function usePostFormProtectedSubmit({
   broadcast: PostBroadcast
   contentLocked: boolean
   experienceTemplateKey: ExperienceTemplateKey | null
+  followUpToPostId?: string
   discussions: ReturnType<typeof useDiscussionCategoryState>
   effectiveCommunityId?: string
   effectiveCommunitySlug?: string
@@ -98,6 +100,7 @@ export function usePostFormProtectedSubmit({
       communitySlug: effectiveCommunitySlug,
       contentLocked,
       experienceTemplateKey,
+      followUpToPostId,
       discussionCategories: discussions.discussionCategories,
       discussionCategoriesChanged: discussions.discussionCategoriesChanged,
       hpPhone: hpPhoneRef.current?.value ?? '',

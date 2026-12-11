@@ -29744,6 +29744,23 @@
       ],
       "type": "object"
     },
+    "ExperienceSeriesMember": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "slug": {
+          "type": ["string", "null"]
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "slug", "title"],
+      "type": "object"
+    },
     "Post": {
       "additionalProperties": false,
       "properties": {
@@ -29844,6 +29861,43 @@
               "type": "string"
             }
           ]
+        },
+        "can_add_experience_follow_up": {
+          "type": "boolean"
+        },
+        "experience_series_anonymity_locked": {
+          "type": "boolean"
+        },
+        "can_follow_experience_series": {
+          "type": "boolean"
+        },
+        "experience_series_preview": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ExperienceSeriesMember"
+          },
+          "maxItems": 5
+        },
+        "experience_series_neighbors": {
+          "additionalProperties": false,
+          "properties": {
+            "previous": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ExperienceSeriesMember"
+              },
+              "maxItems": 5
+            },
+            "next": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ExperienceSeriesMember"
+              },
+              "maxItems": 5
+            }
+          },
+          "required": ["previous", "next"],
+          "type": "object"
         },
         "experience_template_key": {
           "anyOf": [
@@ -50519,6 +50573,10 @@
           "community_id": {
             "type": "string"
           },
+          "follow_up_to_post_id": {
+            "format": "uuid",
+            "type": "string"
+          },
           "experience_template_key": {
             "anyOf": [
               {
@@ -52280,6 +52338,10 @@
             "type": "string"
           },
           "community_id": {
+            "type": "string"
+          },
+          "follow_up_to_post_id": {
+            "format": "uuid",
             "type": "string"
           },
           "experience_template_key": {

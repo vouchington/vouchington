@@ -58,7 +58,7 @@ export function buildTopicPostFeedPageQueryBody(
     .append(sql` AND (
       (walk.delivery_type = 'direct' AND `)
     .append(buildDirectMatchCondition(options))
-    .append(sql`) OR (walk.delivery_type = 'share' AND NOT EXISTS (
+    .append(sql`) OR (walk.delivery_type = 'share' AND eligible_posts.community_id IS NULL AND NOT EXISTS (
       SELECT 1 FROM excluded_users WHERE excluded_users.user_id = walk.shared_by_id
     )))
     ORDER BY `)

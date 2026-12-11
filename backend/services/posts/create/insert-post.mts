@@ -11,6 +11,7 @@ import sql from 'sql-template-strings'
 import { createPostTextEmbeddingContent, createPostModerationContent } from '../content.mts'
 import { setPostClearanceStatus } from '@services/post-clearance'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
+import { resolveExperienceSeries } from '../experience-series-write.mts'
 
 export async function insertPost({
   creator,
@@ -31,6 +32,15 @@ export async function insertPost({
   sourceUrlId?: string
   updates: CreatePostInput
 }) {
+  const experienceSeriesId = updates.follow_up_to_post_id
+    ? await resolveExperienceSeries(
+        creator.id,
+        updates.follow_up_to_post_id,
+        creator.individual_id ?? null,
+        defaults.isAnonymous,
+        options,
+      )
+    : null
   const embeddingContentSha = createPostTextEmbeddingContent(updates).content_sha256
   const moderationContentSha = createPostModerationContent({
     title: updates.title ?? '',
@@ -61,7 +71,7 @@ export async function insertPost({
         broadcast, privacy, is_anonymous, gemini_embedding_2_content_sha256,
         llm_moderation_content_sha256,
         declared_language, url_id, creation_source_url_id,
-        created_via, created_via_oauth_client_id
+        created_via, created_via_oauth_client_id, experience_series_id
       )
       VALUES (
         ${defaults.postType}, ${updates.title || ''}, ${updates.markdown || ''}, ${creator.id},
@@ -70,7 +80,7 @@ export async function insertPost({
         ${moderationContentSha},
         ${normalizeContentLanguageTag(updates.declared_language ?? null)},
         ${defaults.postType === 'link' ? (updates.url_id ?? null) : null}, ${sourceUrlId ?? null},
-        ${provenance.createdVia}, ${provenance.oauthClientId}
+        ${provenance.createdVia}, ${provenance.oauthClientId}, ${experienceSeriesId}
       )
       RETURNING id, title, markdown, ai_summary_markdown, broadcast, privacy, is_anonymous,
         declared_language, deleted_at, archived_at, community_id, root_post_id

@@ -20,6 +20,7 @@ export type PostFeedWalkSort = 'new' | 'hot' | 'best'
 
 export type PostFeedEligibilityOptions = {
   currentUser: Pick<PrivateUser, '__entity_type' | 'id' | 'roles'>
+  includeSeriesFollowUps: boolean
   postTypes: PostFeedOptions['post_types']
   sort: PostFeedWalkSort
   textSearchQuery: PostFeedOptions['text_search_query']
@@ -42,6 +43,7 @@ export function appendEligiblePostsSelect(
   query: SQLStatement,
   {
     currentUser,
+    includeSeriesFollowUps,
     postTypes,
     sort,
     textSearchQuery,
@@ -60,6 +62,8 @@ export function appendEligiblePostsSelect(
       SELECT
         posts.id,
         posts.post_type,
+        posts.community_id,
+        posts.experience_series_id,
         posts.created_at,
         posts.created_by_id,
         posts.broadcast,
@@ -121,9 +125,14 @@ export function appendEligiblePostsSelect(
           AND post_alias.deleted_at IS NULL
           AND post_alias.votes_score_net > 0
       )
-      AND posts.community_id IS NULL
       AND `)
+  query.append(
+    includeSeriesFollowUps
+      ? sql`(posts.community_id IS NULL OR posts.id > posts.experience_series_id)`
+      : sql`posts.community_id IS NULL`,
+  )
   query
+    .append(sql` AND `)
     .append(discoveryEligibility)
     .append(sql`
       AND NOT EXISTS (

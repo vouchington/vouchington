@@ -31,6 +31,7 @@ import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../r
 import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/route-access'
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
 import { nativePostResponse } from '../../../native-experience-response.mts'
+import { postDetailWithExperienceSeries } from '../../../experience-series-response.mts'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')
@@ -57,7 +58,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   ctx.assert(readState, 404, 'Post not found')
 
   ctx.set('Cache-Control', 'private, no-store')
-  if (!currentUser) setPublicCacheHeaders(ctx)
+  if (!currentUser && post.post_type !== 'experience') setPublicCacheHeaders(ctx)
   if (readState === 'placeholder') {
     // A deleted or unmoderated comment with a valid reply below it: its place in the thread only.
     if (ctx.req.method === 'HEAD') {
@@ -143,8 +144,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
 
   const postResponse: Record<string, unknown> = { ...maskedPost }
   if (canUpdatePost) {
-    const contentEditNow = Date.now()
-    postResponse.can_edit_content = isPostContentEditable(currentUser!, post, contentEditNow)
+    postResponse.can_edit_content = isPostContentEditable(currentUser!, post, Date.now())
   }
   if (canDelete) postResponse.can_delete = true
   if (canUnpublishFromCommunity) {
@@ -156,7 +156,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   if (canLock) postResponse.can_lock = true
 
   const output: Record<string, unknown> = {
-    post: nativePostResponse(ctx, postResponse),
+    post: postDetailWithExperienceSeries(ctx, currentUser, post, postResponse, canUpdatePost),
     html,
     author_aside: authorId
       ? {

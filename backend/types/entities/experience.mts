@@ -1,5 +1,18 @@
 import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
 
+export type ExperienceSeriesMember = { id: string; title: string; slug: string | null }
+
+export type ExperienceSeriesPostFields = {
+  experience_series_preview?: ExperienceSeriesMember[]
+  experience_series_neighbors?: {
+    previous: ExperienceSeriesMember[]
+    next: ExperienceSeriesMember[]
+  }
+  can_add_experience_follow_up?: boolean
+  experience_series_anonymity_locked?: boolean
+  can_follow_experience_series?: boolean
+}
+
 export type ExperienceTemplateKey =
   | 'credit_card'
   | 'bank_account'

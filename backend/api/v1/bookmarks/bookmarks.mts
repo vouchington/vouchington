@@ -10,6 +10,11 @@ import {
   getBookmarkActionsForEntity,
   upsertBookmarkAction,
 } from '@services/entity-relation-actions/bookmark'
+import {
+  deleteExperienceSeriesBookmark,
+  getExperienceSeriesBookmarks,
+  upsertExperienceSeriesBookmark,
+} from '@services/entity-relation-actions/experience-series-bookmark'
 
 app.route('/api/v1/bookmarks/:entityType/:entityId').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/bookmarks/:entityType/:entityId')
@@ -25,11 +30,14 @@ app.route('/api/v1/bookmarks/:entityType/:entityId').get(async (ctx: Context) =>
   )
   ctx.assert(hasAnyBookmark, 422, 'Entity type cannot be bookmarked')
 
-  const bookmarks = await getBookmarkActionsForEntity(
-    currentUser,
-    entityType as EntityRelationEntityType,
-    entityId!,
-  )
+  const bookmarks =
+    entityType === 'experience_series'
+      ? await getExperienceSeriesBookmarks(currentUser, entityId!)
+      : await getBookmarkActionsForEntity(
+          currentUser,
+          entityType as EntityRelationEntityType,
+          entityId!,
+        )
 
   ctx.json({ bookmarks })
 })
@@ -53,11 +61,14 @@ app
     })
     const { entityType, entityId, predicate } = ctx.params
 
-    const bookmark = await upsertBookmarkAction(
-      currentUser,
-      { kind: 'first_party' },
-      { entityType: entityType!, entityId: entityId!, predicate: predicate! },
-    )
+    const bookmark =
+      entityType === 'experience_series'
+        ? await upsertExperienceSeriesBookmark(currentUser, entityId!, predicate!)
+        : await upsertBookmarkAction(
+            currentUser,
+            { kind: 'first_party' },
+            { entityType: entityType!, entityId: entityId!, predicate: predicate! },
+          )
 
     ctx.json({ bookmark })
   })
@@ -73,11 +84,15 @@ app
     })
     const { entityType, entityId, predicate } = ctx.params
 
-    await deleteBookmarkAction(currentUser, {
-      entityType: entityType!,
-      entityId: entityId!,
-      predicate: predicate!,
-    })
+    if (entityType === 'experience_series') {
+      await deleteExperienceSeriesBookmark(currentUser, entityId!, predicate!)
+    } else {
+      await deleteBookmarkAction(currentUser, {
+        entityType: entityType!,
+        entityId: entityId!,
+        predicate: predicate!,
+      })
+    }
 
     ctx.setStatus(204)
   })

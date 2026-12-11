@@ -61,6 +61,7 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
   ['retained_image_identities', defaultRange('id')],
   ['retained_image_placement_bindings', defaultRange('placement_id')],
   ['posts', defaultRange('id')],
+  ['experience_series', rowRetentionRange('id')],
   ['rss_feed_items', defaultRange('id')],
   ['post_review_topic_ratings', defaultRange('post_id')],
   ['post_experience_topics', defaultRange('post_id')],

@@ -37,6 +37,7 @@ import {
 } from '@services/data-retention/config'
 import { reconcilePostVoteDrift } from '@services/elections-votes/shared'
 import { releaseModerationTransparencyDays } from '@services/moderation-analytics/release-moderation-transparency-days'
+import { cleanupExperienceSeries } from '@services/data-retention/cleanup-experience-series'
 import { AI_RETENTION_FAMILIES, type PsqlJobs, type PsqlJobPayloads } from '@queues/psql/types'
 import {
   processCopyrightRetentionContinuation,
@@ -133,6 +134,7 @@ export default async function processPsql(
       await startAgentModerationRetentionContinuation(result.agentModerations.continuation, jobId)
       // Cleanup continuations rerun the same bounded families, so only the first run chains vote pages.
       if (!data?.continuation) {
+        await cleanupExperienceSeries(getDataRetentionLimits())
         await enqueueVoteRetentionContinuationIfNeeded(result, jobId)
       }
       return result

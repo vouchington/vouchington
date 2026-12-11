@@ -14,10 +14,20 @@ privacy and removal state, community visibility, and blocked URL/hostname visibi
 invisible targets return `404 Entity not found` so the route does not reveal whether a hidden target
 exists.
 
-Bookmark `DELETE` also rejects suspended users, but deliberately does not require the target to
-remain visible. A user can remove their own bookmark after the target becomes private, hidden, or
-removed; deleting an absent bookmark remains idempotent. The write is scoped to the authenticated
-user's relation.
+Bookmark `DELETE` rejects suspended users and is scoped to the authenticated user's relation.
+For entity types other than `experience_series`, a user can remove their own bookmark after the
+target becomes private, hidden, or removed. Deleting an absent bookmark remains idempotent.
+
+### Experience series
+
+For `GET /api/v1/bookmarks/experience_series/:entityId` and `PUT` or `DELETE`
+on the same path with `/:predicate`, pass the ID or slug of a series member post
+visible to the caller. The API resolves that post to its series and reads or
+updates the caller's relation on the series. Use `follow` or `subscribe` as the
+predicate. The `PUT` response gives the member post ID in `object_id`.
+
+`DELETE` returns `404 Entity not found` and leaves the relation in place if the supplied post
+does not resolve to a visible member. Use another visible member of the same series when available.
 
 ### Hide on a comment
 

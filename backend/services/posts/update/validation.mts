@@ -35,13 +35,11 @@ export async function assertValidPostUpdate(
     422,
     'Use the dedicated recommendation workflow',
   )
-  if (changes.declared_language !== undefined) {
-    assert(
-      changes.declared_language === null || typeof changes.declared_language === 'string',
-      422,
-      'declared_language must be a string or null',
-    )
-  }
+  assert(
+    changes.declared_language == null || typeof changes.declared_language === 'string',
+    422,
+    'declared_language must be a string or null',
+  )
   if (changes.structured_data !== undefined || changes.experience_template_key !== undefined) {
     await assertValidExperienceUpdate(creator, membershipPlan, post, changes, options)
   }

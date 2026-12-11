@@ -2,6 +2,7 @@
 -- concurrent inserts cannot extend it. Age-only families retain their cursor
 -- and advance the end only after a completed pass.
 CREATE TYPE history_retention_cleanup_names AS ENUM (
+  'empty_experience_series',
   'dynamic_configuration_revisions',
   'rss_feed_setting_changes',
   'fediverse_instance_integration_changes',

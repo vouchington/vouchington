@@ -104,6 +104,7 @@ export function PostForm(props: PostFormProps) {
         />
         {form.postType !== 'comment' && (
           <AdvancedOptions
+            anonymityLocked={form.anonymityLocked}
             broadcast={form.broadcast}
             isAdvancedOpen={form.isAdvancedOpen}
             isAnonymous={form.isAnonymous}

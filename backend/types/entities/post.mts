@@ -1,6 +1,7 @@
 import type { TopicRecommendationInputFields } from './topic-recommendation-input.mts'
 import type { PublicContentProvenance, StaffContentProvenance } from './content-provenance.mts'
 import type { BasicUser } from './user.mts'
+import type { ExperienceSeriesPostFields } from './experience.mts'
 
 export type ClearanceStatus = 'pending' | 'approved' | 'rejected' | 'in_review'
 export type RecommendationStatus = 'pending' | 'approved' | 'rejected'
@@ -26,7 +27,7 @@ export type CommentPlaceholderState = 'deleted' | 'unmoderated'
 export type PostBroadcast = 'everyone' | 'users' | 'followers' | 'mutual_followers'
 export type PostPrivacy = 'public' | 'private'
 
-export type Post = {
+export type Post = ExperienceSeriesPostFields & {
   __entity_type: 'post'
   id: string
   slug?: string | null
@@ -188,6 +189,7 @@ export type UpdatePostChanges = CreatePostUpdates & {
 }
 
 export type CreatePostInput = Omit<CreatePostUpdates, 'archive'> & {
+  follow_up_to_post_id?: string
   story_id?: string
   rss_feed_item_id?: string
   review_topic_ratings?: Array<{

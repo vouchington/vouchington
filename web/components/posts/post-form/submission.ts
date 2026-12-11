@@ -28,6 +28,7 @@ export interface SubmitPostInput {
   communitySlug?: string
   contentLocked: boolean
   experienceTemplateKey: ExperienceTemplateKey | null
+  followUpToPostId?: string
   discussionCategories: Array<{ topicId: string; hashtag: string }>
   discussionCategoriesChanged?: boolean
   hpPhone: string
@@ -140,6 +141,7 @@ async function createNewPost(
     ...(uploadedImages.length > 0 && { images: uploadedImages }),
     ...(input.postType === 'experience' && {
       experience_template_key: input.experienceTemplateKey,
+      ...(input.followUpToPostId && { follow_up_to_post_id: input.followUpToPostId }),
       structured_data: getPostStructuredData(input),
     }),
     hp_website: input.hpWebsite,

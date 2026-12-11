@@ -47,6 +47,7 @@ export type PostsTableRow = {
   archived_at: Date | null
   archived_by_id: string | null
   experience_template_key: string | null
+  experience_series_id: string | null
   structured_data: unknown
   url_id: string | null
   creation_source_url_id: string | null

@@ -53,6 +53,12 @@ export async function validateCreatePostInput(
   const postType = updates.post_type
   assert(isSupportedPostType(postType), 422, 'Unsupported post_type')
   assert(
+    updates.follow_up_to_post_id === undefined ||
+      (postType === 'experience' && isUUID(updates.follow_up_to_post_id)),
+    422,
+    'follow_up_to_post_id must identify an experience post',
+  )
+  assert(
     postType === 'review' || updates.review_topic_ratings === undefined,
     422,
     'review_topic_ratings is only allowed for review posts',

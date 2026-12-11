@@ -1,5 +1,9 @@
+import { createElement, Fragment } from 'react'
 import { vi } from 'vitest'
 
+vi.mock(import('@/components/posts/experience-series-panel'), () => ({
+  ExperienceSeriesPanel: () => createElement(Fragment),
+}))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: vi.fn<VitestLooseMock>(() => Promise.resolve(null)),
 }))

@@ -8,6 +8,7 @@ import type { AccountType } from '@ts-shared/utils/account-type'
  */
 
 import type { Serialized } from '@voucha/types/serialized'
+import type { ExperienceSeriesPostFields } from '@voucha/types/entities/experience'
 import type {
   PublicContentProvenance,
   StaffContentProvenance,
@@ -56,7 +57,7 @@ export interface AuthorAside {
   is_following: boolean
 }
 
-export interface Post {
+export interface Post extends ExperienceSeriesPostFields {
   id: string
   post_type: PostType
   title: string

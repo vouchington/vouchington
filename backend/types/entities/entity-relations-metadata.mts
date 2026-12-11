@@ -116,6 +116,10 @@ export const entityRelationEntityTables: Record<
     foreign_key_table: 'posts',
     has_soft_delete: true,
   },
+  experience_series: {
+    foreign_key_table: 'experience_series',
+    has_soft_delete: false,
+  },
   topic: {
     foreign_key_table: 'topics',
     has_soft_delete: true,

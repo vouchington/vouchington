@@ -9,6 +9,7 @@ import type { PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
 interface CreatePostOptions {
   post_type: PostType
   parent_post_id?: string
+  follow_up_to_post_id?: string
   root_post_id?: string
   community_id?: string
   markdown?: string

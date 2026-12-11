@@ -57,6 +57,11 @@
       "category": "skip-locked"
     },
     {
+      "key": "07c7cbb9b79df2c4ad858d545f7df00b#1",
+      "file": "backend/services/data-retention/cleanup-experience-series.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "0831f9c8074d042bb93e6bd16655765c#1",
       "file": "backend/services/copyright-notices/retention-case-purge-evidence.mts",
       "category": "nowait"
@@ -422,6 +427,11 @@
       "category": "for-update"
     },
     {
+      "key": "4202fa3da9106491719f4e9dc6b8d1ee#1",
+      "file": "backend/services/data-retention/cleanup-experience-series.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "4231a6a2e1db2a0f5830bfa52e96dfdd#1",
       "file": "backend/services/memberships/apple/notification-context.mts",
       "category": "for-update"
@@ -735,6 +745,11 @@
       "key": "78ef698171dde959d3f73e239035a747#1",
       "file": "backend/services/oauth-authorization-server/authorization-code-tokens.mts",
       "category": "for-update"
+    },
+    {
+      "key": "799ef35b320dba631e64d74d9c2acf0e#1",
+      "file": "backend/services/posts/experience-series-write.mts",
+      "category": "for-no-key-update"
     },
     {
       "key": "7a33625f74b7ac658d7670e250134227#1",
@@ -1067,6 +1082,11 @@
       "category": "for-key-share"
     },
     {
+      "key": "b66391ae366dd80bf7319bd102f8d106#1",
+      "file": "backend/services/data-retention/cleanup-experience-series.mts",
+      "category": "for-update"
+    },
+    {
       "key": "b73166b2af92b6a5c2092aa70431e5e7#1",
       "file": "backend/services/copyright-notices/action-delivery-placement-locking.mts",
       "category": "for-update"
@@ -1110,6 +1130,11 @@
       "key": "bd92abf52bcf449d84b99559cbf4fe87#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "be2229b5a9ef8fbbae3b8a678ed0fee4#1",
+      "file": "backend/services/posts/experience-series-write.mts",
+      "category": "for-key-share"
     },
     {
       "key": "bf677ea8539a189f47e1e287758ae39f#1",
@@ -5897,6 +5922,18 @@
       "file": "backend/services/posts/check-privacy-access-batch.mts",
       "key": "f8ef6769fa23b9eae08a4f4dcfdad4bd#1",
       "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/experience-series-read.mts",
+      "key": "96afe8750ba82afeaf031d717f2c4728#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/experience-series-read.mts",
+      "key": "f51563659a4bde4d4192125530475048#1",
+      "reason": "The indexed member lookup composes shared post-visibility predicates into a SELECT with no row locks.",
       "count": 1
     },
     {

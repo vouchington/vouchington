@@ -609,6 +609,7 @@
     },
     "history_retention_cleanup_names": {
       "values": [
+        "empty_experience_series",
         "dynamic_configuration_revisions",
         "rss_feed_setting_changes",
         "fediverse_instance_integration_changes",
@@ -2391,6 +2392,10 @@
     },
     "fn_update_copyright_thread_party_generation()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_thread_party_generation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE notice_id uuid;\nBEGIN\n  IF TG_TABLE_NAME = 'copyright_notices' THEN\n    notice_id := NEW.id;\n  ELSE\n    notice_id := NEW.copyright_notice_id;\n  END IF;\n  -- lock-reason: prevents: closing evidence erasure or deleting the notice while a party-generation update is in flight.\n  -- writer: runLockedPage takes FOR UPDATE on copyright_notices for evidence closeout. deleteCopyrightCaseFinalTail deletes the notice.\n  -- The proof read relies on SERIALIZABLE. The final pointer UPDATE is a non-key update compatible with KEY SHARE.\n  PERFORM 1 FROM copyright_notices WHERE id = notice_id FOR KEY SHARE;\n  INSERT INTO copyright_notice_thread_party_generations (copyright_notice_id, generation)\n  VALUES (notice_id, 1)\n  ON CONFLICT (copyright_notice_id) DO UPDATE\n    SET generation = copyright_notice_thread_party_generations.generation + 1;\n  RETURN NEW;\nEND;\n$function$\n",
+      "returnsSet": false
+    },
+    "fn_update_deleted_experience_series()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_deleted_experience_series()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  NEW.experience_series_id := NULL;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_update_domain_blocklist_hostname_block_source()": {
@@ -59259,6 +59264,180 @@
         }
       }
     },
+    "experience_series": {
+      "checkConstraints": {},
+      "columns": {
+        "author_user_id": {
+          "collation": null,
+          "comment": "Only this author may add follow-ups.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "id": {
+          "collation": null,
+          "comment": "UUIDv7 of the first experience. Also bounds the post partitions a series can occupy.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "is_anonymous": {
+          "collation": null,
+          "comment": "Anonymity shared by each member of the series.",
+          "dataType": "boolean",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "subject_individual_id": {
+          "collation": null,
+          "comment": "Subject shared by each member of the series.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 3
+        }
+      },
+      "comment": "Groups follow-up experiences for reading, feeds and subscriptions. The scheduled series cleanup retires rows with no live members.",
+      "foreignKeys": {
+        "fk_experience_series__author_user_id": {
+          "columns": ["author_user_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (author_user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        },
+        "fk_experience_series__id": {
+          "columns": ["id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (id) REFERENCES retained_post_identities(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "retained_post_identities",
+          "validated": true
+        },
+        "fk_experience_series__subject_individual_id": {
+          "columns": ["subject_individual_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (subject_individual_id) REFERENCES individuals(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "individuals",
+          "validated": true
+        }
+      },
+      "hasDescendants": true,
+      "indexes": {
+        "idx_experience_series__author_user_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_experience_series__author_user_id ON ONLY public.experience_series USING btree (author_user_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "author_user_id",
+              "descending": false,
+              "expression": "author_user_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_experience_series__subject_individual_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_experience_series__subject_individual_id ON ONLY public.experience_series USING btree (subject_individual_id) WHERE (subject_individual_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_individual_id",
+              "descending": false,
+              "expression": "subject_individual_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(subject_individual_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "pk_experience_series": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX pk_experience_series ON ONLY public.experience_series USING btree (id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": {
+        "defaultOnly": true,
+        "key": "RANGE (id)"
+      },
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "experience_topics": {
       "checkConstraints": {},
       "columns": {
@@ -111127,6 +111306,10 @@
     },
     "posts": {
       "checkConstraints": {
+        "chk_posts__experience_series_type": {
+          "definition": "CHECK (((experience_series_id IS NULL) OR ((post_type = 'experience'::post_types) AND (deleted_at IS NULL) AND (id >= experience_series_id))))",
+          "validated": true
+        },
         "chk_posts__single_clearance_state": {
           "definition": "CHECK ((num_nonnulls(approved_at, rejected_at, in_review_at) <= 1))",
           "validated": true
@@ -111318,7 +111501,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 55
+          "ordinalPosition": 56
         },
         "broadcast": {
           "collation": null,
@@ -111450,7 +111633,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 43
+          "ordinalPosition": 44
         },
         "declared_language": {
           "collation": null,
@@ -111461,7 +111644,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 44
+          "ordinalPosition": 45
         },
         "deleted_at": {
           "collation": null,
@@ -111485,6 +111668,17 @@
           "nullable": true,
           "ordinalPosition": 39
         },
+        "experience_series_id": {
+          "collation": null,
+          "comment": "Optional series membership. Members are ordered by post id.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 42
+        },
         "gemini_embedding_2_content_sha256": {
           "collation": null,
           "comment": null,
@@ -111494,7 +111688,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 50
+          "ordinalPosition": 51
         },
         "gemini_embedding_2_embedding": {
           "collation": null,
@@ -111505,7 +111699,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 52
+          "ordinalPosition": 53
         },
         "gemini_embedding_2_embedding_created_at": {
           "collation": null,
@@ -111516,7 +111710,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 53
+          "ordinalPosition": 54
         },
         "gemini_embedding_2_input_sha256": {
           "collation": null,
@@ -111527,7 +111721,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 51
+          "ordinalPosition": 52
         },
         "gemini_embedding_2_input_token_count": {
           "collation": null,
@@ -111538,7 +111732,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 54
+          "ordinalPosition": 55
         },
         "has_creation_moderation_bypass": {
           "collation": null,
@@ -111604,7 +111798,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 46
+          "ordinalPosition": 47
         },
         "lingua_rs_detected_at": {
           "collation": null,
@@ -111615,7 +111809,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 49
+          "ordinalPosition": 50
         },
         "lingua_rs_detected_language": {
           "collation": null,
@@ -111626,7 +111820,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 45
+          "ordinalPosition": 46
         },
         "lingua_rs_input_sha256": {
           "collation": null,
@@ -111637,7 +111831,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 47
+          "ordinalPosition": 48
         },
         "lingua_rs_results": {
           "collation": null,
@@ -111648,7 +111842,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 48
+          "ordinalPosition": 49
         },
         "llm_moderation_content_sha256": {
           "collation": null,
@@ -111659,7 +111853,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 56
+          "ordinalPosition": 57
         },
         "markdown": {
           "collation": null,
@@ -111736,7 +111930,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 57
+          "ordinalPosition": 58
         },
         "title": {
           "collation": null,
@@ -111780,7 +111974,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 42
+          "ordinalPosition": 43
         },
         "votes_count_down": {
           "collation": null,
@@ -111895,6 +112089,16 @@
       },
       "comment": "User-generated posts: discussions, reviews, experiences, recommendations, stories, and comments. RANGE-partitioned by id.",
       "foreignKeys": {
+        "fk_posts__experience_series_id": {
+          "columns": ["experience_series_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (experience_series_id) REFERENCES experience_series(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "experience_series",
+          "validated": true
+        },
         "fk_posts_community_id": {
           "columns": ["community_id"],
           "deferrable": false,
@@ -112595,6 +112799,39 @@
           ],
           "live": true,
           "predicate": "(deleted_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_posts__experience_series_id__id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_posts__experience_series_id__id ON ONLY public.posts USING btree (experience_series_id, id) WHERE (experience_series_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "experience_series_id",
+              "descending": false,
+              "expression": "experience_series_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(experience_series_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -113420,6 +113657,9 @@
         },
         "trigger_posts_creation_source_url_id_immutable": {
           "definition": "CREATE TRIGGER trigger_posts_creation_source_url_id_immutable BEFORE UPDATE OF creation_source_url_id ON public.posts FOR EACH ROW WHEN ((old.creation_source_url_id IS DISTINCT FROM new.creation_source_url_id)) EXECUTE FUNCTION fn_reject_mutation()"
+        },
+        "trigger_posts_detach_deleted_experience_from_series": {
+          "definition": "CREATE TRIGGER trigger_posts_detach_deleted_experience_from_series BEFORE UPDATE OF deleted_at ON public.posts FOR EACH ROW WHEN (((new.deleted_at IS NOT NULL) AND (new.experience_series_id IS NOT NULL))) EXECUTE FUNCTION fn_update_deleted_experience_series()"
         },
         "trigger_posts_landing_page_candidate_insert": {
           "definition": "CREATE TRIGGER trigger_posts_landing_page_candidate_insert AFTER INSERT ON public.posts FOR EACH ROW WHEN (((new.post_type = 'review'::post_types) AND (new.created_by_id IS NOT NULL))) EXECUTE FUNCTION fn_project_user_landing_page_candidate_review_post()"
@@ -136323,6 +136563,292 @@
       "triggers": {},
       "uniqueConstraints": {}
     },
+    "relation__user__follow__experience_series": {
+      "checkConstraints": {},
+      "columns": {
+        "created_at": {
+          "collation": null,
+          "comment": null,
+          "dataType": "timestamp with time zone",
+          "defaultExpression": "CURRENT_TIMESTAMP",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "created_by_id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 3
+        },
+        "deleted_at": {
+          "collation": null,
+          "comment": null,
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5
+        },
+        "deleted_by_id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6
+        },
+        "object_id": {
+          "collation": null,
+          "comment": "Concrete relation object in experience_series.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "subject_id": {
+          "collation": null,
+          "comment": "Concrete relation subject in users.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": "user follow experience_series relations. <subject> follows <object>",
+      "foreignKeys": {
+        "relation__user__follow__experience_series_created_by_id_fkey": {
+          "columns": ["created_by_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (created_by_id) REFERENCES users(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        },
+        "relation__user__follow__experience_series_deleted_by_id_fkey": {
+          "columns": ["deleted_by_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (deleted_by_id) REFERENCES users(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        },
+        "relation__user__follow__experience_series_object_id_fkey": {
+          "columns": ["object_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (object_id) REFERENCES experience_series(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "experience_series",
+          "validated": true
+        },
+        "relation__user__follow__experience_series_subject_id_fkey": {
+          "columns": ["subject_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (subject_id) REFERENCES users(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "idx_relation__user__follow__experience_series__created_by_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_relation__user__follow__experience_series__created_by_id ON public.relation__user__follow__experience_series USING btree (created_by_id) WHERE (created_by_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "created_by_id",
+              "descending": false,
+              "expression": "created_by_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(created_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_relation__user__follow__experience_series__deleted_by_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_relation__user__follow__experience_series__deleted_by_id ON public.relation__user__follow__experience_series USING btree (deleted_by_id) WHERE (deleted_by_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "deleted_by_id",
+              "descending": false,
+              "expression": "deleted_by_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(deleted_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_relation__user__follow__experience_series__reverse_index": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_relation__user__follow__experience_series__reverse_index ON public.relation__user__follow__experience_series USING btree (object_id, subject_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "object_id",
+              "descending": false,
+              "expression": "object_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "subject_id",
+              "descending": false,
+              "expression": "subject_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_relation__user__follow__experience_series__subject__newest": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_relation__user__follow__experience_series__subject__newest ON public.relation__user__follow__experience_series USING btree (subject_id, created_at DESC, object_id DESC) WHERE (deleted_at IS NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_id",
+              "descending": false,
+              "expression": "subject_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "created_at",
+              "descending": true,
+              "expression": "created_at",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.timestamptz_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "object_id",
+              "descending": true,
+              "expression": "object_id",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(deleted_at IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "relation__user__follow__experience_series_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX relation__user__follow__experience_series_pkey ON public.relation__user__follow__experience_series USING btree (subject_id, object_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_id",
+              "descending": false,
+              "expression": "subject_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "object_id",
+              "descending": false,
+              "expression": "object_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["subject_id", "object_id"],
+        "definition": "PRIMARY KEY (subject_id, object_id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "relation__user__follow__post": {
       "checkConstraints": {},
       "columns": {
@@ -141355,6 +141881,292 @@
           "accessMethod": "btree",
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX relation__user__save__url_pkey ON public.relation__user__save__url USING btree (subject_id, object_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_id",
+              "descending": false,
+              "expression": "subject_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "object_id",
+              "descending": false,
+              "expression": "object_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["subject_id", "object_id"],
+        "definition": "PRIMARY KEY (subject_id, object_id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "relation__user__subscribe__experience_series": {
+      "checkConstraints": {},
+      "columns": {
+        "created_at": {
+          "collation": null,
+          "comment": null,
+          "dataType": "timestamp with time zone",
+          "defaultExpression": "CURRENT_TIMESTAMP",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "created_by_id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 3
+        },
+        "deleted_at": {
+          "collation": null,
+          "comment": null,
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5
+        },
+        "deleted_by_id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6
+        },
+        "object_id": {
+          "collation": null,
+          "comment": "Concrete relation object in experience_series.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "subject_id": {
+          "collation": null,
+          "comment": "Concrete relation subject in users.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": "user subscribe experience_series relations. <subject> subscribed to <object>",
+      "foreignKeys": {
+        "relation__user__subscribe__experience_series_created_by_id_fkey": {
+          "columns": ["created_by_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (created_by_id) REFERENCES users(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        },
+        "relation__user__subscribe__experience_series_deleted_by_id_fkey": {
+          "columns": ["deleted_by_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (deleted_by_id) REFERENCES users(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        },
+        "relation__user__subscribe__experience_series_object_id_fkey": {
+          "columns": ["object_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (object_id) REFERENCES experience_series(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "experience_series",
+          "validated": true
+        },
+        "relation__user__subscribe__experience_series_subject_id_fkey": {
+          "columns": ["subject_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (subject_id) REFERENCES users(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "idx_relation__user__subscrib__experienc_series__subject__newest": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_relation__user__subscrib__experienc_series__subject__newest ON public.relation__user__subscribe__experience_series USING btree (subject_id, created_at DESC, object_id DESC) WHERE (deleted_at IS NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_id",
+              "descending": false,
+              "expression": "subject_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "created_at",
+              "descending": true,
+              "expression": "created_at",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.timestamptz_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "object_id",
+              "descending": true,
+              "expression": "object_id",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(deleted_at IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_relation__user__subscribe__experience_series__created_by_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_relation__user__subscribe__experience_series__created_by_id ON public.relation__user__subscribe__experience_series USING btree (created_by_id) WHERE (created_by_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "created_by_id",
+              "descending": false,
+              "expression": "created_by_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(created_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_relation__user__subscribe__experience_series__deleted_by_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_relation__user__subscribe__experience_series__deleted_by_id ON public.relation__user__subscribe__experience_series USING btree (deleted_by_id) WHERE (deleted_by_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "deleted_by_id",
+              "descending": false,
+              "expression": "deleted_by_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(deleted_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_relation__user__subscribe__experience_series__reverse_index": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_relation__user__subscribe__experience_series__reverse_index ON public.relation__user__subscribe__experience_series USING btree (object_id, subject_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "object_id",
+              "descending": false,
+              "expression": "object_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "subject_id",
+              "descending": false,
+              "expression": "subject_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "relation__user__subscribe__experience_series_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX relation__user__subscribe__experience_series_pkey ON public.relation__user__subscribe__experience_series USING btree (subject_id, object_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [

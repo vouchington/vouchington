@@ -5,6 +5,7 @@ import { PageWithAside } from '@/components/page-with-aside'
 import { PostDetailAside } from '@/components/posts/post-detail-aside'
 import { PostComments } from '@/components/posts/post-comments'
 import { PostDetail } from '@/components/posts/post-detail'
+import { ExperienceSeriesPanel } from '@/components/posts/experience-series-panel'
 import { PostDetailTabs } from '@/components/posts/post-detail-tabs'
 import { ReviewReferralPrograms } from '@/components/posts/review-referral-programs'
 import { ReviewDisputeEntry } from '@/components/disputes/review-dispute-entry'
@@ -156,6 +157,10 @@ export function createPostDetailPage(postType: PostType, slug: string) {
           <ReviewReferralPrograms
             t={t}
             post={post}
+          />
+          <ExperienceSeriesPanel
+            post={post}
+            t={t}
           />
           {currentUser != null && reviewedTopics.length > 0 && (
             <Suspense fallback={null}>

@@ -69,6 +69,19 @@ export function postRecipientCtes(mode: 'first' | 'continuation' | 'membership')
       LIMIT $3)
       UNION
       SELECT subscriber.user_id
+      FROM posts follow_up
+      CROSS JOIN LATERAL (
+        SELECT rel.subject_id AS user_id
+        FROM relation__user__subscribe__experience_series rel
+        WHERE rel.object_id = follow_up.experience_series_id
+          ${eligibleSubscriber}
+        ORDER BY rel.subject_id
+        LIMIT $3
+      ) subscriber
+      WHERE follow_up.id = $1 AND $6 = 'experience'
+        AND follow_up.id > follow_up.experience_series_id
+      UNION
+      SELECT subscriber.user_id
       FROM post_topics
       CROSS JOIN LATERAL (
         SELECT rel.subject_id AS user_id

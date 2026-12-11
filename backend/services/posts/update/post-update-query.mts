@@ -6,6 +6,7 @@ import { createPostModerationContent, createPostTextEmbeddingContent } from '../
 import type { Post, UpdatePostChanges } from '../types.mts'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { invalidatePostProofVerification } from '../invalidate-proof-verification.mts'
+import assert from 'http-assert'
 
 export async function writePostUpdates(params: {
   changed: boolean
@@ -23,7 +24,15 @@ export async function writePostUpdates(params: {
   appendFieldUpdates(updateQuery, post, changes)
   if (contentChanged) appendContentHashes(updateQuery, post, changes)
   updateQuery.append(sql` WHERE id = ${post.id}`)
-  await query(updateQuery)
+  if (changes.is_anonymous !== undefined) {
+    updateQuery.append(
+      sql` AND (experience_series_id IS NULL OR is_anonymous = ${changes.is_anonymous})`,
+    )
+  }
+  const { rowCount } = await query(updateQuery)
+  if (changes.is_anonymous !== undefined) {
+    assert(rowCount, 422, 'Experiences in a series must keep the same anonymity')
+  }
   if (hasStructuredDataUpdates && post.post_type === 'experience') {
     await persistExperience(
       post.id,

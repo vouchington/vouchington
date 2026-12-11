@@ -4,6 +4,8 @@ const relationTables = Object.freeze({
   relation__user__save__post: 'relation__user__save__post',
   relation__user__follow__post: 'relation__user__follow__post',
   relation__user__subscribe__post: 'relation__user__subscribe__post',
+  relation__user__follow__experience_series: 'relation__user__follow__experience_series',
+  relation__user__subscribe__experience_series: 'relation__user__subscribe__experience_series',
   relation__user__hide__post: 'relation__user__hide__post',
   relation__user__mentioned__post: 'relation__user__mentioned__post',
   relation__user__category__topic: 'relation__user__category__topic',

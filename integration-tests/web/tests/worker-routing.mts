@@ -83,7 +83,8 @@ describe('web worker routing tests', () => {
       expect(pageResponse.headers.get('x-voucha-cache')).toBe('DISPATCHED')
 
       const cacheKey = randomUUID()
-      const apiResponse = await client.request(`/api/v1/posts?anonymous-cache=${cacheKey}`)
+      const discussionsPath = `/api/v1/posts?post_types=discussion&anonymous-cache=${cacheKey}`
+      const apiResponse = await client.request(discussionsPath)
       expect(apiResponse.status).toBe(200)
       expect(apiResponse.headers.get('x-voucha-cache')).toBe('DISPATCHED')
       expect(apiResponse.headers.get('cache-control')).toBe(
@@ -100,9 +101,17 @@ describe('web worker routing tests', () => {
       // empirically — the origin is re-hit on every dispatched request in this
       // harness). Repeat-request HIT verification is staging-only; see
       // docs/overview/architecture/anon-html-edge-caching-csp.md.
-      const repeated = await client.request(`/api/v1/posts?anonymous-cache=${cacheKey}`)
+      const repeated = await client.request(discussionsPath)
       expect(repeated.status).toBe(200)
       expect(repeated.headers.get('x-voucha-cache')).toBe('DISPATCHED')
+    })
+
+    it('preserves public caching for anonymous experience lists without series previews', async () => {
+      const response = await client.request(
+        `/api/v1/posts?post_types=experience&creator=${randomUUID()}`,
+      )
+      expect(response.status).toBe(200)
+      expect(response.headers.get('cache-control')).toMatch(/^public,/)
     })
 
     it('anon HTML never leaks the cache placeholder nonce and gets a fresh, working nonce per request', async () => {

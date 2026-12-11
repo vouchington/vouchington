@@ -64,10 +64,10 @@ describe('mergeCsvFiles', () => {
       await writeFile(emptyA, '')
       await writeFile(emptyB, '')
 
-      await mergeCsvFiles(outPath, [emptyA, emptyB], 'object_id,predicate,created_at\n')
+      await mergeCsvFiles(outPath, [emptyA, emptyB], 'object_id,predicate,created_at,object_type\n')
 
       const output = await readFile(outPath, 'utf8')
-      expect(output).toBe('object_id,predicate,created_at\n')
+      expect(output).toBe('object_id,predicate,created_at,object_type\n')
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

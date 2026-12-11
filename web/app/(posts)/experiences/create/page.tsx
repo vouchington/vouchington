@@ -1,6 +1,6 @@
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
-import { getMyFinancialProfile, getMyContributionStatus, getTopic } from '@/lib/api/server'
+import { getMyFinancialProfile, getMyContributionStatus, getPost, getTopic } from '@/lib/api/server'
 import { PostForm } from '@/components/posts/post-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
 import { isContributionGated } from '@/components/posts/contribution-status'
@@ -25,17 +25,22 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
   const t = await getTranslations()
   const params = await searchParams
   const topicId = typeof params.topic_id === 'string' ? params.topic_id : undefined
+  const followUpId = typeof params.follow_up_to === 'string' ? params.follow_up_to : undefined
   const requestedCommunitySlug = typeof params.community === 'string' ? params.community : undefined
 
   const user = await getCurrentUser()
   if (!user) redirect('/login')
 
-  const [financialProfileData, contributionData, topicData, communityData] = await Promise.all([
-    getMyFinancialProfile().catch(() => null),
-    getMyContributionStatus({ action: 'experience' }).catch(() => null),
-    topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
-    getEligibleCommunityPostOptions('experience', requestedCommunitySlug),
-  ])
+  const [financialProfileData, contributionData, topicData, communityData, followUpData] =
+    await Promise.all([
+      getMyFinancialProfile().catch(() => null),
+      getMyContributionStatus({ action: 'experience' }).catch(() => null),
+      topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
+      getEligibleCommunityPostOptions('experience', requestedCommunitySlug),
+      followUpId ? getPost(followUpId) : Promise.resolve(null),
+    ])
+  const followUp = followUpData?.post
+  if (followUpId && !followUp?.can_add_experience_follow_up) notFound()
 
   const isOfficial = isPlatformAccount(user)
   const isGated = isContributionGated(contributionData)
@@ -53,7 +58,9 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
           className='text-2xl font-bold'
           data-pw='new-experience-heading'
         >
-          {t('extracted.create.page.newExperience_e87814dd')}
+          {followUp
+            ? t('shared.experienceSeries.addFollowUp')
+            : t('extracted.create.page.newExperience_e87814dd')}
         </h1>
         {isOfficial ? (
           <p
@@ -72,9 +79,13 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
           />
         ) : (
           <PostForm
+            key={followUp?.id ?? 'new'}
             postType='experience'
             userFinancialProfile={financialProfileData?.financial_profile ?? null}
             initialExperienceTopic={initialExperienceTopic}
+            experienceFollowUp={
+              followUp ? { id: followUp.id, isAnonymous: followUp.is_anonymous } : undefined
+            }
             communityOptions={communityData.communityOptions}
             initialCommunitySlug={communityData.initialCommunitySlug}
           />

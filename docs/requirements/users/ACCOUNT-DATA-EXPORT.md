@@ -27,7 +27,7 @@ satisfies GDPR "Right to Data Portability" and CCPA "Right to Know" requirements
   - `followed-rss-feeds.csv` – followed RSS feeds with source URLs and topic details
   - `followed-topics.csv` – followed topics with slugs and topic types
   - `entity-relations.csv` – the user's non-bookmark relations: topics they tagged themselves with and posts that mention them
-  - `bookmarks.csv` – the user's bookmark relations: saves, follows, hides, mutes, blocks, subscriptions, dismissed recommendations, and proxy follows and mutes
+  - `bookmarks.csv` – the user's bookmark relations, including their target types. A series bookmark uses a readable member as its target when one is available.
   - `consents.csv` – legal and cookie consent ledger records
   - `referral-attributions.csv` – referral click attributions
   - `copyright-*.csv` – the account's copyright records, with a conservative redaction rule (see

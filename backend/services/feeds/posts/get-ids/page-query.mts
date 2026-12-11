@@ -107,6 +107,7 @@ function appendShareArm(
         LIMIT 1
       ) eligible_target
       WHERE post_feed_shares.recipient_user_id = ${currentUserId}
+        AND eligible_target.community_id IS NULL
         AND post_feed_shares.shared_by_id IS NOT NULL
         AND (NOT EXISTS (
           SELECT 1 FROM excluded_users

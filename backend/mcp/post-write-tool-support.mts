@@ -81,7 +81,7 @@ function describeReferenceField(
   const description =
     name === 'community_id'
       ? communityReferenceSchema.description
-      : name === 'parent_post_id'
+      : name === 'parent_post_id' || name === 'follow_up_to_post_id'
         ? postReferenceSchema.description
         : undefined
   if (description === undefined) return field

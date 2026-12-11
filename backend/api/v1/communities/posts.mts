@@ -1,6 +1,5 @@
 import { experienceFeedWire } from '../../native-experience-response.mts'
 import app from '../../app.mts'
-import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { apiQuery } from '../../api-query-contract.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
@@ -20,6 +19,7 @@ import {
   shouldIncludeCommunityPinnedPosts,
 } from '@services/communities/publications/pinned-post-filter'
 import { getPostIds } from '@services/posts/search/get-ids'
+import { postListWithExperienceSeries } from '../../experience-series-response.mts'
 import { preparePostsSearchParams, resolvePostsSearchParams } from '@services/search-params'
 import { resolveHashtagTopicSearch } from '@services/search-params/hashtag-topic-search'
 import { VALID_FILTERABLE_POST_TYPES } from '@ts-shared/feed-capabilities'
@@ -27,7 +27,7 @@ import { attachPostClaims } from '@services/moderation-claims'
 import { getBookmarksForEntityGroups } from '@services/bookmarks/get'
 import { attachPostProvenance } from '@services/content-provenance'
 import { getPostByAnyCachedBatch, getPostMetricsByAnyCachedBatch } from '@services/entity-fetch'
-import { getUrlEmbedsByUrlIds } from '@services/rss-feed-items/get-url-embed'
+import { buildLinkEmbedsSidecar } from '../../post-link-embeds.mts'
 import { isAdminUser } from '@services/users'
 import { indexById } from '@modules/utils'
 import type { TimeRange } from '@voucha/types/feed'
@@ -36,24 +36,6 @@ import {
   communityPageQueryInput,
   communityPostsQuery,
 } from './query-contracts-helpers.mts'
-type CachedPost = Awaited<ReturnType<typeof getPostByAnyCachedBatch>>[number]
-async function buildLinkEmbedsSidecar(
-  posts: CachedPost[],
-  access: 'administrator' | 'public',
-): Promise<Record<string, unknown> | undefined> {
-  const urlIds = [
-    ...new Set(posts.flatMap(p => (p?.post_type === 'link' && p.url_id ? [p.url_id] : []))),
-  ]
-  if (urlIds.length === 0) return undefined
-  const embedsByUrlId = await getUrlEmbedsByUrlIds(urlIds, {}, access)
-  const record: Record<string, unknown> = {}
-  for (const post of posts) {
-    if (post?.post_type === 'link' && post.url_id && embedsByUrlId[post.url_id]) {
-      record[post.id] = embedsByUrlId[post.url_id]
-    }
-  }
-  return Object.keys(record).length > 0 ? record : undefined
-}
 app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   ctx.set('Cache-Control', 'private, no-store')
   apiQuery('GET:/api/v1/communities/:idOrSlug/posts', communityPostsQuery)
@@ -63,7 +45,6 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   )
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   const { community } = await loadCommunityForViewer(currentUser, idOrSlug)
-  if (!currentUser && community.visibility === 'public') setPublicCacheHeaders(ctx)
   validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/posts', {
     path: ctx.params,
   })
@@ -117,13 +98,19 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   const rawPostsPromise = getPostByAnyCachedBatch(allPostIds).then(posts =>
     attachPostProvenance(posts, currentUser),
   )
+  const { posts: postsWithPreviews } = await postListWithExperienceSeries(
+    ctx,
+    currentUser,
+    rawPostsPromise,
+    community.visibility === 'public',
+  )
   const embedAccess = isAdminUser(currentUser) ? 'administrator' : 'public'
 
   const output: Record<string, unknown> = {
     pinned_post_ids: pinnedPostIds,
     results: resultPostIds.map(id => ({ __entity_type: 'post' as const, id })),
     page_info: result.page_info,
-    posts: rawPostsPromise.then(indexById),
+    posts: postsWithPreviews.then(indexById),
     posts_metrics: getPostMetricsByAnyCachedBatch(allPostIds).then(indexById),
     communities: {
       [community.id]: { id: community.id, name: community.name, slug: community.slug },

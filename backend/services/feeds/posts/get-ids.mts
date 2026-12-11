@@ -52,6 +52,7 @@ export async function getPostFeedIds(
     cutoff,
     eligibilityOptions: {
       currentUser,
+      includeSeriesFollowUps: feed_type === 'any' && !options.community_id,
       postTypes: post_types,
       sort,
       textSearchQuery: options.text_search_query,

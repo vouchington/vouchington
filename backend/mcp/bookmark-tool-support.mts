@@ -1,12 +1,13 @@
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
 
-// The bookmark predicates an agent may set. The REST route accepts every bookmark predicate; the
-// rest (hide, subscribe, dismiss_recommendation, proxy_follow, proxy_mute) stay REST-only.
+// Series actions use a visible member post as the REST reference. MCP batches use direct targets
+// and support the save, follow, mute, and block predicates.
 export const BOOKMARK_TOOL_PREDICATES = ['save', 'follow', 'mute', 'block'] as const
 
 const BOOKMARK_TOOL_RELATIONS = entityRelationMetadatum.filter(
   relation =>
     relation.subject_type === 'user' &&
+    relation.object_type !== 'experience_series' &&
     relation.is_bookmark &&
     (BOOKMARK_TOOL_PREDICATES as readonly string[]).includes(relation.predicate),
 )
