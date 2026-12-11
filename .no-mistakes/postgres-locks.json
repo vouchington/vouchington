@@ -902,11 +902,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "9c64d617f144d00f2cfe730a40a041be#1",
-      "file": "backend/services/topics/merge-review-rating-page.mts",
-      "category": "for-no-key-update"
-    },
-    {
       "key": "9cc127098f2badfef0c2285ea5653006#1",
       "file": "backend/services/memberships/provider-source.mts",
       "category": "for-update"
@@ -945,6 +940,11 @@
       "key": "a1eae7b941b4998311c35abad2bbe159#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-recovery-scan.mts",
       "category": "for-update"
+    },
+    {
+      "key": "a2e04c3c5dc5ef6aba55a1e01cd33a0c#1",
+      "file": "backend/services/topics/merge-post-topic-proof-page.mts",
+      "category": "for-no-key-update"
     },
     {
       "key": "a46af5381690bd55f2edddd0a4563a71#1",
