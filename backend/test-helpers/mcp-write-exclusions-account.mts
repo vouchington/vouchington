@@ -97,6 +97,10 @@ export const accountExclusions = [
     'POST /posts/:postId/proof',
     'DELETE /posts/:postId/proof',
   ]),
+  ...profile(
+    'The experience composer requires an explicit opt-in to write to the report subject’s profile.',
+    ['PUT /my/experience-profile-records/:postId'],
+  ),
   ...profile('Proves who the user is, through a first-party flow', [
     'PATCH /my/identity-verification/display-preferences',
     'POST /my/identity-verification/checkout-sessions',
