@@ -24,16 +24,17 @@ type Workflow = {
 const workflowsDir = '.github/workflows'
 const detectChanges = './.github/workflows/ci-detect-changes.yml'
 const resultGateAction = 'vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@'
-// Report-only suites the required gate does not wait on, by area. The live-provider smoke checks
+// Jobs whose results the required gate does not consume directly, by area. The live-provider checks
 // (backend) and the credentialed browser checks against real cloud resources (web) fail a run
 // without failing the gate (docs/development/tests.md#live-provider-smoke-checks).
-const reportOnly: Record<string, string[]> = {
-  backend: ['test-backend-credentialed'],
+// The EXPLAIN planner feeds its suite, which falls back to all shards if planning fails.
+const nonBlockingJobs: Record<string, string[]> = {
+  backend: ['test-backend-credentialed', 'explain-shard-selection-shadow-report'],
   web: ['test-playwright-credentialed'],
 }
-// Producer jobs that prepare shared test inputs before a database-backed suite starts.
+// Producer jobs that prepare test inputs before a suite starts.
 const preparations: Record<string, string[]> = {
-  backend: ['prepare-postgres'],
+  backend: ['prepare-postgres', 'explain-shard-selection-shadow-report'],
 }
 
 const readWorkflow = (path: string): Workflow => load(readFileSync(path, 'utf8')) as Workflow
@@ -239,14 +240,14 @@ describe('area workflows', () => {
   })
 
   // The gate is the required check: named after the area, always running, and fed every job
-  // except the report-only suites.
+  // except non-blocking jobs.
   it.each(areas)('gates $area on every blocking job', ({ area, workflow }) => {
     const jobs = workflow.jobs ?? {}
     const gate = jobs[area]!
     const gateStep = gate.steps?.find(step => step.uses?.startsWith(resultGateAction))
     const results = JSON.parse(String(gateStep?.with?.results)) as Record<string, unknown>
     const expected = Object.keys(jobs).filter(
-      id => id !== area && !(reportOnly[area] ?? []).includes(id),
+      id => id !== area && !(nonBlockingJobs[area] ?? []).includes(id),
     )
     expect(gate.name).toBe(area)
     // A cancelled merge-group run still evaluates its gate, which fails on the real failed job

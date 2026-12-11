@@ -98,10 +98,12 @@ the timeout as a query-plan failure or rerunning the job.
 
 ## CI
 
-Pull requests use the import graph to select whole shards. The **Plan EXPLAIN shards** job
-summarizes the decision. Shared runtime inputs such as migrations, fixtures, and the harness
-select the full suite because imports alone cannot establish which plans they affect. Missing
-planner output also selects the full suite. An empty plan skips the EXPLAIN seed.
+Pull requests and merge groups use the import graph to select whole shards. The **Plan EXPLAIN
+shards** job summarizes the decision. It reads the pull request's layer or the combined merge
+queue range from CI change detection. Shared runtime inputs such as migrations, fixtures, and the
+harness select the full suite because imports alone cannot establish which plans they affect.
+Missing planner output also selects the full suite. An empty plan skips the EXPLAIN seed, and
+the required gate still reports a result.
 
 Every push to main runs the full suite. Each shard checks that it ran its complete scenario
 manifest. When adding or moving a scenario, declare its ID in the manifest owned by its runner.

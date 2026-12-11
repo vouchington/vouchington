@@ -13,6 +13,11 @@ on:
         required: false
         type: boolean
         default: false
+      selected_shards:
+        description: JSON array of selected shards, or an empty string to run all shards
+        required: false
+        type: string
+        default: ''
       skip_explain:
         description: Report the EXPLAIN gate without preparing, seeding, or running shards
         required: false
@@ -25,44 +30,8 @@ permissions:
   actions: read
 
 jobs:
-  # Reuse the selection report's workflow job ID for the enforced planner.
-  explain-shard-selection-shadow-report:
-    name: Plan EXPLAIN shards
-    if: ${{ github.event_name == 'pull_request' && !inputs.skip_explain }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 9
-    # An unavailable plan runs the full suite. An explicit [] is the only empty plan.
-    continue-on-error: true
-    outputs:
-      shards: ${{ steps.plan.outputs.shards }}
-    steps:
-      # The first parent of the PR merge commit is the base of the layer being tested.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        id: checkout
-        continue-on-error: true
-        timeout-minutes: 1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      # Retry once after a network stall; the first attempt's failure stays in the log.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.checkout.outcome != 'success'
-        timeout-minutes: 1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - uses: ./.github/actions/setup-backend
-        timeout-minutes: 5
-        env:
-          LINGUA_RS_SKIP_DOWNLOAD: '1'
-      - name: Select EXPLAIN shards
-        id: plan
-        timeout-minutes: 3
-        run: node .github/workflows/explain-shard-selection-run.mts
-
   prepare-postgres:
-    needs: [explain-shard-selection-shadow-report]
-    if: ${{ !cancelled() && !inputs.skip_explain && !inputs.prepared_database && needs.explain-shard-selection-shadow-report.outputs.shards != '[]' }}
+    if: ${{ !inputs.skip_explain && !inputs.prepared_database }}
     uses: ./.github/workflows/prepare-postgres.yml
     permissions:
       actions: read
@@ -71,10 +40,9 @@ jobs:
   # Publish one stopped data directory for all readers. An exact cache hit skips the seed, while
   # the crawl-tier check still runs on the unseeded database and contributes current coverage.
   seed-explain:
-    needs: [explain-shard-selection-shadow-report, prepare-postgres]
+    needs: [prepare-postgres]
     if: >-
       !cancelled() && !inputs.skip_explain &&
-      needs.explain-shard-selection-shadow-report.outputs.shards != '[]' &&
       (needs.prepare-postgres.result == 'success' ||
        (inputs.prepared_database && needs.prepare-postgres.result == 'skipped'))
     runs-on: ubuntu-latest
@@ -225,7 +193,7 @@ jobs:
         id: shards
         timeout-minutes: 1
         env:
-          EXPLAIN_SELECTED_SHARDS: ${{ needs.explain-shard-selection-shadow-report.outputs.shards }}
+          EXPLAIN_SELECTED_SHARDS: ${{ inputs.selected_shards }}
         run: node backend/scripts/explain-analyze/explain-shards.mts >> "$GITHUB_OUTPUT"
       - name: Wait for the prepared PostgreSQL database restore
         timeout-minutes: 3
@@ -479,7 +447,7 @@ jobs:
   # Analyze the merged captures and report the verdict on the same runner. An intentional skip
   # or failed prerequisite exits from the result check before setup.
   explain-analyze-gates:
-    needs: [explain-shard-selection-shadow-report, seed-explain, explain-analyze]
+    needs: [seed-explain, explain-analyze]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -490,7 +458,7 @@ jobs:
         env:
           SEED_RESULT: ${{ needs.seed-explain.result }}
           SHARD_RESULT: ${{ needs.explain-analyze.result }}
-          EXPECTED_RESULT: ${{ (inputs.skip_explain || needs.explain-shard-selection-shadow-report.outputs.shards == '[]') && 'skipped' || 'success' }}
+          EXPECTED_RESULT: ${{ inputs.skip_explain && 'skipped' || 'success' }}
         run: |
           if [ "$SEED_RESULT" = "$EXPECTED_RESULT" ] && [ "$SHARD_RESULT" = "$EXPECTED_RESULT" ]; then exit 0; fi
           echo "::error::Expected EXPLAIN seed and shards to report $EXPECTED_RESULT, got $SEED_RESULT and $SHARD_RESULT"

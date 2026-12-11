@@ -2555,6 +2555,7 @@
           cancel-typecheck-bun,
           changes,
           coverage,
+          explain-shard-selection-shadow-report,
           prepare-postgres,
           publish-backend-images,
           static-backend,
@@ -2588,13 +2589,7 @@
       .github/workflows/docs-publish.yml: [detect-changes, docs-deploy-intent, gate, publish]
       .github/workflows/evals-backend.yml: [backend-evals, prepare-postgres]
       .github/workflows/explain-analyze.yml:
-        [
-          explain-analyze,
-          explain-analyze-gates,
-          explain-shard-selection-shadow-report,
-          prepare-postgres,
-          seed-explain,
-        ]
+        [explain-analyze, explain-analyze-gates, prepare-postgres, seed-explain]
       .github/workflows/forward-clock.yml: [prep, report, suites]
       .github/workflows/ghcr-cleanup.yml: [cleanup]
       .github/workflows/gitleaks.yml: [gitleaks, gitleaks-scan]
