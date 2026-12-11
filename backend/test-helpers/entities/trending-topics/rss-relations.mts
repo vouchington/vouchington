@@ -11,9 +11,8 @@ export async function insertBatchRssRelations(params: {
   userId: string
   netVote: number
   createdAt?: Date
-  tableName: string
 }) {
-  const { count, topicId, feedId, userId, netVote, createdAt, tableName } = params
+  const { count, topicId, feedId, userId, netVote, createdAt } = params
   const urlHostnameId = await getFeedHostnameId(feedId)
   const now = Date.now()
   const itemTimestampMs = createdAt ? createdAt.getTime() - 1 : now - 1
@@ -56,13 +55,9 @@ export async function insertBatchRssRelations(params: {
 
     await query(
       sql`/* insertBatchRssRelations:relations */
-        INSERT INTO `
-        .append(tableName)
-        .append(
-          sql` (id, subject_id, object_id, created_by_id, votes_score_up, votes_score_down)
+        INSERT INTO relation__rss_feed_item__category__topic (id, subject_id, object_id, created_by_id, votes_score_up, votes_score_down)
         SELECT r.relation_id, r.item_id, ${topicId}, ${userId}, ${scoreUp}, ${scoreDown}
         FROM UNNEST(${relationIds}::uuid[], ${itemIds}::uuid[]) AS r(relation_id, item_id)`,
-        ),
     )
     await transaction.commit()
   }
