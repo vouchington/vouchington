@@ -1,12 +1,12 @@
 import createHttpError from 'http-errors'
 import { encodeCursor, hasExactKeys } from '@modules/pagination'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
-import type { PostSearchRow } from './get-ids-types.mts'
+import type { PostSearchCursorRow } from './get-ids-types.mts'
 
 export type CursorRow = { id: string; scope: string; score?: number; ranking?: number }
 
 export function encodePostSearchCursor(
-  row: PostSearchRow,
+  row: PostSearchCursorRow,
   sort: string,
   hasRankingScore: boolean,
   scope: string,

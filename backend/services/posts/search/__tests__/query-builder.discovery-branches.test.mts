@@ -106,6 +106,7 @@ describe('discovery search branches', () => {
     expect(tail.sql).toMatch(/ORDER BY candidate_posts\.id ASC\s+LIMIT \?/)
     expect(tail.sql).not.toContain('OFFSET')
     expect(tail.sql).toContain('count(*) OVER () AS walk_rows')
+    expect(tail.sql).not.toContain('post_type')
     expect(tail.sql).not.toContain('JOIN posts ON posts.id = candidate_posts.id')
   })
 
