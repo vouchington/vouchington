@@ -8,13 +8,10 @@ import {
 import {
   categorySnapshotKey,
   readCategoryDataChunk,
+  readCategoryDataWithAliases,
   type CategoryDataRow,
 } from './category-data.mts'
-import {
-  insertMissingCategories,
-  insertMissingHashtagAliases,
-  updateMatchedCategories,
-} from './categories-chunks.mts'
+import { insertMissingCategories, updateMatchedCategories } from './categories-chunks.mts'
 import { recordCategoryPublicationChanges } from './category-publication-changes.mts'
 import { createCategoryRelations } from './category-relations.mts'
 import { reconcileRssFeedItemCategorySnapshots } from './reconcile-categories.mts'
@@ -49,16 +46,10 @@ async function upsertRssFeedItemCategorySnapshots(
   const INVALIDATION_CHUNK_SIZE = getRssFeedItemsWorkLimit('category_invalidation_chunk_size')
   const categorySqlBatches = buildRssFeedItemCategorySqlBatches(snapshots)
 
-  await insertMissingHashtagAliases(
-    categorySqlBatches.flatMap(batch =>
-      batch.flatMap(category => (category.hashtag_alias ? [category.hashtag_alias] : [])),
-    ),
-  )
-
   const categoryData: CategoryDataRow[] = []
   for (const batch of categorySqlBatches) {
-    // oxlint-disable-next-line no-await-in-loop -- sequential category reads bound database pool use for large imports
-    categoryData.push(...(await readCategoryDataChunk(batch)))
+    // oxlint-disable-next-line no-await-in-loop -- sequential batches bound database pool use for large imports
+    categoryData.push(...(await readCategoryDataWithAliases(batch))) // no-mistakes-disable-line query-reached-per-item: each iteration handles one category_sql_batch_size chunk (hard max 10000), including its alias misses.
   }
 
   const toInsert: Array<{

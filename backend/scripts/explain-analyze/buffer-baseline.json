@@ -1463,14 +1463,6 @@
     "measured": 3629,
     "reason": "Most execution buffers came from ModifyTable rss_feed_item_guids"
   },
-  "rss-item-category-hashtag-aliases-at-cap|0|insertMissingHashtagAliases:force_custom_plan|force_custom_plan": {
-    "measured": 255616,
-    "reason": "Most execution buffers came from ModifyTable topic_aliases"
-  },
-  "rss-item-category-hashtag-aliases-at-cap|0|insertMissingHashtagAliases:force_generic_plan|force_generic_plan": {
-    "measured": 155332,
-    "reason": "Most execution buffers came from ModifyTable topic_aliases"
-  },
   "rss-item-feed-hydration-at-cap|0|getRssFeedItemsByIdBatch:force_custom_plan|force_custom_plan": {
     "measured": 150,
     "reason": "Most execution buffers came from Index Scan url_hostnames"

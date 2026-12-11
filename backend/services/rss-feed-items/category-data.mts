@@ -1,10 +1,11 @@
-import { write, type TransactionQuery } from '@data-stores/psql'
+import { write, type QueryOptions, type TransactionQuery } from '@data-stores/psql'
 import { RSS_FEED_CATEGORIZER_USERNAME } from '@services/users/constants'
 import sql from 'sql-template-strings'
 
 export type CategoryDataRow = {
   rss_feed_item_id: string
   category_text: string
+  hashtag_alias: string | null
   exists: boolean
   existing_topic_id: string | null
   existing_topic_alias_id: string | null
@@ -14,14 +15,55 @@ export type CategoryDataRow = {
   hashtag_relation_confirmed: boolean
 }
 
-export async function readCategoryDataChunk(
-  categories: Array<{
-    rss_feed_item_id: string
-    category: string
-    hashtag_alias: string | null
-  }>,
+type CategoryInput = { rss_feed_item_id: string; category: string; hashtag_alias: string | null }
+
+export async function insertMissingHashtagAliases(
+  aliases: string[],
+  options: QueryOptions = {},
+): Promise<Array<{ alias: string; id: string }>> {
+  const uniqueAliases = [...new Set(aliases)]
+  if (uniqueAliases.length === 0) return []
+
+  const { rows } = await write<{ alias: string; id: string }>(
+    `/* insertMissingHashtagAliases */
+      INSERT INTO topic_aliases (alias)
+      SELECT alias
+      FROM unnest($1::text[]) AS input(alias)
+      ORDER BY alias
+      ON CONFLICT (alias) DO NOTHING
+      RETURNING alias, id
+    `,
+    [uniqueAliases],
+    options,
+  )
+  return rows
+}
+
+export async function readCategoryDataWithAliases(
+  categories: CategoryInput[],
   query?: TransactionQuery,
-) {
+): Promise<CategoryDataRow[]> {
+  const rows = await readCategoryDataChunk(categories, query)
+  const missing = new Set<string>()
+  for (const row of rows) {
+    if (row.hashtag_alias !== null && row.new_topic_alias_id === null)
+      missing.add(row.hashtag_alias)
+  }
+  if (missing.size === 0) return rows
+
+  const inserted = await insertMissingHashtagAliases([...missing], query ? { query } : {})
+  // A concurrent insert can win after discovery. Read its committed topic and relation fields.
+  if (inserted.length !== missing.size) return readCategoryDataChunk(categories, query)
+
+  const insertedIds = new Map(inserted.map(row => [row.alias, row.id]))
+  for (const row of rows) {
+    if (row.hashtag_alias !== null && row.new_topic_alias_id === null)
+      row.new_topic_alias_id = insertedIds.get(row.hashtag_alias)!
+  }
+  return rows
+}
+
+export async function readCategoryDataChunk(categories: CategoryInput[], query?: TransactionQuery) {
   const rssFeedItemIds = categories.map(c => c.rss_feed_item_id)
   const categoryTexts = categories.map(c => c.category)
   const hashtagAliases = categories.map(c => c.hashtag_alias)
@@ -32,6 +74,7 @@ export async function readCategoryDataChunk(
       SELECT
         input.rss_feed_item_id,
         input.category_text,
+        input.hashtag_alias,
         existing.category_identity_id IS NOT NULL as exists,
         existing.topic_id as existing_topic_id,
         existing.topic_alias_id as existing_topic_alias_id,

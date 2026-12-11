@@ -1,4 +1,4 @@
-import { write, type QueryExecutor, type QueryOptions } from '@data-stores/psql'
+import type { QueryExecutor } from '@data-stores/psql'
 import { registerRssCategoryIdentities } from './category-identities.mts'
 import { orderedCategoryChunks } from './ordered-category-chunks.mts'
 
@@ -8,26 +8,6 @@ export type CategoryTopicMutation = {
   topic_id: string | null
   previous_topic_alias_id: string | null
   topic_alias_id: string | null
-}
-
-export async function insertMissingHashtagAliases(
-  aliases: string[],
-  options: QueryOptions = {},
-): Promise<void> {
-  const uniqueAliases = [...new Set(aliases)].toSorted((left, right) => left.localeCompare(right))
-  if (uniqueAliases.length === 0) return
-
-  await write(
-    `/* insertMissingHashtagAliases */
-      INSERT INTO topic_aliases (alias)
-      SELECT alias
-      FROM unnest($1::text[]) AS input(alias)
-      ORDER BY alias
-      ON CONFLICT (alias) DO NOTHING
-    `,
-    [uniqueAliases],
-    options,
-  )
 }
 
 export async function insertMissingCategories(
