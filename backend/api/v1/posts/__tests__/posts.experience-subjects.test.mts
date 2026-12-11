@@ -56,7 +56,7 @@ async function setupHousehold() {
 
 describe('household experience subjects', () => {
   it.each(['card', 'rewards_program_status'] as const)(
-    'adds the approved %s to the subject profile once',
+    'adds the approved %s once alongside an existing historical record',
     async kind => {
       const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
       const [cardId] = experience.structured_data.topic_ids
@@ -72,16 +72,23 @@ describe('household experience subjects', () => {
       const created = await ownerRequest.post('/api/v1/posts').send(payload).expect(201)
       const listPath = kind === 'card' ? '/api/v1/my/cards' : '/api/v1/my/rewards-program-statuses'
       const savePath = `/api/v1/my/experience-profile-records/${created.body.post.id}`
-
+      const topicKey = `${kind}_topic_id`
+      const inactiveKey = kind === 'card' ? 'closed_on' : 'expires_on'
       expect((await memberRequest.get(listPath).expect(200)).body.results).toEqual([])
+      const old = await memberRequest
+        .post(listPath)
+        .send({ [topicKey]: topicId })
+        .expect(201)
+      await memberRequest
+        .patch(`${listPath}/${old.body[kind].id}`)
+        .send({ [inactiveKey]: '2025-01-01' })
+        .expect(200)
       await memberRequest.put(savePath).expect(404)
       await ownerRequest.put(savePath).expect(200)
       await ownerRequest.put(savePath).expect(200)
-
-      const profileItem =
-        kind === 'card' ? { card_topic_id: topicId } : { rewards_program_status_topic_id: topicId }
       expect((await memberRequest.get(listPath).expect(200)).body.results).toEqual([
-        expect.objectContaining(profileItem),
+        expect.objectContaining({ [topicKey]: topicId, [inactiveKey]: '2025-01-01' }),
+        expect.objectContaining({ [topicKey]: topicId, [inactiveKey]: null }),
       ])
       expect((await ownerRequest.get(listPath).expect(200)).body.results).toEqual([])
     },
@@ -95,7 +102,6 @@ describe('household experience subjects', () => {
       .send({ ...experience, ...subject, post_type: 'experience' })
       .expect(201)
     await softDeleteUser(member.id)
-
     await ownerRequest.get('/api/v1/my/financial-profile').query(subject).expect(404)
     await ownerRequest
       .put('/api/v1/my/financial-profile')
@@ -110,7 +116,6 @@ describe('household experience subjects', () => {
       .post('/api/v1/posts')
       .send({ ...experience, subject_individual_id: member.individual_id, post_type: 'experience' })
       .expect(201)
-
     await withPostgresTransactionForTest(async query => {
       await deleteTestHouseholdMembership(membership.id, { query })
       await ownerRequest
@@ -128,7 +133,6 @@ describe('household experience subjects', () => {
     const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
     const subject = { individual_id: member.individual_id, name: member.username }
     const subjectQuery = { subject_individual_id: member.individual_id }
-
     await memberRequest
       .put('/api/v1/my/financial-profile')
       .send({ credit_score_range: '670-739' })
@@ -144,7 +148,6 @@ describe('household experience subjects', () => {
       individual_id: member.individual_id,
       credit_score_range: '670-739',
     })
-
     const created = await ownerRequest
       .post('/api/v1/posts')
       .send({
@@ -175,7 +178,6 @@ describe('household experience subjects', () => {
     ])
     expect(ownerProfile.body.financial_profile).toBeNull()
     expect(memberProfile.body.financial_profile.credit_score_range).toBe('740-799')
-
     await approveTestPost(postId)
     const admin = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS, { administrator: true })
     const adminRequest = createRequest()
@@ -259,17 +261,15 @@ describe('household experience subjects', () => {
     async (removal, otherHousehold, prefillStatus) => {
       const { owner, member, ownerRequest, memberRequest, householdId, membership, experience } =
         await setupHousehold()
-      const subjectQuery = { subject_individual_id: member.individual_id }
+      const individualId = member.individual_id!
+      const subjectQuery = { subject_individual_id: individualId }
       const created = await ownerRequest
         .post('/api/v1/posts')
         .send({ post_type: 'experience', ...experience, ...subjectQuery })
         .expect(201)
       if (otherHousehold) {
-        const second = await insertTestHousehold(owner.id)
-        await insertTestHouseholdMembership({
-          householdId: second.id,
-          individualId: member.individual_id!,
-        })
+        const { id } = await insertTestHousehold(owner.id)
+        await insertTestHouseholdMembership({ householdId: id, individualId })
       }
       const postPath = `/api/v1/posts/${created.body.post.id}`
       const householdPath = `/api/v1/households/${householdId}`

@@ -58,6 +58,7 @@ export async function addApprovedExperienceToProfile(
         WHERE NOT EXISTS (
           SELECT 1 FROM individual_cards
           WHERE individual_id = ${target.individual_id} AND card_topic_id = ${target.topic_id}
+            AND (closed_on IS NULL OR closed_on > CURRENT_DATE)
         )`)
     } else {
       await query(sql`/* addApprovedExperienceToProfile:status */
@@ -66,6 +67,7 @@ export async function addApprovedExperienceToProfile(
         WHERE NOT EXISTS (
           SELECT 1 FROM individual_rewards_program_statuses
           WHERE individual_id = ${target.individual_id} AND rewards_program_status_topic_id = ${target.topic_id}
+            AND (expires_on IS NULL OR expires_on >= CURRENT_DATE)
         )`)
     }
     await query.commit()
