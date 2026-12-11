@@ -12,6 +12,7 @@ export async function searchRecommendations(page: Page, query: string): Promise<
   await expect(searchInput).toBeVisible()
   await searchInput.fill(query)
   await page.getByTestId('list-filters-search-submit').click()
+  await expect(page).toHaveURL(url => (url.searchParams.get('q') ?? '') === query.trim())
 }
 
 export async function seedTopicRecommendation(

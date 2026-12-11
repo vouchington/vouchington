@@ -216,7 +216,10 @@ test.describe('Topic Recommendations page', () => {
     await navigateTo(page, '/topic-recommendations')
     await searchRecommendations(page, topicTitle)
     await selectRecommendationStatus(page, 'Approved')
-    await expect(page).toHaveURL(/[?&]status=approved(?:&|$)/)
+    await expect(page).toHaveURL(
+      url =>
+        url.searchParams.get('status') === 'approved' && url.searchParams.get('q') === topicTitle,
+    )
     await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('Approved')
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
@@ -240,7 +243,10 @@ test.describe('Topic Recommendations page', () => {
     await navigateTo(page, '/topic-recommendations')
     await searchRecommendations(page, topicTitle)
     await selectRecommendationStatus(page, 'Rejected')
-    await expect(page).toHaveURL(/[?&]status=rejected(?:&|$)/)
+    await expect(page).toHaveURL(
+      url =>
+        url.searchParams.get('status') === 'rejected' && url.searchParams.get('q') === topicTitle,
+    )
     await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('Rejected')
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
