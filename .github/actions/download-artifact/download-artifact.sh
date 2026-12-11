@@ -14,6 +14,15 @@ expected_names="${ARTIFACT_EXPECTED_NAMES:-}"
 wait_timeout="${ARTIFACT_WAIT_TIMEOUT_SECONDS:-120}"
 poll_interval="${ARTIFACT_POLL_INTERVAL_SECONDS:-5}"
 speed_limit="${ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND:-1048576}"
+resume="${ARTIFACT_RESUME:-false}"
+archive_attempts="${CI_DOWNLOAD_ATTEMPTS:-5}"
+archive_timeout=120
+list_request_timeout=30
+if [[ "$resume" == 'true' ]]; then
+  archive_attempts=3
+  archive_timeout=150
+  list_request_timeout=15
+fi
 
 if ! [[ "$speed_limit" =~ ^[1-9][0-9]*$ ]]; then
   echo "::error::minimum-speed-bytes-per-second must be a positive integer." >&2
@@ -44,7 +53,7 @@ list_artifacts() {
   artifacts='[]'
   local page=1
   while :; do
-    call 30 -o "$scratch/page.json" "${api}/actions/runs/${ARTIFACT_RUN_ID}/artifacts?per_page=100&page=${page}"
+    call "$list_request_timeout" -o "$scratch/page.json" "${api}/actions/runs/${ARTIFACT_RUN_ID}/artifacts?per_page=100&page=${page}"
     artifacts="$(jq -c --slurpfile next "$scratch/page.json" '. + ($next[0].artifacts | map(select(.expired | not)))' <<<"$artifacts")"
     if [[ "$(jq '.artifacts | length' "$scratch/page.json")" -lt 100 ]]; then break; fi
     page=$((page + 1))
@@ -91,14 +100,13 @@ while IFS= read -r artifact; do
     exit 1
   fi
   archive="$scratch/${id}.zip"
-  # Five attempts in total (#7377), waiting 5, 10, 15 and 20 s between them, because a GitHub 503
-  # failed two attempts in a row. ci_download_to retries a transport failure, a 5xx, 408 or 429,
-  # fails at once on any other 4xx, refetches a digest mismatch once (#6992) and names the expected
-  # digest and both actuals if it mismatches again. The listing calls above keep curl's own retry.
+  # The default five attempts cover transient GitHub 503s (#7377). Resume mode spends its budget
+  # on three longer requests and keeps the partial bytes between transient failures.
   # Apply the caller's low-speed threshold for 20 seconds. The request deadline also bounds
   # transfers that continue to make progress.
-  CI_DOWNLOAD_ATTEMPTS="${CI_DOWNLOAD_ATTEMPTS:-5}" CI_DOWNLOAD_EXPECTED_SHA256="${expected#sha256:}" ci_download_to \
-    "${api}/actions/artifacts/${id}/zip" "$archive" --max-time 120 --speed-limit "$speed_limit" --speed-time 20 \
+  CI_DOWNLOAD_RESUME="$resume" CI_DOWNLOAD_ATTEMPTS="$archive_attempts" \
+    CI_DOWNLOAD_EXPECTED_SHA256="${expected#sha256:}" ci_download_to \
+    "${api}/actions/artifacts/${id}/zip" "$archive" --max-time "$archive_timeout" --speed-limit "$speed_limit" --speed-time 20 \
     --header "Authorization: Bearer ${GH_TOKEN}" \
     --header 'Accept: application/vnd.github+json' \
     --header 'X-GitHub-Api-Version: 2022-11-28' || {

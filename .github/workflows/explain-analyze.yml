@@ -332,10 +332,9 @@ jobs:
     needs: [seed-explain]
     if: ${{ !cancelled() && needs.seed-explain.result == 'success' }}
     runs-on: ubuntu-latest
-    # About 1 to 2 minutes of setup and data directory transfer plus a step of at most 13 minutes
-    # on a slow runner, and upload and teardown after it; the partition and hn-scale shards fit the
-    # same cap (see their steps).
-    timeout-minutes: 17
+    # Allow the 10-minute seed download, up to 15 minutes for the scale fixture plus partition
+    # proof, and 5 minutes for setup, result upload, and teardown. Domain groups cap at 13 minutes.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -381,11 +380,12 @@ jobs:
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
       - uses: ./.github/actions/download-artifact
-        timeout-minutes: 3
+        # 3 x 150 s archive requests + 15 s backoff, up to 67 s per list page, then verify/extract.
+        timeout-minutes: 10
         with:
           name: explain-seeded-postgres-${{ github.run_id }}
-          # The 1 MiB/s cutoff aborted HTTP 200 responses in Backend run 48638103319.
-          # A 120 s request still leaves time for a healthy retry in this 3-minute step.
+          # Keep bytes from slow transfers, and retry when a connection stops making progress.
+          resume: 'true'
           minimum-speed-bytes-per-second: '1'
           path: ${{ runner.temp }}/explain-seeded
           github-token: ${{ github.token }}

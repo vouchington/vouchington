@@ -12,6 +12,8 @@
 # deletes the file and counts as one of the same attempts (#6992). A bad digest is refetched once at
 # most, however many attempts remain: a second mismatch fails at once, naming the expected digest
 # and both actuals.
+# CI_DOWNLOAD_RESUME=true keeps partial bytes between attempts. In this mode HTTP error bodies are
+# excluded, and a rejected range clears the partial file before the next bounded attempt.
 ci_download_to() {
   if [ "$#" -lt 2 ]; then
     echo "Error: ci_download_to requires both url and destination arguments" >&2
@@ -28,12 +30,22 @@ ci_download_to() {
   fi
   local attempts="${CI_DOWNLOAD_ATTEMPTS:-2}"
   local backoff="${CI_DOWNLOAD_BACKOFF_SECONDS:-5}"
-  local attempt=1 http_status curl_status actual mismatches=0
-  local -a actuals=()
+  local resume="${CI_DOWNLOAD_RESUME:-false}"
+  local attempt=1 http_status curl_status actual mismatches=0 resuming
+  local -a actuals=() resume_options
   while true; do
+    resume_options=(--location)
+    resuming=false
+    if [ "$resume" = true ]; then
+      resume_options+=(--fail)
+      if [ -s "$destination" ]; then
+        resume_options+=(--continue-at -)
+        resuming=true
+      fi
+    fi
     if http_status=$(
       curl \
-        --location \
+        "${resume_options[@]}" \
         --silent \
         --show-error \
         --output "$destination" \
@@ -71,15 +83,22 @@ ci_download_to() {
       attempt=$((attempt + 1))
       continue
     fi
-    rm -f "$destination"
     echo "DOWNLOAD FAILED: ${url} → HTTP ${http_status:-000} (curl exit ${curl_status}, attempt ${attempt}/${attempts})"
-    # curl exits 0 on a non-2xx status, so --retry never sees it. A 4xx other than 408/429 repeats
-    # on every attempt, so it fails at once instead of being retried.
-    if [ "$curl_status" -eq 0 ] && [[ "$http_status" =~ ^4[0-9][0-9]$ ]] && [ "$http_status" != 408 ] && [ "$http_status" != 429 ]; then
+    # A rejected resume (curl 33 or HTTP 416) needs a fresh request. Other 4xx responses
+    # besides 408 and 429 fail immediately.
+    if [ "$resuming" = true ] && { [ "$curl_status" -eq 33 ] || [ "$http_status" = 416 ]; }; then
+      rm -f "$destination"
+    elif { [ "$curl_status" -eq 0 ] || [ "$resume" = true ]; } &&
+      [[ "$http_status" =~ ^4[0-9][0-9]$ ]] && [ "$http_status" != 408 ] && [ "$http_status" != 429 ]; then
+      rm -f "$destination"
       return 1
     fi
     if [ "$attempt" -ge "$attempts" ]; then
+      rm -f "$destination"
       return 1
+    fi
+    if [ "$resume" != true ]; then
+      rm -f "$destination"
     fi
     sleep $((backoff * attempt))
     attempt=$((attempt + 1))

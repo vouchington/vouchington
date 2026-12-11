@@ -40,6 +40,12 @@ inputs:
       slow transfers to progress up to the request deadline.
     required: false
     default: '1048576'
+  resume:
+    description: >-
+      Resume a partial archive on retry. Use for large artifacts on slow links. Allows up to
+      three archive requests of 150 seconds each, with 5 and 10 seconds of backoff.
+    required: false
+    default: 'false'
   path:
     description: Destination directory.
     required: true
@@ -68,6 +74,7 @@ runs:
         ARTIFACT_WAIT_TIMEOUT_SECONDS: ${{ inputs.wait-timeout-seconds }}
         ARTIFACT_POLL_INTERVAL_SECONDS: ${{ inputs.poll-interval-seconds }}
         ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND: ${{ inputs.minimum-speed-bytes-per-second }}
+        ARTIFACT_RESUME: ${{ inputs.resume }}
         ARTIFACT_PATH: ${{ inputs.path }}
         ARTIFACT_MERGE_MULTIPLE: ${{ inputs.merge-multiple }}
         GH_TOKEN: ${{ inputs.github-token }}
