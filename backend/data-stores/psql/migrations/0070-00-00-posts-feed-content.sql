@@ -21,14 +21,29 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 CREATE TABLE IF NOT EXISTS experience_series (
-  id UUID CONSTRAINT pk_experience_series PRIMARY KEY
-    CONSTRAINT fk_experience_series__id REFERENCES retained_post_identities(id) ON DELETE RESTRICT,
-  author_user_id UUID NOT NULL
-    CONSTRAINT fk_experience_series__author_user_id REFERENCES users(id) ON DELETE CASCADE,
-  subject_individual_id UUID
-    CONSTRAINT fk_experience_series__subject_individual_id REFERENCES individuals(id) ON DELETE SET NULL,
+  id UUID CONSTRAINT pk_experience_series PRIMARY KEY,
+  author_user_id UUID NOT NULL,
+  subject_individual_id UUID,
   is_anonymous BOOLEAN NOT NULL
 ) PARTITION BY RANGE (id);
+
+DO $$ BEGIN
+  ALTER TABLE experience_series ADD CONSTRAINT fk_experience_series__id
+    FOREIGN KEY (id) REFERENCES retained_post_identities (id) ON DELETE RESTRICT;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$ BEGIN
+  ALTER TABLE experience_series ADD CONSTRAINT fk_experience_series__author_user_id
+    FOREIGN KEY (author_user_id) REFERENCES users (id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$ BEGIN
+  ALTER TABLE experience_series ADD CONSTRAINT fk_experience_series__subject_individual_id
+    FOREIGN KEY (subject_individual_id) REFERENCES individuals (id) ON DELETE SET NULL;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 CREATE TABLE IF NOT EXISTS experience_series_default PARTITION OF experience_series DEFAULT;
 
