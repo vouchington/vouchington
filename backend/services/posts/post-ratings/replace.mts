@@ -14,6 +14,8 @@ import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
 import { assertPostingCooldown } from '../create/posting-cooldown.mts'
 import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
 import { settlePostRatingEffects } from '../post-ratings.mts'
+import { lockDelegatedPostThread } from '../delegated-write-locks.mts'
+import { invalidatePostProofVerification } from '../invalidate-proof-verification.mts'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 
@@ -41,6 +43,7 @@ export async function replacePostRatings(
   const impactedTopicIds = await runWithTransaction(
     undefined,
     async query => {
+      await lockDelegatedPostThread(post.id, { query })
       const { rows: existing } = await query<
         NewPostRating & { visible: boolean }
       >(sql`/* replacePostRatings.read */
@@ -100,6 +103,12 @@ export async function replacePostRatings(
         })
       }
       const impacted = [...new Set([...previousIds, ...topicIds])]
+      if (
+        visible.length !== ratings.length ||
+        ratings.some(rating => expectedByTopic.get(rating.topic_id)?.rating !== rating.rating)
+      ) {
+        await invalidatePostProofVerification(post.id, { query })
+      }
       await createPostRevision(
         post.id,
         'update',
