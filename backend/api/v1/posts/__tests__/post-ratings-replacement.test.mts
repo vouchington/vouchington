@@ -36,7 +36,13 @@ describe('review rating replacement', () => {
       )
       await request
         .put(`/api/v1/posts/${post.id}/ratings`)
-        .send({ ratings, expected_ratings })
+        .send({
+          ratings: ratings.map(rating => ({ ...rating, topic_id: rating.topic_id.toUpperCase() })),
+          expected_ratings: expected_ratings.map(rating => ({
+            ...rating,
+            topic_id: rating.topic_id.toUpperCase(),
+          })),
+        })
         .expect(204)
       const equalVisible = ratings.map(rating => ({ ...rating, rating: 2 }))
       await request

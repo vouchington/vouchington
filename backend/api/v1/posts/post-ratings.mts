@@ -37,6 +37,10 @@ type ReplacePostRatingsBody = {
   expected_ratings: CreatePostRatingBody[]
 }
 
+function normalizeRatingTopicId(rating: CreatePostRatingBody): CreatePostRatingBody {
+  return { ...rating, topic_id: rating.topic_id.toLowerCase() }
+}
+
 app.route('/api/v1/posts/:idOrSlug/ratings').put(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'PUT:/api/v1/posts/:idOrSlug/ratings')
   assertNotSuspended(currentUser)
@@ -45,7 +49,13 @@ app.route('/api/v1/posts/:idOrSlug/ratings').put(async (ctx: Context) => {
   const body = (await parseJsonBody(ctx, '1mb')) as ReplacePostRatingsBody
   validateRequestContract(ctx, 'PUT:/api/v1/posts/:idOrSlug/ratings', { body, path: ctx.params })
   await assertWithinContributionActionLimit(currentUser, membershipPlan, 'post_rating')
-  await replacePostRatings(currentUser, post, body.ratings, body.expected_ratings, membershipPlan)
+  await replacePostRatings(
+    currentUser,
+    post,
+    body.ratings.map(normalizeRatingTopicId),
+    body.expected_ratings.map(normalizeRatingTopicId),
+    membershipPlan,
+  )
   ctx.setStatus(204)
 })
 
