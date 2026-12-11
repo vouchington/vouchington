@@ -76,8 +76,7 @@ app.route('/api/v1/feeds/posts/:feed_type').get(async (ctx: Context) => {
     ...new Set(result.results.flatMap(r => (r.shared_by_id ? [r.shared_by_id] : []))),
   ]
 
-  // Use streaming pattern: pass promises directly to allow independent streaming
-  // Keep raw posts for internal lookups (bookmarks need unmasked created_by_id)
+  // Use streaming pattern: pass promises directly to allow independent streaming.
   const rawPostsPromise = getPostByAnyCachedBatch(postIds)
   const postsPromise = rawPostsPromise.then(posts => labelAndMaskPosts(posts, currentUser))
   const postsWithPreviews = isNativeClientTransportRequest(ctx.req)
@@ -118,8 +117,8 @@ app.route('/api/v1/feeds/posts/:feed_type').get(async (ctx: Context) => {
     ),
   }
 
-  // Bookmarks need unmasked created_by_id; election_votes use masked posts
-  output.bookmarks = rawPostsPromise.then(async posts => {
+  // Only attach creator bookmarks for authors disclosed in the returned posts.
+  output.bookmarks = postsPromise.then(async posts => {
     const entities = indexById(posts)
     const creatorIds = [
       ...new Set(

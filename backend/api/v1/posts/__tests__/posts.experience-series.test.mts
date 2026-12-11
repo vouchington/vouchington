@@ -153,6 +153,7 @@ describe('experience series', () => {
       subscriberRequest.put(`${firstSeries}/subscribe`).expect(200),
       saverRequest.put(`/api/v1/bookmarks/post/${second}/save`).expect(200),
     ])
+    expect(await exportSeriesBookmarkTargets(follower.id, 'follow')).toEqual([first])
     await authorRequest.delete(`/api/v1/posts/${first}`).expect(204)
     const followUp = await createExperience('The application was approved', second)
     const feed = '/api/v1/feeds/posts/any?sort=new'
@@ -171,18 +172,18 @@ describe('experience series', () => {
     expect(saverFeed.body.posts).not.toHaveProperty(followUp)
     expect(followerState.body.bookmarks).toEqual({ follow: true })
     expect(subscriberState.body.bookmarks).toEqual({ subscribe: true })
-    const exported = streamBookmarks(follower.id).find(
-      stream => stream.objectType === 'experience_series' && stream.predicate === 'follow',
-    )!.rows
-    const exportedRows: Record<string, unknown>[] = []
-    for await (const row of exported) exportedRows.push(row)
-    expect(exportedRows).toMatchObject([{ object_id: null, predicate: 'follow' }])
+    expect(await exportSeriesBookmarkTargets(follower.id, 'follow')).toEqual([second])
     expect(snapshot).not.toBeNull()
     const recipients = await insertPostNotificationBatch(snapshot!, { afterUserId: null, limit: 5 })
     expect(recipients.map(row => row.user_id)).toEqual([subscriber.id])
     await followerRequest.delete(`${survivingSeries}/follow`).expect(204)
     const unfollowedFeed = await followerRequest.get(feed).expect(200)
     expect(unfollowedFeed.body.posts).not.toHaveProperty(followUp)
+    await Promise.all([
+      authorRequest.delete(`/api/v1/posts/${second}`).expect(204),
+      authorRequest.delete(`/api/v1/posts/${followUp}`).expect(204),
+    ])
+    expect(await exportSeriesBookmarkTargets(subscriber.id, 'subscribe')).toEqual([null])
   })
 
   it('restricts follow-ups to the author and preserves anonymity', async () => {
@@ -230,3 +231,12 @@ describe('experience series', () => {
     ])
   })
 })
+
+async function exportSeriesBookmarkTargets(userId: string, predicate: 'follow' | 'subscribe') {
+  const exported = streamBookmarks(userId).find(
+    stream => stream.objectType === 'experience_series' && stream.predicate === predicate,
+  )!.rows
+  const targets: unknown[] = []
+  for await (const row of exported) targets.push(row.object_id)
+  return targets
+}

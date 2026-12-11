@@ -4065,6 +4065,9 @@ importers:
       '@modules/aws':
         specifier: workspace:^
         version: link:../../modules/aws
+      '@modules/feed-query-builders':
+        specifier: workspace:^
+        version: link:../../modules/feed-query-builders
       '@modules/token-secrets':
         specifier: workspace:^
         version: link:../../modules/token-secrets
