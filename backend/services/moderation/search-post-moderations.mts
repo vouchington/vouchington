@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { AgentModerationStoredResults } from './results.mts'
 import { getModerationWorkLimit } from './work-limits.mts'
@@ -18,10 +18,12 @@ export type AgentModerationResult = {
 
 export async function searchPostModerationsByPostIds(
   postIds: string[],
+  { query }: Pick<QueryOptions, 'query'> = {},
 ): Promise<AgentModerationResult[]> {
   if (postIds.length === 0) return []
 
-  const { rows } = await read(sql`/* searchPostModerationsByPostIds */
+  const { rows } = await read(
+    sql`/* searchPostModerationsByPostIds */
     SELECT am.id, am.post_id, am.prompt_id, am.agent_id,
       encode(am.input_sha256, 'hex') AS input_sha256,
       am.is_flagged, am.results, am.created_at, am.updated_at,
@@ -37,7 +39,9 @@ export async function searchPostModerationsByPostIds(
     ) am
     LEFT JOIN moderator_agents agm ON agm.agent_id = am.agent_id
     ORDER BY am.post_id, am.id DESC
-  `)
+  `,
+    { query },
+  )
 
   return rows as AgentModerationResult[]
 }
