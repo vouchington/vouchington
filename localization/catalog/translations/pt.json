@@ -4598,7 +4598,7 @@
 {"id":"copy.native.dotnet.posts.choosePostType","value":"Escolha um tipo de publicação."},
 {"id":"copy.native.dotnet.posts.chooseSupportedPostType","value":"Escolha um tipo de publicação suportado."},
 {"id":"copy.native.dotnet.posts.communityPostTypes","value":"As comunidades suportam debates, avaliações e experiências."},
-{"id":"copy.native.dotnet.posts.dataPointVerticalRequired","value":"A vertical do experiência é obrigatória."},
+{"id":"copy.native.dotnet.posts.dataPointVerticalRequired","value":"A vertical da experiência é obrigatória."},
 {"id":"copy.native.dotnet.posts.deleted","value":"[eliminado]"},
 {"id":"copy.native.dotnet.posts.empty","value":"Não há publicações carregadas"},
 {"id":"copy.native.dotnet.posts.emptyDescription","value":"Atualize quando a API estiver disponível."},

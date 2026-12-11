@@ -52,6 +52,10 @@ Drain moderation-summary jobs with the old release and schema before applying th
 3. Stop the old database consumers, apply the schema migration, then start the matching new
    consumers. Restore the scheduler and manual trigger with the new release. Keep old terminal
    payloads out of replay after the cutover.
+4. If an environment has overridden `row_cap` or `window_years` in
+   `topic-data-point-insights-config`, reapply those values under
+   `topic-experience-insights-config` in the admin Dynamic Config UI
+   (`/admin/dynamic-config`) after deploying the new release.
 
 ### Accepted losses
 

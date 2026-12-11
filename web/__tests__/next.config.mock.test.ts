@@ -50,6 +50,7 @@ vi.mock(
 import loadConfig from '../next.config'
 import { nextBuildPageDataWorkerCount } from '../next-build-page-data-worker-count'
 import { PHASE_PRODUCTION_SERVER } from 'next/constants'
+import { unstable_getResponseFromNextConfig } from 'next/experimental/testing/server'
 
 const config = loadConfig(PHASE_PRODUCTION_SERVER)
 
@@ -137,6 +138,23 @@ describe('next.config', () => {
         },
       ]),
     )
+  })
+
+  it.each([
+    ['/data-points?sort=new', '/experiences?sort=new'],
+    ['/data-points/create?topic=bank', '/experiences/create?topic=bank'],
+    ['/data-point/example', '/experience/example'],
+    ['/data-point/example/comment/123', '/experience/example/comment/123'],
+    ['/bank-account/example/data-points?after=1', '/bank-account/example/experiences?after=1'],
+  ])('permanently redirects %s to %s', async (source, destination) => {
+    const origin = 'https://voucha.ai'
+    const response = await unstable_getResponseFromNextConfig({
+      url: origin + source,
+      nextConfig: config,
+    })
+
+    expect(response.status).toBe(308)
+    expect(response.headers.get('location')).toBe(origin + destination)
   })
 
   it('keeps client monitoring and gates source map uploads on the trusted build flag', () => {

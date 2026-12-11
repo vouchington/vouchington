@@ -4579,7 +4579,7 @@
 {"id":"copy.native.dotnet.paymentCards.title","value":"Tarjetas de pago"},
 {"id":"copy.native.dotnet.postCompose.broadcast","value":"Audiencia"},
 {"id":"copy.native.dotnet.postCompose.communityIdOrSlug","value":"ID o slug de la comunidad"},
-{"id":"copy.native.dotnet.postCompose.dataPointVertical","value":"Vertical del dato"},
+{"id":"copy.native.dotnet.postCompose.dataPointVertical","value":"Vertical de la experiencia"},
 {"id":"copy.native.dotnet.postCompose.declaredLanguage","value":"Idioma declarado"},
 {"id":"copy.native.dotnet.postCompose.discussionTopicId","value":"ID del tema de categoría de debate"},
 {"id":"copy.native.dotnet.postCompose.existingUrlId","value":"ID de URL existente"},
