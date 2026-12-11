@@ -49,6 +49,22 @@ Use `vitest:full` or `playwright:full` to force the corresponding full suites. T
 the current PR labels, including on reruns. In the merge queue, it reads labels from the PR named
 in the queue ref. Label changes take effect on the next run or rerun.
 
+The planning job uploads `test-plan-report` with the run and attempt, the files each planner
+analyzed, planner wall times, fallback trigger files, and the files in each subset plan.
+`selectionMode` describes the planner's result. `selectedBySuite` counts the files passed
+to CI suite outputs, subject to the area filters, and is null when the gate requests full
+suites. A rerun replaces the raw report for the same run. Historical shadow reports measured
+later test outcomes against full-suite JUnit artifacts. The gate report records the plan at
+selection time.
+
+[Test plan digest](../../.github/workflows/test-plan-digest.yml) collects reports from
+the previous UTC day, using the prior successful digest to catch up after a missed
+schedule. Download the newest successful run's `test-plan-digest` artifact
+for up to six weeks of history in one JSONL file. The first line contains the covered UTC
+interval (`start` inclusive, `end` exclusive). Each remaining line contains the source
+artifact ID, its creation time, and its report. Every upload expires in seven days, so
+the daily job carries forward the previous digest's history.
+
 ## Main tests and Nightly
 
 [`main-tests.yml`](../../.github/workflows/main-tests.yml) runs every full backend and web suite on
