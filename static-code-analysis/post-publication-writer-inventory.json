@@ -155,6 +155,10 @@
       "reason": "image attachment lifecycle does not alter public eligibility"
     },
     {
+      "path": "backend/services/posts/proof-files.mts",
+      "reason": "A first proof upload advances the locked post row version without changing its values or publication eligibility. Removing a verified proof records a post publication change."
+    },
+    {
       "path": "backend/services/posts/update/post-update-query.mts",
       "reason": "called inside captured post update"
     },

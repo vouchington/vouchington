@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type TransactionQuery } from '@data-stores/psql'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import { recordPostPublicationChange } from '@services/post-publication'
 import type { PrivateUser } from '@services/users/types'
@@ -36,12 +36,22 @@ function getProofExtension(file: Buffer): string | null {
 
 export async function uploadPostProof(currentUser: PrivateUser, postId: string, raw: unknown) {
   const content = validatePostProofUpload(raw)
-  await runPostProofTransaction(async ({ query }) => {
-    const post = await lockPostForProof(query, postId)
-    assert(post.created_by_id === currentUser.id, 404, 'Post not found')
-    const ciphertext = encryptSecret(content, `post-proof:${postId}`)
-    const { rowCount } = await query(
-      `/* uploadPostProof */
+  await runPostProofTransaction(({ query }) =>
+    uploadPostProofInTransaction(query, currentUser, postId, content),
+  )
+}
+
+export async function uploadPostProofInTransaction(
+  query: TransactionQuery,
+  currentUser: PrivateUser,
+  postId: string,
+  content: string,
+) {
+  const post = await lockPostForProof(query, postId)
+  assert(post.created_by_id === currentUser.id, 404, 'Post not found')
+  const ciphertext = encryptSecret(content, `post-proof:${postId}`)
+  const { rowCount } = await query(
+    `/* uploadPostProof */
       INSERT INTO post_proofs (post_id, content_ciphertext)
       SELECT $1::uuid, $2
       WHERE NOT EXISTS (
@@ -51,19 +61,24 @@ export async function uploadPostProof(currentUser: PrivateUser, postId: string, 
       )
       ON CONFLICT (post_id) DO NOTHING
     `,
-      [postId, ciphertext],
-    )
-    assert(rowCount === 1, 409, 'Proof is already attached or the deadline has passed')
-    await query(
-      `/* receivePostProof */
+    [postId, ciphertext],
+  )
+  assert(rowCount === 1, 409, 'Proof is already attached or the deadline has passed')
+  // A serializable edit waiting on our existing post lock must retry if its
+  // snapshot predates this first attachment. Advance the row version without changing its timestamp.
+  await query(
+    '/* uploadPostProof.advancePostRowVersion */ UPDATE posts SET updated_at = updated_at WHERE id = $1',
+    [postId],
+  )
+  await query(
+    `/* receivePostProof */
       UPDATE moderation_reports
       SET proof_received_at = LEAST(proof_deadline_at, statement_timestamp())
       WHERE post_id = $1 AND reviewed_at IS NULL AND proof_deadline_at IS NOT NULL
         AND proof_received_at IS NULL
     `,
-      [postId],
-    )
-  })
+    [postId],
+  )
 }
 
 export async function downloadPostProof(currentUser: PrivateUser, postId: string) {
