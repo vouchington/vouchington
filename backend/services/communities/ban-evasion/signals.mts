@@ -14,6 +14,23 @@ function getBanLookbackId(): string {
   )
 }
 
+function candidatePostSource(triggeringPostId?: string) {
+  if (triggeringPostId) {
+    // Keep the primary-key probe separate so the generic plan cannot scan candidate history first.
+    return sql`(
+      SELECT created_by_id, community_id, deleted_at,
+        gemini_embedding_2_embedding, llm_moderation_content_sha256
+      FROM posts
+      WHERE id = ${triggeringPostId}
+      LIMIT 1
+    ) candidate_posts`
+  }
+
+  return sql`
+    -- no-mistakes-disable-next-line postgres-required-predicates: posts can be attached to the community after creation, so member-wide checks probe the live author/community index in every ID partition
+    posts candidate_posts`
+}
+
 export async function checkEmbeddingSimilarityToBannedPosts(
   communityId: string,
   candidateUserId: string,
@@ -26,14 +43,13 @@ export async function checkEmbeddingSimilarityToBannedPosts(
       SELECT
         banned_posts.created_by_id AS source_user_id,
         MAX(1 - (candidate_posts.gemini_embedding_2_embedding <=> banned_posts.gemini_embedding_2_embedding)) AS similarity
-      -- no-mistakes-disable-next-line postgres-required-predicates: candidate posts can be attached to a community after creation, so community ID does not bound their history
-      FROM posts candidate_posts
+      FROM `.append(candidatePostSource(triggeringPostId)).append(sql`
       JOIN community_bans cb
         ON cb.community_id = ${communityId}
         AND cb.lifted_at IS NULL
         AND (cb.expires_at IS NULL OR cb.expires_at > NOW())
         AND cb.id > ${getBanLookbackId()}::uuid
-      -- no-mistakes-disable-next-line postgres-required-predicates: banned posts may predate both their ban and later community attachment
+      -- no-mistakes-disable-next-line postgres-required-predicates: score against all live posts by each banned author in the community via the author/community index in every partition; a recent ban can apply to much older posts
       JOIN posts banned_posts
         ON banned_posts.created_by_id = cb.user_id
         AND banned_posts.community_id = ${communityId}
@@ -42,17 +58,11 @@ export async function checkEmbeddingSimilarityToBannedPosts(
       WHERE candidate_posts.created_by_id = ${candidateUserId}
         AND candidate_posts.gemini_embedding_2_embedding IS NOT NULL
         AND candidate_posts.deleted_at IS NULL
-        AND candidate_posts.community_id = ${communityId}`
-    if (triggeringPostId) {
-      query.append(sql` AND candidate_posts.id = ${triggeringPostId}`)
-    }
-    query.append(
-      sql`
+        AND candidate_posts.community_id = ${communityId}
       GROUP BY banned_posts.created_by_id
       ORDER BY similarity DESC
       LIMIT 1
-    `,
-    )
+    `)
     const { rows } = await read<{ source_user_id: string; similarity: number }>(query, options)
 
     if (rows.length === 0 || rows[0]!.similarity < BAN_EVASION_EMBEDDING_SIMILARITY_THRESHOLD) {
@@ -81,14 +91,13 @@ export async function checkContentHashMatchToBannedPosts(
   const query = sql`
     /* checkContentHashMatchToBannedPosts */
     SELECT banned_posts.created_by_id AS source_user_id
-    -- no-mistakes-disable-next-line postgres-required-predicates: candidate posts can be attached to a community after creation, so community ID does not bound their history
-    FROM posts candidate_posts
+    FROM `.append(candidatePostSource(triggeringPostId)).append(sql`
     JOIN community_bans cb
       ON cb.community_id = ${communityId}
       AND cb.lifted_at IS NULL
       AND (cb.expires_at IS NULL OR cb.expires_at > NOW())
       AND cb.id > ${getBanLookbackId()}::uuid
-    -- no-mistakes-disable-next-line postgres-required-predicates: banned posts may predate both their ban and later community attachment
+    -- no-mistakes-disable-next-line postgres-required-predicates: match the content hash in every partition because the source post can predate both the triggering post and the ban
     JOIN posts banned_posts
       ON banned_posts.created_by_id = cb.user_id
       AND banned_posts.community_id = ${communityId}
@@ -98,15 +107,9 @@ export async function checkContentHashMatchToBannedPosts(
     WHERE candidate_posts.created_by_id = ${candidateUserId}
       AND candidate_posts.llm_moderation_content_sha256 IS NOT NULL
       AND candidate_posts.deleted_at IS NULL
-      AND candidate_posts.community_id = ${communityId}`
-  if (triggeringPostId) {
-    query.append(sql` AND candidate_posts.id = ${triggeringPostId}`)
-  }
-  query.append(
-    sql`
+      AND candidate_posts.community_id = ${communityId}
     LIMIT 1
-  `,
-  )
+  `)
   const { rows } = await read<{ source_user_id: string }>(query, options)
 
   if (rows.length === 0) {
