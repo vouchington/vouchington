@@ -1,3 +1,4 @@
+import { createTestDataRequestSweepNeighbor } from '@voucha/test-helpers/account-data-request-sweep-neighbor'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
@@ -89,16 +90,17 @@ describe('user deletion account-data phase', () => {
   })
 
   it('records every claimed export key retained across stale recovery', async () => {
+    const neighbor = await createTestDataRequestSweepNeighbor('stale')
     const user = await createTestUser()
     const exportRequest = await createDataRequest(user.id, user.id)
     const staleAttemptId = exportRequest.processing_attempt_id
     expect(await markDataRequestProcessing(exportRequest.id, staleAttemptId)).toBe(true)
     await makeUserDataRequestRecoverableForTest(exportRequest.id, 'stale')
-    const recovered = (await claimRecoverableDataRequests()).requests.find(
-      candidate => candidate.requestId === exportRequest.id,
-    )
-    expect(recovered?.processingAttemptId).not.toBe(staleAttemptId)
+    const [recovered] = (await claimRecoverableDataRequests([exportRequest.id])).requests
     if (!recovered) throw new Error('Expected recovered export request')
+    expect(recovered.requestId).toBe(exportRequest.id)
+    expect(recovered.processingAttemptId).not.toBe(staleAttemptId)
+    expect(await neighbor.readState()).toEqual(neighbor.state)
     expect(await markDataRequestProcessing(exportRequest.id, recovered.processingAttemptId)).toBe(
       true,
     )

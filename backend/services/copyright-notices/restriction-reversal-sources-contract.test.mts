@@ -134,25 +134,39 @@ describe('independent copyright reversal sources', () => {
     useStaydownMatching()
 
     it('removes its confirmed entry at the lift and cannot register it again', async () => {
-      const fixture = await createTestCopyrightImageFixture('topic-logo-image')
       const sibling = await createTestCopyrightImageFixture('user-profile-image')
-      // Exercise the bulk registration path and keep an unrelated restriction active.
-      const { noticeId, restrictions } = await createTestLiftNotice([fixture, sibling])
+      const fixture = await createTestCopyrightImageFixture('topic-logo-image')
+      // Exercise bulk registration with a live profile owner alongside the topic target.
+      const { noticeId, restrictions, targets } = await createTestLiftNotice([sibling, fixture])
+      const topicTargetId = targets.find(target => target.placement_id === fixture.placementId)?.id
+      const profileTargetId = targets.find(
+        target => target.placement_id === sibling.placementId,
+      )?.id
+      const topicRestriction = restrictions.find(
+        row => row.copyright_notice_target_id === topicTargetId,
+      )
+      const profileRestriction = restrictions.find(
+        row => row.copyright_notice_target_id === profileTargetId,
+      )
+      if (!topicRestriction || !profileRestriction) throw new Error('Fixture restrictions missing')
+
       expect(await readCopyrightStaydownEntries(noticeId)).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ copyright_restriction_id: restrictions[0]!.id }),
-          expect.objectContaining({ copyright_restriction_id: restrictions[1]!.id }),
+          expect.objectContaining({ copyright_restriction_id: topicRestriction.id }),
+          expect.objectContaining({ copyright_restriction_id: profileRestriction.id }),
         ]),
       )
       const administrator = await createTestUserDirect({ administrator: true })
       await liftCopyrightRestrictionWithoutSetter({
         currentUser: administrator,
         noticeId,
-        restrictionId: restrictions[0]!.id,
+        restrictionId: topicRestriction.id,
         rationale: 'Withdraw the provider decision.',
         liftedAt: new Date(),
       })
-      const remaining = [expect.objectContaining({ copyright_restriction_id: restrictions[1]!.id })]
+      const remaining = [
+        expect.objectContaining({ copyright_restriction_id: profileRestriction.id }),
+      ]
       expect(await readCopyrightStaydownEntries(noticeId)).toEqual(remaining)
       await replayTestLiftConfirmationConsequences(noticeId)
       expect(await readCopyrightStaydownEntries(noticeId)).toEqual(remaining)

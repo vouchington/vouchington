@@ -27,6 +27,7 @@ import {
 } from '@voucha/test-helpers/services/user-deletions/user-deletion-lifecycle'
 // A relative import: @workers/background depends on this package, so a package dependency would cycle.
 import { createBackgroundProcessor } from '../background/processors.mts'
+import { recoverExportRequests } from './processors/account-data-request-recovery-cleanup.mts'
 import { accountLifecycleHandlers } from './workers.mts'
 
 // Keep the actual transport; only the external S3 provider call is replaced below.
@@ -131,7 +132,7 @@ describe('account-lifecycle real worker', () => {
     const deletionJobId = `user-deletion__${deletionRequest.id}__${deletionRequest.processingAttemptId}`
     let successorId: string | undefined
     try {
-      await runJob(ACCOUNT_LIFECYCLE_RECOVER_EXPORTS_JOB.name, {}, 100)
+      await recoverExportRequests([exportRequest.id], 1)
       expect((await background.getJob(exportJobId))?.data).toEqual({
         requestId: exportRequest.id,
         userId: exportUser.id,
@@ -159,6 +160,18 @@ describe('account-lifecycle real worker', () => {
         if (id) await (await background.getJob(id))?.remove()
       }
     }
+  })
+
+  it('routes the scheduled export recovery job through the account-lifecycle worker', async () => {
+    onTestFinished(
+      runBeforePostgresStatementForTest('claimRecoverableDataRequests:candidates', async () => {
+        throw new Error('export recovery worker routed')
+      }),
+    )
+
+    await expect(runJob(ACCOUNT_LIFECYCLE_RECOVER_EXPORTS_JOB.name, {}, 100)).rejects.toThrow(
+      'export recovery worker routed',
+    )
   })
 
   it('routes the deleted-user ballot sweep job through the account-lifecycle worker', async () => {

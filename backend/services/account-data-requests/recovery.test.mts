@@ -14,46 +14,58 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { markDataRequestProcessing } from './update.mts'
 import { markDataRequestReady, markDataRequestFailed } from './complete.mts'
 
-describe('account data request recovery', () => {
-  it('uses updated dispatch and processing recovery windows in the actual claim predicates', async () => {
-    const neighbor = await createTestDataRequestSweepNeighbor('stale')
-    const user = await createTestUser()
-    const request = await createDataRequest(user.id, user.id)
-    await makeUserDataRequestRecoverableForTest(request.id, 'unstarted', 3)
-    expect((await claimRecoverableDataRequests([request.id])).requests).toEqual([])
-    const restore = overrideDynamicConfigFieldsForTest(dataRequestConfig, {
+// Keep fixtures below the shared sweep's default five- and thirty-minute cutoffs.
+const UNSTARTED_AGE_MINUTES = 3
+const STALE_AGE_MINUTES = 10
+
+function useShortRecoveryWindows() {
+  onTestFinished(
+    overrideDynamicConfigFieldsForTest(dataRequestConfig, {
       dispatch_timeout_minutes: 2,
       processing_timeout_minutes: 5,
-    })
-    try {
-      const dispatched = await claimRecoverableDataRequests([request.id])
-      expect(dispatched.requests.map(row => row.requestId)).toEqual([request.id])
-      expect(dispatched.requests[0]!.processingAttemptId).toBe(request.processing_attempt_id)
-      await makeUserDataRequestRecoverableForTest(request.id, 'stale', 10)
-      const processing = await claimRecoverableDataRequests([request.id])
-      expect(processing.requests.map(row => row.requestId)).toEqual([request.id])
-      expect(processing.requests[0]!.processingAttemptId).not.toBe(request.processing_attempt_id)
-      expect(await neighbor.readState()).toEqual(neighbor.state)
-    } finally {
-      restore()
-    }
+    }),
+  )
+}
+
+describe('account data request recovery', () => {
+  it('uses updated dispatch and processing recovery windows in the actual claim predicates', async () => {
+    const neighbor = await createTestDataRequestSweepNeighbor('stale', STALE_AGE_MINUTES)
+    const user = await createTestUser()
+    const request = await createDataRequest(user.id, user.id)
+    await makeUserDataRequestRecoverableForTest(request.id, 'unstarted', UNSTARTED_AGE_MINUTES)
+    const fixtureIds = [request.id, neighbor.request.id]
+    expect((await claimRecoverableDataRequests(fixtureIds)).requests).toEqual([])
+
+    useShortRecoveryWindows()
+    const dispatched = await claimRecoverableDataRequests([request.id])
+    expect(dispatched.requests.map(row => row.requestId)).toEqual([request.id])
+    expect(dispatched.requests[0]!.processingAttemptId).toBe(request.processing_attempt_id)
+    await makeUserDataRequestRecoverableForTest(request.id, 'stale', STALE_AGE_MINUTES)
+    const processing = await claimRecoverableDataRequests([request.id])
+    expect(processing.requests.map(row => row.requestId)).toEqual([request.id])
+    expect(processing.requests[0]!.processingAttemptId).not.toBe(request.processing_attempt_id)
+    expect(await neighbor.readState()).toEqual(neighbor.state)
   })
 
   it('reuses the token for an unstarted attempt and rotates stale attempts', async () => {
-    const neighbor = await createTestDataRequestSweepNeighbor('stale')
+    useShortRecoveryWindows()
+    const neighbor = await createTestDataRequestSweepNeighbor('stale', STALE_AGE_MINUTES)
     const user = await createTestUser()
     const request = await createDataRequest(user.id, user.id)
-    await makeUserDataRequestRecoverableForTest(request.id, 'unstarted')
-    const unstarted = (await claimRecoverableDataRequests([request.id])).requests.find(
-      candidate => candidate.requestId === request.id,
-    )
-    expect(unstarted?.processingAttemptId).toBe(request.processing_attempt_id)
+    await makeUserDataRequestRecoverableForTest(request.id, 'unstarted', UNSTARTED_AGE_MINUTES)
+    const unstarted = (await claimRecoverableDataRequests([request.id])).requests
+    expect(unstarted).toEqual([
+      {
+        requestId: request.id,
+        userId: user.id,
+        processingAttemptId: request.processing_attempt_id,
+      },
+    ])
 
-    await makeUserDataRequestRecoverableForTest(request.id, 'stale')
-    const stale = (await claimRecoverableDataRequests([request.id])).requests.find(
-      candidate => candidate.requestId === request.id,
-    )
-    expect(stale?.processingAttemptId).not.toBe(request.processing_attempt_id)
+    await makeUserDataRequestRecoverableForTest(request.id, 'stale', STALE_AGE_MINUTES)
+    const stale = (await claimRecoverableDataRequests([request.id])).requests
+    expect(stale.map(row => row.requestId)).toEqual([request.id])
+    expect(stale[0]!.processingAttemptId).not.toBe(request.processing_attempt_id)
     expect(await neighbor.readState()).toEqual(neighbor.state)
   })
 
@@ -77,9 +89,10 @@ describe('account data request recovery', () => {
   })
 
   it('locks a deleted owner before failing the export', async () => {
+    useShortRecoveryWindows()
     const user = await createTestUser()
     const request = await createDataRequest(user.id, user.id)
-    await makeUserDataRequestRecoverableForTest(request.id, 'unstarted')
+    await makeUserDataRequestRecoverableForTest(request.id, 'unstarted', UNSTARTED_AGE_MINUTES)
     await softDeleteUser(user.id)
     let heldBeforeFail = false
     onTestFinished(
@@ -96,10 +109,11 @@ describe('account data request recovery', () => {
   })
 
   it('does not recover an export after its owner is deleted', async () => {
-    const neighbor = await createTestDataRequestSweepNeighbor()
+    useShortRecoveryWindows()
+    const neighbor = await createTestDataRequestSweepNeighbor('unstarted', UNSTARTED_AGE_MINUTES)
     const user = await createTestUser()
     const request = await createDataRequest(user.id, user.id)
-    await makeUserDataRequestRecoverableForTest(request.id, 'unstarted')
+    await makeUserDataRequestRecoverableForTest(request.id, 'unstarted', UNSTARTED_AGE_MINUTES)
     try {
       await softDeleteUser(user.id)
       const { requests: recovered } = await claimRecoverableDataRequests([request.id])
