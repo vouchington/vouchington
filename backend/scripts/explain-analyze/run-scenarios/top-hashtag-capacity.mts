@@ -12,6 +12,7 @@ const queryName = 'searchTopHashtags'
 const rankingWalk = { localSettings: { enable_seqscan: 'off', enable_sort: 'off' } }
 const pageSize = 100
 const query = 'capacityhashtag'
+const aliasesPerBatch = 10_000
 
 export type HashtagFixture = {
   id: string
@@ -39,7 +40,7 @@ const selectiveAliases: HashtagFixture[] = Array.from(
   },
 )
 
-async function seedHashtags(
+async function seedHashtagBatch(
   transaction: TransactionQuery,
   aliases: readonly HashtagFixture[],
   aliasIds: readonly string[],
@@ -83,7 +84,12 @@ export async function withHashtags(
   const aliasIds = aliases.map(alias => alias.id)
   // Disposal rolls back the fixture and the refreshed view together.
   await using transaction = await beginTransaction()
-  await seedHashtags(transaction, aliases, aliasIds)
+  // The sparse fixture inserts three relations per alias. Bound each statement so WAL writes
+  // for the full fixture cannot consume the 30-second statement timeout in a single insert.
+  for (let offset = 0; offset < aliases.length; offset += aliasesPerBatch) {
+    const end = offset + aliasesPerBatch
+    await seedHashtagBatch(transaction, aliases.slice(offset, end), aliasIds.slice(offset, end))
+  }
   await refreshHashtags(transaction)
   await run(aliasIds, transaction)
 }
