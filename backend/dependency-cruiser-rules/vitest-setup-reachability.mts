@@ -1,6 +1,4 @@
-'use strict'
-
-const path = require('node:path')
+import { resolve } from 'node:path'
 
 // These setup roots necessarily initialize infrastructure used by every test in their projects.
 // Keep exceptions scoped to the root, so unrelated setup files cannot acquire the same graph.
@@ -15,7 +13,7 @@ const setupExceptions = [
   'test-helpers/vitest.setup.glide-mq-workers.mts',
 ]
 
-function exactPaths(paths) {
+function exactPaths(paths: string[]): string {
   return `^(?:${paths.map(file => RegExp.escape(file)).join('|')})$`
 }
 
@@ -41,14 +39,19 @@ const narrowExceptions = [
   },
 ]
 
-function vitestSetupReachability(setupFiles) {
-  const rule = (name, roots, excludedRoots, excludedDestination) => ({
+export function vitestSetupReachability(setupFiles: string[]) {
+  const rule = (
+    name: string,
+    roots: string[],
+    excludedRoots: string[],
+    excludedDestination?: string,
+  ) => ({
     name,
     comment: 'Vitest setup files must not pull application code into every test dependency graph.',
-    severity: 'error',
+    severity: 'error' as const,
     from: { path: exactPaths(roots), pathNot: exactPaths(excludedRoots) },
     to: {
-      reachable: true,
+      reachable: true as const,
       path: productionTrees,
       pathNot: [
         '(?:^|/)(?:__tests__|__fixtures__|fixtures|test-helpers)/',
@@ -75,7 +78,7 @@ function vitestSetupReachability(setupFiles) {
 
 // Mirrors the namespace aliases used by Vitest, including imports from shared setup helpers
 // outside backend's workspace package resolution.
-const backendAliases = Object.fromEntries(
+export const backendAliases = Object.fromEntries(
   Object.entries({
     '@ts-shared': 'ts-shared',
     '@modules': 'backend/modules',
@@ -87,7 +90,5 @@ const backendAliases = Object.fromEntries(
     '@voucha/api': 'backend/api',
     '@voucha/scripts': 'backend/scripts',
     '@voucha/server': 'backend/entrypoints/api',
-  }).map(([alias, directory]) => [alias, path.resolve(directory)]),
+  }).map(([alias, directory]) => [alias, resolve(directory)]),
 )
-
-module.exports = { vitestSetupReachability, backendAliases }

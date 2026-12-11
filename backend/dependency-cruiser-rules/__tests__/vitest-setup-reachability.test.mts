@@ -1,12 +1,7 @@
-import { createRequire } from 'node:module'
-import { cruise, type ICruiseResult, type IForbiddenRuleType } from 'dependency-cruiser'
+import { cruise, type ICruiseResult } from 'dependency-cruiser'
 import { describe, expect, it } from 'vitest'
+import { backendAliases, vitestSetupReachability } from '../vitest-setup-reachability.mts'
 
-const require = createRequire(import.meta.url)
-const { vitestSetupReachability, backendAliases } = require('../vitest-setup-reachability.cjs') as {
-  vitestSetupReachability: (paths: string[]) => IForbiddenRuleType[]
-  backendAliases: Record<string, string>
-}
 const fixtureRoot = 'backend/dependency-cruiser-rules/__tests__/fixtures/setup-reachability'
 
 async function violationsFor(root: string, tsConfig = 'integration-tests/tsconfig.json') {

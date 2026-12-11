@@ -1,14 +1,10 @@
 import { relative, resolve } from 'node:path'
-import { createRequire } from 'node:module'
-import { cruise, type ICruiseResult, type IForbiddenRuleType } from 'dependency-cruiser'
+import { cruise, type ICruiseResult } from 'dependency-cruiser'
 import config from '../vitest.config.mts'
-
-const require = createRequire(import.meta.url)
-const { vitestSetupReachability, backendAliases } =
-  require('../backend/dependency-cruiser-rules/vitest-setup-reachability.cjs') as {
-    vitestSetupReachability: (paths: string[]) => IForbiddenRuleType[]
-    backendAliases: Record<string, string>
-  }
+import {
+  backendAliases,
+  vitestSetupReachability,
+} from '../backend/dependency-cruiser-rules/vitest-setup-reachability.mts'
 
 function entries(value: string | string[] | undefined): string[] {
   return value === undefined ? [] : typeof value === 'string' ? [value] : value
