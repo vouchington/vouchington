@@ -155,3 +155,12 @@ export async function readTestExperienceRow(postId: string) {
   )
   return rows[0]
 }
+
+/** Recreate a migrated report whose original attempt and date were unknown. */
+export async function clearTestExperienceDateAndAttempt(postId: string): Promise<void> {
+  await write(
+    `/* clearTestExperienceDateAndAttempt */ UPDATE experiences
+      SET attempt_key = NULL, occurred_on = NULL, occurred_precision = NULL WHERE post_id = $1::uuid`,
+    [postId],
+  )
+}

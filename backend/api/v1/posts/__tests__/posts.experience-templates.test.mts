@@ -5,12 +5,14 @@ import {
   createTestUserWithAge,
   insertTestTopic,
 } from '@voucha/test-helpers'
-import { readTestExperienceRow } from '@voucha/test-helpers/entities/experiences'
+import {
+  clearTestExperienceDateAndAttempt,
+  readTestExperienceRow,
+} from '@voucha/test-helpers/entities/experiences'
 import { getTopicExperienceInsights } from '@services/experiences/insights'
 import { topicExperienceInsightsConfig } from '@services/experiences/insights-config'
 import { approveTestPost } from '@voucha/test-helpers/entities/post-clearance'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { write } from '@data-stores/psql'
 
 describe('experience submission', () => {
   it('publishes a neutral month-only experience on an untemplated topic with another tag', async () => {
@@ -145,11 +147,7 @@ describe('experience submission', () => {
       restore()
     }
 
-    await write(
-      `/* simulate unknown migrated experience fields */ UPDATE experiences
-        SET attempt_key = NULL, occurred_on = NULL, occurred_precision = NULL WHERE post_id = $1::uuid`,
-      [created.body.post.id],
-    )
+    await clearTestExperienceDateAndAttempt(created.body.post.id)
     await authorRequest
       .patch(`/api/v1/posts/${created.body.post.id}`)
       .send({
