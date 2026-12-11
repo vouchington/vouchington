@@ -67,8 +67,8 @@ describe('proof verification follows the post details', () => {
     const { body } = await request
       .post('/api/v1/posts')
       .send({
-        post_type: 'data_point',
-        data_point_vertical: 'credit_card',
+        post_type: 'experience',
+        experience_template_key: 'credit_card',
         title: 'My credit card application',
         markdown: 'My application was approved.',
         structured_data: details,
@@ -90,7 +90,7 @@ describe('proof verification follows the post details', () => {
       .send({
         title: 'My application experience',
         markdown: 'Adding some narrative context to the application.',
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: details,
       })
       .expect(200)
@@ -99,7 +99,7 @@ describe('proof verification follows the post details', () => {
     await proof.authorRequest
       .patch(proof.path)
       .send({
-        data_point_vertical: 'credit_card',
+        experience_template_key: 'credit_card',
         structured_data: {
           ...details,
           credit_limit: { amount: 2_000_000, currency: 'usd' },
