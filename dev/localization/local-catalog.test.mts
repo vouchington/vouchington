@@ -1,28 +1,24 @@
 import {
-  appendFileSync,
   cpSync,
   existsSync,
-  mkdtempSync,
+  mkdtempDisposableSync,
   mkdirSync,
-  readFileSync,
-  rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import type { CatalogSnapshot } from './fixtures/local-catalog-manifests.mts'
 import { localCatalogPaths } from './local-catalog.mts'
 
-const directories: string[] = []
 const WORKTREE_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const LOCAL_CATALOG_CLI = fileURLToPath(new URL('./local-catalog.mts', import.meta.url))
-
-function artifactSnapshot(path: string) {
-  return existsSync(path) ? readFileSync(path) : undefined
-}
+const MANIFEST_PROBE = fileURLToPath(
+  new URL('./fixtures/local-catalog-manifests.mts', import.meta.url),
+)
 
 function runLocalCatalogCli(cwd: string, root: string, script = LOCAL_CATALOG_CLI) {
   return execFileSync(process.execPath, [script, '--worktree-root', root], {
@@ -33,47 +29,41 @@ function runLocalCatalogCli(cwd: string, root: string, script = LOCAL_CATALOG_CL
   }).trim()
 }
 
-function makeTempDirectory(prefix: string) {
-  const directory = mkdtempSync(join(tmpdir(), prefix))
-  directories.push(directory)
-  return directory
-}
-
-function makeWorktreeFixture() {
-  const root = makeTempDirectory('localization-worktree-')
+function populateWorktreeFixture(root: string) {
   mkdirSync(join(root, 'web'))
-  cpSync('localization/normalized-fixture', join(root, 'localization/catalog'), { recursive: true })
-  return root
+  cpSync(
+    join(WORKTREE_ROOT, 'localization/normalized-fixture'),
+    join(root, 'localization/catalog'),
+    {
+      recursive: true,
+    },
+  )
 }
 
 describe('ensureLocalLocalizationCatalog', () => {
-  afterEach(() =>
-    directories.splice(0).forEach(directory => rmSync(directory, { force: true, recursive: true })),
-  )
-
   it('uses the owning worktree catalog and artifact from a subdirectory', () => {
-    const root = makeWorktreeFixture()
-    const callerArtifact = join(root, 'web', '.local', 'localization', 'catalog.sqlite')
-    const before = artifactSnapshot(callerArtifact)
+    using fixture = mkdtempDisposableSync(join(tmpdir(), 'localization-worktree-'))
+    const root = fixture.path
+    populateWorktreeFixture(root)
 
-    const rootOutput = runLocalCatalogCli(root, root)
-    const subdirectoryOutput = runLocalCatalogCli(join(root, 'web'), root)
+    const output = runLocalCatalogCli(join(root, 'web'), root)
 
-    expect(rootOutput).toBe(localCatalogPaths(root).output)
+    expect(output).toBe(join(root, '.local', 'localization', 'catalog.sqlite'))
+    expect(existsSync(output)).toBe(true)
     expect(localCatalogPaths().output).toBe(
       join(WORKTREE_ROOT, '.local', 'localization', 'catalog.sqlite'),
     )
-    expect(subdirectoryOutput).toBe(rootOutput)
-    expect(artifactSnapshot(callerArtifact)).toEqual(before)
+    expect(existsSync(join(root, 'web', '.local', 'localization', 'catalog.sqlite'))).toBe(false)
   })
 
   it('still prints the catalog path when started through a symlinked directory', () => {
     // Node resolves the main module through realpath, so argv[1] keeps the symlinked spelling
     // that import.meta.url loses (macOS temp directories are such a symlink); a hand-rolled
     // argv[1] guard silently printed nothing here (#778).
-    const root = makeWorktreeFixture()
-    const linkRoot = makeTempDirectory('localization-catalog-link-')
-    const linkedDirectory = join(linkRoot, 'linked-localization')
+    using fixture = mkdtempDisposableSync(join(tmpdir(), 'localization-worktree-'))
+    const root = fixture.path
+    populateWorktreeFixture(root)
+    const linkedDirectory = join(root, 'linked-localization')
     symlinkSync(dirname(LOCAL_CATALOG_CLI), linkedDirectory)
 
     const output = runLocalCatalogCli(root, root, join(linkedDirectory, 'local-catalog.mts'))
@@ -82,9 +72,11 @@ describe('ensureLocalLocalizationCatalog', () => {
   })
 
   it('rebuilds with a new revision hash when either PACKAGE_MANIFESTS file changes', () => {
-    const root = makeWorktreeFixture()
+    using fixture = mkdtempDisposableSync(join(tmpdir(), 'localization-worktree-'))
+    const root = fixture.path
+    populateWorktreeFixture(root)
     const output = localCatalogPaths(root).output
-    const packagesRoot = makeTempDirectory('localization-manifests-')
+    const packagesRoot = join(root, 'packages')
     const localizationDir = join(packagesRoot, 'localization')
     const compilerDir = join(packagesRoot, 'localization-compiler')
     mkdirSync(join(localizationDir, 'dist'), { recursive: true })
@@ -102,54 +94,30 @@ describe('ensureLocalLocalizationCatalog', () => {
       `export * from ${JSON.stringify(import.meta.resolve('@vouchington/localization-compiler'))}\n`,
     )
 
-    const overrides = {
-      '@vouchington/localization': pathToFileURL(join(localizationDir, 'dist', 'index.mjs')).href,
-      '@vouchington/localization-compiler': pathToFileURL(join(compilerDir, 'dist', 'index.mjs'))
-        .href,
+    // Keep the module-resolution hook and all four compilations in one child process.
+    const stdout = execFileSync(process.execPath, [MANIFEST_PROBE, root], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 10_000,
+    })
+    const { initial, unchanged, localizationChanged, compilerChanged } = JSON.parse(stdout) as {
+      initial: CatalogSnapshot
+      unchanged: CatalogSnapshot
+      localizationChanged: CatalogSnapshot
+      compilerChanged: CatalogSnapshot
     }
-    const hookSource = [
-      "import { registerHooks } from 'node:module'",
-      `const overrides = ${JSON.stringify(overrides)}`,
-      'registerHooks({',
-      '  resolve(specifier, context, nextResolve) {',
-      "    if (context.parentURL?.endsWith('/local-catalog.mts') && specifier in overrides) {",
-      '      return { url: overrides[specifier], shortCircuit: true }',
-      '    }',
-      '    return nextResolve(specifier, context)',
-      '  },',
-      '})',
-    ].join('\n')
-    const hookUrl = `data:text/javascript,${encodeURIComponent(hookSource)}`
-    const runWithOverrides = () =>
-      execFileSync(
-        process.execPath,
-        ['--import', hookUrl, LOCAL_CATALOG_CLI, '--worktree-root', root],
-        { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10_000 },
-      ).trim()
-
-    expect(runWithOverrides()).toBe(output)
-    const firstRevision = readFileSync(`${output}.revision`, 'utf8')
-    const marker = Buffer.from('local-catalog-unchanged-marker')
-    appendFileSync(output, marker)
-
-    expect(runWithOverrides()).toBe(output)
-    expect(readFileSync(`${output}.revision`, 'utf8')).toBe(firstRevision)
-    expect(readFileSync(output).subarray(-marker.length)).toEqual(marker)
-
-    writeFileSync(localizationManifest, '{"name":"@vouchington/localization","version":"0.1.1"}\n')
-    expect(runWithOverrides()).toBe(output)
-    const secondRevision = readFileSync(`${output}.revision`, 'utf8')
-    expect(secondRevision).not.toBe(firstRevision)
-    expect(readFileSync(output)).not.toContain(marker)
-
-    appendFileSync(output, marker)
-    writeFileSync(
-      compilerManifest,
-      '{"name":"@vouchington/localization-compiler","version":"0.1.1"}\n',
-    )
-    expect(runWithOverrides()).toBe(output)
-    const thirdRevision = readFileSync(`${output}.revision`, 'utf8')
-    expect(thirdRevision).not.toBe(secondRevision)
-    expect(readFileSync(output)).not.toContain(marker)
+    expect([
+      initial.output,
+      unchanged.output,
+      localizationChanged.output,
+      compilerChanged.output,
+    ]).toEqual([output, output, output, output])
+    expect(unchanged.revision).toBe(initial.revision)
+    expect(unchanged.markerRetained).toBe(true)
+    expect(localizationChanged.revision).not.toBe(unchanged.revision)
+    expect(localizationChanged.markerRetained).toBe(false)
+    expect(compilerChanged.revision).not.toBe(localizationChanged.revision)
+    expect(compilerChanged.markerRetained).toBe(false)
   })
 })
