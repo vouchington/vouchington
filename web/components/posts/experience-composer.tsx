@@ -59,7 +59,7 @@ export function ExperienceComposer({
       ? templateKey
       : toBuiltInExperienceTemplateKey(data.topic_template_key)
   const formatDrafts = useRef(new Map<Props['templateKey'], StructuredDataState>())
-  const prefersFreeForm = useRef(false)
+  const prefersFreeForm = useRef(savedExperience?.experience_template_key === null)
   const savedData = savedExperience?.structured_data as StructuredDataState | undefined
   const sameSavedTopic =
     tags.length > 0 && (savedData?.topic_ids as string[] | undefined)?.[0] === tags[0]

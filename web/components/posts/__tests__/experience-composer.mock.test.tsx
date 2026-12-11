@@ -59,20 +59,34 @@ vi.mock(
     }) as typeof import('../topic-autocomplete'),
 )
 
-function renderComposer(profile?: FinancialProfile) {
+function renderComposer(profile?: FinancialProfile, savedOutcome?: string) {
   const changed = vi.fn<(data: StructuredDataState) => void>()
+  const savedData =
+    savedOutcome === undefined
+      ? undefined
+      : {
+          topic_ids: ['old-card'],
+          topic_name: 'Old card',
+          topic_template_key: 'credit_card',
+          application_date: '2026-10-01',
+          outcome_text: savedOutcome,
+        }
   function Form() {
-    const [key, setKey] = useState<BuiltInExperienceTemplateKey | null>('credit_card')
-    const [data, setData] = useState<StructuredDataState>({
-      topic_ids: ['old-card', 'issuer', 'second-tag'],
-      topic_names: { issuer: 'Issuer', 'second-tag': 'Second tag' },
-      topic_name: 'Old card',
-      attempt: 'apply',
-      result: 'approved',
-      application_date: '2026-10-01',
-      occurred_precision: 'month',
-      credit_score_range: '740-799',
-    })
+    const [key, setKey] = useState<BuiltInExperienceTemplateKey | null>(
+      savedData ? null : 'credit_card',
+    )
+    const [data, setData] = useState<StructuredDataState>(
+      savedData ?? {
+        topic_ids: ['old-card', 'issuer', 'second-tag'],
+        topic_names: { issuer: 'Issuer', 'second-tag': 'Second tag' },
+        topic_name: 'Old card',
+        attempt: 'apply',
+        result: 'approved',
+        application_date: '2026-10-01',
+        occurred_precision: 'month',
+        credit_score_range: '740-799',
+      },
+    )
     return (
       <ExperienceComposer
         templateKey={key}
@@ -86,6 +100,9 @@ function renderComposer(profile?: FinancialProfile) {
           })
         }
         profile={profile}
+        savedExperience={
+          savedData ? { experience_template_key: null, structured_data: savedData } : undefined
+        }
         saveToProfile={false}
         onSaveToProfileChange={() => {}}
         disabled={false}
@@ -99,6 +116,15 @@ function renderComposer(profile?: FinancialProfile) {
 }
 
 describe('experience primary topic replacement', () => {
+  it('keeps the saved free-form format when the author clears the outcome and changes topic', () => {
+    renderComposer(undefined, 'A saved outcome')
+    fireEvent.change(screen.getByLabelText('What happened?'), { target: { value: '' } })
+    fireEvent.click(screen.getByText('experience-primary-topic edit'))
+    fireEvent.click(screen.getByText('experience-primary-topic different'))
+    expect(screen.getByLabelText('Report format')).toHaveValue('')
+    expect(screen.getByLabelText('What happened?')).toHaveValue('')
+  })
+
   it('opens the replacement topic’s template when the previous topic never offered one', () => {
     renderComposer()
     fireEvent.click(screen.getByText('experience-primary-topic untemplated'))
