@@ -29,6 +29,7 @@ export async function syncPostExplicitTopicCategoriesInTransaction(
       INSERT INTO post_explicit_topic_categories (post_id, topic_id)
       SELECT ${postId}, topic_id
       FROM UNNEST(${topicIds}::uuid[]) AS input(topic_id)
+      ORDER BY topic_id ASC NULLS LAST
       ON CONFLICT (post_id, topic_id) DO NOTHING`,
       { query },
     )

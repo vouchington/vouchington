@@ -3,6 +3,11 @@ import sql from 'sql-template-strings'
 import type { Post, UpdatePostChanges } from '../types.mts'
 import type { PostHashtagIntent } from '../update/hashtag-intent.mts'
 import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
+import { POST_CONTENT_LIMITS_MAX_VALUES } from '@services/post-content-limits'
+import { MAX_MANUAL_TAGS } from '@services/tag-limits'
+
+// A hashtag may have one source each in the title, body and explicit categories.
+const maxHashtagSources = MAX_MANUAL_TAGS * 3
 
 export function postEditCooldownApplies(
   post: Post,
@@ -22,16 +27,19 @@ export function postEditCooldownApplies(
 
 function selectAuthoredTopics(postId: string, authorId: string) {
   return sql`
-    SELECT topic_id FROM post_explicit_topic_categories WHERE post_id = ${postId}
+    (SELECT topic_id FROM post_explicit_topic_categories WHERE post_id = ${postId}
+      LIMIT ${MAX_MANUAL_TAGS})
     UNION ALL
-    SELECT topic_id FROM post_experience_topics WHERE post_id = ${postId}
+    (SELECT topic_id FROM post_experience_topics WHERE post_id = ${postId}
+      LIMIT ${POST_CONTENT_LIMITS_MAX_VALUES.experience_topic_ids_max_items})
     UNION ALL
-    SELECT alias.topic_id
-    FROM post_topic_alias_sources source
-    JOIN topic_aliases alias ON alias.id = source.topic_alias_id
-    WHERE source.post_id = ${postId}
-      AND source.contributor_user_id = ${authorId}
-      AND alias.topic_id IS NOT NULL`
+    (SELECT alias.topic_id
+      FROM post_topic_alias_sources source
+      JOIN topic_aliases alias ON alias.id = source.topic_alias_id
+      WHERE source.post_id = ${postId}
+        AND source.contributor_user_id = ${authorId}
+        AND alias.topic_id IS NOT NULL
+      LIMIT ${maxHashtagSources})`
 }
 
 export async function preparePostEditCooldown(
@@ -56,22 +64,19 @@ export async function preparePostEditCooldown(
 
 // The oldest surviving source marks when this post first acquired the topic.
 function topicAddedAt() {
-  return sql`(
-    SELECT min(occurrences.created_at) AS created_at
-    FROM (
-      SELECT prior.created_at FROM post_explicit_topic_categories prior
-      WHERE prior.post_id = p.id AND prior.topic_id = incoming.topic_id
-      UNION ALL
-      SELECT prior.created_at FROM post_experience_topics prior
-      WHERE prior.post_id = p.id AND prior.topic_id = incoming.topic_id
-      UNION ALL
-      SELECT source.created_at FROM post_topic_alias_sources source
+  return sql`(SELECT LEAST(
+    (SELECT prior.created_at FROM post_explicit_topic_categories prior
+      WHERE prior.post_id = p.id AND prior.topic_id = incoming.topic_id LIMIT 1),
+    (SELECT prior.created_at FROM post_experience_topics prior
+      WHERE prior.post_id = p.id AND prior.topic_id = incoming.topic_id LIMIT 1),
+    (SELECT source.created_at FROM post_topic_alias_sources source
       JOIN topic_aliases alias ON alias.id = source.topic_alias_id
       WHERE source.post_id = p.id
         AND source.contributor_user_id = p.created_by_id
         AND alias.topic_id = incoming.topic_id
-    ) occurrences
-  )`
+      ORDER BY source.id ASC
+      LIMIT 1)
+  ) AS created_at)`
 }
 
 export async function findPreviousDiscussion(
@@ -97,6 +102,7 @@ export async function findPreviousDiscussion(
         SELECT topic_id FROM authored_topics WHERE topic_id <> ALL(${previousTopicIds}::uuid[])
       )
       SELECT matched.created_at
+      -- no-mistakes-disable-next-line postgres-required-predicates -- Topic additions on older posts use the association timestamp. The indexed author is required across all post partitions.
       FROM posts p CROSS JOIN incoming_topics incoming
       CROSS JOIN LATERAL `)
       .append(topicAddedAt()).append(sql` matched
@@ -148,6 +154,7 @@ export async function findExperienceCooldown(
       .append(topicAddedAt())
       .append(sql` matched
             WHERE p.experience_series_id = report.experience_series_id
+              AND p.id >= fn_min_child_uuidv7(report.experience_series_id)
               AND p.id <> ${postId}
               AND matched.created_at IS NOT NULL
           ) AS applies_follow_up_gap

@@ -81,6 +81,7 @@ export async function replacePostRatings(
       SELECT ${post.id}, topic_id, rating, order_index
       FROM unnest(${topicIds}::uuid[], ${ratings.map(r => r.rating)}::int[], ${ratings.map(r => r.order_index)}::int[])
         AS incoming(topic_id, rating, order_index)
+      ORDER BY topic_id ASC NULLS LAST
       ON CONFLICT (post_id, topic_id) DO UPDATE
       SET rating = EXCLUDED.rating, order_index = EXCLUDED.order_index
     `,

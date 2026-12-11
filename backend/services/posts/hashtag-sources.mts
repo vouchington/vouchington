@@ -92,6 +92,7 @@ export async function replacePostHashtagSources(
         authored_token,
         id
       )
+      ORDER BY topic_alias_id ASC NULLS LAST, source ASC NULLS LAST
       ON CONFLICT (post_id, topic_alias_id, source) DO UPDATE SET
         contributor_user_id = EXCLUDED.contributor_user_id,
         authored_token = EXCLUDED.authored_token

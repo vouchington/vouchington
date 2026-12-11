@@ -30,7 +30,7 @@ import { cleanupRejectedContributionAdmission } from './admission-rejection-clea
 import { CONTRIBUTION_ADMISSION_REPLAY_RETENTION_MINUTES } from './admission-replay-retention.mts'
 import {
   postTypeCooldownApplies,
-  setPostTypeCooldownForTransaction,
+  withAdmissionPostTypeCooldown,
 } from '@services/user-rate-limits/config'
 import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
 
@@ -84,8 +84,9 @@ export async function runContributionAdmission<T>(
     }
     cooldownEnabled = postTypeCooldownApplies(audit.postType)
     await using query = await beginTransaction({ serializable: cooldownEnabled })
-    setPostTypeCooldownForTransaction(query, cooldownEnabled)
-    const response = await input.execute(query)
+    const response = await withAdmissionPostTypeCooldown(cooldownEnabled, () =>
+      input.execute(query),
+    )
     const reservation = await query(sql`/* runContributionAdmission.lockReservation */
       SELECT id FROM post_admission_reservations
       WHERE id = ${claim.reservationId} FOR UPDATE`)

@@ -17,6 +17,7 @@ export async function insertPostExperienceTopics(
         ${topicIds}::uuid[],
         ${topicIds.map((_, i) => i)}::int[]
       ) AS t(topic_id, order_index)
+      ORDER BY topic_id ASC NULLS LAST
       ON CONFLICT (post_id, topic_id) DO UPDATE SET order_index = EXCLUDED.order_index
       WHERE post_experience_topics.order_index IS DISTINCT FROM EXCLUDED.order_index`,
     options,

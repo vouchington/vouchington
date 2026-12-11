@@ -1,4 +1,5 @@
 import { DynamicConfig } from '@data-stores/valkey'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import type { RateLimitCategory } from './types.mts'
 
 export const RATE_LIMIT_CONFIG_KEY = 'rate-limit-thresholds'
@@ -112,15 +113,15 @@ export function isCooldownPostType(
   )
 }
 
-// A transaction that owns admission captures the flag before choosing its isolation level.
-const cooldownTransactions = new WeakSet<object>()
+// Admission captures the flag before choosing its transaction isolation level.
+const admissionCooldown = new AsyncLocalStorage<boolean>()
 
-export function setPostTypeCooldownForTransaction(query: object, enabled: boolean): void {
-  if (enabled) cooldownTransactions.add(query)
+export function withAdmissionPostTypeCooldown<T>(enabled: boolean, work: () => T): T {
+  return admissionCooldown.run(enabled, work)
 }
 
-export function postTypeCooldownForTransaction(query: object): boolean {
-  return cooldownTransactions.has(query)
+export function admissionPostTypeCooldownEnabled(): boolean {
+  return admissionCooldown.getStore() === true
 }
 
 export function getRateLimitThreshold(category: RateLimitCategory, tier: number): number {

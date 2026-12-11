@@ -27,7 +27,7 @@ import { finalizePreparedPost } from './create/finalize.mts'
 import { assertPostingCooldown } from './create/posting-cooldown.mts'
 import {
   postTypeCooldownApplies,
-  postTypeCooldownForTransaction,
+  admissionPostTypeCooldownEnabled,
 } from '@services/user-rate-limits/config'
 import { retrySerializationFailureOnce } from '@modules/utils/serialization-conflict'
 import { throwPostCreationError } from './create/transaction-error.mts'
@@ -148,7 +148,7 @@ export const preparePostWithCommunityReviews = async (
       postType: defaults.postType,
       updates,
     })
-    if (cooldownEnabled || postTypeCooldownForTransaction(query))
+    if (cooldownEnabled || admissionPostTypeCooldownEnabled())
       await assertPostingCooldown(creator, membershipPlan, {
         postId: insertedPost.id,
         postType: defaults.postType,
