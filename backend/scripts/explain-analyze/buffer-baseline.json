@@ -299,10 +299,6 @@
     "measured": 2403,
     "reason": "Most execution buffers came from Index Scan copyright_notice_submissions"
   },
-  "copyright-pending-enforcement-first|0|searchPendingCopyrightEnforcementAssessmentIds:first:force_generic_plan|force_generic_plan": {
-    "measured": 141,
-    "reason": "Most execution buffers came from Index Scan copyright_notice_submissions"
-  },
   "copyright-receipt-review-retirement-continuation|1|deleteExpiredCopyrightReceiptPreservationHolds:force_custom_plan|force_custom_plan": {
     "measured": 33454,
     "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
