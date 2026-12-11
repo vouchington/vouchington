@@ -29,7 +29,13 @@ vi.mock(import('@/lib/api/client/post-proof'), () => ({
   liftPostProofHold: vi.fn<VitestLooseMock>(),
 }))
 
-import { getPostProof, removePostProof, type PostProofStatus } from '@/lib/api/client/post-proof'
+import {
+  getPostProof,
+  liftPostProofHold,
+  placePostProofHold,
+  removePostProof,
+  type PostProofStatus,
+} from '@/lib/api/client/post-proof'
 
 const postId = 'post-1'
 const noStructuredFacts = '[null,[]]'
@@ -107,5 +113,36 @@ describe('PostProofControls layout while loading', () => {
     await waitFor(() => expect(getPostProof).toHaveBeenCalledTimes(2))
     expect(screen.getByText('shared.proof.attached')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'shared.proof.remove' })).toBeDisabled()
+  })
+
+  it('clears the case reference once a placed hold is lifted', async () => {
+    // Unheld, then held after the hold is placed, then unheld after it is lifted.
+    vi.mocked(getPostProof)
+      .mockResolvedValueOnce(status())
+      .mockResolvedValueOnce(status({ legalHold: true }))
+      .mockResolvedValue(status())
+    vi.mocked(placePostProofHold).mockResolvedValue()
+    vi.mocked(liftPostProofHold).mockResolvedValue()
+    render(
+      <PostProofControls
+        postId={postId}
+        isOwner={false}
+        isAdmin
+        renderedProofFacts={noStructuredFacts}
+      />,
+    )
+    fireEvent.change(await screen.findByLabelText('shared.proof.holdCaseReference'), {
+      target: { value: 'Case 123' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'shared.proof.placeHold' }))
+    const liftHold = await screen.findByRole('button', { name: 'shared.proof.liftHold' })
+    await waitFor(() => expect(liftHold).toBeEnabled())
+    fireEvent.click(liftHold)
+
+    // The input is hidden while the hold is shown, so it reappears only after the unheld status.
+    const caseReference = await screen.findByLabelText('shared.proof.holdCaseReference')
+    expect(liftPostProofHold).toHaveBeenCalledWith(postId)
+    expect(caseReference).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'shared.proof.placeHold' })).toBeDisabled()
   })
 })

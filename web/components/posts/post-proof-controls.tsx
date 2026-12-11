@@ -17,8 +17,7 @@ import {
   type PostProofStatus,
 } from '@/lib/api/client/post-proof'
 
-// Laid out while the first status loads, so the panel keeps its height when the status arrives
-// and content below it, such as an open comment or tab menu, does not move.
+// Laid out while loading, so the panel keeps its height and an open menu below it stays put.
 const LOADING_STATUS: PostProofStatus = {
   hasProof: false,
   proofId: null,
@@ -71,7 +70,6 @@ export function PostProofControls({
       })
     return () => controller.abort()
   }, [postId, revision, t])
-  // Keeps the last status on screen, with its controls disabled, until the new one arrives.
   function reloadProof() {
     setLoading(true)
     setLoadError(false)
@@ -189,6 +187,8 @@ export function PostProofControls({
       )}
       {isAdmin && (
         <PostProofHoldControls
+          // Remount on a hold change, so a lifted hold's case reference never prefills the next.
+          key={String(shown.legalHold)}
           postId={postId}
           legalHold={shown.legalHold}
           disabled={disabled}
