@@ -1,4 +1,4 @@
-import { HNSW_SEARCH_DEFAULT_SETTINGS } from '@data-stores/psql'
+import { getSemanticRssHnswSettings } from '@services/rss-feed-items/search-semantic-query'
 import { runAndCapture } from '../run-support.mts'
 import { searchRssFeedItems } from '../run-services.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -6,7 +6,10 @@ import { SEMANTIC_RSS_SEARCH_EMBEDDING } from '../seed-data/common.mts'
 
 export async function runSemanticRssSearchScenario(): Promise<void> {
   registerScenarioContract('rss-feed-items-search-semantic-cursor', {
-    expectations: [{ kind: 'custom', name: 'semanticRss' }],
+    expectations: [
+      { kind: 'custom', name: 'semanticRss' },
+      { kind: 'noSeqScan', relation: 'rss_feed_item_sources' },
+    ],
     crossPartition: {
       rss_feed_items: 'Semantic RSS search ranks matching items across id ranges.',
     },
@@ -35,6 +38,6 @@ export async function runSemanticRssSearchScenario(): Promise<void> {
     },
     'cursor',
     'searchRssFeedItemsBySemantic',
-    { localSettings: HNSW_SEARCH_DEFAULT_SETTINGS },
+    { localSettings: getSemanticRssHnswSettings() },
   )
 }

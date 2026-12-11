@@ -1,11 +1,12 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
-export const SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT = 200
-const SEMANTIC_RSS_ITEM_CANDIDATE_MAX = 1000
+export const SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT = 500
+const SEMANTIC_RSS_ITEM_CANDIDATE_MAX = 2000
 
 const defaultFields = {
   semantic_rss_item_candidate_limit: SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT,
+  semantic_rss_item_max_scan_tuples: 20000,
   source_publication_backfill_max_batch_size: 1000,
   category_backfill_batch_size: 500,
   backfill_invalidation_chunk_size: 100,
@@ -22,6 +23,7 @@ const defaultFields = {
 /** Hard ceilings for the current runtime configuration contract. */
 export const rssFeedItemsWorkMaxValues = {
   semantic_rss_item_candidate_limit: SEMANTIC_RSS_ITEM_CANDIDATE_MAX,
+  semantic_rss_item_max_scan_tuples: 40000,
   source_publication_backfill_max_batch_size: 10000,
   category_backfill_batch_size: 5000,
   backfill_invalidation_chunk_size: 1000,
@@ -39,6 +41,7 @@ export const rssFeedItemsWorkConfig = new DynamicConfig({
   key: 'rss-feed-items-work-config',
   fieldTypes: {
     semantic_rss_item_candidate_limit: 'number',
+    semantic_rss_item_max_scan_tuples: 'number',
     source_publication_backfill_max_batch_size: 'number',
     category_backfill_batch_size: 'number',
     backfill_invalidation_chunk_size: 'number',

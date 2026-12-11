@@ -49,6 +49,14 @@ when it was filtered out as hidden, deleted, blocked or otherwise ineligible. De
 cursor can reveal that such a row exists and its sort key (such as an ID or timestamp), but not its
 content.
 
+### Semantic RSS Search
+
+Unscoped semantic RSS search pages through a bounded set of approximate vector matches,
+with one result per story. When the bounded set contains no further distinct story,
+the response has `has_next_page: false` and `end_cursor: null`, even on a short or
+empty page. Operators can raise the search budgets in `rss-feed-items-work-config`
+to increase recall for a new search.
+
 ### Messaging Traversal And Query Plans
 
 - Authorization and visibility constrain the path dataset before its keyset boundary. Replaying an

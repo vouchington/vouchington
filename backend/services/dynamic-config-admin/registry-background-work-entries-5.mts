@@ -48,7 +48,9 @@ export const backgroundWorkRegistryEntries5 = {
     maxValues: rssFeedItemsWorkMaxValues,
     descriptions: {
       semantic_rss_item_candidate_limit:
-        'Maximum RSS feed item candidates in an unscoped semantic search window.',
+        'Maximum eligible RSS feed item candidates ranked by an unscoped semantic search.',
+      semantic_rss_item_max_scan_tuples:
+        'Approximate graph traversal limit per HNSW index scan for unscoped semantic RSS search.',
       category_backfill_batch_size: 'Category backfill batch size for rss feed items processing.',
       backfill_invalidation_chunk_size:
         'Backfill invalidation chunk size for rss feed items processing.',
