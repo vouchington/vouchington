@@ -5,15 +5,17 @@ import { setupHousehold } from '@voucha/test-helpers/experience-subject-fixtures
 
 describe('approved experience profile records', () => {
   it.each([
-    ['card', '2026-11-12', 'day', '2025-01-12', true],
-    ['rewards_program_status', '2026-11-12', 'day', '2025-01-12', true],
-    ['card', '2025-01-10', 'day', '2025-01-05', false],
-    ['rewards_program_status', '2025-01-01', 'month', '2025-01-12', false],
-    ['card', '2025-01-10', 'day', '2025-01-12', true],
-    ['rewards_program_status', '2024-12-01', 'month', '2025-01-12', true],
+    ['card', '2026-11-12', 'day', '2025-01-12', '2025-01-15', true],
+    ['rewards_program_status', '2026-11-12', 'day', '2025-01-12', '2025-01-15', true],
+    ['card', '2025-01-10', 'day', '2025-01-05', '2025-01-15', false],
+    ['rewards_program_status', '2025-01-01', 'month', '2025-01-12', '2025-01-15', false],
+    ['card', '2025-01-10', 'day', '2025-01-12', '2025-01-15', true],
+    ['rewards_program_status', '2024-12-01', 'month', '2025-01-12', '2025-01-15', true],
+    ['card', '2025-01-10', 'day', '2025-01-12', null, false],
+    ['rewards_program_status', '2025-01-10', 'day', '2025-01-12', null, false],
   ] as const)(
     'saves a %s application reported at %s (%s)',
-    async (kind, applicationDate, precision, startedOn, addsRecord) => {
+    async (kind, applicationDate, precision, startedOn, endedOn, addsRecord) => {
       const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
       const [cardId] = experience.structured_data.topic_ids
       const topicId =
@@ -43,14 +45,14 @@ describe('approved experience profile records', () => {
         .expect(201)
       await memberRequest
         .patch(`${listPath}/${old.body[kind].id}`)
-        .send({ [startKey]: startedOn, [inactiveKey]: '2025-01-15' })
+        .send({ [startKey]: startedOn, [inactiveKey]: endedOn })
         .expect(200)
       await memberRequest.put(savePath).expect(404)
       await ownerRequest.put(savePath).expect(200)
       await ownerRequest.put(savePath).expect(200)
       const pastRecord = expect.objectContaining({
         [topicKey]: topicId,
-        [inactiveKey]: '2025-01-15',
+        [inactiveKey]: endedOn,
       })
       const newRecord = expect.objectContaining({ [topicKey]: topicId, [inactiveKey]: null })
       expect((await memberRequest.get(listPath).expect(200)).body.results).toEqual(

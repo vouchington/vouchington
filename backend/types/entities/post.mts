@@ -188,7 +188,6 @@ export type CreatePostUpdates = TopicRecommendationInputFields & {
 export type UpdatePostChanges = CreatePostUpdates & {
   ai_summary_markdown?: string
 }
-
 export type CreatePostInput = Omit<CreatePostUpdates, 'archive'> & {
   follow_up_to_post_id?: string
   subject_individual_id?: string

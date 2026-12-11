@@ -10,14 +10,6 @@ export type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
 
 export type StructuredDataState = Record<string, unknown>
 
-export function clearExperienceValuesForSubject(data: StructuredDataState): StructuredDataState {
-  return Object.fromEntries(
-    Object.entries(data).filter(([key]) =>
-      ['topic_ids', 'topic_names', 'topic_name', 'pending_topic_ids'].includes(key),
-    ),
-  )
-}
-
 const CREDIT_CARD_ONLY_KEYS = new Set([
   'hard_inquiries_12m',
   'cards_opened_24m',

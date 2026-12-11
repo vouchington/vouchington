@@ -1,6 +1,5 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
-  clearExperienceValuesForSubject,
   prepareDataForVertical,
   type ExperienceTemplateKey,
   type StructuredDataState,
@@ -106,4 +105,18 @@ export function useExperienceProfileState({
         }
       : undefined,
   }
+}
+
+function clearExperienceValuesForSubject(data: StructuredDataState): StructuredDataState {
+  return Object.fromEntries(
+    Object.entries(data).filter(([key]) =>
+      [
+        'topic_ids',
+        'topic_names',
+        'topic_name',
+        'topic_template_key',
+        'pending_topic_ids',
+      ].includes(key),
+    ),
+  )
 }

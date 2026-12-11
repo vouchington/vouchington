@@ -65,8 +65,12 @@ export async function addApprovedExperienceToProfile(
         WHERE NOT EXISTS (
           SELECT 1 FROM individual_cards
           WHERE individual_id = ${target.individual_id} AND card_topic_id = ${target.topic_id}
-            AND (opened_on IS NULL OR opened_on <= ${target.latest_application_date}::date)
-            AND (closed_on IS NULL OR closed_on >= ${target.earliest_application_date}::date)
+            AND (
+              closed_on IS NULL OR closed_on > CURRENT_DATE OR (
+                closed_on >= ${target.earliest_application_date}::date
+                AND (opened_on IS NULL OR opened_on <= ${target.latest_application_date}::date)
+              )
+            )
         )`)
     } else {
       await query(sql`/* addApprovedExperienceToProfile:status */
@@ -75,8 +79,12 @@ export async function addApprovedExperienceToProfile(
         WHERE NOT EXISTS (
           SELECT 1 FROM individual_rewards_program_statuses
           WHERE individual_id = ${target.individual_id} AND rewards_program_status_topic_id = ${target.topic_id}
-            AND (started_on IS NULL OR started_on <= ${target.latest_application_date}::date)
-            AND (expires_on IS NULL OR expires_on >= ${target.earliest_application_date}::date)
+            AND (
+              expires_on IS NULL OR expires_on >= CURRENT_DATE OR (
+                expires_on >= ${target.earliest_application_date}::date
+                AND (started_on IS NULL OR started_on <= ${target.latest_application_date}::date)
+              )
+            )
         )`)
     }
     await query.commit()

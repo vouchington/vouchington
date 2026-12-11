@@ -45,6 +45,29 @@ describe('PostForm experience required fields', () => {
     expect(screen.getByLabelText(/optional proof/i)).toBeInTheDocument()
   })
 
+  it('discards drafts from both report formats when the subject changes', async () => {
+    mockGetMyFinancialProfileClient.mockResolvedValueOnce({ financial_profile: null })
+    render(
+      <PostForm
+        postType='experience'
+        initialExperienceTopic={cardTopic}
+        currentUserId='author-1'
+        experienceSubjectOptions={[{ individual_id: 'member-1', name: 'Casey' }]}
+      />,
+    )
+    fillRequiredFields()
+    const format = screen.getByLabelText('Report format')
+    fireEvent.change(format, { target: { value: '' } })
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Experience subject' }), {
+      key: 'ArrowDown',
+    })
+    fireEvent.click(await screen.findByRole('option', { name: 'Casey' }))
+    expect(format).toHaveValue('')
+    fireEvent.change(format, { target: { value: 'credit_card' } })
+    expect(screen.getByLabelText('Attempt')).toHaveValue('')
+    expect(screen.queryByRole('checkbox', { name: 'Add this card to their profile' })).toBeNull()
+  })
+
   it.each([false, true])('only adds the approved card when opted in (%s)', async optedIn => {
     mockCreatePost.mockResolvedValueOnce({
       post: { ...mockDiscussion, id: 'experience-1', post_type: 'experience' },
