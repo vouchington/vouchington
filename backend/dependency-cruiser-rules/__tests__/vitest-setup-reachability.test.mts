@@ -47,7 +47,7 @@ describe('vitest setup reachability', () => {
   })
 
   it('resolves web aliases before checking reachability', async () => {
-    const root = 'web/test-helpers/fixtures/vitest-setup-reachability/web-setup.mjs'
+    const root = 'web/test-helpers/fixtures/vitest-setup-reachability/web-setup.mts'
     const violations = await violationsFor(root, 'web/tsconfig.dependency-cruiser.json')
     expect(
       violations.some(
