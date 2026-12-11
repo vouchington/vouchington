@@ -657,11 +657,11 @@
   },
   "mv-platform-stats-refresh|0|mv-platform-stats-refresh:force_custom_plan|force_custom_plan": {
     "measured": 1439587,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "Intentional global aggregate for the scheduled platform-stats refresh. The corpus-wide counts touched 1,437,426 shared buffers on the normal seed and 3,160,327 on the larger seed in both passes and modes (https://github.com/vouchington/vouchington/issues/7674, Backend run 48517989201)."
   },
   "mv-platform-stats-refresh|0|mv-platform-stats-refresh:force_generic_plan|force_generic_plan": {
     "measured": 1439587,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "Intentional global aggregate for the scheduled platform-stats refresh. The corpus-wide counts touched 1,437,426 shared buffers on the normal seed and 3,160,327 on the larger seed in both passes and modes (https://github.com/vouchington/vouchington/issues/7674, Backend run 48517989201)."
   },
   "mv-top-hashtags-refresh|0|mv-top-hashtags-refresh:force_custom_plan|force_custom_plan": {
     "measured": 3117,
