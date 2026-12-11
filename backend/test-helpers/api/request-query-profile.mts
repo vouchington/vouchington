@@ -13,7 +13,7 @@ import { resolveRequestProfileRoute, type RouteMatcher } from '../request-query-
 import { recordRequestQueryProfileViolation } from './request-query-profile-violations.mts'
 
 // State lives on globalThis because `vi.resetModules()` re-evaluates this module for server.mts.
-type RequestScope = { route: string; splitToolCalls: boolean; inboxRequestId?: string }
+type RequestScope = { route: string; inboxRequestId?: string }
 const SCOPES_KEY = Symbol.for('voucha.apiTestRequestScopes')
 const scopesGlobal = globalThis as typeof globalThis & {
   [SCOPES_KEY]?: AsyncLocalStorage<RequestScope>
@@ -61,9 +61,7 @@ export function profileRequestQueries<Result>(
     route === 'POST /ap/inbox' && typeof requestId === 'string' && isUuid(requestId)
       ? requestId
       : undefined
-  return requestScopes.run({ route, splitToolCalls: false, inboxRequestId }, () =>
-    profile.run(handle),
-  )
+  return requestScopes.run({ route, inboxRequestId }, () => profile.run(handle))
 }
 
 /** Actual test-server ingress identity for the exempt federation route, never client-side ALS. */
@@ -94,24 +92,18 @@ function reportRequestQueryProfile(route: string, profile: RequestQueryProfile):
   }
 }
 
-/** Marks the running request so each of its MCP tool calls is profiled as its own unit. */
-export function splitMcpToolCallProfiles(): void {
-  const scope = requestScopes.getStore()
-  if (scope) scope.splitToolCalls = true
-}
-
 /**
  * Profiles one tool call of a multi-call MCP JSON-RPC request as if it were a separate request:
  * independent calls own their results, errors and client retries, so a query repeated across
- * calls is not a repeat. A repeat inside the call still fails. Outside a split request it runs
- * `run` unchanged, so single-call requests keep the preamble in one profile.
+ * calls is not a repeat. A repeat inside the call still fails. Outside a profiled request it
+ * runs `run` unchanged.
  */
 export async function profileMcpToolCall<Result>(
   toolName: string,
   run: () => Promise<Result>,
 ): Promise<Result> {
   const scope = requestScopes.getStore()
-  if (!scope?.splitToolCalls) return run()
+  if (!scope) return run()
   const profile = createRequestQueryProfile()
   try {
     return await profile.run(run)

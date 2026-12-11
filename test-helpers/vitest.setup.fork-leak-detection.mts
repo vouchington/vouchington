@@ -16,7 +16,7 @@ import {
   waitForForkLeakHandshakeSettle,
   waitForResourceCloseCallbacks,
 } from 'vouchington-tooling/vitest-diagnostics'
-import { settleSharedBackgroundJobs } from './shared-background-worker.mts'
+import { settleSharedBackgroundJobs } from './shared-background-job-settlement.mts'
 import { registerCurrentPsqlPoolMetrics } from '../backend/test-helpers/psql-pool-metrics.mts'
 
 // Escape hatch for a run where the heuristic misfires — see docs/development/ci.md.
