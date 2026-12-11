@@ -42,6 +42,12 @@ vi.mock(
           </button>
           <button
             type='button'
+            onClick={() => onChange('hiking', 'Hiking')}
+          >
+            {id} untemplated
+          </button>
+          <button
+            type='button'
             onClick={() =>
               onChange('university', 'University', { experience_template_key: 'university' })
             }
@@ -93,9 +99,22 @@ function renderComposer(profile?: FinancialProfile) {
 }
 
 describe('experience primary topic replacement', () => {
+  it('opens the replacement topic’s template when the previous topic never offered one', () => {
+    renderComposer()
+    fireEvent.click(screen.getByText('experience-primary-topic untemplated'))
+    expect(screen.getByLabelText('What happened?')).toHaveValue('')
+    fireEvent.click(screen.getByText('experience-primary-topic edit'))
+    fireEvent.click(screen.getByText('experience-primary-topic different'))
+    expect(screen.getByLabelText('Report format')).toHaveValue('university')
+    expect(screen.getByLabelText('Attempt')).toBeVisible()
+  })
+
   it('keeps the selected free-form report and outcome when replacing the primary topic', () => {
     const changed = renderComposer()
     fireEvent.change(screen.getByLabelText('Report format'), { target: { value: '' } })
+    fireEvent.click(screen.getByText('experience-primary-topic edit'))
+    fireEvent.click(screen.getByText('experience-primary-topic same'))
+    expect(screen.getByLabelText('Report format')).toHaveValue('')
     fireEvent.change(screen.getByLabelText('What happened?'), {
       target: { value: 'The original offer was withdrawn' },
     })

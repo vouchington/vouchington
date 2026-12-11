@@ -151,6 +151,7 @@ export function selectExperiencePrimaryTopic(
   name: string,
   topicTemplateKey: string | null | undefined,
   profile: FinancialProfile | null | undefined,
+  prefersFreeForm: boolean,
 ): { templateKey: BuiltInExperienceTemplateKey | null; data: StructuredDataState } {
   const tags = (data.topic_ids ?? []) as string[]
   if (!id)
@@ -160,16 +161,14 @@ export function selectExperiencePrimaryTopic(
         ...data,
         topic_name: name,
         topic_ids: [],
-        topic_template_key:
-          data.topic_template_key === undefined && tags.length > 0
-            ? templateKey
-            : data.topic_template_key,
         pending_topic_ids: tags.length > 0 ? tags.slice(1) : data.pending_topic_ids,
       },
     }
   const nextKey = toBuiltInExperienceTemplateKey(topicTemplateKey)
   const keepsFreeForm =
-    templateKey === null && (tags.length > 0 || data.topic_template_key !== undefined)
+    templateKey === null &&
+    (prefersFreeForm ||
+      (typeof data.outcome_text === 'string' && data.outcome_text.trim().length > 0))
   const reportFormat = keepsFreeForm ? null : nextKey
   const additionalTags =
     tags.length > 0 ? tags.slice(1) : ((data.pending_topic_ids as string[] | undefined) ?? [])

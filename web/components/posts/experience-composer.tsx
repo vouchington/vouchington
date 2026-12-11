@@ -59,6 +59,7 @@ export function ExperienceComposer({
       ? templateKey
       : toBuiltInExperienceTemplateKey(data.topic_template_key)
   const formatDrafts = useRef(new Map<Props['templateKey'], StructuredDataState>())
+  const prefersFreeForm = useRef(false)
   const savedData = savedExperience?.structured_data as StructuredDataState | undefined
   const sameSavedTopic =
     tags.length > 0 && (savedData?.topic_ids as string[] | undefined)?.[0] === tags[0]
@@ -71,6 +72,7 @@ export function ExperienceComposer({
 
   function changeReportFormat(nextKey: BuiltInExperienceTemplateKey | null) {
     if (nextKey === templateKey || tags.length === 0) return
+    prefersFreeForm.current = nextKey === null
     const defaults =
       nextKey === 'credit_card' || nextKey === 'bank_account'
         ? prepareDataForVertical(nextKey, {}, profile)
@@ -107,6 +109,7 @@ export function ExperienceComposer({
             name,
             topic?.experience_template_key,
             profile,
+            prefersFreeForm.current,
           )
           if (id) onTemplateChange(selected.templateKey)
           onChange(selected.data)
