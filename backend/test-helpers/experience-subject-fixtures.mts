@@ -1,10 +1,8 @@
-import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  CONTRIBUTING_USER_AGE_MS,
-  createTestUserWithAge,
-  insertTestCard,
-  insertTestHouseholdMembership,
-} from '@voucha/test-helpers'
+import { createRequest } from './api/server.mts'
+import { CONTRIBUTING_USER_AGE_MS } from './entities/contribution-gating.mts'
+import { createTestUserWithAge } from './entities/users-direct.mts'
+import { insertTestCard } from './entities/cards.mts'
+import { insertTestHouseholdMembership } from './entities/households.mts'
 
 export async function setupHousehold() {
   const [owner, member] = await Promise.all([

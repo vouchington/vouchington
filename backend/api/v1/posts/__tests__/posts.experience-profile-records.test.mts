@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { insertTestRewardsProgramStatus } from '@voucha/test-helpers/entities/rewards-program-statuses'
 import { setTopicExperienceFacet } from '@services/topics/experience-facet'
-import { setupHousehold } from './experience-subject-fixtures.mts'
+import { setupHousehold } from '@voucha/test-helpers/experience-subject-fixtures'
 
 describe('approved experience profile records', () => {
   it.each([

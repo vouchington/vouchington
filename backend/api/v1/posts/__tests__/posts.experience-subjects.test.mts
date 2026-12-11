@@ -9,7 +9,7 @@ import {
   insertTestHousehold,
 } from '@voucha/test-helpers/entities/households'
 import { softDeleteUser } from '@voucha/test-helpers/entities/users-lifecycle'
-import { setupHousehold } from './experience-subject-fixtures.mts'
+import { setupHousehold } from '@voucha/test-helpers/experience-subject-fixtures'
 import {
   approveTestPost,
   CONTRIBUTING_USER_AGE_MS,
