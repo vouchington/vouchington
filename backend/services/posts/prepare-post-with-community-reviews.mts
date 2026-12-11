@@ -23,7 +23,13 @@ import { lockActivePostAuthorImageAdmission } from './create/active-author.mts'
 import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
 import { assertDelegatedPostActorActive } from './authorization.mts'
 import { finalizePreparedPost } from './create/finalize.mts'
-import { assertPostCreationCooldown } from './create/posting-cooldown.mts'
+import { assertPostingCooldown } from './create/posting-cooldown.mts'
+import {
+  postTypeCooldownApplies,
+  postTypeCooldownForTransaction,
+  setPostTypeCooldownForTransaction,
+} from '@services/user-rate-limits/config'
+import { throwPostWriteSerializationConflict } from './serialization-conflict.mts'
 export const preparePostWithCommunityReviews = async (
   creator: PrivateUser,
   provenance: ContentProvenance,
@@ -49,6 +55,7 @@ export const preparePostWithCommunityReviews = async (
   let sourceUrlId: string | undefined
   let updates: CreatePostInput = input
   const delegated = options.delegated
+  let cooldownEnabled = false
   const createInTransaction = async (query: TransactionQuery) => {
     if (assessment && 'value' in assessment) {
       await prepareUrlHostnamesForOwnedMutation(
@@ -140,12 +147,13 @@ export const preparePostWithCommunityReviews = async (
       postType: defaults.postType,
       updates,
     })
-    await assertPostCreationCooldown(creator, membershipPlan, {
-      postId: insertedPost.id,
-      postType: defaults.postType,
-      rootId: scope.rootId,
-      query,
-    })
+    if (postTypeCooldownForTransaction(query))
+      await assertPostingCooldown(creator, membershipPlan, {
+        postId: insertedPost.id,
+        postType: defaults.postType,
+        rootId: scope.rootId,
+        query,
+      })
     communityReviews = sideEffects.communityReviews
     await recordCreatedPostPublicationChange(
       query,
@@ -158,7 +166,9 @@ export const preparePostWithCommunityReviews = async (
     return getPostByAny(insertedPost.id, queryOptions)
   }
   async function createInOwnedTransaction() {
-    await using query = await beginTransaction()
+    cooldownEnabled = postTypeCooldownApplies(defaults.postType)
+    await using query = await beginTransaction({ serializable: cooldownEnabled })
+    setPostTypeCooldownForTransaction(query, cooldownEnabled)
     const result = await createInTransaction(query)
     await query.commit()
     return result
@@ -176,6 +186,7 @@ export const preparePostWithCommunityReviews = async (
       }
       throw createHttpError(422, 'Image not found or not complete')
     }
+    if (!options.query && cooldownEnabled) throwPostWriteSerializationConflict(err)
     throw err
   })
   const response = { post: post!, communityReviews }

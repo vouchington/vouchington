@@ -36,6 +36,8 @@ import {
 } from './update/hashtag-intent.mts'
 import { loadWritablePost } from './authorization.mts'
 import { mapPostUpdateError } from './update/post-update-error.mts'
+import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
+import { assertPostingCooldown, preparePostEditCooldown } from './create/posting-cooldown.mts'
 
 export const updatePost = async (
   creator: PrivateUser,
@@ -54,8 +56,10 @@ export const updatePost = async (
   let previousPost = post
   let changes = normalizedChanges
   let syncHashtagCategories = false
+  const checkCooldown =
+    ['discussion', 'experience'].includes(post.post_type) && postTypeCooldownApplies(post.post_type)
   async function updatePostInTransaction() {
-    await using query = await beginTransaction()
+    await using query = await beginTransaction({ serializable: checkCooldown })
     async function updatePostRows() {
       if (assessment.urls) {
         normalizedChanges = await persistPostLinkEdit(
@@ -97,11 +101,11 @@ export const updatePost = async (
         changes.categories !== undefined
       await assertValidPostCategoryUpdate(creator, currentPost, changes, membershipPlan, options)
       previousPost = currentPost
-      const previousTopicIds = await getPreviousPostPublicationTopicIds(
-        query,
-        currentPost.id,
-        syncHashtagCategories || changes.structured_data !== undefined,
-      )
+      const topicsMayChange = syncHashtagCategories || changes.structured_data !== undefined
+      const [previousTopicIds, editCooldown] = await Promise.all([
+        getPreviousPostPublicationTopicIds(query, currentPost.id, topicsMayChange),
+        checkCooldown ? preparePostEditCooldown(query, currentPost, topicsMayChange) : undefined,
+      ])
       const hasContentUpdates =
         changes.markdown !== undefined ||
         changes.title !== undefined ||
@@ -159,6 +163,7 @@ export const updatePost = async (
         queryOptions: options,
         syncHashtagCategories,
       })
+      if (editCooldown) await assertPostingCooldown(creator, membershipPlan, editCooldown)
       await castSynchronizedPostCategoryVotes({
         changes,
         creator,

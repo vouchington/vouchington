@@ -31,6 +31,7 @@
     "@modules/utils": "workspace:^",
     "@services/analytics": "workspace:^",
     "@services/memberships": "workspace:^",
+    "@services/user-rate-limits": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/sentry": "^0.8.0",
     "sql-template-strings": "^2.2.2",

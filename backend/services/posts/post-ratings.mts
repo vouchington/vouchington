@@ -18,6 +18,11 @@ import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import onError from '@modules/on-error'
 import { lockDelegatedPostThread } from './delegated-write-locks.mts'
 import { invalidatePostProofVerification } from './invalidate-proof-verification.mts'
+import { runWithTransaction } from '@data-stores/psql/run-with-transaction'
+import type { ContributionLimitMembershipPlan } from '@services/contribution-gating/limit-types'
+import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
+import { assertPostingCooldown } from './create/posting-cooldown.mts'
+import { throwPostWriteSerializationConflict } from './serialization-conflict.mts'
 
 async function settlePostRatingEffects(postId: string, topicIds: string[]): Promise<void> {
   const entityAdmission = awaitReportedEnqueueAdmission(() => enqueueOnPostUpdated(postId))
@@ -45,10 +50,13 @@ async function assertRatingsNotAllSame(query: TransactionQuery, postId: string) 
   )
 }
 
+type NewPostRating = { topic_id: string; rating: number; order_index: number }
+
 export async function addPostRating(
   user: PrivateUser,
   post: Post,
-  input: { topic_id: string; rating: number; order_index: number },
+  input: NewPostRating,
+  membershipPlan: ContributionLimitMembershipPlan = null,
 ) {
   assert(currentUserCanUpdatePost(user, post), 403, 'Forbidden')
   assert(post.post_type === 'review', 422, 'Post is not a review')
@@ -63,9 +71,24 @@ export async function addPostRating(
     422,
     'order_index must be a non-negative integer',
   )
-  const { review_topic_ratings_max_items } = getPostContentLimitsConfig()
+  const checkCooldown = postTypeCooldownApplies('review')
+  await runWithTransaction(
+    undefined,
+    query => addPostRatingInTransaction(query, user, post, input, membershipPlan, checkCooldown),
+    { serializable: checkCooldown },
+  ).catch(throwPostWriteSerializationConflict)
+  await settlePostRatingEffects(post.id, [input.topic_id])
+}
 
-  await using query = await beginTransaction()
+async function addPostRatingInTransaction(
+  query: TransactionQuery,
+  user: PrivateUser,
+  post: Post,
+  input: NewPostRating,
+  membershipPlan: ContributionLimitMembershipPlan,
+  checkCooldown: boolean,
+) {
+  const { review_topic_ratings_max_items } = getPostContentLimitsConfig()
   await lockDelegatedPostThread(post.id, { query })
   await Promise.all([
     assertReviewTopicsAllowReviews([input.topic_id], { query }),
@@ -85,6 +108,16 @@ export async function addPostRating(
     if (pgError.code === '23503') throw createHttpError(422, 'Topic not found')
     throw err
   }
+  if (checkCooldown && post.created_by_id) {
+    await assertPostingCooldown(user, membershipPlan, {
+      authorId: post.created_by_id,
+      postId: post.id,
+      postType: 'review',
+      addedRatingTopicId: input.topic_id,
+      query,
+      rootId: null,
+    })
+  }
   // ast-grep-ignore: no-three-sequential-awaits -- validate the rating before invalidating verification and recording the revision and publication.
   await assertRatingsNotAllSame(query, post.id)
   await invalidatePostProofVerification(post.id, { query })
@@ -100,9 +133,6 @@ export async function addPostRating(
     reason: 'post_ratings_changed',
     impactedTopicIds: [input.topic_id],
   })
-  await query.commit()
-
-  await settlePostRatingEffects(post.id, [input.topic_id])
 }
 
 async function assertRatingCountBelowLimit(

@@ -8,7 +8,11 @@ export async function conflictOnSerializationFailure<T>(
   try {
     return await work()
   } catch (err) {
-    if ((err as { code?: string } | null)?.code !== '40001') throw err
-    throw createHttpError(409, message, { cause: err })
+    return throwSerializationConflict(err, message)
   }
+}
+
+export function throwSerializationConflict(error: unknown, message: string): never {
+  if ((error as { code?: string } | null)?.code !== '40001') throw error
+  throw createHttpError(409, message, { cause: error })
 }

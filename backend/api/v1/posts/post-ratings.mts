@@ -49,7 +49,7 @@ app.route('/api/v1/posts/:idOrSlug/ratings').post(async (ctx: Context) => {
   assertPostRatingOrderIndex(order_index)
   await assertWithinContributionActionLimit(currentUser, membershipPlan, 'post_rating')
 
-  await addPostRating(currentUser, post, { topic_id, rating, order_index })
+  await addPostRating(currentUser, post, { topic_id, rating, order_index }, membershipPlan)
   ctx.setStatus(204)
 })
 

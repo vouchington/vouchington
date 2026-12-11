@@ -95,6 +95,34 @@ export function getPostTypeGapSeconds(kind: PostTypeGapKind, tier: number): numb
   throw new Error(`Invalid trust tier for post type gap: ${tier}`)
 }
 
+export function postTypeCooldownApplies(postType: string | null | undefined): boolean {
+  return (
+    rateLimitConfig.getFields().post_type_cooldowns_enabled === true && isCooldownPostType(postType)
+  )
+}
+
+export function isCooldownPostType(
+  postType: string | null | undefined,
+): postType is 'comment' | 'review' | 'discussion' | 'experience' {
+  return (
+    postType === 'comment' ||
+    postType === 'review' ||
+    postType === 'discussion' ||
+    postType === 'experience'
+  )
+}
+
+// A transaction that owns admission captures the flag before choosing its isolation level.
+const cooldownTransactions = new WeakSet<object>()
+
+export function setPostTypeCooldownForTransaction(query: object, enabled: boolean): void {
+  if (enabled) cooldownTransactions.add(query)
+}
+
+export function postTypeCooldownForTransaction(query: object): boolean {
+  return cooldownTransactions.has(query)
+}
+
 export function getRateLimitThreshold(category: RateLimitCategory, tier: number): number {
   const key = `${category}_tier${tier}`
   const value = rateLimitConfig.getFields()[key]
