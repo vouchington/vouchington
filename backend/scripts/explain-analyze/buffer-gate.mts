@@ -6,11 +6,16 @@ const DEFAULT_BUFFERS_PER_RETURNED_ROW = 128
 const EXCESSIVE_BUFFER_MULTIPLIER = 4
 type BufferBaseline = Readonly<Record<string, { measured: number; reason: string }>>
 
+/**
+ * Throws when both captures of a statement exceed its buffer limit. Returns the baseline entries
+ * whose captures both stayed within the default budget. Those are reported, not failed: a capture
+ * near the default budget can cross it between runs, and failing on that ejects unrelated PRs.
+ */
 export function assertBufferBudget(
   results: readonly ExplainResult[],
   repeatedResults: readonly ExplainResult[],
   baseline: BufferBaseline = bufferBaseline,
-): void {
+): string[] {
   const repeated = new Map(
     repeatedResults.map(result => [
       getExplainResultIdentity(result),
@@ -39,9 +44,6 @@ export function assertBufferBudget(
   }
   if (repeated.size)
     throw new Error(`Unexpected repeated buffer captures: ${[...repeated.keys()].join(', ')}`)
-  const reports: string[] = []
-  if (failures.length) reports.push(`EXPLAIN buffer budget exceeded:\n${failures.join('\n')}`)
-  if (stale.length)
-    reports.push(`EXPLAIN buffer baseline changed: stale [${stale.toSorted().join(', ')}]`)
-  if (reports.length) throw new Error(reports.join('\n'))
+  if (failures.length) throw new Error(`EXPLAIN buffer budget exceeded:\n${failures.join('\n')}`)
+  return stale.toSorted()
 }

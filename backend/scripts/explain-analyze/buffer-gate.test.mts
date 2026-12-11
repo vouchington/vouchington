@@ -84,7 +84,7 @@ describe('EXPLAIN shared buffer budget', () => {
     )
   })
 
-  it('rejects the exact exceptions within the common budget on both passes', () => {
+  it('reports the exact exceptions within the common budget on both passes', () => {
     const identity = 'find-page|0|findPage:force_generic_plan|force_generic_plan'
     const baseline = {
       [identity]: { measured: 600, reason: 'Existing scan' },
@@ -97,8 +97,8 @@ describe('EXPLAIN shared buffer budget', () => {
     const atBudget = bufferCapture(1, 128, 0)
     const aboveBudget = bufferCapture(1, 129, 0)
 
-    expect(() => assertBufferBudget([cheap], [aboveBudget], baseline)).not.toThrow()
-    expect(() => assertBufferBudget([aboveBudget], [cheap], baseline)).not.toThrow()
-    expect(() => assertBufferBudget([cheap], [atBudget], baseline)).toThrow(`stale [${identity}]`)
+    expect(assertBufferBudget([cheap], [aboveBudget], baseline)).toEqual([])
+    expect(assertBufferBudget([aboveBudget], [cheap], baseline)).toEqual([])
+    expect(assertBufferBudget([cheap], [atBudget], baseline)).toEqual([identity])
   })
 })

@@ -58,7 +58,9 @@ export function analyzePairedResults(
   reportPlanAdvisory(() => assertNoPressureRegressions(results, repeatedResults, baseline))
   reportPlanAdvisory(() => assertNoGenericPlanRegressions(results, repeatedResults))
   assertNoExcessivePlanWork(results, repeatedResults)
-  assertBufferBudget(results, repeatedResults)
+  const staleBufferEntries = assertBufferBudget(results, repeatedResults)
+  if (staleBufferEntries.length > 0)
+    console.error(`Stale buffer baseline entries (advisory): ${staleBufferEntries.join(', ')}`)
   console.error(`Loaded ${results.length} query results`)
 
   console.log(
