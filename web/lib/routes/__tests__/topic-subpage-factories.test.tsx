@@ -7,6 +7,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { render, screen } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
 
 import { createTopicLayout } from '../topic-layout-factory'
 
@@ -79,6 +80,18 @@ describe('topic factory functions', () => {
       await expect(RootPage({ params: Promise.resolve({ id: 'missing' }) })).rejects.toThrow(
         'notFound',
       )
+    })
+
+    it('opens Experiences when the report probe returns a list search error', async () => {
+      const metrics = { count: { experiences: 1 }, viewer_count: { experiences: 1 } }
+      vi.mocked(getTopic).mockResolvedValue({ ...baseTopicData, topic_metrics: metrics } as never)
+      mockGetDefaultTopicSubpage.mockReturnValueOnce('experiences')
+      vi.mocked(getPosts).mockRejectedValueOnce(new ApiError('Unprocessable Entity', 422))
+
+      await expect(RootPage({ params: Promise.resolve({ id: 'topic-1' }) })).rejects.toThrow(
+        'redirect',
+      )
+      expect(mockRedirect).toHaveBeenCalledWith('/topic/test-topic/experiences')
     })
 
     it.each([
