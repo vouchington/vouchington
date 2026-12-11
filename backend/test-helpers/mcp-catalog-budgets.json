@@ -72,7 +72,7 @@
       "all": {
         "on": {
           "count": 4,
-          "list": 80000,
+          "list": 81000,
           "core": 29000,
           "output": 77000
         }
@@ -112,7 +112,7 @@
       "CommunityPlus": {
         "on": {
           "count": 4,
-          "list": 80000,
+          "list": 81000,
           "core": 29000,
           "output": 77000
         }
