@@ -1,4 +1,8 @@
 import { read, type QueryExecutor } from '@data-stores/psql'
+import {
+  getTopicExperienceIndexMinimum,
+  topicExperienceInsightsConfig,
+} from '@services/experiences/insights-config'
 import { topicExperienceIndexEligibility } from '@services/experiences/topic-indexability'
 import { getTopicTypeSlug, topicTypes } from '@voucha/types/entities/topic'
 import sql from 'sql-template-strings'
@@ -26,10 +30,9 @@ export async function readSitemapFamilyPage(
   family: SitemapFamilyType,
   options: FamilyPageOptions,
 ): Promise<SitemapFamilyEntry[]> {
+  if (family === 'topics') await topicExperienceInsightsConfig.waitForInitialization()
   const statement = sql`/* readSitemapFamilyPage */ SELECT id, path, updated_at FROM (`
-  statement
-    .append(await buildSitemapFamilyQuery(family, options))
-    .append(sql`) AS entries WHERE TRUE`)
+  statement.append(buildSitemapFamilyQuery(family, options)).append(sql`) AS entries WHERE TRUE`)
   if (options.afterId && options.afterPath) {
     statement.append(
       sql` AND (id < ${options.afterId} OR (id = ${options.afterId} AND path > ${options.afterPath}))`,
@@ -72,16 +75,17 @@ function buildUsersQuery(options: FamilyPageOptions) {
   return appendFamilyBounds(query, options)
 }
 
-async function buildTopicsQuery(options: FamilyPageOptions) {
+function buildTopicsQuery(options: FamilyPageOptions) {
   const query = sql`/* buildSitemapTopicsQuery */
     SELECT topics.id, CONCAT('/', `
   query.append(buildTopicSlugCaseSql())
   query.append(sql`, '/', topics.slug, '/', pages.subpage) AS path, topics.updated_at
     FROM topics
+    CROSS JOIN (VALUES (${getTopicExperienceIndexMinimum()}::int)) AS experience_indexing(minimum)
     CROSS JOIN LATERAL (VALUES
       ('posts', TRUE),
       ('experiences', `)
-  query.append(await topicExperienceIndexEligibility(sql`topics.id`))
+  query.append(topicExperienceIndexEligibility)
   query.append(sql`),
       ('latest', TRUE),
       ('news', TRUE),
