@@ -6,6 +6,11 @@ Drop any manual `flock` wrapper on that path. The outer wrapper would hold the f
 command waits to acquire it. Child commands launched under the built-in lock inherit a marker and
 reuse the holder's lock. CI bypasses the lock.
 
+The publication and notification visibility fixtures each run on a separate copy of the seed
+database. Full runs, `EXPLAIN_SHARD=topics-retention`, and `EXPLAIN_DOMAIN=publication-topics`
+need a local PostgreSQL role that owns the seed, can create databases, and can connect to
+`template1`. Close connections to the seed before starting a replay so PostgreSQL can copy it.
+
 A small functional fixture cannot establish a selective large-table plan. Dispatch scenarios keep
 realistic noise in this standalone runner while unit tests cross bounded page boundaries, so plan
 regressions remain distinguishable from batching and cursor failures.

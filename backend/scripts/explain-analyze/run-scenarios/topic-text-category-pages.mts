@@ -78,6 +78,13 @@ async function captureTopicTextPage(
     `/* seedCanonicalRssCategorySlug */ INSERT INTO ${relation} (${insertColumns}) VALUES (${slugValues})`,
     [expected[0]!.content_id, slugId],
   )
+  if (!itemPage) {
+    // The publication fixture now runs on its own seed copy. Sample the feed category rows
+    // this fixture actually wrote, including its cursor tail.
+    await transaction(
+      '/* analyzeTopicTextFeedCategoryPage */ ANALYZE rss_category_identities, rss_feed_categories',
+    )
+  }
   registerScenarioContract(label, { expectations: [] })
   await runAndCapture(
     label,

@@ -17,6 +17,7 @@ import { getScenarioContract } from './plan-expectations.mts'
 import { PLAN_ANALYSIS_OPTIONS } from './plan-analysis-options.mts'
 import { getResampleRelations, SEQ_SCAN_BASELINE } from './seq-scan-baseline.mts'
 import { costWithoutSeqScan, forcedSeqScan, type ProbedExplainResult } from './seq-scan-ties.mts'
+import { repeatedResults } from './capture-results.mts'
 
 export type BeforeExplain = (input: {
   text: string
@@ -37,7 +38,6 @@ export type Capture = {
   transaction?: TransactionQuery
 }
 
-const repeatedResults: ExplainResult[] = []
 const seedPlanDiagnosticScenarios = new Set([
   'recommended-topics',
   'rss-feed-item-feed-related-posts',

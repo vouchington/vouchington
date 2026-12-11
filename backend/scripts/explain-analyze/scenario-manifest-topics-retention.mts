@@ -64,7 +64,6 @@ export const TOPICS_RETENTION_SCENARIO_IDS: readonly string[] = [
   'hacker-news-post-flag-related-at-cap',
   'hacker-news-post-flag-repair-at-cap',
   'community-application-questions-write-at-cap',
-  'search-hashtag-topic-resolution-five',
   'topic-rating-stats-large',
   'topic-viewer-counts-dense',
   'topic-viewer-counts-many-aliases',

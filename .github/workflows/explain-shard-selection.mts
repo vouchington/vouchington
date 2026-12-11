@@ -21,6 +21,7 @@ export function listShardEntryFiles(): ReadonlyMap<string, ExplainShard> {
   entries.set(`${EXPLAIN_DIR}run-scenarios/comment-descendant-partitioned-pages.mts`, 'partition')
   entries.set(`${EXPLAIN_DIR}pruning/run.mts`, 'partition')
   entries.set(`${EXPLAIN_DIR}run-scenarios/hacker-news-scale.mts`, 'hn-scale')
+  entries.set(`${EXPLAIN_DIR}publication-fixture-child.mts`, 'topics-retention')
   return entries
 }
 
