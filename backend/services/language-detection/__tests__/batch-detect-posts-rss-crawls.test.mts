@@ -12,6 +12,7 @@ import {
 } from '@voucha/test-helpers'
 import { getLanguageDetectionResultForTest } from '@voucha/test-helpers/sql-language-detection-state'
 import { caches } from '@services/entity-cache/caches'
+import { cachePostForTest } from '@voucha/test-helpers/post-cache-entry'
 import { addUrl } from '@services/urls'
 import type { PrivateUser } from '@services/users/types'
 import {
@@ -93,10 +94,7 @@ describe('batch-detect — posts, rss-feed-items, crawls', () => {
         markdown: GERMAN,
       })
 
-      await Promise.all([
-        caches.posts.set(englishPostId, { sentinel: 'en' }),
-        caches.posts.set(germanPostId, { sentinel: 'de' }),
-      ])
+      await Promise.all([cachePostForTest(englishPostId), cachePostForTest(germanPostId)])
       try {
         expect(await detectPostLanguageBatch([englishPostId, germanPostId])).toEqual({
           updated: 2,

@@ -8,6 +8,7 @@ import {
 import { insertAliasInvalidationSourceForTest } from '@voucha/test-helpers/topic-alias-post-invalidation'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { caches } from '@services/entity-cache/caches'
+import { cachePostForTest } from '@voucha/test-helpers/post-cache-entry'
 import { background } from '@queues/background/queues'
 import { rssFeedMaintenance } from '@queues/rss-feed-maintenance/queues'
 import type { TopicAliasPostInvalidationData } from '@queues/rss-feed-maintenance/types'
@@ -30,7 +31,7 @@ describe('bounded topic-alias post invalidation', () => {
         topicAliasId: alias.id,
         userId: user.id,
       }),
-      ...[sourcePost.id, relationPost.id].map(postId => caches.posts.set(postId, { stale: true })),
+      ...[sourcePost.id, relationPost.id].map(postId => cachePostForTest(postId)),
     ])
 
     await invalidatePostsForTopicAliases([alias.id])
@@ -84,7 +85,7 @@ describe('bounded topic-alias post invalidation', () => {
         }),
       ),
     ])
-    await Promise.all(postIds.map(postId => caches.posts.set(postId, { stale: true })))
+    await Promise.all(postIds.map(postId => cachePostForTest(postId)))
 
     const changeId = randomUUID()
     const data: TopicAliasPostInvalidationData = {
@@ -140,9 +141,7 @@ describe('bounded topic-alias post invalidation', () => {
       topicAliasId: matchedAliasId,
       userId: user.id,
     })
-    await Promise.all(
-      [post.id, excluded.id].map(postId => caches.posts.set(postId, { stale: true })),
-    )
+    await Promise.all([post.id, excluded.id].map(postId => cachePostForTest(postId)))
 
     await invalidatePostsForTopicAliases([matchedAliasId, emptyAliasId, emptyAliasId])
 
