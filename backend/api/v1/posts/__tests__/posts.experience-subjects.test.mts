@@ -9,91 +9,16 @@ import {
   insertTestHousehold,
 } from '@voucha/test-helpers/entities/households'
 import { softDeleteUser } from '@voucha/test-helpers/entities/users-lifecycle'
-import { insertTestRewardsProgramStatus } from '@voucha/test-helpers/entities/rewards-program-statuses'
-import { setTopicExperienceFacet } from '@services/topics/experience-facet'
+import { setupHousehold } from './experience-subject-fixtures.mts'
 import {
   approveTestPost,
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
-  insertTestCard,
   insertTestHouseholdMembership,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 
-async function setupHousehold() {
-  const [owner, member] = await Promise.all([
-    createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
-    createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
-  ])
-  const ownerRequest = createRequest()
-  const memberRequest = createRequest()
-  const [topicId] = await Promise.all([
-    insertTestCard({ createdById: owner.id }),
-    ownerRequest.authenticateAs(owner),
-    memberRequest.authenticateAs(member),
-  ])
-  const created = await ownerRequest.post('/api/v1/households').send({}).expect(201)
-  const householdId = created.body.household.id as string
-  const membership = await insertTestHouseholdMembership({
-    householdId,
-    individualId: member.individual_id!,
-  })
-  const experience = {
-    title: 'Card application',
-    markdown: 'The application was approved.',
-    experience_template_key: 'credit_card',
-    structured_data: {
-      topic_ids: [topicId],
-      attempt: 'apply',
-      result: 'approved',
-      application_date: '2026-11-12',
-      currency: 'usd',
-      credit_score_range: '740-799',
-    },
-  }
-  return { owner, member, ownerRequest, memberRequest, householdId, membership, experience }
-}
-
 describe('household experience subjects', () => {
-  it.each(['card', 'rewards_program_status'] as const)(
-    'adds the approved %s once alongside an existing historical record',
-    async kind => {
-      const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
-      const [cardId] = experience.structured_data.topic_ids
-      const topicId =
-        kind === 'card' ? cardId : await insertTestRewardsProgramStatus({ createdById: owner.id })
-      await setTopicExperienceFacet(topicId, 'credit_card', {})
-      const payload = {
-        ...experience,
-        post_type: 'experience',
-        subject_individual_id: member.individual_id,
-        structured_data: { ...experience.structured_data, topic_ids: [topicId] },
-      }
-      const created = await ownerRequest.post('/api/v1/posts').send(payload).expect(201)
-      const listPath = kind === 'card' ? '/api/v1/my/cards' : '/api/v1/my/rewards-program-statuses'
-      const savePath = `/api/v1/my/experience-profile-records/${created.body.post.id}`
-      const topicKey = `${kind}_topic_id`
-      const inactiveKey = kind === 'card' ? 'closed_on' : 'expires_on'
-      expect((await memberRequest.get(listPath).expect(200)).body.results).toEqual([])
-      const old = await memberRequest
-        .post(listPath)
-        .send({ [topicKey]: topicId })
-        .expect(201)
-      await memberRequest
-        .patch(`${listPath}/${old.body[kind].id}`)
-        .send({ [inactiveKey]: '2025-01-01' })
-        .expect(200)
-      await memberRequest.put(savePath).expect(404)
-      await ownerRequest.put(savePath).expect(200)
-      await ownerRequest.put(savePath).expect(200)
-      expect((await memberRequest.get(listPath).expect(200)).body.results).toEqual([
-        expect.objectContaining({ [topicKey]: topicId, [inactiveKey]: '2025-01-01' }),
-        expect.objectContaining({ [topicKey]: topicId, [inactiveKey]: null }),
-      ])
-      expect((await ownerRequest.get(listPath).expect(200)).body.results).toEqual([])
-    },
-  )
-
   it('denies delegated financial profile access when a member deletes their account', async () => {
     const { member, ownerRequest, experience } = await setupHousehold()
     const subject = { subject_individual_id: member.individual_id }

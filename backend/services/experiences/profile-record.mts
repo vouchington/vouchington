@@ -6,6 +6,7 @@ type ApprovedTopic = {
   individual_id: string
   topic_id: string
   topic_type: 'card' | 'rewards_program_status'
+  application_date: string
 }
 
 export async function addApprovedExperienceToProfile(
@@ -17,7 +18,7 @@ export async function addApprovedExperienceToProfile(
     const {
       rows: [target],
     } = await query<ApprovedTopic>(sql`/* addApprovedExperienceToProfile:target */
-      SELECT subject.individual_id, topic.id AS topic_id,
+      SELECT subject.individual_id, topic.id AS topic_id, experience.occurred_on::text AS application_date,
         CASE WHEN topic.topic_type = 'card' THEN 'card' ELSE 'rewards_program_status' END AS topic_type
       FROM experiences experience
       JOIN posts post ON post.id = experience.post_id
@@ -30,6 +31,7 @@ export async function addApprovedExperienceToProfile(
         AND subject.deleted_at IS NULL
         AND experience.template_key = 'credit_card'
         AND experience.attempt_key = 'apply' AND experience.outcome = 'approved'
+        AND experience.occurred_on IS NOT NULL
         AND (
           topic.topic_type = 'card' OR EXISTS (
             SELECT 1 FROM rewards_program_status_topics status WHERE status.topic_id = topic.id
@@ -51,6 +53,7 @@ export async function addApprovedExperienceToProfile(
       FOR NO KEY UPDATE OF subject NOWAIT`)
     assert(target, 404, 'Approved card experience not found')
 
+    // Month-only reports store the first day. An end date in that month can cover the approval.
     if (target.topic_type === 'card') {
       await query(sql`/* addApprovedExperienceToProfile:card */
         INSERT INTO individual_cards (individual_id, card_topic_id)
@@ -58,7 +61,7 @@ export async function addApprovedExperienceToProfile(
         WHERE NOT EXISTS (
           SELECT 1 FROM individual_cards
           WHERE individual_id = ${target.individual_id} AND card_topic_id = ${target.topic_id}
-            AND (closed_on IS NULL OR closed_on > CURRENT_DATE)
+            AND (closed_on IS NULL OR closed_on >= ${target.application_date}::date)
         )`)
     } else {
       await query(sql`/* addApprovedExperienceToProfile:status */
@@ -67,7 +70,7 @@ export async function addApprovedExperienceToProfile(
         WHERE NOT EXISTS (
           SELECT 1 FROM individual_rewards_program_statuses
           WHERE individual_id = ${target.individual_id} AND rewards_program_status_topic_id = ${target.topic_id}
-            AND (expires_on IS NULL OR expires_on >= CURRENT_DATE)
+            AND (expires_on IS NULL OR expires_on >= ${target.application_date}::date)
         )`)
     }
     await query.commit()
