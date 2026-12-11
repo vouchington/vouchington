@@ -176,10 +176,8 @@ async function cleanupHistoryPage(
     )
     const result = await mutatePage(transaction, kind, pageIds, cutoff)
     changed = typeof result === 'number' ? result : result.changed
-    if (typeof result !== 'number') {
-      scanned = result.scanned
-      hasMore ||= scanned < pageIds.length
-    }
+    scanned = typeof result === 'number' ? pageIds.length : result.scanned
+    hasMore ||= scanned < pageIds.length
   }
   const nextCursorId = monotonic
     ? (forwardIds.at(-1) ?? cursorId)
