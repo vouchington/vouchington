@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import {
   createCommunityPost,
   createPost,
-  setPostImages,
+  type setPostImages,
   updatePost,
 } from '@/lib/api/client/post-mutations'
 import type { PostMutationResponseBody } from '@/types/api-responses'
@@ -10,6 +10,7 @@ import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
 import type { StructuredDataState, ExperienceTemplateKey } from '../experience-fields-state'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import type { ImageEntry } from '../post-form-images-fieldset'
+import { syncImages } from './image-state'
 import { linkRelatedUrls } from './related-url-links'
 import { updateProfileFromStructuredData } from './profile-sync'
 import { syncReviewRatings } from './rating-sync'
@@ -185,20 +186,4 @@ function serializeDiscussionCategories(
     if (hashtag) serialized.push({ type: 'hashtag', hashtag })
   }
   return serialized
-}
-
-async function syncImages(
-  saved: Post,
-  post: Post,
-  uploadedImages: Parameters<typeof setPostImages>[1],
-): Promise<void> {
-  const originalImages = post.images ?? []
-  const originalById = new Map(originalImages.map(img => [img.image_id, img]))
-  const imagesChanged =
-    uploadedImages.length !== originalImages.length ||
-    uploadedImages.some(img => {
-      const orig = originalById.get(img.image_id)
-      return !orig || img.order_index !== orig.order_index || img.caption !== orig.caption
-    })
-  if (imagesChanged) await setPostImages(saved.id, uploadedImages)
 }
