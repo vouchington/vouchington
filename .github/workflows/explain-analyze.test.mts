@@ -97,7 +97,18 @@ describe('explain-analyze seed artifact', () => {
     )
     const stepSeconds = (download?.['timeout-minutes'] ?? 0) * 60
     expect(stepSeconds).toBeGreaterThan(3 * 150 + 15 + 67)
-    expect(stepSeconds).toBeLessThan(job['timeout-minutes'] * 60)
+
+    const stepMinutes = (name: string) =>
+      job.steps.find(step => step.name === name)?.['timeout-minutes'] ?? 0
+    const workloadMinutes = Math.max(
+      stepMinutes('Run the EXPLAIN domain group'),
+      stepMinutes('Run the EXPLAIN scale fixture') +
+        stepMinutes('Prove pruning on migrated explicit partitions'),
+    )
+    const setupAndTeardownMinutes = 5
+    expect(job['timeout-minutes'] * 60 - stepSeconds).toBeGreaterThanOrEqual(
+      (workloadMinutes + setupAndTeardownMinutes) * 60,
+    )
   })
 })
 

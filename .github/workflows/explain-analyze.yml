@@ -332,10 +332,9 @@ jobs:
     needs: [seed-explain]
     if: ${{ !cancelled() && needs.seed-explain.result == 'success' }}
     runs-on: ubuntu-latest
-    # About 1 to 2 minutes of setup and data directory transfer plus a step of at most 13 minutes
-    # on a slow runner, and upload and teardown after it; the partition and hn-scale shards fit the
-    # same cap (see their steps).
-    timeout-minutes: 17
+    # Allow the 10-minute seed download, up to 15 minutes for the scale fixture plus partition
+    # proof, and 5 minutes for setup, result upload, and teardown. Domain groups cap at 13 minutes.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
