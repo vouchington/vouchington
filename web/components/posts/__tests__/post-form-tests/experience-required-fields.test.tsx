@@ -97,6 +97,33 @@ describe('PostForm experience required fields', () => {
     expect(uploadPostProof).not.toHaveBeenCalled()
   })
 
+  it.each([
+    { relationship: null, label: 'Household member' },
+    { relationship: 'Sibling', label: 'Sibling' },
+  ])('distinguishes duplicate subject options labeled $label', async ({ relationship, label }) => {
+    mockGetMyFinancialProfileClient.mockResolvedValueOnce({ financial_profile: null })
+    render(
+      <PostForm
+        postType='experience'
+        initialExperienceTopic={cardTopic}
+        currentUserId='author-1'
+        experienceSubjectOptions={[
+          { individual_id: 'member-1', name: relationship },
+          { individual_id: 'member-2', name: relationship },
+          { individual_id: 'member-3', name: 'Casey' },
+        ]}
+      />,
+    )
+
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Experience subject' }), {
+      key: 'ArrowDown',
+    })
+    expect(await screen.findByRole('option', { name: `${label} (1)` })).toBeVisible()
+    expect(screen.getByRole('option', { name: 'Casey' })).toBeVisible()
+    fireEvent.click(screen.getByRole('option', { name: `${label} (2)` }))
+    expect(mockGetMyFinancialProfileClient).toHaveBeenLastCalledWith('member-2')
+  })
+
   it.each([false, true])('only adds the approved card when opted in (%s)', async optedIn => {
     mockCreatePost.mockResolvedValueOnce({
       post: { ...mockDiscussion, id: 'experience-1', post_type: 'experience' },

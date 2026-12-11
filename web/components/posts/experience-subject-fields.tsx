@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { MyExperienceSubjectsResponseBody, PostResponseBody } from '@/types/api-responses'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 type Props = {
@@ -40,9 +41,27 @@ export function ExperienceSubjectFields({
   onRetryProfile,
 }: Props) {
   const t = useTranslations()
+  const locale = useUiLocale()
+  const selfLabel = currentUserName ?? t('shared.experienceTemplate.form.self')
+  const fallbackLabel = t('shared.experienceTemplate.form.householdMember')
   const activeSubjectId = profileSubject?.individual_id ?? selectedSubjectId ?? currentUserId ?? ''
   const showSubjectSelect =
     canManageProfile && !profileSubject && Boolean(currentUserId) && subjectOptions.length > 0
+  const labels = subjectOptions.map(subject => subject.name ?? fallbackLabel)
+  const labelCounts = new Map([[selfLabel, 1]])
+  for (const label of labels) labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1)
+  const usedLabels = new Set(labelCounts.keys())
+  const distinctLabels = labels.map(label => {
+    if (labelCounts.get(label) === 1) return label
+    let number = 1
+    let numberedLabel: string
+    do {
+      numberedLabel = `${label} (${number.toLocaleString(locale)})`
+      number++
+    } while (usedLabels.has(numberedLabel))
+    usedLabels.add(numberedLabel)
+    return numberedLabel
+  })
 
   return (
     <>
@@ -61,15 +80,13 @@ export function ExperienceSubjectFields({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={currentUserId ?? ''}>
-                {currentUserName ?? t('shared.experienceTemplate.form.self')}
-              </SelectItem>
-              {subjectOptions.map(subject => (
+              <SelectItem value={currentUserId ?? ''}>{selfLabel}</SelectItem>
+              {subjectOptions.map((subject, index) => (
                 <SelectItem
                   key={subject.individual_id}
                   value={subject.individual_id}
                 >
-                  {subject.name ?? t('shared.experienceTemplate.form.householdMember')}
+                  {distinctLabels[index]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -79,10 +96,7 @@ export function ExperienceSubjectFields({
       {profileSubject && (
         <p className='text-sm text-muted-foreground'>
           {t('shared.experienceTemplate.form.subject')}:{' '}
-          {profileSubject.name ??
-            (profileSubject.is_self
-              ? (currentUserName ?? t('shared.experienceTemplate.form.self'))
-              : t('shared.experienceTemplate.form.householdMember'))}
+          {profileSubject.name ?? (profileSubject.is_self ? selfLabel : fallbackLabel)}
         </p>
       )}
       {profileLoading && (
