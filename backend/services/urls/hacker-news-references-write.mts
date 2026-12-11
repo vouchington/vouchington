@@ -31,9 +31,9 @@ export async function replaceHackerNewsReferences(
 
   const sorted = batch.toSorted((a, b) => a.urlId.localeCompare(b.urlId))
   await hackerNewsWorkConfig.waitForInitialization()
-  const batchSize = getHackerNewsWorkLimit('write_batch_size')
+  const configuredSize = getHackerNewsWorkLimit('write_batch_size')
+  const batchSize = Math.min(configuredSize, 1000)
   for (let offset = 0; offset < sorted.length; offset += batchSize) {
-    // no-mistakes-disable-next-line query-reached-per-item: each call writes a bounded chunk of URL IDs, not an individual URL.
     await replaceHackerNewsReferenceChunk(sorted.slice(offset, offset + batchSize)) // oxlint-disable-line no-await-in-loop -- sequential capped transactions bound connection pressure and preserve lock order.
   }
 }

@@ -16,7 +16,7 @@ export async function getHackerNewsUrlIdsByPostIds(
   const ids = [...new Set(postIds)]
   const urlIdsByPostId: Record<string, string[]> = {}
   for (let start = 0; start < ids.length; start += batchSize) {
-    // no-mistakes-disable-next-line query-reached-per-item: one bounded chunk of post ids per query, not an individual post.
+    // no-mistakes-disable-next-line query-reached-per-item: each slice limits the number of posts whose own and positively voted URLs are selected in one read.
     const { rows } = await read<{ post_id: string; url_id: string }>( // oxlint-disable-line no-await-in-loop -- bounded chunks avoid concurrent database fan-out.
       `/* getHackerNewsUrlIdsByPostIds */
       SELECT post_id, url_id FROM (
