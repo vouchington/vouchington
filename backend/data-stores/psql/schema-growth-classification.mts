@@ -25,6 +25,8 @@ const UNBOUNDED_AUDIT_AND_WORKFLOW_TABLES = [
   'dynamic_configuration_revisions',
   'membership_verifications',
   'topic_merge_operations',
+  // At most one template choice per operation. The foreign key shares its retention lifecycle.
+  'topic_merge_experience_templates',
   'user_import_requests',
   'identity_verification_attempts',
   'vote_integrity_flags',

@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { moneyRangeSchema, moneySchema } from './json-schemas.mts'
 import { experienceFieldSchema, type ExperienceField } from './template-schema.mts'
 import { EXPERIENCE_OUTCOME_KEYS, EXPERIENCE_TEMPLATES } from './templates.mts'
+import { toBuiltInExperienceTemplateKey } from './template-labels.mts'
 
 describe('experience template schema', () => {
+  it('accepts a registered template key and rejects missing or inherited values', () => {
+    expect(toBuiltInExperienceTemplateKey('employer')).toBe('employer')
+    expect(toBuiltInExperienceTemplateKey(null)).toBeNull()
+    expect(toBuiltInExperienceTemplateKey('toString')).toBeNull()
+  })
+
   const fieldBase = { id: 'example', labelKey: 'example' }
   const cases = [
     [
