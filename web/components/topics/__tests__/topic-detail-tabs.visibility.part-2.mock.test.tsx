@@ -64,19 +64,22 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
     expect(screen.queryByRole('menuitem', { name: /Experiences/ })).toBeNull()
   })
 
-  it('hides Experiences on its direct URL when the count is zero', () => {
+  it('marks Experiences as the current tab on a direct visit to an empty topic', () => {
     mockPathname = '/card/topic-1/experiences'
     render(
       <TopicDetailTabs
         topicType='card'
         topicId='topic-1'
         metrics={makeMetrics({
-          count: { discussions: 2, reviews: 0, experiences: 0, news: 0, latest: 0 },
+          count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
         })}
       />,
     )
 
-    expect(screen.queryByRole('menuitem', { name: /^Experiences/ })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Experiences' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   })
 
   it('hides Latest tab when count is 0 and not on /latest', () => {

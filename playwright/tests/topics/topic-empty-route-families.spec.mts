@@ -46,7 +46,7 @@ test.describe('Typed topic list route families', () => {
     test('/experiences', async ({ page }) => {
       await navigateTo(page, `/bank-account/${topic.id}/experiences`)
       await expectEmptyTopicTab(page, topic.name, 'experiences')
-      await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveCount(0)
+      await expect(page).toHaveURL(/\/experiences\?/)
     })
 
     test('/latest', async ({ page }) => {
@@ -138,7 +138,7 @@ test.describe('Typed topic list route families', () => {
     test('/experiences', async ({ page }) => {
       await navigateTo(page, `/rewards-program-status/${topic.id}/experiences`)
       await expectEmptyTopicTab(page, topic.name, 'experiences')
-      await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveCount(0)
+      await expect(page).toHaveURL(/\/experiences\?/)
     })
 
     test('/latest', async ({ page }) => {
@@ -173,7 +173,7 @@ test.describe('Typed topic list route families', () => {
     test('/experiences', async ({ page }) => {
       await navigateTo(page, `/referral-program/${topic.id}/experiences`)
       await expectEmptyTopicTab(page, topic.name, 'experiences')
-      await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveCount(0)
+      await expect(page).toHaveURL(/\/experiences\?/)
     })
 
     test('/latest', async ({ page }) => {
@@ -203,7 +203,7 @@ test.describe('Typed topic list route families', () => {
     test('/experiences', async ({ page }) => {
       await navigateTo(page, `/topic/${topic.id}/experiences`)
       await expectEmptyTopicTab(page, topic.name, 'experiences')
-      await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveCount(0)
+      await expect(page).toHaveURL(/\/experiences\?/)
     })
 
     test('/latest', async ({ page }) => {
@@ -245,7 +245,7 @@ test.describe('Typed topic list route families', () => {
     test('/experiences', async ({ page }) => {
       await navigateTo(page, `/source/${topic.id}/experiences`)
       await expectEmptyTopicTab(page, topic.name, 'experiences')
-      await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveCount(0)
+      await expect(page).toHaveURL(/\/experiences\?/)
     })
 
     test('/news', async ({ page }) => {
@@ -266,12 +266,11 @@ async function expectEmptyTopicTab(
   const tabs = {
     posts: 'topic-detail-tab-posts',
     reviews: 'topic-detail-tab-reviews',
+    experiences: 'topic-detail-tab-experiences',
     latest: 'topic-detail-tab-latest',
     news: 'topic-detail-tab-news',
   }
-  if (tab !== 'experiences') {
-    await expect(page.getByTestId(tabs[tab])).toHaveAttribute('aria-current', 'page')
-  }
+  await expect(page.getByTestId(tabs[tab])).toHaveAttribute('aria-current', 'page')
   const emptyTitles = {
     posts: 'No posts found',
     reviews: 'No posts found',

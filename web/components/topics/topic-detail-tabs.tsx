@@ -48,7 +48,7 @@ export function TopicDetailTabs({
     label: t('extracted.topics.topicDetailTabs.experiences_1da65e3a'),
     name: 'experiences',
     path: `/${topicType}/${idOrSlug}/experiences`,
-    isActive: false,
+    isActive: isActiveSegment(pathname, 'experiences'),
     uiLocale,
   })
   const totalPostCount =
