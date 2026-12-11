@@ -18,7 +18,8 @@ const workflow = parse(readFileSync('.github/workflows/storybook.yml', 'utf8')) 
 }
 const job = workflow.jobs.storybook
 const step = job.steps.find(item => item.name === 'Run Storybook browser tests')
-const commandPrefix = 'pnpm exec vouchington storybook-browser-runner '
+const commandPrefix =
+  'VITEST_STORYBOOK_BROWSER_API_PORT="$api_port" run_vitest_with_selection pnpm exec vouchington storybook-browser-runner '
 const command = step?.run?.trim().split('\n').at(-1)
 const project = () => {
   expect(command?.startsWith(commandPrefix)).toBe(true)
@@ -56,8 +57,8 @@ describe('storybook workflow', () => {
 
   it('allocates and exports a port immediately before the browser runner, preserving allocation failure', () => {
     expect(step?.run?.trim().split('\n').slice(0, -1)).toEqual([
-      'VITEST_STORYBOOK_BROWSER_API_PORT=$(python3 node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py 1)',
-      'export VITEST_STORYBOOK_BROWSER_API_PORT',
+      'source ci/test-plan/vitest-args.sh',
+      'api_port=$(python3 node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py 1)',
     ])
   })
 

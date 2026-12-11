@@ -7,7 +7,7 @@ if [ ! -x "$runner/node_modules/.bin/no-mistakes" ]; then
   echo '{}' > "$runner/package.json"
   timeout 45s pnpm add --dir "$runner" --ignore-scripts "no-mistakes@$PLANNER_VERSION"
 fi
-export PLANS_DIR="$RUNNER_TEMP/plans"
+PLANS_DIR="$RUNNER_TEMP/plans"
 mkdir -p "$PLANS_DIR"
 for framework in vitest playwright; do
   if { [ "$framework" = vitest ] && [ "$VITEST_FULL" = true ]; } ||
@@ -22,4 +22,3 @@ for framework in vitest playwright; do
     echo "::warning::$framework test planning failed; running the full suite"
   fi
 done
-node ci/test-plan/publish.mts
