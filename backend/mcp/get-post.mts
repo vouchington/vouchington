@@ -7,7 +7,7 @@ import type { Post } from '@services/posts/types'
 import { outcomeSchema } from '@vouchington/mcp-server/schema'
 import { pickProperties } from './read-tool-output-schema.mts'
 import { componentSchema } from './route-response-schema.mts'
-import { getReviewLinkedExperiences } from '@services/posts/review-experience-links'
+import { getReviewLinkedExperiences } from '@services/posts/review-experience-link-reads'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst-prompt'
 

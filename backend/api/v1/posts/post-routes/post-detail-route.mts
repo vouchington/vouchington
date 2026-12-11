@@ -32,7 +32,7 @@ import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/rou
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
 import { nativePostResponse } from '../../../native-experience-response.mts'
 import { postDetailWithExperienceSeries } from '../../../experience-series-response.mts'
-import { reviewExperienceSidecars } from '@services/posts/review-experience-links'
+import { reviewExperienceSidecars } from '@services/posts/review-experience-link-reads'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')

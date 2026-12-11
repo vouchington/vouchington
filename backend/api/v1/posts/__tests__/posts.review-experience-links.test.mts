@@ -216,7 +216,8 @@ describe('review experience links', () => {
 
     await editor.patch(experiencePath).send({ archive: true }).expect(200)
     const archived = await editor.get(reviewPath).expect(200)
-    expect(archived.body.review_linked_experiences).toEqual([])
+    expect(archived.body.review_linked_experiences).toMatchObject([{ id: experience.id }])
+    expect(archived.body.review_editable_linked_experiences).toEqual([])
     expect(archived.body.review_saved_experience_link_count).toBe(1)
     await editor
       .patch(reviewPath)
@@ -225,7 +226,7 @@ describe('review experience links', () => {
     await editor.patch(reviewPath).send({ review_experience_ids: [] }).expect(200)
     await editor.patch(experiencePath).send({ archive: false }).expect(200)
     const restored = await editor.get(reviewPath).expect(200)
-    expect(restored.body.review_linked_experiences).toEqual(initial.body.review_linked_experiences)
+    expect(restored.body.review_editable_linked_experiences).toMatchObject([{ id: experience.id }])
 
     await editor.patch(experiencePath).send({ broadcast: 'users', privacy: 'private' }).expect(200)
     const privateForVisitor = await visitor.get(reviewPath).expect(200)

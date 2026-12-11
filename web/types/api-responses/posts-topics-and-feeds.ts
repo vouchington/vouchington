@@ -76,6 +76,7 @@ export interface PostResponseBody {
   link_embed?: UrlEmbed | null
   post_hacker_news_references?: Record<string, HackerNewsReferenceDetail>
   review_linked_experiences?: ReviewLinkedExperience[]
+  review_editable_linked_experiences?: ReviewLinkedExperience[]
   review_other_anonymity_experiences?: ReviewLinkedExperience[]
   review_saved_experience_link_count?: number
 }

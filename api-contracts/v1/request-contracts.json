@@ -54164,6 +54164,9 @@
     },
     "GET:/api/v1/posts/:idOrSlug": {
       "properties": {
+        "review_editable_linked_experiences": {
+          "$ref": "#/components/schemas/ReviewLinkedExperiences"
+        },
         "review_linked_experiences": {
           "$ref": "#/components/schemas/ReviewLinkedExperiences"
         },

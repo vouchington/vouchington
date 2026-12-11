@@ -62,7 +62,7 @@ export async function EditPostPage({ id, postType, title }: Props) {
   const officialGateMessage = isOfficialConsumerTrustPost
     ? t('extracted.posts.editPostPage.officialAccountsCannotEditCommunityReviews_1a312816')
     : null
-  const linkedExperiences = postData.review_linked_experiences ?? []
+  const linkedExperiences = postData.review_editable_linked_experiences ?? []
   const otherAnonymityExperiences = postData.review_other_anonymity_experiences ?? []
   const initialReviewExperiences =
     postType === 'review' && user.id === post.created_by_id
