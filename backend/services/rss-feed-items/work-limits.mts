@@ -1,7 +1,7 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
-export const SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT = 1000
+export const SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT = 500
 const SEMANTIC_RSS_ITEM_CANDIDATE_MAX = 2000
 
 const defaultFields = {

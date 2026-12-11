@@ -121,7 +121,7 @@ describe('unscoped semantic RSS candidate window', () => {
       dependencies: { getCachedSearchEmbedding: async () => queryEmbedding },
     }
     // Scale both defaults to a small fixture: the old 200-row budget reaches two of
-    // the three articles in the leading story, while the new 1,000-row budget reaches both clusters.
+    // the three articles in the leading story, while the new 500-row budget reaches both clusters.
     const restore = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
       semantic_rss_item_candidate_limit: Math.floor(SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT / 100),
     })
