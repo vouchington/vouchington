@@ -2,7 +2,7 @@ import { read, type QueryOptions } from '@data-stores/psql'
 import { getMaxUuidv7ForDate } from '@modules/utils/ids'
 import type { BanEmbeddingHistoryCursor } from '@queues/background/enqueues/moderation-signals-jobs'
 import sql from 'sql-template-strings'
-import { getCommunitiesWorkLimit } from '../work-limits.mts'
+import { getCommunitiesWorkLimit, MIN_BAN_EMBEDDING_HISTORY_ROW_BUDGET } from '../work-limits.mts'
 import { isBanHistoryMatchCurrent } from './history-match.mts'
 import { BAN_EVASION_EMBEDDING_SIMILARITY_THRESHOLD } from './config.mts'
 import { FIRST_UUID, readBanPostHistoryPage, startHistory } from './history-page.mts'
@@ -14,7 +14,7 @@ const FINAL_MATCH_RECHECK_ROWS = 6
 export function getBanHistoryScanBudget(): number {
   return (
     Math.max(
-      FINAL_MATCH_RECHECK_ROWS + SOURCE_ROWS_PER_STEP + 1,
+      MIN_BAN_EMBEDDING_HISTORY_ROW_BUDGET,
       getCommunitiesWorkLimit('ban_embedding_history_row_budget'),
     ) - FINAL_MATCH_RECHECK_ROWS
   )

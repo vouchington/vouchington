@@ -1,6 +1,8 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
+export const MIN_BAN_EMBEDDING_HISTORY_ROW_BUDGET = 9
+
 const defaultFields = {
   embedded_first_posts_chunk_size: 1000,
   recovery_page_size: 100,
