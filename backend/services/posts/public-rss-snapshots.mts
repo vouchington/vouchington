@@ -11,11 +11,13 @@ const getSnapshotsCached = createSearchCache(
   async ({ postIds }: { postIds: string[]; legalGeneration: string }): Promise<Post[]> => {
     if (postIds.length === 0) return []
     // Primary reads prevent a lagging replica from resurrecting content after legal eviction.
+    // Restrict both projections to this batch so eligibility cannot scan the post history.
     const { rows } = await write<PostViewRow>(sql`/* getPublicRssPostSnapshots */
       SELECT snapshot.*
       FROM view_posts snapshot
       JOIN view_public_post_eligibility eligibility ON eligibility.post_id = snapshot.id
       WHERE snapshot.id = ANY(${postIds}::uuid[])
+        AND eligibility.post_id = ANY(${postIds}::uuid[])
       ORDER BY array_position(${postIds}::uuid[], snapshot.id)
     `)
     return rows.map(postFromView)
