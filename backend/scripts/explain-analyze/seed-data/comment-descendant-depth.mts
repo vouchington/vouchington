@@ -4,11 +4,10 @@ import { contentHash, postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from 
 
 const SPINE_LENGTH = 435
 const LEAF_COUNT = 500
-export const COMMENT_DESCENDANT_DEPTH_ROOT_ID = seedUuidAtTimestamp(
-  postSeedTimestampMs(0) + 240_000,
-  9_800_000,
-)
-const SPINE_START_MS = postSeedTimestampMs(0) + 241_000
+// Keep the deep thread out of the newest global search page, where its heap layout varies by seed.
+const ROOT_TIMESTAMP_MS = postSeedTimestampMs(24 * 60) + 240_000
+export const COMMENT_DESCENDANT_DEPTH_ROOT_ID = seedUuidAtTimestamp(ROOT_TIMESTAMP_MS, 9_800_000)
+const SPINE_START_MS = ROOT_TIMESTAMP_MS + 1000
 const SPINE_SERIAL_START = 9_900_000
 const LEAF_SERIAL_START = 10_000_000
 export const COMMENT_DESCENDANT_DEPTH_LEAF_ID = seedUuidAtTimestamp(

@@ -1535,14 +1535,6 @@
     "measured": 3036,
     "reason": "Most execution buffers came from Index Scan posts__default"
   },
-  "search-hashtag-topic-resolution-five|0|resolveHashtagTopicSearch:force_custom_plan|force_custom_plan": {
-    "measured": 175,
-    "reason": "Most execution buffers came from Index Scan topics"
-  },
-  "search-hashtag-topic-resolution-five|0|resolveHashtagTopicSearch:force_generic_plan|force_generic_plan": {
-    "measured": 175,
-    "reason": "Most execution buffers came from Index Scan topics"
-  },
   "session-limit-list-active-cursor|0|listActiveUserSessions:force_generic_plan|force_generic_plan": {
     "measured": 194,
     "reason": "Most execution buffers came from Index Scan user_agent_strings"
