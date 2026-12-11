@@ -3,7 +3,7 @@ import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import { GooglePlayLineageConflictError } from './lineage.mts'
-import { getGooglePlayCatalogKeys } from './subscription-verifier.mts'
+import { getGooglePlayCatalogKeys } from './catalog-keys.mts'
 import type { GooglePlayMembershipObservation, GooglePlaySubscriptionV2 } from './types.mts'
 import type { Context } from './process-verification-types.mts'
 export async function allocateGooglePlayObservationOrder(): Promise<number> {
