@@ -28,7 +28,6 @@ export async function replacePostRatings(
 ) {
   assert(currentUserCanUpdatePost(user, post), 403, 'Forbidden')
   assert(post.post_type === 'review', 422, 'Post is not a review')
-  assertValidReviewTopicRatings(ratings)
   for (const rating of ratings) {
     assert(
       Number.isInteger(rating.order_index) && rating.order_index >= 0,
@@ -40,14 +39,21 @@ export async function replacePostRatings(
   const impactedTopicIds = await runWithTransaction(
     undefined,
     async query => {
-      const { rows: existing } = await query<NewPostRating>(sql`/* replacePostRatings.read */
-      SELECT topic_id, rating, order_index FROM post_review_topic_ratings WHERE post_id = ${post.id}
+      const { rows: existing } = await query<
+        NewPostRating & { visible: boolean }
+      >(sql`/* replacePostRatings.read */
+      SELECT prtr.topic_id, prtr.rating, prtr.order_index, review_topics.id IS NOT NULL AS visible
+      FROM post_review_topic_ratings prtr
+      LEFT JOIN view_embedded_topics review_topics ON review_topics.id = prtr.topic_id
+      WHERE prtr.post_id = ${post.id}
     `)
+      const visible = existing.filter(rating => rating.visible)
+      const hidden = existing.filter(rating => !rating.visible)
       const expectedByTopic = new Map(expectedRatings.map(rating => [rating.topic_id, rating]))
       assert(
         expectedByTopic.size === expectedRatings.length &&
-          existing.length === expectedRatings.length &&
-          existing.every(rating => {
+          visible.length === expectedRatings.length &&
+          visible.every(rating => {
             const expected = expectedByTopic.get(rating.topic_id)
             return expected?.rating === rating.rating && expected.order_index === rating.order_index
           }),
@@ -56,13 +62,16 @@ export async function replacePostRatings(
       )
       const previousIds = new Set(existing.map(row => row.topic_id))
       const topicIds = ratings.map(rating => rating.topic_id)
+      assertValidReviewTopicRatings([...hidden, ...ratings])
+      const visibleIds = visible.map(rating => rating.topic_id)
       const addedIds = topicIds.filter(id => !previousIds.has(id))
       // ast-grep-ignore: no-three-sequential-awaits -- Validate additions before replacing rows, then upsert after deleting removed rows in the same transaction.
       await assertReviewTopicsAllowReviews(addedIds, { query })
       await write(
         sql`/* replacePostRatings.delete */
       DELETE FROM post_review_topic_ratings
-      WHERE post_id = ${post.id} AND NOT (topic_id = ANY(${topicIds}::uuid[]))
+      WHERE post_id = ${post.id} AND topic_id = ANY(${visibleIds}::uuid[])
+        AND NOT (topic_id = ANY(${topicIds}::uuid[]))
     `,
         { query },
       )
@@ -92,7 +101,10 @@ export async function replacePostRatings(
         post.id,
         'update',
         {
-          review_topic_ratings: { before: [...previousIds], after: topicIds },
+          review_topic_ratings: {
+            before: [...previousIds],
+            after: [...hidden.map(r => r.topic_id), ...topicIds],
+          },
         },
         user.id,
         { query },
