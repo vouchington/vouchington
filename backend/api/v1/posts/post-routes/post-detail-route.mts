@@ -9,16 +9,11 @@ import { getAdminUserIdsFromPosts } from '@services/markdown/admin-users'
 import { listProfileLinks } from '@services/my'
 import { getCommunityMember } from '@services/communities/members/get'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
-import { getCommunityPostReview } from '@services/communities/publications/get'
 import type { CommunityMemberRole } from '@services/communities/types'
 import {
+  currentUserCanUpdatePost,
   getRequestedPostReadState,
   maskPlaceholderMetrics,
-  currentUserCanDeletePost,
-  currentUserCanLockPost,
-  currentUserCanUnpublishFromCommunity,
-  currentUserCanUpdatePost,
-  isPostContentEditable,
 } from '@services/posts'
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { getUrlEmbedByUrlId } from '@services/rss-feed-items'
@@ -33,6 +28,11 @@ import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-s
 import { nativePostResponse } from '../../../native-experience-response.mts'
 import { postDetailWithExperienceSeries } from '../../../experience-series-response.mts'
 import { reviewExperienceSidecars } from '@services/posts/review-experience-link-reads'
+import { isNativeClientTransportRequest } from '@modules/request-client-info'
+import {
+  getPostDetailPermissions,
+  getPostExperienceReferralTopics,
+} from '../post-detail-response-helpers.mts'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')
@@ -118,43 +118,41 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
       ? getCommunityMember(post.community_id, currentUser.id)
       : Promise.resolve(null)
 
-  const [html, authorAboutHtml, profileLinks, isFollowing, communityMembership, authorBio] =
-    await Promise.all([
-      post.markdown
-        ? renderMarkdown(post.markdown, {
-            allowHtml: isAdmin,
-            nofollowLinks: !isAdmin,
-            proxyImages: true,
-          })
-        : '',
-      bioHtmlPromise,
-      profileLinksPromise,
-      isFollowingPromise,
-      communityMemberPromise,
-      authorBioPromise,
-    ])
+  const [
+    html,
+    authorAboutHtml,
+    profileLinks,
+    isFollowing,
+    communityMembership,
+    authorBio,
+    referralTopics,
+  ] = await Promise.all([
+    post.markdown
+      ? renderMarkdown(post.markdown, {
+          allowHtml: isAdmin,
+          nofollowLinks: !isAdmin,
+          proxyImages: true,
+        })
+      : '',
+    bioHtmlPromise,
+    profileLinksPromise,
+    isFollowingPromise,
+    communityMemberPromise,
+    authorBioPromise,
+    post.post_type === 'experience' && !isNativeClientTransportRequest(ctx.req)
+      ? getPostExperienceReferralTopics(post.structured_data)
+      : undefined,
+  ])
 
   const communityMemberRole: CommunityMemberRole | null = communityMembership?.role ?? null
 
   const maskedPost = (await labelAndMaskPosts([post], currentUser))[0]!
   const canUpdatePost = currentUserCanUpdatePost(currentUser, post)
-  const canDelete = currentUserCanDeletePost(currentUser, post, { communityMemberRole })
-  const canUnpublishFromCommunity = currentUserCanUnpublishFromCommunity(currentUser, post, {
-    communityMemberRole,
-  })
-  const canLock = currentUserCanLockPost(currentUser, post, { communityMemberRole })
-
-  const postResponse: Record<string, unknown> = { ...maskedPost }
-  if (canUpdatePost)
-    postResponse.can_edit_content = isPostContentEditable(currentUser!, post, Date.now())
-  if (canDelete) postResponse.can_delete = true
-  if (canUnpublishFromCommunity) {
-    const review = await getCommunityPostReview(post.community_id!, post.id)
-    if (review?.approved_at && !review.rejected_at && !review.unpublished_at) {
-      postResponse.can_unpublish_from_community = true
-    }
+  const postResponse = {
+    ...maskedPost,
+    ...(await getPostDetailPermissions(currentUser, post, communityMemberRole, canUpdatePost)),
+    ...(referralTopics?.length && { experience_referral_topics: referralTopics }),
   }
-  if (canLock) postResponse.can_lock = true
 
   const output: Record<string, unknown> = {
     post: postDetailWithExperienceSeries(ctx, currentUser, post, postResponse, canUpdatePost),

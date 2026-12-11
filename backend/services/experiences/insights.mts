@@ -1,15 +1,15 @@
 import { read, type QueryOptions } from '@data-stores/psql'
+import { getMinUuidv7ForDate } from '@modules/utils'
+import type { Money } from '@ts-shared/money'
 import sql from 'sql-template-strings'
 import { buildPublicPostEligibilityFilter } from '@modules/feed-query-builders'
-import { getMinUuidv7ForDate } from '@modules/utils'
-import type { CurrencyCode, Money } from '@ts-shared/money'
 import { EXPERIENCE_TEMPLATES } from '@ts-shared/experiences'
-import { parsePostgresMoneyAmount } from '@vouchington/utils/money'
 import {
   getTopicExperienceInsightsRowCap,
   getTopicExperienceInsightsWindowYears,
   topicExperienceInsightsConfig,
 } from './insights-config.mts'
+import { mapMedianCreditLimits } from './insights-credit-limits.mts'
 
 export type CreditScoreDistribution = Record<string, number>
 
@@ -24,16 +24,10 @@ export type TopicExperienceInsights = {
   credit_score_distribution: CreditScoreDistribution
 }
 
-function insightsWindowStart(windowYears: number): Date {
-  const start = new Date()
-  start.setUTCFullYear(start.getUTCFullYear() - windowYears)
-  return start
-}
-
 function buildTopicExperienceInsightsQuery(
   topicIds: string[],
   bounds: { minId: string; rowCap: number },
-  options?: { vertical?: string },
+  options?: { vertical?: string; includeFreeForm?: boolean },
 ) {
   // Keep the requested UUID spelling in result keys; compare only UUID-typed ids in SQL.
   // The year window bounds post_experience_topics.post_id so the (topic_id, post_id)
@@ -64,9 +58,10 @@ function buildTopicExperienceInsightsQuery(
         WHERE pdpt.topic_id = requested.topic_id::uuid
           AND pdpt.post_id >= ${bounds.minId}
           AND posts.post_type = 'experience'
-          AND experience.template_key IS NOT NULL
           AND `
   query.append(buildPublicPostEligibilityFilter('posts', 'root_post'))
+
+  if (!options?.includeFreeForm) query.append(sql` AND experience.template_key IS NOT NULL`)
 
   if (options?.vertical && Object.hasOwn(EXPERIENCE_TEMPLATES, options.vertical)) {
     query.append(sql` AND experience.template_key = ${options.vertical}::experience_template_keys`)
@@ -118,6 +113,7 @@ function buildTopicExperienceInsightsQuery(
       COUNT(*) FILTER (WHERE sample.outcome = 'approved')::int AS approved_count,
       COUNT(*) FILTER (WHERE sample.outcome = 'denied')::int AS denied_count,
       COUNT(*) FILTER (WHERE sample.outcome = 'pending')::int AS pending_count,
+      COUNT(sample.post_id) FILTER (WHERE sample.outcome IS NULL)::int AS free_form_count,
       (
         SELECT COALESCE(JSONB_OBJECT_AGG(outcome, cnt), '{}')
         FROM outcomes WHERE outcomes.topic_id = sample.topic_id
@@ -155,33 +151,40 @@ export async function getTopicExperienceInsightsBatch(
 ): Promise<Map<string, TopicExperienceInsights>> {
   const uniqueIds = [...new Set(topicIds)]
   if (uniqueIds.length === 0) return new Map()
+  const rows = await readTopicExperienceInsights(uniqueIds, options)
+  return new Map(rows.map(row => [row.topic_id as string, mapTopicExperienceInsights(row)]))
+}
+
+export async function getTopicExperienceSummary(topicId: string) {
+  const [row] = await readTopicExperienceInsights([topicId], { includeFreeForm: true })
+  return {
+    outcome_counts: (row?.outcome_counts ?? {}) as Record<string, number>,
+    free_form_count: Number(row?.free_form_count ?? 0),
+  }
+}
+
+async function readTopicExperienceInsights(
+  topicIds: string[],
+  options?: QueryOptions & { vertical?: string; includeFreeForm?: boolean },
+) {
   await topicExperienceInsightsConfig.waitForInitialization()
+  const windowStart = new Date()
+  windowStart.setUTCFullYear(windowStart.getUTCFullYear() - getTopicExperienceInsightsWindowYears())
   const query = buildTopicExperienceInsightsQuery(
-    uniqueIds,
+    topicIds,
     {
-      minId: getMinUuidv7ForDate(insightsWindowStart(getTopicExperienceInsightsWindowYears())),
+      minId: getMinUuidv7ForDate(windowStart),
       rowCap: getTopicExperienceInsightsRowCap(),
     },
     options,
   )
   const { rows } = await read(query.text, query.values, options)
-  return new Map(rows.map(row => [row.topic_id as string, mapTopicExperienceInsights(row)]))
+  return rows
 }
 
 function mapTopicExperienceInsights(row: Record<string, unknown>): TopicExperienceInsights {
   const totalCount = Number(row.total_count ?? 0)
   const approvedCount = Number(row.approved_count ?? 0)
-
-  const medianCreditLimits = (
-    (row.median_credit_limits ?? []) as {
-      currency_code: CurrencyCode
-      amount: string
-    }[]
-  ).map(median => ({
-    amount: parsePostgresMoneyAmount(median.amount),
-    currency: median.currency_code,
-  }))
-
   return {
     total_count: totalCount,
     approved_count: approvedCount,
@@ -189,7 +192,7 @@ function mapTopicExperienceInsights(row: Record<string, unknown>): TopicExperien
     pending_count: Number(row.pending_count ?? 0),
     outcome_counts: (row.outcome_counts ?? {}) as Record<string, number>,
     approval_rate: totalCount > 0 ? approvedCount / totalCount : null,
-    median_credit_limits: medianCreditLimits,
+    median_credit_limits: mapMedianCreditLimits(row.median_credit_limits),
     credit_score_distribution: (row.credit_score_distribution ?? {}) as CreditScoreDistribution,
   }
 }

@@ -4,7 +4,11 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
-import { getTopicExperienceInsights, getTopicExperienceInsightsBatch } from './insights.mts'
+import {
+  getTopicExperienceInsights,
+  getTopicExperienceInsightsBatch,
+  getTopicExperienceSummary,
+} from './insights.mts'
 import { topicExperienceInsightsConfig } from './insights-config.mts'
 import type { PrivateUser } from '@services/users/types'
 import { MAX_MONEY_AMOUNT } from '@ts-shared/money'
@@ -106,6 +110,13 @@ describe('getTopicExperienceInsights', () => {
     expect(insights).toMatchObject({ total_count: 0, pending_count: 0, outcome_counts: {} })
   })
 
+  it('excludes pending outcomes from the public tab summary', async () => {
+    await expect(getTopicExperienceSummary(topicId)).resolves.toEqual({
+      outcome_counts: { approved: 3, denied: 2 },
+      free_form_count: 0,
+    })
+  })
+
   it('keeps populated and empty topic aggregates separate in a batch', async () => {
     const emptyTopicId = await insertTestTopic({
       name: `Batch Empty ${suffix}`,
@@ -155,11 +166,7 @@ describe('getTopicExperienceInsights', () => {
   it('returns correct approval_rate', async () => {
     const insights = await getTopicExperienceInsights(topicId)
 
-    expect(insights.approval_rate).not.toBeNull()
-    expect(insights.approval_rate).toBeGreaterThan(0)
-    expect(insights.approval_rate).toBeLessThanOrEqual(1)
-    // 3 out of 6 = 0.5
-    expect(insights.approved_count / insights.total_count).toBeCloseTo(insights.approval_rate!, 5)
+    expect(insights.approval_rate).toBeCloseTo(insights.approved_count / insights.total_count, 5)
   })
 
   it('returns median credit limits grouped by currency', async () => {

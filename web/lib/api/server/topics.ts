@@ -65,6 +65,13 @@ export const getTopicFollowContext = cache(async (idOrSlug: string) => {
   )
 })
 
+export const getTopicExperienceSummary = cache(async (slug: string) => {
+  const response = await serverApi.get<{
+    experience_summary: { outcome_counts: Record<string, number>; free_form_count: number }
+  }>(`/api/v1/topics/${encodeURIComponent(slug)}/experience-summary`)
+  return response.experience_summary
+})
+
 export const getTopicAliases = cache(
   async (topicId: string): Promise<ListResponse<{ id: string; alias: string }>> => {
     const response = await serverApi.get<TopicAliasesWireResponse>(

@@ -95,8 +95,10 @@ describe('getDefaultTopicSubpage', () => {
     expect(getDefaultTopicSubpage(makeMetrics({ reviews: 1 }), baseTopic)).toBe('posts')
   })
 
-  it('returns posts when experiences count > 0', () => {
-    expect(getDefaultTopicSubpage(makeMetrics({ experiences: 1 }), baseTopic)).toBe('posts')
+  it('opens experiences before other populated tabs', () => {
+    expect(getDefaultTopicSubpage(makeMetrics({ discussions: 1, experiences: 1 }), baseTopic)).toBe(
+      'experiences',
+    )
   })
 
   it('returns referral-links for referral_program topic type', () => {
@@ -146,6 +148,16 @@ describe('getDefaultTopicSubpage', () => {
   it('falls back to latest when metrics are undefined for rss_feed topic', () => {
     const rssFeedTopic = { topic_type: 'rss_feed' as TopicTypes, referral_program_id: null }
     expect(getDefaultTopicSubpage(undefined, rssFeedTopic)).toBe('latest')
+  })
+
+  it('prefers Latest to discussions on an RSS source with no visible experiences', () => {
+    const rssFeedTopic = { topic_type: 'rss_feed' as TopicTypes, referral_program_id: null }
+    const metrics = makeMetrics({ discussions: 1, experiences: 1, latest: 5 })
+    expect(getDefaultTopicSubpage(metrics, rssFeedTopic)).toBe('experiences')
+    expect(getDefaultTopicSubpage(metrics, rssFeedTopic, false)).toBe('latest')
+    expect(getDefaultTopicSubpage(makeMetrics({ discussions: 1, latest: 5 }), rssFeedTopic)).toBe(
+      'latest',
+    )
   })
 
   it('uses viewer_count to trigger posts tab when public count is 0', () => {

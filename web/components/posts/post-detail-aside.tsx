@@ -5,7 +5,7 @@ import { HackerNewsReferencesAside } from '@/components/hacker-news/hacker-news-
 import type { HackerNewsReferenceDetail } from '@/types/hacker-news'
 import { ContributeCtaAside } from '@/components/asides/contribute-cta-aside'
 import PostFollowContext from '@/components/posts/post-follow-context'
-import { PostReviewReferralLinksAside } from '@/components/posts/post-review-referral-links-aside'
+import { PostReferralLinksAside } from '@/components/posts/post-referral-links-aside'
 import { PostAuthorAside } from '@/components/posts/post-author-aside'
 import type { Post, AuthorAside } from '@/types/posts'
 import { SequentialAsideSuspense } from '@/components/asides/sequential-aside-suspense'
@@ -36,7 +36,7 @@ export function PostDetailAside({
       )}
       <SequentialAsideSuspense>
         <PostFollowContext id={post.id} />
-        <PostReviewReferralLinksAside post={post} />
+        <PostReferralLinksAside post={post} />
         <PostRelatedTopicsAside post={post} />
         <PostRelatedPostsAside post={post} />
         <PostRelatedUrlsAside post={post} />

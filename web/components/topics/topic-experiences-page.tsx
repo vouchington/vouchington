@@ -1,22 +1,24 @@
-import { getPosts } from '@/lib/api/server'
-import { getCurrentUser } from '@/lib/auth/get-current-user'
-import { PostList } from '@/components/posts/post-list'
+import { getPosts, getTopicExperienceSummary } from '@/lib/api/server'
 import { PostFilters } from '@/components/posts/post-filters'
-import { canCurrentUserSeeDownvotes } from '@/lib/permissions/can-see-downvotes'
 import { ListSearchError } from '@/components/shared/list-search-error'
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { postTimeRangeParams } from '@/lib/posts/time-range'
 import { getStandardPostSort } from './topic-post-sort'
+import { TopicExperienceList } from './topic-experience-list'
+import { TopicExperienceSummary } from './topic-experience-summary'
+import { toTopicExperiencePage } from './topic-experience-rows'
 
 export async function TopicExperiencesPage({
   id,
+  slug,
   searchParams,
 }: {
   id: string
+  slug: string
   searchParams?: Record<string, string | string[] | undefined>
 }) {
-  const t = await getTranslations()
   const q = typeof searchParams?.q === 'string' ? searchParams.q : undefined
   const sort = getStandardPostSort(searchParams?.sort)
   const queryParams = {
@@ -27,17 +29,24 @@ export async function TopicExperiencesPage({
     sort,
     limit: 25,
   }
-  const [dataResult, currentUser] = await Promise.all([
+  const [dataResult, summary, t, locale] = await Promise.all([
     getPosts({ searchParams: queryParams }).catch((err: unknown) => {
       const message = getListSearchErrorMessage(err)
       if (!message) throw err
       return { error: message }
     }),
-    getCurrentUser(),
+    getTopicExperienceSummary(slug),
+    getTranslations(),
+    getResolvedUiLocale(),
   ])
   const hasSearchError = isListSearchErrorResult(dataResult)
   return (
     <div className='space-y-4'>
+      <TopicExperienceSummary
+        summary={summary}
+        locale={locale}
+        t={t}
+      />
       <PostFilters
         defaultSort={sort}
         showTimeRange
@@ -48,11 +57,9 @@ export async function TopicExperiencesPage({
           message={dataResult.error}
         />
       ) : (
-        <PostList
-          data={dataResult}
-          nextPageEndpoint='/api/v1/posts'
-          nextPageParams={queryParams}
-          hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
+        <TopicExperienceList
+          initialPage={toTopicExperiencePage(dataResult)}
+          query={queryParams}
         />
       )}
     </div>

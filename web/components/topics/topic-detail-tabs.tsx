@@ -43,6 +43,14 @@ export function TopicDetailTabs({
   const t = useTranslations()
   const idOrSlug = topicSlug ?? topicId
   const tabs: TopicDetailTab[] = []
+  pushPostTab(tabs, metrics, {
+    countKey: 'experiences',
+    label: t('extracted.topics.topicDetailTabs.experiences_1da65e3a'),
+    name: 'experiences',
+    path: `/${topicType}/${idOrSlug}/experiences`,
+    isActive: isActiveSegment(pathname, 'experiences'),
+    uiLocale,
+  })
   const totalPostCount =
     (metrics?.count?.discussions ?? 0) +
     (metrics?.count?.reviews ?? 0) +
@@ -79,14 +87,6 @@ export function TopicDetailTabs({
       uiLocale,
     })
   }
-  pushPostTab(tabs, metrics, {
-    countKey: 'experiences',
-    label: t('extracted.topics.topicDetailTabs.experiences_1da65e3a'),
-    name: 'experiences',
-    path: `/${topicType}/${idOrSlug}/experiences`,
-    isActive: isActiveSegment(pathname, 'experiences'),
-    uiLocale,
-  })
   if (topicTypeName === 'referral_program' || referralProgramId != null) {
     tabs.push({
       name: 'referral-links',
@@ -141,7 +141,7 @@ export function TopicDetailTabs({
         }
         return isActiveSegment(pathname, tab.name)
       })?.name ??
-      tabs[0]?.name ??
+      (isActiveSegment(pathname, 'experiences') ? 'experiences' : tabs[0]?.name) ??
       'posts')
   const adminMenubarItems = isAdmin
     ? buildAdminTabItems(topicType, topicId, topicSlug, pathname, topicTypeName)

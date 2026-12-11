@@ -10,18 +10,17 @@ import type { TopicTypes, TopicMetrics } from '@/types/topics'
 export function getDefaultTopicSubpage(
   metrics: Partial<TopicMetrics> | undefined,
   topic: { topic_type: TopicTypes; referral_program_id: string | null },
+  hasVisibleExperiences?: boolean,
 ): string {
   const counts = metrics?.count
-  const totalPosts =
-    (counts?.discussions ?? 0) + (counts?.reviews ?? 0) + (counts?.['experiences'] ?? 0)
-  const totalViewerPosts =
-    (metrics?.viewer_count?.discussions ?? 0) +
-    (metrics?.viewer_count?.reviews ?? 0) +
-    (metrics?.viewer_count?.['experiences'] ?? 0)
-
-  // RSS feed sources (articles, podcasts, videos) always default to 'latest':
-  // their primary content is the feed (episodes/articles), not user posts.
+  const hasExperienceCount =
+    (counts?.experiences ?? 0) > 0 || (metrics?.viewer_count?.experiences ?? 0) > 0
+  if (hasVisibleExperiences ?? hasExperienceCount) return 'experiences'
   if (topic.topic_type === 'rss_feed') return 'latest'
+  const totalPosts = (counts?.discussions ?? 0) + (counts?.reviews ?? 0)
+  const totalViewerPosts =
+    (metrics?.viewer_count?.discussions ?? 0) + (metrics?.viewer_count?.reviews ?? 0)
+
   if (totalPosts > 0 || totalViewerPosts > 0) return 'posts'
   if (topic.topic_type === 'referral_program' || topic.referral_program_id != null)
     return 'referral-links'

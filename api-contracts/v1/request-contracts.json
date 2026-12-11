@@ -36055,6 +36055,20 @@
             }
           ]
         },
+        "post_experience_facts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "occurred_on": { "type": ["string", "null"], "format": "date" },
+              "occurred_precision": { "enum": ["day", "month", null] },
+              "outcome": { "type": ["string", "null"] },
+              "outcome_text": { "type": ["string", "null"] }
+            },
+            "required": ["occurred_on", "occurred_precision", "outcome", "outcome_text"]
+          }
+        },
         "post_hacker_news_references": {
           "anyOf": [
             {
@@ -48102,6 +48116,17 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/topics/:idOrSlug/experience-summary": {
+      "path": {
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
     "GET:/api/v1/topics/:idOrSlug/follow-context": {
       "path": {
         "properties": {
@@ -54164,6 +54189,26 @@
     },
     "GET:/api/v1/posts/:idOrSlug": {
       "properties": {
+        "post": {
+          "type": "object",
+          "properties": {
+            "experience_referral_topics": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "string" },
+                  "referral_program_id": { "type": ["string", "null"] },
+                  "referral_program_slug": { "type": ["string", "null"] },
+                  "slug": { "type": "string" },
+                  "topic_type": { "type": "string" }
+                },
+                "required": ["id", "referral_program_id", "slug", "topic_type"]
+              }
+            }
+          }
+        },
         "review_editable_linked_experiences": {
           "$ref": "#/components/schemas/ReviewLinkedExperiences"
         },
@@ -54258,6 +54303,25 @@
         }
       },
       "required": ["claim"],
+      "type": "object"
+    },
+    "GET:/api/v1/topics/:idOrSlug/experience-summary": {
+      "additionalProperties": false,
+      "properties": {
+        "experience_summary": {
+          "additionalProperties": false,
+          "properties": {
+            "free_form_count": { "minimum": 0, "type": "integer" },
+            "outcome_counts": {
+              "additionalProperties": { "minimum": 1, "type": "integer" },
+              "type": "object"
+            }
+          },
+          "required": ["free_form_count", "outcome_counts"],
+          "type": "object"
+        }
+      },
+      "required": ["experience_summary"],
       "type": "object"
     },
     "GET:/api/v1/topics/compare": {

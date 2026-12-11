@@ -6,8 +6,7 @@ import { insertTestEmptyReferralProgram } from '../../helpers/insert-test-referr
 
 type TopicTab = 'posts' | 'reviews' | 'experiences' | 'latest' | 'news'
 
-// One test per route keeps each test to a single navigation, well inside the per-test
-// timeout on slow runners. Route literals stay in navigateTo calls so route coverage sees them.
+// Route literals stay in navigateTo calls so route coverage sees them.
 test.describe('Typed topic list route families', () => {
   test.describe('bank_account keeps its empty list, topic identity and selected navigation', () => {
     const topic = { id: '', name: '' }
@@ -47,7 +46,7 @@ test.describe('Typed topic list route families', () => {
     test('/experiences', async ({ page }) => {
       await navigateTo(page, `/bank-account/${topic.id}/experiences`)
       await expectEmptyTopicTab(page, topic.name, 'experiences')
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+      await expect(page).toHaveURL(/\/experiences\?/)
     })
 
     test('/latest', async ({ page }) => {
@@ -139,7 +138,7 @@ test.describe('Typed topic list route families', () => {
     test('/experiences', async ({ page }) => {
       await navigateTo(page, `/rewards-program-status/${topic.id}/experiences`)
       await expectEmptyTopicTab(page, topic.name, 'experiences')
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+      await expect(page).toHaveURL(/\/experiences\?/)
     })
 
     test('/latest', async ({ page }) => {
@@ -174,7 +173,7 @@ test.describe('Typed topic list route families', () => {
     test('/experiences', async ({ page }) => {
       await navigateTo(page, `/referral-program/${topic.id}/experiences`)
       await expectEmptyTopicTab(page, topic.name, 'experiences')
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+      await expect(page).toHaveURL(/\/experiences\?/)
     })
 
     test('/latest', async ({ page }) => {
@@ -204,7 +203,7 @@ test.describe('Typed topic list route families', () => {
     test('/experiences', async ({ page }) => {
       await navigateTo(page, `/topic/${topic.id}/experiences`)
       await expectEmptyTopicTab(page, topic.name, 'experiences')
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+      await expect(page).toHaveURL(/\/experiences\?/)
     })
 
     test('/latest', async ({ page }) => {
@@ -246,7 +245,7 @@ test.describe('Typed topic list route families', () => {
     test('/experiences', async ({ page }) => {
       await navigateTo(page, `/source/${topic.id}/experiences`)
       await expectEmptyTopicTab(page, topic.name, 'experiences')
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+      await expect(page).toHaveURL(/\/experiences\?/)
     })
 
     test('/news', async ({ page }) => {
@@ -264,20 +263,22 @@ async function expectEmptyTopicTab(
   rootTab = 'posts',
 ): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
-  const activeTab =
-    tab === 'posts'
-      ? page.getByTestId('topic-detail-tab-posts')
-      : tab === 'reviews'
-        ? page.getByTestId('topic-detail-tab-reviews')
-        : tab === 'experiences'
-          ? page.getByTestId('topic-detail-tab-experiences')
-          : tab === 'latest'
-            ? page.getByTestId('topic-detail-tab-latest')
-            : page.getByTestId('topic-detail-tab-news')
-  await expect(activeTab).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByTestId('empty-state-title')).toHaveText(
-    tab === 'latest' || tab === 'news' ? 'No news found' : 'No posts found',
-  )
+  const tabs = {
+    posts: 'topic-detail-tab-posts',
+    reviews: 'topic-detail-tab-reviews',
+    experiences: 'topic-detail-tab-experiences',
+    latest: 'topic-detail-tab-latest',
+    news: 'topic-detail-tab-news',
+  }
+  await expect(page.getByTestId(tabs[tab])).toHaveAttribute('aria-current', 'page')
+  const emptyTitles = {
+    posts: 'No posts found',
+    reviews: 'No posts found',
+    experiences: 'No experiences found',
+    latest: 'No news found',
+    news: 'No news found',
+  }
+  await expect(page.getByTestId('empty-state-title')).toHaveText(emptyTitles[tab])
   if (tab === 'posts') await expect(page).toHaveURL(/\/posts$/)
   if (tab !== 'latest') {
     const search = page.getByTestId('list-filters-search-input')

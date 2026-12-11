@@ -26,6 +26,7 @@ vi.mock(
 
 vi.mock(import('@/lib/api/server'), () => ({
   getTopic: mockGetTopic,
+  getPosts: vi.fn<typeof import('@/lib/api/server').getPosts>(),
   getPrioritizedReferralLinks: vi.fn<VitestLooseMock>(() => Promise.resolve({ results: [] })),
   getMyReferralLinks: vi.fn<VitestLooseMock>(() => Promise.resolve(null)),
   getReferralProgramValidationInfo: vi.fn<VitestLooseMock>(() => Promise.resolve(null)),

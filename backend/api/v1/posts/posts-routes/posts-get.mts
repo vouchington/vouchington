@@ -4,6 +4,7 @@ import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { indexById } from '@modules/utils'
 import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
 import { maybeSanitizeElections } from '@services/elections-votes/shared/sanitize-election'
+import { getPostExperienceFacts } from '@services/experiences/post-facts'
 import { getPostMetricsByAnyCachedBatch } from '@services/entity-fetch'
 import { getPostsWithRootsByAnyCached } from '@services/posts/get-cached-with-roots'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
@@ -147,6 +148,14 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
     post_link_embeds: rawPostsPromise.then(posts =>
       buildLinkEmbedsSidecar(posts, isAdminUser(currentUser) ? 'administrator' : 'public'),
     ),
+  }
+
+  if (!isNative && searchOptions.experience_topic_ids?.length) {
+    output.post_experience_facts = postsPromise.then(posts =>
+      getPostExperienceFacts(
+        posts.flatMap(post => (post?.post_type === 'experience' ? [post.id] : [])),
+      ),
+    )
   }
 
   if (currentUser) {

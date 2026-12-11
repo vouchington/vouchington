@@ -6,14 +6,17 @@ import { renderAuthGatedStreaming } from '@/components/tags/render-auth-gated-st
 import { getTopicTypeSlug } from '@/types/topics'
 import type { Post } from '@/types/posts'
 
-interface PostReviewReferralLinksAsideProps {
+interface PostReferralLinksAsideProps {
   post: Post
 }
 
-export async function PostReviewReferralLinksAside({ post }: PostReviewReferralLinksAsideProps) {
-  if (post.post_type !== 'review') return null
-
-  const ratings = post.review_topic_ratings ?? []
+export async function PostReferralLinksAside({ post }: PostReferralLinksAsideProps) {
+  const topics =
+    post.post_type === 'experience'
+      ? (post.experience_referral_topics ?? [])
+      : post.post_type === 'review'
+        ? (post.review_topic_ratings ?? []).flatMap(rating => (rating.topic ? [rating.topic] : []))
+        : []
 
   // Find the first topic that has a referral program
   let referralProgramId: string | null = null
@@ -21,9 +24,7 @@ export async function PostReviewReferralLinksAside({ post }: PostReviewReferralL
   let topicSlug: string | null = null
   let topicType: string | null = null
 
-  for (const r of ratings) {
-    const topic = r.topic
-    if (!topic) continue
+  for (const topic of topics) {
     if (topic.topic_type === 'referral_program') {
       referralProgramId = topic.id
       topicId = topic.id

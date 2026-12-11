@@ -22,6 +22,13 @@ export type ExperienceTemplateKey =
   | 'citizenship_visa'
   | 'property_management'
 
+export type PostExperienceFacts = {
+  outcome: string | null
+  outcome_text: string | null
+  occurred_on: string | null
+  occurred_precision: 'day' | 'month' | null
+}
+
 // Credit score brackets
 type CreditScoreRange = '300-579' | '580-669' | '670-739' | '740-799' | '800-850'
 

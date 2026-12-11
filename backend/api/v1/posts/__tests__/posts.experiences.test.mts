@@ -1,6 +1,7 @@
 import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { validateApiResponseContract } from '@voucha/test-helpers/api-response-contract'
 import {
   insertTestCard,
   insertTestBankAccount,
@@ -49,6 +50,18 @@ describe('posts.experiences', () => {
       })
       .expect(200)
     expect(response.body.results.map((row: { id: string }) => row.id)).toEqual([approvedId])
+    // Validate the streamed envelope independently of the shared Post entity contract.
+    expect(
+      validateApiResponseContract('GET:/api/v1/posts', { ...response.body, posts: {} }),
+    ).toBeNull()
+    expect(response.body.post_experience_facts).toEqual({
+      [approvedId]: {
+        outcome: 'approved',
+        outcome_text: null,
+        occurred_on: null,
+        occurred_precision: null,
+      },
+    })
     const empty = await createRequest()
       .get('/api/v1/posts')
       .query({

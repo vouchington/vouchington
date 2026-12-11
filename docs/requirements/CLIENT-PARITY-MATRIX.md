@@ -833,6 +833,19 @@ Swift and .NET adoption of the renamed post discriminator, search fields, templa
 counts, and community settings is pending. Declared Swift and .NET REST transports use their
 released wire contract while the web, MCP, and general REST contracts use the experience names.
 
+## Topic experience timeline and summary
+
+Web opens a topic on Experiences when reports are available. The timeline reads the typed facts
+returned in `post_experience_facts` and follows the keyset continuation of the existing
+topic experience search. The outcome summary uses the bounded public
+insights cohort and is available at `GET /api/v1/topics/:idOrSlug/experience-summary`. Free-form
+reports count together and pending outcomes are excluded. Post detail provides referral topic
+links for web and general REST clients.
+
+Swift and .NET adoption of the timeline, summary, and referral links is pending. Released native
+clients continue to use their existing experience search, post detail, and topic navigation.
+MCP keeps the existing topic insights option.
+
 ## Web search pages
 
 `GET /api/v1/web-search` and MCP `search_web` accept `after`, the opaque `page_info.end_cursor` of
