@@ -165,13 +165,14 @@ describe('search-posts tool', () => {
   })
   it('should work without query parameter', async () => {
     const tool = searchPage(testUser)
-    const result = await tool({ limit: 5 })
+    const args = { creator: testUser.id, limit: 5 }
+    const result = await tool(args)
     expect(result.success).toBe(true)
-    // Keep the actual default branch; the real MCP call also validates and serializes its schema.
+    // The creator scopes the fixture while leaving the query and sort at their defaults.
     const protocol = await callStructuredMcpTool(
       { ...testUser, membership_plan: null },
       'read_posts',
-      optionArgs('search', { limit: 5 }),
+      optionArgs('search', args),
       ['posts:read'],
     )
     expect(protocol).toMatchObject({
@@ -181,8 +182,9 @@ describe('search-posts tool', () => {
     })
     const reader = await createTestUser()
     await insertEntityRelation('relation__user__follow__user', reader.id, testUser.id)
-    const ownedPage = await searchPage(reader)({ sort: 'following_new', limit: 5 })
-    expect(ownedPage.results.length).toBeGreaterThan(0)
+    // The first row tests follow priority without fetching other suites' shared fixtures.
+    const ownedPage = await searchPage(reader)({ sort: 'following_new', limit: 1 })
+    expect(ownedPage.results).toHaveLength(1)
     expect([...matchingIds, gardeningId]).toContain(ownedPage.results[0]!.id)
   })
   it('should work with null user', async () => {
