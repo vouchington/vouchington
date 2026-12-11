@@ -10,35 +10,35 @@ export type MembershipDiffPaths = {
   removedPath: string
 }
 
+type DomainDiffTempTable =
+  | 'tmp_domain_blacklist_added_domains'
+  | 'tmp_domain_blacklist_removed_domains'
+
 export async function stageBothDiffFiles(
   client: PoolClient,
   addedPath: string,
   removedPath: string,
 ): Promise<void> {
-  await stageDiffFile(client, 'added', addedPath)
-  await stageDiffFile(client, 'removed', removedPath)
+  await stageDiffFile(client, 'tmp_domain_blacklist_added_domains', addedPath)
+  await stageDiffFile(client, 'tmp_domain_blacklist_removed_domains', removedPath)
 }
 
 async function stageDiffFile(
   client: PoolClient,
-  kind: 'added' | 'removed',
+  table: DomainDiffTempTable,
   path: string,
 ): Promise<void> {
   await client.query(
-    kind === 'added'
+    table === 'tmp_domain_blacklist_added_domains'
       ? '/* syncDomainsWithDatabase */ CREATE TEMP TABLE tmp_domain_blacklist_added_domains (domain TEXT NOT NULL)'
       : '/* syncDomainsWithDatabase */ CREATE TEMP TABLE tmp_domain_blacklist_removed_domains (domain TEXT NOT NULL)',
   )
   const copyStream = client.query(
-    copyFrom(
-      kind === 'added'
-        ? '/* syncDomainsWithDatabase */ COPY tmp_domain_blacklist_added_domains (domain) FROM STDIN'
-        : '/* syncDomainsWithDatabase */ COPY tmp_domain_blacklist_removed_domains (domain) FROM STDIN',
-    ),
+    copyFrom(`/* syncDomainsWithDatabase */ COPY ${table} (domain) FROM STDIN`),
   )
   await pipeline(createReadStream(path), copyStream)
   await client.query(
-    kind === 'added'
+    table === 'tmp_domain_blacklist_added_domains'
       ? '/* syncDomainsWithDatabase */ CREATE INDEX ON tmp_domain_blacklist_added_domains (domain)'
       : '/* syncDomainsWithDatabase */ CREATE INDEX ON tmp_domain_blacklist_removed_domains (domain)',
   )
