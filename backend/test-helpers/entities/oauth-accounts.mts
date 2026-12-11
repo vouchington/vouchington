@@ -8,6 +8,14 @@ import {
   type OAuthProvider,
   type OAuthAccount,
 } from './_oauth-config-support.mts'
+import { defaultIdStatement } from './_oauth-account-insert-with-default-id.mts'
+import { explicitIdStatement } from './_oauth-account-insert-with-explicit-id.mts'
+import {
+  getTestOAuthAccountEmailDomainHostnameIdStatement,
+  connectTestOAuthAccountStatement,
+  setTestOAuthAccountDataStatement,
+  deleteTestOAuthAccountStatement,
+} from './_oauth-account-statements.mts'
 
 /** Random provider user id from a wide safe-integer range; tests share one dirty database. */
 export function createRandomTestProviderUserId(): string {
@@ -24,36 +32,21 @@ export async function insertTestOAuthAccount(
   if (accountId !== undefined && !config.accountIdColumn) {
     throw new Error(`insertTestOAuthAccount: ${provider} has no account ID column`)
   }
-  const idColumn = accountId === undefined ? '' : `${config.accountIdColumn},`
-  const idValue = accountId === undefined ? '' : `$${provider === 'x' ? 3 : 4},`
   const emailDomainHostnameId =
     provider !== 'x' && providerUserEmailAddress
       ? await upsertTestEmailDomainHostnameId(providerUserEmailAddress)
       : null
-  const emailDomainColumn = provider === 'x' ? '' : 'email_domain_hostname_id,'
-  const emailDomainValue = provider === 'x' ? '' : '$3,'
-  const query = `/* insertTestOAuthAccount */
-    INSERT INTO ${config.table} (
-      ${idColumn}
-      ${config.providerUserIdColumn},
-      ${config.emailColumn},
-      ${emailDomainColumn}
-      ${config.dataColumn}
-    )
-    VALUES (${idValue} $1, $2, ${emailDomainValue} '{}')
-    RETURNING
-      user_id,
-      ${config.providerUserIdColumn} AS provider_user_id,
-      ${config.accountIdColumn ? `${config.accountIdColumn} AS account_id,` : ''}
-      ${config.emailColumn} AS provider_user_email_address,
-      ${config.dataColumn} AS provider_user_data
-  `
   const values =
     provider === 'x'
       ? [providerUserId, providerUserEmailAddress]
       : [providerUserId, providerUserEmailAddress, emailDomainHostnameId]
   if (accountId !== undefined) values.push(accountId)
-  const { rows } = await write<OAuthAccount>(query, values)
+  const { rows } = await write<OAuthAccount>(
+    accountId === undefined || provider === 'linkedin'
+      ? defaultIdStatement(provider)
+      : explicitIdStatement(provider),
+    values,
+  )
   return rows[0]
 }
 
@@ -61,11 +54,8 @@ export async function getTestOAuthAccountEmailDomainHostnameId(
   provider: Exclude<OAuthProvider, 'x'>,
   providerUserId: string,
 ): Promise<string | null> {
-  const config = getOAuthTableConfig(provider)
   const result = await read<{ email_domain_hostname_id: string | null }>(
-    `/* getTestOAuthAccountEmailDomainHostnameId */
-       SELECT email_domain_hostname_id FROM ${config.table}
-       WHERE ${config.providerUserIdColumn} = $1`,
+    getTestOAuthAccountEmailDomainHostnameIdStatement(provider),
     [providerUserId],
   )
   return result.rows[0]?.email_domain_hostname_id ?? null
@@ -76,11 +66,10 @@ export async function connectTestOAuthAccount(
   userId: string,
   providerUserId: string,
 ): Promise<void> {
-  const config = getOAuthTableConfig(provider)
-  const { rowCount } = await write(
-    `/* connectTestOAuthAccount */ UPDATE ${config.table} SET user_id = $1 WHERE ${config.providerUserIdColumn} = $2`,
-    [userId, providerUserId],
-  )
+  const { rowCount } = await write(connectTestOAuthAccountStatement(provider), [
+    userId,
+    providerUserId,
+  ])
   if (!rowCount) {
     throw new Error(`connectTestOAuthAccount: no ${provider} account found for ${providerUserId}`)
   }
@@ -91,11 +80,10 @@ export async function setTestOAuthAccountData(
   providerUserId: string,
   data: Record<string, unknown>,
 ): Promise<void> {
-  const config = getOAuthTableConfig(provider)
-  const { rowCount } = await write(
-    `/* setTestOAuthAccountData */ UPDATE ${config.table} SET ${config.dataColumn} = $1 WHERE ${config.providerUserIdColumn} = $2`,
-    [JSON.stringify(data), providerUserId],
-  )
+  const { rowCount } = await write(setTestOAuthAccountDataStatement(provider), [
+    JSON.stringify(data),
+    providerUserId,
+  ])
   if (!rowCount) {
     throw new Error(`setTestOAuthAccountData: no ${provider} account found for ${providerUserId}`)
   }
@@ -171,11 +159,7 @@ export async function deleteTestOAuthAccount(
   provider: OAuthProvider,
   providerUserId: string,
 ): Promise<void> {
-  const config = getOAuthTableConfig(provider)
-  await write(
-    `/* deleteTestOAuthAccount */ DELETE FROM ${config.table} WHERE ${config.providerUserIdColumn} = $1`,
-    [providerUserId],
-  )
+  await write(deleteTestOAuthAccountStatement(provider), [providerUserId])
 }
 
 export { getTestOAuthAccountRaw } from './oauth-account-raw.mts'

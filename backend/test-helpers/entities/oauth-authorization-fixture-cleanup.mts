@@ -10,40 +10,60 @@ export async function deleteTestOAuthAuthorizationFixtures(fixtures: {
   googleUserIds?: string[]
   userIds?: string[]
 }): Promise<void> {
-  await deleteRowsByIds('oauth_authorizations', 'id', fixtures.authorizationIds)
-  await deleteRowsByIds('github_accounts', 'github_user_id', fixtures.githubUserIds)
-  await deleteRowsByIds('facebook_accounts', 'facebook_user_id', fixtures.facebookUserIds)
-  await deleteRowsByIds('x_accounts', 'x_user_id', fixtures.xUserIds)
-  await deleteRowsByIds('linkedin_accounts', 'linkedin_user_id', fixtures.linkedinUserIds)
-  await deleteRowsByIds('microsoft_accounts', 'microsoft_user_id', fixtures.microsoftUserIds)
-  await deleteRowsByIds('google_accounts', 'google_user_id', fixtures.googleUserIds)
-  await deleteRowsByIds('users', 'id', fixtures.userIds)
-}
-
-async function deleteRowsByIds(
-  table:
-    | 'oauth_authorizations'
-    | 'facebook_accounts'
-    | 'github_accounts'
-    | 'linkedin_accounts'
-    | 'microsoft_accounts'
-    | 'google_accounts'
-    | 'users'
-    | 'x_accounts',
-  column:
-    | 'facebook_user_id'
-    | 'github_user_id'
-    | 'linkedin_user_id'
-    | 'microsoft_user_id'
-    | 'google_user_id'
-    | 'id'
-    | 'x_user_id',
-  ids: string[] | undefined,
-): Promise<void> {
-  if (!ids?.length) return
-  await write(
-    `/* deleteTestOAuthAuthorizationFixtures */ DELETE FROM ${table}
-     WHERE ${column} = ANY($1::${column === 'id' ? 'uuid' : 'text'}[])`,
-    [ids],
-  )
+  if (fixtures.authorizationIds?.length) {
+    await write(
+      `/* deleteTestOAuthAuthorizationFixtures */ DELETE FROM oauth_authorizations
+     WHERE id = ANY($1::uuid[])`,
+      [fixtures.authorizationIds],
+    )
+  }
+  if (fixtures.githubUserIds?.length) {
+    await write(
+      `/* deleteTestOAuthAuthorizationFixtures */ DELETE FROM github_accounts
+     WHERE github_user_id = ANY($1::text[])`,
+      [fixtures.githubUserIds],
+    )
+  }
+  if (fixtures.facebookUserIds?.length) {
+    await write(
+      `/* deleteTestOAuthAuthorizationFixtures */ DELETE FROM facebook_accounts
+     WHERE facebook_user_id = ANY($1::text[])`,
+      [fixtures.facebookUserIds],
+    )
+  }
+  if (fixtures.xUserIds?.length) {
+    await write(
+      `/* deleteTestOAuthAuthorizationFixtures */ DELETE FROM x_accounts
+     WHERE x_user_id = ANY($1::text[])`,
+      [fixtures.xUserIds],
+    )
+  }
+  if (fixtures.linkedinUserIds?.length) {
+    await write(
+      `/* deleteTestOAuthAuthorizationFixtures */ DELETE FROM linkedin_accounts
+     WHERE linkedin_user_id = ANY($1::text[])`,
+      [fixtures.linkedinUserIds],
+    )
+  }
+  if (fixtures.microsoftUserIds?.length) {
+    await write(
+      `/* deleteTestOAuthAuthorizationFixtures */ DELETE FROM microsoft_accounts
+     WHERE microsoft_user_id = ANY($1::text[])`,
+      [fixtures.microsoftUserIds],
+    )
+  }
+  if (fixtures.googleUserIds?.length) {
+    await write(
+      `/* deleteTestOAuthAuthorizationFixtures */ DELETE FROM google_accounts
+     WHERE google_user_id = ANY($1::text[])`,
+      [fixtures.googleUserIds],
+    )
+  }
+  if (fixtures.userIds?.length) {
+    await write(
+      `/* deleteTestOAuthAuthorizationFixtures */ DELETE FROM users
+     WHERE id = ANY($1::uuid[])`,
+      [fixtures.userIds],
+    )
+  }
 }

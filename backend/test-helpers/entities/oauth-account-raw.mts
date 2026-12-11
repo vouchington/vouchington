@@ -15,26 +15,50 @@ type RawOAuthAccountRow = {
   access_token_expires_at: Date | null
 }
 
+function getTestOAuthAccountRawStatement(provider: OAuthProvider): string {
+  switch (provider) {
+    case 'facebook':
+      return `/* getTestOAuthAccountRaw */ SELECT user_id, facebook_user_email_address AS provider_user_email_address, facebook_user_data AS provider_user_data, access_token_ciphertext AS access_token, NULL AS refresh_token, access_token_expires_at
+     FROM facebook_accounts
+     WHERE facebook_user_id = $1`
+    case 'apple':
+      return `/* getTestOAuthAccountRaw */ SELECT user_id, apple_user_email_address AS provider_user_email_address, apple_user_data AS provider_user_data, NULL AS access_token, NULL AS refresh_token, NULL AS access_token_expires_at
+     FROM apple_accounts
+     WHERE apple_user_id = $1`
+    case 'google':
+      return `/* getTestOAuthAccountRaw */ SELECT user_id, google_user_email_address AS provider_user_email_address, google_user_data AS provider_user_data, NULL AS access_token, NULL AS refresh_token, NULL AS access_token_expires_at
+     FROM google_accounts
+     WHERE google_user_id = $1`
+    case 'x':
+      return `/* getTestOAuthAccountRaw */ SELECT user_id, x_user_email_address AS provider_user_email_address, x_user_data AS provider_user_data, access_token_ciphertext AS access_token, refresh_token_ciphertext AS refresh_token, access_token_expires_at
+     FROM x_accounts
+     WHERE x_user_id = $1`
+    case 'linkedin':
+      return `/* getTestOAuthAccountRaw */ SELECT user_id, linkedin_user_email_address AS provider_user_email_address, linkedin_user_data AS provider_user_data, access_token_ciphertext AS access_token, refresh_token_ciphertext AS refresh_token, access_token_expires_at
+     FROM linkedin_accounts
+     WHERE linkedin_user_id = $1`
+    case 'microsoft':
+      return `/* getTestOAuthAccountRaw */ SELECT user_id, microsoft_user_email_address AS provider_user_email_address, microsoft_user_data AS provider_user_data, access_token_ciphertext AS access_token, refresh_token_ciphertext AS refresh_token, access_token_expires_at
+     FROM microsoft_accounts
+     WHERE microsoft_user_id = $1`
+    case 'github':
+      return `/* getTestOAuthAccountRaw */ SELECT user_id, github_user_email_address AS provider_user_email_address, github_user_data AS provider_user_data, access_token_ciphertext AS access_token, refresh_token_ciphertext AS refresh_token, access_token_expires_at
+     FROM github_accounts
+     WHERE github_user_id = $1`
+    default:
+      throw new Error('Invalid OAuth provider')
+  }
+}
+
 /** Read one owned OAuth fixture with decrypted tokens for deletion and replay assertions. */
 export async function getTestOAuthAccountRaw(
   provider: OAuthProvider,
   providerUserId: string,
 ): Promise<RawOAuthAccountRow | null> {
-  const config = getOAuthTableConfig(provider)
-  let tokenColumns: string
-  if (!config.hasTokenColumns) {
-    tokenColumns = `, NULL AS access_token, NULL AS refresh_token, NULL AS access_token_expires_at`
-  } else if (config.hasRefreshToken) {
-    tokenColumns = `, access_token_ciphertext AS access_token, refresh_token_ciphertext AS refresh_token, access_token_expires_at`
-  } else {
-    tokenColumns = `, access_token_ciphertext AS access_token, NULL AS refresh_token, access_token_expires_at`
-  }
-  const { rows } = await read<RawOAuthAccountRow>(
-    `/* getTestOAuthAccountRaw */ SELECT user_id, ${config.emailColumn} AS provider_user_email_address, ${config.dataColumn} AS provider_user_data${tokenColumns}
-     FROM ${config.table}
-     WHERE ${config.providerUserIdColumn} = $1`,
-    [providerUserId],
-  )
+  getOAuthTableConfig(provider)
+  const { rows } = await read<RawOAuthAccountRow>(getTestOAuthAccountRawStatement(provider), [
+    providerUserId,
+  ])
   const row = rows[0]
   if (!row) return null
   if (row.access_token) {
