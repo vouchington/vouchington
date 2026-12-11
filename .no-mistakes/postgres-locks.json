@@ -5916,6 +5916,12 @@
       "count": 1
     },
     {
+      "file": "backend/services/posts/experience-series-read.mts",
+      "key": "f51563659a4bde4d4192125530475048#1",
+      "reason": "The indexed member lookup composes shared post-visibility predicates into a SELECT with no row locks.",
+      "count": 1
+    },
+    {
       "file": "backend/services/posts/get-visible-collection-rows.mts",
       "key": "8a93666d04699ec5301cd6252b9fbe38#1",
       "reason": "executor SQL could not be resolved",
