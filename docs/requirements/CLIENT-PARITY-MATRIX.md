@@ -44,7 +44,8 @@ viewer can read. Each linked experience must belong to the review author and mat
 The review shows the latest five visible members of a linked series at page load. Readers can
 continue through the series using the experience pages.
 Authors editing a review can use the optional `review_other_anonymity_experiences` list to
-restore or remove previously saved links when switching anonymity.
+restore or remove previously saved links when switching anonymity. The author-only
+`review_saved_experience_link_count` includes preserved links so the picker can reserve space for them.
 Released clients can continue to create, edit, and read reviews with the existing fields.
 Swift and .NET adoption is dependent client work (`pending: true`).
 

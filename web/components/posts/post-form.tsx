@@ -83,6 +83,12 @@ export function PostForm(props: PostFormProps) {
           <ReviewExperiencePicker
             key={String(form.isAnonymous)}
             selected={form.selectedReviewExperiences}
+            preservedLinkCount={Math.max(
+              0,
+              (props.initialReviewExperienceCount ?? 0) -
+                (props.initialReviewExperiences?.[form.isAnonymous ? 'anonymous' : 'named']
+                  .length ?? 0),
+            )}
             onChange={form.handleReviewExperiencesChange}
             isAnonymous={form.isAnonymous}
           />

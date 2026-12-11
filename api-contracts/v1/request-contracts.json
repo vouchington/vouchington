@@ -54169,6 +54169,9 @@
         },
         "review_other_anonymity_experiences": {
           "$ref": "#/components/schemas/ReviewLinkedExperiences"
+        },
+        "review_saved_experience_link_count": {
+          "type": "integer"
         }
       },
       "type": "object"

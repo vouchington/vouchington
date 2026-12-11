@@ -86,6 +86,10 @@ export async function EditPostPage({ id, postType, title }: Props) {
           communityVisibility={communityData?.community.visibility}
           initialExperienceTopic={initialExperienceTopic}
           initialReviewExperiences={initialReviewExperiences}
+          initialReviewExperienceCount={
+            postData.review_saved_experience_link_count ??
+            linkedExperiences.length + otherAnonymityExperiences.length
+          }
           initialDiscussionCategories={initialDiscussionCategories}
         />
       ) : null}

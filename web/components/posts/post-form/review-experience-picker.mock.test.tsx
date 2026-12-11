@@ -100,4 +100,23 @@ describe('ReviewExperiencePicker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Choose experiences' }))
     expect(await screen.findByText('No matching experiences.')).toBeInTheDocument()
   })
+
+  it('reserves room for saved links outside the current selection', async () => {
+    const named = { id: 'named', title: 'A named experience', is_anonymous: false }
+    fetchPosts.mockResolvedValueOnce({
+      posts: { named },
+      results: [{ id: named.id }],
+      page_info: { has_next_page: false, end_cursor: null },
+    })
+    render(
+      <ReviewExperiencePicker
+        isAnonymous={false}
+        selected={[]}
+        preservedLinkCount={1}
+        onChange={vi.fn<VitestLooseMock>()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Choose experiences' }))
+    expect(await screen.findByRole('checkbox', { name: named.title })).toBeDisabled()
+  })
 })

@@ -133,7 +133,9 @@ describe('review experience links', () => {
       expect.objectContaining({ id: first.id }),
     ])
     expect(hidden.body.review_other_anonymity_experiences).toBeUndefined()
+    expect(hidden.body.review_saved_experience_link_count).toBeUndefined()
     const editorDetail = await editor.get(path).expect(200)
+    expect(editorDetail.body.review_saved_experience_link_count).toBe(2)
     expect(editorDetail.body.review_other_anonymity_experiences).toEqual([
       expect.objectContaining({ id: second.id, title: second.title }),
     ])
@@ -145,16 +147,26 @@ describe('review experience links', () => {
     const restored = await visitor.get(path).expect(200)
     expect(restored.body.review_linked_experiences).toEqual(expanded.body.review_linked_experiences)
 
+    await editor
+      .patch(path)
+      .send({ review_experience_ids: [first.id, second.id, followUp.id] })
+      .expect(200)
     const restoreLimit = overrideDynamicConfigFieldsForTest(postContentLimitsConfig, {
       review_experience_links_max_items: 1,
     })
     try {
+      const aboveNewLimit = await visitor.get(path).expect(200)
+      expect(aboveNewLimit.body.review_linked_experiences).toHaveLength(3)
       await editor
         .patch(path)
         .send({ review_experience_ids: [first.id, second.id] })
+        .expect(200)
+      await editor
+        .patch(path)
+        .send({ review_experience_ids: [first.id, followUp.id] })
         .expect(422)
-      const aboveNewLimit = await visitor.get(path).expect(200)
-      expect(aboveNewLimit.body.review_linked_experiences).toEqual(
+      const afterRemoval = await visitor.get(path).expect(200)
+      expect(afterRemoval.body.review_linked_experiences).toEqual(
         expanded.body.review_linked_experiences,
       )
       await editor

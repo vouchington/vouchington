@@ -13,12 +13,13 @@ import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import type { Post, PostType } from './types.mts'
 import { getExperienceSeriesPreviews } from './experience-series-read.mts'
 
+const STORED_LINK_LIMIT = POST_CONTENT_LIMITS_MAX_VALUES.review_experience_links_max_items
+
 export function assertReviewExperienceLinkInput(postType: PostType, ids: unknown): void {
   if (ids === undefined) return
   assert(postType === 'review', 422, 'Only reviews can link experiences')
   assert(Array.isArray(ids), 422, 'Invalid linked experience IDs')
-  const { review_experience_links_max_items: maxLinks } = getPostContentLimitsConfig()
-  assert(ids.length <= maxLinks, 422, `A review can link up to ${maxLinks} experiences`)
+  assert(ids.length <= STORED_LINK_LIMIT, 422, 'Too many linked experiences')
   const supplied: unknown[] = ids
   assert(
     supplied.every((id): id is string => typeof id === 'string' && isUUID(id)),
@@ -56,7 +57,7 @@ export async function replaceReviewExperienceLinks(
       buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer),
     ).append(sql`))
         ORDER BY link.experience_post_id ASC NULLS LAST
-        LIMIT ${POST_CONTENT_LIMITS_MAX_VALUES.review_experience_links_max_items}
+        LIMIT ${STORED_LINK_LIMIT}
       )`),
     options,
   )
@@ -76,13 +77,15 @@ export async function replaceReviewExperienceLinks(
         FROM review_experience_links
         WHERE review_post_id = ${reviewPostId}
         ORDER BY experience_post_id ASC NULLS LAST
-        LIMIT ${POST_CONTENT_LIMITS_MAX_VALUES.review_experience_links_max_items}
+        LIMIT ${STORED_LINK_LIMIT}
       ), resulting_links AS (
         SELECT post_id FROM existing_links
         UNION
         SELECT post_id FROM eligible
       ), capacity AS (
-        SELECT COUNT(*) <= ${maxLinks} AS within_limit FROM resulting_links
+        SELECT COUNT(*) <= ${maxLinks} OR NOT EXISTS (
+          SELECT post_id FROM eligible EXCEPT SELECT post_id FROM existing_links
+        ) AS within_limit FROM resulting_links
       ), inserted AS (
         INSERT INTO review_experience_links (review_post_id, experience_post_id)
         SELECT ${reviewPostId}, post_id FROM eligible
@@ -98,7 +101,7 @@ export async function replaceReviewExperienceLinks(
     422,
     'Choose your own experiences with the same anonymity as the review',
   )
-  assert(rows[0].within_limit, 422, `A review can link up to ${maxLinks} experiences`)
+  assert(rows[0].within_limit, 422, `The review experience link limit is ${maxLinks}`)
 }
 
 type ReviewLinkPost = Pick<Post, 'id' | 'post_type' | 'clearance_status' | 'created_by_id'>
@@ -109,14 +112,29 @@ export function reviewExperienceSidecars(
   canUpdatePost: boolean,
 ) {
   const includeEditableLinks =
-    canUpdatePost && !!currentUser && currentUser.id === post.created_by_id
+    post.post_type === 'review' && canUpdatePost && currentUser?.id === post.created_by_id
   const links = readReviewLinkedExperiences(currentUser, post, includeEditableLinks)
   return {
     review_linked_experiences: links.then(result => result?.linkedExperiences),
     review_other_anonymity_experiences: includeEditableLinks
       ? links.then(result => result?.otherAnonymityExperiences)
       : undefined,
+    review_saved_experience_link_count: includeEditableLinks
+      ? countSavedReviewExperienceLinks(post.id)
+      : undefined,
   }
+}
+
+async function countSavedReviewExperienceLinks(reviewPostId: string): Promise<number> {
+  const { rows } = await write<{ count: number }>(sql`/* countSavedReviewExperienceLinks */
+    SELECT COUNT(*)::int AS count FROM (
+      SELECT link.experience_post_id FROM review_experience_links link
+      JOIN posts ON posts.id = link.experience_post_id
+      WHERE link.review_post_id = ${reviewPostId} AND posts.deleted_at IS NULL
+      ORDER BY link.experience_post_id ASC NULLS LAST
+      LIMIT ${STORED_LINK_LIMIT}
+    ) saved_links`)
+  return rows[0]!.count
 }
 
 export async function getReviewLinkedExperiences(
@@ -158,9 +176,7 @@ async function readReviewLinkedExperiences(
       .append(buildDirectPostEligibilityFilter('review', 'review_access', viewer))
       .append(sql`) AND `)
       .append(buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer))
-      .append(
-        sql` ORDER BY link.experience_post_id DESC LIMIT ${POST_CONTENT_LIMITS_MAX_VALUES.review_experience_links_max_items}`,
-      ),
+      .append(sql` ORDER BY link.experience_post_id DESC LIMIT ${STORED_LINK_LIMIT}`),
   )
   const linkedExperiences: ReviewLinkedExperience[] = []
   const otherAnonymityExperiences: ReviewLinkedExperience[] = []

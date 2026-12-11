@@ -13,10 +13,12 @@ import onError from '@/lib/on-error'
 export function ReviewExperiencePicker({
   isAnonymous,
   selected,
+  preservedLinkCount = 0,
   onChange,
 }: {
   isAnonymous: boolean
   selected: ReviewLinkedExperience[]
+  preservedLinkCount?: number
   onChange: (experiences: ReviewLinkedExperience[]) => void
 }) {
   const t = useTranslations()
@@ -31,7 +33,7 @@ export function ReviewExperiencePicker({
   if (!userId) return null
   const experiences = new Map([...selected, ...candidates].map(item => [item.id, item]))
   const selectedIds = new Set(selected.map(item => item.id))
-  const hasRoom = maxLinks === undefined || selected.length < maxLinks
+  const hasRoom = maxLinks === undefined || selected.length + preservedLinkCount < maxLinks
 
   async function handleLoadMore() {
     if (requestRef.current || after === null) return
