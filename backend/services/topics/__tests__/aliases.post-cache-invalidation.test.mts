@@ -1,4 +1,5 @@
 import { caches } from '@services/entity-cache/caches'
+import { readPostCacheRowForTest } from '@voucha/test-helpers/entities/post-cache-row'
 import { refresh } from '../../entity-fetch/refresh.mts'
 import { background } from '@queues/background/queues'
 import { NOTIFICATIONS_RECONCILE_POST_JOB } from '@queues/background/enqueues/notifications-jobs'
@@ -272,7 +273,8 @@ async function createCachedAliasPosts(
 }
 
 async function cachePosts(postIds: string[]): Promise<void> {
-  await Promise.all(postIds.map(postId => caches.posts.set(postId, { stale: true })))
+  const rows = await Promise.all(postIds.map(postId => readPostCacheRowForTest(postId)))
+  await Promise.all(postIds.map((postId, index) => caches.posts.set(postId, rows[index])))
   await Promise.all(
     postIds.map(async postId => expect(await caches.posts.get(postId)).not.toBeNull()),
   )

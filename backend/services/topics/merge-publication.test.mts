@@ -11,6 +11,7 @@ import { captureAddedPublicationEffectsForScope } from '@voucha/test-helpers/pub
 import { POST_PUBLICATION_EFFECTS_JOB } from '@queues/background/enqueues/post-publication-jobs'
 import { backgroundQueue as postPublicationQueue } from '@voucha/test-helpers/shared-background-queue'
 import { caches } from '@services/entity-cache/caches'
+import { readPostCacheRowForTest } from '@voucha/test-helpers/entities/post-cache-row'
 import type { PostPublicationEffectsJobData } from '@voucha/types/post-publication'
 import { processApplyPostPublicationEffects } from '../../workers/post-publication/processors/direct-effects.mts'
 import {
@@ -57,7 +58,7 @@ describe('topic merge publication capture', () => {
     expect((await listLiveItemSourceFeedsPage(item.id, null)).ids).toContain(feed.id)
 
     await Promise.all([
-      caches.posts.set(post.id, 'stale post'),
+      readPostCacheRowForTest(post.id).then(row => caches.posts.set(post.id, row)),
       caches.rss_feeds.set(feed.id, 'stale feed'),
     ])
     const admitted: Array<{ id: string; data: PostPublicationEffectsJobData }> = []
