@@ -41,7 +41,11 @@
       "includeEntryExports": true,
     },
     "backend": {
-      "entry": ["dev.mts"],
+      "entry": [
+        "dev.mts",
+        // Passed to dependency-cruiser by the Vitest setup reachability test.
+        "dependency-cruiser-rules/__tests__/fixtures/setup-reachability/route-setup.mts",
+      ],
       "project": ["**/*.mts"],
     },
     "backend/md": {
@@ -311,6 +315,8 @@
         // (test-helpers/vitest-config/storybook-browser-project.mts), never a static import;
         // same pattern as the root workspace's string-valued Vitest runner entry.
         "test-helpers/vitest.setup.fake-timer-guard.mts",
+        // Passed to dependency-cruiser by the Vitest setup reachability test.
+        "test-helpers/fixtures/vitest-setup-reachability/web-setup.mts",
       ],
       // Next route exports and browser-loaded workers have external consumers.
       "includeEntryExports": false,

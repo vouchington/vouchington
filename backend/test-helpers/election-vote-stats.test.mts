@@ -2,10 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getOrCreateQueue } from '@vouchington/worker-runtime/testing'
 import { BACKGROUND_QUEUE_NAME } from '../queues/background/config.mts'
 import { VOTE_AGGREGATION_UPDATE_ELECTION_JOB } from '../queues/background/enqueues/vote-aggregation-jobs.mts'
-import {
-  getSharedBackgroundWorker,
-  settleSharedBackgroundJobs,
-} from '../../test-helpers/shared-background-worker.mts'
+import { settleSharedBackgroundJobs } from '../../test-helpers/shared-background-job-settlement.mts'
+import { getSharedBackgroundWorker } from '../../test-helpers/shared-background-worker.mts'
 import { onceElectionVoteStatsCompleted } from './election-vote-stats.mts'
 import { entityRelationMetadatum } from '../types/entities/entity-relations-metadata.mts'
 import type {
