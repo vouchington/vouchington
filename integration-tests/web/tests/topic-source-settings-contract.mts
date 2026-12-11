@@ -51,48 +51,26 @@ describe('typed source management contracts', () => {
     expectAboutSettings(about.html, about.response.url)
   })
 
-  it('rejects source settings for typed non-source topics', async () => {
+  // One page request per case, like the about settings cases above: seven requests in one case
+  // left too little of the five-second budget for a slow moment on a shared CI runner.
+  async function sourceSettingsStatus(slug: string, id: string): Promise<number> {
     await authenticateAdminWithVerifiedMfa(client)
-    const bankAccount = await createTestTopic({ topic_type: 'bank_account' })
-    const instance = await createTestTopic({ topic_type: 'fediverse_instance' })
-    const options = { userAgent: PLAYWRIGHT_CHROME_UA }
+    const response = await client.request(`/${slug}/${id}/settings/source`, {
+      userAgent: PLAYWRIGHT_CHROME_UA,
+    })
+    return response.status
+  }
 
-    expect(
-      (await client.request(`/bank-account/${bankAccount.id}/settings/source`, options)).status,
-    ).toBe(404)
-    expect((await client.request(`/instance/${instance.id}/settings/source`, options)).status).toBe(
-      404,
-    )
-    expect(
-      (await client.request(`/card/${SEEDED_IDS.topic}/settings/source`, options)).status,
-    ).toBe(404)
-    expect(
-      (
-        await client.request(
-          `/rewards-program/${SEEDED_IDS.rewardsProgram}/settings/source`,
-          options,
-        )
-      ).status,
-    ).toBe(404)
-    expect(
-      (
-        await client.request(
-          `/rewards-program-status/${SEEDED_IDS.rewardsProgramStatus}/settings/source`,
-          options,
-        )
-      ).status,
-    ).toBe(404)
-    expect(
-      (
-        await client.request(
-          `/referral-program/${SEEDED_IDS.referralProgram}/settings/source`,
-          options,
-        )
-      ).status,
-    ).toBe(404)
-    expect(
-      (await client.request(`/topic/${SEEDED_IDS.genericTopic}/settings/source`, options)).status,
-    ).toBe(404)
+  it.each(seededAboutTopics)('rejects source settings for a %s topic', async (slug, id) => {
+    expect(await sourceSettingsStatus(slug, id)).toBe(404)
+  })
+
+  it.each([
+    ['bank-account', 'bank_account'],
+    ['instance', 'fediverse_instance'],
+  ] as const)('rejects source settings for a %s topic', async (slug, topicType) => {
+    const topic = await createTestTopic({ topic_type: topicType })
+    expect(await sourceSettingsStatus(slug, topic.id)).toBe(404)
   })
 
   it('renders source settings for an RSS feed', async () => {
