@@ -18,7 +18,7 @@ export async function syncPostExperienceTopicsInTransaction(
       DELETE FROM post_experience_topics
       WHERE post_id = ${post.id} AND topic_id IN (
         SELECT topic_id FROM post_experience_topics
-        WHERE post_id = ${post.id}
+        WHERE post_id = ${post.id} AND topic_id <> ALL(${newTopicIds}::uuid[])
         ORDER BY topic_id
         LIMIT ${POST_CONTENT_LIMITS_MAX_VALUES.experience_topic_ids_max_items}
       )`,

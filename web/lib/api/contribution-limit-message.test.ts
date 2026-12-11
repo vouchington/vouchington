@@ -133,6 +133,18 @@ describe('getContributionLimitDisplayMessages', () => {
   it('leaves other errors alone', () => {
     expect(getContributionLimitDisplayMessages(t, 'en-US', new Error('x'), 'post')).toEqual({})
   })
+
+  it('localizes the posting cooldown with its retry time', () => {
+    const error = new ApiError('Please wait before posting again.', 429, {
+      code: 'POSTING_COOLDOWN',
+      retry_after_seconds: 540,
+      can_upgrade: true,
+    })
+    expect(getContributionLimitDisplayMessages(t, 'en-US', error, 'comment')).toEqual({
+      POSTING_COOLDOWN: 'You have reached the commenting limit. You can try again in 9 minutes.',
+    })
+    expect(readContributionQuotaError(t, 'en-US', error, 'comment')?.canUpgrade).toBe(false)
+  })
 })
 
 describe('readContributionQuotaError', () => {

@@ -180,3 +180,11 @@ export async function addTopHashtagRssFeedSourceForTest({
     [rssFeedId, rssFeedItemId],
   )
 }
+export async function getPostHashtagSourceIdsForTest(postId: string): Promise<string[]> {
+  const { rows } = await write<{ id: string }>(
+    `/* getPostHashtagSourceIdsForTest */
+      SELECT id FROM post_topic_alias_sources WHERE post_id = $1 ORDER BY id`,
+    [postId],
+  )
+  return rows.map(row => row.id)
+}

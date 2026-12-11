@@ -3,7 +3,8 @@ import type { ContentProvenance } from '@voucha/types/entities/content-provenanc
 import type { PrivateUser } from '@services/users/types'
 import type { CreatePostInput } from './types.mts'
 import type { ContributionLimitMembershipPlan } from '@services/contribution-gating/limit-types'
-import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
+import { runWithTransaction } from '@data-stores/psql/run-with-transaction'
 import { getMinUUIDv7ForParentHistory } from '@modules/utils/ids'
 import createHttpError from 'http-errors'
 import type { CommunityPostReview } from '@services/communities/types'
@@ -23,6 +24,12 @@ import { lockActivePostAuthorImageAdmission } from './create/active-author.mts'
 import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
 import { assertDelegatedPostActorActive } from './authorization.mts'
 import { finalizePreparedPost } from './create/finalize.mts'
+import { assertPostingCooldown } from './create/posting-cooldown.mts'
+import {
+  postTypeCooldownApplies,
+  admissionPostTypeCooldownEnabled,
+} from '@services/user-rate-limits/config'
+import { throwPostCreationError } from './create/transaction-error.mts'
 export const preparePostWithCommunityReviews = async (
   creator: PrivateUser,
   provenance: ContentProvenance,
@@ -48,6 +55,7 @@ export const preparePostWithCommunityReviews = async (
   let sourceUrlId: string | undefined
   let updates: CreatePostInput = input
   const delegated = options.delegated
+  const cooldownEnabled = !options.query && postTypeCooldownApplies(defaults.postType)
   const createInTransaction = async (query: TransactionQuery) => {
     if (assessment && 'value' in assessment) {
       await prepareUrlHostnamesForOwnedMutation(
@@ -139,6 +147,13 @@ export const preparePostWithCommunityReviews = async (
       postType: defaults.postType,
       updates,
     })
+    if (cooldownEnabled || admissionPostTypeCooldownEnabled())
+      await assertPostingCooldown(creator, membershipPlan, {
+        postId: insertedPost.id,
+        postType: defaults.postType,
+        rootId: scope.rootId,
+        query,
+      })
     communityReviews = sideEffects.communityReviews
     await recordCreatedPostPublicationChange(
       query,
@@ -150,27 +165,11 @@ export const preparePostWithCommunityReviews = async (
     await recomputePostHackerNewsFlag(insertedPost.id, queryOptions)
     return getPostByAny(insertedPost.id, queryOptions)
   }
-  async function createInOwnedTransaction() {
-    await using query = await beginTransaction()
-    const result = await createInTransaction(query)
-    await query.commit()
-    return result
-  }
-  const post = await (
-    options.query ? createInTransaction(options.query) : createInOwnedTransaction()
-  ).catch((err: unknown) => {
-    const pgError = err as { code?: string; constraint?: string }
-    if (pgError.code === '23503') {
-      if (
-        pgError.constraint === 'post_review_topic_ratings_topic_id_fkey' ||
-        pgError.constraint === 'post_experience_topics_topic_id_fkey'
-      ) {
-        throw createHttpError(422, 'Topic not found')
-      }
-      throw createHttpError(422, 'Image not found or not complete')
-    }
-    throw err
-  })
+  const createOwned = () =>
+    runWithTransaction(undefined, createInTransaction, { serializable: cooldownEnabled })
+  const post = await (options.query ? createInTransaction(options.query) : createOwned()).catch(
+    (err: unknown) => throwPostCreationError(err, cooldownEnabled),
+  )
   const response = { post: post!, communityReviews }
   const finalize = async () => {
     void enqueueReconcileMediaDeliveryRegistry()

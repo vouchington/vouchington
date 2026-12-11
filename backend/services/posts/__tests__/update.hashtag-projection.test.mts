@@ -5,6 +5,7 @@ import {
   createTestUser,
   createTestUserWithAge,
   getPostHashtagSourceContributorIdsForTest,
+  getPostHashtagSourceIdsForTest,
   getPostHashtagSourcesForTest,
   insertTestTopic,
   restoreUser,
@@ -24,6 +25,41 @@ describe('updatePost hashtag projection', () => {
 
   beforeAll(async () => {
     creator = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+  })
+
+  it('preserves the hashtag timestamp when moving it from the title to the body', async () => {
+    const alias = `moved-${createRandomString(8).toLowerCase()}`
+    const post = await createPost(creator, WEB_PROVENANCE, {
+      post_type: 'discussion',
+      title: `Discussion #${alias}`,
+    })
+    const original = await getPostHashtagSourceIdsForTest(post.id)
+    expect(original).toHaveLength(1)
+
+    await updatePost(creator, post, { title: 'Discussion', markdown: `About #${alias}` })
+
+    expect(await getPostHashtagSourceIdsForTest(post.id)).toEqual(original)
+    expect(await getPostHashtagSourcesForTest(post.id)).toEqual([
+      { alias, authored_token: `#${alias}`, source: 'markdown' },
+    ])
+  })
+
+  it('preserves the original hashtag timestamp when only a newer source remains', async () => {
+    const alias = `retained-${createRandomString(8).toLowerCase()}`
+    const post = await createPost(creator, WEB_PROVENANCE, {
+      post_type: 'discussion',
+      title: `Discussion #${alias}`,
+    })
+    const original = await getPostHashtagSourceIdsForTest(post.id)
+    const updated = await updatePost(creator, post, { markdown: `About #${alias}` })
+    expect(await getPostHashtagSourceIdsForTest(post.id)).toHaveLength(2)
+
+    await updatePost(creator, updated, { title: 'Discussion' })
+
+    expect(await getPostHashtagSourceIdsForTest(post.id)).toEqual(original)
+    expect(await getPostHashtagSourcesForTest(post.id)).toEqual([
+      { alias, authored_token: `#${alias}`, source: 'markdown' },
+    ])
   })
 
   it('rebuilds hashtag sources from the locked current row when callers hold stale posts', async () => {

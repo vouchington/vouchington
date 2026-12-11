@@ -1,25 +1,31 @@
+import { enqueueOnPostUpdated } from '@queues/entity-listeners/enqueues'
+import { enqueueBulkEvaluateRssFeedDiscoverability } from '@queues/rss-feed-maintenance/enqueues/discoverability'
+import { searchRssFeedIdsByTopicIds } from '@services/rss-feeds/search-by-topic-ids'
+import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
+import onError from '@modules/on-error'
 import type { PrivateUser } from '@services/users/types'
 import type { Post } from './types.mts'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import { getPostContentLimitsConfig } from '@services/post-content-limits'
 import { currentUserCanUpdatePost } from './authorization.mts'
-import { enqueueOnPostUpdated } from '@queues/entity-listeners/enqueues'
-import { enqueueBulkEvaluateRssFeedDiscoverability } from '@queues/rss-feed-maintenance/enqueues/discoverability'
-import { searchRssFeedIdsByTopicIds } from '@services/rss-feeds/search-by-topic-ids'
 import { assertReviewTopicsAllowReviews } from './validate-review-topic-ratings.mts'
 import assert from 'http-assert'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
+import { assertRatingCountBelowLimit, assertRatingsNotAllSame } from './post-ratings/validation.mts'
 import { deletePostRatingRecord } from './post-ratings/delete.mts'
 import { createPostRevision } from '@services/post-revisions'
 import { recordPostPublicationChange } from '@services/post-publication'
-import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
-import onError from '@modules/on-error'
 import { lockDelegatedPostThread } from './delegated-write-locks.mts'
 import { invalidatePostProofVerification } from './invalidate-proof-verification.mts'
+import { runWithTransaction } from '@data-stores/psql/run-with-transaction'
+import type { ContributionLimitMembershipPlan } from '@services/contribution-gating/limit-types'
+import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
+import { assertPostingCooldown } from './create/posting-cooldown.mts'
+import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
 
-async function settlePostRatingEffects(postId: string, topicIds: string[]): Promise<void> {
+export async function settlePostRatingEffects(postId: string, topicIds: string[]): Promise<void> {
   const entityAdmission = awaitReportedEnqueueAdmission(() => enqueueOnPostUpdated(postId))
   try {
     const rssFeedIds = await searchRssFeedIdsByTopicIds(topicIds)
@@ -30,25 +36,13 @@ async function settlePostRatingEffects(postId: string, topicIds: string[]): Prom
   await entityAdmission
 }
 
-async function assertRatingsNotAllSame(query: TransactionQuery, postId: string) {
-  const { rows } = await query(sql`/* assertRatingsNotAllSame */
-    SELECT COUNT(*) AS total, COUNT(DISTINCT rating) AS distinct_ratings
-    FROM post_review_topic_ratings
-    WHERE post_id = ${postId}
-  `)
-  const total = Number(rows[0].total)
-  const distinctRatings = Number(rows[0].distinct_ratings)
-  assert(
-    total < 2 || distinctRatings > 1,
-    422,
-    'Ratings must not all be the same when comparing multiple topics',
-  )
-}
+type NewPostRating = { topic_id: string; rating: number; order_index: number }
 
 export async function addPostRating(
   user: PrivateUser,
   post: Post,
-  input: { topic_id: string; rating: number; order_index: number },
+  input: NewPostRating,
+  membershipPlan: ContributionLimitMembershipPlan = null,
 ) {
   assert(currentUserCanUpdatePost(user, post), 403, 'Forbidden')
   assert(post.post_type === 'review', 422, 'Post is not a review')
@@ -63,9 +57,24 @@ export async function addPostRating(
     422,
     'order_index must be a non-negative integer',
   )
-  const { review_topic_ratings_max_items } = getPostContentLimitsConfig()
+  const checkCooldown = postTypeCooldownApplies('review')
+  await runWithTransaction(
+    undefined,
+    query => addPostRatingInTransaction(query, user, post, input, membershipPlan, checkCooldown),
+    { serializable: true },
+  ).catch(throwPostWriteSerializationConflict)
+  await settlePostRatingEffects(post.id, [input.topic_id])
+}
 
-  await using query = await beginTransaction()
+async function addPostRatingInTransaction(
+  query: TransactionQuery,
+  user: PrivateUser,
+  post: Post,
+  input: NewPostRating,
+  membershipPlan: ContributionLimitMembershipPlan,
+  checkCooldown: boolean,
+) {
+  const { review_topic_ratings_max_items } = getPostContentLimitsConfig()
   await lockDelegatedPostThread(post.id, { query })
   await Promise.all([
     assertReviewTopicsAllowReviews([input.topic_id], { query }),
@@ -85,6 +94,16 @@ export async function addPostRating(
     if (pgError.code === '23503') throw createHttpError(422, 'Topic not found')
     throw err
   }
+  if (checkCooldown && post.created_by_id) {
+    await assertPostingCooldown(user, membershipPlan, {
+      authorId: post.created_by_id,
+      postId: post.id,
+      postType: 'review',
+      addedRatingTopicIds: [input.topic_id],
+      query,
+      rootId: null,
+    })
+  }
   // ast-grep-ignore: no-three-sequential-awaits -- validate the rating before invalidating verification and recording the revision and publication.
   await assertRatingsNotAllSame(query, post.id)
   await invalidatePostProofVerification(post.id, { query })
@@ -100,26 +119,6 @@ export async function addPostRating(
     reason: 'post_ratings_changed',
     impactedTopicIds: [input.topic_id],
   })
-  await query.commit()
-
-  await settlePostRatingEffects(post.id, [input.topic_id])
-}
-
-async function assertRatingCountBelowLimit(
-  query: TransactionQuery,
-  postId: string,
-  maxItems: number,
-) {
-  const { rows } = await query(sql`/* assertRatingCountBelowLimit */
-    SELECT COUNT(*)::int AS total
-    FROM post_review_topic_ratings
-    WHERE post_id = ${postId}
-  `)
-  assert(
-    Number(rows[0].total) < maxItems,
-    422,
-    `Review topic ratings must not exceed ${maxItems} items`,
-  )
 }
 
 export async function updatePostRating(

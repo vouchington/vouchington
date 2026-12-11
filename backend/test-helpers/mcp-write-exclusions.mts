@@ -1,4 +1,4 @@
-import type { WriteExclusion } from './mcp-write-exclusions-builder.mts'
+import { exclusions, type WriteExclusion } from './mcp-write-exclusions-builder.mts'
 import { accountExclusions } from './mcp-write-exclusions-account.mts'
 import { adminApiExclusions } from './mcp-write-exclusions-admin-api.mts'
 import { copyrightExclusions } from './mcp-write-exclusions-copyright.mts'
@@ -15,4 +15,9 @@ export const writeExclusions: readonly WriteExclusion[] = [
   ...mcpProtocolExclusions,
   ...copyrightExclusions,
   ...accountExclusions,
+  ...exclusions(
+    'recorded-no-tool',
+    'Atomic replacement is used by the web review editor; MCP retains its individual rating operations.',
+    ['PUT /posts/:idOrSlug/ratings'],
+  ),
 ]

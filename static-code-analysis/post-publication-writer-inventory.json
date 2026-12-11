@@ -14,6 +14,7 @@
     "backend/services/posts/archive.mts",
     "backend/services/posts/post-ratings.mts",
     "backend/services/posts/post-ratings/delete.mts",
+    "backend/services/posts/post-ratings/replace.mts",
     "backend/services/post-clearance/check-clearance.mts",
     "backend/services/post-clearance/reset-clearance.mts",
     "backend/services/post-clearance/set-status.mts",
@@ -152,6 +153,10 @@
     {
       "path": "backend/services/posts/images.mts",
       "reason": "image attachment lifecycle does not alter public eligibility"
+    },
+    {
+      "path": "backend/services/posts/proof-upload.mts",
+      "reason": "A first proof upload advances the locked post row version without changing its values or publication eligibility."
     },
     {
       "path": "backend/services/posts/update/post-update-query.mts",

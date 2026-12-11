@@ -6,6 +6,7 @@ import onError from '@modules/on-error'
 import { createRequestClientInfoListener } from '@modules/request-client-info/listener'
 import {
   CONTRIBUTION_QUOTA_EXCEEDED,
+  POSTING_COOLDOWN,
   STRUCTURED_DATA_FIELD_REQUIRED,
   STRUCTURED_DATA_INVALID,
 } from '@modules/on-error/error-codes'
@@ -51,6 +52,7 @@ if (!cfWorkerSecret) {
 }
 
 const app = createVouchaApiApp()
+const contributionRetryCodes = new Set([CONTRIBUTION_QUOTA_EXCEEDED, POSTING_COOLDOWN])
 
 export default app
 
@@ -113,11 +115,11 @@ app.errorHandler((ctx, error: unknown) => {
   ctx.setStatus(status)
   if (isBotChallengeRequiredError(error)) {
     ctx.json({ ...body, action: error.action })
-  } else if (status === 429 && body.code === CONTRIBUTION_QUOTA_EXCEEDED) {
+  } else if (status === 429 && contributionRetryCodes.has(body.code ?? '')) {
     ctx.json({
       ...body,
       ...(retryAfterSeconds !== undefined ? { retry_after_seconds: retryAfterSeconds } : {}),
-      ...(ctx.currentUser
+      ...(body.code === CONTRIBUTION_QUOTA_EXCEEDED && ctx.currentUser
         ? {
             can_upgrade: canUpgradeContributionLimit(
               ctx.currentUser,

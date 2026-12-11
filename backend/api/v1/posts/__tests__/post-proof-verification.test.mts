@@ -162,5 +162,22 @@ describe('proof verification follows the post details', () => {
     await proof.reviewFile()
     await proof.authorRequest.delete(secondRatingPath).expect(204)
     await proof.expectVerified(false)
+
+    const verifiedProofId = await proof.reviewFile()
+    const ratingsPath = `${proof.path}/ratings`
+    const firstRating = { topic_id: first.id, rating: 3, order_index: 1 }
+    const reorderedRating = { ...firstRating, order_index: 0 }
+    await proof.authorRequest
+      .put(ratingsPath)
+      .send({ expected_ratings: [firstRating], ratings: [reorderedRating] })
+      .expect(204)
+    await proof.expectVerified(true)
+
+    await proof.authorRequest
+      .put(ratingsPath)
+      .send({ expected_ratings: [reorderedRating], ratings: [{ ...reorderedRating, rating: 5 }] })
+      .expect(204)
+    await proof.expectVerified(false)
+    await proof.verify(verifiedProofId).expect(409)
   })
 })

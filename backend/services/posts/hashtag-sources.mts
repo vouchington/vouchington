@@ -45,30 +45,69 @@ export async function replacePostHashtagSources(
   sources: PostHashtagSource[],
   options: QueryOptions,
 ): Promise<void> {
-  await write(
+  const aliasIds = sources.map(source => source.aliasId)
+  const sourceKinds = sources.map(source => source.source)
+  const deleteRemoved = write<{
+    id: string
+    topic_alias_id: string
+    contributor_user_id: string
+  }>(
     `/* syncPostHashtagCategoriesInTransaction.clearSources */
       -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by post_topic_alias_sources_post_id_topic_alias_id_source_key; a LIMIT would leave stale rows. MAX_MANUAL_TAGS = 20 and the three unique source kinds give up to 60 rows per post.
-      DELETE FROM post_topic_alias_sources WHERE post_id = $1`,
-    [postId],
+      DELETE FROM post_topic_alias_sources previous
+      WHERE previous.post_id = $1
+        AND NOT EXISTS (
+          SELECT 1 FROM unnest($2::uuid[], $3::post_topic_alias_source_types[]) current(topic_alias_id, source)
+          WHERE current.topic_alias_id = previous.topic_alias_id AND current.source = previous.source
+        )
+      RETURNING id, topic_alias_id, contributor_user_id`,
+    [postId, aliasIds, sourceKinds],
     options,
   )
-  if (sources.length === 0) return
+  if (sources.length === 0) {
+    await deleteRemoved
+    return
+  }
+  const { rows: removed } = await deleteRemoved
+  const removedByAge = removed.toSorted((left, right) => left.id.localeCompare(right.id))
+  const sourceIds = sources.map(source => {
+    const previous = removedByAge.findIndex(
+      row =>
+        row.topic_alias_id === source.aliasId && row.contributor_user_id === source.contributorId,
+    )
+    // Transfer the timestamp to a surviving source while the hashtag remains attached.
+    return previous < 0 ? null : removedByAge.splice(previous, 1)[0]!.id
+  })
   await write(
     `/* syncPostHashtagCategoriesInTransaction.insertSources */
-      INSERT INTO post_topic_alias_sources (post_id, topic_alias_id, contributor_user_id, source, authored_token)
-      SELECT $1, topic_alias_id, contributor_user_id, source, authored_token
-      FROM unnest($2::uuid[], $3::uuid[], $4::post_topic_alias_source_types[], $5::text[]) AS input(
+      INSERT INTO post_topic_alias_sources (post_id, topic_alias_id, contributor_user_id, source, authored_token, id)
+      SELECT $1, topic_alias_id, contributor_user_id, source, authored_token, COALESCE(id, uuidv7())
+      FROM unnest($2::uuid[], $3::uuid[], $4::post_topic_alias_source_types[], $5::text[], $6::uuid[]) AS input(
         topic_alias_id,
         contributor_user_id,
         source,
-        authored_token
-      )`,
+        authored_token,
+        id
+      )
+      ORDER BY topic_alias_id ASC NULLS LAST, source ASC NULLS LAST
+      ON CONFLICT (post_id, topic_alias_id, source) DO UPDATE SET
+        id = CASE WHEN post_topic_alias_sources.contributor_user_id = EXCLUDED.contributor_user_id
+          THEN LEAST(post_topic_alias_sources.id, EXCLUDED.id)
+          ELSE post_topic_alias_sources.id
+        END,
+        contributor_user_id = EXCLUDED.contributor_user_id,
+        authored_token = EXCLUDED.authored_token
+      WHERE (post_topic_alias_sources.contributor_user_id, post_topic_alias_sources.authored_token)
+        IS DISTINCT FROM (EXCLUDED.contributor_user_id, EXCLUDED.authored_token)
+        OR (post_topic_alias_sources.contributor_user_id = EXCLUDED.contributor_user_id
+          AND EXCLUDED.id < post_topic_alias_sources.id)`,
     [
       postId,
-      sources.map(source => source.aliasId),
+      aliasIds,
       sources.map(source => source.contributorId),
-      sources.map(source => source.source),
+      sourceKinds,
       sources.map(source => source.authored),
+      sourceIds,
     ],
     options,
   )

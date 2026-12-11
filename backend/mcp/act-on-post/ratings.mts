@@ -70,11 +70,16 @@ export const addPostRatingSource = ratingSource(
     assertPostRatingValue(args.rating)
     assertPostRatingOrderIndex(args.order_index)
     await assertWithinContributionActionLimit(user, membershipPlan, 'post_rating')
-    await addPostRating(user, post, {
-      topic_id: args.topic_id,
-      rating: args.rating,
-      order_index: args.order_index,
-    })
+    await addPostRating(
+      user,
+      post,
+      {
+        topic_id: args.topic_id,
+        rating: args.rating,
+        order_index: args.order_index,
+      },
+      membershipPlan,
+    )
   },
 )
 

@@ -2,6 +2,7 @@ import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { isUUID } from '@modules/utils'
 import { addPostRating, updatePostRating, deletePostRating } from '@services/posts/post-ratings'
+import { replacePostRatings } from '@services/posts/post-ratings/replace'
 import {
   getAuthorizedPostContributionMembershipPlan,
   loadPostRatingTarget,
@@ -31,6 +32,33 @@ type UpdatePostRatingBody = {
   order_index?: number
 }
 
+type ReplacePostRatingsBody = {
+  ratings: CreatePostRatingBody[]
+  expected_ratings: CreatePostRatingBody[]
+}
+
+function normalizeRatingTopicId(rating: CreatePostRatingBody): CreatePostRatingBody {
+  return { ...rating, topic_id: rating.topic_id.toLowerCase() }
+}
+
+app.route('/api/v1/posts/:idOrSlug/ratings').put(async (ctx: Context) => {
+  const currentUser = await requireAuth(ctx, 'PUT:/api/v1/posts/:idOrSlug/ratings')
+  assertNotSuspended(currentUser)
+  const membershipPlan = await getAuthorizedPostContributionMembershipPlan(currentUser)
+  const post = await loadPostRatingTarget(currentUser, ctx.params.idOrSlug!)
+  const body = (await parseJsonBody(ctx, '1mb')) as ReplacePostRatingsBody
+  validateRequestContract(ctx, 'PUT:/api/v1/posts/:idOrSlug/ratings', { body, path: ctx.params })
+  await assertWithinContributionActionLimit(currentUser, membershipPlan, 'post_rating')
+  await replacePostRatings(
+    currentUser,
+    post,
+    body.ratings.map(normalizeRatingTopicId),
+    body.expected_ratings.map(normalizeRatingTopicId),
+    membershipPlan,
+  )
+  ctx.setStatus(204)
+})
+
 app.route('/api/v1/posts/:idOrSlug/ratings').post(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/posts/:idOrSlug/ratings')
   assertNotSuspended(currentUser)
@@ -49,7 +77,7 @@ app.route('/api/v1/posts/:idOrSlug/ratings').post(async (ctx: Context) => {
   assertPostRatingOrderIndex(order_index)
   await assertWithinContributionActionLimit(currentUser, membershipPlan, 'post_rating')
 
-  await addPostRating(currentUser, post, { topic_id, rating, order_index })
+  await addPostRating(currentUser, post, { topic_id, rating, order_index }, membershipPlan)
   ctx.setStatus(204)
 })
 

@@ -53424,6 +53424,33 @@
         "type": "object"
       }
     },
+    "PUT:/api/v1/posts/:idOrSlug/ratings": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_ratings": {
+            "items": { "$ref": "#/components/schemas/CreatePostRatingBody" },
+            "type": "array"
+          },
+          "ratings": {
+            "items": {
+              "allOf": [
+                { "$ref": "#/components/schemas/CreatePostRatingBody" },
+                { "properties": { "order_index": { "maximum": 2147483647, "type": "number" } } }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": ["expected_ratings", "ratings"],
+        "type": "object"
+      },
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
     "PUT:/api/v1/posts/:idOrSlug/images": {
       "body": {
         "additionalProperties": false,

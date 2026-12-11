@@ -28,6 +28,11 @@ import {
 } from './admission-response.mts'
 import { cleanupRejectedContributionAdmission } from './admission-rejection-cleanup.mts'
 import { CONTRIBUTION_ADMISSION_REPLAY_RETENTION_MINUTES } from './admission-replay-retention.mts'
+import {
+  postTypeCooldownApplies,
+  withAdmissionPostTypeCooldown,
+} from '@services/user-rate-limits/config'
+import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
 
 export { hashAdmissionIntent } from './admission-intent.mts'
 export { resolveAdmissionIdentity } from './admission-intent.mts'
@@ -52,6 +57,7 @@ export async function runContributionAdmission<T>(
   )
   let committedResult: { kind: 'created'; response: T } | undefined
   let commitMayHaveSucceeded = false
+  let cooldownEnabled = false
   const cleanupRejectedAdmission = () =>
     cleanupRejectedContributionAdmission(claim.reservationId, claim.leaseToken)
   try {
@@ -76,8 +82,11 @@ export async function runContributionAdmission<T>(
     } catch (err) {
       throw new RejectedContributionAdmissionPreconditionError(err)
     }
-    await using query = await beginTransaction()
-    const response = await input.execute(query)
+    cooldownEnabled = postTypeCooldownApplies(audit.postType)
+    await using query = await beginTransaction({ serializable: cooldownEnabled })
+    const response = await withAdmissionPostTypeCooldown(cooldownEnabled, () =>
+      input.execute(query),
+    )
     const reservation = await query(sql`/* runContributionAdmission.lockReservation */
       SELECT id FROM post_admission_reservations
       WHERE id = ${claim.reservationId} FOR UPDATE`)
@@ -171,6 +180,7 @@ export async function runContributionAdmission<T>(
       throw err
     }
     await markContributionAdmissionRetryableFailure(claim.reservationId, claim.leaseToken, err)
+    if (cooldownEnabled) throwPostWriteSerializationConflict(err)
     throw err
   } finally {
     await leaseKeeper.stop()

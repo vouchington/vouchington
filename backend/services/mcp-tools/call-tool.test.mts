@@ -2,6 +2,8 @@ import createHttpError from 'http-errors'
 import {
   COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE,
   COPYRIGHT_EMAIL_THREAD_CHANGED,
+  POSTING_COOLDOWN,
+  POST_WRITE_SERIALIZATION_CONFLICT,
 } from '@modules/on-error/error-codes'
 import { createTestUser } from '@voucha/test-helpers'
 import { ALL_TOOLS } from '@voucha/mcp/registry/index'
@@ -137,19 +139,25 @@ describe('callMcpTool result errors', () => {
   })
 
   it.each([
-    [409, COPYRIGHT_EMAIL_THREAD_CHANGED],
-    [422, COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE],
-  ] as const)('preserves the staff email domain code for %i %s', async (status, code) => {
-    stubToolFunction(() =>
-      Promise.reject(createHttpError(status, 'Copyright email error', { code })),
-    )
-
-    const result = await call()
-    expect(result.isError).toBe(true)
-    expect(JSON.parse((result.content[0] as { text: string }).text)).toMatchObject({
-      error: { status, code, retryable: false },
-    })
-  })
+    [409, COPYRIGHT_EMAIL_THREAD_CHANGED, undefined, false],
+    [422, COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE, undefined, false],
+    [429, POSTING_COOLDOWN, 420, true],
+    [409, POST_WRITE_SERIALIZATION_CONFLICT, undefined, true],
+  ] as const)(
+    'preserves domain errors for %i %s',
+    async (status, code, retryAfterSeconds, retryable) => {
+      const error = createHttpError(status, 'Domain error', { code, retryAfterSeconds })
+      stubToolFunction(() => Promise.reject(error))
+      const result = await call()
+      expect(result.isError).toBe(true)
+      expect(JSON.parse((result.content[0] as { text: string }).text).error).toMatchObject({
+        status,
+        code,
+        retryable,
+        ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
+      })
+    },
+  )
 
   it('reports other tool failures with the generic message', async () => {
     const failure = new RangeError('limit must be between 1 and 100')
