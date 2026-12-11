@@ -1,7 +1,5 @@
 'use client'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
@@ -9,15 +7,27 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
 import { PostProofHoldControls } from './post-proof-hold-controls'
 import { PostProofReviewControls } from './post-proof-review-controls'
+import { PostProofUploadControls } from './post-proof-upload-controls'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
   downloadPostProof,
   getPostProof,
   removePostProof,
-  uploadPostProof,
   verifyPostProof,
   type PostProofStatus,
 } from '@/lib/api/client/post-proof'
+
+// Laid out while loading, so the panel keeps its height and an open menu below it stays put.
+const LOADING_STATUS: PostProofStatus = {
+  hasProof: false,
+  proofId: null,
+  proofFacts: null,
+  canVerify: false,
+  proofRequestedUntil: null,
+  proofVerified: false,
+  legalHold: false,
+}
+
 export function PostProofControls({
   postId,
   isOwner,
@@ -33,9 +43,9 @@ export function PostProofControls({
   const locale = useUiLocale()
   const router = useRouter()
   const [refreshing, startTransition] = useTransition()
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<PostProofStatus | null>(null)
-  const [file, setFile] = useState<File | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [uploadFormKey, setUploadFormKey] = useState(0)
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -46,10 +56,14 @@ export function PostProofControls({
     const controller = new AbortController()
     getPostProof(postId, controller.signal)
       .then(result => {
-        if (!controller.signal.aborted) setStatus(result)
+        if (!controller.signal.aborted) {
+          setStatus(result)
+          setLoading(false)
+        }
       })
       .catch((err: unknown) => {
         if (!controller.signal.aborted) {
+          setLoading(false)
           setLoadError(true)
           onError(err, { fallback: t('shared.proof.loadFailed') })
         }
@@ -57,7 +71,7 @@ export function PostProofControls({
     return () => controller.abort()
   }, [postId, revision, t])
   function reloadProof() {
-    setStatus(null)
+    setLoading(true)
     setLoadError(false)
     setRevision(value => value + 1)
   }
@@ -71,8 +85,7 @@ export function PostProofControls({
     try {
       await action()
       onSuccess(message)
-      setFile(null)
-      if (fileInputRef.current) fileInputRef.current.value = ''
+      setUploadFormKey(value => value + 1)
       refreshPost()
     } catch (err) {
       onError(err, { fallback: t('shared.proof.updateFailed') })
@@ -101,11 +114,6 @@ export function PostProofControls({
       setBusy(false)
     }
   }
-  const invalidFile =
-    file !== null &&
-    (file.size === 0 ||
-      file.size > 1024 * 1024 ||
-      !['image/png', 'image/jpeg', 'application/pdf'].includes(file.type))
   if (loadError)
     return (
       <Button
@@ -115,10 +123,11 @@ export function PostProofControls({
         {t('shared.proof.retryLoad')}
       </Button>
     )
-  if (!status) return <p>{t('shared.proof.loading')}</p>
-  const factsMatch = renderedProofFacts !== null && status.proofFacts === renderedProofFacts
+  const shown = status ?? LOADING_STATUS
+  const disabled = busy || refreshing || loading
+  const factsMatch = renderedProofFacts !== null && shown.proofFacts === renderedProofFacts
   const reviewedProofId =
-    factsMatch && downloaded?.facts === renderedProofFacts && downloaded.proofId === status.proofId
+    factsMatch && downloaded?.facts === renderedProofFacts && downloaded.proofId === shown.proofId
       ? downloaded.proofId
       : null
   return (
@@ -128,55 +137,47 @@ export function PostProofControls({
     >
       <h2 className='font-semibold'>{t('shared.proof.heading')}</h2>
       <p>{t('shared.proof.privacy')}</p>
-      {status.proofRequestedUntil && (
+      {shown.proofRequestedUntil && (
         <p>
           {t('shared.proof.requestedUntil', {
-            deadline: formatUtcDateTime(status.proofRequestedUntil, locale),
+            deadline: formatUtcDateTime(shown.proofRequestedUntil, locale),
           })}
         </p>
       )}
       <p>
-        {status.hasProof ? t('shared.proof.attached') : t('shared.proof.none')}{' '}
-        {status.proofVerified ? t('shared.proof.verified') : ''}
+        {status === null ? (
+          t('shared.proof.loading')
+        ) : (
+          <>
+            {shown.hasProof ? t('shared.proof.attached') : t('shared.proof.none')}{' '}
+            {shown.proofVerified ? t('shared.proof.verified') : ''}
+          </>
+        )}
       </p>
-      {status.legalHold && <p>{t('shared.proof.holdBlocks')}</p>}
-      {isOwner && !status.hasProof && (
-        <div className='space-y-2'>
-          <Label htmlFor={`proof-${postId}`}>{t('shared.proof.fileLabel')}</Label>
-          <Input
-            id={`proof-${postId}`}
-            ref={fileInputRef}
-            type='file'
-            accept='image/png,image/jpeg,application/pdf'
-            onChange={event => setFile(event.target.files?.[0] ?? null)}
-          />
-          {invalidFile && <p role='alert'>{t('shared.proof.invalidFile')}</p>}
-          <Button
-            type='button'
-            disabled={busy || refreshing || !file || invalidFile}
-            onClick={async () => {
-              if (file) await act(() => uploadPostProof(postId, file), t('shared.proof.uploaded'))
-            }}
-          >
-            {t('shared.proof.upload')}
-          </Button>
-        </div>
+      {shown.legalHold && <p>{t('shared.proof.holdBlocks')}</p>}
+      {isOwner && !shown.hasProof && (
+        <PostProofUploadControls
+          key={uploadFormKey}
+          postId={postId}
+          disabled={disabled}
+          act={act}
+        />
       )}
-      {isOwner && status.hasProof && !status.legalHold && (
+      {isOwner && shown.hasProof && !shown.legalHold && (
         <Button
           type='button'
-          disabled={busy || refreshing}
+          disabled={disabled}
           onClick={() => act(() => removePostProof(postId), t('shared.proof.removed'))}
         >
           {t('shared.proof.remove')}
         </Button>
       )}
-      {isAdmin && status.hasProof && (
+      {isAdmin && shown.hasProof && (
         <PostProofReviewControls
-          canVerify={status.canVerify && !status.proofVerified && !!status.proofId}
+          canVerify={shown.canVerify && !shown.proofVerified && !!shown.proofId}
           needsRefresh={!factsMatch}
           reviewedProofId={reviewedProofId}
-          disabled={busy || refreshing}
+          disabled={disabled}
           onDownload={download}
           onRefresh={refreshPost}
           onVerify={proofId =>
@@ -186,9 +187,11 @@ export function PostProofControls({
       )}
       {isAdmin && (
         <PostProofHoldControls
+          // Remount on a hold change, so a lifted hold's case reference never prefills the next.
+          key={String(shown.legalHold)}
           postId={postId}
-          legalHold={status.legalHold}
-          disabled={busy || refreshing}
+          legalHold={shown.legalHold}
+          disabled={disabled}
           act={act}
         />
       )}
