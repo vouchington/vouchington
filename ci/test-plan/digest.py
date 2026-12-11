@@ -1,5 +1,6 @@
 """Collect a UTC day's test plan reports and carry forward six weeks in one JSONL file."""
 
+from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
@@ -139,6 +140,9 @@ def collect(github, previous, end, output):
 
 
 def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="destination JSONL file")
+    args = parser.parse_args()
     github = GitHub(
         os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"], os.environ["GITHUB_API_URL"]
     )
@@ -146,7 +150,7 @@ def main():
     previous = previous_digest(
         github, os.environ["GITHUB_REF_NAME"], int(os.environ["GITHUB_RUN_ID"])
     )
-    with Path(os.environ["DIGEST_PATH"]).open("wb") as output:
+    with args.output.open("wb") as output:
         try:
             collect(github, previous, midnight, output)
         finally:
