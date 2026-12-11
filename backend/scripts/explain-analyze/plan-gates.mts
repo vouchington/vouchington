@@ -12,7 +12,11 @@ import { getScenarioContract, type PlanExpectation } from './plan-expectations.m
 import { assertCustomPlanCheck } from './plan-custom-checks.mts'
 import { assertFunctionCallCap } from './plan-function-calls.mts'
 import { assertMaxInputRows, assertSortedRowsWithinBound } from './plan-max-input-rows.mts'
-import { assertMaxIndexRows, assertMaxProcessedRows } from './plan-max-processed-rows.mts'
+import {
+  assertBoundedIndexRead,
+  assertMaxIndexRows,
+  assertMaxProcessedRows,
+} from './plan-max-processed-rows.mts'
 import { summarizePlan } from './plan-summary.mts'
 import { assertUniversalPlanShape } from './plan-universal-shape.mts'
 export { assertScenarioFunctionCalls } from './plan-function-calls.mts'
@@ -62,6 +66,9 @@ function evaluateExpectation(
   switch (expectation.kind) {
     case 'maxProcessedRows':
       assertMaxProcessedRows(result, nodes, expectation)
+      return
+    case 'boundedIndexRead':
+      assertBoundedIndexRead(result, nodes, expectation)
       return
     case 'maxBitmapIndexRows': {
       if (
