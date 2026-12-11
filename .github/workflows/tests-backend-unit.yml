@@ -394,9 +394,10 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # Freshness needs the union of hits from every test file.
   check-query-profile-baseline:
     needs: [prep, backend-tests]
-    if: ${{ !cancelled() && needs.backend-tests.result == 'success' }}
+    if: ${{ !cancelled() && inputs.test_selection == '' && needs.backend-tests.result == 'success' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:

@@ -31,6 +31,20 @@ describe('PR test planner wiring', () => {
     expect(plan.outputs).toHaveProperty('backend-unit')
   })
 
+  it('checks the query-profile baseline only after a full Backend unit run', () => {
+    const unit = parse(readFileSync('.github/workflows/tests-backend-unit.yml', 'utf8')) as {
+      jobs: Record<string, Job>
+    }
+    const [selectionInput] =
+      Object.entries(jobs['test-backend-unit']?.with ?? {}).find(
+        ([, value]) => value === '${{ needs.plan.outputs.backend-unit }}',
+      ) ?? []
+    expect(selectionInput).toBeDefined()
+    expect(unit.jobs['check-query-profile-baseline']?.if).toContain(
+      `inputs.${selectionInput} == ''`,
+    )
+  })
+
   it.each([
     ['test-backend-modules', 'backend-modules'],
     ['test-backend-unit', 'backend-unit'],

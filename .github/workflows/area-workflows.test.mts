@@ -60,9 +60,9 @@ const areas = ['backend', 'cloudflare-worker', 'lambdas', 'static', 'tooling', '
     const jobs = workflow.jobs ?? {}
     const other = area === 'web' ? 'backend' : 'web'
     const otherJobs = new Set([other, ...(nonBlockingJobs[other] ?? []), ...needsOf(jobs[other]!)])
-    for (const id of Object.keys(jobs)) {
-      if (id !== 'changes' && otherJobs.has(id)) delete jobs[id]
-    }
+    workflow.jobs = Object.fromEntries(
+      Object.entries(jobs).filter(([id]) => id === 'changes' || !otherJobs.has(id)),
+    )
   }
   return { area, caller: nightly.jobs?.[area], fullWorkflow, workflow }
 })
