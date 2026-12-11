@@ -153,7 +153,8 @@ export const toolingProjects = [
       hookTimeout: 5_000,
       include: ['backend/dependency-cruiser-rules/__tests__/*.test.mts'],
       exclude: [
-        ...defaultExcludes,
+        '**/node_modules/**',
+        '**/.git/**',
         'backend/dependency-cruiser-rules/__tests__/vitest-setup-reachability.test.mts',
       ],
       setupFiles: [isolatedSetupFile],
