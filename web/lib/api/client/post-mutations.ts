@@ -88,8 +88,8 @@ export async function addPostRating(
 }
 
 /**
- * Update an existing rating on a review post
- * PATCH /api/v1/posts/:id/ratings/:topicId
+ * Replace the ratings on a review post
+ * PUT /api/v1/posts/:id/ratings
  */
 export async function replacePostRatings(
   postId: string,
@@ -102,6 +102,10 @@ export async function replacePostRatings(
   })
 }
 
+/**
+ * Update an existing rating on a review post
+ * PATCH /api/v1/posts/:id/ratings/:topicId
+ */
 export async function updatePostRating(
   postId: string,
   topicId: string,
