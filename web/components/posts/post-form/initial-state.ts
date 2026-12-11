@@ -1,5 +1,5 @@
 import { toBuiltInExperienceTemplateKey } from '@ts-shared/experiences/template-labels'
-import type { AudienceDefaults } from './types'
+import type { AudienceDefaults, PostFormProps } from './types'
 import type { Post } from '@/types/posts'
 import {
   prepareDataForVertical,
@@ -51,6 +51,17 @@ export function toExperienceTopic(
     ...(topic.topic_type && { topicType: topic.topic_type }),
     vertical: toBuiltInExperienceTemplateKey(topic.experience_template_key),
   }
+}
+
+export function getInitialExperienceTemplateKey({
+  post,
+  initialExperienceTopic,
+  initialExperienceTemplateKey,
+}: Pick<PostFormProps, 'post' | 'initialExperienceTopic' | 'initialExperienceTemplateKey'>) {
+  if (post) return toBuiltInExperienceTemplateKey(post.experience_template_key)
+  return initialExperienceTopic
+    ? initialExperienceTopic.vertical
+    : (initialExperienceTemplateKey ?? null)
 }
 
 export function getInitialStructuredData({

@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { toExperienceTopic, getInitialStructuredData } from '../initial-state'
+import {
+  toExperienceTopic,
+  getInitialExperienceTemplateKey,
+  getInitialStructuredData,
+} from '../initial-state'
 import type { Topic } from '@/types/topics'
 import type { Post } from '@/types/posts'
 import type { FinancialProfile } from '@/types/my'
@@ -96,5 +100,29 @@ describe('getInitialStructuredData', () => {
   it('returns post structured_data unchanged when post has structured_data but no initialExperienceTopic', () => {
     const post = { structured_data: { topic_ids: ['t1'], result: 'approved' } } as unknown as Post
     expect(getInitialStructuredData({ post })).toEqual({ topic_ids: ['t1'], result: 'approved' })
+  })
+})
+
+describe('getInitialExperienceTemplateKey', () => {
+  it('uses a guide template when starting without a topic', () => {
+    expect(getInitialExperienceTemplateKey({ initialExperienceTemplateKey: 'university' })).toBe(
+      'university',
+    )
+  })
+
+  it('keeps an explicit free-form topic or saved report', () => {
+    const initialExperienceTopic = toExperienceTopic(makeTopic('rewards_program'))
+    expect(
+      getInitialExperienceTemplateKey({
+        initialExperienceTopic,
+        initialExperienceTemplateKey: 'university',
+      }),
+    ).toBeNull()
+    expect(
+      getInitialExperienceTemplateKey({
+        post: { experience_template_key: null } as Post,
+        initialExperienceTopic: toExperienceTopic(makeTopic('card', 'credit_card')),
+      }),
+    ).toBeNull()
   })
 })
