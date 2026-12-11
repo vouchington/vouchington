@@ -4,7 +4,7 @@ Personalized post and RSS feed item feeds for logged-in users. Feeds are filtere
 
 ## Query Pipeline
 
-The item publication window bounds the RSS read instead of a candidate budget. Longer requested ranges use the personal feed's maximum horizon; narrower ranges remain narrower. Direct items use their publication tuple, while shares retain their independent delivery tuple and metadata. Both the target item and the share delivery must fit the requested horizon. Live item, follow or score changes can change results between requests.
+The item publication window and one shared inspection cap bound the RSS page query. Longer requested ranges use the personal feed's maximum horizon. Narrower ranges remain narrower. Direct items use their publication tuple, while shares retain their independent delivery tuple and metadata. Both the target item and the share delivery must fit the requested horizon. Live item, follow or score changes can change results between requests.
 
 ```mermaid
 flowchart TD
@@ -22,14 +22,13 @@ flowchart TD
     end
 
     subgraph RSS["RSS item feed - getRssFeedItemFeedIds"]
-        RR["Follow and exclusion relations"] --> RM
-        RR --> RE
-        RM["Cursor-relative RSS item walk with indexed source OR topic membership"] --> RD
-        RD["Visibility, score, search, media and related-post filters"] --> RW
-        RW["Indexed check for a newer matching story member, then ordered page + lookahead"] --> RCombined
-        RE["Eligible recent recipient shares, ordered page + lookahead"] --> RCombined
-        RCombined["Direct and shared deliveries = UNION ALL"] --> RFinal
-        RFinal["Delivery order -> page + lookahead"]
+        RM["Recent followed links for sparse follows, publication index otherwise"] --> RDirect
+        RDirect["Cursor-relative direct item keys in publication order"] --> RCombined
+        RS["Cursor-relative walk of recent recipient share keys"] --> RCombined
+        RCombined["Merge by delivery order"] --> RCap["Apply one shared inspection cap"]
+        RCap --> RE["Check delivery eligibility and direct story placement"]
+        RR["Follow and exclusion relations"] --> RE
+        RE --> RFinal["Return page and lookahead or continue after the last inspected key, even on an empty page"]
     end
 ```
 
@@ -38,7 +37,7 @@ flowchart TD
 - **Post types**: Filter by discussion, review, article, etc. The default feed excludes `article`, `comment`, and `topic_recommendation` post types. Articles are staff-created content and do not appear in user feeds by default — they are browsable at `/articles`. Comments only show from followed users.
 - **Time range**: Personalized RSS applies its maximum recent-publication horizon to longer selections; a shorter selection stays shorter. Post feeds retain their own time-range semantics.
 - **Hidden content**: Posts/items related to muted or blocked topics, users, or RSS feeds are excluded.
-- **RSS-specific**: `appendRssFeedItemEligibilityFilters` owns the shared item predicate for direct and shared delivery paths: nondeleted item, at least one active/nondeleted source that is not muted or publisher-topic-excluded, hidden/topic/hostname exclusions, related-post, media, text, source-topic, and hashtag filters. A `topic_ids` source match itself must be active and nondeleted, so an item with an unrelated active source cannot pass through a disabled or deleted matching source. This intentionally does not require global discoverability: users can still receive items from feeds they follow when those feeds are hidden from public discovery. `has_related_posts` shows only items with/without linked discussion posts.
+- **RSS-specific**: The [RSS page query](../../../backend/services/feeds/rss-feed-items/get-ids/build-page-query.mts) composes `appendRssFeedItemLocalFilters` and `appendRssFeedItemRelatedFilters` for direct and shared deliveries. It requires a nondeleted item and at least one active, nondeleted source that is neither muted nor excluded by publisher topic. It applies hidden item, topic, and hostname exclusions and related-post, media, text, source-topic, and hashtag filters. A `topic_ids` source match itself must be active and nondeleted, so an item with an unrelated active source cannot pass through a disabled or deleted matching source. This intentionally does not require global discoverability: users can still receive items from feeds they follow when those feeds are hidden from public discovery. `has_related_posts` shows only items with/without linked discussion posts.
 - **RSS suppression (global feed only)**: Items whose every source feed is globally suppressed — either by admin flag or because the owning topic's `votes_score_net` is below the global threshold — are hidden from the global feed. Personal feeds are **not** filtered this way: users who follow a suppressed feed still see items in their personal feed. See Admin Suppression for threshold configuration.
 
 ## Share Actions
@@ -71,7 +70,9 @@ Search and the personalized feed place a story differently, on purpose:
 
 **Agent:** the window default is one page, chosen during the user's quiet hours and to be confirmed with the user; it is reversible through the dynamic config.
 
-The personalized page uses follow indexes for sparse direct follows. A bounded probe of recent follow links picks between keyed item lookups for sparse direct follows and the publication-ordered walk for dense follows and community lists. Both paths use the same eligibility and story rules. Continuation applies the same keyset cursor before limiting the page. The window is a second walk of the eligible stream with its own explicit bound, `feed_expansion_window_scan_limit` (1 to 5000, default 500): the inner index-only scan of `idx_rss_feed_items__published_at__id` keeps at most that many candidate ids in walk order, and only those rows are fetched and tested for eligibility. The limit counts ids that pass the scan's own predicates (the seven-day cutoffs and the cursor), so index entries that the `itemCutoffId` check rejects are read without counting toward it; it bounds the rows fetched and tested, not every index entry examined. The outer `page size x window pages` limit may let the plan stop early, but nothing guarantees it. A window cut short by the scan limit yields fewer siblings. Rows fetched and tested are therefore at most the scan limit, and fewer when the follows are dense and the plan stops early: about page size x window pages x follow sparsity.
+A bounded probe of recent follow links selects keyed item lookups for sparse direct follows and the publication-ordered walk for dense follows and community lists. Both paths merge with shares under one inspection cap before checking eligibility and story placement. When the cap ends a page before a matching lookahead, the cursor advances past the last inspected delivery, including on an empty page.
+
+Story expansion starts at the request cursor and uses its own scan budget regardless of the page strategy. Its publication index walk counts candidate IDs that pass the cursor and horizon bounds. A window cut short by the scan limit can yield fewer siblings.
 
 Sparse viewers get thinner expansions at the default 500: the 1,000-member story's viewer follows 20 of 200 sources and needs more than the 500-row window to reach 3 followed siblings on the explain seed (659 to about 1,270 rows, depending on when the seed ran), so its expansion is `[X]` alone (the explain scenario logs the number each run).
 

@@ -5,6 +5,7 @@ import { Suspense, type ReactNode, useCallback, useEffect, useRef } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Dialog, DialogContent, DialogDescription } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { MAX_CONSECUTIVE_EMPTY_PAGES } from '@/components/shared/use-consecutive-empty-pages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRssItemNav } from '@/lib/rss-item-nav-context'
 import { RSS_ITEM_HIDDEN_EVENT, RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
@@ -56,7 +57,12 @@ function RssFeedItemModalShellContent({
   const previousButtonRef = useRef<HTMLButtonElement>(null)
   const nextButtonRef = useRef<HTMLButtonElement>(null)
   const pendingFocusDirectionRef = useRef<'previous' | 'next' | null>(null)
-  const pendingAdvanceRef = useRef(false)
+  const pendingAdvanceRef = useRef<{
+    itemId: string
+    cursor: string | null
+    resetKey: symbol | undefined
+    pages: number
+  } | null>(null)
   const prevLoadingMoreRef = useRef(false)
   function buildNavUrl(itemId: string): string {
     const params = new URLSearchParams(currentSearchParams?.toString() ?? '')
@@ -92,7 +98,7 @@ function RssFeedItemModalShellContent({
 
   const navigatePrevious = useCallback(() => {
     if (!effectivePreviousUrl) return false
-    pendingAdvanceRef.current = false
+    pendingAdvanceRef.current = null
     pendingFocusDirectionRef.current = 'previous'
     previousButtonRef.current?.focus()
     push(effectivePreviousUrl, { scroll: false })
@@ -101,7 +107,7 @@ function RssFeedItemModalShellContent({
 
   const navigateNext = useCallback(() => {
     if (effectiveNextUrl) {
-      pendingAdvanceRef.current = false
+      pendingAdvanceRef.current = null
       pendingFocusDirectionRef.current = 'next'
       nextButtonRef.current?.focus()
       push(effectiveNextUrl, { scroll: false })
@@ -109,32 +115,45 @@ function RssFeedItemModalShellContent({
     }
     if (pendingAdvanceRef.current) return true
     if (navContext?.hasNextPage && atEnd) {
-      pendingAdvanceRef.current = true
+      pendingAdvanceRef.current = {
+        itemId: currentItemId,
+        cursor: navContext.endCursor ?? null,
+        resetKey: navContext.resetKey,
+        pages: 1,
+      }
       void navContext.loadMore()
       return true
     }
     return false
-  }, [effectiveNextUrl, push, navContext, atEnd])
-
+  }, [effectiveNextUrl, push, navContext, atEnd, currentItemId])
   const navigateClose = useCallback(() => {
+    pendingAdvanceRef.current = null
     push(closeUrl, { scroll: false })
   }, [closeUrl, push])
   useEffect(() => {
     const wasLoading = prevLoadingMoreRef.current
     prevLoadingMoreRef.current = !!navContext?.loadingMore
-    if (!pendingAdvanceRef.current) return
-    if (effectiveNextUrl) navigateNext()
-    else if (!navContext?.hasNextPage || (wasLoading && !navContext?.loadingMore))
-      pendingAdvanceRef.current = false
-  }, [effectiveNextUrl, navContext?.hasNextPage, navContext?.loadingMore, navigateNext])
-
+    const pending = pendingAdvanceRef.current
+    if (!pending) return
+    if (pending.itemId !== currentItemId || pending.resetKey !== navContext?.resetKey)
+      pendingAdvanceRef.current = null
+    else if (effectiveNextUrl) navigateNext()
+    else if (!navContext?.hasNextPage || !atEnd) pendingAdvanceRef.current = null
+    else if (!navContext.loadingMore) {
+      const cursor = navContext.endCursor
+      const advancedCursor = cursor && cursor !== pending.cursor
+      if (advancedCursor && pending.pages < MAX_CONSECUTIVE_EMPTY_PAGES) {
+        pendingAdvanceRef.current = { ...pending, cursor, pages: pending.pages + 1 }
+        void navContext.loadMore()
+      } else if (wasLoading || advancedCursor) pendingAdvanceRef.current = null
+    }
+  }, [atEnd, currentItemId, effectiveNextUrl, navContext, navigateNext])
   // When focus is inside the article, Up/Down scroll natively. Outside it, they navigate.
   useEffect(() => {
     const onKeyDown = createScrollNavKeyHandler({ navigatePrevious, navigateNext })
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [navigatePrevious, navigateNext])
-
   useEffect(() => {
     function onItemHidden(event: Event) {
       if (!(event instanceof CustomEvent) || typeof event.detail?.id !== 'string') return
@@ -144,7 +163,6 @@ function RssFeedItemModalShellContent({
     window.addEventListener(RSS_ITEM_HIDDEN_EVENT, onItemHidden)
     return () => window.removeEventListener(RSS_ITEM_HIDDEN_EVENT, onItemHidden)
   }, [currentItemId, effectiveNextUrl, navigateNext, navigateClose])
-
   return (
     <Dialog
       open

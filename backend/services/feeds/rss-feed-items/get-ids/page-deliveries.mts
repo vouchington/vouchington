@@ -1,0 +1,139 @@
+import sql, { type SQLStatement } from 'sql-template-strings'
+import type { RssFeedItemFeedOptions, RssFeedItemFeedType } from '../../types.mts'
+import { buildFollowedItemLinks } from './followed-item-links.mts'
+
+export type FeedPageQueryOptions = {
+  communityId?: string
+  currentUserId?: string
+  currentUserIsAdministrator: boolean
+  feedType: RssFeedItemFeedType
+  filters: RssFeedItemFeedOptions
+  cutoffDate: Date
+  itemCutoffId: string
+  cursorSortAt?: string
+  cursorId?: string
+  safeLimit: number
+  minScoreFollowRssFeeds: number
+  minScoreFollowTopics: number
+  includeDirectItems: boolean
+  includeSharedItems: boolean
+}
+
+// Use keyed item lookups only when the follow indexes expose a small week of links.
+const FOLLOW_WALK_LINK_THRESHOLD = 100
+
+export function appendFollowWalkStrategy(
+  query: SQLStatement,
+  options: FeedPageQueryOptions,
+): boolean {
+  const { itemCutoffId } = options
+  const canUseFollowLinks =
+    options.includeDirectItems && Boolean(options.currentUserId) && !options.communityId
+  if (canUseFollowLinks) {
+    const probeLimit = FOLLOW_WALK_LINK_THRESHOLD + 1
+    // The probe chooses a walk without dropping links from the keyed path.
+    query
+      .append(sql`, follow_walk AS (
+      SELECT CASE WHEN has_proxy_follow THEN FALSE ELSE (
+        SELECT count(*) <= ${FOLLOW_WALK_LINK_THRESHOLD}
+        FROM (`)
+      .append(buildFollowedItemLinks(options.feedType, itemCutoffId, probeLimit)).append(sql`
+          LIMIT ${probeLimit}
+        ) recent_links
+      ) END AS use_follow_links
+      FROM viewer_scope
+    )`)
+  }
+  return canUseFollowLinks
+}
+
+export function appendDeliveryWalk(
+  query: SQLStatement,
+  options: FeedPageQueryOptions,
+  cap: SQLStatement,
+  canUseFollowLinks: boolean,
+): void {
+  const { cutoffDate, cursorSortAt, cursorId } = options
+  appendDirectDeliveries(query, options, cap, canUseFollowLinks)
+  if (canUseFollowLinks) {
+    query.append(sql` UNION ALL `)
+    appendFollowedDirectDeliveries(query, options, cap)
+  }
+  query.append(sql` UNION ALL
+    (SELECT share.id AS result_id, share.rss_feed_item_id AS entity_id,
+      share.sort_at, 'share'::text AS delivery_type, share.shared_by_id, share.created_at AS shared_at
+    FROM rss_feed_item_feed_shares share
+    WHERE ${options.includeSharedItems}
+      AND share.recipient_user_id = ${options.currentUserId ?? '00000000-0000-0000-0000-000000000000'}
+      AND share.sort_at >= ${cutoffDate}`)
+  if (cursorSortAt && cursorId)
+    query.append(sql` AND (share.sort_at, share.id)
+      < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
+  query
+    .append(sql` ORDER BY share.sort_at DESC, share.id DESC LIMIT `)
+    .append(cap)
+    .append(sql`)`)
+}
+
+function appendDirectDeliveries(
+  query: SQLStatement,
+  options: FeedPageQueryOptions,
+  cap: SQLStatement,
+  canUseFollowLinks: boolean,
+): void {
+  query.append(sql`
+    (SELECT feed_item.id AS result_id, feed_item.id AS entity_id,
+      feed_item.published_at AS sort_at, 'direct'::text AS delivery_type,
+      NULL::uuid AS shared_by_id, NULL::timestamptz AS shared_at
+    FROM rss_feed_items feed_item
+    WHERE ${options.includeDirectItems}`)
+  if (canUseFollowLinks) query.append(sql` AND NOT (SELECT use_follow_links FROM follow_walk)`)
+  appendDirectItemBounds(query, options)
+  // Keep each input bounded before the ordered merge.
+  query
+    .append(sql` ORDER BY feed_item.published_at DESC, feed_item.id DESC LIMIT `)
+    .append(cap)
+    .append(sql`)`)
+}
+
+function appendFollowedDirectDeliveries(
+  query: SQLStatement,
+  options: FeedPageQueryOptions,
+  cap: SQLStatement,
+): void {
+  query.append(sql`
+    (SELECT linked_item.id AS result_id, linked_item.id AS entity_id,
+      linked_item.published_at AS sort_at, 'direct'::text AS delivery_type,
+      NULL::uuid AS shared_by_id, NULL::timestamptz AS shared_at
+    FROM (
+      SELECT DISTINCT item_id
+      FROM (`)
+  query.append(buildFollowedItemLinks(options.feedType, options.itemCutoffId)).append(sql`
+      ) links
+      WHERE (SELECT use_follow_links FROM follow_walk)
+    ) followed
+    CROSS JOIN LATERAL (
+      SELECT feed_item.id, feed_item.published_at
+      FROM rss_feed_items feed_item
+      WHERE feed_item.id = followed.item_id`)
+  appendDirectItemBounds(query, options)
+  // Keep this a keyed lookup. A semijoin can instead scan the publication index.
+  query
+    .append(sql`
+      LIMIT 1
+    ) linked_item
+    ORDER BY linked_item.published_at DESC, linked_item.id DESC
+    LIMIT `)
+    .append(cap)
+    .append(sql`)`)
+}
+
+function appendDirectItemBounds(query: SQLStatement, options: FeedPageQueryOptions): void {
+  const { cutoffDate, itemCutoffId, cursorSortAt, cursorId } = options
+  query.append(sql` AND feed_item.deleted_at IS NULL
+    AND feed_item.published_at >= ${cutoffDate}
+    AND feed_item.id >= ${itemCutoffId}::uuid`)
+  if (cursorSortAt && cursorId)
+    query.append(sql` AND (feed_item.published_at, feed_item.id)
+      < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
+}

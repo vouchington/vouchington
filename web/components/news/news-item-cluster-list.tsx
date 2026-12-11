@@ -53,6 +53,8 @@ export function NewsItemClusterList({
     <RssItemNavProvider
       orderedItemIds={news.orderedItemIds}
       hasNextPage={canLoadMore}
+      endCursor={news.endCursor}
+      resetKey={news.resetKey}
       loadingMore={news.loadingMore}
       onLoadMore={news.handleLoadMore}
     >

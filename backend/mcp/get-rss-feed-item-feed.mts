@@ -21,7 +21,7 @@ import {
 const getRssFeedItemFeedTool: MergedToolSource<ItemArgs, FeedResult> = {
   schema: {
     description:
-      'Page RSS items delivered to your own feed. Results identify each item for read_rss_feed_item (option details); the domain feed service applies the REST follow, community and content policy. Returns at most 100 per page.',
+      'Page RSS items delivered to your own feed. Results identify each item for read_rss_feed_item (option details); the domain feed service applies the REST follow, community and content policy. Returns at most 100 per page. While page_info.has_next_page is true, pass page_info.end_cursor as after on the next request, even if the current page is empty.',
     parameters: {
       type: 'object',
       properties: {

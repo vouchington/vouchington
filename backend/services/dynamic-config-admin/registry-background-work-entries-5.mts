@@ -47,6 +47,7 @@ export const backgroundWorkRegistryEntries5 = {
     label: 'Rss feed items',
     maxValues: rssFeedItemsWorkMaxValues,
     descriptions: {
+      feed_inspected_row_cap: 'Maximum delivery rows inspected per RSS feed page.',
       semantic_rss_item_candidate_limit:
         'Maximum eligible RSS feed item candidates ranked by an unscoped semantic search.',
       semantic_rss_item_max_scan_tuples:

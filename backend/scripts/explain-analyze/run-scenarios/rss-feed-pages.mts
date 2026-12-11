@@ -1,8 +1,10 @@
 import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '@services/feeds/types'
 import { getRssFeedItemFeedIds } from '@services/feeds'
+import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import { runAndCapture } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { withSeedAnchorClock } from '../seed-clock.mts'
 import { RSS_FEED_ITEM_SEED_COUNT } from '../seed-data/common.mts'
 import { RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT } from '../seed-data/rss-feed-weekly-workload.mts'
 
@@ -33,6 +35,52 @@ export function registerRssFeedPageScenario(scenarioId: string, allowEmptyResult
   })
 }
 
+/** Completes a sparse fixture with fewer matches than the requested page size. */
+export async function readSparseRssFeed(
+  user: PrivateUser,
+  options: RssFeedItemFeedOptions,
+  firstPage?: RssFeedItemFeedResponse,
+): Promise<RssFeedItemFeedResponse['results']> {
+  const read = (after?: string) =>
+    withSeedAnchorClock(() => getRssFeedItemFeedIds(user, { ...options, after }))
+  let page = firstPage ?? (await read(options.after))
+  const results = [...page.results]
+  const cap = getRssFeedItemsWorkLimit('feed_inspected_row_cap')
+  const maximumPages = Math.ceil(RSS_FEED_SEEDED_ITEM_ROWS / cap) + 1
+  let after = options.after
+  for (let index = 1; index < maximumPages && page.page_info.has_next_page; index += 1) {
+    const next = page.page_info.end_cursor
+    if (!next || next === after) throw new Error('Sparse RSS feed cursor must advance')
+    after = next
+    page = await read(after)
+    results.push(...page.results)
+  }
+  if (page.page_info.has_next_page) throw new Error('Sparse RSS feed did not exhaust the fixture')
+  return results
+}
+
+export async function runSparseRssFeedScenario(
+  scenarioId: string,
+  user: PrivateUser,
+  options: RssFeedItemFeedOptions,
+  assertResults: (results: RssFeedItemFeedResponse['results']) => void,
+): Promise<void> {
+  let first: RssFeedItemFeedResponse | undefined
+  await runAndCapture(
+    scenarioId,
+    async () => {
+      first = await getRssFeedItemFeedIds(user, options)
+    },
+    undefined,
+    undefined,
+    {
+      // Validate the complete walk under this scenario's failure handler. The plan gate measures
+      // the first page, so finish the functional walk after its SQL capture is closed.
+      afterCapture: async () => assertResults(await readSparseRssFeed(user, options, first)),
+    },
+  )
+}
+
 export async function runRssFeedFirstAndContinuationScenarios(
   scenarioId: string,
   user: PrivateUser,
@@ -44,14 +92,15 @@ export async function runRssFeedFirstAndContinuationScenarios(
   await runAndCapture(
     scenarioId,
     async () => {
-      first = await getRssFeedItemFeedIds(user, options)
+      const page = await getRssFeedItemFeedIds(user, options)
+      if (!page.page_info.has_next_page || !page.page_info.end_cursor)
+        throw new Error(`${scenarioId} must contain a continuation page`)
+      first = page
     },
     suffix,
   )
   const after = first?.page_info.end_cursor
-  if (!first?.page_info.has_next_page || !after) {
-    throw new Error(`${scenarioId} must contain a continuation page`)
-  }
+  if (!first || !after) return
   const previousIds = new Set(first.results.map(row => row.id))
   const previousDirectStories = new Set(
     first.results

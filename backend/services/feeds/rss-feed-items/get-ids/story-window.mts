@@ -1,5 +1,6 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { appendCandidatePredicate, type FeedPageQueryOptions } from './build-page-query.mts'
+import { appendCandidatePredicate } from './build-page-query.mts'
+import type { FeedPageQueryOptions } from './page-deliveries.mts'
 
 /**
  * The CTE `window_items`: the viewer's next `windowLimit` eligible direct feed items from the
@@ -7,10 +8,10 @@ import { appendCandidatePredicate, type FeedPageQueryOptions } from './build-pag
  * without its newer-sibling probe, so the older members of a story that the page collapses into
  * one row are read here.
  *
- * The window has its own scan bound independent of the page's read strategy. The inner scan of the
- * `published_at, id` index keeps at most `scanLimit` candidate ids in walk order (index entries its
- * cutoff check rejects do not count), and only those rows are fetched and tested for eligibility,
- * so a window cut short by the scan limit yields fewer siblings. A member beyond the window or the scan is not seen.
+ * The window is independent of the page's read strategy. Its publication index scan keeps at
+ * most `scanLimit` candidate IDs that pass its horizon and cursor bounds. Only those rows are
+ * fetched and tested for eligibility, so a window cut short by the scan limit yields fewer
+ * siblings. A member beyond the window or scan cannot appear in the expansion.
  * `windowLimit` and `scanLimit` are trusted code, never user text.
  */
 export function buildFeedStoryWindowCte(

@@ -2,7 +2,7 @@ import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions } from '@services/feeds/types'
 import { getStoryRelatedItemsConfig } from '@services/stories/story-related-items-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
-import { read } from '@data-stores/psql'
+import { beginTransaction, read, type TransactionQuery } from '@data-stores/psql'
 import { resolveRssFeedItemFeedPageOptions } from '@services/feeds/rss-feed-items/get-ids/page-options'
 import { encodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import { runAndCapture } from '../run-support.mts'
@@ -12,7 +12,10 @@ import {
   RSS_FEED_STORY_EXPANSION_USER_ID,
   RSS_FEED_WEEKLY_STORY_ID,
 } from '../seed-data/rss-feed-weekly-workload.mts'
-import { RSS_FEED_STORY_SIBLINGS_STORY_ID } from '../seed-data/rss-feed-story-expansion-siblings.mts'
+import {
+  RSS_FEED_STORY_SIBLINGS_STORY_ID,
+  seedRssFeedStoryExpansionSiblings,
+} from '../seed-data/rss-feed-story-expansion-siblings.mts'
 
 const viewer = {
   __entity_type: 'user' as const,
@@ -21,34 +24,17 @@ const viewer = {
   roles: [] as readonly string[],
 } as PrivateUser
 
-/**
- * The window walk reads at most `feed_expansion_window_scan_limit` feed rows whatever the viewer's
- * follow density, so every cap derives from that explicit bound, not from the seed. The page walk
- * has no such bound (only the seven-day horizon and its kept page size).
- */
-/** Feed row reads per scanned id: the index-only scan, then the primary-key fetch to test it. */
+// Each scanned ID can be read once by the publication index and once by the keyed fetch.
 const FEED_ROW_READS_PER_SCANNED_ID = 2
-/** Source rows read per feed row read for the follow, mute and discoverability checks. */
 const SOURCE_ROWS_PER_FEED_ROW = 6
-/** Category rows read per feed row read for the topic follow and mute checks. */
 const CATEGORY_ROWS_PER_FEED_ROW = 2
-/** Fixed rows for the official-item lookup and the page's own matched row. */
 const FIXED_ROWS = 50
-/** Pages walked to find the one that places the story. */
 const MAX_PAGES_TO_STORY = 200
 /** Sorts after every real item id, so a cursor at a member's instant keeps that member. */
 const MAX_UUID = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
 
-/**
- * The scenarios prove the window's row bound, so their caps hold whether or not the window reaches
- * any followed sibling. The 1,000-member story shows the bound on a sparse stream: the viewer
- * follows 20 of its 200 sources, so how many rows the scan needs to reach K followed siblings
- * depends on the seed's density, and the run logs that number. The window starts at the page's
- * request cursor, not at the placed row, so it also reads every item between the previous page's
- * last row and the story. For the siblings story the scenario therefore requests the page that
- * starts at its newest member, and the seed makes the members consecutive rows of the walk, so the
- * window's first four rows are the matched item and K followed siblings on every seed.
- */
+// The sparse story tests the scan bound. The sibling fixture puts all four members
+// immediately after the request cursor to verify which members the expansion returns.
 export async function runRssFeedStoryExpansionScenario(): Promise<void> {
   await runExpansionScenario(
     'rss-feed-item-feed-story-expansion',
@@ -56,18 +42,22 @@ export async function runRssFeedStoryExpansionScenario(): Promise<void> {
     RSS_FEED_WEEKLY_STORY_ID,
     false,
   )
+  // The four newest sibling rows would change the input to the feed-page plan scenarios.
+  await using transaction = await beginTransaction()
+  await seedRssFeedStoryExpansionSiblings(transaction)
   await runExpansionScenario(
     'rss-feed-item-feed-story-expansion-siblings',
     5,
     RSS_FEED_STORY_SIBLINGS_STORY_ID,
     true,
+    transaction,
   )
 }
 
-/** The cursor of a page whose first row is the story's newest member. */
 async function cursorAtNewestMember(
   storyId: string,
   options: RssFeedItemFeedOptions,
+  transaction?: TransactionQuery,
 ): Promise<string> {
   const { rows } = await read<{ sort_at: string }>(
     `/* rss-feed-item-feed-story-expansion-siblings.pageCursor */
@@ -77,6 +67,7 @@ async function cursorAtNewestMember(
       ORDER BY published_at DESC, id DESC
       LIMIT 1`,
     [storyId],
+    { query: transaction },
   )
   if (!rows[0]) throw new Error(`The story ${storyId} must have a member`)
   const { cursorScope } = resolveRssFeedItemFeedPageOptions(viewer, options)
@@ -88,6 +79,7 @@ async function runExpansionScenario(
   limit: number,
   storyId: string,
   expectSiblings: boolean,
+  transaction?: TransactionQuery,
 ): Promise<void> {
   const { feed_expansion_limit, feed_expansion_window_scan_limit: feedRowsRead } =
     getStoryRelatedItemsConfig()
@@ -113,41 +105,47 @@ async function runExpansionScenario(
   })
   // On the seed anchor clock, as in capture, so a seed restored days later keeps its cutoff.
   const { options, placed } = await withSeedAnchorClock(() =>
-    placeStory(scenarioId, limit, storyId, expectSiblings, feed_expansion_limit),
+    placeStory(scenarioId, limit, storyId, expectSiblings, feed_expansion_limit, transaction),
   )
   await runAndCapture(
     scenarioId,
     async () => {
-      const expansions = await getFeedStoryExpansions(viewer, placed, options)
+      const expansions = await getFeedStoryExpansions(viewer, placed, options, {
+        query: transaction,
+      })
       const itemIds = expansions[storyId]?.item_ids
       if (!itemIds) throw new Error('The story must expand with at least its matched item')
-      // The matched item, then K followed siblings when the seed puts them inside the window.
       if (expectSiblings && itemIds.length !== 1 + feed_expansion_limit)
         throw new Error(`The window must hold ${feed_expansion_limit} followed siblings`)
     },
     undefined,
     'getFeedStoryExpansions',
+    { transaction },
   )
 }
 
-/**
- * Walks the viewer's pages to the one that places the story; its request cursor starts the window.
- * The siblings scenario requests the page that starts at the story's newest member.
- */
 async function placeStory(
   scenarioId: string,
   limit: number,
   storyId: string,
   expectSiblings: boolean,
   siblingCount: number,
+  transaction?: TransactionQuery,
 ) {
   const base = { feed_type: 'follow_rss_feeds', limit, time_range: '1w' } as const
-  let after = expectSiblings ? await cursorAtNewestMember(storyId, base) : undefined
+  let after = expectSiblings ? await cursorAtNewestMember(storyId, base, transaction) : undefined
   for (let pageNumber = 0; pageNumber < MAX_PAGES_TO_STORY; pageNumber += 1) {
     const options: RssFeedItemFeedOptions = { ...base, after }
-    const page = await getRssFeedItemFeedIds(viewer, options)
+    const page = await getRssFeedItemFeedIds(viewer, options, new Date(), { query: transaction })
     if (page.results.some(result => result.story_id === storyId)) {
-      await logRowsToReachSiblings(scenarioId, options, page.results, storyId, siblingCount)
+      await logRowsToReachSiblings(
+        scenarioId,
+        options,
+        page.results,
+        storyId,
+        siblingCount,
+        transaction,
+      )
       return { options, placed: page.results }
     }
     after = page.page_info.end_cursor ?? undefined
@@ -156,13 +154,13 @@ async function placeStory(
   throw new Error(`The story ${storyId} must be placed on a page`)
 }
 
-/** Logs how many rows of the viewer's stream, from the page cursor, hold K followed siblings. */
 async function logRowsToReachSiblings(
   scenarioId: string,
   options: RssFeedItemFeedOptions,
   placed: { story_id: string | null; entity_id: string }[],
   storyId: string,
   siblingCount: number,
+  transaction?: TransactionQuery,
 ): Promise<void> {
   if (siblingCount < 1) return
   const matched = placed.find(result => result.story_id === storyId)!.entity_id
@@ -193,6 +191,7 @@ async function logRowsToReachSiblings(
       siblingCount - 1,
       ...(cursor ? [pageOptions.cursorSortAt, pageOptions.cursorId] : []),
     ],
+    { query: transaction },
   )
   console.log(
     `${scenarioId}: rows of the stream to reach ${siblingCount} followed siblings of the placed story: ${rows[0]?.rn ?? `none in the ${pageOptions.cutoffDate.toISOString()} week`} (scan limit ${getStoryRelatedItemsConfig().feed_expansion_window_scan_limit})`,
