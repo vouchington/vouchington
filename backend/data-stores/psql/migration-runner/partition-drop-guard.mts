@@ -5,7 +5,6 @@ import {
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import { copyrightHistoryHoldProbe } from './copyright-history-hold-probe.mts'
-import { legalHoldAccountProbe } from './held-row-sources.mts'
 
 export type PartitionDropRefusal =
   | 'no-declared-retention'
@@ -74,12 +73,6 @@ export async function getPartitionDropStatusRefusals(
     if (!policy) continue
     const partition = assertSafeSqlIdentifier(candidate.partition)
     const checks: string[] = []
-    if (policy.legalHoldAccountColumn) {
-      const column = assertSafeSqlIdentifier(policy.legalHoldAccountColumn)
-      checks.push(`WHEN EXISTS (
-        ${legalHoldAccountProbe(partition, column)}
-      ) THEN 'legal-hold'`)
-    }
     if (policy.copyrightHistory) {
       checks.push(`WHEN ${copyrightHistoryHoldProbe(candidate.table, partition)} THEN 'legal-hold'`)
     }
@@ -121,12 +114,6 @@ export async function getPartitionDropRefusal(
   if (!policy) return 'no-declared-retention'
 
   const partition = assertSafeSqlIdentifier(candidate.partition)
-  if (policy.legalHoldAccountColumn) {
-    const column = assertSafeSqlIdentifier(policy.legalHoldAccountColumn)
-    const { rows } = await query(`/* getPartitionDropRefusal:legalHold */
-      ${legalHoldAccountProbe(partition, column)}`)
-    if (rows.length > 0) return 'legal-hold'
-  }
 
   if (policy.copyrightHistory) {
     const { rows } = await query(`/* getPartitionDropRefusal:copyrightLegalHold */

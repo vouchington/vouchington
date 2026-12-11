@@ -31,11 +31,11 @@ export async function guardAndRetireMonthlyPartition(
   }
   // Ordinary DETACH needs ACCESS EXCLUSIVE on the parent, so take that final mode before the child
   // to avoid a lock-upgrade deadlock with concurrent readers and writers.
-  await lockMonthlyPartitionParent(transaction, table, false)
+  await lockMonthlyPartitionParent(transaction, table)
   await transaction(
     `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE`,
   )
-  if (policy?.copyrightHistory || policy?.legalHoldAccountColumn) {
+  if (policy?.copyrightHistory) {
     // Refuse immediately if a hold writer is active while we own the history locks.
     await transaction(
       '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',

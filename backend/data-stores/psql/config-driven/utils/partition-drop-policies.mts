@@ -20,8 +20,6 @@ export type PartitionDropPolicy = {
   /** Calendar-month minimum for monthly legal history; overrides approximate day windows. */
   minimumRetentionMonths?: number
   legalBasis?: string
-  /** A partition-column FK to the held account's retained user identity. */
-  legalHoldAccountColumn?: string
   /** History row is preserved by a legal hold on a copyright case party or review account. */
   copyrightHistory?: true
   /** Inbound FKs cleared before the detach, without a lock; the schema test requires coverage. */

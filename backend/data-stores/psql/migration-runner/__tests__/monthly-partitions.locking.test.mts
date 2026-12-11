@@ -14,24 +14,14 @@ describe('monthly partition retirement locks', () => {
     await Promise.all(
       ALL_MONTHLY_PARTITION_TABLES.map(async ({ table }) => {
         expect(PARTITION_DROP_POLICIES[table]).toBeDefined()
-        const blockingStatements: string[] = []
-        const blockingTx = (async (statement: string) => {
-          blockingStatements.push(statement)
+        const statements: string[] = []
+        const transaction = (async (statement: string) => {
+          statements.push(statement)
           return { rows: [] }
         }) as unknown as QueryExecutor
-        await lockMonthlyPartitionParent(blockingTx, table, false)
-        expect(blockingStatements).toEqual([
+        await lockMonthlyPartitionParent(transaction, table)
+        expect(statements).toEqual([
           `/* cleanupPartitions:lockParent */ LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`,
-        ])
-
-        const nowaitStatements: string[] = []
-        const nowaitTx = (async (statement: string) => {
-          nowaitStatements.push(statement)
-          return { rows: [] }
-        }) as unknown as QueryExecutor
-        await lockMonthlyPartitionParent(nowaitTx, table, true)
-        expect(nowaitStatements).toEqual([
-          `/* cleanupPartitions:lockParent */ LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE NOWAIT`,
         ])
       }),
     )

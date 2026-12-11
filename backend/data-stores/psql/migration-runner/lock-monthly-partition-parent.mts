@@ -12,31 +12,21 @@ export class UnsupportedMonthlyPartitionLockError extends Error {
   }
 }
 
-async function lockCrawlMonthlyParent(
-  transaction: QueryExecutor,
-  table: string,
-  useNowait: boolean,
-): Promise<boolean> {
+async function lockCrawlMonthlyParent(transaction: QueryExecutor, table: string): Promise<boolean> {
   switch (table) {
     case 'crawl_chunks':
       await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE crawl_chunks IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE crawl_chunks IN ACCESS EXCLUSIVE MODE',
+        '/* cleanupPartitions:lockParent */ LOCK TABLE crawl_chunks IN ACCESS EXCLUSIVE MODE',
       )
       return true
     case 'crawls':
       await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE crawls IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE crawls IN ACCESS EXCLUSIVE MODE',
+        '/* cleanupPartitions:lockParent */ LOCK TABLE crawls IN ACCESS EXCLUSIVE MODE',
       )
       return true
     case 'rss_feed_crawls':
       await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE rss_feed_crawls IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE rss_feed_crawls IN ACCESS EXCLUSIVE MODE',
+        '/* cleanupPartitions:lockParent */ LOCK TABLE rss_feed_crawls IN ACCESS EXCLUSIVE MODE',
       )
       return true
     default:
@@ -47,9 +37,8 @@ async function lockCrawlMonthlyParent(
 export async function lockMonthlyPartitionParent(
   transaction: QueryExecutor,
   table: string,
-  useNowait: boolean,
 ): Promise<void> {
-  if (await lockCrawlMonthlyParent(transaction, table, useNowait)) return
-  if (await lockCopyrightMonthlyParent(transaction, table, useNowait)) return
+  if (await lockCrawlMonthlyParent(transaction, table)) return
+  if (await lockCopyrightMonthlyParent(transaction, table)) return
   throw new UnsupportedMonthlyPartitionLockError(table)
 }

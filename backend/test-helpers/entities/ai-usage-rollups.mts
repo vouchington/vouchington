@@ -1,32 +1,6 @@
-import { advisoryLockPool, beginTransaction, write } from '@data-stores/psql'
-import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
+import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { randomUUID } from 'node:crypto'
-
-/** Coordinates AI usage retention and partition DDL across test files on a shared database. */
-export async function reserveTestAiUsageRetentionSweep(): Promise<() => Promise<void>> {
-  const client = await checkoutPoolClient(advisoryLockPool)
-  try {
-    await client.query(`/* reserveTestAiUsageRetentionSweep */
-      SELECT pg_advisory_lock(hashtextextended('test-ai-usage-retention-sweep', 0))`)
-  } catch (err) {
-    client.release(err instanceof Error ? err : new Error(String(err)))
-    throw err
-  }
-  return async () => {
-    try {
-      const { rows } = await client.query<{ unlocked: boolean }>(`
-        /* releaseTestAiUsageRetentionSweep */
-        SELECT pg_advisory_unlock(hashtextextended('test-ai-usage-retention-sweep', 0)) AS unlocked
-      `)
-      if (!rows[0]?.unlocked) throw new Error('AI usage retention test lock was not held')
-      client.release()
-    } catch (err) {
-      client.release(err instanceof Error ? err : new Error(String(err)))
-      throw err
-    }
-  }
-}
 
 export async function readTestAiUsageRollups(
   communityId: string,

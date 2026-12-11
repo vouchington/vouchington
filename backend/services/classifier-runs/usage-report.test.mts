@@ -25,7 +25,6 @@ import {
   type PostClassifierExecutionFixture,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
 import { localOutcomeFor } from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
-import { reserveTestAiUsageRetentionSweep } from '@voucha/test-helpers/entities/ai-usage-rollups'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startClassifierProviderAttempt } from './run-attempt.mts'
 import { supersedeStaleClassifierRun } from './run-supersession.mts'
@@ -35,16 +34,12 @@ import { readClassifierUsageReport } from './usage-report.mts'
 const questionCount = (setup: PostClassifierExecutionFixture) =>
   setup.lease.resolved.configuration.remote!.questions.length
 describe('classifier usage report: remote runs (real PG)', () => {
-  let releaseAiMonthlyDdlPhase: (() => Promise<void>) | undefined
   let release: (() => Promise<void>) | undefined
-  // no-mistakes-timeout-reason: real retention sweep reservation serializes DDL files across forks.
   beforeAll(async () => {
-    releaseAiMonthlyDdlPhase = await reserveTestAiUsageRetentionSweep()
     release = await initializePostClassifierExecutionTests()
-  }, 30_000)
+  })
   afterAll(async () => {
     await release?.()
-    await releaseAiMonthlyDdlPhase?.()
   })
 
   it('reports one billed call that decided every candidate, with the local detector at zero cost', async () => {
@@ -222,12 +217,6 @@ describe('classifier usage report: remote runs (real PG)', () => {
 })
 
 describe('classifier usage report: one classifier over many runs (real PG)', () => {
-  let releaseAiMonthlyDdlPhase: (() => Promise<void>) | undefined
-  // no-mistakes-timeout-reason: keep this fixture's reference writes outside other DDL sweeps.
-  beforeAll(async () => {
-    releaseAiMonthlyDdlPhase = await reserveTestAiUsageRetentionSweep()
-  }, 30_000)
-  afterAll(async () => releaseAiMonthlyDdlPhase?.())
   it('sums the runs of a classifier and counts its durable requests', async () => {
     const setup = await createSyntheticFixture()
     await requestSyntheticRun(setup)

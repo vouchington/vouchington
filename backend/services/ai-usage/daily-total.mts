@@ -32,9 +32,8 @@ let dailyAiCostTotalRefresh: Pick<DailyAiCostTotalCacheEntry, 'day' | 'promise'>
  *
  * `ai_usage_records.id` is UUIDv7 with no index on `created_at` (a `GENERATED ... STORED` column)
  * -- the window below is an id-range against the primary key via `getUtcDayUuidv7Bounds`, per
- * backend/data-stores/psql/AGENTS.md's "query by id, not created_at" rule. The table sits in
- * monthly UUIDv7 range children, so partition pruning can
- * help here -- the in-process cache below keeps the aggregation off the per-job hot path.
+ * backend/data-stores/psql/AGENTS.md's "query by id, not created_at" rule. The primary-key range
+ * bounds the read to that UTC day. The in-process cache keeps it off the per-job hot path.
  *
  * Reads via `write()` (primary), not `read()`: this backs a spend-ceiling breach check, which must
  * observe just-written rows rather than risk `READ_DATABASE_URL` replica lag under-reporting spend.

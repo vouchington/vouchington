@@ -38,5 +38,3 @@ export function getTestAiUsageSlotGridForDate(
     .toSorted((a, b) => a - b)
   return { controlSlot, ordinarySlots }
 }
-
-/** Monthly preparation includes every day owned by a block, not just its middle test day. */
