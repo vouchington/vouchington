@@ -63,7 +63,7 @@ export async function seedExperienceSeriesCleanup() {
           UPDATE posts SET experience_series_id = ${live} WHERE id = ${followUp}
         `)
       },
-      async deleteMember(execute = query) {
+      async deleteMember(execute: TransactionQuery = query) {
         await execute(
           sql`/* deleteSeriesCleanupFixture */ UPDATE posts SET deleted_at = NOW() WHERE id = ${postId}`,
         )

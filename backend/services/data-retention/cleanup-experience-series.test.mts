@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { beginTransaction } from '@data-stores/psql'
 import { seedExperienceSeriesCleanup } from '@voucha/test-helpers/experience-series-cleanup'
+import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { cleanupExperienceSeriesPage } from './cleanup-experience-series.mts'
 
 describe('empty experience series cleanup', () => {
@@ -45,21 +45,19 @@ describe('empty experience series cleanup', () => {
     await fixture.addInterests(live)
     await query.commit()
 
-    await using append = await beginTransaction()
-    await fixture.attachFollowUp(append)
-    await using remove = await beginTransaction()
-    await fixture.deleteMember(remove)
-    await remove.commit()
+    await withCommittedPostgresTransactionForTest(async append => {
+      await fixture.attachFollowUp(append)
+      await withCommittedPostgresTransactionForTest(fixture.deleteMember)
 
-    await using cleanup = await beginTransaction()
-    const page = { query: cleanup, batchSize: 1, afterId: from, sweepEnd: empty }
-    expect(await cleanupExperienceSeriesPage(page)).toEqual({
-      scanned: 1,
-      deleted: 0,
-      last_id: live,
+      await withCommittedPostgresTransactionForTest(async cleanup => {
+        const page = { query: cleanup, batchSize: 1, afterId: from, sweepEnd: empty }
+        expect(await cleanupExperienceSeriesPage(page)).toEqual({
+          scanned: 1,
+          deleted: 0,
+          last_id: live,
+        })
+      })
     })
-    await cleanup.commit()
-    await append.commit()
 
     expect(await fixture.countLiveInterests()).toEqual({ follows: 2, subscriptions: 2 })
   })
