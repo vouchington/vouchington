@@ -87,6 +87,8 @@ export function NewsItemList({
     <RssItemNavProvider
       orderedItemIds={orderedItemIds}
       hasNextPage={canLoadMore}
+      endCursor={endCursor}
+      resetKey={resetKey}
       loadingMore={loadingMore}
       onLoadMore={loadMore}
     >

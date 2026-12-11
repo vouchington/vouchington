@@ -1,0 +1,63 @@
+import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { fireEvent, render } from '@testing-library/react'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
+import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+import { RssItemNavProvider } from '@/lib/rss-item-nav-provider'
+import { RssFeedItemModalShell } from '../../rss-feed-item-modal-shell'
+
+vi.mock(
+  import('next/navigation'),
+  () => navMockModule as unknown as typeof import('next/navigation'),
+)
+vi.mock(import('@/lib/i18n/use-translations'), () => ({
+  useTranslations: () => createTranslator('en', enMessages),
+}))
+
+const mockNav = createNavMock()
+
+describe('RSS modal continuation', () => {
+  beforeEach(() => {
+    mockNav.reset()
+    mockNav.setSearchParams('rss_item=item-3')
+    mockNav.setPathname('/news')
+  })
+
+  it('advances after one Next action through an empty page', () => {
+    const loadMore = vi.fn<() => void>()
+    const resetKey = Symbol('feed')
+    const modal = (ids: string[], endCursor: string | null, loadingMore = false) => (
+      <RssItemNavProvider
+        orderedItemIds={ids}
+        hasNextPage={endCursor !== null}
+        endCursor={endCursor}
+        resetKey={resetKey}
+        loadingMore={loadingMore}
+        onLoadMore={loadMore}
+      >
+        <RssFeedItemModalShell
+          currentItemId='item-3'
+          closeUrl='/news'
+          title='Item'
+        >
+          <div>content</div>
+        </RssFeedItemModalShell>
+      </RssItemNavProvider>
+    )
+
+    const { rerender } = render(modal(['item-3'], 'first-page'))
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(loadMore).toHaveBeenCalledTimes(1)
+
+    rerender(modal(['item-3'], 'first-page', true))
+    rerender(modal(['item-3'], 'empty-page'))
+    expect(loadMore).toHaveBeenCalledTimes(2)
+    expect(mockNav.push).not.toHaveBeenCalled()
+
+    rerender(modal(['item-3', 'item-4'], null))
+    expect(mockNav.push).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('rss_item=item-4'),
+      { scroll: false },
+    )
+  })
+})

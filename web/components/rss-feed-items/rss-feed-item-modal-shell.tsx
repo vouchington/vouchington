@@ -56,7 +56,11 @@ function RssFeedItemModalShellContent({
   const previousButtonRef = useRef<HTMLButtonElement>(null)
   const nextButtonRef = useRef<HTMLButtonElement>(null)
   const pendingFocusDirectionRef = useRef<'previous' | 'next' | null>(null)
-  const pendingAdvanceRef = useRef(false)
+  const pendingAdvanceRef = useRef<{
+    itemId: string
+    cursor: string | null
+    resetKey: symbol | undefined
+  } | null>(null)
   const prevLoadingMoreRef = useRef(false)
   function buildNavUrl(itemId: string): string {
     const params = new URLSearchParams(currentSearchParams?.toString() ?? '')
@@ -92,7 +96,7 @@ function RssFeedItemModalShellContent({
 
   const navigatePrevious = useCallback(() => {
     if (!effectivePreviousUrl) return false
-    pendingAdvanceRef.current = false
+    pendingAdvanceRef.current = null
     pendingFocusDirectionRef.current = 'previous'
     previousButtonRef.current?.focus()
     push(effectivePreviousUrl, { scroll: false })
@@ -101,7 +105,7 @@ function RssFeedItemModalShellContent({
 
   const navigateNext = useCallback(() => {
     if (effectiveNextUrl) {
-      pendingAdvanceRef.current = false
+      pendingAdvanceRef.current = null
       pendingFocusDirectionRef.current = 'next'
       nextButtonRef.current?.focus()
       push(effectiveNextUrl, { scroll: false })
@@ -109,24 +113,38 @@ function RssFeedItemModalShellContent({
     }
     if (pendingAdvanceRef.current) return true
     if (navContext?.hasNextPage && atEnd) {
-      pendingAdvanceRef.current = true
+      pendingAdvanceRef.current = {
+        itemId: currentItemId,
+        cursor: navContext.endCursor ?? null,
+        resetKey: navContext.resetKey,
+      }
       void navContext.loadMore()
       return true
     }
     return false
-  }, [effectiveNextUrl, push, navContext, atEnd])
+  }, [effectiveNextUrl, push, navContext, atEnd, currentItemId])
 
   const navigateClose = useCallback(() => {
+    pendingAdvanceRef.current = null
     push(closeUrl, { scroll: false })
   }, [closeUrl, push])
   useEffect(() => {
     const wasLoading = prevLoadingMoreRef.current
     prevLoadingMoreRef.current = !!navContext?.loadingMore
-    if (!pendingAdvanceRef.current) return
-    if (effectiveNextUrl) navigateNext()
-    else if (!navContext?.hasNextPage || (wasLoading && !navContext?.loadingMore))
-      pendingAdvanceRef.current = false
-  }, [effectiveNextUrl, navContext?.hasNextPage, navContext?.loadingMore, navigateNext])
+    const pending = pendingAdvanceRef.current
+    if (!pending) return
+    if (pending.itemId !== currentItemId || pending.resetKey !== navContext?.resetKey)
+      pendingAdvanceRef.current = null
+    else if (effectiveNextUrl) navigateNext()
+    else if (!navContext?.hasNextPage || !atEnd) pendingAdvanceRef.current = null
+    else if (!navContext.loadingMore) {
+      const cursor = navContext.endCursor
+      if (cursor && cursor !== pending.cursor) {
+        pendingAdvanceRef.current = { ...pending, cursor }
+        void navContext.loadMore()
+      } else if (wasLoading) pendingAdvanceRef.current = null
+    }
+  }, [atEnd, currentItemId, effectiveNextUrl, navContext, navigateNext])
 
   // When focus is inside the article, Up/Down scroll natively. Outside it, they navigate.
   useEffect(() => {

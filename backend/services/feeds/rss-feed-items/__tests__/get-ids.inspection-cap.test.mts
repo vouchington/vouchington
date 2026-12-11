@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { write } from '@data-stores/psql'
 import { encodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import {
   createTestRssFeedItemWithUrl,
@@ -16,28 +17,43 @@ import {
   shareRssFeedItemWithFollowers,
 } from '@services/follower-distributions'
 import { rssFeedItemsWorkConfig } from '@services/rss-feed-items/work-limits'
+import { updateRssFeedById } from '@services/rss-feeds'
 import { getRssFeedItemFeedIds } from '../get-ids.mts'
 import { resolveRssFeedItemFeedPageOptions } from '../get-ids/page-options.mts'
 
 describe('RSS feed inspected-row continuation', () => {
-  it('continues from an empty window through interleaved direct and share deliveries', async () => {
+  it('continues from an empty window through interleaved direct and share deliveries', async ({
+    onTestFinished,
+  }) => {
     const viewer = await createTestUser()
     const sharer = await createTestUser()
     const followed = await createTestRssFeedWithTiming((await createTestTopic()).id)
+    await updateRssFeedById(followed, { discoverable: false })
     await followRssFeed(viewer, followed)
     await followUser(viewer, sharer)
 
     // The horizon and starting cursor bracket a six-millisecond window in the shared database.
     const dayMs = 24 * 60 * 60 * 1000
-    const newest = new Date(Date.now() + 10 * dayMs)
-    const asOf = new Date(newest.getTime() + dayMs - 6)
+    const asOf = new Date()
+    const newest = new Date(asOf.getTime() - dayMs + 6)
     const at = (millisecondsAgo: number) => new Date(newest.getTime() - millisecondsAgo)
-    const [firstHidden, secondHidden, direct, shared] = await Promise.all([
-      createTestRssFeedItemWithUrl(followed, { createdAt: at(1) }),
-      createTestRssFeedItemWithUrl(followed, { createdAt: at(2) }),
-      createTestRssFeedItemWithUrl(followed, { createdAt: at(4) }),
-      createTestRssFeedItemWithUrl(followed, { createdAt: at(5) }),
-    ])
+    const itemIds: string[] = []
+    onTestFinished(async () => {
+      await write(
+        '/* deleteInspectionCapTestItems */ DELETE FROM rss_feed_item_guids WHERE id = ANY($1::uuid[])',
+        [itemIds],
+      )
+    })
+    // Insert serially so cleanup can run after a partial setup failure.
+    const createItem = async (offset: number) => {
+      const item = await createTestRssFeedItemWithUrl(followed, { createdAt: at(offset) })
+      itemIds.push(item.id)
+      return item
+    }
+    const firstHidden = await createItem(1)
+    const secondHidden = await createItem(2)
+    const direct = await createItem(4)
+    const shared = await createItem(5)
     // Both items enter the sparse follow walk and are rejected after inspection.
     await hideRssFeedItem(viewer, firstHidden)
     await hideRssFeedItem(viewer, secondHidden)

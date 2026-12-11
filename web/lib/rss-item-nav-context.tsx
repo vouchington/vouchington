@@ -5,6 +5,8 @@ import { createContext, use } from 'react'
 export interface RssItemNavContextValue {
   orderedItemIds: string[]
   hasNextPage: boolean
+  endCursor?: string | null
+  resetKey?: symbol
   loadingMore: boolean
   loadMore: () => void | Promise<void | boolean>
 }
