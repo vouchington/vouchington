@@ -41,6 +41,15 @@ describe('selectShards', () => {
     expect(selection.skipped).toHaveLength(EXPLAIN_SHARDS.length - 1)
   })
 
+  it.each(['publication-scope-pages', 'notification-visibility'])(
+    'selects topics-retention for the isolated %s fixture',
+    fixture => {
+      const entry = `${DIR}publication-fixture-child.mts`
+      const changed = `${DIR}run-scenarios/${fixture}.mts`
+      expect(select([changed], [entry]).selected).toEqual(['topics-retention'])
+    },
+  )
+
   it('skips every shard when nothing reaches an entry file', () => {
     expect(select(['backend/services/a.mts'])).toMatchObject({ mode: 'selected', selected: [] })
   })
