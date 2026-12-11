@@ -7,6 +7,7 @@ import {
 } from '@services/data-retention/cleanup-review-dispute-notices'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 import {
   seedDisputeCopyrightCoverage,
   seedResolvedTargetAssessments,
@@ -20,11 +21,13 @@ const LARGE_COHORT = 1_000
 const TARGET_SCENARIO = 'review-dispute-copyright-notice-budget'
 const PLACEMENT_SCENARIO = 'review-dispute-copyright-placement-budget'
 const ASSESSMENT_SCENARIO = 'review-dispute-copyright-assessment-budget'
+const SHARED_ASSESSMENT_SCENARIO = 'review-dispute-copyright-shared-assessment-budget'
 
 export async function captureDisputeCopyrightNoticeBudget(topicId: string): Promise<void> {
   await captureTargetBudget(topicId)
   await capturePlacementBudget(topicId)
   await captureAssessmentBudget(topicId)
+  await captureSharedAssessmentBudget(topicId)
 }
 
 async function captureTargetBudget(topicId: string): Promise<void> {
@@ -89,7 +92,6 @@ async function captureAssessmentBudget(topicId: string): Promise<void> {
   )
   const budget = 1
   registerScenarioContract(ASSESSMENT_SCENARIO, {
-    allowEmptyResult: true,
     seededRows: { [ASSESSMENT_LINKS]: LARGE_COHORT },
     expectations: [
       {
@@ -112,7 +114,7 @@ async function captureAssessmentBudget(topicId: string): Promise<void> {
   await runAndCapture(
     ASSESSMENT_SCENARIO,
     async () => {
-      const changed = await deleteCoveredReviewDisputeChanges(
+      const result = await deleteCoveredReviewDisputeChanges(
         query,
         ids,
         getMinUuidv7ForDate(DISPUTE_EXPIRY),
@@ -120,8 +122,52 @@ async function captureAssessmentBudget(topicId: string): Promise<void> {
         budget,
         [target.copyright_notice_id],
       )
-      assert.equal(changed, 0)
+      assert.deepEqual(result, {
+        changed: 0,
+        overflow_change_id: ids[0],
+        overflow_used_full_budget: true,
+      })
     },
+    undefined,
+    'deleteExpiredReviewDisputeChanges',
+    { transaction: query },
+  )
+}
+
+async function captureSharedAssessmentBudget(topicId: string): Promise<void> {
+  await using query = await beginTransaction()
+  const { ids, targets } = await seedDisputeCopyrightCoverage(query, topicId, {
+    placements: 1,
+    targets: 2,
+    history: 1,
+  })
+  const target = targets[0]
+  assert(target)
+  await seedResolvedTargetAssessments(query, target, 2)
+  await query(
+    "/* enableDisputeAssessmentBudgetDelete */ SELECT set_config('app.history_retention_cleanup', 'on', true)",
+  )
+  registerScenarioContract(SHARED_ASSESSMENT_SCENARIO, {
+    expectations: [{ kind: 'maxProcessedRows', relation: ASSESSMENT_LINKS, max: 4 }],
+  })
+  await runAndCapture(
+    SHARED_ASSESSMENT_SCENARIO,
+    () =>
+      withRolledBackCapture(query, async () => {
+        const result = await deleteCoveredReviewDisputeChanges(
+          query,
+          ids,
+          getMinUuidv7ForDate(DISPUTE_EXPIRY),
+          DISPUTE_SWEEP_TIME,
+          3,
+          [target.copyright_notice_id],
+        )
+        assert.deepEqual(result, {
+          changed: 1,
+          overflow_change_id: null,
+          overflow_used_full_budget: null,
+        })
+      }),
     undefined,
     'deleteExpiredReviewDisputeChanges',
     { transaction: query },

@@ -101,7 +101,7 @@ export async function deleteExpiredReviewDisputeChanges(
     budget,
   )
   // Rebuild coverage and check holds in a fresh snapshot after acquiring the fences.
-  const changed = await deleteCoveredReviewDisputeChanges(
+  const result = await deleteCoveredReviewDisputeChanges(
     query,
     deletableIds,
     cutoffId,
@@ -109,5 +109,12 @@ export async function deleteExpiredReviewDisputeChanges(
     budget,
     lockedNoticeIds,
   )
-  return { changed, scanned: evaluatedIds.length }
+  const boundary = result.overflow_change_id
+  if (boundary === null) return { changed: result.changed, scanned: evaluatedIds.length }
+  const boundaryIndex = deletableIds.indexOf(boundary)
+  if (boundaryIndex === -1) throw new Error('Dispute hold budget boundary is outside the page')
+  return {
+    changed: result.changed,
+    scanned: boundaryIndex + Number(result.overflow_used_full_budget),
+  }
 }

@@ -78,6 +78,12 @@ export async function listReviewDisputeCopyrightNotices(
   return rows
 }
 
+type CoveredDisputeDeleteResult = {
+  changed: number
+  overflow_change_id: string | null
+  overflow_used_full_budget: boolean | null
+}
+
 export async function deleteCoveredReviewDisputeChanges(
   query: TransactionQuery,
   ids: string[],
@@ -85,37 +91,62 @@ export async function deleteCoveredReviewDisputeChanges(
   now: Date,
   budget: number,
   lockedNoticeIds: string[],
-): Promise<number> {
-  // Split the assessment budget across covered targets. Each probe can read one extra link to
-  // distinguish complete coverage from overflow without starving later targets in the page.
-  const { rowCount } = await query(
+): Promise<CoveredDisputeDeleteResult> {
+  const { rows } = await query<CoveredDisputeDeleteResult>(
     `/* deleteExpiredReviewDisputeChanges */ ${copyrightCoverage},
      covered AS MATERIALIZED (
-       SELECT change_id, notice_ids, target_ids FROM coverage
-       WHERE position > 0 AND NOT overflow AND notice_ids <@ $5::uuid[]
-     ), target_scope AS MATERIALIZED (
-       SELECT change_id, unnest(target_ids) AS target_id FROM covered
-     ), assessment_budget AS (
-       SELECT $4::integer / greatest(count(*)::integer, 1) AS per_target FROM target_scope
-     ), protected_targets AS MATERIALIZED (
-       SELECT scope.change_id FROM target_scope scope CROSS JOIN assessment_budget allowance
+       SELECT position, row_number() OVER (ORDER BY position) AS probe_position,
+         change_id, notice_ids, target_ids
+       FROM coverage WHERE position > 0 AND NOT overflow AND notice_ids <@ $5::uuid[]
+     ), assessment_coverage AS (
+       SELECT 0::bigint AS probe_position, 0::bigint AS position, NULL::uuid AS change_id,
+         ARRAY[]::uuid[] AS assessment_ids, $4::integer AS remaining,
+         false AS overflow, false AS used_full_budget
+       UNION ALL
+       SELECT covered.probe_position, covered.position, covered.change_id, assessments.ids,
+         prior.remaining - cardinality(assessments.ids),
+         cardinality(assessments.ids) > prior.remaining, prior.remaining = $4
+       FROM assessment_coverage prior
+       JOIN covered ON covered.probe_position = prior.probe_position + 1
        CROSS JOIN LATERAL (
-         WITH assessment_page AS MATERIALIZED (
-           SELECT link.copyright_notice_legal_hold_assessment_id FROM (
-             SELECT copyright_notice_legal_hold_assessment_id
-             FROM copyright_notice_legal_hold_assessment_targets
-             WHERE copyright_notice_target_id = scope.target_id
-             ORDER BY copyright_notice_legal_hold_assessment_id LIMIT ($4 + 1)
-           ) link LIMIT (allowance.per_target + 1)
+         SELECT ARRAY(
+           SELECT page.copyright_notice_legal_hold_assessment_id FROM (
+             SELECT link.copyright_notice_legal_hold_assessment_id
+             FROM unnest(covered.target_ids) target(id)
+             CROSS JOIN LATERAL (
+               SELECT copyright_notice_legal_hold_assessment_id
+               FROM copyright_notice_legal_hold_assessment_targets
+               WHERE copyright_notice_target_id = target.id
+               ORDER BY copyright_notice_legal_hold_assessment_id LIMIT ($4 + 1)
+             ) link
+             LIMIT ($4 + 1)
+           ) page LIMIT (prior.remaining + 1)
+         ) AS ids LIMIT 1
+       ) assessments
+       WHERE NOT prior.overflow
+     ), boundary AS MATERIALIZED (
+       SELECT change_id, used_full_budget FROM (
+         SELECT position, change_id, used_full_budget FROM coverage WHERE overflow
+         UNION ALL
+         SELECT position, change_id, used_full_budget FROM assessment_coverage WHERE overflow
+       ) overflow ORDER BY position LIMIT 1
+     ), deleted AS (
+       DELETE FROM review_dispute_lifecycle_changes AS change
+       USING review_disputes dispute, covered, assessment_coverage assessments
+       WHERE change.id = assessments.change_id AND assessments.change_id = covered.change_id
+         AND NOT assessments.overflow AND change.id = ANY($1::uuid[])
+         AND dispute.id = change.review_dispute_id
+         AND NOT EXISTS (
+           SELECT 1 FROM user_legal_preservation_holds hold
+           WHERE hold.account_user_id IN (
+             change.changed_by_id, dispute.disputant_user_id, dispute.post_author_user_id
+           ) AND hold.released_at IS NULL
          )
-         SELECT (SELECT count(*) FROM assessment_page) > allowance.per_target OR EXISTS (
-           SELECT 1 FROM (
-             SELECT copyright_notice_legal_hold_assessment_id FROM assessment_page
-             LIMIT allowance.per_target
-           ) page
+         AND NOT EXISTS (
+           SELECT 1 FROM unnest(assessments.assessment_ids) assessment(id)
            CROSS JOIN LATERAL (
              SELECT id FROM copyright_notice_legal_hold_assessments hold
-             WHERE hold.id = page.copyright_notice_legal_hold_assessment_id
+             WHERE hold.id = assessment.id
                AND hold.is_from_original_claimant AND hold.is_same_material
                AND hold.proceeding_kind IS NOT NULL AND hold.commenced_at IS NOT NULL
                AND hold.received_by_designated_agent_at IS NOT NULL
@@ -125,29 +156,20 @@ export async function deleteCoveredReviewDisputeChanges(
              SELECT resolved.id FROM copyright_notice_legal_hold_resolutions resolved
              WHERE resolved.copyright_notice_legal_hold_assessment_id = hold.id LIMIT 1
            ) IS NULL
-         ) AS keep_history
-       ) assessment
-       WHERE assessment.keep_history
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM unnest(covered.notice_ids) AS notice(id)
+           CROSS JOIN LATERAL (
+             SELECT 1 FROM copyright_case_preservation_holds hold
+             WHERE hold.copyright_notice_id = notice.id AND hold.released_at IS NULL LIMIT 1
+           ) active_hold
+         )
+       RETURNING change.id
      )
-     DELETE FROM review_dispute_lifecycle_changes AS change
-     USING review_disputes dispute, covered
-     WHERE change.id = covered.change_id AND change.id = ANY($1::uuid[])
-       AND dispute.id = change.review_dispute_id
-       AND NOT EXISTS (
-         SELECT 1 FROM user_legal_preservation_holds hold
-         WHERE hold.account_user_id IN (
-           change.changed_by_id, dispute.disputant_user_id, dispute.post_author_user_id
-         ) AND hold.released_at IS NULL
-       )
-       AND NOT EXISTS (SELECT 1 FROM protected_targets WHERE change_id = change.id)
-       AND NOT EXISTS (
-         SELECT 1 FROM unnest(covered.notice_ids) AS notice(id)
-         CROSS JOIN LATERAL (
-           SELECT 1 FROM copyright_case_preservation_holds hold
-           WHERE hold.copyright_notice_id = notice.id AND hold.released_at IS NULL LIMIT 1
-         ) active_hold
-       )`,
+     SELECT (SELECT count(*)::int FROM deleted) AS changed,
+       (SELECT change_id FROM boundary) AS overflow_change_id,
+       (SELECT used_full_budget FROM boundary) AS overflow_used_full_budget`,
     [ids, cutoffId, now, budget, lockedNoticeIds],
   )
-  return rowCount ?? 0
+  return rows[0]!
 }
