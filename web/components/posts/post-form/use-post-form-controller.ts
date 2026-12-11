@@ -171,10 +171,6 @@ export function usePostFormController({
     privacy,
     proofFile,
     reviews,
-    canSelectReviewExperiences:
-      postType === 'review' &&
-      !contentLocked &&
-      (!isEdit || initialReviewExperiences !== undefined),
     selectedReviewExperiences,
     handleReviewExperiencesChange: (experiences: ReviewLinkedExperience[]) =>
       setReviewExperienceSelections(selections => ({

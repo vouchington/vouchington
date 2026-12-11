@@ -139,8 +139,8 @@
           "core": 4929
         },
         "max": {
-          "list": 13000,
-          "core": 6000
+          "list": 12300,
+          "core": 5000
         }
       },
       "read_hostnames": {

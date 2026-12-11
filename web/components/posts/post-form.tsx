@@ -79,20 +79,22 @@ export function PostForm(props: PostFormProps) {
               )}
           </div>
         )}
-        {form.canSelectReviewExperiences && (
-          <ReviewExperiencePicker
-            key={String(form.isAnonymous)}
-            selected={form.selectedReviewExperiences}
-            preservedLinkCount={Math.max(
-              0,
-              (props.initialReviewExperienceCount ?? 0) -
-                (props.initialReviewExperiences?.[form.isAnonymous ? 'anonymous' : 'named']
-                  .length ?? 0),
-            )}
-            onChange={form.handleReviewExperiencesChange}
-            isAnonymous={form.isAnonymous}
-          />
-        )}
+        {form.postType === 'review' &&
+          !form.contentLocked &&
+          (!form.isEdit || props.initialReviewExperiences !== undefined) && (
+            <ReviewExperiencePicker
+              key={String(form.isAnonymous)}
+              selected={form.selectedReviewExperiences}
+              preservedLinkCount={Math.max(
+                0,
+                (props.initialReviewExperienceCount ?? 0) -
+                  (props.initialReviewExperiences?.[form.isAnonymous ? 'anonymous' : 'named']
+                    .length ?? 0),
+              )}
+              onChange={form.handleReviewExperiencesChange}
+              isAnonymous={form.isAnonymous}
+            />
+          )}
         <RelatedUrls urls={form.initialRelatedUrls} />
         <ImagesFieldset
           images={form.imageState.images}
