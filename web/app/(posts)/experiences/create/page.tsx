@@ -37,7 +37,7 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
       getMyContributionStatus({ action: 'experience' }).catch(() => null),
       topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
       getEligibleCommunityPostOptions('experience', requestedCommunitySlug),
-      followUpId ? getPost(followUpId) : Promise.resolve(null),
+      followUpId ? getPost(followUpId).catch(() => null) : Promise.resolve(null),
     ])
   const followUp = followUpData?.post
   if (followUpId && !followUp?.can_add_experience_follow_up) notFound()

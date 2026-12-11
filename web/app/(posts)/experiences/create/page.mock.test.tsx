@@ -24,18 +24,18 @@ const {
   mockGetMyFinancialProfile: vi.fn<VitestLooseMock>(),
   mockGetPost: vi.fn<VitestLooseMock>(),
   mockGetTopic: vi.fn<VitestLooseMock>(),
-  mockRedirect: vi.fn<VitestLooseMock>((path: string) => {
+  mockRedirect: (path: string): never => {
     throw new Error(`redirect:${path}`)
-  }),
+  },
   mockGetEligibleCommunityPostOptions: vi.fn<VitestLooseMock>(),
   mockPostForm: vi.fn<VitestLooseMock>(() => <div data-testid='post-form'>post form</div>),
   mockHeaders: vi.fn<VitestLooseMock>().mockResolvedValue({ get: () => null }),
 }))
 
-vi.mock(
-  import('next/navigation'),
-  () => ({ redirect: mockRedirect }) as unknown as typeof import('next/navigation'),
-)
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  redirect: mockRedirect,
+}))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetCurrentUser }))
 vi.mock(import('next/headers'), () => ({ headers: mockHeaders }))
 vi.mock(import('@/lib/api/server'), () => ({
@@ -102,6 +102,15 @@ describe('CreateExperiencePage', () => {
     mockGetMyContributionStatus,
     mockGetEligibleCommunityPostOptions,
     mockPostForm,
+  })
+
+  it('returns not found when the follow-up post lookup fails', async () => {
+    mockGetCurrentUser.mockResolvedValue(createPostPageUser)
+    mockGetPost.mockRejectedValueOnce(new Error('Post not found'))
+
+    await expect(
+      CreateExperiencePage({ searchParams: Promise.resolve({ follow_up_to: 'missing' }) }),
+    ).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
   })
 
   it('opens a follow-up with the anchor anonymity when optional form data is unavailable', async () => {
