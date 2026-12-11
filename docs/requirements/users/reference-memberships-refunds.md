@@ -73,7 +73,7 @@ Administrators can grant memberships without Stripe billing. Admin grants:
 
 ## Feature Flag
 
-The `memberships` feature flag controls access to membership functionality. When disabled, membership API routes return 404.
+The `memberships` feature flag, together with `membershipStripeBilling`, controls only whether the web plans page shows Stripe purchase controls. Membership pages and API routes stay available whatever the flag values, because [feature flags](../../overview/architecture/feature-flags.md) gate frontend visibility and never an API endpoint.
 
 ## Agent Prompt Slots
 
