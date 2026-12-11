@@ -4622,7 +4622,7 @@
 {"id":"copy.native.dotnet.posts.reviewRatingInvalid","value":"Las valoraciones deben usar ID UUID de temas y puntuaciones del 1 al 5."},
 {"id":"copy.native.dotnet.posts.reviewRatingRequired","value":"Se requiere al menos una valoración de tema."},
 {"id":"copy.native.dotnet.posts.structuredDataJson","value":"Los datos estructurados deben ser JSON válido."},
-{"id":"copy.native.dotnet.posts.structuredDataRequired","value":"Se requieren datos estructurados para los experiencias."},
+{"id":"copy.native.dotnet.posts.structuredDataRequired","value":"Se requieren datos estructurados para las experiencias."},
 {"id":"copy.native.dotnet.posts.structuredDataSchema","value":"Los datos estructurados deben coincidir con el esquema del sector seleccionado."},
 {"id":"copy.native.dotnet.posts.titleRequired","value":"Se requiere un título."},
 {"id":"copy.native.dotnet.posts.untitledPostType","value":"{type} sin título"},
