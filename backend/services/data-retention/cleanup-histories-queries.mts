@@ -15,6 +15,8 @@ import {
   lockRefundAttributionAccounts,
   lockTrustedFlaggerChainAccounts,
 } from './cleanup-histories-account-locks.mts'
+
+/** Mutate only candidate ids; per-key probes stop at the owner-approved rank. */
 export async function mutatePage(
   query: TransactionQuery,
   kind: HistoryKind,
