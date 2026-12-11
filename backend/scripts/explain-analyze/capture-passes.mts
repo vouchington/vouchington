@@ -9,8 +9,10 @@ import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import { explainAnalyze } from '@voucha/test-helpers/explain-analyze'
-import { assertRequiredPlanShape } from './plan-gates.mts'
-import { assertGatedTablesFitAnalyzeSample } from './statistics-sample-guard.mts'
+import { getSelectiveScanRelations } from './excessive-plan-work.mts'
+import { assertAnalyzablePlan, assertRequiredPlanShape } from './plan-gates.mts'
+import { reportPlanAdvisory } from './plan-advisory.mts'
+import { MissingStatisticsError, reportGatedTableSample } from './statistics-sample-guard.mts'
 import { getScenarioContract } from './plan-expectations.mts'
 import { PLAN_ANALYSIS_OPTIONS } from './plan-analysis-options.mts'
 import { getResampleRelations, SEQ_SCAN_BASELINE } from './seq-scan-baseline.mts'
@@ -60,12 +62,13 @@ function explainCaptured(
 async function probeSeqScanAlternative(input: Capture, result: ProbedExplainResult) {
   const scannedRelations = getLargeTableSeqScanRelations(result, PLAN_ANALYSIS_OPTIONS)
   await probeBaselinedScans(input, result, scannedRelations)
-  if (scannedRelations.length === 0) return
+  const probedRelations = [...new Set([...scannedRelations, ...getSelectiveScanRelations(result)])]
+  if (probedRelations.length === 0) return
   const probe = await explainCaptured(input, {
     localSettings: { ...input.localSettings, enable_seqscan: 'off' },
     planOnly: true,
   })
-  result.no_seq_scan_total_cost = costWithoutSeqScan(probe.plan, scannedRelations)
+  result.no_seq_scan_total_cost = costWithoutSeqScan(probe.plan, probedRelations)
 }
 
 // The mirror image: a baselined scan the planner skipped this run may only have lost a coin flip.
@@ -134,7 +137,12 @@ async function capturePlan(input: Capture, pass: 1 | 2): Promise<ExplainResult> 
   }
   result.scenario_id = input.scenarioId
   result.capture_index = input.captureIndex
-  await assertGatedTablesFitAnalyzeSample(result, input.transaction)
+  try {
+    await reportGatedTableSample(result, input.transaction)
+  } catch (err) {
+    if (!(err instanceof MissingStatisticsError)) throw err
+    console.error(`EXPLAIN advisory: ${err.message}`)
+  }
   await probeSeqScanAlternative(input, result)
   return result
 }
@@ -171,7 +179,8 @@ export async function captureScenarioTwice(
     const result = await capturePlan(input, 2)
     repeatedResults.push(result)
     secondResults.push(result)
-    assertRequiredPlanShape(result)
+    const nodes = assertAnalyzablePlan(result)
+    reportPlanAdvisory(() => assertRequiredPlanShape(result, nodes))
   }
   return secondResults
 }

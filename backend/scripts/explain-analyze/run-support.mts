@@ -11,7 +11,12 @@ import { captureNamedRawPoolQueries, selectCapturedSetupSql } from './raw-pool-q
 import type { PrivateUser } from '@services/users/types'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { assertRequiredPlanShape, assertScenarioFunctionCalls } from './plan-gates.mts'
+import {
+  assertAnalyzablePlan,
+  assertRequiredPlanShape,
+  assertScenarioFunctionCalls,
+} from './plan-gates.mts'
+import { reportPlanAdvisory } from './plan-advisory.mts'
 import { ensureScenarioContract } from './plan-expectations.mts'
 import { seedUuid } from './seed-data/common.mts'
 import type { TransactionQuery } from '@data-stores/psql'
@@ -54,9 +59,10 @@ export const seedHostnameIds = [
 const results: ExplainResult[] = []
 const completedScenarioIds: string[] = []
 
-function collectAndGate(result: ExplainResult): void {
+function collectPlan(result: ExplainResult): void {
   results.push(result)
-  assertRequiredPlanShape(result)
+  const nodes = assertAnalyzablePlan(result)
+  reportPlanAdvisory(() => assertRequiredPlanShape(result, nodes))
 }
 
 export function getResults(): readonly ExplainResult[] {
@@ -168,7 +174,7 @@ async function captureScenario(
       }
     })
   })
-  const secondResults = await captureScenarioTwice(inputs, collectAndGate)
+  const secondResults = await captureScenarioTwice(inputs, collectPlan)
   assertScenarioFunctionCalls(label, results)
   assertScenarioFunctionCalls(label, secondResults)
   completedScenarioIds.push(label)

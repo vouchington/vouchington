@@ -17,7 +17,7 @@ import { summarizePlan } from './plan-summary.mts'
 import { assertUniversalPlanShape } from './plan-universal-shape.mts'
 export { assertScenarioFunctionCalls } from './plan-function-calls.mts'
 
-export function assertRequiredPlanShape(result: ExplainResult): void {
+export function assertAnalyzablePlan(result: ExplainResult): PlanNode[] {
   const scenarioId = result.scenario_id
   if (!scenarioId) throw new Error('Unknown EXPLAIN scenario: missing')
   const contract = getScenarioContract(scenarioId)
@@ -35,6 +35,14 @@ export function assertRequiredPlanShape(result: ExplainResult): void {
     (typeof root?.['Actual Rows'] !== 'number' || root['Actual Rows'] <= 0)
   )
     throw new Error(`${result.name} (${scenarioId}) produced no analyzable plan with real rows`)
+  return nodes
+}
+
+export function assertRequiredPlanShape(
+  result: ExplainResult,
+  nodes = assertAnalyzablePlan(result),
+): void {
+  const contract = getScenarioContract(result.scenario_id!)
   try {
     for (const expectation of contract.expectations) evaluateExpectation(result, nodes, expectation)
     if (result.query_text.includes('view_rss_feed_current_states'))
