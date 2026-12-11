@@ -1,10 +1,6 @@
 import { useRef, type Dispatch, type RefObject, type SetStateAction, type SubmitEvent } from 'react'
-import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields'
-import {
-  focusFirstExperienceFieldError,
-  getExperienceFieldErrors,
-  type ExperienceFieldErrors,
-} from '../experience-validation'
+import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields-state'
+import type { ExperienceFieldErrors } from '../experience-validation'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { useRecaptchaToken } from '@/hooks/use-recaptcha-token'
 import { getReviewMetrics } from './review-metrics'
@@ -126,14 +122,17 @@ export function usePostFormProtectedSubmit({
   const reviewMetrics = getReviewMetrics({ contentLocked, isAdmin, markdown, postType })
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const experienceErrors =
-      postType === 'experience' && !contentLocked
-        ? getExperienceFieldErrors(experienceTemplateKey, structuredData)
-        : {}
-    setExperienceFieldErrors(experienceErrors)
+    if (
+      postType === 'experience' &&
+      !contentLocked &&
+      (!Array.isArray(structuredData.topic_ids) || structuredData.topic_ids.length === 0)
+    ) {
+      setExperienceFieldErrors({ topic_ids: 'required' })
+      document.getElementById('experience-primary-topic')?.focus()
+      return
+    }
+    setExperienceFieldErrors({})
     const valid = validatePostForm({
-      experienceTemplateKey,
-      isEdit,
       isSubmitting: submit.isSubmitting,
       isUploading: imageState.isUploading,
       markdown,
@@ -141,10 +140,6 @@ export function usePostFormProtectedSubmit({
       reviewContentValid: reviewMetrics.valid,
       reviewTopics: reviews.reviewTopics,
     })
-    if (Object.keys(experienceErrors).length > 0) {
-      focusFirstExperienceFieldError(experienceTemplateKey, experienceErrors)
-      return
-    }
     if (!valid || isSubmittingRef.current) return
     isSubmittingRef.current = true
     try {

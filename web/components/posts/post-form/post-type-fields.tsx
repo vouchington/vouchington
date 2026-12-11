@@ -1,26 +1,24 @@
 'use client'
 
 import type { Dispatch, SetStateAction } from 'react'
-import {
-  ExperienceFields,
-  type ExperienceTemplateKey,
-  type StructuredDataState,
-} from '../experience-fields'
+import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields-state'
+import { ExperienceComposer } from '../experience-composer'
 import { DiscussionFields, type DiscussionCategoryEntry } from '../discussion-fields'
 import { ReviewTopicsFieldset, type ReviewTopicEntry } from '../post-form-sections'
 import type { FinancialProfile } from '@/types/my'
-import type { PostType } from '@/types/posts'
+import type { Post, PostType } from '@/types/posts'
 import type { ExperienceFieldErrors } from '../experience-validation'
 
 export function PostTypeFields({
   contentLocked,
+  clearExperienceFieldErrors,
   experienceFieldErrors,
   experienceTemplateKey,
   discussions,
   postType,
   reviews,
   saveToProfile,
-  setExperienceFieldErrors,
+  savedExperience,
   setExperienceTemplateKey,
   setSaveToProfile,
   setStructuredData,
@@ -28,13 +26,14 @@ export function PostTypeFields({
   userFinancialProfile,
 }: {
   contentLocked: boolean
+  clearExperienceFieldErrors: () => void
   experienceFieldErrors: ExperienceFieldErrors
   experienceTemplateKey: ExperienceTemplateKey | null
   discussions: DiscussionFieldsState
   postType: PostType
   reviews: ReviewFieldsState
   saveToProfile: boolean
-  setExperienceFieldErrors: Dispatch<SetStateAction<ExperienceFieldErrors>>
+  savedExperience?: Pick<Post, 'experience_template_key' | 'structured_data'>
   setExperienceTemplateKey: (vertical: ExperienceTemplateKey | null) => void
   setSaveToProfile: (save: boolean) => void
   setStructuredData: Dispatch<SetStateAction<StructuredDataState>>
@@ -44,17 +43,18 @@ export function PostTypeFields({
   return (
     <>
       {postType === 'experience' && (
-        <ExperienceFields
-          vertical={experienceTemplateKey}
-          onVerticalChange={setExperienceTemplateKey}
-          structuredData={structuredData}
-          onStructuredDataChange={setStructuredData}
-          userFinancialProfile={userFinancialProfile}
+        <ExperienceComposer
+          templateKey={experienceTemplateKey}
+          onTemplateChange={setExperienceTemplateKey}
+          data={structuredData}
+          onChange={setStructuredData}
+          profile={userFinancialProfile}
+          savedExperience={savedExperience}
           saveToProfile={saveToProfile}
           onSaveToProfileChange={setSaveToProfile}
           disabled={contentLocked}
           errors={experienceFieldErrors}
-          onErrorsChange={setExperienceFieldErrors}
+          clearErrors={clearExperienceFieldErrors}
         />
       )}
       {postType === 'review' && (

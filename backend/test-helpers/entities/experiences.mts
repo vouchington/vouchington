@@ -43,8 +43,6 @@ export async function insertTestExperience(
       title,
       markdown,
       created_by_id,
-      experience_template_key,
-      structured_data,
       gemini_embedding_2_content_sha256,
       llm_moderation_content_sha256,
       created_via
@@ -55,8 +53,6 @@ export async function insertTestExperience(
       ${data.title},
       '',
       ${data.createdById},
-      ${vertical},
-      ${JSON.stringify(structuredData)},
       ${sha256},
       ${sha256},
       'system'
@@ -66,6 +62,7 @@ export async function insertTestExperience(
     options,
   )
   const postId = postRows[0].id
+  await insertTestExperienceDetails(postId, vertical, structuredData, options)
   await setTestPostClearanceStatus(
     postId,
     'approved',
@@ -81,16 +78,6 @@ export async function insertTestExperience(
   `,
     options,
   )
-  if (data.topicId) {
-    await write(
-      sql`/* insertTestExperienceTopic */
-      INSERT INTO post_experience_topics (post_id, topic_id, order_index)
-      VALUES (${postId}, ${data.topicId}, 0)
-      ON CONFLICT (post_id, topic_id) DO NOTHING
-    `,
-      options,
-    )
-  }
   return postId
 }
 
@@ -108,4 +95,72 @@ export async function getPostExperienceTopicIds(postId: string): Promise<string[
   `,
   )
   return rows.map(r => r.topic_id)
+}
+
+export async function insertTestExperienceDetails(
+  postId: string,
+  templateKey: string | null,
+  input: unknown,
+  options: { query?: TransactionQuery } = {},
+): Promise<void> {
+  const {
+    result,
+    topic_ids,
+    vertical: _vertical,
+    schema_version: _schemaVersion,
+    credit_score_range,
+    credit_limit,
+    bonus_requirements,
+    application_date,
+    occurred_precision,
+    outcome_text,
+    ...details
+  } = (input ?? {}) as Record<string, unknown>
+  const credit = credit_limit as Money | undefined
+  await write(
+    sql`/* insertTestExperienceDetails */
+    WITH inserted AS (
+      INSERT INTO experiences (post_id, template_key, outcome, outcome_text, occurred_on, occurred_precision, details)
+      VALUES (${postId}, ${templateKey}, ${result ?? (templateKey === null ? null : 'approved')},
+        ${outcome_text ?? null}, ${application_date ?? null},
+        ${application_date == null ? null : (occurred_precision ?? 'day')}, ${JSON.stringify(details)}::jsonb)
+      RETURNING post_id
+    ), tags AS (
+      INSERT INTO post_experience_topics (post_id, topic_id, order_index)
+      SELECT inserted.post_id, tag.topic_id, tag.ordinality - 1
+      FROM inserted CROSS JOIN UNNEST(${topic_ids ?? []}::uuid[]) WITH ORDINALITY AS tag(topic_id, ordinality)
+    ), score AS (
+      INSERT INTO financial_experiences (post_id, credit_score_range)
+      SELECT post_id, ${credit_score_range ?? null}::experience_credit_score_ranges FROM inserted
+      WHERE ${credit_score_range ?? null}::experience_credit_score_ranges IS NOT NULL
+    ), card AS (
+      INSERT INTO credit_card_experiences (post_id, credit_limit_minor_units, credit_limit_currency_code)
+      SELECT post_id, ${credit?.amount ?? null}::bigint, ${credit?.currency ?? null}::currency_codes
+      FROM inserted WHERE ${credit?.amount ?? null}::bigint IS NOT NULL
+    )
+    INSERT INTO bank_account_experiences (post_id, bonus_requirements)
+    SELECT post_id, ${bonus_requirements ?? null}::text FROM inserted
+    WHERE ${bonus_requirements ?? null}::text IS NOT NULL
+  `,
+    options,
+  )
+}
+
+export async function readTestExperienceRow(postId: string) {
+  const { rows } = await read(
+    `/* readTestExperienceRow */
+      SELECT template_key, outcome, occurred_on::text, occurred_precision, details
+      FROM experiences WHERE post_id = $1`,
+    [postId],
+  )
+  return rows[0]
+}
+
+/** Recreate a migrated report whose original attempt and date were unknown. */
+export async function clearTestExperienceDateAndAttempt(postId: string): Promise<void> {
+  await write(
+    `/* clearTestExperienceDateAndAttempt */ UPDATE experiences
+      SET attempt_key = NULL, occurred_on = NULL, occurred_precision = NULL WHERE post_id = $1::uuid`,
+    [postId],
+  )
 }

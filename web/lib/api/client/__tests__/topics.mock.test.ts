@@ -57,6 +57,14 @@ describe('topics client API', () => {
     })
   })
 
+  it('sends a null experience template when the admin explicitly chooses no template', async () => {
+    await mergeTopicAliases('source-topic', 'destination-topic', null)
+    expect(mockPost).toHaveBeenCalledWith('/api/v1/topics/source-topic/merges', {
+      destination_id_or_slug: 'destination-topic',
+      experience_template_key: null,
+    })
+  })
+
   it('reads the admitted operation without resubmitting a merge', async () => {
     const response: import('@/types/api-responses').TopicMergeResponseBody = {
       topic_merge: {

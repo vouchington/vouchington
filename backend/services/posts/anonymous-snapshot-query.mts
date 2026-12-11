@@ -7,6 +7,7 @@ import {
 import { buildLivePostAuthorsClause } from '@modules/feed-query-builders/post-publication-live-author-clause'
 import sql from 'sql-template-strings'
 import type { Post } from './types.mts'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 
 export type AnonymousSnapshotQueryMode = 'direct' | 'direct-body' | 'discovery'
 export type AnonymousPostRows = { post: Post | null; root: Post | null }
@@ -96,11 +97,14 @@ export async function getAnonymousPostRowsByAnyBatch(
   // persist pre-removal content into the freshly advanced anonymous generation.
   const { rows } = await write<SnapshotRow>(statement)
   for (const row of rows) {
-    const post =
-      row.candidate_json ?? (row.stub_post_type === 'comment' ? makeCommentStub(row) : null)
+    const post = row.candidate_json
+      ? postFromView(row.candidate_json)
+      : row.stub_post_type === 'comment'
+        ? makeCommentStub(row)
+        : null
     results.set(row.input_key, {
       post,
-      root: post?.root_post_id ? row.root_json : null,
+      root: post?.root_post_id && row.root_json ? postFromView(row.root_json) : null,
     })
   }
   return results
@@ -108,8 +112,8 @@ export async function getAnonymousPostRowsByAnyBatch(
 
 type SnapshotRow = {
   input_key: string
-  candidate_json: Post | null
-  root_json: Post | null
+  candidate_json: PostViewRow | null
+  root_json: PostViewRow | null
   stub_id: string
   stub_post_type: Post['post_type']
   stub_parent_post_id: string | null

@@ -1,6 +1,13 @@
+import {
+  EXPERIENCE_TEMPLATES,
+  toBuiltInExperienceTemplateKey,
+  type BuiltInExperienceTemplateKey,
+} from '@ts-shared/experiences'
 import type { FinancialProfile } from '@/types/my'
 import type { CurrencyCode } from '@ts-shared/money'
 import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
+export type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
+
 export type StructuredDataState = Record<string, unknown>
 
 const CREDIT_CARD_ONLY_KEYS = new Set([
@@ -33,12 +40,9 @@ export function prepareDataForVertical(
   userFinancialProfile: FinancialProfile | null | undefined,
 ): StructuredDataState {
   const keysToRemove = vertical === 'credit_card' ? BANK_ACCOUNT_ONLY_KEYS : CREDIT_CARD_ONLY_KEYS
-  const preserveTotalCreditLimitClear =
-    vertical === 'bank_account' && structuredData.total_credit_limit_all_cards === null
   const next = Object.fromEntries(
     Object.entries(structuredData).filter(([key]) => !keysToRemove.has(key)),
   )
-  if (preserveTotalCreditLimitClear) next.total_credit_limit_all_cards = null
   next.currency ??= userFinancialProfile?.currency ?? 'usd'
   if (!userFinancialProfile) return next
 
@@ -69,19 +73,124 @@ export function changeStructuredDataCurrency(
   previous: StructuredDataState,
   currency: CurrencyCode,
 ): StructuredDataState {
-  return {
-    ...Object.fromEntries(
-      Object.entries({ ...previous, currency }).filter(
-        ([key]) => !MONEY_KEYS.has(key) || key === 'currency',
-      ),
+  return Object.fromEntries(
+    Object.entries({ ...previous, currency }).filter(
+      ([key, value]) =>
+        !MONEY_KEYS.has(key) ||
+        (value === null &&
+          (key === 'stated_income_range' || key === 'total_credit_limit_all_cards')),
     ),
-    stated_income_range: null,
-    total_credit_limit_all_cards: null,
-  }
+  )
 }
 
 function seedMissing(target: StructuredDataState, fields: Array<[string, unknown]>): void {
   for (const [key, value] of fields) {
     if (value != null && target[key] === undefined) target[key] = value
+  }
+}
+
+export type ExperienceTemplateValues = {
+  templateKey: BuiltInExperienceTemplateKey | null
+  attempt: string
+  outcome: string
+  outcomeText: string
+  occurredOn: string
+  occurredPrecision: 'day' | 'month'
+  details: Record<string, unknown>
+  typedFields: Record<string, unknown>
+}
+
+export function toTemplateValues(
+  templateKey: BuiltInExperienceTemplateKey | null,
+  data: StructuredDataState,
+): ExperienceTemplateValues {
+  const template = templateKey ? EXPERIENCE_TEMPLATES[templateKey] : undefined
+  const values = (fields: readonly { id: string }[]) =>
+    Object.fromEntries(
+      fields.filter(field => data[field.id] !== undefined).map(field => [field.id, data[field.id]]),
+    )
+  return {
+    templateKey,
+    attempt: typeof data.attempt === 'string' ? data.attempt : '',
+    outcome: typeof data.result === 'string' ? data.result : '',
+    outcomeText: typeof data.outcome_text === 'string' ? data.outcome_text : '',
+    occurredOn: typeof data.application_date === 'string' ? data.application_date : '',
+    occurredPrecision: data.occurred_precision === 'month' ? 'month' : 'day',
+    details: values(template?.fields ?? []),
+    typedFields: values(template?.typedFields ?? []),
+  }
+}
+
+const PROFILE_FIELDS = new Set([
+  'credit_score_range',
+  'stated_income_range',
+  'total_credit_limit_all_cards',
+  'years_of_credit_history',
+  'hard_inquiries_12m',
+  'cards_opened_24m',
+])
+
+export function updateExperienceTemplateField(
+  value: ExperienceTemplateValues,
+  group: 'details' | 'typedFields',
+  fieldId: string,
+  fieldValue: unknown,
+): ExperienceTemplateValues {
+  const { [fieldId]: _previous, ...remaining } = value[group]
+  const nextValue = fieldValue === undefined && PROFILE_FIELDS.has(fieldId) ? null : fieldValue
+  return {
+    ...value,
+    [group]: nextValue === undefined ? remaining : { ...remaining, [fieldId]: nextValue },
+  }
+}
+
+export function selectExperiencePrimaryTopic(
+  data: StructuredDataState,
+  templateKey: BuiltInExperienceTemplateKey | null,
+  id: string,
+  name: string,
+  topicTemplateKey: string | null | undefined,
+  profile: FinancialProfile | null | undefined,
+  prefersFreeForm: boolean,
+): { templateKey: BuiltInExperienceTemplateKey | null; data: StructuredDataState } {
+  const tags = (data.topic_ids ?? []) as string[]
+  if (!id)
+    return {
+      templateKey,
+      data: {
+        ...data,
+        topic_name: name,
+        topic_ids: [],
+        pending_topic_ids: tags.length > 0 ? tags.slice(1) : data.pending_topic_ids,
+      },
+    }
+  const nextKey = toBuiltInExperienceTemplateKey(topicTemplateKey)
+  const keepsFreeForm =
+    templateKey === null &&
+    (prefersFreeForm ||
+      (typeof data.outcome_text === 'string' && data.outcome_text.trim().length > 0))
+  const reportFormat = keepsFreeForm ? null : nextKey
+  const additionalTags =
+    tags.length > 0 ? tags.slice(1) : ((data.pending_topic_ids as string[] | undefined) ?? [])
+  const { pending_topic_ids: _pendingTopicIds, ...current } = data
+  const selected = {
+    topic_name: name,
+    topic_ids: [id, ...additionalTags.filter(tag => tag !== id)],
+    topic_names: data.topic_names ?? {},
+    topic_template_key: nextKey,
+  }
+  if (reportFormat === templateKey)
+    return { templateKey: reportFormat, data: { ...current, ...selected } }
+  const next = {
+    ...selected,
+    application_date: data.application_date,
+    occurred_precision: data.occurred_precision,
+  }
+  return {
+    templateKey: reportFormat,
+    data:
+      reportFormat === 'credit_card' || reportFormat === 'bank_account'
+        ? prepareDataForVertical(reportFormat, next, profile)
+        : next,
   }
 }

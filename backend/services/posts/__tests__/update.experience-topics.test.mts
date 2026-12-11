@@ -8,6 +8,7 @@ import {
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
+import { setTopicExperienceFacet } from '@services/topics/experience-facet'
 import { createPost } from '../create.mts'
 import { updatePost } from '../update.mts'
 import { getPostByAny } from '../get.mts'
@@ -64,6 +65,38 @@ describe('update.experience-topics', () => {
       expect((updated!.structured_data as { topic_ids: string[] }).topic_ids).toEqual([topicB])
       const topicIds = await getPostExperienceTopicIds(post.id)
       expect(topicIds).toEqual([topicB])
+    })
+
+    it('allows an unchanged historical submission after its topic facet changes', async () => {
+      const suffix = `${Date.now().toString(36)}-facet-history`
+      const experienceTopic = await insertTestCard({ createdById: creator.id })
+      const post = await makeExperiencePost(suffix, experienceTopic)
+      await setTopicExperienceFacet(experienceTopic, 'bank_account', {})
+
+      const updated = await updatePost(creator, post, {
+        title: `Historical experience edit ${suffix}`,
+      })
+
+      expect(updated).toMatchObject({
+        experience_template_key: 'credit_card',
+        structured_data: post.structured_data,
+      })
+      expect(await getPostExperienceTopicIds(post.id)).toEqual([experienceTopic])
+    })
+
+    it('still enforces the current facet when an experience is repointed', async () => {
+      const suffix = `${Date.now().toString(36)}-facet-repoint`
+      const mismatchedTopic = await insertTestCard({ createdById: creator.id })
+      const post = await makeExperiencePost(suffix, topicB)
+      await setTopicExperienceFacet(mismatchedTopic, 'bank_account', {})
+
+      await expect(
+        updatePost(creator, post, {
+          experience_template_key: 'credit_card',
+          structured_data: makeCreditCardStructuredData([mismatchedTopic]),
+        }),
+      ).rejects.toMatchObject({ status: 422 })
+      expect(await getPostExperienceTopicIds(post.id)).toEqual([topicB])
     })
 
     it('stores multiple topics with correct order_index', async () => {

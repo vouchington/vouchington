@@ -39,7 +39,7 @@ export async function updateStoryPostAgentResult(
       SELECT
         title,
         markdown,
-        structured_data,
+        NULL::jsonb AS structured_data,
         COALESCE((
           SELECT JSON_AGG(
             jsonb_build_object(

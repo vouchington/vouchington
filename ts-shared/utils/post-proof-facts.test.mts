@@ -24,4 +24,11 @@ describe('serializePostProofFacts', () => {
     ).not.toBe(initial)
     expect(serializePostProofFacts({})).toBe('[null,[]]')
   })
+
+  it('binds a proof review to the selected experience template', () => {
+    const report = { structured_data: { result: 'approved' } }
+    const card = serializePostProofFacts({ ...report, experience_template_key: 'credit_card' })
+    const bank = serializePostProofFacts({ ...report, experience_template_key: 'bank_account' })
+    expect(card).not.toBe(bank)
+  })
 })

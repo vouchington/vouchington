@@ -19,6 +19,7 @@ function getStructuredDataUserText(data: unknown): string {
   const sd = data as Record<string, unknown>
   const parts: string[] = []
   if (typeof sd.bonus_requirements === 'string') parts.push(sd.bonus_requirements)
+  if (typeof sd.outcome_text === 'string') parts.push(sd.outcome_text)
   return parts.join('\n')
 }
 

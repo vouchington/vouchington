@@ -1,0 +1,101 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { updatePost } from '@/lib/api/client/post-mutations'
+import type { Post } from '@/types/posts'
+import { submitPost, type SubmitPostInput } from './submission'
+
+vi.mock(import('@/lib/api/client/post-mutations'), async importOriginal => {
+  const actual = await importOriginal()
+  return { ...actual, updatePost: vi.fn<typeof actual.updatePost>() }
+})
+
+const mockUpdatePost = vi.mocked(updatePost)
+
+const storedExperienceData = {
+  vertical: 'credit_card',
+  schema_version: 1,
+  topic_ids: ['topic-1'],
+  result: 'approved',
+  credit_score_range: '740-799',
+}
+
+function buildInput(): SubmitPostInput {
+  const post = {
+    id: 'post-1',
+    post_type: 'experience',
+    experience_template_key: 'credit_card',
+    structured_data: storedExperienceData,
+    images: [],
+  } as unknown as Post
+
+  return {
+    broadcast: 'everyone',
+    contentLocked: false,
+    experienceTemplateKey: 'credit_card',
+    discussionCategories: [],
+    hpPhone: '',
+    hpWebsite: '',
+    images: [],
+    initialRelatedUrls: [],
+    isAnonymous: false,
+    isEdit: true,
+    language: null,
+    markdown: 'Updated description',
+    post,
+    postType: 'experience',
+    privacy: 'public',
+    reviewTopics: [],
+    saveToProfile: false,
+    structuredData: { ...storedExperienceData, topic_name: 'Card topic' },
+    title: 'Updated title',
+  }
+}
+
+describe('submitPost experience updates', () => {
+  afterEach(() => vi.clearAllMocks())
+
+  it('omits unchanged experience data when saving an unrelated edit', async () => {
+    const input = buildInput()
+    mockUpdatePost.mockResolvedValue({ post: input.post! } as never)
+
+    await submitPost(input)
+
+    const changes = mockUpdatePost.mock.calls[0]![1]
+    expect(changes).not.toHaveProperty('experience_template_key')
+    expect(changes).not.toHaveProperty('structured_data')
+    expect(changes).toMatchObject({ title: input.title, markdown: input.markdown })
+  })
+
+  it('still sends experience data when the topic set changes', async () => {
+    const input = buildInput()
+    input.structuredData = { ...input.structuredData, topic_ids: ['topic-2'] }
+    mockUpdatePost.mockResolvedValue({ post: input.post! } as never)
+
+    await submitPost(input)
+
+    expect(mockUpdatePost.mock.calls[0]![1]).toMatchObject({
+      experience_template_key: 'credit_card',
+      structured_data: {
+        topic_ids: ['topic-2'],
+        result: 'approved',
+        credit_score_range: '740-799',
+      },
+    })
+  })
+
+  it('keeps a locked story edit on the story-only update path', async () => {
+    const input = buildInput()
+    const story = { id: 'story-1', post_type: 'story', images: [] } as unknown as Post
+    input.post = story
+    input.postType = 'story'
+    input.contentLocked = true
+    mockUpdatePost.mockResolvedValue({ post: story } as never)
+
+    await submitPost(input)
+
+    const changes = mockUpdatePost.mock.calls[0]![1]
+    expect(changes).not.toHaveProperty('experience_template_key')
+    expect(changes).not.toHaveProperty('structured_data')
+    expect(changes).not.toHaveProperty('title')
+    expect(changes).not.toHaveProperty('markdown')
+  })
+})

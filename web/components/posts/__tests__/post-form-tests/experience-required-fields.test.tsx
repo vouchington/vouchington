@@ -18,9 +18,14 @@ function fillContent() {
   })
 }
 
-async function chooseResult() {
-  fireEvent.click(screen.getByTestId('credit-card-result-trigger'))
-  fireEvent.click(await screen.findByRole('option', { name: 'Approved' }))
+function selectAttempt() {
+  fireEvent.change(screen.getByLabelText('Attempt'), { target: { value: 'apply' } })
+}
+
+function fillRequiredFields() {
+  selectAttempt()
+  fireEvent.change(screen.getByLabelText('Outcome'), { target: { value: 'approved' } })
+  fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-10-01' } })
 }
 
 describe('PostForm experience required fields', () => {
@@ -34,56 +39,32 @@ describe('PostForm experience required fields', () => {
     expect(screen.getByLabelText(/optional proof/i)).toBeInTheDocument()
   })
 
-  it('blocks submit and marks the empty required fields inline', async () => {
+  it('requires an attempt, outcome and date on a templated topic', () => {
     render(
       <PostForm
         postType='experience'
         initialExperienceTopic={cardTopic}
       />,
     )
+
+    expect(screen.getByLabelText('Attempt')).toBeRequired()
+    expect(screen.getByLabelText('Outcome')).toBeDisabled()
+    selectAttempt()
+    expect(screen.getByLabelText('Outcome')).toBeRequired()
+    expect(screen.getByLabelText('Date')).toBeRequired()
+  })
+
+  it('marks a missing primary topic inline and blocks the request', async () => {
+    render(<PostForm postType='experience' />)
     fillContent()
     fireEvent.click(screen.getByText('Post'))
 
-    expect(await screen.findByText('Choose a result.')).toBeInTheDocument()
-    expect(screen.getByText('Choose your credit score range.')).toBeInTheDocument()
-    expect(screen.queryByText('Choose a credit card.')).toBeNull()
-    expect(screen.getByTestId('credit-card-result-trigger').getAttribute('aria-invalid')).toBe(
+    expect(await screen.findByText('Select a primary topic.')).toBeInTheDocument()
+    expect(document.getElementById('experience-primary-topic')).toHaveAttribute(
+      'aria-invalid',
       'true',
     )
     expect(mockCreatePost).not.toHaveBeenCalled()
-    expect(mockToastError).not.toHaveBeenCalled()
-  })
-
-  it('marks a missing card as required too', async () => {
-    render(<PostForm postType='experience' />)
-    fillContent()
-    // Choose the category so the card, result and credit score fields render.
-    fireEvent.click(screen.getByTestId('experience-template-key-trigger'))
-    fireEvent.click(await screen.findByTestId('experience-template-key-option-credit-card'))
-    fireEvent.click(screen.getByText('Post'))
-
-    expect(await screen.findByText('Choose a credit card.')).toBeInTheDocument()
-    expect(document.getElementById('dp-cc-topic')?.getAttribute('aria-invalid')).toBe('true')
-    expect(mockCreatePost).not.toHaveBeenCalled()
-  })
-
-  it('clears a field error once the field is filled', async () => {
-    render(
-      <PostForm
-        postType='experience'
-        initialExperienceTopic={cardTopic}
-      />,
-    )
-    fillContent()
-    fireEvent.click(screen.getByText('Post'))
-    expect(await screen.findByText('Choose a result.')).toBeInTheDocument()
-
-    await chooseResult()
-
-    await waitFor(() => {
-      expect(screen.queryByText('Choose a result.')).toBeNull()
-    })
-    expect(screen.getByText('Choose your credit score range.')).toBeInTheDocument()
   })
 
   it('shows a field the API names inline, never the validator text', async () => {
@@ -102,12 +83,14 @@ describe('PostForm experience required fields', () => {
       />,
     )
     fillContent()
-    await chooseResult()
+    fillRequiredFields()
     fireEvent.click(screen.getByText('Post'))
 
     expect(await screen.findByText('Choose a result.')).toBeInTheDocument()
     expect(mockCreatePost).toHaveBeenCalledTimes(1)
     expect(mockToastError).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Outcome'), { target: { value: 'denied' } })
+    expect(screen.queryByText('Choose a result.')).toBeNull()
   })
 
   it('toasts catalog copy for a rejected field the form does not mark', async () => {
@@ -126,7 +109,7 @@ describe('PostForm experience required fields', () => {
       />,
     )
     fillContent()
-    await chooseResult()
+    fillRequiredFields()
     fireEvent.click(screen.getByText('Post'))
 
     await waitFor(() => {

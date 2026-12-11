@@ -1,3 +1,5 @@
+import { insertTestExperienceDetails } from './experiences.mts'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@voucha/types/entities/post'
 import type { TopicTypes } from '@voucha/types/entities/topic'
@@ -94,7 +96,7 @@ export async function createTestTopic(options: CreateTestTopicOptions = {}) {
 // side effects, or entity-listener enqueues — fixtures that assert on that genuine
 // behavior must use the real createTestPost from `@voucha/test-helpers/services/posts/test-support`
 // instead (see docs/development/testing/backend/helpers.md).
-export async function createTestPost(options: CreateTestPostOptions = {}) {
+export async function createTestPost(options: CreateTestPostOptions = {}): Promise<Post> {
   // null-default-ok: createTestPost treats null user as "create a default user".
   const user = options.user || (await createTestUser())
   if (!user) throw new Error('Failed to create test post creator')
@@ -137,18 +139,15 @@ export async function createTestPost(options: CreateTestPostOptions = {}) {
   })
 
   if (options.experience_template_key !== undefined || options.structured_data !== undefined) {
-    await write(sql`/* createTestPost */
-      UPDATE posts
-      SET experience_template_key = ${options.experience_template_key ?? null},
-        structured_data = ${
-          options.structured_data === undefined ? null : JSON.stringify(options.structured_data)
-        }::jsonb
-      WHERE id = ${postId}
-    `)
+    await insertTestExperienceDetails(
+      postId,
+      options.experience_template_key ?? 'credit_card',
+      options.structured_data,
+    )
   }
 
-  const { rows } = await read<Post>(
+  const { rows } = await read<PostViewRow>(
     sql`/* createTestPost */ SELECT * FROM view_posts WHERE id = ${postId}`,
   )
-  return rows[0]
+  return postFromView(rows[0])
 }

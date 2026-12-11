@@ -4,29 +4,33 @@ import type { Topic } from '@/types/topics'
 import type { Post } from '@/types/posts'
 import type { FinancialProfile } from '@/types/my'
 
-function makeTopic(topic_type: string): Topic {
-  return { id: 't1', name: 'Test Topic', topic_type, slug: 't1' } as Topic
+function makeTopic(topic_type: string, experience_template_key: string | null = null): Topic {
+  return { id: 't1', name: 'Test Topic', topic_type, slug: 't1', experience_template_key } as Topic
 }
 
 describe('toExperienceTopic', () => {
-  it('returns credit_card vertical for card topic_type', () => {
-    expect(toExperienceTopic(makeTopic('card'))).toEqual({
+  it('uses the credit_card facet for a card topic', () => {
+    expect(toExperienceTopic(makeTopic('card', 'credit_card'))).toEqual({
       id: 't1',
       name: 'Test Topic',
       vertical: 'credit_card',
     })
   })
 
-  it('returns bank_account vertical for bank_account topic_type', () => {
-    expect(toExperienceTopic(makeTopic('bank_account'))).toEqual({
+  it('uses the facet for a bank account topic', () => {
+    expect(toExperienceTopic(makeTopic('bank_account', 'bank_account'))).toEqual({
       id: 't1',
       name: 'Test Topic',
       vertical: 'bank_account',
     })
   })
 
-  it('returns undefined for unsupported topic types', () => {
-    expect(toExperienceTopic(makeTopic('rewards_program'))).toBeUndefined()
+  it('selects a topic without a facet for a free-form experience', () => {
+    expect(toExperienceTopic(makeTopic('rewards_program'))).toEqual({
+      id: 't1',
+      name: 'Test Topic',
+      vertical: null,
+    })
   })
 })
 
@@ -40,7 +44,12 @@ describe('getInitialStructuredData', () => {
       getInitialStructuredData({
         initialExperienceTopic: { id: 't1', name: 'Chase Sapphire', vertical: 'credit_card' },
       }),
-    ).toEqual({ topic_ids: ['t1'], topic_name: 'Chase Sapphire', currency: 'usd' })
+    ).toEqual({
+      topic_ids: ['t1'],
+      topic_name: 'Chase Sapphire',
+      topic_template_key: 'credit_card',
+      currency: 'usd',
+    })
   })
 
   it('seeds the profile credit score the form already displays', () => {
@@ -62,7 +71,12 @@ describe('getInitialStructuredData', () => {
         post,
         initialExperienceTopic: { id: 't1', name: 'Chase Sapphire', vertical: 'credit_card' },
       }),
-    ).toEqual({ topic_ids: ['t1'], result: 'approved', topic_name: 'Chase Sapphire' })
+    ).toEqual({
+      topic_ids: ['t1'],
+      result: 'approved',
+      topic_name: 'Chase Sapphire',
+      topic_template_key: 'credit_card',
+    })
   })
 
   it('returns post structured_data unchanged when post has structured_data but no initialExperienceTopic', () => {

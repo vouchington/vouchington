@@ -9,6 +9,12 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   'oauth_grants',
   'podcast_playback_positions',
   'story_posts',
+  // Each experience and subtype shares its owner’s id. The facet shares the topic id.
+  'experiences',
+  'experience_topics',
+  'financial_experiences',
+  'credit_card_experiences',
+  'bank_account_experiences',
   'autotagger_agent_run_topics',
   'classifier_run_community_prompts',
   'post_classifier_local_outcomes',

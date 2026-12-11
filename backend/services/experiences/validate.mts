@@ -24,7 +24,7 @@ const AjvCtor = (AjvModule.default ?? AjvModule) as unknown as AjvConstructor
 const addFormats = (addFormatsModule.default ?? addFormatsModule) as unknown as AddFormats
 
 // Compile schemas once at module load — validation is synchronous after this.
-const ajv = new AjvCtor({ allErrors: false })
+export const ajv = new AjvCtor({ allErrors: false })
 addFormats(ajv)
 
 const validateCreditCard = ajv.compile(CREDIT_CARD_SCHEMA)
@@ -47,7 +47,7 @@ type StructuredDataFieldError = Error & { code: string; field?: string; status: 
  * Turns the first schema failure into a coded 422 that names the field (`result`,
  * `stated_income_range.minimum`), so clients show their own copy instead of the validator text.
  */
-function structuredDataSchemaError(errors: typeof ajv.errors): StructuredDataFieldError {
+export function structuredDataSchemaError(errors: typeof ajv.errors): StructuredDataFieldError {
   const err = errors?.[0]
   if (!err) return createCodedError(422, 'structured_data is invalid', STRUCTURED_DATA_INVALID)
   const segments = err.instancePath.split('/').filter(Boolean)

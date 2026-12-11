@@ -3,6 +3,7 @@ import sql from 'sql-template-strings'
 import { buildPublicPostEligibilityFilter } from '@modules/feed-query-builders'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import type { CurrencyCode, Money } from '@ts-shared/money'
+import { EXPERIENCE_TEMPLATES } from '@ts-shared/experiences'
 import { parsePostgresMoneyAmount } from '@vouchington/utils/money'
 import {
   getTopicExperienceInsightsRowCap,
@@ -17,6 +18,7 @@ export type TopicExperienceInsights = {
   approved_count: number
   denied_count: number
   pending_count: number
+  outcome_counts: Record<string, number>
   approval_rate: number | null
   median_credit_limits: Money[]
   credit_score_distribution: CreditScoreDistribution
@@ -41,7 +43,7 @@ function buildTopicExperienceInsightsQuery(
       SELECT
         requested.topic_id,
         point.post_id,
-        point.result,
+        point.outcome,
         point.credit_score_range,
         point.credit_limit_minor_units,
         point.credit_limit_currency
@@ -49,21 +51,27 @@ function buildTopicExperienceInsightsQuery(
       LEFT JOIN LATERAL (
         SELECT
           pdpt.post_id,
-          posts.structured_data->>'result' AS result,
-          posts.structured_data->>'credit_score_range' AS credit_score_range,
-          (posts.structured_data #>> '{credit_limit,amount}')::bigint AS credit_limit_minor_units,
-          posts.structured_data #>> '{credit_limit,currency}' AS credit_limit_currency
+          experience.outcome,
+          financial.credit_score_range,
+          card_experience.credit_limit_minor_units,
+          card_experience.credit_limit_currency_code AS credit_limit_currency
         FROM post_experience_topics pdpt
         JOIN posts ON posts.id = pdpt.post_id
+        JOIN experiences experience ON experience.post_id = posts.id
+        LEFT JOIN financial_experiences financial ON financial.post_id = experience.post_id
+        LEFT JOIN credit_card_experiences card_experience ON card_experience.post_id = experience.post_id
         JOIN posts root_post ON root_post.id = COALESCE(posts.root_post_id, posts.id)
         WHERE pdpt.topic_id = requested.topic_id::uuid
           AND pdpt.post_id >= ${bounds.minId}
           AND posts.post_type = 'experience'
+          AND experience.template_key IS NOT NULL
           AND `
   query.append(buildPublicPostEligibilityFilter('posts', 'root_post'))
 
-  if (options?.vertical) {
-    query.append(sql` AND posts.experience_template_key = ${options.vertical}`)
+  if (options?.vertical && Object.hasOwn(EXPERIENCE_TEMPLATES, options.vertical)) {
+    query.append(sql` AND experience.template_key = ${options.vertical}::experience_template_keys`)
+  } else if (options?.vertical) {
+    query.append(sql` AND FALSE`)
   }
 
   query.append(sql`
@@ -75,10 +83,18 @@ function buildTopicExperienceInsightsQuery(
   query.append(sql`
       ) point ON TRUE
     ),
+    outcomes AS (
+      SELECT topic_id, outcome, COUNT(*)::int AS cnt
+      FROM sample
+      WHERE outcome IS NOT NULL AND outcome <> 'pending'
+      GROUP BY topic_id, outcome
+    ),
     dist AS (
       SELECT topic_id, credit_score_range, COUNT(*)::int AS cnt
       FROM sample
       WHERE credit_score_range IS NOT NULL
+        AND outcome IS NOT NULL
+        AND outcome <> 'pending'
       GROUP BY topic_id, credit_score_range
     ),
     medians AS (
@@ -91,13 +107,21 @@ function buildTopicExperienceInsightsQuery(
       FROM sample
       WHERE credit_limit_minor_units IS NOT NULL
         AND credit_limit_currency IS NOT NULL
+        AND outcome IS NOT NULL
+        AND outcome <> 'pending'
       GROUP BY topic_id, credit_limit_currency
     )
     SELECT sample.topic_id,
-      COUNT(sample.post_id)::int AS total_count,
-      COUNT(*) FILTER (WHERE sample.result = 'approved')::int AS approved_count,
-      COUNT(*) FILTER (WHERE sample.result = 'denied')::int AS denied_count,
-      COUNT(*) FILTER (WHERE sample.result = 'pending')::int AS pending_count,
+      COUNT(sample.post_id) FILTER (
+        WHERE sample.outcome IS NOT NULL AND sample.outcome <> 'pending'
+      )::int AS total_count,
+      COUNT(*) FILTER (WHERE sample.outcome = 'approved')::int AS approved_count,
+      COUNT(*) FILTER (WHERE sample.outcome = 'denied')::int AS denied_count,
+      COUNT(*) FILTER (WHERE sample.outcome = 'pending')::int AS pending_count,
+      (
+        SELECT COALESCE(JSONB_OBJECT_AGG(outcome, cnt), '{}')
+        FROM outcomes WHERE outcomes.topic_id = sample.topic_id
+      ) AS outcome_counts,
       (
         SELECT COALESCE(
           JSONB_AGG(
@@ -163,6 +187,7 @@ function mapTopicExperienceInsights(row: Record<string, unknown>): TopicExperien
     approved_count: approvedCount,
     denied_count: Number(row.denied_count ?? 0),
     pending_count: Number(row.pending_count ?? 0),
+    outcome_counts: (row.outcome_counts ?? {}) as Record<string, number>,
     approval_rate: totalCount > 0 ? approvedCount / totalCount : null,
     median_credit_limits: medianCreditLimits,
     credit_score_distribution: (row.credit_score_distribution ?? {}) as CreditScoreDistribution,

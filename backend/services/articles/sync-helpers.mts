@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { read } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import type { Post, PostType } from '@services/posts/types'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 import type { ArticleSyncItem, ArticleSyncResult } from '@voucha/types/article-sync'
 import sql from 'sql-template-strings'
 
@@ -34,7 +35,7 @@ export async function prefetchPosts(slugs: string[]): Promise<Map<string, Post>>
   }
   if (slugKeys.size === 0 && ids.size === 0) return new Map()
 
-  const { rows } = await read<Post & { lookup_key: string }>(
+  const { rows } = await read<PostViewRow & { lookup_key: string }>(
     sql`/* prefetchArticlePosts */
       WITH matched_posts AS (
         SELECT slug AS lookup_key, post_id
@@ -50,7 +51,7 @@ export async function prefetchPosts(slugs: string[]): Promise<Map<string, Post>>
       JOIN view_posts ON view_posts.id = matched_posts.post_id
     `,
   )
-  return new Map(rows.map(({ lookup_key, ...post }) => [lookup_key, post]))
+  return new Map(rows.map(({ lookup_key, ...post }) => [lookup_key, postFromView(post)]))
 }
 
 export function summarizeResults(results: ArticleSyncItem[]): ArticleSyncResult {

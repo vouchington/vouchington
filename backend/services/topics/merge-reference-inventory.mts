@@ -10,6 +10,7 @@ export const TOPIC_MERGE_REFERENCE_GROUPS = {
   'classifier_run_candidates.topic_id': 'derived',
   'community_list_topics.topic_id': 'collisions',
   'curated_aside_items.topic_id': 'collisions',
+  'experience_topics.topic_id': 'subtype',
   'fediverse_instance_integration_changes.topic_id': 'history',
   'fediverse_instance_topics.topic_id': 'subtype',
   'hostname_crawler_configurations.referral_program_topic_id': 'subtype',
@@ -94,4 +95,5 @@ export const TOPIC_MERGE_SUBTYPE_TABLES = [
   'rewards_program_status_topics',
   'rewards_program_topics',
   'spending_category_topics',
+  'experience_topics',
 ] as const

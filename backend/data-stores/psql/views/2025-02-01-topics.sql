@@ -43,7 +43,9 @@ CREATE OR REPLACE VIEW view_embedded_topics AS
         AND t2.deleted_at IS NULL
       LIMIT 1
     ) AS referral_program_slug,
-    topics.lingua_rs_detected_language
+    topics.lingua_rs_detected_language,
+    (SELECT facet.template_key::text FROM experience_topics facet WHERE facet.topic_id = topics.id)
+      AS experience_template_key
   FROM topics
   WHERE topics.deleted_at IS NULL
     AND topics.merged_into_topic_id IS NULL
@@ -98,7 +100,9 @@ CREATE OR REPLACE VIEW view_topics AS
     END AS hostname,
     (SELECT ROW_TO_JSON(eu.*) FROM view_embedded_users eu WHERE eu.id = topics.created_by_id) AS created_by,
     (SELECT ROW_TO_JSON(eu.*) FROM view_embedded_users eu WHERE eu.id = topics.updated_by_id) AS updated_by,
-    topics.lingua_rs_detected_language
+    topics.lingua_rs_detected_language,
+    (SELECT facet.template_key::text FROM experience_topics facet WHERE facet.topic_id = topics.id)
+      AS experience_template_key
   FROM topics
   LEFT JOIN view_url_hostnames
     ON view_url_hostnames.id = topics.hostname_id

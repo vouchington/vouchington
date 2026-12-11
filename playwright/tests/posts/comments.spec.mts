@@ -123,15 +123,22 @@ test.describe('Comments', () => {
     await expect(page.getByTestId('comments-heading')).toBeVisible()
 
     const sortSelect = page.getByTestId('comments-sort-trigger')
-    await expect(sortSelect).toBeVisible()
-    await sortSelect.click()
+    await expect(sortSelect).toHaveText('New')
+
+    await sortSelect.press('Enter')
     await expect(page.getByTestId('comments-sort-option-best')).toBeVisible()
+    await page.keyboard.press('Home')
+    await expect(page.getByTestId('comments-sort-option-best')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(sortSelect).toHaveText('Best')
+
+    await sortSelect.press('Enter')
     await expect(page.getByTestId('comments-sort-option-new')).toBeVisible()
+    await page.keyboard.press('End')
+    await expect(page.getByTestId('comments-sort-option-new')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(sortSelect).toHaveText('New')
 
-    // Switch to New sort
-    await page.getByTestId('comments-sort-option-new').click()
-
-    // Page should still show comments
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
   })

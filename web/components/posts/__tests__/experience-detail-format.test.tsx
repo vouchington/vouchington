@@ -5,6 +5,57 @@ import { ExperienceDetail } from '../experience-detail'
 import { formatMoneyRange } from '../experience-detail-format'
 
 describe('experience detail money formatting', () => {
+  it('renders a structured bank experience with its localized result and display fields', () => {
+    render(
+      <ExperienceDetail
+        vertical='bank_account'
+        structuredData={{
+          attempt: 'apply',
+          result: 'approved',
+          application_date: '2026-11-08',
+          occurred_precision: 'day',
+          account_type: 'checking',
+          existing_relationship: false,
+          direct_deposit_setup: true,
+          bonus_requirements: 'Three monthly deposits',
+          bonus_amount: { amount: 12_300, currency: 'usd' },
+          stated_income_range: {
+            minimum: { amount: 4_500_000, currency: 'usd' },
+            maximum: { amount: 6_500_000, currency: 'usd' },
+          },
+        }}
+        labels={{ creditCard: 'Credit card', bankAccount: 'Bank account' }}
+      />,
+    )
+
+    expect(screen.getByText('Approved')).toBeInTheDocument()
+    expect(screen.getByText('November 8, 2026')).toBeInTheDocument()
+    expect(screen.getByText('Checking')).toBeInTheDocument()
+    expect(screen.getByText('No')).toBeInTheDocument()
+    expect(screen.getByText('Yes')).toBeInTheDocument()
+    expect(screen.getByText('Three monthly deposits')).toBeInTheDocument()
+    expect(screen.getByText('$123.00')).toBeInTheDocument()
+    expect(screen.getByText('$45,000.00 to $65,000.00')).toBeInTheDocument()
+  })
+
+  it('renders a free-form outcome and month precision without a template', () => {
+    render(
+      <ExperienceDetail
+        vertical={null}
+        structuredData={{
+          outcome_text: 'Found a new trail',
+          application_date: '2026-11-01',
+          occurred_precision: 'month',
+        }}
+        labels={{ creditCard: 'Credit card', bankAccount: 'Bank account' }}
+      />,
+    )
+
+    expect(screen.getByText('Found a new trail')).toBeInTheDocument()
+    expect(screen.getByText('November 2026')).toBeInTheDocument()
+    expect(screen.queryByText('Attempt')).not.toBeInTheDocument()
+  })
+
   it('formats a single monetary value with the active UI locale', () => {
     render(
       <UiLocaleProvider uiLocale='es'>

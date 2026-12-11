@@ -75,7 +75,11 @@ describe('native experience REST wire boundary', () => {
         post_type: 'data_point',
         data_point_vertical: 'credit_card',
         title: 'Experience',
-        structured_data: { note: 'experience_template_key is user data' },
+        structured_data: {
+          note: 'experience_template_key is user data',
+          vertical: 'credit_card',
+          schema_version: 1,
+        },
       },
     })
     expect(nativeExperiencePostResponse(null)).toBeNull()

@@ -3,6 +3,7 @@ import { isSlug, isUUID } from '@modules/utils'
 import { read } from '@data-stores/psql'
 import createError from 'http-errors'
 import type { Post } from './types.mts'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 
 export const getPostsByAnyBatch = async (
   idsOrSlugs: string[],
@@ -29,7 +30,7 @@ export const getPostsByAnyBatch = async (
   const idInputs = normalizedInputs.filter(i => i.isId)
   const slugInputs = normalizedInputs.filter(i => !i.isId)
 
-  const { rows } = await read<Post & { input_order: number }>(
+  const { rows } = await read<PostViewRow & { input_order: number }>(
     `/* getPostsByAnyBatch */
     WITH id_input AS (
       SELECT unnest($1::uuid[]) AS input_value,
@@ -72,7 +73,7 @@ export const getPostsByAnyBatch = async (
 
   for (const row of rows) {
     const { input_order, ...postData } = row
-    results[input_order] = postData
+    results[input_order] = postFromView(postData)
   }
 
   return results

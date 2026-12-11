@@ -2,6 +2,7 @@ import { read, type QueryOptions } from '@data-stores/psql'
 import { isSlug, isUUID } from '@modules/utils'
 import createError from 'http-errors'
 import type { Post } from './types.mts'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 
 /** Hydrate requested posts and their roots together, including roots discovered in cache hits. */
 export async function getPostsWithRootsByAnyBatch(
@@ -21,7 +22,7 @@ export async function getPostsWithRootsByAnyBatch(
     if (!isUUID(id)) throw createError(422, `Invalid post identifier: ${id}`)
   }
   if (inputs.length === 0 && rootIds.length === 0) return new Map()
-  const { rows } = await read<Post & { input_keys: string[] | null }>(
+  const { rows } = await read<PostViewRow & { input_keys: string[] | null }>(
     `/* getPostsWithRootsByAnyBatch */
     WITH requested_keys AS (
       SELECT id, id::text AS input_key FROM UNNEST($1::uuid[]) AS input(id)
@@ -43,7 +44,8 @@ export async function getPostsWithRootsByAnyBatch(
     options,
   )
   const results = new Map<string, Post | null>([...inputs, ...rootIds].map(id => [id, null]))
-  for (const { input_keys, ...row } of rows) {
+  for (const { input_keys, ...viewRow } of rows) {
+    const row = postFromView(viewRow)
     results.set(row.id, row)
     for (const key of input_keys ?? []) results.set(key, row)
     if (row.root_post_id && !results.has(row.root_post_id)) results.set(row.root_post_id, null)

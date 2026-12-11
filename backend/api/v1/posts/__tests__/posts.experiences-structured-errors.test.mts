@@ -76,6 +76,27 @@ describe('POST /api/v1/posts - structured_data validation errors', () => {
     expect(response.body).toMatchObject({ code: 'STRUCTURED_DATA_INVALID', field: 'result' })
   })
 
+  it.each(['application_date', 'attempt'])(
+    'requires %s for a new templated report',
+    async field => {
+      const request = createRequest()
+      await request.authenticateAs(user)
+      const response = await request
+        .post('/api/v1/posts')
+        .send(
+          payload({
+            vertical: undefined,
+            schema_version: undefined,
+            attempt: 'apply',
+            application_date: '2026-11-12',
+            [field]: undefined,
+          }),
+        )
+        .expect(422)
+      expect(response.body).toMatchObject({ code: 'STRUCTURED_DATA_FIELD_REQUIRED', field })
+    },
+  )
+
   it('surfaces the same coded, field-naming error over MCP', async () => {
     await createTestMembership({ user_id: user.id, plan: 'plus' })
 

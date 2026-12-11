@@ -3,7 +3,7 @@ import { validateCreatePostUrl } from './validation-url.mts'
 import type { PrivateUser } from '@services/users/types'
 import type { CreatePostInput, PostType } from '../types.mts'
 import assert from 'http-assert'
-import { assertValidStructuredData } from '@services/experiences'
+import { validateExperienceSubmission } from '@services/experiences/validate-submission'
 import { getTopicsByAnyBatch } from '@services/topics/get-batch'
 import type { Topic } from '@services/topics/types'
 import { getPostContentLimitsConfig } from '@services/post-content-limits'
@@ -115,23 +115,12 @@ async function validateStructuredData(
     )
     return { topicIds: new Set(), loadedTopics: new Map() }
   }
-  assert(
-    typeof updates.experience_template_key === 'string',
-    422,
-    'experience_template_key is required for experience posts',
-  )
-  assert(
-    updates.structured_data !== undefined,
-    422,
-    'structured_data is required for experience posts',
-  )
   const { experience_topic_ids_max_items } = getPostContentLimitsConfig()
-  assertValidStructuredData(updates.experience_template_key, updates.structured_data, {
-    topicIdsMaxItems: experience_topic_ids_max_items,
-  })
-  const topicIds = (updates.structured_data as { topic_ids: string[] }).topic_ids
-  const expectedTopicType =
-    updates.experience_template_key === 'credit_card' ? 'card' : 'bank_account'
+  const topicIds = validateExperienceSubmission(
+    updates.experience_template_key,
+    updates.structured_data,
+    experience_topic_ids_max_items,
+  )
   // Read valid category identifiers alongside experience topics without moving category errors
   // ahead of structured-data, audience, image, or review validation.
   const categoryIds = Array.isArray(updates.categories)
@@ -144,15 +133,14 @@ async function validateStructuredData(
   const lookupIds = [...new Set([...topicIds, ...categoryIds])]
   const topics = await getTopicsByAnyBatch(lookupIds, options)
   const loadedTopics = new Map(lookupIds.map((id, index) => [id, topics[index]]))
-  for (const [i, topicId] of topicIds.entries()) {
-    const topic = loadedTopics.get(topicId)
-    assert(topic, 422, `Topic not found: ${topicIds[i]}`)
-    assert(
-      topic.topic_type === expectedTopicType,
-      422,
-      `Topic must be of type '${expectedTopicType}' for ${updates.experience_template_key} experiences`,
-    )
-  }
+  for (const topicId of topicIds)
+    assert(loadedTopics.get(topicId), 422, `Topic not found: ${topicId}`)
+  assert(
+    updates.experience_template_key == null ||
+      loadedTopics.get(topicIds[0])?.experience_template_key === updates.experience_template_key,
+    422,
+    'The experience template must match the primary topic',
+  )
 
   return { topicIds: new Set(topicIds), loadedTopics }
 }

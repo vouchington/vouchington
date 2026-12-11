@@ -6,7 +6,8 @@ import sql from 'sql-template-strings'
 export type PostImagePublicationState = {
   title: string
   markdown: string
-  structured_data: unknown
+  bonus_requirements: string | null
+  outcome_text: string | null
   ai_summary_markdown: string | null
   llm_moderation_content_sha256: Buffer
   clearance_version: string
@@ -26,7 +27,8 @@ export async function getLockedPostImagePublicationState(
   const { rows } = await query<PostImagePublicationState>(sql`/* setPostImages:publicationState */
     SELECT post.title,
       post.markdown,
-      post.structured_data,
+      bank_experience.bonus_requirements,
+      experience.outcome_text,
       post.ai_summary_markdown,
       post.llm_moderation_content_sha256,
       post.clearance_version,
@@ -47,6 +49,8 @@ export async function getLockedPostImagePublicationState(
       ) AS clearance_private_note,
       post.clearance_is_platform_override AS clearance_platform_override
     FROM posts post
+    LEFT JOIN experiences experience ON experience.post_id = post.id
+    LEFT JOIN bank_account_experiences bank_experience ON bank_experience.post_id = experience.post_id
     WHERE post.id = ${postId}
     -- lock-reason: prevents: publishing images using clearance or owner state that changed during the write; writer: post image updates and moderation clearance.
     FOR UPDATE OF post

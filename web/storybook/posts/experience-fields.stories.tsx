@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { ExperienceFields, type ExperienceTemplateKey } from '@/components/posts/experience-fields'
+import type { BuiltInExperienceTemplateKey } from '@ts-shared/experiences'
+import { ExperienceComposer } from '@/components/posts/experience-composer'
 import { StoryFrame } from '@/storybook/story-frame'
 import { bankAccountData, creditCardData, financialProfile } from './fixtures'
 
 const meta = {
   title: 'Posts/Experience Fields',
-  component: ExperienceFields,
+  component: ExperienceComposer,
 } satisfies Meta
 
 export default meta
@@ -16,22 +17,25 @@ function ExperienceStory({
   initialVertical,
   data,
 }: {
-  initialVertical: ExperienceTemplateKey
+  initialVertical: BuiltInExperienceTemplateKey
   data: Record<string, unknown>
 }) {
-  const [vertical, setVertical] = useState(initialVertical)
+  const [vertical, setVertical] = useState<BuiltInExperienceTemplateKey | null>(initialVertical)
   const [structuredData, setStructuredData] = useState(data)
   const [saveToProfile, setSaveToProfile] = useState(true)
   return (
     <StoryFrame width='max-w-xl'>
-      <ExperienceFields
-        vertical={vertical}
-        onVerticalChange={setVertical}
-        structuredData={structuredData}
-        onStructuredDataChange={setStructuredData}
-        userFinancialProfile={financialProfile}
+      <ExperienceComposer
+        templateKey={vertical}
+        onTemplateChange={setVertical}
+        data={structuredData}
+        onChange={setStructuredData}
+        profile={financialProfile}
         saveToProfile={saveToProfile}
         onSaveToProfileChange={setSaveToProfile}
+        disabled={false}
+        errors={{}}
+        clearErrors={() => {}}
       />
     </StoryFrame>
   )

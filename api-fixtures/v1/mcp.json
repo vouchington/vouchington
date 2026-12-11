@@ -3042,7 +3042,15 @@
                 },
                 "S2": {
                   "type": "string",
-                  "enum": ["credit_card", "bank_account"]
+                  "enum": [
+                    "credit_card",
+                    "bank_account",
+                    "airline_loyalty",
+                    "university",
+                    "employer",
+                    "citizenship_visa",
+                    "property_management"
+                  ]
                 }
               }
             },
@@ -3345,6 +3353,9 @@
                           "type": "integer",
                           "minimum": 0
                         },
+                        "outcome_counts": {
+                          "$ref": "#/$defs/S6"
+                        },
                         "approval_rate": {
                           "anyOf": [
                             {
@@ -3364,11 +3375,7 @@
                           }
                         },
                         "credit_score_distribution": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "integer",
-                            "minimum": 0
-                          }
+                          "$ref": "#/$defs/S6"
                         }
                       },
                       "required": [
@@ -3378,6 +3385,7 @@
                         "approved_count",
                         "denied_count",
                         "pending_count",
+                        "outcome_counts",
                         "approval_rate",
                         "median_credit_limits",
                         "credit_score_distribution"
@@ -3415,6 +3423,13 @@
                     "pending_count": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "outcome_counts": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
                     },
                     "approval_rate": {
                       "anyOf": [
@@ -3462,6 +3477,7 @@
                     "approved_count",
                     "denied_count",
                     "pending_count",
+                    "outcome_counts",
                     "approval_rate",
                     "median_credit_limits",
                     "credit_score_distribution"
@@ -3538,6 +3554,13 @@
                       "type": "string"
                     }
                   ]
+                },
+                "S6": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
                 }
               }
             },
@@ -6108,12 +6131,14 @@
                           "type": "string",
                           "enum": [
                             "approved",
-                            "denied",
-                            "pending",
+                            "completed",
                             "counter_offer",
+                            "denied",
+                            "offer",
+                            "pending",
                             "retention_offer",
                             "sign_up_bonus",
-                            "offer"
+                            "waitlisted"
                           ]
                         },
                         "experience_credit_score_range": {
@@ -11030,7 +11055,14 @@
                   "description": "Community id or slug"
                 },
                 "experience_template_key": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 },
                 "declared_language": {
                   "anyOf": [
@@ -11339,7 +11371,14 @@
                           "type": "array"
                         },
                         "experience_template_key": {
-                          "type": "string"
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
                         },
                         "declared_language": {
                           "anyOf": [
@@ -31098,7 +31137,7 @@
           "tool": {
             "name": "merge_topic",
             "title": "Merge topic",
-            "description": "Queue a topic merge. Returns a pending operation, not a completed merge. Read get_topic_merge with the source and operation ID until completed or failed. Participants cannot be edited while the merge runs.",
+            "description": "Queue a topic merge. When templates differ, pass the key to keep or null if a topic has none. Use get_topic_merge to check completion.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -31111,6 +31150,9 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 2000
+                },
+                "experience_template_key": {
+                  "type": ["string", "null"]
                 }
               },
               "required": ["source_id_or_slug", "destination_id_or_slug"],

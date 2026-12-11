@@ -1,6 +1,7 @@
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { write, type TransactionQuery } from '@data-stores/psql'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 import type { PrivateUser } from '@services/users/types'
 import type { PostType } from './types.mts'
 import { isAdminUser } from '@services/users/authorization'
@@ -24,16 +25,13 @@ export async function getPostProofState(currentUser: PrivateUser, postId: string
     proof_verified: boolean
     proof_deadline_at: Date | null
     legal_hold: boolean
-    structured_data: unknown
-    review_topic_ratings: Array<{ topic_id: string; rating: number }> | null
+    proof_post: PostViewRow | null
   }>(sql`/* getPostProofState */
     SELECT post.created_by_id, proof.review_token AS proof_id, proof.verified_at IS NOT NULL AS proof_verified,
       report.proof_deadline_at,
-      CASE WHEN ${isAdmin} AND proof.review_token IS NOT NULL THEN post.structured_data END AS structured_data,
-      CASE WHEN ${isAdmin} AND proof.review_token IS NOT NULL AND post.post_type = 'review' THEN (
-        SELECT json_agg(json_build_object('topic_id', rating.topic_id, 'rating', rating.rating))
-        FROM post_review_topic_ratings rating WHERE rating.post_id = post.id
-      ) END AS review_topic_ratings,
+      CASE WHEN ${isAdmin} AND proof.review_token IS NOT NULL THEN (
+        SELECT row_to_json(projected.*) FROM view_posts projected WHERE projected.id = post.id
+      ) END AS proof_post,
       EXISTS (
         SELECT 1 FROM post_proof_legal_holds hold
         WHERE hold.post_id = post.id AND hold.released_at IS NULL
@@ -51,7 +49,8 @@ export async function getPostProofState(currentUser: PrivateUser, postId: string
   return {
     hasProof: row.proof_id !== null,
     proofId: isAdmin ? row.proof_id : null,
-    proofFacts: canVerify && row.proof_id ? serializePostProofFacts(row) : null,
+    proofFacts:
+      canVerify && row.proof_post ? serializePostProofFacts(postFromView(row.proof_post)) : null,
     canVerify,
     proofVerified: row.proof_verified,
     proofRequestedUntil: row.proof_deadline_at,

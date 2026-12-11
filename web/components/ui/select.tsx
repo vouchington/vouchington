@@ -148,3 +148,15 @@ function SelectItem({
 SelectItem.displayName = SelectPrimitive.Item.displayName
 
 export { Select, SelectValue, SelectTrigger, SelectContent, SelectItem }
+
+export function NativeSelect({ className, ...props }: React.ComponentProps<'select'>) {
+  return (
+    <select
+      className={cn(
+        'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm',
+        className,
+      )}
+      {...props}
+    />
+  )
+}

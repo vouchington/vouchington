@@ -12,6 +12,7 @@ export function hasTopicFieldUpdates(changes: Partial<CreateTopicUpdates>): bool
     changes.slug !== undefined ||
     changes.markdown !== undefined ||
     changes.topic_type !== undefined ||
+    changes.experience_template_key !== undefined ||
     changes.is_noindexed !== undefined ||
     changes.should_allow_reviews !== undefined ||
     changes.hostname !== undefined ||

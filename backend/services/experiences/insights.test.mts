@@ -100,6 +100,12 @@ describe('getTopicExperienceInsights', () => {
     expect(insights.credit_score_distribution).toEqual({})
   })
 
+  it('returns an empty summary for an unknown template on a populated topic', async () => {
+    const insights = await getTopicExperienceInsights(topicId, { vertical: 'unknown-template' })
+
+    expect(insights).toMatchObject({ total_count: 0, pending_count: 0, outcome_counts: {} })
+  })
+
   it('keeps populated and empty topic aggregates separate in a batch', async () => {
     const emptyTopicId = await insertTestTopic({
       name: `Batch Empty ${suffix}`,
@@ -116,19 +122,21 @@ describe('getTopicExperienceInsights', () => {
       results.get(topicId),
     )
     expect(results.get(topicId)).toMatchObject({
-      total_count: 6,
+      total_count: 5,
       approved_count: 3,
       denied_count: 2,
       pending_count: 1,
-      approval_rate: 0.5,
+      approval_rate: 0.6,
+      outcome_counts: { approved: 3, denied: 2 },
       median_credit_limits: [{ amount: 1_000_000, currency: 'usd' }],
-      credit_score_distribution: { '670-739': 2, '740-799': 1, '580-669': 2, '800-850': 1 },
+      credit_score_distribution: { '670-739': 2, '740-799': 1, '580-669': 2 },
     })
     expect(results.get(emptyTopicId.toUpperCase())).toEqual({
       total_count: 0,
       approved_count: 0,
       denied_count: 0,
       pending_count: 0,
+      outcome_counts: {},
       approval_rate: null,
       median_credit_limits: [],
       credit_score_distribution: {},
@@ -138,7 +146,7 @@ describe('getTopicExperienceInsights', () => {
   it('returns correct total, approved, denied, pending counts', async () => {
     const insights = await getTopicExperienceInsights(topicId)
 
-    expect(insights.total_count).toBeGreaterThanOrEqual(6)
+    expect(insights.total_count).toBeGreaterThanOrEqual(5)
     expect(insights.approved_count).toBeGreaterThanOrEqual(3)
     expect(insights.denied_count).toBeGreaterThanOrEqual(2)
     expect(insights.pending_count).toBeGreaterThanOrEqual(1)

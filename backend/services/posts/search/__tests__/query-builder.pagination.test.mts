@@ -160,9 +160,9 @@ describe('query-builder (pagination and moderation)', () => {
       expect(query.sql).not.toContain('ORDER BY hot_score')
       expect(query.sql).toContain('LIMIT')
     }
-    expect(result.sql).toContain("posts.structured_data->>'result' = 'pending'")
+    expect(result.sql).toContain("experience_outcome_filter.outcome = 'pending'")
     expect(result.values).not.toContain('pending')
-    expect(credit.sql).toContain("posts.structured_data->>'credit_score_range' = '300-579'")
+    expect(credit.sql).toContain("financial_experience_filter.credit_score_range = '300-579'")
     expect(credit.values).not.toContain('300-579')
   })
 
@@ -176,7 +176,7 @@ describe('query-builder (pagination and moderation)', () => {
     })
 
     expect(query.sql).not.toContain('MATERIALIZED')
-    expect(query.sql).toContain("posts.structured_data->>'result' = 'pending'")
+    expect(query.sql).toContain("experience_outcome_filter.outcome = 'pending'")
     expect(query.sql).toContain('posts.votes_score_net > 0')
     expect(query.sql).toContain(', posts.id) < (')
     expect(query.values).toContain(0.5)

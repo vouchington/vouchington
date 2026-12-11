@@ -1461,7 +1461,7 @@
     "I198": [["id", "review"]],
     "I199": [["after", "limit", "review_due", "source_flag_id", "status", "user_id"]],
     "I200": [["after", "limit", "review_due", "source", "source_flag_id", "status", "user_id"]],
-    "I201": [["destination_id_or_slug", "source_id_or_slug"]],
+    "I201": [["destination_id_or_slug", "experience_template_key", "source_id_or_slug"]],
     "I202": [["operation_id", "source_id_or_slug"]],
     "I203": [["page_id"]],
     "I204": [["after", "q"]],
@@ -6082,7 +6082,7 @@
         },
         "decision": false,
         "inputFields": "I201",
-        "requestBodyFields": ["destination_id_or_slug"]
+        "requestBodyFields": ["destination_id_or_slug", "experience_template_key"]
       }
     ],
     "GET:/api/v1/topics/:sourceIdOrSlug/merges/:operationId": [

@@ -6,7 +6,7 @@ import {
 } from './merge-reference-conflict-pages.mts'
 import type { MergeReferenceTable, TopicMergeBookmarkTableName } from './merge-reference-sql.mts'
 import { processTopicMergeVoteReferencePage } from './merge-topic-votes-page.mts'
-import { processTopicMergeReviewRatingPage } from './merge-review-rating-page.mts'
+import { processTopicMergePostTopicProofPage } from './merge-post-topic-proof-page.mts'
 
 function isBookmarkReference(
   reference: MergeReferenceTable,
@@ -24,6 +24,9 @@ export async function processTopicMergeReferencePage(
   limit: number,
 ): Promise<number> {
   const { table } = reference
+  if (table === 'post_review_topic_ratings' || table === 'post_experience_topics') {
+    return processTopicMergePostTopicProofPage(query, table, sourceId, destinationId, limit)
+  }
   const sourceColumns = reference.columns.map(column =>
     assertWhitelistedSqlIdentifier(column, columns, 'topicMergePageColumn'),
   )
@@ -53,8 +56,6 @@ export async function processTopicMergeReferencePage(
   // before deleting that parent; the source row stays selectable until its children are empty.
   if (reference.preferVerified)
     return processTopicMergeClaimReferencePage(query, sourceId, destinationId, limit)
-  if (reference.table === 'post_review_topic_ratings')
-    return processTopicMergeReviewRatingPage(query, sourceId, destinationId, limit)
   if (reference.table === 'topic_votes')
     return processTopicMergeVoteReferencePage(query, operationId, sourceId, destinationId, limit)
   if (isBookmarkReference(reference))

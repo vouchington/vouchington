@@ -12,12 +12,13 @@ import {
   CREDIT_CARD_RESULT_LABELS,
   formatMoneyRange,
 } from './experience-detail-format'
+import { ExperienceReportDetail } from './experience-report-detail'
 import { ExperienceResultBadge, ExperienceRow } from './experience-detail-fields'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatMoney } from '@/lib/money'
 
 interface Props {
-  vertical: ExperienceTemplateKey
+  vertical: ExperienceTemplateKey | null
   structuredData: unknown
   labels: { creditCard: string; bankAccount: string }
 }
@@ -26,6 +27,16 @@ export function ExperienceDetail({ vertical, structuredData, labels }: Props) {
   const uiLocale = useUiLocale()
   if (!structuredData || typeof structuredData !== 'object' || Array.isArray(structuredData))
     return null
+
+  const details = structuredData as Record<string, unknown>
+  if (details.attempt || (vertical !== 'credit_card' && vertical !== 'bank_account')) {
+    return (
+      <ExperienceReportDetail
+        templateKey={vertical}
+        data={details}
+      />
+    )
+  }
 
   if (vertical === 'credit_card') {
     const data = structuredData as CreditCardExperience

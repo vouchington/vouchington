@@ -1,3 +1,4 @@
+import { setTopicExperienceFacet } from './experience-facet.mts'
 import type { PrivateUser } from '@services/users/types'
 import type { CreateTopicUpdates, Topic } from './types.mts'
 import { beginTransaction, write, withTransactionOptions } from '@data-stores/psql'
@@ -111,6 +112,9 @@ export const updateTopic = async (
       }
     }
 
+    if (changes.experience_template_key !== undefined) {
+      await setTopicExperienceFacet(topic.id, changes.experience_template_key, options)
+    }
     return getTopicByAny(topic.id, options)
   }
   let topic2

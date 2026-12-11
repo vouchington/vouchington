@@ -65,12 +65,12 @@
       },
       "read_topic": {
         "measured": {
-          "list": 7682,
-          "core": 1969
+          "list": 7954,
+          "core": 2052
         },
         "max": {
           "list": 8000,
-          "core": 2000
+          "core": 2100
         }
       },
       "discover_communities": {
@@ -135,11 +135,11 @@
       },
       "read_posts": {
         "measured": {
-          "list": 11693,
-          "core": 4904
+          "list": 11718,
+          "core": 4929
         },
         "max": {
-          "list": 12000,
+          "list": 11800,
           "core": 5000
         }
       },
@@ -285,8 +285,8 @@
       },
       "create_post": {
         "measured": {
-          "list": 3685,
-          "core": 2602
+          "list": 3713,
+          "core": 2630
         },
         "max": {
           "list": 4000,
@@ -295,8 +295,8 @@
       },
       "act_on_post": {
         "measured": {
-          "list": 6354,
-          "core": 4751
+          "list": 6382,
+          "core": 4779
         },
         "max": {
           "list": 7000,
@@ -1011,8 +1011,8 @@
       },
       "merge_topic": {
         "measured": {
-          "list": 1423,
-          "core": 521
+          "list": 1405,
+          "core": 503
         },
         "max": {
           "list": 2000,

@@ -3,6 +3,7 @@ import type { TopicMergeOperationRow } from './merge-operation-types.mts'
 import { buildElectionStatsUpdateQuery } from '@services/elections-votes/shared/vote-stats-update-query'
 import { TOPIC_ELECTION_CONFIG } from '@services/elections-votes/topic/config'
 import { recordTopicMergePublicationChange } from '@services/post-publication/capture-topic-merge'
+import { setTopicExperienceFacet } from './experience-facet.mts'
 
 /** The redirect is the last domain mutation, after every bounded reference and metric page. */
 export async function finalizeTopicMergeDomain(
@@ -35,6 +36,15 @@ async function finalizeTopicMergeProjection(
   operation: TopicMergeOperationRow,
 ): Promise<void> {
   await writeTopicMergeVoteProjection(query, operation)
+  const { rows } = await query<{ template_key: string | null }>(
+    `/* readSelectedTopicMergeExperienceTemplate */ SELECT template_key
+      FROM topic_merge_experience_templates WHERE operation_id = $1::uuid`,
+    [operation.id],
+  )
+  const selection = rows[0]
+  if (selection) {
+    await setTopicExperienceFacet(operation.destination_topic_id, selection.template_key, { query })
+  }
   await writeTopicMergeRatingsAndSource(query, operation)
 }
 

@@ -154,8 +154,21 @@ CREATE OR REPLACE VIEW view_posts AS
     ), '[]'::json) AS images,
 
     posts.community_id,
-    posts.experience_template_key,
-    posts.structured_data,
+    experience.template_key AS experience_template_key,
+    experience.attempt_key AS experience_attempt_key,
+    experience.outcome AS experience_outcome,
+    experience.outcome_text AS experience_outcome_text,
+    experience.occurred_on AS experience_occurred_on,
+    experience.occurred_precision AS experience_occurred_precision,
+    experience.details AS experience_details,
+    CASE WHEN experience.post_id IS NOT NULL THEN ARRAY(
+      SELECT tag.topic_id FROM post_experience_topics tag
+      WHERE tag.post_id = experience.post_id ORDER BY tag.order_index
+    ) END AS experience_topic_ids,
+    experience.credit_score_range AS experience_credit_score_range,
+    experience.credit_limit_minor_units AS experience_credit_limit_minor_units,
+    experience.credit_limit_currency_code AS experience_credit_limit_currency_code,
+    experience.bonus_requirements AS experience_bonus_requirements,
     posts.created_by_id,
     posts.updated_by_id,
     posts.deleted_at,
@@ -235,6 +248,28 @@ CREATE OR REPLACE VIEW view_posts AS
     ) AS proof_verified
   FROM posts
   JOIN view_post_clearance_status clearance ON clearance.post_id = posts.id
+  LEFT JOIN LATERAL (
+    SELECT
+      report.post_id,
+      report.template_key,
+      report.attempt_key,
+      report.outcome,
+      report.outcome_text,
+      report.occurred_on,
+      report.occurred_precision,
+      report.details,
+      financial.credit_score_range,
+      card.credit_limit_minor_units,
+      card.credit_limit_currency_code,
+      bank.bonus_requirements
+    FROM experiences report
+    LEFT JOIN financial_experiences financial ON financial.post_id = report.post_id
+    LEFT JOIN credit_card_experiences card ON card.post_id = report.post_id
+    LEFT JOIN bank_account_experiences bank ON bank.post_id = report.post_id
+    WHERE report.post_id = posts.id AND posts.post_type = 'experience'
+    -- Keep hydration to one keyed lookup per post when PostgreSQL plans the outer page.
+    LIMIT 1
+  ) experience ON true
   LEFT JOIN LATERAL (
     SELECT disposition.disposition
     FROM post_moderation_dispositions disposition

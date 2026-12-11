@@ -19,6 +19,7 @@ const topicUpdateKeys = {
   topic_type: true,
   is_noindexed: true,
   should_allow_reviews: true,
+  experience_template_key: true,
   updated_by_id: true,
   hostname: true,
   homepage_url_id: true,

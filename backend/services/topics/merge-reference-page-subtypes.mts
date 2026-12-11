@@ -10,6 +10,7 @@ const subtypeColumns: Record<(typeof TOPIC_MERGE_SUBTYPE_TABLES)[number], string
     'annual_fee_minor_units',
     'currency_code',
   ],
+  experience_topics: ['template_key'],
   fediverse_instance_topics: [
     'software',
     'protocol',

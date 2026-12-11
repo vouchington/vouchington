@@ -35,8 +35,8 @@ export async function seedPosts(
         const markdowns: string[] = []
         const userIds: string[] = []
         const hashes: Buffer[] = []
-        const verticals: (string | null)[] = []
-        const structuredDataValues: (string | null)[] = []
+        const results: (string | null)[] = []
+        const scoreRanges: (string | null)[] = []
         for (let j = 0; j < batch; j++) {
           const idx = startIndex + i + j
           const id = idForIndex(idx)
@@ -46,14 +46,9 @@ export async function seedPosts(
           const markdown = `Content for seed post ${idx}`
           const hash = contentHash(`post-${idx}`)
           const isExperience = postType === 'experience'
-          const experienceTemplateKey = isExperience ? 'credit_card' : null
-          const structuredData = isExperience
-            ? JSON.stringify({
-                result: idx % 2 === 0 ? 'approved' : 'denied',
-                credit_score_range: ['300-579', '580-669', '670-739', '740-799', '800-850'][
-                  idx % 5
-                ],
-              })
+          const result = isExperience ? (idx % 2 === 0 ? 'approved' : 'denied') : null
+          const scoreRange = isExperience
+            ? ['300-579', '580-669', '670-739', '740-799', '800-850'][idx % 5]
             : null
           postIds.push(id)
           postTypes.push(postType)
@@ -61,34 +56,34 @@ export async function seedPosts(
           markdowns.push(markdown)
           userIds.push(userId)
           hashes.push(hash)
-          verticals.push(experienceTemplateKey)
-          structuredDataValues.push(structuredData)
+          results.push(result)
+          scoreRanges.push(scoreRange)
         }
         await diagnostics.operation('insert', batchIndex, () =>
           transaction(
-            `/* seedExplainData */ INSERT INTO posts (
-          created_via, id, post_type, title, markdown, created_by_id,
-          gemini_embedding_2_content_sha256,
-          llm_moderation_content_sha256,
-          experience_template_key, structured_data
-        ) SELECT 'system', id, post_type, title, markdown, author_id,
-            hash, hash, vertical, data
-          FROM UNNEST($1::uuid[], $2::post_types[], $3::text[], $4::text[],
-            $5::uuid[], $6::bytea[], $7::text[], $8::jsonb[])
-            WITH ORDINALITY AS seed (
-              id, post_type, title, markdown, author_id, hash, vertical, data, ordinal
-            )
-          WHERE TRUE ORDER BY ordinal ON CONFLICT DO NOTHING`,
-            [
-              postIds,
-              postTypes,
-              titles,
-              markdowns,
-              userIds,
-              hashes,
-              verticals,
-              structuredDataValues,
-            ],
+            `/* seedExplainData */
+        WITH seed AS (
+          SELECT * FROM UNNEST($1::uuid[], $2::post_types[], $3::text[], $4::text[],
+            $5::uuid[], $6::bytea[], $7::experience_outcomes[], $8::text[])
+            WITH ORDINALITY AS input (id, post_type, title, markdown, author_id, hash, outcome, score_range, ordinal)
+        ), inserted_posts AS (
+          INSERT INTO posts (
+            created_via, id, post_type, title, markdown, created_by_id,
+            gemini_embedding_2_content_sha256, llm_moderation_content_sha256
+          )
+          SELECT 'system', id, post_type, title, markdown, author_id, hash, hash
+          FROM seed ORDER BY ordinal ON CONFLICT DO NOTHING RETURNING id
+        ), inserted_experiences AS (
+          INSERT INTO experiences (post_id, template_key, outcome)
+          SELECT seed.id, 'credit_card', seed.outcome FROM seed
+          JOIN inserted_posts ON inserted_posts.id = seed.id
+          WHERE seed.post_type = 'experience'
+          RETURNING post_id
+        )
+        INSERT INTO financial_experiences (post_id, credit_score_range)
+        SELECT seed.id, seed.score_range::experience_credit_score_ranges FROM seed
+        JOIN inserted_experiences ON inserted_experiences.post_id = seed.id`,
+            [postIds, postTypes, titles, markdowns, userIds, hashes, results, scoreRanges],
           ),
         )
         await diagnostics.operation('clearance', batchIndex, () =>

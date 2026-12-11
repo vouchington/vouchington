@@ -9,7 +9,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface Props {
   value: string | null
   label: string
-  onChange: (id: string, name: string) => void
+  onChange: (id: string, name: string, topic?: Topic) => void
   /** Filter by topic type(s). Do not combine with spendingCategory. */
   topicTypes?: TopicTypes[]
   /** Filter to spending-category topics only. Do not combine with topicTypes. */
@@ -87,7 +87,7 @@ export function TopicAutocomplete({
           : undefined
       }
       onSelect={(topic: Topic, { setQuery }: { setQuery: (query: string) => void }) => {
-        onChange(topic.id, topic.name)
+        onChange(topic.id, topic.name, topic)
         setQuery(topic.name)
       }}
       renderItem={(topic: Topic) => topic.name}

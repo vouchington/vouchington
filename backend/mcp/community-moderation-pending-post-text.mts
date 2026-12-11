@@ -56,19 +56,21 @@ async function sanitizedPostText(post: Post): Promise<Partial<Post>> {
   }
 }
 
-/** Preserve typed experience values while fencing its one user-authored free-text field. */
+/** Preserve typed experience values while fencing user-authored outcome and bonus text. */
 async function sanitizedStructuredData(value: unknown): Promise<unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value
   const data = value as Record<string, unknown>
-  if (data['vertical'] !== 'bank_account' || typeof data['bonus_requirements'] !== 'string')
-    return value
+  const outcome = typeof data.outcome_text === 'string' ? data.outcome_text : undefined
+  const bonus = typeof data.bonus_requirements === 'string' ? data.bonus_requirements : undefined
+  if (outcome === undefined && bonus === undefined) return value
+  const [outcomeText, bonusRequirements] = await Promise.all([
+    outcome === undefined ? undefined : wrapExternalText(outcome, SOURCE, 'outcome_text'),
+    bonus === undefined ? undefined : wrapExternalText(bonus, SOURCE, 'bonus_requirements'),
+  ])
   return {
     ...data,
-    bonus_requirements: await wrapExternalText(
-      data['bonus_requirements'],
-      'post',
-      'bonus_requirements',
-    ),
+    ...(outcome === undefined ? {} : { outcome_text: outcomeText }),
+    ...(bonus === undefined ? {} : { bonus_requirements: bonusRequirements }),
   }
 }
 

@@ -25,6 +25,7 @@ const UNBOUNDED_AUDIT_AND_WORKFLOW_TABLES = [
   'dynamic_configuration_revisions',
   'membership_verifications',
   'topic_merge_operations',
+  'topic_merge_experience_templates',
   'user_import_requests',
   'identity_verification_attempts',
   'vote_integrity_flags',

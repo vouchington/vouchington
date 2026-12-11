@@ -1,0 +1,175 @@
+'use client'
+
+import { useId } from 'react'
+import { CURRENCIES, type CurrencyCode } from '@ts-shared/money'
+import { EXPERIENCE_TEMPLATES } from '@ts-shared/experiences'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/select'
+import { Label } from '@/components/ui/label'
+import {
+  updateExperienceTemplateField,
+  type ExperienceTemplateValues,
+} from './experience-fields-state'
+import { ExperienceFieldError } from './experience-field-error'
+import { experienceFieldErrorId, type ExperienceFieldErrors } from './experience-validation'
+import {
+  ExperienceDateFields,
+  ExperienceTemplateFieldInput,
+} from './experience-template-field-input'
+
+type Props = {
+  value: ExperienceTemplateValues
+  errors: ExperienceFieldErrors
+  onChange: (value: ExperienceTemplateValues) => void
+  /** Resolves template and form label keys through the application's message catalog. */
+  translate: (key: string) => string
+  defaultCurrency: CurrencyCode
+  onCurrencyChange?: (currency: CurrencyCode) => void
+  outcomeTextMaxLength?: number
+  disabled?: boolean
+  hideAttempt?: boolean
+  hideDate?: boolean
+}
+
+export function ExperienceTemplateFields({
+  value,
+  errors,
+  onChange,
+  translate,
+  defaultCurrency,
+  onCurrencyChange,
+  outcomeTextMaxLength,
+  disabled,
+  hideAttempt,
+  hideDate,
+}: Props) {
+  const id = useId()
+  const template = value.templateKey === null ? null : EXPERIENCE_TEMPLATES[value.templateKey]
+  const attempt = template?.attempts.find(item => item.id === value.attempt)
+  return (
+    <div className='space-y-4'>
+      {template ? (
+        !hideAttempt && (
+          <>
+            <div className='space-y-1'>
+              <Label htmlFor={`${id}-attempt`}>
+                {translate('shared.experienceTemplate.form.attempt')}
+              </Label>
+              <NativeSelect
+                id={`${id}-attempt`}
+                required
+                disabled={disabled}
+                value={value.attempt}
+                onChange={event => onChange({ ...value, attempt: event.target.value, outcome: '' })}
+              >
+                <option value=''>
+                  {translate('shared.experienceTemplate.form.selectAttempt')}
+                </option>
+                {template.attempts.map(item => (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                  >
+                    {translate(item.labelKey)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className='space-y-1'>
+              <Label htmlFor={`${id}-outcome`}>
+                {translate('shared.experienceTemplate.form.outcome')}
+              </Label>
+              <NativeSelect
+                id={`${id}-outcome`}
+                required
+                aria-invalid={errors.result ? true : undefined}
+                aria-describedby={errors.result ? experienceFieldErrorId('result') : undefined}
+                disabled={disabled || !attempt}
+                value={value.outcome}
+                onChange={event => onChange({ ...value, outcome: event.target.value })}
+              >
+                <option value=''>
+                  {translate('shared.experienceTemplate.form.selectOutcome')}
+                </option>
+                {attempt?.outcomes.map(item => (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                  >
+                    {translate(item.labelKey)}
+                  </option>
+                ))}
+              </NativeSelect>
+              <ExperienceFieldError
+                errors={errors}
+                field='result'
+              />
+            </div>
+          </>
+        )
+      ) : (
+        <div className='space-y-1'>
+          <Label htmlFor={`${id}-outcome-text`}>
+            {translate('shared.experienceTemplate.form.outcomeText')}
+          </Label>
+          <Input
+            id={`${id}-outcome-text`}
+            required
+            maxLength={outcomeTextMaxLength}
+            disabled={disabled}
+            value={value.outcomeText}
+            onChange={event => onChange({ ...value, outcomeText: event.target.value })}
+          />
+        </div>
+      )}
+      {!hideDate && (
+        <ExperienceDateFields
+          id={id}
+          value={value}
+          onChange={onChange}
+          translate={translate}
+          disabled={disabled}
+        />
+      )}
+      {onCurrencyChange && (
+        <div className='space-y-1'>
+          <Label htmlFor={`${id}-currency`}>
+            {translate('shared.experienceTemplate.form.currency')}
+          </Label>
+          <NativeSelect
+            id={`${id}-currency`}
+            disabled={disabled}
+            value={defaultCurrency}
+            onChange={event => onCurrencyChange(event.target.value as CurrencyCode)}
+          >
+            {CURRENCIES.map(item => (
+              <option
+                key={item.code}
+                value={item.code}
+              >
+                {item.code.toUpperCase()}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      )}
+      {template &&
+        [
+          ...template.fields.map(field => ({ field, group: 'details' as const })),
+          ...template.typedFields.map(field => ({ field, group: 'typedFields' as const })),
+        ].map(({ field, group }) => (
+          <ExperienceTemplateFieldInput
+            key={`${group}-${field.id}`}
+            id={`${id}-${group}-${field.id}`}
+            field={field}
+            value={value[group][field.id]}
+            onChange={next => onChange(updateExperienceTemplateField(value, group, field.id, next))}
+            translate={translate}
+            defaultCurrency={defaultCurrency}
+            disabled={disabled}
+            errors={errors}
+          />
+        ))}
+    </div>
+  )
+}

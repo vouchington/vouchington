@@ -1,3 +1,4 @@
+import { setTopicExperienceFacet } from './experience-facet.mts'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueOnTopicCreated } from '@queues/entity-listeners/enqueues'
 import { topicTypes } from '@voucha/types/entities/topic'
@@ -174,6 +175,9 @@ async function createTopicInDatabase(
     await setTopicHostnameLink(topicId, hostnameId ?? null, options)
   }
 
+  if (updates.experience_template_key !== undefined) {
+    await setTopicExperienceFacet(topicId, updates.experience_template_key, options)
+  }
   const topic = await readCreatedTopic(topicId, options)
   const changes = computeTopicChanges(null, topic)
   await createTopicRevision(topicId, 'create', changes, creator.id, options)

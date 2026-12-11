@@ -1,10 +1,9 @@
 import { assertNever } from '@modules/utils/assert-never'
 import { areHackerNewsReferencesVisible } from '@services/urls/hacker-news-visibility-config'
 import {
-  BANK_ACCOUNT_RESULTS,
-  CREDIT_CARD_RESULTS,
+  EXPERIENCE_OUTCOME_KEYS,
   CREDIT_SCORE_RANGES,
-  EXPERIENCE_TEMPLATE_KEYS,
+  EXPERIENCE_TEMPLATES,
 } from '@ts-shared/experiences'
 import { VALID_FILTERABLE_POST_TYPES } from '@ts-shared/feed-capabilities'
 import sql, { type SQLStatement } from 'sql-template-strings'
@@ -42,16 +41,31 @@ const POST_TYPE_LITERALS = closedLiterals(
   quoted => `posts.post_type = ${quoted}::post_types`,
 )
 const VERTICAL_LITERALS = closedLiterals(
-  optionValues(EXPERIENCE_TEMPLATE_KEYS),
-  quoted => `posts.experience_template_key = ${quoted}`,
+  Object.keys(EXPERIENCE_TEMPLATES),
+  quoted => `EXISTS (
+    SELECT 1
+    FROM experiences AS experience_template_filter
+    WHERE experience_template_filter.post_id = posts.id
+      AND experience_template_filter.template_key = ${quoted}::experience_template_keys
+  )`,
 )
 const RESULT_LITERALS = closedLiterals(
-  optionValues(CREDIT_CARD_RESULTS, BANK_ACCOUNT_RESULTS),
-  quoted => `posts.structured_data->>'result' = ${quoted}`,
+  EXPERIENCE_OUTCOME_KEYS,
+  quoted => `EXISTS (
+    SELECT 1
+    FROM experiences AS experience_outcome_filter
+    WHERE experience_outcome_filter.post_id = posts.id
+      AND experience_outcome_filter.outcome = ${quoted}::experience_outcomes
+  )`,
 )
 const CREDIT_SCORE_LITERALS = closedLiterals(
   optionValues(CREDIT_SCORE_RANGES),
-  quoted => `posts.structured_data->>'credit_score_range' = ${quoted}`,
+  quoted => `EXISTS (
+    SELECT 1
+    FROM financial_experiences AS financial_experience_filter
+    WHERE financial_experience_filter.post_id = posts.id
+      AND financial_experience_filter.credit_score_range = ${quoted}
+  )`,
 )
 
 function closedFilter(
@@ -83,7 +97,12 @@ export function buildSimpleColumnFilters(options: PostSearchOptions): SQLStateme
           closedFilter(
             options.experience_template_key,
             VERTICAL_LITERALS,
-            value => sql`posts.experience_template_key = ${value}`,
+            value => sql`EXISTS (
+              SELECT 1
+              FROM experiences AS experience_template_filter
+              WHERE experience_template_filter.post_id = posts.id
+                AND experience_template_filter.template_key::text = ${value}
+            )`,
           ),
         ]
       : []),
@@ -92,7 +111,12 @@ export function buildSimpleColumnFilters(options: PostSearchOptions): SQLStateme
           closedFilter(
             options.experience_result,
             RESULT_LITERALS,
-            value => sql`posts.structured_data->>'result' = ${value}`,
+            value => sql`EXISTS (
+              SELECT 1
+              FROM experiences AS experience_outcome_filter
+              WHERE experience_outcome_filter.post_id = posts.id
+                AND experience_outcome_filter.outcome::text = ${value}
+            )`,
           ),
         ]
       : []),
@@ -101,11 +125,16 @@ export function buildSimpleColumnFilters(options: PostSearchOptions): SQLStateme
           closedFilter(
             options.experience_credit_score_range,
             CREDIT_SCORE_LITERALS,
-            value => sql`posts.structured_data->>'credit_score_range' = ${value}`,
+            value => sql`EXISTS (
+              SELECT 1
+              FROM financial_experiences AS financial_experience_filter
+              WHERE financial_experience_filter.post_id = posts.id
+                AND financial_experience_filter.credit_score_range::text = ${value}
+            )`,
           ),
         ]
       : []),
-    // The positive result and credit indexes cover global experiences only.
+    // Preserve the existing public-only semantics for result and score filters.
     ...(options.experience_result || options.experience_credit_score_range
       ? [sql`posts.community_id IS NULL`]
       : []),

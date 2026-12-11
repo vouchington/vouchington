@@ -1,5 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import { isDeepStrictEqual } from 'node:util'
+import { persistExperience } from '@services/experiences/persist'
 import sql from 'sql-template-strings'
 import { createPostModerationContent, createPostTextEmbeddingContent } from '../content.mts'
 import type { Post, UpdatePostChanges } from '../types.mts'
@@ -23,11 +24,45 @@ export async function writePostUpdates(params: {
   if (contentChanged) appendContentHashes(updateQuery, post, changes)
   updateQuery.append(sql` WHERE id = ${post.id}`)
   await query(updateQuery)
-  if (
-    hasStructuredDataUpdates &&
-    !isDeepStrictEqual(changes.structured_data, post.structured_data)
-  ) {
-    await invalidatePostProofVerification(post.id, { query })
+  if (hasStructuredDataUpdates && post.post_type === 'experience') {
+    await persistExperience(
+      post.id,
+      changes.experience_template_key,
+      changes.structured_data,
+      null,
+      { query },
+    )
+    if (
+      changes.experience_template_key !== post.experience_template_key ||
+      !isDeepStrictEqual(experienceSubmissionFacts(changes.structured_data), post.structured_data)
+    ) {
+      await invalidatePostProofVerification(post.id, { query })
+    }
+  }
+}
+
+function experienceSubmissionFacts(input: unknown) {
+  const {
+    vertical: _vertical,
+    schema_version: _schemaVersion,
+    application_date,
+    occurred_precision,
+    attempt,
+    credit_score_range,
+    credit_limit,
+    bonus_requirements,
+    ...details
+  } = input as Record<string, unknown>
+  return {
+    ...details,
+    ...(application_date != null && {
+      application_date,
+      occurred_precision: occurred_precision ?? 'day',
+    }),
+    ...(attempt != null && { attempt }),
+    ...(credit_score_range != null && { credit_score_range }),
+    ...(credit_limit != null && { credit_limit }),
+    ...(bonus_requirements != null && { bonus_requirements }),
   }
 }
 
@@ -47,12 +82,6 @@ function appendFieldUpdates(
   }
   if (changes.is_anonymous !== undefined) {
     updateQuery.append(sql`, is_anonymous = ${changes.is_anonymous}`)
-  }
-  if (changes.structured_data !== undefined) {
-    updateQuery.append(sql`, structured_data = ${JSON.stringify(changes.structured_data)}`)
-  }
-  if (changes.experience_template_key !== undefined) {
-    updateQuery.append(sql`, experience_template_key = ${changes.experience_template_key}`)
   }
   if (changes.ai_summary_markdown !== undefined) {
     updateQuery.append(sql`, ai_summary_markdown = ${changes.ai_summary_markdown}`)

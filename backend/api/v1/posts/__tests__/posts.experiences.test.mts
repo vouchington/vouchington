@@ -128,7 +128,8 @@ describe('posts.experiences', () => {
       expect(post.structured_data.credit_score_range).toBe('740-799')
       expect(post.structured_data.credit_limit).toEqual({ amount: 1_500_000, currency: 'usd' })
       expect(post.structured_data.application_method).toBe('online')
-      expect(post.structured_data.schema_version).toBe(1)
+      expect(post.structured_data).not.toHaveProperty('schema_version')
+      expect(post.structured_data).not.toHaveProperty('vertical')
       expect(
         await getEntityRelation('relation__post__category__topic', post.id, cardTopicId),
       ).toHaveLength(1)
@@ -149,7 +150,7 @@ describe('posts.experiences', () => {
       expect(post.structured_data.result).toBe('approved')
       expect(post.structured_data.account_type).toBe('checking')
       expect(post.structured_data.bonus_amount).toEqual({ amount: 30_000, currency: 'usd' })
-      expect(post.structured_data.schema_version).toBe(1)
+      expect(post.structured_data).not.toHaveProperty('schema_version')
     })
 
     it('returns 422 for invalid structured_data vertical', async () => {

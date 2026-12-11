@@ -822,11 +822,6 @@
       "category": "for-update"
     },
     {
-      "key": "8bdd17d3af27e3d98187b61309ba10de#1",
-      "file": "backend/services/communities/publications/moderation-run.mts",
-      "category": "for-update"
-    },
-    {
       "key": "8c749a72f1d558f4b3c425738908b538#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "skip-locked"
@@ -907,11 +902,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "9c64d617f144d00f2cfe730a40a041be#1",
-      "file": "backend/services/topics/merge-review-rating-page.mts",
-      "category": "for-no-key-update"
-    },
-    {
       "key": "9cc127098f2badfef0c2285ea5653006#1",
       "file": "backend/services/memberships/provider-source.mts",
       "category": "for-update"
@@ -950,6 +940,11 @@
       "key": "a1eae7b941b4998311c35abad2bbe159#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-recovery-scan.mts",
       "category": "for-update"
+    },
+    {
+      "key": "a2e04c3c5dc5ef6aba55a1e01cd33a0c#1",
+      "file": "backend/services/topics/merge-post-topic-proof-page.mts",
+      "category": "for-no-key-update"
     },
     {
       "key": "a46af5381690bd55f2edddd0a4563a71#1",
@@ -1107,6 +1102,11 @@
       "category": "for-update"
     },
     {
+      "key": "bcd0d3f0652a395ed6682211b109dd2a#1",
+      "file": "backend/services/posts/image-publication-state.mts",
+      "category": "for-update"
+    },
+    {
       "key": "bd92abf52bcf449d84b99559cbf4fe87#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"
@@ -1119,6 +1119,11 @@
     {
       "key": "c002ce09c3472efa23ae59894014dd9c#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "c05893391e8b772b6e86dd02f1dd1cfc#1",
+      "file": "backend/services/communities/publications/moderation-run.mts",
       "category": "for-update"
     },
     {
@@ -1139,11 +1144,6 @@
     {
       "key": "c2d0e1444875f965a2639ce1dfc0dc00#1",
       "file": "backend/services/memberships/pause-collection/dispatch.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "c32ff1008c54ab45b3bace8915654723#1",
-      "file": "backend/services/posts/image-publication-state.mts",
       "category": "for-update"
     },
     {

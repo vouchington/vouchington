@@ -8,7 +8,7 @@ import {
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { commitTestPostgresHolderAfterActionOrWait } from '@voucha/test-helpers/postgres-lock-skip'
-import { processTopicMergeReviewRatingPage } from './merge-review-rating-page.mts'
+import { processTopicMergePostTopicProofPage } from './merge-post-topic-proof-page.mts'
 import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
 import { captureAddedPublicationEffectsForScopes } from '@voucha/test-helpers/publication-effect-jobs'
 import {
@@ -87,13 +87,25 @@ describe('topic merge proof verification', () => {
       await lockTopicMergeProofPostForTest(held, review.id)
       await using query = await beginTransaction()
       await expect(
-        processTopicMergeReviewRatingPage(query, source.id, destination.id, 1),
+        processTopicMergePostTopicProofPage(
+          query,
+          'post_review_topic_ratings',
+          source.id,
+          destination.id,
+          1,
+        ),
       ).rejects.toMatchObject({ code: '55P03' })
     })
     expect(await getTopicMergeProofRatings(review.id)).toEqual([{ topic_id: source.id, rating: 2 }])
     await using query = await beginTransaction()
     await expect(
-      processTopicMergeReviewRatingPage(query, source.id, destination.id, 1),
+      processTopicMergePostTopicProofPage(
+        query,
+        'post_review_topic_ratings',
+        source.id,
+        destination.id,
+        1,
+      ),
     ).resolves.toBe(1)
     await query.commit()
     expect(await getTopicMergeProofRatings(review.id)).toEqual([
@@ -120,11 +132,12 @@ describe('topic merge proof verification', () => {
     await hardDeleteTopicMergeProofPostForTest(holder, reviews[0]!.id)
     const first = await commitTestPostgresHolderAfterActionOrWait(
       holder,
-      'topicMergeReviewRatingPage:lockPosts',
+      'topicMergePostTopicProofPage:lockPosts',
       async () => {
         await using query = await beginTransaction()
-        const processed = await processTopicMergeReviewRatingPage(
+        const processed = await processTopicMergePostTopicProofPage(
           query,
+          'post_review_topic_ratings',
           source.id,
           destination.id,
           1,
@@ -138,7 +151,15 @@ describe('topic merge proof verification', () => {
       { topic_id: source.id, rating: 2 },
     ])
     await using query = await beginTransaction()
-    expect(await processTopicMergeReviewRatingPage(query, source.id, destination.id, 1)).toBe(1)
+    expect(
+      await processTopicMergePostTopicProofPage(
+        query,
+        'post_review_topic_ratings',
+        source.id,
+        destination.id,
+        1,
+      ),
+    ).toBe(1)
     await query.commit()
     expect(await getTopicMergeProofRatings(reviews[1]!.id)).toEqual([
       { topic_id: destination.id, rating: 2 },

@@ -7,13 +7,13 @@ import {
 } from '@/lib/api/client/post-mutations'
 import type { PostMutationResponseBody } from '@/types/api-responses'
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
-import type { StructuredDataState, ExperienceTemplateKey } from '../experience-fields'
+import type { StructuredDataState, ExperienceTemplateKey } from '../experience-fields-state'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import type { ImageEntry } from '../post-form-images-fieldset'
 import { linkRelatedUrls } from './related-url-links'
 import { updateProfileFromStructuredData } from './profile-sync'
 import { syncReviewRatings } from './rating-sync'
-import { getPostStructuredData } from './structured-data'
+import { getPostStructuredData, hasExperienceSubmissionChanged } from './structured-data'
 import type { RelatedUrl } from './types'
 import type { FinancialProfile } from '@/types/my'
 import { getPostImageUpdateFailureMessage } from '@/lib/api/image-placement-limit'
@@ -99,7 +99,7 @@ async function updateExistingPost(
       (input.discussionCategoriesChanged ?? true) && { categories }),
     ...(input.postType === 'experience' &&
       !input.contentLocked &&
-      input.experienceTemplateKey && {
+      hasExperienceSubmissionChanged(input, post) && {
         experience_template_key: input.experienceTemplateKey,
         structured_data: getPostStructuredData(input),
       }),
@@ -138,11 +138,10 @@ async function createNewPost(
     ...(input.postType !== 'comment' && { broadcast: input.broadcast, privacy: input.privacy }),
     is_anonymous: input.isAnonymous,
     ...(uploadedImages.length > 0 && { images: uploadedImages }),
-    ...(input.postType === 'experience' &&
-      input.experienceTemplateKey && {
-        experience_template_key: input.experienceTemplateKey,
-        structured_data: getPostStructuredData(input),
-      }),
+    ...(input.postType === 'experience' && {
+      experience_template_key: input.experienceTemplateKey,
+      structured_data: getPostStructuredData(input),
+    }),
     hp_website: input.hpWebsite,
     hp_phone: input.hpPhone,
     cf_turnstile_response: input.cfTurnstileResponse,

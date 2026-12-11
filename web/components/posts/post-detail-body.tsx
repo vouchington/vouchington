@@ -45,15 +45,13 @@ export function PostDetailBody({
     <>
       {isPendingReview && isOwner && <ContentPendingReviewNotice />}
       {/* Experience details */}
-      {post.post_type === 'experience' &&
-        post.experience_template_key &&
-        (!isRejected || isStaffViewer) && (
-          <ExperienceDetail
-            vertical={post.experience_template_key as ExperienceTemplateKey}
-            structuredData={post.structured_data}
-            labels={labels.experience}
-          />
-        )}
+      {post.post_type === 'experience' && (!isRejected || isStaffViewer) && (
+        <ExperienceDetail
+          vertical={(post.experience_template_key ?? null) as ExperienceTemplateKey | null}
+          structuredData={post.structured_data}
+          labels={labels.experience}
+        />
+      )}
 
       {(!isRejected || isStaffViewer) && (
         <PostDetailImages

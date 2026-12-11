@@ -69,8 +69,8 @@ export async function insertStoryPostRecord(
     FROM users author
     WHERE author.id = ${input.createdById} AND author.deleted_at IS NULL
       AND author.platform_account_kind = 'system'
-    RETURNING id, title, markdown, ai_summary_markdown, broadcast, privacy, is_anonymous, structured_data,
-      experience_template_key, declared_language, deleted_at, archived_at
+    RETURNING id, title, markdown, ai_summary_markdown, broadcast, privacy, is_anonymous, NULL::jsonb AS structured_data,
+      NULL::text AS experience_template_key, declared_language, deleted_at, archived_at
   `,
     options,
   )
