@@ -65,6 +65,7 @@ export interface Post {
   parent_post_id?: string | null
   root_post_id: string | null
   created_by_id: string | null
+  proof_verified?: boolean
   created_by?: PostCreatedBy | null
   created_at: string // ISO 8601 date string
   updated_at: string

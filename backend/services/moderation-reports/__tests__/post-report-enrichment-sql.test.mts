@@ -27,6 +27,16 @@ describe('postReportEnrichmentJoinsSql', () => {
     expect(query.values).toEqual([])
   })
 
+  it('excludes site-staff proof flags from the counts shown to community moderators', () => {
+    const query = postReportEnrichmentJoinsSql({
+      status: 'pending',
+      countMode: 'rows',
+      excludeProofFlags: true,
+    })
+
+    expect(query.text).toContain("AND rc.reviewed_at IS NULL AND rc.reason <> 'proof'")
+  })
+
   it('binds resolved status predicates for non-pending report queues', () => {
     const query = postReportEnrichmentJoinsSql({
       status: 'dismissed',

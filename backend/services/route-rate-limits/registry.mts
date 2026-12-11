@@ -129,6 +129,7 @@ export const ROUTE_REGISTRY: Record<string, RouteRateLimitEntry> = {
   // Moderation reports — sensitive: rate-limit submissions to 10/hour per tier3 user
   'POST:/api/v1/reports': { category: 'sensitive', ttlSeconds: 3600 },
   'GET:/api/v1/reports': { category: 'read' },
+  'GET:/api/v1/reports/proof-deadline-settings': { category: 'read' },
   'PATCH:/api/v1/reports/:id': { category: 'write' },
   'GET:/api/v1/communities/:idOrSlug/reports/pending': { category: 'read' },
   'PATCH:/api/v1/communities/:idOrSlug/reports/:reportId': { category: 'write' },

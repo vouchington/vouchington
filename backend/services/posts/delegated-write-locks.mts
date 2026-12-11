@@ -4,8 +4,8 @@ import sql from 'sql-template-strings'
 
 /** Serialize only the post row this delegated update or delete will write. */
 export async function lockDelegatedPostThread(
-  query: TransactionQuery,
   postId: string,
+  { query }: { query: TransactionQuery },
 ): Promise<void> {
   // lock-reason: prevents: delegated authorization and updates acting on different versions of the written post; writer: delegated edits and post deletion.
   const { rows } = await query<{ id: string }>(sql`/* lockDelegatedPostThread.rows */

@@ -19,6 +19,10 @@ export const MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, st
   ],
   ['post_dispute_annotations.removed_by_id', 'Audit snapshot survives user deletion.'],
   [
+    'post_proofs.review_token',
+    'Opaque proof revision token compared only within the post already identified by its primary key.',
+  ],
+  [
     'review_dispute_lifecycle_changes.changed_by_id',
     'Audit snapshot intentionally survives user deletion.',
   ],

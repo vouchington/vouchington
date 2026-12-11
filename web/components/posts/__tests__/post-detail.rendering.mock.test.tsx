@@ -9,6 +9,10 @@ vi.mock(import('../post-detail-overflow-menu'), () => ({
   PostDetailOverflowMenu: () => null,
 }))
 
+vi.mock(import('../post-proof-controls'), () => ({
+  PostProofControls: () => <div>Proof controls</div>,
+}))
+
 import { render, screen } from '@testing-library/react'
 import { PostDetailView as PostDetail } from '../post-detail-view'
 
@@ -19,6 +23,34 @@ import type { User } from '@/types/user'
 describe('PostDetail rendering', () => {
   beforeEach(() => {
     resetPostDetailRenderingMocks()
+  })
+  it('omits proof controls when embedded in tag management', () => {
+    const { rerender } = render(
+      <PostDetail
+        post={basePost}
+        html=''
+        isOwner
+      />,
+    )
+    expect(screen.getByText('Proof controls')).toBeInTheDocument()
+    rerender(
+      <PostDetail
+        post={basePost}
+        html=''
+        isOwner
+        hideProofControls
+      />,
+    )
+    expect(screen.queryByText('Proof controls')).not.toBeInTheDocument()
+  })
+  it('shows the public badge after proof verification', () => {
+    render(
+      <PostDetail
+        post={{ ...basePost, proof_verified: true }}
+        html=''
+      />,
+    )
+    expect(screen.getByText('Proof verified')).toBeInTheDocument()
   })
   it('renders a fallback h1 for untitled posts', () => {
     const { rerender } = render(

@@ -137,7 +137,7 @@ export const updatePost = async (
         changes,
         contentChanged: hasContentUpdates || hasAiSummaryUpdate,
         creatorId: creator.id,
-        options,
+        query,
         post: currentPost,
       })
       if (changes.archive === true) {

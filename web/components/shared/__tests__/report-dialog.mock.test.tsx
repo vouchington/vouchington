@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
+import { AuthContext } from '@/lib/auth/context'
 import { ApiError } from '@vouchington/api-client'
 
 const { mockSubmitReport, mockToastError } = vi.hoisted(() => ({
@@ -18,6 +19,7 @@ vi.mock(
         { value: 'misinformation', label: 'Misinformation' },
         { value: 'illegal_content', label: 'Illegal content' },
         { value: 'vote_manipulation', label: 'Vote manipulation' },
+        { value: 'proof', label: 'Ask for proof' },
         { value: 'other', label: 'Other' },
       ],
     }) as unknown as typeof import('@/lib/api/client/reports'),
@@ -32,6 +34,8 @@ vi.mock(
 )
 
 import { ReportDialog } from '../report-dialog'
+import { ReportInlineButton } from '../report-menu-item'
+import { markReportSubmitted } from '../report-state'
 
 describe('ReportDialog', () => {
   const defaultProps = {
@@ -54,7 +58,67 @@ describe('ReportDialog', () => {
     expect(screen.getByRole('radio', { name: 'Illegal content' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Vote manipulation' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Other' })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Ask for proof' })).not.toBeInTheDocument()
   })
+
+  it('offers the proof reason to eligible members on posts', () => {
+    render(
+      <AuthContext
+        value={{
+          currentUser: { id: 'member', roles: [], account_type: null, canFlagPostForProof: true },
+          isAuthenticated: true,
+        }}
+      >
+        <ReportDialog {...defaultProps} />
+      </AuthContext>,
+    )
+    expect(screen.getByRole('radio', { name: 'Ask for proof' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Ask for proof', 'proof', 'Illegal content', 'illegal_content'],
+    ['Illegal content', 'illegal_content', 'Ask for proof', 'proof'],
+  ])(
+    'allows reporting %s first and %s in the same session',
+    async (first, firstReason, second, secondReason) => {
+      mockSubmitReport.mockResolvedValue({ report: { id: 'report', status: 'pending' } })
+      render(
+        <AuthContext
+          value={{
+            currentUser: { id: 'member', roles: [], account_type: null, canFlagPostForProof: true },
+            isAuthenticated: true,
+          }}
+        >
+          <ReportInlineButton
+            entityType='post'
+            entityId='post-1'
+            isAuthenticated
+          />
+        </AuthContext>,
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: 'Report' }))
+      fireEvent.click(screen.getByRole('radio', { name: first }))
+      fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+      expect(await screen.findByText(/report submitted/i)).toBeInTheDocument()
+
+      fireEvent.keyDown(document, { key: 'Escape' })
+      fireEvent.click(screen.getByRole('button', { name: 'Report' }))
+      expect(screen.queryByRole('radio', { name: first })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('radio', { name: second }))
+      fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+      expect(await screen.findByText(/report submitted/i)).toBeInTheDocument()
+
+      expect(mockSubmitReport).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ reason: firstReason }),
+      )
+      expect(mockSubmitReport).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ reason: secondReason }),
+      )
+    },
+  )
 
   it('submit button is disabled until a reason is selected', () => {
     render(<ReportDialog {...defaultProps} />)
@@ -149,9 +213,7 @@ describe('ReportDialog', () => {
   it('updates success state when another report control submits the same entity', async () => {
     render(<ReportDialog {...defaultProps} />)
     act(() => {
-      window.dispatchEvent(
-        new CustomEvent('voucha:report-submitted', { detail: { key: 'report:post:post-1' } }),
-      )
+      markReportSubmitted('post', 'post-1', false)
     })
 
     expect(screen.getByText(/report submitted/i)).toBeInTheDocument()

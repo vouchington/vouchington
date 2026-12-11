@@ -145,6 +145,7 @@ export async function selectReportsByCluster(
       r.created_at,
       to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at,
       r.reviewed_at,
+      r.proof_deadline_at,
       r.reporter_user_id,
       reporter_profile.username AS reporter_username,
       reporter_profile.verified_display_name AS reporter_display_name,

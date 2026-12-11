@@ -51,8 +51,8 @@ export async function resolveModerationReport(
             SET reviewed_at = CURRENT_TIMESTAMP,
                 resolution_action = ${options.status},
                 resolved_by_id = ${options.resolvedById}
-            WHERE id = ${reportId}
-              AND reviewed_at IS NULL
+            WHERE id = ${reportId} AND reviewed_at IS NULL
+              AND (reason::text <> 'proof' OR ${options.trainingEvidence === 'staff_or_user' && !options.restrictedActorId})
             RETURNING
               id, case_id, created_at, reviewed_at, reporter_user_id,
               post_id, reported_user_id, hostname_id, rss_feed_item_id,

@@ -190,7 +190,7 @@ describe('generated MCP catalog contracts', () => {
         .toSorted(),
     ).toEqual(participationNames.toSorted())
     expect(hash(paid.filter(tool => !participationNames.includes(tool.name)))).toBe(
-      'ce4d1f0b0a5e185954ba3ab9073a5526291e4c2ef7b39fe1cef00004dd47c548',
+      'd5a008458a3da5d5a41f2e50b17fba58ba4603b1399875fc8694823738f96186',
     )
     for (const config of [USER_MCP_SERVER_CONFIG, ADMIN_MCP_SERVER_CONFIG]) {
       expect(

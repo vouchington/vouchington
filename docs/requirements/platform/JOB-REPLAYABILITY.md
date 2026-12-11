@@ -41,6 +41,12 @@ write, so an active run is never inferred from the queue.
 The report judgement operator backfill is a job chain. Operators can restart a lost chain through
 the registered backfill, which checks for missing judgements in PostgreSQL.
 
+Post proof expiry restarts from pending report deadlines every five minutes. A page passes an
+ordered deadline and report ID to its continuation. Expiry rechecks the active request, receipt,
+and legal hold before removing a post. Removal and report resolution commit together. A later
+scheduled run recovers candidates after lost continuations or exhausted retries.
+The [notifications worker README](../../../backend/workers/notifications/README.md) records which page and request states are replayed.
+
 | Backfill transition                       | Observable state                                      | Recovery                                     | Repeat behavior                                                            |
 | ----------------------------------------- | ----------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
 | Admission fails                           | The current job fails before acknowledging its slice. | Its retry starts from the same job data.     | Pending judgement jobs deduplicate by target.                              |

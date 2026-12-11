@@ -14,6 +14,7 @@ export type ModerationReportDetailReport = Pick<
   | 'case_id'
   | 'created_at'
   | 'reviewed_at'
+  | 'proof_deadline_at'
   | 'reporter_user_id'
   | 'reason'
   | 'note'
@@ -41,7 +42,7 @@ export function getModerationReportDetail(
     const { rows } = await read<ModerationReportDetailReport>(
       sql`/* getModerationReportDetail:report */
       SELECT
-        r.id, r.case_id, r.created_at, r.reviewed_at, r.reporter_user_id,
+        r.id, r.case_id, r.created_at, r.reviewed_at, r.reporter_user_id, r.proof_deadline_at,
         r.reason, r.note, r.resolved_by_id,
         CASE WHEN r.reviewed_at IS NULL THEN 'pending' ELSE r.resolution_action::text END AS status,
         CASE

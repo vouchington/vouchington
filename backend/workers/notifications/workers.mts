@@ -1,3 +1,4 @@
+import { NOTIFICATIONS_POST_PROOF_EXPIRY_JOB } from '@queues/background/enqueues/post-proof-expiry-job'
 import { processPagedDispatcher } from '@data-stores/valkey-glide-mq/paged-dispatcher'
 import { background } from '@queues/background/queues'
 import {
@@ -38,12 +39,14 @@ import {
   NOTIFICATIONS_ADMIT_COPYRIGHT_CASE_PURGE_JOB,
 } from '@queues/background/enqueues/notifications-jobs'
 import * as processors from './processors.mts'
+import { processPostProofExpiry } from './processors/post-proof-expiry.mts'
 import { enqueueVisibilityContinuations } from './processors/visibility-continuations.mts'
 import { processCommunityActivityDigestScheduleTick } from './processors/community-activity-digest-schedule.mts'
 import { criticalModerationAlertHandlers } from './processors/critical-moderation-alert.mts'
 
 export const notificationsHandlers = [
   ...criticalModerationAlertHandlers,
+  backgroundDataHandler(NOTIFICATIONS_POST_PROOF_EXPIRY_JOB, processPostProofExpiry),
   backgroundHandler(NOTIFICATIONS_RECONCILE_POST_JOB, job =>
     processPagedDispatcher(job, {
       dispatcher: 'notifications',

@@ -104,6 +104,12 @@ export const dataRetentionRegistryEntry = defineDynamicConfigNamespace({
       maxValue: DATA_RETENTION_MAX_VALUES.released_hold_retention_months,
       integer: true,
     },
+    post_proof_hold_retention_months: {
+      description: 'Calendar months to retain a released post proof legal hold.',
+      minValue: 1,
+      maxValue: DATA_RETENTION_MAX_VALUES.post_proof_hold_retention_months,
+      integer: true,
+    },
     ai_retention_page_size: {
       description: 'Maximum rows in each persisted AI retention page.',
       minValue: 1,

@@ -15,14 +15,16 @@ vi.mock(
 
 vi.mock(
   import('@/lib/auth/context'),
-  () =>
+  async importOriginal =>
     ({
+      ...(await importOriginal()),
       useAuth: () => ({
         currentUser: { id: mockCurrentUserId },
         isAuthenticated: true,
         logout: vi.fn<() => Promise<void>>(),
         setUser: vi.fn<(user: { id: string } | null) => void>(),
       }),
+      useOptionalAuth: () => ({ currentUser: { id: mockCurrentUserId } }),
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 

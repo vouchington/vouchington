@@ -3,6 +3,8 @@ import sql from 'sql-template-strings'
 import { beginTransaction } from '@data-stores/psql'
 import { createPostRevision } from '@services/post-revisions'
 import { recordPostPublicationChange } from '@services/post-publication'
+import { lockDelegatedPostThread } from '../delegated-write-locks.mts'
+import { invalidatePostProofVerification } from '../invalidate-proof-verification.mts'
 
 export async function deletePostRatingRecord(
   userId: string,
@@ -10,6 +12,7 @@ export async function deletePostRatingRecord(
   topicId: string,
 ): Promise<void> {
   await using query = await beginTransaction()
+  await lockDelegatedPostThread(postId, { query })
   const { rows } = await query<{
     has_other_rating: boolean
     has_rating: boolean
@@ -39,6 +42,8 @@ export async function deletePostRatingRecord(
   assert(has_rating, 404, 'Rating not found')
   assert(has_other_rating, 422, 'Cannot delete the last rating on a review')
   assert(did_delete, 404, 'Rating not found')
+  // ast-grep-ignore: no-three-sequential-awaits -- invalidation precedes revision and publication capture in the same transaction.
+  await invalidatePostProofVerification(postId, { query })
   await createPostRevision(
     postId,
     'update',

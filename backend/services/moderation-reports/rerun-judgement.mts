@@ -7,6 +7,7 @@ import { createReportJudgementRun } from './rerun-outcomes.mts'
 export async function rerunReportJudgement(staffUserId: string, id: string): Promise<string> {
   const report = await getModerationReportById(id, { primary: true })
   assert(report, 404, 'Report not found')
+  assert(report.reason !== 'proof', 409, 'Proof flags require human review')
   // Commit the exact admission before the queue can start its worker.
   const runId = await createReportJudgementRun(report.id)
   await recordStaffOperation(

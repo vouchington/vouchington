@@ -53,6 +53,7 @@ export const ROOT_FAMILIES = {
     table: 'retained_post_identities',
     references: [
       ['posts', 'id'],
+      ['post_proof_legal_holds', 'post_id'],
       ['activitypub_post_like_activities', 'post_id'],
       ['notifications', 'publication_post_id'],
       ['post_admission_reservations', 'committed_post_id'],

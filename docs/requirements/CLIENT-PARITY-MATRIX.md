@@ -228,6 +228,13 @@ returns the same facts with sanitized public text. Swift and .NET render from th
 and break at this contract flip until they adopt kind-based rendering, tracked as native-client
 issues rather than gating the backend change.
 
+## Post proof
+
+Web supports proof flags, author uploads, verification badges, administrator downloads and legal
+holds. Native adoption of those controls and the proof-request notification copy is pending.
+Released clients receive the existing Other report reason for proof flags and can display new
+proof-request notifications through their generic notification fallback.
+
 ## Topic alias unlink
 
 `DELETE /api/v1/topics/:idOrSlug/aliases/:aliasId` accepts the unlink and responds with

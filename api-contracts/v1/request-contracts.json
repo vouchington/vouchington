@@ -5867,6 +5867,7 @@
                                   "illegal_content",
                                   "misinformation",
                                   "other",
+                                  "proof",
                                   "spam",
                                   "vote_manipulation"
                                 ],
@@ -6004,6 +6005,7 @@
                             "illegal_content",
                             "misinformation",
                             "other",
+                            "proof",
                             "spam",
                             "vote_manipulation"
                           ],
@@ -6127,6 +6129,7 @@
                             "illegal_content",
                             "misinformation",
                             "other",
+                            "proof",
                             "spam",
                             "vote_manipulation"
                           ],
@@ -18533,6 +18536,7 @@
             "illegal_content",
             "misinformation",
             "other",
+            "proof",
             "spam",
             "vote_manipulation"
           ],
@@ -25532,6 +25536,7 @@
             "illegal_content",
             "misinformation",
             "other",
+            "proof",
             "spam",
             "vote_manipulation"
           ],
@@ -26455,6 +26460,7 @@
             "post_manual_send",
             "post_new",
             "post_removed",
+            "post_proof_requested",
             "post_reply",
             "referral_click",
             "referral_signup",
@@ -27881,6 +27887,7 @@
                   "illegal_content",
                   "misinformation",
                   "other",
+                  "proof",
                   "spam",
                   "vote_manipulation"
                 ],
@@ -27939,6 +27946,7 @@
             "illegal_content",
             "misinformation",
             "other",
+            "proof",
             "spam",
             "vote_manipulation"
           ],
@@ -28073,6 +28081,7 @@
             "illegal_content",
             "misinformation",
             "other",
+            "proof",
             "spam",
             "vote_manipulation"
           ],
@@ -28202,6 +28211,9 @@
               "type": "string"
             }
           ]
+        },
+        "proof_deadline_at": {
+          "type": ["string", "null"]
         }
       },
       "required": [
@@ -28269,6 +28281,7 @@
             "illegal_content",
             "misinformation",
             "other",
+            "proof",
             "spam",
             "vote_manipulation"
           ],
@@ -30367,6 +30380,9 @@
               "type": "string"
             }
           ]
+        },
+        "proof_verified": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -41754,6 +41770,7 @@
             "illegal_content",
             "misinformation",
             "other",
+            "proof",
             "spam",
             "vote_manipulation"
           ],
@@ -41886,6 +41903,9 @@
               "type": "string"
             }
           ]
+        },
+        "proof_deadline_at": {
+          "type": ["string", "null"]
         }
       },
       "required": [
@@ -53516,6 +53536,153 @@
         "required": ["idOrSlug"],
         "type": "object"
       }
+    },
+    "DELETE:/api/v1/posts/:postId/proof": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "postId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["postId"],
+        "type": "object"
+      }
+    },
+    "DELETE:/api/v1/posts/:postId/proof/hold": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "postId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["postId"],
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/posts/:postId/proof": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "postId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["postId"],
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/posts/:postId/proof/file": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "postId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["postId"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/posts/:postId/proof": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "contentBase64": {
+            "maxLength": 1398104,
+            "minLength": 4,
+            "type": "string"
+          }
+        },
+        "required": ["contentBase64"],
+        "type": "object"
+      },
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "postId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["postId"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/posts/:postId/proof/hold": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "postId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["postId"],
+        "type": "object"
+      },
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "caseReference": { "type": "string", "minLength": 1, "maxLength": 500 }
+        },
+        "required": ["caseReference"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/posts/:postId/proof/verify": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "proofId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["proofId"],
+        "type": "object"
+      },
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "postId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["postId"],
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/reports/proof-deadline-settings": {},
+    "POST:/api/v1/reports/:id/proof-request": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": ["deadline"],
+        "type": "object"
+      },
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      }
     }
   },
   "responses": {
@@ -54197,6 +54364,9 @@
             },
             "entity_id": {
               "type": "string"
+            },
+            "proof_deadline_at": {
+              "type": ["string", "null"]
             }
           },
           "required": [
@@ -54286,6 +54456,51 @@
     },
     "POST:/api/v1/posts": {
       "$ref": "#/components/schemas/CreatePostResponse"
+    },
+    "GET:/api/v1/reports/proof-deadline-settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaultHours": { "type": "integer", "minimum": 1 },
+        "minimumHours": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["defaultHours", "minimumHours"]
+    },
+    "GET:/api/v1/posts/:postId/proof": {
+      "additionalProperties": false,
+      "properties": {
+        "canVerify": {
+          "type": "boolean"
+        },
+        "hasProof": {
+          "type": "boolean"
+        },
+        "legalHold": {
+          "type": "boolean"
+        },
+        "proofFacts": {
+          "type": ["string", "null"]
+        },
+        "proofId": {
+          "type": ["string", "null"]
+        },
+        "proofRequestedUntil": {
+          "type": ["string", "null"]
+        },
+        "proofVerified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "canVerify",
+        "hasProof",
+        "legalHold",
+        "proofFacts",
+        "proofId",
+        "proofRequestedUntil",
+        "proofVerified"
+      ],
+      "type": "object"
     }
   },
   "source": "checked-in-request-contracts",

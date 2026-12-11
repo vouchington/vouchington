@@ -18,6 +18,12 @@ import {
   type ModerationReportResolutionStatus,
 } from '@services/moderation-reports'
 import { isModerationStaff } from '@services/users'
+import { isNativeClientTransportRequest } from '@modules/request-client-info'
+import {
+  withNativeProofBreakdown,
+  withNativeProofCluster,
+  withNativeProofReason,
+} from '@services/moderation-reports/native-proof-reason'
 import { apiResponse } from '@vouchington/utils/api-response-contract'
 import { apiQuery } from '../../api-query-contract.mts'
 import {
@@ -27,6 +33,7 @@ import {
   reportsPaginationParser,
 } from '../../report-pagination-helpers.mts'
 import './reports-create.mts'
+import './proof-request.mts'
 
 type ResolveModerationReportRequest = { status: ModerationReportResolutionStatus }
 
@@ -68,35 +75,49 @@ app.route('/api/v1/reports').get(async (ctx: Context) => {
   })
 
   const options = { limit, after, before, status, sort }
+  const native = isNativeClientTransportRequest(ctx.req)
   if (clusterParam) {
     ctx.assert(isStaff, 403, 'Forbidden')
     ctx.assert(!mine, 422, 'mine cannot be combined with cluster')
     ctx.assert(status !== 'all', 422, 'status=all cannot be combined with cluster=entity')
+    const page = await withPrimaryReads(() =>
+      listModerationReportPage('staff', null, {
+        ...options,
+        status,
+        cluster: 'entity',
+        aboutCommunityModerator,
+      }),
+    )
     ctx.json(
       apiResponse(
         'GET:/api/v1/reports#clustered',
-        await withPrimaryReads(() =>
-          listModerationReportPage('staff', null, {
-            ...options,
-            status,
-            cluster: 'entity',
-            aboutCommunityModerator,
-          }),
-        ),
+        native
+          ? {
+              ...page,
+              results: page.results.map(withNativeProofCluster),
+              duplicate_clusters: page.duplicate_clusters.map(duplicate => ({
+                ...duplicate,
+                reason_breakdown: withNativeProofBreakdown(duplicate.reason_breakdown),
+                clusters: duplicate.clusters.map(withNativeProofCluster),
+              })),
+            }
+          : page,
       ),
     )
   } else if (isStaff && !mine) {
+    const page = await withPrimaryReads(() => listModerationReportPage('staff', null, options))
     ctx.json(
       apiResponse(
         'GET:/api/v1/reports#staff',
-        await withPrimaryReads(() => listModerationReportPage('staff', null, options)),
+        native ? { ...page, results: page.results.map(withNativeProofReason) } : page,
       ),
     )
   } else {
+    const page = await listModerationReportPage('member', currentUser.id, options)
     ctx.json(
       apiResponse(
         'GET:/api/v1/reports#member',
-        await listModerationReportPage('member', currentUser.id, options),
+        native ? { ...page, results: page.results.map(withNativeProofReason) } : page,
       ),
     )
   }
@@ -112,7 +133,14 @@ app.route('/api/v1/reports/:id').get(async (ctx: Context) => {
   validateRequestContract(ctx, 'GET:/api/v1/reports/:id', { path: ctx.params })
   const detail = await getModerationReportDetail(id)
   ctx.assert(detail, 404, 'Report not found')
-  ctx.json(apiResponse('GET:/api/v1/reports/:id', detail))
+  ctx.json(
+    apiResponse(
+      'GET:/api/v1/reports/:id',
+      isNativeClientTransportRequest(ctx.req)
+        ? { ...detail, report: withNativeProofReason(detail.report) }
+        : detail,
+    ),
+  )
 })
 
 app.route('/api/v1/reports/:id').patch(async (ctx: Context) => {
@@ -133,7 +161,9 @@ app.route('/api/v1/reports/:id').patch(async (ctx: Context) => {
     resolvedById: currentUser.id,
   })
 
-  ctx.json({ report })
+  ctx.json({
+    report: isNativeClientTransportRequest(ctx.req) ? withNativeProofReason(report) : report,
+  })
 })
 
 app.route('/api/v1/reports/:id/judgements').post(async (ctx: Context) => {

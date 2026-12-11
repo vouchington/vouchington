@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { accessibleNameWithVisibleText } from '@/lib/a11y/accessible-name-with-visible-text'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { isOrdinaryPendingReport } from './report-action-eligibility'
+import { ReportProofRequest } from './report-proof-request'
 import { ReportBanEvasionActions } from './report-ban-evasion-actions'
 import { ReportRowWarnButton } from './report-row-warn-button'
 import type { AdminModerationReport } from './reports-client-types'
@@ -33,6 +34,16 @@ export function AdminReportRowActions({
   return (
     <td className='px-6 py-4'>
       <div className='flex flex-wrap gap-2'>
+        {report.reason === 'proof' && report.status === 'pending' && (
+          <ReportProofRequest
+            reportId={report.id}
+            requestedUntil={
+              (report as AdminModerationReport & { proof_deadline_at?: string | null })
+                .proof_deadline_at
+            }
+            disabled={disabled}
+          />
+        )}
         {report.status === 'pending' ? (
           <>
             {ordinaryPending ? (

@@ -14,6 +14,7 @@ export async function PostDetail({
   isCommunityMod,
   isPostPinned,
   linkEmbed,
+  hideProofControls,
 }: PostDetailProps) {
   const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
   return (
@@ -29,6 +30,7 @@ export async function PostDetail({
       isCommunityMod={isCommunityMod}
       isPostPinned={isPostPinned}
       linkEmbed={linkEmbed}
+      hideProofControls={hideProofControls}
       currentUser={currentUser}
       t={t}
     />

@@ -8,4 +8,13 @@ export {
   type ModerationReportReason,
 } from './moderation-policy.mts'
 
+export function canFlagPostForProof(
+  user: {
+    verification_status?: string | null
+    membership_plan?: 'plus' | 'pro' | null
+  } | null,
+): boolean {
+  return user?.verification_status === 'verified' && user.membership_plan != null
+}
+
 export const DUPLICATE_CLUSTER_THRESHOLD = 3

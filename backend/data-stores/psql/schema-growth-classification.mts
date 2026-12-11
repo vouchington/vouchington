@@ -88,6 +88,11 @@ export function buildUnboundedUnpartitionedTables(
       },
     ],
     entries: [
+      ['post_proofs', 'One attachment per post. Indexed by post ID and deleted with the post.'],
+      [
+        'post_proof_legal_holds',
+        'At most one open hold per post. Released holds remain with the owning post until deletion. Hold lookups use the indexed post ID.',
+      ],
       [
         'moderation_reports',
         'Unresolved reports remain available for staff action, with one pending report per reporter and target; resolved reports expire after 24 months. The open backlog has no time cap.',

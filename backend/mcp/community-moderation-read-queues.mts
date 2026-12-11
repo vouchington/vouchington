@@ -127,6 +127,7 @@ export const communityModerationReadQueues: Record<string, CommunityModerationHa
           target_is_anonymous,
           post_moderation_context: _f,
           case_id: _caseId,
+          proof_deadline_at: _proofDeadline,
           ...report
         }) => ({
           ...report,

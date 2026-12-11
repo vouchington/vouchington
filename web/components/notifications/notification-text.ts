@@ -30,6 +30,7 @@ import {
 import {
   postManualSend,
   postNew,
+  postProofRequested,
   postRemoved,
   postReply,
   rssItemManualSend,
@@ -56,6 +57,7 @@ const RENDERERS: Record<NotificationKind, NotificationTextRenderer> = {
   post_reply: postReply,
   post_manual_send: postManualSend,
   post_removed: postRemoved,
+  post_proof_requested: postProofRequested,
   rss_item_new: rssItemNew,
   rss_item_manual_send: rssItemManualSend,
   follow,

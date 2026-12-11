@@ -112,7 +112,14 @@ describe('GET /api/v1/reports?cluster=entity', () => {
       }),
     )
     await createVoteIntegrityFlag('post', postIds[0]!, 'velocity_spike', { test: true })
-    await createReportsForPosts(postIds, 'spam', new Date(Date.UTC(9999, 11, 31, 23, 59, 59, 997)))
+    const createdAt = new Date(Date.UTC(9999, 11, 31, 23, 59, 59, 997))
+    await createReportsForPosts(postIds, 'spam', createdAt)
+    const [proofReportId, otherReportId] = (
+      await Promise.all([
+        createReportsForPosts([postIds[0]!], 'proof', createdAt),
+        createReportsForPosts([postIds[1]!], 'other', createdAt),
+      ])
+    ).flat()
 
     const request = createRequest()
     await request.authenticateAs(adminUser)
@@ -122,7 +129,13 @@ describe('GET /api/v1/reports?cluster=entity', () => {
     const duplicate = response.body.duplicate_clusters.find(
       (item: { id: string }) => item.id === expectedDuplicateId,
     )
-    expect(duplicate).toMatchObject({ post_count: 3, report_count: 3 })
+    expect(duplicate).toMatchObject({ post_count: 3, report_count: 5 })
+    expect(duplicate.reason_breakdown).toEqual(
+      expect.arrayContaining([
+        { reason: 'proof', count: 1 },
+        { reason: 'other', count: 1 },
+      ]),
+    )
     expect(
       new Set(duplicate.clusters.map((cluster: { entity_id: string }) => cluster.entity_id)),
     ).toEqual(new Set(postIds))
@@ -133,6 +146,30 @@ describe('GET /api/v1/reports?cluster=entity', () => {
       content_hash_duplicate: true,
       velocity_spike: true,
     })
+
+    request.setClientInfo({ 'x-voucha-client': 'swift', 'x-voucha-platform': 'ios' })
+    const native = await request.get('/api/v1/reports?cluster=entity&limit=1000').expect(200)
+    const nativeDuplicate = native.body.duplicate_clusters.find(
+      (item: { id: string }) => item.id === expectedDuplicateId,
+    )
+    expect(nativeDuplicate.reason_breakdown).toEqual([
+      { reason: 'spam', count: 3 },
+      { reason: 'other', count: 2 },
+    ])
+    for (const [index, reportId] of [proofReportId, otherReportId].entries()) {
+      for (const clusters of [native.body.results, nativeDuplicate.clusters]) {
+        const cluster = clusters.find(
+          (item: { entity_id: string }) => item.entity_id === postIds[index],
+        )
+        expect(cluster.reason_breakdown).toEqual([
+          { reason: 'spam', count: 1 },
+          { reason: 'other', count: 1 },
+        ])
+        expect(cluster.reports).toContainEqual(
+          expect.objectContaining({ id: reportId, reason: 'other' }),
+        )
+      }
+    }
   })
 
   it('surfaces stored-embedding duplicate clusters without rerunning detection', async () => {

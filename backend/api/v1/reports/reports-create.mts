@@ -10,6 +10,8 @@ import {
   type ModerationReportReason,
 } from '@services/moderation-reports'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
+import { isNativeClientTransportRequest } from '@modules/request-client-info'
+import { withNativeProofReason } from '@services/moderation-reports/native-proof-reason'
 
 type CreateModerationReportRequest = {
   entityType: ModerationReportEntityType
@@ -35,5 +37,10 @@ app.route('/api/v1/reports').post(async (ctx: Context) => {
   const { report, isDuplicate } = await createModerationReport(currentUser.id, provenance, input)
   const { case_id: _caseId, ...reportResponse } = report
   ctx.setStatus(isDuplicate ? 200 : 201)
-  ctx.json({ report: reportResponse, isDuplicate })
+  ctx.json({
+    report: isNativeClientTransportRequest(ctx.req)
+      ? withNativeProofReason(reportResponse)
+      : reportResponse,
+    isDuplicate,
+  })
 })

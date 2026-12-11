@@ -1,4 +1,5 @@
 import { Card } from '@/components/ui/card'
+import { ProofVerifiedBadge } from './proof-verified-badge'
 import type { Post, PostElection, PostCommunity } from '@/types/posts'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
 import { PostDetailActions } from './post-detail-actions'
@@ -7,6 +8,8 @@ import { PostDetailMetadata } from './post-detail-metadata'
 import type { PostResponseBody } from '@/types/api-responses'
 import { PostDetailBody } from './post-detail-body'
 import { PostDetailHeading } from './post-detail-heading'
+import { PostProofControls } from './post-proof-controls'
+import { serializePostProofFacts } from '@ts-shared/utils/post-proof-facts'
 
 export interface PostDetailViewProps {
   post: Post
@@ -33,6 +36,7 @@ export interface PostDetailViewProps {
   isCommunityMod?: boolean
   isPostPinned?: boolean
   linkEmbed?: PostResponseBody['link_embed']
+  hideProofControls?: boolean
 }
 
 const DEFAULT_POST_DETAIL_LABELS: NonNullable<PostDetailViewProps['labels']> = {
@@ -65,6 +69,7 @@ export function PostDetailView({
   isCommunityMod,
   isPostPinned,
   linkEmbed,
+  hideProofControls = false,
   currentUserId = null,
   labels = DEFAULT_POST_DETAIL_LABELS,
 }: PostDetailViewProps) {
@@ -92,6 +97,7 @@ export function PostDetailView({
         isAdmin={isAdmin}
         currentUserId={currentUserId}
       >
+        {post.proof_verified && <ProofVerifiedBadge />}
         <PostDetailBody
           post={post}
           html={html}
@@ -102,6 +108,18 @@ export function PostDetailView({
           isCommunityMod={isCommunityMod}
           linkEmbed={linkEmbed}
         />
+        {!hideProofControls &&
+          post.post_type !== 'comment' &&
+          post.post_type !== 'topic_recommendation' &&
+          (isOwner || isAdmin) && (
+            <PostProofControls
+              key={post.id}
+              postId={post.id}
+              isOwner={isOwner}
+              isAdmin={isAdmin}
+              renderedProofFacts={isAdmin ? serializePostProofFacts(post) : null}
+            />
+          )}
         <PostDetailMetadata
           author={post.created_by}
           createdAt={post.created_at}

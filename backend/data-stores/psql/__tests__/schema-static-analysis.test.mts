@@ -23,6 +23,7 @@ describe('PostgreSQL schema static analysis', () => {
 
   it.each([
     ['operational_tombstone_retention_cursors', 'cursor_record_id'],
+    ['post_proofs', 'review_token'],
     ['rss_feed_item_category_projection_results', 'change_id'],
     ['rss_feed_item_category_snapshot_reconciliations', 'change_id'],
   ])('limits the reviewed %s.%s UUID exception to its exact table', (table, name) => {

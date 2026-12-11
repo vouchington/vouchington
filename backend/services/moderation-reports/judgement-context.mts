@@ -126,7 +126,7 @@ async function selectReportContextRows(
       if (index > 0) query.append(sql` UNION ALL `)
       query.append(sql`(SELECT r.id, r.reason, r.note FROM moderation_reports r WHERE r.`)
       query.append(fkColumn)
-      query.append(sql` = entity.id AND `)
+      query.append(sql` = entity.id AND r.reason <> 'proof' AND `)
       query.append(predicate)
       query.append(sql` ORDER BY r.id DESC LIMIT ${cap + 1})`)
     }

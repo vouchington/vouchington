@@ -44,8 +44,8 @@ export async function runDelegatedWriteContextScenarios(): Promise<void> {
       async () => {
         await using query = await beginTransaction()
         if (suffix === 'missing')
-          await assert.rejects(lockDelegatedPostThread(query, postId), { status: 404 })
-        else await lockDelegatedPostThread(query, postId)
+          await assert.rejects(lockDelegatedPostThread(postId, { query }), { status: 404 })
+        else await lockDelegatedPostThread(postId, { query })
       },
       undefined,
       'lockDelegatedPostThread.rows',

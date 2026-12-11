@@ -4,7 +4,7 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 DO $$ BEGIN
-  CREATE TYPE moderation_report_reasons AS ENUM ('spam', 'harassment', 'misinformation', 'illegal_content', 'other', 'vote_manipulation');
+  CREATE TYPE moderation_report_reasons AS ENUM ('spam', 'harassment', 'misinformation', 'illegal_content', 'other', 'vote_manipulation', 'proof');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
@@ -42,21 +42,32 @@ CREATE TABLE IF NOT EXISTS moderation_reports (
   -- Escalation: a moderator can escalate a pending report for senior-mod review.
   escalated_at     timestamptz,
   escalated_by_id  uuid REFERENCES users(id) ON DELETE SET NULL,
+  proof_deadline_at timestamptz,
+  proof_received_at timestamptz,
   CHECK (num_nonnulls(post_id, reported_user_id, hostname_id, rss_feed_item_id) = 1),
   CHECK ((reviewed_at IS NULL AND resolution_action IS NULL) OR (reviewed_at IS NOT NULL AND resolution_action IS NOT NULL)),
-  CHECK (escalated_at IS NOT NULL OR escalated_by_id IS NULL)
+  CHECK (escalated_at IS NOT NULL OR escalated_by_id IS NULL),
+  CHECK (proof_deadline_at IS NULL OR (post_id IS NOT NULL AND reason = 'proof')),
+  CHECK (proof_received_at IS NULL OR (proof_deadline_at IS NOT NULL AND proof_received_at <= proof_deadline_at))
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_moderation_reports__open_proof_request
+  ON moderation_reports (post_id) WHERE reviewed_at IS NULL AND proof_deadline_at IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_moderation_reports__proof_request_deadline
+  ON moderation_reports (proof_deadline_at, id)
+  WHERE reviewed_at IS NULL AND proof_deadline_at IS NOT NULL AND proof_received_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_moderation_reports__escalated_by_id
   ON moderation_reports (escalated_by_id) WHERE escalated_by_id IS NOT NULL;
 
--- Per-entity dedup: one pending report per reporter per target.
+-- Per-entity dedup: one pending report per reporter per target, plus one pending proof flag.
 -- User reports without an operational community stay global. User reports owned by a
 -- community, including ban-evasion system reports, are one pending row per community.
 -- A cleared community_id keeps its transparency snapshot and leaves both unique indexes.
 -- Post-first also serves pending-report existence probes for a community post.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_moderation_reports__active_post_unique
-  ON moderation_reports (post_id, reporter_user_id)
+  ON moderation_reports (post_id, reporter_user_id, (reason = 'proof'))
   WHERE reviewed_at IS NULL AND post_id IS NOT NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_moderation_reports__active_user_unique
@@ -144,6 +155,8 @@ CREATE INDEX IF NOT EXISTS idx_moderation_reports__resolved_by_id
 COMMENT ON TABLE moderation_reports IS 'User-submitted reports flagging content or accounts for moderator review. Exactly one entity FK is set per row. Resolved reports are deleted 24 months after review; pending reports remain.';
 COMMENT ON COLUMN moderation_reports.reporter_user_id IS 'User who submitted the report. System-generated reports use a dedicated system user (e.g. the ban-evasion system user).';
 COMMENT ON COLUMN moderation_reports.reviewed_at IS 'Timestamp when a moderator reviewed the report.';
+COMMENT ON COLUMN moderation_reports.proof_deadline_at IS 'Author submission deadline set by staff on a proof flag. The request is active while the report is pending.';
+COMMENT ON COLUMN moderation_reports.proof_received_at IS 'When evidence was received for the request. A timely upload satisfies the deadline even if the author later removes the attachment.';
 COMMENT ON COLUMN moderation_reports.post_id IS 'Reported post or comment; set when entity is a post or comment (distinguished by posts.post_type).';
 COMMENT ON COLUMN moderation_reports.reported_user_id IS 'Reported user; set when entity is a user.';
 COMMENT ON COLUMN moderation_reports.hostname_id IS 'Reported URL hostname; set when entity is url_hostname.';

@@ -38,6 +38,7 @@ export function usePostFormProtectedSubmit({
   post,
   postType,
   privacy,
+  proofFile,
   push,
   reviews,
   saveToProfile,
@@ -68,6 +69,7 @@ export function usePostFormProtectedSubmit({
   post?: Post
   postType: PostFormProps['postType']
   privacy: PostPrivacy
+  proofFile: File | null
   push: (href: string) => void
   reviews: ReturnType<typeof useReviewTopicState>
   saveToProfile: boolean
@@ -91,6 +93,7 @@ export function usePostFormProtectedSubmit({
     onCaptchaConsumed: turnstile.reset,
     onDataPointFieldErrors: setDataPointFieldErrors,
     onSubmitted,
+    proofFile,
     submitInput: () => ({
       broadcast,
       cfTurnstileResponse: turnstile.token ?? undefined,

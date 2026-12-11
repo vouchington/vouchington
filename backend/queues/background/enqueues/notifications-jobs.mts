@@ -1,3 +1,4 @@
+import { NOTIFICATIONS_POST_PROOF_EXPIRY_JOB } from './post-proof-expiry-job.mts'
 import { pagedDispatchJobOptions } from '@data-stores/valkey-glide-mq/paged-dispatcher'
 import { defineBackgroundJob } from './define-job.mts'
 import { BULK_ORDERING, DISPATCH, RETRY, TASK, VISIBILITY } from './notifications-job-options.mts'
@@ -165,6 +166,7 @@ export const NOTIFICATIONS_RECONCILE_MEDIA_REGISTRY_JOB =
     ...RETRY,
   })
 export const NOTIFICATIONS_JOBS = [
+  NOTIFICATIONS_POST_PROOF_EXPIRY_JOB,
   NOTIFICATIONS_RECONCILE_POST_JOB,
   NOTIFICATIONS_RECONCILE_RSS_FEED_ITEM_JOB,
   NOTIFICATIONS_CRITICAL_MODERATION_ALERT_JOB,

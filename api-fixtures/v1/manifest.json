@@ -44239,6 +44239,12 @@
                   "type": "ref"
                 }
               },
+              "proof_verified": {
+                "required": false,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
               "provenance": {
                 "required": false,
                 "schema": {
@@ -55304,6 +55310,12 @@
                 "schema": {
                   "name": "PostPrivacy",
                   "type": "ref"
+                }
+              },
+              "proof_verified": {
+                "required": false,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "provenance": {
@@ -70439,6 +70451,12 @@
                 "schema": {
                   "name": "PostPrivacy",
                   "type": "ref"
+                }
+              },
+              "proof_verified": {
+                "required": false,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "provenance": {

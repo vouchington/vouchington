@@ -72,6 +72,7 @@ export const MODERATION_REPORT_REASON_OPTIONS: ReadonlyArray<{
 
 export const MODERATION_REPORT_REASON_SEVERITY_RANK = {
   other: 1,
+  proof: 1,
   spam: 2,
   misinformation: 3,
   harassment: 4,

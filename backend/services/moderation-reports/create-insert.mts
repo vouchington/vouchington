@@ -28,6 +28,7 @@ export async function insertModerationReport(
     sql`, case_id, reason, original_reason, note, created_via, created_via_oauth_client_id) VALUES (${currentUserId}, ${input.entityId}::uuid, ${caseId}, ${input.reason}, ${input.reason}, ${input.note}, ${provenance.createdVia}, ${provenance.oauthClientId}) ON CONFLICT (reporter_user_id, `,
   )
   query.append(fkColumn)
+  if (fkColumn === 'post_id') query.append(sql`, (reason = 'proof')`)
   query.append(sql`) WHERE reviewed_at IS NULL AND `)
   query.append(fkColumn)
   query.append(
@@ -36,7 +37,10 @@ export async function insertModerationReport(
       : sql` IS NOT NULL`,
   )
   query.append(
-    sql` DO UPDATE SET reason = EXCLUDED.reason, note = EXCLUDED.note RETURNING (xmax = 0) AS inserted, id, case_id, created_at, reviewed_at, reporter_user_id, reason, note, 'pending'::text AS status, resolved_by_id`,
+    sql` DO UPDATE SET
+      reason = EXCLUDED.reason,
+      note = EXCLUDED.note
+      RETURNING (xmax = 0) AS inserted, id, case_id, created_at, reviewed_at, reporter_user_id, reason, note, 'pending'::text AS status, resolved_by_id`,
   )
 
   const { rows } = await write(query, { query: transaction })

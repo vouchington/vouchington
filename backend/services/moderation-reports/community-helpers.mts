@@ -7,6 +7,7 @@ export function redactCommunityReport<
     reporter_username?: unknown
     reporter_display_name?: unknown
     note?: unknown
+    proof_deadline_at?: unknown
   },
 >(report: T) {
   const {
@@ -14,6 +15,7 @@ export function redactCommunityReport<
     reporter_username: _username,
     reporter_display_name: _displayName,
     note: __,
+    proof_deadline_at: _proofDeadline,
     ...redactedReport
   } = report
   return redactedReport

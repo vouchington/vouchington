@@ -36,6 +36,7 @@ export const DEFAULT_DATA_RETENTION_CONFIG = {
   identity_attempt_retention_months: 84,
   deletion_proof_retention_months: 36,
   released_hold_retention_months: 36,
+  post_proof_hold_retention_months: 84,
   moderation_batch_size: 25,
   moderation_max_batches_per_run: 4,
   ses_bounce_retention_days: 90,
@@ -72,6 +73,7 @@ export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
   identity_attempt_retention_months: 1200,
   deletion_proof_retention_months: 1200,
   released_hold_retention_months: 1200,
+  post_proof_hold_retention_months: 1200,
   moderation_batch_size: 100,
   moderation_max_batches_per_run: 20,
   ses_bounce_retention_days: 365,
@@ -115,6 +117,7 @@ export function getLegalRecordRetentionWindows() {
     ),
     deletionProofMonths: Math.max(36, readDataRetentionField('deletion_proof_retention_months')),
     releasedHoldMonths: Math.max(36, readDataRetentionField('released_hold_retention_months')),
+    postProofHoldMonths: readDataRetentionField('post_proof_hold_retention_months'),
   }
 }
 

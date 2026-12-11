@@ -1,11 +1,5 @@
 /**
- * Raw policy registry data — imported by moderation-policy.mts.
- *
- * This file holds only the `MODERATION_POLICY` array and the primitive
- * constant/type exports it depends on. Derived types and runtime arrays
- * live in moderation-policy.mts.
- *
- * Keep in sync with ToS §4 AND articles/how-moderation-works.md.
+ * Raw data for moderation-policy.mts. Keep in sync with ToS §4 and the moderation guide.
  */
 
 export const MODERATION_REPORT_ENTITY_TYPES = [
@@ -53,15 +47,7 @@ export type PolicyEntry = {
 )
 
 /**
- * Ordered policy registry.
- *
- * Order: [4 common: report + AI] → [5 AI-only] → [2 report-only].
- * This ensures:
- *   filter(isReportReason).map(e => e.key) === MODERATION_REPORT_REASONS (report order)
- *   filter(isAiCategory).map(e => e.key)   === CONTENT_POLICY_CATEGORIES  (AI order)
- *
- * "surface" = entity type the policy applies to (not UI placement).
- * vote_manipulation is post-only per backend/services/moderation-reports/parse.mts:37.
+ * Report and AI arrays each follow this registry's order.
  */
 export const MODERATION_POLICY = [
   {
@@ -182,6 +168,18 @@ export const MODERATION_POLICY = [
     /** Verbatim guidance for AI prompts (replaces content-policy description for this reason). */
     guidance:
       'Post-only report reason. Evaluate whether voting or engagement appears coordinated, deceptive, or manipulative; escalate when evidence is unclear or needs staff investigation.',
+  },
+  {
+    key: 'proof' as const,
+    label: 'Ask for proof',
+    isReportReason: true as const,
+    isAiCategory: false as const,
+    surfaces: ['post'] as const,
+    severity: 'low' as const,
+    appealEligible: true as const,
+    recommendedAction: 'no_action' as const,
+    description: 'Ask an administrator to verify proof for a post.',
+    guidance: 'Proof requests require human review.',
   },
   {
     key: 'other' as const,

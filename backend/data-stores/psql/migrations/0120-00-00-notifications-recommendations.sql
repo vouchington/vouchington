@@ -12,7 +12,7 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_kinds') THEN
-    CREATE TYPE notification_kinds AS ENUM ('post_new', 'post_reply', 'post_manual_send', 'post_removed', 'rss_item_new', 'rss_item_manual_send', 'follow', 'follow_referral_signup', 'referral_signup', 'referral_click', 'report_reviewed', 'critical_moderation_alert', 'review_dispute_resolved', 'review_actioned_removed', 'review_actioned_note', 'user_warning', 'moderation_appeal_resolved', 'community_ban', 'direct_message', 'modmail', 'community_application_approved', 'community_application_rejected', 'community_role_changed', 'community_ownership_received', 'community_ownership_transferred_away', 'community_activity_digest', 'household_invitation', 'copyright_claimant_receipt', 'copyright_status_update', 'copyright_poster_restriction_notice', 'copyright_poster_review_notice', 'copyright_poster_restoration_notice', 'copyright_owner_information_notice', 'copyright_claimant_decision_notice', 'copyright_redress_decision_notice');
+    CREATE TYPE notification_kinds AS ENUM ('post_new', 'post_reply', 'post_manual_send', 'post_removed', 'post_proof_requested', 'rss_item_new', 'rss_item_manual_send', 'follow', 'follow_referral_signup', 'referral_signup', 'referral_click', 'report_reviewed', 'critical_moderation_alert', 'review_dispute_resolved', 'review_actioned_removed', 'review_actioned_note', 'user_warning', 'moderation_appeal_resolved', 'community_ban', 'direct_message', 'modmail', 'community_application_approved', 'community_application_rejected', 'community_role_changed', 'community_ownership_received', 'community_ownership_transferred_away', 'community_activity_digest', 'household_invitation', 'copyright_claimant_receipt', 'copyright_status_update', 'copyright_poster_restriction_notice', 'copyright_poster_review_notice', 'copyright_poster_restoration_notice', 'copyright_owner_information_notice', 'copyright_claimant_decision_notice', 'copyright_redress_decision_notice');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_delivery_types') THEN
@@ -235,7 +235,7 @@ CREATE TABLE IF NOT EXISTS notifications (
     OR (entity_type = 'follow' AND kind IN ('follow', 'follow_referral_signup'))
     OR (entity_type = 'referral_signup' AND kind = 'referral_signup')
     OR (entity_type = 'referral_click' AND kind = 'referral_click')
-    OR (entity_type = 'moderation_report' AND kind = 'report_reviewed')
+    OR (entity_type = 'moderation_report' AND kind IN ('report_reviewed', 'post_proof_requested'))
     OR (entity_type = 'critical_moderation_alert' AND kind = 'critical_moderation_alert')
     OR (entity_type = 'review_dispute'
       AND kind IN ('review_dispute_resolved', 'review_actioned_removed', 'review_actioned_note'))
@@ -453,11 +453,13 @@ COMMENT ON COLUMN community_activity_digest_cursors.updated_at IS 'Time the dige
 COMMENT ON COLUMN community_activity_digest_cursors.is_singleton IS 'Only one community activity digest progress row may exist.';
 COMMENT ON COLUMN community_activity_digest_cursors.sent_through_at IS 'Exclusive end of the latest completed digest window; advances only after every recipient page and its durable delivery intents are admitted.';
 
+-- Proof expiry notices use their clearance event key, independently of post subscriptions.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__user_id__post_id
 ON notifications (user_id, post_id)
 WHERE post_id IS NOT NULL
   AND deleted_at IS NULL
-  AND delivery_type = 'subscription';
+  AND delivery_type = 'subscription'
+  AND (kind <> 'post_removed' OR event_key IS NULL);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__user_id__rss_feed_item
 ON notifications (user_id, rss_feed_item_id)

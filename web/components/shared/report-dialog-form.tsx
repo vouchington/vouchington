@@ -13,6 +13,8 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface ReportDialogFormProps {
   entityType: ReportableEntityType
   reason: ReportReason | null
+  canFlagForProof?: boolean
+  canReportOrdinary?: boolean
   onSelectReason: (reason: ReportReason) => void
   note: string
   onNoteChange: (value: string) => void
@@ -27,6 +29,8 @@ export function ReportDialogForm({
   entityType,
   reason,
   onSelectReason,
+  canFlagForProof,
+  canReportOrdinary,
   note,
   onNoteChange,
   turnstile,
@@ -44,6 +48,8 @@ export function ReportDialogForm({
       <ReportReasonFieldset
         entityType={entityType}
         reason={reason}
+        canFlagForProof={canFlagForProof}
+        canReportOrdinary={canReportOrdinary}
         onSelect={onSelectReason}
       />
 

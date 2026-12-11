@@ -38,6 +38,7 @@ export type Post = {
   parent_post_id?: string | null
   root_post_id: string | null
   created_by_id: string | null
+  proof_verified?: boolean
   created_by?: BasicUser | null
   updated_by?: BasicUser | null
   created_at: Date

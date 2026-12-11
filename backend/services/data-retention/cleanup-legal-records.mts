@@ -9,18 +9,21 @@ type Family =
   | 'identity_verification_attempt'
   | 'user_deletion_request'
   | 'user_legal_preservation_hold'
+  | 'post_proof_legal_hold'
 type CleanupResult = { family: Family; scanned: number; deleted: number; hasMore: boolean }
 
 const FAMILIES: readonly Family[] = [
   'identity_verification_attempt',
   'user_deletion_request',
   'user_legal_preservation_hold',
+  'post_proof_legal_hold',
 ]
 
 const TABLES: Record<Family, string> = {
   identity_verification_attempt: 'identity_verification_attempts',
   user_deletion_request: 'user_deletion_requests',
   user_legal_preservation_hold: 'user_legal_preservation_holds',
+  post_proof_legal_hold: 'post_proof_legal_holds',
 }
 
 /** Each run removes at most batchSize * maxBatches expired rows per family. */
@@ -67,7 +70,9 @@ async function cleanupLegalRecordPage(
       ? windows.identityAttemptMonths
       : family === 'user_deletion_request'
         ? windows.deletionProofMonths
-        : windows.releasedHoldMonths
+        : family === 'post_proof_legal_hold'
+          ? windows.postProofHoldMonths
+          : windows.releasedHoldMonths
   const cutoff = shiftUtcCalendarMonths(now, -months)
   // Calendar-month clamping can make the exact anniversary up to three days older than cutoff.
   // The indexed bound is widened; the exact anniversary is checked again below.
@@ -98,6 +103,26 @@ async function cleanupLegalRecordPage(
         : 'source.released_at, source.id'
   const pageParameter = `$${values.length + 1}`
   await using query = await beginTransaction()
+  if (family === 'post_proof_legal_hold') {
+    const { rows } = await query<{ id: string }>(
+      `/* deleteExpiredReleasedPostProofHoldPage */
+       WITH candidates AS (
+         SELECT id FROM post_proof_legal_holds
+         WHERE released_at <= $1::timestamptz
+           AND released_at + make_interval(months => $3::integer) <= $2::timestamptz
+           AND ($4::uuid[] IS NULL OR id = ANY($4::uuid[]))
+         ORDER BY released_at, id LIMIT $5
+       )
+       DELETE FROM post_proof_legal_holds source USING candidates
+       WHERE source.id = candidates.id
+         AND source.released_at <= $1::timestamptz
+         AND source.released_at + make_interval(months => $3::integer) <= $2::timestamptz
+       RETURNING source.id`,
+      [upperDate, now, months, recordIds ?? null, pageSize],
+    )
+    await query.commit()
+    return { family, scanned: rows.length, deleted: rows.length, hasMore: rows.length === pageSize }
+  }
   if (family === 'user_legal_preservation_hold') {
     await query(
       `/* enableLegalRecordRetentionDelete */ SELECT set_config('app.legal_record_retention_delete', 'on', true),

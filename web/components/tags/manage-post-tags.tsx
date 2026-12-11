@@ -68,6 +68,7 @@ export function ManagePostTags({
             <Breadcrumbs items={breadcrumbItems} />
             <PostDetail
               post={post}
+              hideProofControls
               election={postData.post_election}
               existingVoteChoice={
                 postData.election_vote?.choice as

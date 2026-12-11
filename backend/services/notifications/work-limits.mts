@@ -9,6 +9,7 @@ const defaultFields = {
   reconcile_recipient_page_size: 5000,
   content_visibility_page_size: 500,
   push_intent_recovery_page_size: 100,
+  post_proof_expiry_page_size: 100,
   mark_all_read_page_size: 100,
   mod_internal_participant_read_limit: 50,
 }
@@ -21,6 +22,7 @@ export const notificationsWorkMaxValues = {
   reconcile_recipient_page_size: 50_000,
   content_visibility_page_size: 5000,
   push_intent_recovery_page_size: 1000,
+  post_proof_expiry_page_size: 100,
   mark_all_read_page_size: 1000,
   mod_internal_participant_read_limit: 500,
 }
@@ -34,6 +36,7 @@ export const notificationsWorkConfig = new DynamicConfig({
     reconcile_recipient_page_size: 'number',
     content_visibility_page_size: 'number',
     push_intent_recovery_page_size: 'number',
+    post_proof_expiry_page_size: 'number',
     mark_all_read_page_size: 'number',
     mod_internal_participant_read_limit: 'number',
   },

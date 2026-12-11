@@ -8,7 +8,7 @@ export async function withHeldDelegatedThreadFenceForTest<Result>(
   operation: () => Promise<Result>,
 ): Promise<Result> {
   await using query = await beginTransaction()
-  await lockDelegatedPostThread(query, postId)
+  await lockDelegatedPostThread(postId, { query })
   const pending = operation()
   void pending.catch(() => undefined)
   let cleanup: Promise<void> | undefined

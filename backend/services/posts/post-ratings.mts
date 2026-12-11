@@ -16,6 +16,8 @@ import { createPostRevision } from '@services/post-revisions'
 import { recordPostPublicationChange } from '@services/post-publication'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import onError from '@modules/on-error'
+import { lockDelegatedPostThread } from './delegated-write-locks.mts'
+import { invalidatePostProofVerification } from './invalidate-proof-verification.mts'
 
 async function settlePostRatingEffects(postId: string, topicIds: string[]): Promise<void> {
   const entityAdmission = awaitReportedEnqueueAdmission(() => enqueueOnPostUpdated(postId))
@@ -64,8 +66,11 @@ export async function addPostRating(
   const { review_topic_ratings_max_items } = getPostContentLimitsConfig()
 
   await using query = await beginTransaction()
-  await assertReviewTopicsAllowReviews([input.topic_id], { query })
-  await assertRatingCountBelowLimit(query, post.id, review_topic_ratings_max_items)
+  await lockDelegatedPostThread(post.id, { query })
+  await Promise.all([
+    assertReviewTopicsAllowReviews([input.topic_id], { query }),
+    assertRatingCountBelowLimit(query, post.id, review_topic_ratings_max_items),
+  ])
   try {
     await write(
       sql`/* addPostRating */
@@ -80,8 +85,9 @@ export async function addPostRating(
     if (pgError.code === '23503') throw createHttpError(422, 'Topic not found')
     throw err
   }
-  // ast-grep-ignore: no-three-sequential-awaits -- assertRatingsNotAllSame must reject invalid rating state before createPostRevision writes its audit and publication capture records the accepted ratings.
+  // ast-grep-ignore: no-three-sequential-awaits -- validate the rating before invalidating verification and recording the revision and publication.
   await assertRatingsNotAllSame(query, post.id)
+  await invalidatePostProofVerification(post.id, { query })
   await createPostRevision(
     post.id,
     'update',
@@ -146,6 +152,7 @@ export async function updatePostRating(
   }
 
   await using query = await beginTransaction()
+  await lockDelegatedPostThread(post.id, { query })
   const updateQuery = sql`/* updatePostRating */ UPDATE post_review_topic_ratings SET`
   if (changes.rating !== undefined && changes.order_index !== undefined) {
     updateQuery.append(sql` rating = ${changes.rating}, order_index = ${changes.order_index}`)
@@ -154,9 +161,11 @@ export async function updatePostRating(
   } else {
     updateQuery.append(sql` order_index = ${changes.order_index}`)
   }
-  updateQuery.append(sql` WHERE post_id = ${post.id} AND topic_id = ${topicId}`)
-  const result = await write(updateQuery, { query })
-  assert(result.rowCount && result.rowCount > 0, 404, 'Rating not found')
+  updateQuery.append(sql` WHERE post_id = ${post.id} AND topic_id = ${topicId}
+    RETURNING old.rating IS DISTINCT FROM new.rating AS rating_changed`)
+  const { rows } = await write<{ rating_changed: boolean }>(updateQuery, { query })
+  assert(rows[0], 404, 'Rating not found')
+  if (rows[0].rating_changed) await invalidatePostProofVerification(post.id, { query })
 
   // ast-grep-ignore: no-three-sequential-awaits -- assertRatingsNotAllSame must reject invalid rating state before createPostRevision writes its audit and publication capture records the accepted ratings.
   await assertRatingsNotAllSame(query, post.id)

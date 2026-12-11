@@ -16,6 +16,7 @@ vi.mock(import('../post-detail-view'), () => ({
       data-owner={String(props.isOwner)}
       data-admin={String(props.isAdmin)}
       data-moderator={String(props.isModerator)}
+      data-hide-proof-controls={String(props.hideProofControls)}
       data-private-label={String(props.labels?.badges.private)}
       data-rating-label={props.labels?.ratingAriaLabel('Sample topic', 4)}
       data-byline-label={props.labels?.postedBy('Sample author')}
@@ -58,5 +59,14 @@ describe('PostDetail server shell', () => {
     render(await PostDetail({ post, html: '<p>Body</p>', isCommunityMod: true }))
 
     expect(screen.getByTestId('post-detail-view')).toHaveAttribute('data-moderator', 'true')
+  })
+
+  it('passes the embedded-view proof control setting to the view', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'user-1', roles: [] })
+    render(await PostDetail({ post, html: '', hideProofControls: true }))
+    expect(screen.getByTestId('post-detail-view')).toHaveAttribute(
+      'data-hide-proof-controls',
+      'true',
+    )
   })
 })

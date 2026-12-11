@@ -4,8 +4,8 @@ import { invalidate } from '@services/entity-cache/invalidate'
 import { recordPostPublicationChange } from '@services/post-publication'
 
 /**
- * Resets a post back to pending when content changes. Provider outcomes are immutable and remain
- * attached to the prior content version.
+ * Resets a post back to pending when content changes. A proof-expiry rejection stays in force until
+ * a staff decision or appeal restores the post. Provider outcomes remain on their content version.
  */
 export async function resetPostClearance(
   postId: string,
@@ -18,6 +18,7 @@ export async function resetPostClearance(
     UPDATE posts
     SET clearance_version = clearance_version + 1
     WHERE id = $1
+      AND (rejected_at IS NULL OR clearance_public_reason_code IS DISTINCT FROM 'proof_deadline_expired')
       AND (
         approved_at IS NOT NULL
         OR rejected_at IS NOT NULL

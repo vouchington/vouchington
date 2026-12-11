@@ -10,6 +10,7 @@ import {
   assertDelegatedPostActorActive,
 } from './authorization.mts'
 import assert from 'http-assert'
+import createHttpError from 'http-errors'
 import { createPostRevision } from '@services/post-revisions'
 import { dismissPendingReportsForDeletedEntity } from '@services/moderation-reports/resolve'
 import { dismissPendingDisputesForDeletedReview } from '@services/review-disputes/resolve'
@@ -21,6 +22,7 @@ import { lockDelegatedPostThread } from './delegated-write-locks.mts'
 import onError from '@modules/on-error'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import { rearmNextPostBanEvasionEmbedding } from './ban-evasion-embeddings.mts'
+import { isPostProofLegalHoldError } from './proof-access.mts'
 
 export const deletePost = async (
   deleter: PrivateUser,
@@ -37,7 +39,7 @@ export const deletePost = async (
       },
       async () => {
         if (options?.delegated) {
-          await lockDelegatedPostThread(query, post.id)
+          await lockDelegatedPostThread(post.id, { query })
           await loadWritablePost(deleter, post.id, 'delete', { query })
         }
       },
@@ -96,6 +98,7 @@ export const deletePost = async (
     }
     await query.commit()
   } catch (err) {
+    if (isPostProofLegalHoldError(err)) throw createHttpError(409, 'Post is under legal hold')
     await repairFailedImageDeliveryMutation({ postIds: [post.id] }).catch(onError)
     throw err
   }

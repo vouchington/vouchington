@@ -24,6 +24,7 @@ export type ExistingFiniteValues = {
     'illegal_content',
     'other',
     'vote_manipulation',
+    'proof',
   ]
   readonly moderation_report_resolution_actions: readonly ['reviewed', 'actioned', 'dismissed']
   readonly moderation_training_event_types: readonly [
