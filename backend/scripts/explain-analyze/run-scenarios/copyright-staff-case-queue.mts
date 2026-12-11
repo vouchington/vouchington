@@ -26,9 +26,9 @@ const retiredReviewCount = 201
 const operation = 'listPendingCopyrightStaffCases'
 
 export async function runCopyrightStaffCaseQueueScenarios(): Promise<void> {
-  const fixture = await seedCopyrightStaffCaseQueue()
   try {
     await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightStaffCaseQueue(transaction)
     // Reviewed form intakes exercise the queue's anti-join without entering its open pages.
     await seedCopyrightFormReviewRecovery(transaction, retiredReviewCount, {
       retirePendingReviews: true,
@@ -122,7 +122,7 @@ export async function runCopyrightStaffCaseQueueScenarios(): Promise<void> {
       )
     }
   } finally {
-    await fixture.cleanup()
+    await analyzeCopyrightStaffCaseQueue(write)
     await write(
       '/* restoreStaffQueueReviewedFormStats */ ANALYZE copyright_notice_form_intake_reviews, copyright_notice_submission_assessment_identities',
     )

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { copyrightConfig } from '@services/copyright-notices/config'
 import { searchPendingCopyrightEnforcementAssessmentIds } from '@services/copyright-notices/enforcement-pending'
@@ -43,12 +43,12 @@ function pageWalk(backlog: readonly { id: string; suspended: boolean }[], limit:
   return pages
 }
 
-async function analyzeCopyrightPendingEnforcementTables() {
-  await write(`/* analyzeCopyrightPendingEnforcement */ ANALYZE ${PENDING_ENFORCEMENT_TABLES}`)
+async function analyzeCopyrightPendingEnforcementTables(query: TransactionQuery) {
+  await query(`/* analyzeCopyrightPendingEnforcement */ ANALYZE ${PENDING_ENFORCEMENT_TABLES}`)
   // The query also reads these tables, which the fixture leaves empty apart from the seeded
   // suspensions. Until something analyzes them the planner uses defaults that autovacuum timing
   // replaces mid-run, and the estimated row count the LIMIT is weighed against swings with it.
-  await write(`/* analyzeCopyrightPendingEnforcementEmptyRelations */
+  await query(`/* analyzeCopyrightPendingEnforcementEmptyRelations */
     ANALYZE user_suspensions, copyright_restrictions, copyright_territorial_redress_requests,
       copyright_notice_form_intake_reviews`)
 }
@@ -67,8 +67,9 @@ export async function runCopyrightPendingEnforcementScenarios() {
     automaticWithholdingPosterDailyCap: 3,
   })
   try {
-    await fixture.seed()
-    await analyzeCopyrightPendingEnforcementTables()
+    await using transaction = await beginTransaction()
+    await fixture.seed(transaction)
+    await analyzeCopyrightPendingEnforcementTables(transaction)
     const cursor: { after?: string } = {}
     const walks = pageWalk(fixture.backlog, limit)
     for (const [index, suffix] of ['first', 'continuation'].entries()) {
@@ -108,6 +109,7 @@ export async function runCopyrightPendingEnforcementScenarios() {
         scenario,
         async () => {
           const page = await searchPendingCopyrightEnforcementAssessmentIds({
+            query: transaction,
             after: cursor.after,
             limit,
           })
@@ -123,15 +125,12 @@ export async function runCopyrightPendingEnforcementScenarios() {
         },
         suffix,
         operation,
-        { exactCapturedNames: [operation] },
+        { transaction, exactCapturedNames: [operation] },
       )
     }
   } finally {
     restore()
-    await fixture.cleanup()
-    // Cleanup deletes the backlog but leaves its dead tuples and the statistics that describe it,
-    // and the scenarios that follow in this shard read the same tables through
-    // fn_current_copyright_form_screening. Vacuum so they plan and scan the emptied tables.
+    // Reclaim rolled-back tuples before later recovery cases read the same tables.
     await write(
       `/* vacuumCopyrightPendingEnforcement */ VACUUM (ANALYZE) ${PENDING_ENFORCEMENT_TABLES}`,
     )

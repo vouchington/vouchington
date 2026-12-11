@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
+import type { QueryExecutor } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets/encryption'
 import { copyrightFormSecretPurpose } from '@services/copyright-notices/form-intakes'
 import { seedUser } from '../run-support.mts'
@@ -12,7 +12,7 @@ export const STAFF_CASE_OPEN = 201
 export const STAFF_CASE_ROWS = STAFF_CASE_OPEN + 2_000
 export const STAFF_CASE_CONTACT = 'explain-case@example.test'
 
-export async function seedCopyrightStaffCaseQueue() {
+export async function seedCopyrightStaffCaseQueue(query: QueryExecutor) {
   const ids = Array.from({ length: STAFF_CASE_ROWS }, (_, index) =>
     seedUuid(2_700_000 + index, 'aa'),
   )
@@ -20,7 +20,6 @@ export async function seedCopyrightStaffCaseQueue() {
   const contacts = forms.map(key =>
     encryptSecret(STAFF_CASE_CONTACT, copyrightFormSecretPurpose(key)),
   )
-  await using query = await beginTransaction()
   assert.equal(
     (
       await query(
@@ -122,48 +121,10 @@ export async function seedCopyrightStaffCaseQueue() {
     ).rowCount,
     open.length,
   )
-  await query.commit()
-  return { open, cleanup: () => cleanup(ids) }
+  return { open }
 }
 
-async function cleanup(ids: readonly string[]) {
-  await using query = await beginTransaction()
-  await query(
-    `/* cleanupCopyrightStaffCaseQueue:ids */
-    SELECT set_config('app.explain_staff_case_ids', $1::uuid[]::text, true)`,
-    [ids],
-  )
-  await query(`/* cleanupCopyrightStaffCaseQueue:rows */
-    DO $cleanup$
-    DECLARE owned_id uuid;
-    BEGIN
-      FOREACH owned_id IN ARRAY current_setting('app.explain_staff_case_ids')::uuid[] LOOP
-        PERFORM set_config('app.copyright_case_purge_notice_id', owned_id::text, true);
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_form_intakes', true);
-        DELETE FROM copyright_notice_form_intakes WHERE copyright_notice_id = owned_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_counter_notice_reviews', true);
-        DELETE FROM copyright_notice_counter_notice_reviews WHERE copyright_notice_submission_id = owned_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_deadlines', true);
-        DELETE FROM copyright_notice_deadlines WHERE id = owned_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submission_assessment_identities', true);
-        DELETE FROM copyright_notice_submission_assessment_identities WHERE id = owned_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submissions', true);
-        DELETE FROM copyright_notice_submissions WHERE copyright_notice_id = owned_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notices', true);
-        DELETE FROM copyright_notices WHERE id = owned_id;
-      END LOOP;
-    END;
-    $cleanup$`)
-  await query(
-    `/* cleanupCopyrightStaffCaseQueue:identities */
-    DELETE FROM retained_copyright_notice_identities WHERE id = ANY($1::uuid[])`,
-    [ids],
-  )
-  await query.commit()
-  await analyzeCopyrightStaffCaseQueue()
-}
-
-export async function analyzeCopyrightStaffCaseQueue(query: QueryExecutor = write) {
+export async function analyzeCopyrightStaffCaseQueue(query: QueryExecutor) {
   await query(`/* analyzeCopyrightStaffCaseQueue */
     ANALYZE copyright_notices, copyright_notice_submissions, copyright_notice_form_intakes,
       copyright_notice_counter_notice_reviews, copyright_notice_deadlines`)
