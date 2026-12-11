@@ -12,8 +12,8 @@ const {
   mockGetCurrentUser,
   mockGetMyContributionStatus,
   mockGetMyFinancialProfile,
-  mockGetPost,
   mockGetMyExperienceSubjects,
+  mockGetPost,
   mockGetTopic,
   mockRedirect,
   mockGetEligibleCommunityPostOptions,
@@ -23,8 +23,8 @@ const {
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetMyContributionStatus: vi.fn<VitestLooseMock>(),
   mockGetMyFinancialProfile: vi.fn<VitestLooseMock>(),
-  mockGetPost: vi.fn<VitestLooseMock>(),
   mockGetMyExperienceSubjects: vi.fn<VitestLooseMock>(),
+  mockGetPost: vi.fn<VitestLooseMock>(),
   mockGetTopic: vi.fn<VitestLooseMock>(),
   mockRedirect: (path: string): never => {
     throw new Error(`redirect:${path}`)
@@ -137,6 +137,7 @@ describe('CreateExperiencePage', () => {
     mockGetTopic.mockRejectedValueOnce(new Error('Topic unavailable'))
     mockGetPost.mockResolvedValue({
       post: { id: 'anchor-id', can_add_experience_follow_up: true, is_anonymous: true },
+      experience_subject: { individual_id: 'author-individual', name: null, is_self: true },
     })
 
     render(
@@ -181,5 +182,48 @@ describe('CreateExperiencePage', () => {
       }),
       undefined,
     )
+  })
+
+  it('prefills the locked household subject for a follow-up', async () => {
+    mockGetCurrentUser.mockResolvedValue(createPostPageUser)
+    mockGetMyContributionStatus.mockResolvedValueOnce({
+      contribution_status: { allowed: true },
+      admission: { allowed: true },
+    })
+    const subject = { individual_id: 'member-1', name: 'Casey', is_self: false }
+    const profile = { credit_score_range: '740-799' }
+    mockGetPost.mockResolvedValueOnce({
+      post: { id: 'anchor-1', can_add_experience_follow_up: true, is_anonymous: true },
+      experience_subject: subject,
+    })
+    mockGetMyFinancialProfile.mockResolvedValueOnce({ financial_profile: profile })
+
+    render(
+      await CreateExperiencePage({ searchParams: Promise.resolve({ follow_up_to: 'anchor-1' }) }),
+    )
+
+    expect(mockGetMyFinancialProfile).toHaveBeenCalledWith({ subjectIndividualId: 'member-1' })
+    expect(mockGetMyExperienceSubjects).not.toHaveBeenCalled()
+    expect(mockPostForm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        experienceProfileSubject: subject,
+        experienceFollowUp: { id: 'anchor-1', isAnonymous: true },
+        userFinancialProfile: profile,
+      }),
+      undefined,
+    )
+  })
+
+  it('does not open a follow-up for a cleared subject', async () => {
+    mockGetCurrentUser.mockResolvedValue(createPostPageUser)
+    mockGetPost.mockResolvedValueOnce({
+      post: { id: 'anchor-1' },
+      experience_subject: null,
+    })
+
+    await expect(
+      CreateExperiencePage({ searchParams: Promise.resolve({ follow_up_to: 'anchor-1' }) }),
+    ).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+    expect(mockGetMyFinancialProfile).not.toHaveBeenCalled()
   })
 })

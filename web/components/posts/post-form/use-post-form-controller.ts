@@ -86,7 +86,9 @@ export function usePostFormController({
     initialProfile: userFinancialProfile,
     initialLoadFailed: initialFinancialProfileLoadFailed,
     currentUserId,
-    initialSubjectId: experienceProfileSubject?.individual_id,
+    initialSubjectId: experienceProfileSubject?.is_self
+      ? undefined
+      : experienceProfileSubject?.individual_id,
     isEdit,
     experienceTemplateKey,
     setStructuredData,

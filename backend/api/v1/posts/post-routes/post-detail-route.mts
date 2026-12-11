@@ -26,14 +26,13 @@ import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../r
 import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/route-access'
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
 import { nativePostResponse } from '../../../native-experience-response.mts'
-import { postDetailWithExperienceSeries } from '../../../experience-series-response.mts'
+import { postDetailExperienceFields } from '../../../experience-series-response.mts'
 import { reviewExperienceSidecars } from '@services/posts/review-experience-link-reads'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import {
   getPostDetailPermissions,
   getPostExperienceReferralTopics,
 } from '../post-detail-response-helpers.mts'
-import { getPrivateExperienceSubject } from '@services/experiences/subjects'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')
@@ -153,7 +152,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   }
 
   const output: Record<string, unknown> = {
-    post: postDetailWithExperienceSeries(ctx, currentUser, post, postResponse, canUpdatePost),
+    ...postDetailExperienceFields(ctx, currentUser, post, postResponse, canUpdatePost),
     html,
     author_aside: authorId
       ? {
@@ -171,9 +170,6 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     communities: getPostCommunitiesRecord([post]),
     post_hacker_news_references: getPostHackerNewsDetails([post.id]),
     ...reviewExperienceSidecars(currentUser, post, canUpdatePost),
-    experience_subject: isNativeClientTransportRequest(ctx.req)
-      ? undefined
-      : getPrivateExperienceSubject(currentUser, post),
     users: getRecommendationReviewerUsers([post]),
   }
   if (currentUser) {

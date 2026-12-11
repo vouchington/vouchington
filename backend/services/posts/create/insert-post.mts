@@ -35,11 +35,19 @@ export async function insertPost({
   sourceUrlId?: string
   updates: CreatePostInput
 }) {
+  const subject =
+    defaults.postType === 'experience'
+      ? await resolveExperienceSubject(
+          creator,
+          updates.subject_individual_id?.toLowerCase(),
+          options.query,
+        )
+      : null
   const experienceSeriesId = updates.follow_up_to_post_id
     ? await resolveExperienceSeries(
         creator.id,
         updates.follow_up_to_post_id,
-        creator.individual_id ?? null,
+        subject?.individualId ?? null,
         defaults.isAnonymous,
         options,
       )
@@ -104,12 +112,7 @@ export async function insertPost({
       options,
     )
   }
-  if (defaults.postType === 'experience') {
-    const subject = await resolveExperienceSubject(
-      creator,
-      updates.subject_individual_id?.toLowerCase(),
-      options.query,
-    )
+  if (subject) {
     try {
       await persistExperience(
         post.id,

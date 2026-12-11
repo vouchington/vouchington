@@ -37,19 +37,25 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
   const user = await getCurrentUser()
   if (!user) redirect('/login')
 
+  const followUpPromise = followUpId ? getPost(followUpId) : Promise.resolve(null)
   const [profileResult, subjectsData, contributionData, topicData, communityData, followUpData] =
     await Promise.all([
-      getMyFinancialProfile()
-        .then(data => ({ data, failed: false }))
-        .catch(() => ({ data: null, failed: true })),
-      getMyExperienceSubjects().catch(() => ({ subjects: [] })),
+      followUpPromise.then(anchor => {
+        const subject = anchor?.experience_subject
+        if (followUpId && (!anchor?.post.can_add_experience_follow_up || !subject)) notFound()
+        return getMyFinancialProfile(
+          subject && !subject.is_self ? { subjectIndividualId: subject.individual_id } : undefined,
+        )
+          .then(data => ({ data, failed: false }))
+          .catch(() => ({ data: null, failed: true }))
+      }),
+      followUpId ? null : getMyExperienceSubjects().catch(() => ({ subjects: [] })),
       getMyContributionStatus({ action: 'experience' }).catch(() => null),
       topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
       getEligibleCommunityPostOptions('experience', requestedCommunitySlug),
-      followUpId ? getPost(followUpId) : Promise.resolve(null),
+      followUpPromise,
     ])
   const followUp = followUpData?.post
-  if (followUpId && !followUp?.can_add_experience_follow_up) notFound()
 
   const isOfficial = isPlatformAccount(user)
   const isGated = isContributionGated(contributionData)
@@ -94,7 +100,8 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
             initialFinancialProfileLoadFailed={profileResult.failed}
             currentUserId={user.id}
             currentUserName={user.username ?? undefined}
-            experienceSubjectOptions={subjectsData.subjects}
+            experienceSubjectOptions={subjectsData?.subjects}
+            experienceProfileSubject={followUpData?.experience_subject}
             initialExperienceTopic={initialExperienceTopic}
             experienceFollowUp={
               followUp ? { id: followUp.id, isAnonymous: followUp.is_anonymous } : undefined
