@@ -57,9 +57,9 @@ export function usePostFormController({
   const [title, setTitle] = useState(post?.title ?? '')
   const [markdown, setMarkdown] = useState(post?.markdown ?? '')
   const [experienceTemplateKey, setExperienceTemplateKey] = useState<ExperienceTemplateKey | null>(
-    (post?.experience_template_key as ExperienceTemplateKey) ??
-      initialExperienceTopic?.vertical ??
-      null,
+    post
+      ? ((post.experience_template_key as ExperienceTemplateKey | null) ?? null)
+      : (initialExperienceTopic?.vertical ?? null),
   )
   const [structuredData, setStructuredData] = useState(() =>
     getInitialStructuredData({ post, initialExperienceTopic, userFinancialProfile }),

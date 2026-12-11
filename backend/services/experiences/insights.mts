@@ -64,6 +64,7 @@ function buildTopicExperienceInsightsQuery(
         WHERE pdpt.topic_id = requested.topic_id::uuid
           AND pdpt.post_id >= ${bounds.minId}
           AND posts.post_type = 'experience'
+          AND experience.template_key IS NOT NULL
           AND `
   query.append(buildPublicPostEligibilityFilter('posts', 'root_post'))
 

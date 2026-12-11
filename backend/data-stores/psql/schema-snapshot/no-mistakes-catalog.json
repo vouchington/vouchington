@@ -159703,6 +159703,86 @@
       },
       "uniqueConstraints": {}
     },
+    "topic_merge_experience_templates": {
+      "checkConstraints": {},
+      "columns": {
+        "operation_id": {
+          "collation": null,
+          "comment": "The merge that owns the selection.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "template_key": {
+          "collation": null,
+          "comment": "Selected template, or NULL to leave the merged topic without a template.",
+          "dataType": "experience_template_keys",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
+        }
+      },
+      "comment": "Explicit facet selection for a topic merge, retained with the operation.",
+      "foreignKeys": {
+        "fk_topic_merge_experience_templates__operation_id": {
+          "columns": ["operation_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (operation_id) REFERENCES topic_merge_operations(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "topic_merge_operations",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "pk_topic_merge_experience_templates": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX pk_topic_merge_experience_templates ON public.topic_merge_experience_templates USING btree (operation_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "operation_id",
+              "descending": false,
+              "expression": "operation_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["operation_id"],
+        "definition": "PRIMARY KEY (operation_id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "topic_merge_metric_users": {
       "checkConstraints": {
         "topic_merge_metric_users_review_rating_check": {

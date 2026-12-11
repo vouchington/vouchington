@@ -53,6 +53,7 @@ export function PostForm(props: PostFormProps) {
           postType={form.postType}
           reviews={form.reviews}
           saveToProfile={form.saveToProfile}
+          savedExperience={props.post}
           setExperienceTemplateKey={form.setExperienceTemplateKey}
           setSaveToProfile={form.setSaveToProfile}
           setStructuredData={form.setStructuredData}

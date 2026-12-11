@@ -12,7 +12,10 @@ import {
 } from './experience-fields-state'
 import { ExperienceFieldError } from './experience-field-error'
 import { experienceFieldErrorId, type ExperienceFieldErrors } from './experience-validation'
-import { ExperienceTemplateFieldInput } from './experience-template-field-input'
+import {
+  ExperienceDateFields,
+  ExperienceTemplateFieldInput,
+} from './experience-template-field-input'
 
 type Props = {
   value: ExperienceTemplateValues
@@ -24,6 +27,8 @@ type Props = {
   onCurrencyChange?: (currency: CurrencyCode) => void
   outcomeTextMaxLength?: number
   disabled?: boolean
+  hideAttempt?: boolean
+  hideDate?: boolean
 }
 
 export function ExperienceTemplateFields({
@@ -35,6 +40,8 @@ export function ExperienceTemplateFields({
   onCurrencyChange,
   outcomeTextMaxLength,
   disabled,
+  hideAttempt,
+  hideDate,
 }: Props) {
   const id = useId()
   const template = value.templateKey === null ? null : EXPERIENCE_TEMPLATES[value.templateKey]
@@ -42,58 +49,64 @@ export function ExperienceTemplateFields({
   return (
     <div className='space-y-4'>
       {template ? (
-        <>
-          <div className='space-y-1'>
-            <Label htmlFor={`${id}-attempt`}>
-              {translate('shared.experienceTemplate.form.attempt')}
-            </Label>
-            <NativeSelect
-              id={`${id}-attempt`}
-              required
-              disabled={disabled}
-              value={value.attempt}
-              onChange={event => onChange({ ...value, attempt: event.target.value, outcome: '' })}
-            >
-              <option value=''>{translate('shared.experienceTemplate.form.selectAttempt')}</option>
-              {template.attempts.map(item => (
-                <option
-                  key={item.id}
-                  value={item.id}
-                >
-                  {translate(item.labelKey)}
+        !hideAttempt && (
+          <>
+            <div className='space-y-1'>
+              <Label htmlFor={`${id}-attempt`}>
+                {translate('shared.experienceTemplate.form.attempt')}
+              </Label>
+              <NativeSelect
+                id={`${id}-attempt`}
+                required
+                disabled={disabled}
+                value={value.attempt}
+                onChange={event => onChange({ ...value, attempt: event.target.value, outcome: '' })}
+              >
+                <option value=''>
+                  {translate('shared.experienceTemplate.form.selectAttempt')}
                 </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className='space-y-1'>
-            <Label htmlFor={`${id}-outcome`}>
-              {translate('shared.experienceTemplate.form.outcome')}
-            </Label>
-            <NativeSelect
-              id={`${id}-outcome`}
-              required
-              aria-invalid={errors.result ? true : undefined}
-              aria-describedby={errors.result ? experienceFieldErrorId('result') : undefined}
-              disabled={disabled || !attempt}
-              value={value.outcome}
-              onChange={event => onChange({ ...value, outcome: event.target.value })}
-            >
-              <option value=''>{translate('shared.experienceTemplate.form.selectOutcome')}</option>
-              {attempt?.outcomes.map(item => (
-                <option
-                  key={item.id}
-                  value={item.id}
-                >
-                  {translate(item.labelKey)}
+                {template.attempts.map(item => (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                  >
+                    {translate(item.labelKey)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className='space-y-1'>
+              <Label htmlFor={`${id}-outcome`}>
+                {translate('shared.experienceTemplate.form.outcome')}
+              </Label>
+              <NativeSelect
+                id={`${id}-outcome`}
+                required
+                aria-invalid={errors.result ? true : undefined}
+                aria-describedby={errors.result ? experienceFieldErrorId('result') : undefined}
+                disabled={disabled || !attempt}
+                value={value.outcome}
+                onChange={event => onChange({ ...value, outcome: event.target.value })}
+              >
+                <option value=''>
+                  {translate('shared.experienceTemplate.form.selectOutcome')}
                 </option>
-              ))}
-            </NativeSelect>
-            <ExperienceFieldError
-              errors={errors}
-              field='result'
-            />
-          </div>
-        </>
+                {attempt?.outcomes.map(item => (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                  >
+                    {translate(item.labelKey)}
+                  </option>
+                ))}
+              </NativeSelect>
+              <ExperienceFieldError
+                errors={errors}
+                field='result'
+              />
+            </div>
+          </>
+        )
       ) : (
         <div className='space-y-1'>
           <Label htmlFor={`${id}-outcome-text`}>
@@ -109,49 +122,15 @@ export function ExperienceTemplateFields({
           />
         </div>
       )}
-      <div className='space-y-1'>
-        <Label htmlFor={`${id}-precision`}>
-          {translate('shared.experienceTemplate.form.datePrecision')}
-        </Label>
-        <NativeSelect
-          id={`${id}-precision`}
+      {!hideDate && (
+        <ExperienceDateFields
+          id={id}
+          value={value}
+          onChange={onChange}
+          translate={translate}
           disabled={disabled}
-          value={value.occurredPrecision}
-          onChange={event =>
-            onChange({
-              ...value,
-              occurredPrecision: event.target.value as 'day' | 'month',
-              occurredOn: '',
-            })
-          }
-        >
-          <option value='day'>{translate('shared.experienceTemplate.form.day')}</option>
-          <option value='month'>{translate('shared.experienceTemplate.form.month')}</option>
-        </NativeSelect>
-      </div>
-      <div className='space-y-1'>
-        <Label htmlFor={`${id}-occurred-on`}>
-          {translate('shared.experienceTemplate.form.date')}
-        </Label>
-        <Input
-          id={`${id}-occurred-on`}
-          type={value.occurredPrecision === 'month' ? 'month' : 'date'}
-          required
-          disabled={disabled}
-          value={
-            value.occurredPrecision === 'month' ? value.occurredOn.slice(0, 7) : value.occurredOn
-          }
-          onChange={event =>
-            onChange({
-              ...value,
-              occurredOn:
-                value.occurredPrecision === 'month' && event.target.value
-                  ? `${event.target.value}-01`
-                  : event.target.value,
-            })
-          }
         />
-      </div>
+      )}
       {onCurrencyChange && (
         <div className='space-y-1'>
           <Label htmlFor={`${id}-currency`}>

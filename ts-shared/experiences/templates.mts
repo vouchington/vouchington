@@ -1,13 +1,17 @@
 import { type ExperienceTemplate, defineExperienceTemplate } from './template-schema.mts'
 import { applicationOutcomes } from './template-outcomes.mts'
 import { FINANCIAL_EXPERIENCE_TEMPLATES } from './financial-templates.mts'
+import {
+  EXPERIENCE_TEMPLATE_LABELS,
+  type BuiltInExperienceTemplateKey,
+} from './template-labels.mts'
 export { experienceFieldSchema, type ExperienceField } from './template-schema.mts'
 
 export const EXPERIENCE_TEMPLATES = {
   ...FINANCIAL_EXPERIENCE_TEMPLATES,
   airline_loyalty: defineExperienceTemplate({
     id: 'airline_loyalty',
-    labelKey: 'shared.experienceTemplate.airline_loyalty',
+    labelKey: EXPERIENCE_TEMPLATE_LABELS.airline_loyalty,
     attempts: [
       { id: 'join', labelKey: 'shared.experienceTemplate.join', outcomes: applicationOutcomes },
       { id: 'redeem', labelKey: 'shared.experienceTemplate.redeem', outcomes: applicationOutcomes },
@@ -22,7 +26,7 @@ export const EXPERIENCE_TEMPLATES = {
   }),
   university: defineExperienceTemplate({
     id: 'university',
-    labelKey: 'shared.experienceTemplate.university',
+    labelKey: EXPERIENCE_TEMPLATE_LABELS.university,
     attempts: [
       {
         id: 'apply',
@@ -43,7 +47,7 @@ export const EXPERIENCE_TEMPLATES = {
   }),
   employer: defineExperienceTemplate({
     id: 'employer',
-    labelKey: 'shared.experienceTemplate.employer',
+    labelKey: EXPERIENCE_TEMPLATE_LABELS.employer,
     attempts: [
       {
         id: 'apply',
@@ -64,7 +68,7 @@ export const EXPERIENCE_TEMPLATES = {
   }),
   citizenship_visa: defineExperienceTemplate({
     id: 'citizenship_visa',
-    labelKey: 'shared.experienceTemplate.citizenship_visa',
+    labelKey: EXPERIENCE_TEMPLATE_LABELS.citizenship_visa,
     attempts: [
       { id: 'apply', labelKey: 'shared.experienceTemplate.apply', outcomes: applicationOutcomes },
       { id: 'renew', labelKey: 'shared.experienceTemplate.renew', outcomes: applicationOutcomes },
@@ -74,7 +78,7 @@ export const EXPERIENCE_TEMPLATES = {
   }),
   property_management: defineExperienceTemplate({
     id: 'property_management',
-    labelKey: 'shared.experienceTemplate.property_management',
+    labelKey: EXPERIENCE_TEMPLATE_LABELS.property_management,
     attempts: [
       { id: 'apply', labelKey: 'shared.experienceTemplate.apply', outcomes: applicationOutcomes },
       {
@@ -91,9 +95,7 @@ export const EXPERIENCE_TEMPLATES = {
     fields: [],
     typedFields: [],
   }),
-} satisfies Record<string, ExperienceTemplate>
-
-export type BuiltInExperienceTemplateKey = keyof typeof EXPERIENCE_TEMPLATES
+} satisfies Record<BuiltInExperienceTemplateKey, ExperienceTemplate>
 
 export const EXPERIENCE_OUTCOME_KEYS = [
   ...new Set(

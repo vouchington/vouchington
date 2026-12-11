@@ -6657,6 +6657,7 @@
 {"id":"copy.shared.experienceTemplate.form.date","value":"Date"},
 {"id":"copy.shared.experienceTemplate.form.datePrecision","value":"Précision de la date"},
 {"id":"copy.shared.experienceTemplate.form.day","value":"Jour"},
+{"id":"copy.shared.experienceTemplate.form.freeForm","value":"Témoignage libre"},
 {"id":"copy.shared.experienceTemplate.form.maximum","value":"Maximum"},
 {"id":"copy.shared.experienceTemplate.form.minimum","value":"Minimum"},
 {"id":"copy.shared.experienceTemplate.form.month","value":"Mois"},
@@ -6666,6 +6667,7 @@
 {"id":"copy.shared.experienceTemplate.form.outcomeText","value":"Que s’est-il passé ?"},
 {"id":"copy.shared.experienceTemplate.form.primaryTopic","value":"Sujet principal"},
 {"id":"copy.shared.experienceTemplate.form.removeTopic","value":"Retirer le sujet"},
+{"id":"copy.shared.experienceTemplate.form.reportFormat","value":"Format du témoignage"},
 {"id":"copy.shared.experienceTemplate.form.saveProfile","value":"Enregistrer ces données dans mon profil financier"},
 {"id":"copy.shared.experienceTemplate.form.selectAttempt","value":"Choisir une démarche"},
 {"id":"copy.shared.experienceTemplate.form.selectOutcome","value":"Choisir un résultat"},
@@ -6741,7 +6743,10 @@
 {"id":"copy.shared.user.pageTitle.viewedSources","value":"Sources consultées récemment : {name}"},
 {"id":"copy.topics.merge.checkStatus","value":"Vérifier l’état"},
 {"id":"copy.topics.merge.completed","value":"Fusion des sujets terminée."},
+{"id":"copy.topics.merge.experienceTemplate","value":"Modèle de témoignage à conserver"},
 {"id":"copy.topics.merge.failed","value":"Les sujets n’ont pas pu être fusionnés. Vérifiez leurs paramètres avant de réessayer."},
+{"id":"copy.topics.merge.noTemplate","value":"Aucun modèle"},
 {"id":"copy.topics.merge.queued","value":"Fusion en attente. Vérifiez son état pour savoir quand elle est terminée."},
+{"id":"copy.topics.merge.selectTemplate","value":"Choisir un modèle"},
 {"id":"copy.topics.merge.statusFailed","value":"Impossible de charger l’état de la fusion."}
 ]

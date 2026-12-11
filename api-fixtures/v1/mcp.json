@@ -31137,7 +31137,7 @@
           "tool": {
             "name": "merge_topic",
             "title": "Merge topic",
-            "description": "Queue a topic merge. Returns a pending operation, not a completed merge. Read get_topic_merge with the source and operation ID until completed or failed. Participants cannot be edited while the merge runs.",
+            "description": "Queue a topic merge. If the topics have different experience templates, send the key to keep, or null if one topic has no template and that option should be kept. Read get_topic_merge with the source and operation ID until completed or failed. Participants cannot be edited while the merge runs.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -31150,6 +31150,9 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 2000
+                },
+                "experience_template_key": {
+                  "type": ["string", "null"]
                 }
               },
               "required": ["source_id_or_slug", "destination_id_or_slug"],

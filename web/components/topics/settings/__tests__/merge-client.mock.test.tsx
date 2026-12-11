@@ -82,6 +82,28 @@ describe('MergeClient asynchronous completion', () => {
     vi.clearAllMocks()
     nav.reset()
   })
+  it('requires a choice when only one participant has a template', async () => {
+    api.merge.mockResolvedValueOnce(response('queued'))
+    render(<MergeClient topic={{ ...source, experience_template_key: 'employer' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Choose destination' }))
+    fireEvent.change(
+      screen.getByLabelText('extracted.settings.mergeClient.typeTopicnameToConfirm_427f250b'),
+      {
+        target: { value: 'Source' },
+      },
+    )
+    const submitButton = screen.getByRole('button', {
+      name: 'extracted.settings.mergeClient.merge_8851aaa7',
+    })
+    expect(submitButton).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('settings.topics.merge.experienceTemplate'), {
+      target: { value: 'destination' },
+    })
+    await act(async () => {
+      fireEvent.click(submitButton)
+    })
+    expect(api.merge).toHaveBeenCalledWith(source.id, destination.id, null)
+  })
   it('keeps admission and running status pending, then opens the completed destination', async () => {
     api.merge.mockResolvedValueOnce(response('queued'))
     api.status

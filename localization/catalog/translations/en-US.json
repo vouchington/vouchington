@@ -6663,6 +6663,7 @@
 {"id":"copy.shared.experienceTemplate.form.date","value":"Date"},
 {"id":"copy.shared.experienceTemplate.form.datePrecision","value":"Date precision"},
 {"id":"copy.shared.experienceTemplate.form.day","value":"Day"},
+{"id":"copy.shared.experienceTemplate.form.freeForm","value":"Free-form experience"},
 {"id":"copy.shared.experienceTemplate.form.maximum","value":"Maximum"},
 {"id":"copy.shared.experienceTemplate.form.minimum","value":"Minimum"},
 {"id":"copy.shared.experienceTemplate.form.month","value":"Month"},
@@ -6672,6 +6673,7 @@
 {"id":"copy.shared.experienceTemplate.form.outcomeText","value":"What happened?"},
 {"id":"copy.shared.experienceTemplate.form.primaryTopic","value":"Primary topic"},
 {"id":"copy.shared.experienceTemplate.form.removeTopic","value":"Remove topic"},
+{"id":"copy.shared.experienceTemplate.form.reportFormat","value":"Report format"},
 {"id":"copy.shared.experienceTemplate.form.saveProfile","value":"Save these details to my financial profile"},
 {"id":"copy.shared.experienceTemplate.form.selectAttempt","value":"Select an attempt"},
 {"id":"copy.shared.experienceTemplate.form.selectOutcome","value":"Select an outcome"},
@@ -6747,7 +6749,10 @@
 {"id":"copy.shared.user.pageTitle.viewedSources","value":"Recently viewed sources: {name}"},
 {"id":"copy.topics.merge.checkStatus","value":"Check status"},
 {"id":"copy.topics.merge.completed","value":"Topic merge completed."},
+{"id":"copy.topics.merge.experienceTemplate","value":"Experience template to keep"},
 {"id":"copy.topics.merge.failed","value":"The topics could not be merged. Review their settings before trying again."},
+{"id":"copy.topics.merge.noTemplate","value":"No template"},
 {"id":"copy.topics.merge.queued","value":"Merge queued. Check its status for completion."},
+{"id":"copy.topics.merge.selectTemplate","value":"Choose a template"},
 {"id":"copy.topics.merge.statusFailed","value":"Could not load merge status."}
 ]

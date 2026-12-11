@@ -24700,6 +24700,9 @@
       "properties": {
         "destination_id_or_slug": {
           "type": "string"
+        },
+        "experience_template_key": {
+          "anyOf": [{ "type": "null" }, { "type": "string" }]
         }
       },
       "required": ["destination_id_or_slug"],

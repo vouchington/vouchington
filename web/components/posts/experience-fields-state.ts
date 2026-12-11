@@ -1,4 +1,8 @@
-import { EXPERIENCE_TEMPLATES, type BuiltInExperienceTemplateKey } from '@ts-shared/experiences'
+import {
+  EXPERIENCE_TEMPLATES,
+  toBuiltInExperienceTemplateKey,
+  type BuiltInExperienceTemplateKey,
+} from '@ts-shared/experiences'
 import type { FinancialProfile } from '@/types/my'
 import type { CurrencyCode } from '@ts-shared/money'
 import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
@@ -159,10 +163,7 @@ export function selectExperiencePrimaryTopic(
         pending_topic_ids: tags.length > 0 ? tags.slice(1) : data.pending_topic_ids,
       },
     }
-  const nextKey =
-    topicTemplateKey && Object.hasOwn(EXPERIENCE_TEMPLATES, topicTemplateKey)
-      ? (topicTemplateKey as BuiltInExperienceTemplateKey)
-      : null
+  const nextKey = toBuiltInExperienceTemplateKey(topicTemplateKey)
   const additionalTags =
     tags.length > 0 ? tags.slice(1) : ((data.pending_topic_ids as string[] | undefined) ?? [])
   const { pending_topic_ids: _pendingTopicIds, ...current } = data
@@ -170,6 +171,7 @@ export function selectExperiencePrimaryTopic(
     topic_name: name,
     topic_ids: [id, ...additionalTags.filter(tag => tag !== id)],
     topic_names: data.topic_names ?? {},
+    topic_template_key: nextKey,
   }
   if (nextKey === templateKey) return { templateKey: nextKey, data: { ...current, ...selected } }
   const next = {

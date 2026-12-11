@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ChangeEvent } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import onError, { onSuccess } from '@/lib/on-error'
 import { TopicAutocomplete } from '@/components/posts/topic-autocomplete'
@@ -13,34 +13,41 @@ import type { Topic } from '@/types/topics'
 import { canSubmitTopicMerge } from '@/components/admin/merge-topic-submit-readiness'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { TopicMergeResponseBody } from '@/types/api-responses'
+import { MergeExperienceTemplateChoice } from './merge-experience-template-choice'
 
 export function MergeClient({ topic }: { topic: Topic }) {
   const t = useTranslations()
   const { push, refresh } = useRouter()
-  const [destinationTopicId, setDestinationTopicId] = useState<string | null>(null)
-  const [destinationTopicName, setDestinationTopicName] = useState<string | null>(null)
+  const [destination, setDestination] = useState({
+    id: '',
+    name: '',
+    template: null as string | null,
+  })
+  const {
+    id: destinationTopicId,
+    name: destinationTopicName,
+    template: destinationTemplate,
+  } = destination
+  const [templateChoice, setTemplateChoice] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [operation, setOperation] = useState<TopicMergeResponseBody['topic_merge'] | null>(null)
   const [checking, setChecking] = useState(false)
 
-  const canSubmit = canSubmitTopicMerge({
-    destinationTopicId,
-    confirmation,
-    topicName: topic.name,
-    submitting,
-  })
-  const destinationLabel =
-    destinationTopicName ?? t('extracted.settings.mergeClient.noDestinationSelected_5dd0a996')
-  const excludeTopicIds = [topic.id]
+  const sourceTemplate = topic.experience_template_key ?? null
+  const needsTemplateChoice = Boolean(destinationTopicId && sourceTemplate !== destinationTemplate)
+  const canSubmit =
+    (!needsTemplateChoice || templateChoice !== '') &&
+    canSubmitTopicMerge({
+      destinationTopicId: destinationTopicId || null,
+      confirmation,
+      topicName: topic.name,
+      submitting,
+    })
 
-  const handleDestinationChange = (id: string, name: string) => {
-    setDestinationTopicId(id)
-    setDestinationTopicName(name)
-  }
-
-  const handleConfirmationChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setConfirmation(event.target.value)
+  const handleDestinationChange = (id: string, name: string, selected?: Topic) => {
+    setDestination({ id, name, template: selected?.experience_template_key ?? null })
+    setTemplateChoice('')
   }
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -48,7 +55,12 @@ export function MergeClient({ topic }: { topic: Topic }) {
     if (!destinationTopicId || !canSubmit) return
     setSubmitting(true)
     try {
-      const response = await mergeTopicAliases(topic.id, destinationTopicId)
+      const template = templateChoice === 'source' ? sourceTemplate : destinationTemplate
+      const response = await mergeTopicAliases(
+        topic.id,
+        destinationTopicId,
+        needsTemplateChoice ? template : undefined,
+      )
       setOperation(response.topic_merge)
       onSuccess(t('settings.topics.merge.queued'))
     } catch (err) {
@@ -66,9 +78,9 @@ export function MergeClient({ topic }: { topic: Topic }) {
       setOperation(response.topic_merge)
       if (response.topic_merge.status === 'completed') {
         onSuccess(t('settings.topics.merge.completed'))
-        const destination = await fetchTopic(response.topic_merge.destination_topic_id)
-        if (destination) {
-          push(topicManagementHref(destination, 'settings/aliases'))
+        const mergedTopic = await fetchTopic(response.topic_merge.destination_topic_id)
+        if (mergedTopic) {
+          push(topicManagementHref(mergedTopic, 'settings/aliases'))
           refresh()
         }
       }
@@ -124,17 +136,29 @@ export function MergeClient({ topic }: { topic: Topic }) {
             </Label>
             <TopicAutocomplete
               id='merge-topic-destination'
-              label={destinationTopicName ?? ''}
-              value={destinationTopicId}
-              excludeIds={excludeTopicIds}
+              label={destinationTopicName}
+              value={destinationTopicId || null}
+              excludeIds={[topic.id]}
               disabled={submitting}
               clearOnTextEdit
               onChange={handleDestinationChange}
             />
             {!destinationTopicName && (
-              <p className='text-xs text-muted-foreground'>{destinationLabel}</p>
+              <p className='text-xs text-muted-foreground'>
+                {t('extracted.settings.mergeClient.noDestinationSelected_5dd0a996')}
+              </p>
             )}
           </div>
+
+          {needsTemplateChoice && (
+            <MergeExperienceTemplateChoice
+              source={sourceTemplate}
+              destination={destinationTemplate}
+              value={templateChoice}
+              onChange={setTemplateChoice}
+              disabled={submitting}
+            />
+          )}
 
           <div className='space-y-2'>
             <Label htmlFor='merge-topic-confirmation'>
@@ -147,7 +171,7 @@ export function MergeClient({ topic }: { topic: Topic }) {
               data-pw='merge-topic-confirmation-input'
               value={confirmation}
               disabled={submitting}
-              onChange={handleConfirmationChange}
+              onChange={event => setConfirmation(event.target.value)}
             />
           </div>
 

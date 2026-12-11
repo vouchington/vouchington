@@ -63,7 +63,11 @@ export function getInitialStructuredData({
   if (post?.structured_data) {
     const base = post.structured_data as StructuredDataState
     if (initialExperienceTopic) {
-      return { ...base, topic_name: initialExperienceTopic.name }
+      return {
+        ...base,
+        topic_name: initialExperienceTopic.name,
+        topic_template_key: initialExperienceTopic.vertical,
+      }
     }
     return base
   }
@@ -73,6 +77,9 @@ export function getInitialStructuredData({
     const selectedTopic = {
       topic_ids: [initialExperienceTopic.id],
       topic_name: initialExperienceTopic.name,
+      ...(initialExperienceTopic.vertical && {
+        topic_template_key: initialExperienceTopic.vertical,
+      }),
     }
     const key = initialExperienceTopic.vertical
     return key === 'credit_card' || key === 'bank_account'

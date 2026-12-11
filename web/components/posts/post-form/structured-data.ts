@@ -10,6 +10,7 @@ export function getPostStructuredData(input: ExperienceSubmission) {
   const {
     topic_name: _topicName,
     topic_names: _topicNames,
+    topic_template_key: _topicTemplateKey,
     pending_topic_ids: _pendingTopicIds,
     vertical: _vertical,
     schema_version: _schemaVersion,
@@ -19,6 +20,7 @@ export function getPostStructuredData(input: ExperienceSubmission) {
     Object.entries(fields).filter(
       ([key, value]) =>
         value != null &&
+        !(key === 'occurred_precision' && !fields.application_date) &&
         !(input.experienceTemplateKey === 'bank_account' && key === 'total_credit_limit_all_cards'),
     ),
   )

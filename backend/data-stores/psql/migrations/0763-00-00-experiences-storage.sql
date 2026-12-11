@@ -29,6 +29,17 @@ COMMENT ON TABLE experience_topics IS 'Additive template facet for any topic. Re
 COMMENT ON COLUMN experience_topics.topic_id IS 'The topic that offers this experience template.';
 COMMENT ON COLUMN experience_topics.template_key IS 'Built-in template selected for this topic.';
 
+CREATE TABLE topic_merge_experience_templates (
+  operation_id UUID CONSTRAINT pk_topic_merge_experience_templates PRIMARY KEY
+    CONSTRAINT fk_topic_merge_experience_templates__operation_id
+    REFERENCES topic_merge_operations(id) ON DELETE CASCADE,
+  template_key experience_template_keys
+);
+
+COMMENT ON TABLE topic_merge_experience_templates IS 'Explicit facet selection for a topic merge, retained with the operation.';
+COMMENT ON COLUMN topic_merge_experience_templates.operation_id IS 'The merge that owns the selection.';
+COMMENT ON COLUMN topic_merge_experience_templates.template_key IS 'Selected template, or NULL to leave the merged topic without a template.';
+
 CREATE TABLE experiences (
   post_id UUID CONSTRAINT pk_experiences PRIMARY KEY
     CONSTRAINT fk_experiences__post_id REFERENCES posts(id) ON DELETE CASCADE,

@@ -6657,6 +6657,7 @@
 {"id":"copy.shared.experienceTemplate.form.date","value":"Fecha"},
 {"id":"copy.shared.experienceTemplate.form.datePrecision","value":"Precisión de la fecha"},
 {"id":"copy.shared.experienceTemplate.form.day","value":"Día"},
+{"id":"copy.shared.experienceTemplate.form.freeForm","value":"Experiencia de formato libre"},
 {"id":"copy.shared.experienceTemplate.form.maximum","value":"Máximo"},
 {"id":"copy.shared.experienceTemplate.form.minimum","value":"Mínimo"},
 {"id":"copy.shared.experienceTemplate.form.month","value":"Mes"},
@@ -6666,6 +6667,7 @@
 {"id":"copy.shared.experienceTemplate.form.outcomeText","value":"¿Qué pasó?"},
 {"id":"copy.shared.experienceTemplate.form.primaryTopic","value":"Tema principal"},
 {"id":"copy.shared.experienceTemplate.form.removeTopic","value":"Quitar tema"},
+{"id":"copy.shared.experienceTemplate.form.reportFormat","value":"Formato de la experiencia"},
 {"id":"copy.shared.experienceTemplate.form.saveProfile","value":"Guardar estos datos en mi perfil financiero"},
 {"id":"copy.shared.experienceTemplate.form.selectAttempt","value":"Selecciona un trámite"},
 {"id":"copy.shared.experienceTemplate.form.selectOutcome","value":"Selecciona un resultado"},
@@ -6741,7 +6743,10 @@
 {"id":"copy.shared.user.pageTitle.viewedSources","value":"Fuentes vistas recientemente: {name}"},
 {"id":"copy.topics.merge.checkStatus","value":"Consultar estado"},
 {"id":"copy.topics.merge.completed","value":"Fusión de temas completada."},
+{"id":"copy.topics.merge.experienceTemplate","value":"Plantilla de experiencia que se conservará"},
 {"id":"copy.topics.merge.failed","value":"No se pudieron fusionar los temas. Revisa su configuración antes de intentarlo de nuevo."},
+{"id":"copy.topics.merge.noTemplate","value":"Sin plantilla"},
 {"id":"copy.topics.merge.queued","value":"Fusión en cola. Consulta su estado para ver cuándo termina."},
+{"id":"copy.topics.merge.selectTemplate","value":"Elige una plantilla"},
 {"id":"copy.topics.merge.statusFailed","value":"No se pudo cargar el estado de la fusión."}
 ]

@@ -1,5 +1,7 @@
 'use client'
 
+import type { ExperienceTemplateValues } from './experience-fields-state'
+
 import type { CurrencyCode } from '@ts-shared/money'
 import type { ExperienceField } from '@ts-shared/experiences'
 import { Input } from '@/components/ui/input'
@@ -115,5 +117,67 @@ export function ExperienceTemplateFieldInput({
         }
       />
     </div>
+  )
+}
+
+export function ExperienceDateFields({
+  id,
+  value,
+  onChange,
+  translate,
+  disabled,
+}: {
+  id: string
+  value: ExperienceTemplateValues
+  onChange: (value: ExperienceTemplateValues) => void
+  translate: (key: string) => string
+  disabled?: boolean
+}) {
+  return (
+    <>
+      <div className='space-y-1'>
+        <Label htmlFor={`${id}-precision`}>
+          {translate('shared.experienceTemplate.form.datePrecision')}
+        </Label>
+        <NativeSelect
+          id={`${id}-precision`}
+          disabled={disabled}
+          value={value.occurredPrecision}
+          onChange={event =>
+            onChange({
+              ...value,
+              occurredPrecision: event.target.value as 'day' | 'month',
+              occurredOn: '',
+            })
+          }
+        >
+          <option value='day'>{translate('shared.experienceTemplate.form.day')}</option>
+          <option value='month'>{translate('shared.experienceTemplate.form.month')}</option>
+        </NativeSelect>
+      </div>
+      <div className='space-y-1'>
+        <Label htmlFor={`${id}-occurred-on`}>
+          {translate('shared.experienceTemplate.form.date')}
+        </Label>
+        <Input
+          id={`${id}-occurred-on`}
+          type={value.occurredPrecision === 'month' ? 'month' : 'date'}
+          required
+          disabled={disabled}
+          value={
+            value.occurredPrecision === 'month' ? value.occurredOn.slice(0, 7) : value.occurredOn
+          }
+          onChange={event =>
+            onChange({
+              ...value,
+              occurredOn:
+                value.occurredPrecision === 'month' && event.target.value
+                  ? `${event.target.value}-01`
+                  : event.target.value,
+            })
+          }
+        />
+      </div>
+    </>
   )
 }

@@ -136,10 +136,10 @@ async function validateStructuredData(
   for (const topicId of topicIds)
     assert(loadedTopics.get(topicId), 422, `Topic not found: ${topicId}`)
   assert(
-    (loadedTopics.get(topicIds[0])?.experience_template_key ?? null) ===
-      (updates.experience_template_key ?? null),
+    updates.experience_template_key == null ||
+      loadedTopics.get(topicIds[0])?.experience_template_key === updates.experience_template_key,
     422,
-    'The primary topic determines the experience template',
+    'The experience template must match the primary topic',
   )
 
   return { topicIds: new Set(topicIds), loadedTopics }

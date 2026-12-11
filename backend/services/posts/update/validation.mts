@@ -1,6 +1,9 @@
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
-import { validateExperienceSubmission } from '@services/experiences/validate-submission'
+import {
+  validateExperienceSubmission,
+  type SavedExperienceFields,
+} from '@services/experiences/validate-submission'
 import { getTopicsByAnyBatch } from '@services/topics/get-batch'
 import { getPostContentLimitsConfig } from '@services/post-content-limits'
 import { currentUserCanUpdatePost, assertPostContentEditable } from '../authorization.mts'
@@ -166,25 +169,27 @@ async function assertValidExperienceUpdate(
     'experience_template_key and structured_data must be updated together',
   )
   const { experience_topic_ids_max_items } = getPostContentLimitsConfig()
+  const previous =
+    post.experience_template_key === changes.experience_template_key
+      ? (post.structured_data as SavedExperienceFields | undefined)
+      : undefined
   const topicIds = validateExperienceSubmission(
     changes.experience_template_key,
     changes.structured_data,
     experience_topic_ids_max_items,
+    previous,
   )
   const topics = await getTopicsByAnyBatch(topicIds, options)
-  for (const [i, topic] of topics.entries()) {
-    assert(topic, 422, `Topic not found: ${topicIds[i]}`)
-  }
+  for (const [i, topic] of topics.entries()) assert(topic, 422, `Topic not found: ${topicIds[i]}`)
   assert(
-    (topics[0]?.experience_template_key ?? null) === changes.experience_template_key,
+    changes.experience_template_key === null ||
+      topics[0]?.experience_template_key === changes.experience_template_key ||
+      previous?.topic_ids?.[0] === topicIds[0],
     422,
-    'The primary topic determines the experience template',
+    'The experience template must match the primary topic',
   )
 
-  // experience edits replace the entire topic_ids set rather than adding incrementally, so the
-  // limit check must validate the final total against the cap. Passing subjectId=null skips the
-  // existing-count query (which would otherwise double-count topics being replaced 1-for-1) and
-  // topicIds.length is the post-replacement total, not just the net-new additions.
+  // This is a full replacement. Pass no subject to validate the final count without double-counting existing tags.
   const postTopicRelation = getEntityRelationMetadataOrThrow({
     subjectType: 'post',
     objectType: 'topic',

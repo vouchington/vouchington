@@ -93,6 +93,29 @@ function renderComposer(profile?: FinancialProfile) {
 }
 
 describe('experience primary topic replacement', () => {
+  it('can submit a free-form report on the same topic and restores the template draft on return', () => {
+    const changed = renderComposer()
+    const format = screen.getByLabelText('Report format')
+    fireEvent.change(format, { target: { value: '' } })
+    expect(screen.queryByLabelText('Attempt')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'The offer was withdrawn' },
+    })
+    expect(
+      getPostStructuredData({
+        structuredData: changed.mock.lastCall![0],
+        experienceTemplateKey: null,
+      }),
+    ).toEqual({
+      topic_ids: ['old-card', 'issuer', 'second-tag'],
+      outcome_text: 'The offer was withdrawn',
+      application_date: '2026-10-01',
+      occurred_precision: 'month',
+    })
+    fireEvent.change(format, { target: { value: 'credit_card' } })
+    expect(changed.mock.lastCall?.[0]).toMatchObject({ attempt: 'apply', result: 'approved' })
+    expect(changed.mock.lastCall?.[0]).not.toHaveProperty('outcome_text')
+  })
   it('keeps a draft and additional tags when the replacement has the same template', () => {
     const changed = renderComposer()
     fireEvent.click(screen.getByText('experience-primary-topic edit'))

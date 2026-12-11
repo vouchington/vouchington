@@ -44,7 +44,12 @@ describe('getInitialStructuredData', () => {
       getInitialStructuredData({
         initialExperienceTopic: { id: 't1', name: 'Chase Sapphire', vertical: 'credit_card' },
       }),
-    ).toEqual({ topic_ids: ['t1'], topic_name: 'Chase Sapphire', currency: 'usd' })
+    ).toEqual({
+      topic_ids: ['t1'],
+      topic_name: 'Chase Sapphire',
+      topic_template_key: 'credit_card',
+      currency: 'usd',
+    })
   })
 
   it('seeds the profile credit score the form already displays', () => {
@@ -66,7 +71,12 @@ describe('getInitialStructuredData', () => {
         post,
         initialExperienceTopic: { id: 't1', name: 'Chase Sapphire', vertical: 'credit_card' },
       }),
-    ).toEqual({ topic_ids: ['t1'], result: 'approved', topic_name: 'Chase Sapphire' })
+    ).toEqual({
+      topic_ids: ['t1'],
+      result: 'approved',
+      topic_name: 'Chase Sapphire',
+      topic_template_key: 'credit_card',
+    })
   })
 
   it('returns post structured_data unchanged when post has structured_data but no initialExperienceTopic', () => {

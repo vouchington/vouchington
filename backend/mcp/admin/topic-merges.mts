@@ -42,16 +42,24 @@ const outputSchema: ToolOutputSchema = {
   additionalProperties: false,
 }
 
-const submit = createAdminTool<{ source_id_or_slug: string; destination_id_or_slug: string }>({
+const submit = createAdminTool<{
+  source_id_or_slug: string
+  destination_id_or_slug: string
+  experience_template_key?: string | null
+}>({
   name: 'merge_topic',
   description:
-    'Queue a topic merge. Returns a pending operation, not a completed merge. Read get_topic_merge with the source and operation ID until completed or failed. Participants cannot be edited while the merge runs.',
+    'Queue a topic merge. If the topics have different experience templates, send the key to keep, or null if one topic has no template and that option should be kept. Read get_topic_merge with the source and operation ID until completed or failed. Participants cannot be edited while the merge runs.',
   scope: 'editorial:write',
   api: { method: 'POST', path: '/api/v1/topics/:sourceIdOrSlug/merges' },
-  parameters: adminInput({ source_id_or_slug: TEXT_INPUT, destination_id_or_slug: TEXT_INPUT }, [
-    'source_id_or_slug',
-    'destination_id_or_slug',
-  ]),
+  parameters: adminInput(
+    {
+      source_id_or_slug: TEXT_INPUT,
+      destination_id_or_slug: TEXT_INPUT,
+      experience_template_key: { type: ['string', 'null'] },
+    },
+    ['source_id_or_slug', 'destination_id_or_slug'],
+  ),
   outputSchema,
   annotations: {
     readOnlyHint: false,
@@ -68,7 +76,12 @@ const submit = createAdminTool<{ source_id_or_slug: string; destination_id_or_sl
     assert(!source.topic_redirect, 409, 'Source topic has already been merged')
     assert(destination, 404, 'Destination topic not found')
     assert(!destination.topic_redirect, 409, 'Destination topic has already been merged')
-    const operation = await createTopicMergeOperation(user, source.topic, destination.topic)
+    const operation = await createTopicMergeOperation(
+      user,
+      source.topic,
+      destination.topic,
+      args.experience_template_key,
+    )
     return {
       topic_merge: {
         ...operation,

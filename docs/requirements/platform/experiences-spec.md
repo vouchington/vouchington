@@ -2,14 +2,21 @@
 
 ## Template selection and storage
 
-The primary topic selects one built-in template for credit cards, bank accounts, airline and
-loyalty programs, universities, employers, citizenship and visas, or property management.
-Authors can tag more topics on the same experience. A topic without a template accepts a short
-outcome and a story. Free-form outcomes are neutral.
+The primary topic offers a built-in template for credit cards, bank accounts, airline and loyalty
+programs, universities, employers, citizenship and visas, or property management. Authors can
+choose a free-form experience on any topic and tag more topics on the same report. Free-form
+experiences have a short neutral outcome and a story. They remain visible in the topic's experience
+list and do not supply template summary or timeline facts.
 
 Each template defines its attempts, outcomes, and optional fields. A day is the default
 precision. Authors can select a month if they do not remember the day. A month is stored as the
-first day with month precision. Topic summaries exclude pending outcomes.
+first day with month precision. Topic summaries exclude pending outcomes. The five new verticals
+start with their initial fields. Revisit optional fields after authors have posted real reports.
+Edits preserve unknown migrated dates and attempts without prompting the author to fill them.
+
+If two topics have different experience templates, the admin chooses which template the merged
+topic offers, including no template when one topic has none. A merge between topics with the same
+template proceeds as usual. Existing structured reports keep the template they were written with.
 
 The `experiences` table owns one report per post. It stores the template, attempt, outcome,
 reported date and precision, and subject in columns. An outcome can be free-form text.

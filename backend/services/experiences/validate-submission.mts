@@ -23,7 +23,7 @@ const templateValidators = new Map(
     template.id,
     ajv.compile({
       ...template.detailsSchema,
-      required: ['topic_ids', 'attempt', 'result', 'application_date'],
+      required: ['topic_ids', 'result'],
       properties: {
         ...template.detailsSchema.properties,
         ...Object.fromEntries(
@@ -41,7 +41,7 @@ const templateValidators = new Map(
 const freeFormValidator = ajv.compile({
   type: 'object',
   additionalProperties: false,
-  required: ['topic_ids', 'outcome_text', 'application_date'],
+  required: ['topic_ids', 'outcome_text'],
   properties: {
     ...experienceSubmissionProperties,
     outcome_text: { type: 'string', minLength: 1, maxLength: 140, pattern: '\\S' },
@@ -52,6 +52,7 @@ export function validateExperienceSubmission(
   templateKey: string | null | undefined,
   value: unknown,
   topicIdsMaxItems: number,
+  previous?: SavedExperienceFields,
 ): string[] {
   assert(
     value !== null && typeof value === 'object' && !Array.isArray(value),
@@ -67,14 +68,25 @@ export function validateExperienceSubmission(
   if (!validate(data)) throw structuredDataSchemaError(validate.errors)
   const topicIds = data.topic_ids as string[]
   assert(topicIds.length <= topicIdsMaxItems, 422, 'Too many experience topics')
+  const sameReport = previous?.topic_ids?.[0] === topicIds[0]
+  if (data.application_date === undefined && !(sameReport && previous.application_date == null)) {
+    throw missingRequiredField('application_date')
+  }
   if (data.occurred_precision === 'month') {
-    assert((data.application_date as string).endsWith('-01'), 422, 'A month must use its first day')
+    assert(
+      typeof data.application_date === 'string' && data.application_date.endsWith('-01'),
+      422,
+      'A month must use its first day',
+    )
   }
   if (templateKey) {
     const template = EXPERIENCE_TEMPLATES[templateKey as BuiltInExperienceTemplateKey]
     const attempt = template.attempts.find(item => item.id === data.attempt)
+    const keepsUnknownAttempt =
+      sameReport && previous.attempt == null && previous.result === data.result
+    if (data.attempt === undefined && !keepsUnknownAttempt) throw missingRequiredField('attempt')
     assert(
-      attempt?.outcomes.some(outcome => outcome.id === data.result),
+      data.attempt === undefined || attempt?.outcomes.some(outcome => outcome.id === data.result),
       422,
       'Outcome is invalid for this attempt',
     )
@@ -94,4 +106,23 @@ export function validateExperienceSubmission(
     }
   }
   return topicIds
+}
+
+export type SavedExperienceFields = {
+  topic_ids?: string[]
+  application_date?: string | null
+  attempt?: string | null
+  result?: string | null
+}
+
+function missingRequiredField(field: 'application_date' | 'attempt') {
+  return structuredDataSchemaError([
+    {
+      keyword: 'required',
+      instancePath: '',
+      schemaPath: '#/required',
+      message: `must have required property '${field}'`,
+      params: { missingProperty: field },
+    },
+  ])
 }

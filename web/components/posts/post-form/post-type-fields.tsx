@@ -6,7 +6,7 @@ import { ExperienceComposer } from '../experience-composer'
 import { DiscussionFields, type DiscussionCategoryEntry } from '../discussion-fields'
 import { ReviewTopicsFieldset, type ReviewTopicEntry } from '../post-form-sections'
 import type { FinancialProfile } from '@/types/my'
-import type { PostType } from '@/types/posts'
+import type { Post, PostType } from '@/types/posts'
 import type { ExperienceFieldErrors } from '../experience-validation'
 
 export function PostTypeFields({
@@ -18,6 +18,7 @@ export function PostTypeFields({
   postType,
   reviews,
   saveToProfile,
+  savedExperience,
   setExperienceTemplateKey,
   setSaveToProfile,
   setStructuredData,
@@ -32,6 +33,7 @@ export function PostTypeFields({
   postType: PostType
   reviews: ReviewFieldsState
   saveToProfile: boolean
+  savedExperience?: Pick<Post, 'experience_template_key' | 'structured_data'>
   setExperienceTemplateKey: (vertical: ExperienceTemplateKey | null) => void
   setSaveToProfile: (save: boolean) => void
   setStructuredData: Dispatch<SetStateAction<StructuredDataState>>
@@ -47,6 +49,7 @@ export function PostTypeFields({
           data={structuredData}
           onChange={setStructuredData}
           profile={userFinancialProfile}
+          savedExperience={savedExperience}
           saveToProfile={saveToProfile}
           onSaveToProfileChange={setSaveToProfile}
           disabled={contentLocked}

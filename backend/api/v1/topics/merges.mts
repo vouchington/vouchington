@@ -15,7 +15,7 @@ import {
   validateUUIDParam,
 } from '../../response-helpers.mts'
 
-type MergeTopicBody = { destination_id_or_slug: string }
+type MergeTopicBody = { destination_id_or_slug: string; experience_template_key?: string | null }
 
 app.route('/api/v1/topics/:sourceIdOrSlug/merges').post(async (ctx: Context) => {
   const currentUser = await requireAuthAndRateLimit(
@@ -57,6 +57,7 @@ app.route('/api/v1/topics/:sourceIdOrSlug/merges').post(async (ctx: Context) => 
     currentUser,
     sourceResult.topic,
     destinationResult.topic,
+    body.experience_template_key,
   )
   ctx.setStatus(202)
   ctx.json({

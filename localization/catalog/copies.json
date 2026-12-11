@@ -6663,6 +6663,7 @@
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.date"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.datePrecision"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.day"},
+{"descriptor":null,"id":"copy.shared.experienceTemplate.form.freeForm"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.maximum"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.minimum"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.month"},
@@ -6672,6 +6673,7 @@
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.outcomeText"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.primaryTopic"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.removeTopic"},
+{"descriptor":null,"id":"copy.shared.experienceTemplate.form.reportFormat"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.saveProfile"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.selectAttempt"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.selectOutcome"},
@@ -6747,7 +6749,10 @@
 {"descriptor":null,"id":"copy.shared.user.pageTitle.viewedSources"},
 {"descriptor":null,"id":"copy.topics.merge.checkStatus"},
 {"descriptor":null,"id":"copy.topics.merge.completed"},
+{"descriptor":null,"id":"copy.topics.merge.experienceTemplate"},
 {"descriptor":null,"id":"copy.topics.merge.failed"},
+{"descriptor":null,"id":"copy.topics.merge.noTemplate"},
 {"descriptor":null,"id":"copy.topics.merge.queued"},
+{"descriptor":null,"id":"copy.topics.merge.selectTemplate"},
 {"descriptor":null,"id":"copy.topics.merge.statusFailed"}
 ]

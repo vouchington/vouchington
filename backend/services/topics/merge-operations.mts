@@ -35,6 +35,7 @@ export async function createTopicMergeOperation(
   currentUser: PrivateUser,
   sourceTopic: Topic,
   destinationTopic: Topic,
+  experienceTemplateKey?: string | null,
 ): Promise<PublicTopicMergeOperation> {
   assert(currentUserCanMergeTopic(currentUser), 403, 'Forbidden')
   assert(sourceTopic.id !== destinationTopic.id, 409, 'Cannot merge a topic into itself')
@@ -65,11 +66,46 @@ export async function createTopicMergeOperation(
   )
   const operation = rows[0]
   assert(operation, 409, 'A topic merge is already in progress')
+  // Re-read the facets after acquiring the topic locks so a concurrent topic edit is visible.
+  const { rows: facets } = await query<{ topic_id: string; template_key: string }>(
+    `/* readTopicMergeExperienceTemplates */ SELECT topic_id, template_key
+      FROM experience_topics WHERE topic_id = ANY($1::uuid[])`,
+    [[operation.source_topic_id, operation.destination_topic_id]],
+  )
+  const choice = resolveExperienceTemplateSelection(facets, operation, experienceTemplateKey)
+  if (choice !== undefined) {
+    await query(
+      `/* recordTopicMergeExperienceTemplate */ INSERT INTO topic_merge_experience_templates
+        (operation_id, template_key) VALUES ($1::uuid, $2::experience_template_keys)`,
+      [operation.id, choice],
+    )
+  }
   await query.commit()
   await awaitReportedEnqueueAdmission(() =>
     enqueueTopicMergePage(operation.id, operation.generation),
   )
   return toPublicOperation(operation)
+}
+
+function resolveExperienceTemplateSelection(
+  rows: { topic_id: string; template_key: string }[],
+  operation: OperationRow,
+  choice: string | null | undefined,
+): string | null | undefined {
+  const source = rows.find(row => row.topic_id === operation.source_topic_id)?.template_key ?? null
+  const destination =
+    rows.find(row => row.topic_id === operation.destination_topic_id)?.template_key ?? null
+  assert(
+    choice !== undefined || source === destination,
+    409,
+    'Choose an experience template to keep',
+  )
+  assert(
+    choice === undefined || choice === source || choice === destination,
+    409,
+    'The selected experience template no longer belongs to either topic',
+  )
+  return source === destination ? undefined : choice
 }
 
 export async function getTopicMergeOperation(

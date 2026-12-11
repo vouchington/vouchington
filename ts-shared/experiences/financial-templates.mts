@@ -1,3 +1,4 @@
+import { EXPERIENCE_TEMPLATE_LABELS } from './template-labels.mts'
 import { type ExperienceField, defineExperienceTemplate } from './template-schema.mts'
 import { applicationOutcomes, offerOutcomes } from './template-outcomes.mts'
 
@@ -30,7 +31,7 @@ export const EXPERIENCE_CONTEXT_FIELDS = {
 export const FINANCIAL_EXPERIENCE_TEMPLATES = {
   credit_card: defineExperienceTemplate({
     id: 'credit_card',
-    labelKey: 'shared.experienceTemplate.credit_card',
+    labelKey: EXPERIENCE_TEMPLATE_LABELS.credit_card,
     attempts: [
       {
         id: 'apply',
@@ -121,7 +122,7 @@ export const FINANCIAL_EXPERIENCE_TEMPLATES = {
   }),
   bank_account: defineExperienceTemplate({
     id: 'bank_account',
-    labelKey: 'shared.experienceTemplate.bank_account',
+    labelKey: EXPERIENCE_TEMPLATE_LABELS.bank_account,
     attempts: [
       { id: 'apply', labelKey: 'shared.experienceTemplate.apply', outcomes: applicationOutcomes },
       {

@@ -6,6 +6,11 @@ import {
   insertTestTopic,
 } from '@voucha/test-helpers'
 import { readTestExperienceRow } from '@voucha/test-helpers/entities/experiences'
+import { getTopicExperienceInsights } from '@services/experiences/insights'
+import { topicExperienceInsightsConfig } from '@services/experiences/insights-config'
+import { approveTestPost } from '@voucha/test-helpers/entities/post-clearance'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { write } from '@data-stores/psql'
 
 describe('experience submission', () => {
   it('publishes a neutral month-only experience on an untemplated topic with another tag', async () => {
@@ -74,6 +79,8 @@ describe('experience submission', () => {
     })
     const post = {
       post_type: 'experience',
+      privacy: 'public',
+      broadcast: 'everyone',
       title: 'Applied to join a small studio',
       markdown: 'I received an offer after the second interview.',
       experience_template_key: 'employer',
@@ -98,6 +105,62 @@ describe('experience submission', () => {
     expect(created.body.post).toMatchObject({
       experience_template_key: 'employer',
       structured_data: { attempt: 'apply', result: 'offer', occurred_precision: 'day' },
+    })
+
+    const freeForm = {
+      topic_ids: [topic.body.topic.id],
+      outcome_text: 'I learned more about the role',
+      application_date: '2026-11-12',
+    }
+    const neutral = await authorRequest
+      .post('/api/v1/posts')
+      .send({
+        ...post,
+        title: 'An informal tour of the studio',
+        experience_template_key: null,
+        structured_data: freeForm,
+      })
+      .expect(201)
+    await authorRequest
+      .patch(`/api/v1/posts/${neutral.body.post.id}`)
+      .send({
+        experience_template_key: null,
+        structured_data: { ...freeForm, outcome_text: 'I learned more about the team' },
+      })
+      .expect(200)
+    await Promise.all([
+      approveTestPost(created.body.post.id),
+      approveTestPost(neutral.body.post.id),
+    ])
+    await topicExperienceInsightsConfig.waitForInitialization()
+    const restore = overrideDynamicConfigFieldsForTest(topicExperienceInsightsConfig, {
+      row_cap: 1,
+    })
+    try {
+      expect(await getTopicExperienceInsights(topic.body.topic.id)).toMatchObject({
+        total_count: 1,
+        outcome_counts: { offer: 1 },
+      })
+    } finally {
+      restore()
+    }
+
+    await write(
+      `/* simulate unknown migrated experience fields */ UPDATE experiences
+        SET attempt_key = NULL, occurred_on = NULL, occurred_precision = NULL WHERE post_id = $1::uuid`,
+      [created.body.post.id],
+    )
+    await authorRequest
+      .patch(`/api/v1/posts/${created.body.post.id}`)
+      .send({
+        title: 'My studio interview',
+        experience_template_key: 'employer',
+        structured_data: { topic_ids: [topic.body.topic.id], result: 'offer' },
+      })
+      .expect(200)
+    expect(await readTestExperienceRow(created.body.post.id)).toMatchObject({
+      occurred_on: null,
+      occurred_precision: null,
     })
 
     authorRequest.setClientInfo({ 'x-voucha-client': 'swift', 'x-voucha-platform': 'ios' })

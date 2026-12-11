@@ -70,6 +70,13 @@ test.describe('Create Experience Page', () => {
     await expect(page.getByLabel('Hard inquiries in the past 12 months')).toBeVisible()
     await expect(page.getByLabel('Save these details to my financial profile')).not.toBeChecked()
 
+    const reportFormat = page.getByTestId('experience-report-format')
+    await reportFormat.selectOption({ label: 'Free-form experience' })
+    await expect(page.getByLabel('What happened?')).toBeVisible()
+    await expect(page.getByLabel('Credit score range')).toBeHidden()
+    await reportFormat.selectOption('credit_card')
+    await expect(page.getByLabel('Credit score range')).toBeVisible()
+
     await primary.fill(bankAccountName)
     await page.getByTestId('topic-autocomplete-item').filter({ hasText: bankAccountName }).click()
     await expect(page.getByLabel('Hard inquiries in the past 12 months')).toBeHidden()

@@ -1,14 +1,19 @@
 'use client'
 
-import type { Dispatch, SetStateAction } from 'react'
-import { EXPERIENCE_TEMPLATES, type BuiltInExperienceTemplateKey } from '@ts-shared/experiences'
+import { useRef, type Dispatch, type SetStateAction } from 'react'
+import {
+  EXPERIENCE_TEMPLATES,
+  toBuiltInExperienceTemplateKey,
+  type BuiltInExperienceTemplateKey,
+} from '@ts-shared/experiences'
 import type { CurrencyCode } from '@ts-shared/money'
 import type { FinancialProfile } from '@/types/my'
+import type { Post } from '@/types/posts'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { TopicAutocomplete } from './topic-autocomplete'
+import { NativeSelect } from '@/components/ui/select'
+import { ExperienceTopicFields } from './experience-topic-fields'
 import {
   changeStructuredDataCurrency,
   selectExperiencePrimaryTopic,
@@ -16,11 +21,7 @@ import {
   type StructuredDataState,
 } from './experience-fields-state'
 import { ExperienceTemplateFields } from './experience-template-fields'
-import {
-  experienceFieldAria,
-  experienceFieldErrorId,
-  type ExperienceFieldErrors,
-} from './experience-validation'
+import type { ExperienceFieldErrors } from './experience-validation'
 
 type Props = {
   templateKey: BuiltInExperienceTemplateKey | null
@@ -28,6 +29,7 @@ type Props = {
   data: StructuredDataState
   onChange: Dispatch<SetStateAction<StructuredDataState>>
   profile?: FinancialProfile | null
+  savedExperience?: Pick<Post, 'experience_template_key' | 'structured_data'>
   saveToProfile: boolean
   onSaveToProfileChange: (save: boolean) => void
   disabled: boolean
@@ -41,6 +43,7 @@ export function ExperienceComposer({
   data,
   onChange,
   profile,
+  savedExperience,
   saveToProfile,
   onSaveToProfileChange,
   disabled,
@@ -50,92 +53,99 @@ export function ExperienceComposer({
   const t = useTranslations()
   const tags = (data.topic_ids ?? []) as string[]
   const topicNames = (data.topic_names ?? {}) as Record<string, string>
-  const template = templateKey ? EXPERIENCE_TEMPLATES[templateKey] : null
+  const topicTemplateKey =
+    data.topic_template_key === undefined
+      ? templateKey
+      : toBuiltInExperienceTemplateKey(data.topic_template_key)
+  const formatDrafts = useRef(new Map<Props['templateKey'], StructuredDataState>())
+  const savedData = savedExperience?.structured_data as StructuredDataState | undefined
+  const sameSavedTopic =
+    tags.length > 0 && (savedData?.topic_ids as string[] | undefined)?.[0] === tags[0]
+  const savedTemplateKey = toBuiltInExperienceTemplateKey(savedExperience?.experience_template_key)
+  const sameSavedReport = sameSavedTopic && savedTemplateKey === templateKey
+  const retainedTemplateKey =
+    sameSavedTopic && savedTemplateKey !== topicTemplateKey ? savedTemplateKey : null
   const value = toTemplateValues(templateKey, data)
   const keepsFinancialProfile = templateKey === 'credit_card' || templateKey === 'bank_account'
+
+  function changeReportFormat(nextKey: BuiltInExperienceTemplateKey | null) {
+    const primaryId = tags[0]
+    if (nextKey === templateKey || !primaryId) return
+    const selected = selectExperiencePrimaryTopic(
+      data,
+      templateKey,
+      primaryId,
+      typeof data.topic_name === 'string' ? data.topic_name : '',
+      nextKey,
+      profile,
+    )
+    const alternate = formatDrafts.current.get(nextKey)
+    formatDrafts.current.set(templateKey, data)
+    onTemplateChange(selected.templateKey)
+    onChange({
+      ...(alternate ?? selected.data),
+      topic_ids: data.topic_ids,
+      topic_name: data.topic_name,
+      topic_names: data.topic_names,
+      topic_template_key: topicTemplateKey,
+      application_date: data.application_date,
+      occurred_precision: data.occurred_precision,
+    })
+    onSaveToProfileChange(false)
+    clearErrors()
+  }
   return (
     <div className='space-y-4'>
-      <div className='space-y-1'>
-        <Label htmlFor='experience-primary-topic'>
-          {t('shared.experienceTemplate.form.primaryTopic')}
-        </Label>
-        <TopicAutocomplete
-          id='experience-primary-topic'
-          ariaLabel={t('shared.experienceTemplate.form.primaryTopic')}
-          label={typeof data.topic_name === 'string' ? data.topic_name : ''}
-          value={tags[0] ?? null}
-          clearOnTextEdit
-          disabled={disabled}
-          inputAria={experienceFieldAria(errors, 'topic_ids')}
-          onChange={(id, name, topic) => {
-            clearErrors()
-            const selected = selectExperiencePrimaryTopic(
-              data,
-              templateKey,
-              id,
-              name,
-              topic?.experience_template_key,
-              profile,
-            )
-            if (id) onTemplateChange(selected.templateKey)
-            onChange(selected.data)
-          }}
-        />
-        {errors.topic_ids && (
-          <p
-            id={experienceFieldErrorId('topic_ids')}
-            role='alert'
-            className='text-sm text-destructive'
-          >
-            {t(
-              errors.topic_ids === 'required'
-                ? 'shared.experienceTemplate.form.topicRequired'
-                : 'shared.experienceForm.fieldInvalid',
-            )}
-          </p>
-        )}
-      </div>
+      <ExperienceTopicFields
+        data={data}
+        onChange={onChange}
+        disabled={disabled}
+        errors={errors}
+        onPrimaryChange={(id, name, topic) => {
+          clearErrors()
+          formatDrafts.current.clear()
+          const selected = selectExperiencePrimaryTopic(
+            data,
+            templateKey,
+            id,
+            name,
+            topic?.experience_template_key,
+            profile,
+          )
+          if (id) onTemplateChange(selected.templateKey)
+          onChange(selected.data)
+        }}
+      />
       {tags.length > 0 && (
         <>
-          <div className='space-y-1'>
-            <Label htmlFor='experience-additional-topics'>
-              {t('shared.experienceTemplate.form.additionalTopics')}
-            </Label>
-            <TopicAutocomplete
-              id='experience-additional-topics'
-              ariaLabel={t('shared.experienceTemplate.form.additionalTopics')}
-              label=''
-              value={null}
-              disabled={disabled}
-              excludeIds={tags}
-              onChange={(id, name) =>
-                onChange({
-                  ...data,
-                  topic_ids: [...tags, id],
-                  topic_names: { ...topicNames, [id]: name },
-                })
-              }
-            />
-            <ul className='space-y-1'>
-              {tags.slice(1).map(id => (
-                <li
-                  key={id}
-                  className='flex items-center justify-between gap-2'
-                >
-                  <span>{topicNames[id] ?? id}</span>
-                  <Button
-                    variant='link'
-                    type='button'
-                    disabled={disabled}
-                    onClick={() => onChange({ ...data, topic_ids: tags.filter(tag => tag !== id) })}
-                  >
-                    {t('shared.experienceTemplate.form.removeTopic')}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {template && <p className='font-medium'>{t(template.labelKey)}</p>}
+          {(topicTemplateKey || retainedTemplateKey) && (
+            <div className='space-y-1'>
+              <Label htmlFor='experience-report-format'>
+                {t('shared.experienceTemplate.form.reportFormat')}
+              </Label>
+              <NativeSelect
+                id='experience-report-format'
+                data-pw='experience-report-format'
+                value={templateKey ?? ''}
+                disabled={disabled}
+                onChange={event =>
+                  changeReportFormat(toBuiltInExperienceTemplateKey(event.target.value))
+                }
+              >
+                {topicTemplateKey && (
+                  <option value={topicTemplateKey}>
+                    {t(EXPERIENCE_TEMPLATES[topicTemplateKey].labelKey)}
+                  </option>
+                )}
+                {retainedTemplateKey && (
+                  <option value={retainedTemplateKey}>
+                    {t(EXPERIENCE_TEMPLATES[retainedTemplateKey].labelKey)}
+                  </option>
+                )}
+                <option value=''>{t('shared.experienceTemplate.form.freeForm')}</option>
+              </NativeSelect>
+            </div>
+          )}
           <ExperienceTemplateFields
             value={value}
             disabled={disabled}
@@ -150,19 +160,22 @@ export function ExperienceComposer({
             outcomeTextMaxLength={140}
             translate={key => t(key)}
             errors={errors}
+            hideAttempt={sameSavedReport && savedData?.attempt == null}
+            hideDate={sameSavedReport && savedData?.application_date == null}
             onChange={next => {
               clearErrors()
               onChange({
                 topic_name: data.topic_name,
                 topic_ids: tags,
                 topic_names: topicNames,
+                topic_template_key: data.topic_template_key,
                 currency: data.currency,
                 ...next.details,
                 ...next.typedFields,
                 ...(next.templateKey
-                  ? { attempt: next.attempt, result: next.outcome }
+                  ? { ...(next.attempt && { attempt: next.attempt }), result: next.outcome }
                   : { outcome_text: next.outcomeText }),
-                application_date: next.occurredOn,
+                application_date: next.occurredOn || undefined,
                 occurred_precision: next.occurredPrecision,
               })
             }}

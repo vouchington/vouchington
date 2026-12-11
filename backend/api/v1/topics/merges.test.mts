@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { backendResponseContracts } from '../../../test-helpers/api-fixtures/response-contracts.mts'
 import { validateResponseContract } from '../../../test-helpers/api-fixtures/contract-schema.mts'
+import { settleTopicMergeOperationForTest } from '@voucha/test-helpers/merge-topics'
 
 describe('POST /api/v1/topics/:sourceIdOrSlug/merges', () => {
   it('returns 403 for non-admin users', async () => {
@@ -134,4 +135,42 @@ describe('POST /api/v1/topics/:sourceIdOrSlug/merges', () => {
       .send({ destination_id_or_slug: source.slug })
       .expect(409)
   })
+
+  it.each(['employer', null])(
+    'applies the chosen template (%s) at merge completion',
+    async choice => {
+      const admin = await createTestUser({ administrator: true })
+      const request = createRequest()
+      await request.authenticateAs(admin)
+      const createTopic = async (key: string | null) => {
+        const slug = `merge-template-${randomUUID()}`
+        const response = await request
+          .post('/api/v1/topics')
+          .send({
+            name: slug,
+            slug,
+            experience_template_key: key,
+          })
+          .expect(201)
+        return response.body.topic.id as string
+      }
+      const source = await createTopic(choice)
+      const destination = await createTopic('university')
+      const mergeUrl = `/api/v1/topics/${source}/merges`
+      const body = { destination_id_or_slug: destination }
+
+      await request.post(mergeUrl).send(body).expect(409)
+      await request
+        .post(mergeUrl)
+        .send({ ...body, experience_template_key: 'credit_card' })
+        .expect(409)
+      const response = await request
+        .post(mergeUrl)
+        .send({ ...body, experience_template_key: choice })
+        .expect(202)
+      await settleTopicMergeOperationForTest(admin, source, response.body.topic_merge.id)
+      const merged = await request.get(`/api/v1/topics/${destination}`).expect(200)
+      expect(merged.body.topic.experience_template_key ?? null).toBe(choice)
+    },
+  )
 })

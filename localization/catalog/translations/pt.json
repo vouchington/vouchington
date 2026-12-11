@@ -6657,6 +6657,7 @@
 {"id":"copy.shared.experienceTemplate.form.date","value":"Data"},
 {"id":"copy.shared.experienceTemplate.form.datePrecision","value":"Precisão da data"},
 {"id":"copy.shared.experienceTemplate.form.day","value":"Dia"},
+{"id":"copy.shared.experienceTemplate.form.freeForm","value":"Experiência em formato livre"},
 {"id":"copy.shared.experienceTemplate.form.maximum","value":"Máximo"},
 {"id":"copy.shared.experienceTemplate.form.minimum","value":"Mínimo"},
 {"id":"copy.shared.experienceTemplate.form.month","value":"Mês"},
@@ -6666,6 +6667,7 @@
 {"id":"copy.shared.experienceTemplate.form.outcomeText","value":"O que aconteceu?"},
 {"id":"copy.shared.experienceTemplate.form.primaryTopic","value":"Tópico principal"},
 {"id":"copy.shared.experienceTemplate.form.removeTopic","value":"Remover tópico"},
+{"id":"copy.shared.experienceTemplate.form.reportFormat","value":"Formato da experiência"},
 {"id":"copy.shared.experienceTemplate.form.saveProfile","value":"Salvar estes dados no meu perfil financeiro"},
 {"id":"copy.shared.experienceTemplate.form.selectAttempt","value":"Selecione uma tentativa"},
 {"id":"copy.shared.experienceTemplate.form.selectOutcome","value":"Selecione um resultado"},
@@ -6741,7 +6743,10 @@
 {"id":"copy.shared.user.pageTitle.viewedSources","value":"Fontes vistas recentemente: {name}"},
 {"id":"copy.topics.merge.checkStatus","value":"Consultar status"},
 {"id":"copy.topics.merge.completed","value":"Mesclagem de tópicos concluída."},
+{"id":"copy.topics.merge.experienceTemplate","value":"Modelo de experiência a manter"},
 {"id":"copy.topics.merge.failed","value":"Não foi possível mesclar os tópicos. Revise as configurações antes de tentar novamente."},
+{"id":"copy.topics.merge.noTemplate","value":"Sem modelo"},
 {"id":"copy.topics.merge.queued","value":"Mesclagem na fila. Consulte o status para saber quando terminar."},
+{"id":"copy.topics.merge.selectTemplate","value":"Escolha um modelo"},
 {"id":"copy.topics.merge.statusFailed","value":"Não foi possível carregar o status da mesclagem."}
 ]
