@@ -13,7 +13,31 @@ export async function upsertUserFinancialProfile(
   input: UserFinancialProfileInput,
   experiencePostId?: string,
 ): Promise<UserFinancialProfile> {
-  await using transactionQuery = await beginTransaction()
+  try {
+    return await upsertProfile(userId, input, experiencePostId)
+  } catch (err) {
+    const pgError = err as { code?: string }
+    if (pgError.code === '40001')
+      assert(
+        false,
+        409,
+        'The experience subject or financial profile changed. Reload and try again.',
+      )
+    if (pgError.code === '23503') assert(false, 422, 'currency must be supported')
+    if (pgError.code === '23514' || pgError.code === '22003')
+      assert(false, 422, 'financial profile money is outside the supported range')
+    throw err
+  }
+}
+
+async function upsertProfile(
+  userId: string,
+  input: UserFinancialProfileInput,
+  experiencePostId: string | undefined,
+): Promise<UserFinancialProfile> {
+  await using transactionQuery = await beginTransaction({
+    serializable: experiencePostId !== undefined,
+  })
   const ownerResult =
     experiencePostId === undefined
       ? await transactionQuery<{
@@ -36,8 +60,12 @@ export async function upsertUserFinancialProfile(
           AND experience.template_key IN ('credit_card', 'bank_account')
           AND (
             experience.subject_household_member_id IS NULL OR EXISTS (
-              SELECT 1 FROM users subject
-              WHERE subject.individual_id = experience.subject_individual_id AND subject.deleted_at IS NULL
+              SELECT 1 FROM household_members member
+              JOIN households household ON household.id = member.household_id
+              JOIN users subject ON subject.individual_id = member.individual_id
+              WHERE member.id = experience.subject_household_member_id
+                AND member.individual_id = experience.subject_individual_id
+                AND household.owner_user_id = ${userId} AND subject.deleted_at IS NULL
             )
           )
       `)
@@ -97,7 +125,6 @@ export async function upsertUserFinancialProfile(
   if (input.cards_opened_24m !== undefined)
     updates.push(sql`cards_opened_24m = ${input.cards_opened_24m}`)
 
-  // lock-reason: prevents: delegated financial-profile write after revocation; writer: membership removal and account deletion.
   const statement = sql`/* upsertUserFinancialProfile */
     INSERT INTO individual_financial_profiles (
       individual_id,
@@ -119,26 +146,7 @@ export async function upsertUserFinancialProfile(
       ${currency},
       ${input.years_of_credit_history ?? null},
       ${input.hard_inquiries_12m ?? null},
-      ${input.cards_opened_24m ?? null}
-      WHERE ${experiencePostId ?? null}::uuid IS NULL OR EXISTS (
-        SELECT 1 FROM experiences experience
-        JOIN posts post ON post.id = experience.post_id
-        WHERE experience.post_id = ${experiencePostId ?? null}
-          AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
-          AND experience.subject_individual_id = ${individualId}
-          AND experience.template_key IN ('credit_card', 'bank_account')
-          AND (
-            experience.subject_household_member_id IS NULL OR EXISTS (
-              SELECT 1 FROM users subject
-              JOIN household_members member ON member.individual_id = subject.individual_id
-              WHERE subject.individual_id = ${individualId} AND subject.deleted_at IS NULL
-                AND member.id = experience.subject_household_member_id
-              -- lock-reason: prevents: delegated writes after account or membership revocation; writer: account deletion and household membership removal.
-              FOR SHARE OF subject NOWAIT
-              FOR KEY SHARE OF member NOWAIT
-            )
-          )
-      )`
+      ${input.cards_opened_24m ?? null}`
   statement.append(sql` ON CONFLICT (individual_id) DO UPDATE SET `)
   if (updates.length === 0)
     updates.push(sql`currency_code = individual_financial_profiles.currency_code`)
@@ -165,19 +173,7 @@ export async function upsertUserFinancialProfile(
       updated_at
   `)
 
-  let rows: UserFinancialProfileRow[]
-  try {
-    ;({ rows } = await transactionQuery<UserFinancialProfileRow>(statement))
-  } catch (err) {
-    const pgError = err as { code?: string }
-    if (pgError.code === '55P03')
-      assert(false, 409, 'The experience subject is changing. Try again.')
-    if (pgError.code === '23503') assert(false, 422, 'currency must be supported')
-    if (pgError.code === '23514' || pgError.code === '22003') {
-      assert(false, 422, 'financial profile money is outside the supported range')
-    }
-    throw err
-  }
+  const { rows } = await transactionQuery<UserFinancialProfileRow>(statement)
   const row = rows[0]
   assert(
     row,

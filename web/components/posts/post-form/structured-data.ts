@@ -6,17 +6,29 @@ type ExperienceSubmission = {
   experienceTemplateKey: string | null
 }
 
-export function getPostStructuredData(input: ExperienceSubmission) {
+export function getPostStructuredData(input: ExperienceSubmission, defaultCurrency = 'usd') {
+  const data = normalizeExperienceData(input)
+  if (
+    input.experienceTemplateKey === 'credit_card' ||
+    input.experienceTemplateKey === 'bank_account'
+  ) {
+    data.currency ??= defaultCurrency
+  }
+  return data
+}
+
+function normalizeExperienceData(input: ExperienceSubmission) {
   const {
     topic_name: _topicName,
     topic_names: _topicNames,
     topic_template_key: _topicTemplateKey,
+    primary_topic_type: _primaryTopicType,
     pending_topic_ids: _pendingTopicIds,
     vertical: _vertical,
     schema_version: _schemaVersion,
     ...fields
   } = input.structuredData
-  const data = Object.fromEntries(
+  return Object.fromEntries(
     Object.entries(fields).filter(
       ([key, value]) =>
         value != null &&
@@ -24,21 +36,17 @@ export function getPostStructuredData(input: ExperienceSubmission) {
         !(input.experienceTemplateKey === 'bank_account' && key === 'total_credit_limit_all_cards'),
     ),
   )
-  if (
-    input.experienceTemplateKey === 'credit_card' ||
-    input.experienceTemplateKey === 'bank_account'
-  ) {
-    data.currency ??= 'usd'
-  }
-  return data
 }
 
-export function hasExperienceSubmissionChanged(input: ExperienceSubmission, post: Post): boolean {
+export function hasExperienceSubmissionChanged(
+  input: ExperienceSubmission,
+  post: Pick<Post, 'structured_data' | 'experience_template_key'>,
+): boolean {
   const savedTemplateKey = post.experience_template_key ?? null
   if (input.experienceTemplateKey !== savedTemplateKey) return true
 
-  const current = getPostStructuredData(input)
-  const saved = getPostStructuredData({
+  const current = normalizeExperienceData(input)
+  const saved = normalizeExperienceData({
     experienceTemplateKey: savedTemplateKey,
     structuredData: (post.structured_data as StructuredDataState | null) ?? {},
   })

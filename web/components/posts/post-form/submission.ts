@@ -111,7 +111,7 @@ async function updateExistingPost(
       !input.contentLocked &&
       hasExperienceSubmissionChanged(input, post) && {
         experience_template_key: input.experienceTemplateKey,
-        structured_data: getPostStructuredData(input),
+        structured_data: getPostStructuredData(input, input.userFinancialProfile?.currency),
       }),
   })
 

@@ -5,6 +5,7 @@ import type {
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
 import type { FinancialProfile } from '@/types/my'
 import type { MyExperienceSubjectsResponseBody, PostResponseBody } from '@/types/api-responses'
+import type { Topic } from '@/types/topics'
 
 export interface RelatedUrl {
   id: string
@@ -19,14 +20,19 @@ export interface PostFormProps {
   initialFinancialProfileLoadFailed?: boolean
   currentUserId?: string
   currentUserName?: string
-  experienceSubjectOptions?: MyExperienceSubjectsResponseBody['subjects']
+  experienceSubjectOptions?: MyExperienceSubjectsResponseBody['results']
   canManageExperienceProfile?: boolean
   experienceProfileSubject?: PostResponseBody['experience_subject']
   isAdmin?: boolean
   initialReviewTopic?: { id: string; name: string }
   initialReviewExperiences?: Record<'anonymous' | 'named', ReviewLinkedExperience[]>
   initialReviewExperienceCount?: number
-  initialExperienceTopic?: { id: string; name: string; vertical: ExperienceTemplateKey | null }
+  initialExperienceTopic?: {
+    id: string
+    name: string
+    vertical: ExperienceTemplateKey | null
+    topicType?: Topic['topic_type']
+  }
   experienceFollowUp?: { id: string; isAnonymous: boolean }
   initialDiscussionCategories?: Array<{ id: string; name: string; hashtag?: string }>
   communityId?: string

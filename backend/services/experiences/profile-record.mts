@@ -15,7 +15,7 @@ export async function addApprovedExperienceToProfile(
   postId: string,
 ): Promise<void> {
   try {
-    await using query = await beginTransaction()
+    await using query = await beginTransaction({ serializable: true })
     const {
       rows: [target],
     } = await query<ApprovedTopic>(sql`/* addApprovedExperienceToProfile:target */
@@ -49,13 +49,9 @@ export async function addApprovedExperienceToProfile(
             JOIN households household ON household.id = member.household_id
             WHERE member.id = experience.subject_household_member_id
               AND member.individual_id = subject.individual_id AND household.owner_user_id = ${userId}
-            -- lock-reason: prevents: saving a card after membership revocation; writer: household membership removal.
-            FOR KEY SHARE OF member NOWAIT
           )
         )
-      LIMIT 1
-      -- lock-reason: prevents: profile writes racing account deletion and duplicate saves; writer: account deletion and another profile save.
-      FOR NO KEY UPDATE OF subject NOWAIT`)
+      LIMIT 1`)
     assert(target, 404, 'Approved card experience not found')
 
     if (target.topic_type === 'card') {
@@ -89,7 +85,7 @@ export async function addApprovedExperienceToProfile(
     }
     await query.commit()
   } catch (err) {
-    if (err instanceof Error && 'code' in err && err.code === '55P03') {
+    if (err instanceof Error && 'code' in err && err.code === '40001') {
       assert(false, 409, 'The experience subject is changing. Try again.')
     }
     throw err

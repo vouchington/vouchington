@@ -37,6 +37,7 @@ function fillRequiredFields() {
 describe('PostForm experience required fields', () => {
   beforeEach(() => {
     mockCreatePost.mockReset()
+    mockRouterPush.mockClear()
     mockSaveApprovedExperienceToProfile.mockReset()
     mockToastError.mockClear()
   })
@@ -46,12 +47,25 @@ describe('PostForm experience required fields', () => {
     expect(screen.getByLabelText(/optional proof/i)).toBeInTheDocument()
   })
 
+  it('labels the opt-in as rewards status for a status topic', () => {
+    render(
+      <PostForm
+        postType='experience'
+        initialExperienceTopic={{ ...cardTopic, topicType: 'rewards_program_status' }}
+        currentUserId='author-1'
+      />,
+    )
+    fillRequiredFields()
+    expect(
+      screen.getByRole('checkbox', { name: 'Add this rewards status to my profile' }),
+    ).not.toBeChecked()
+  })
+
   it('discards both report drafts and proof when the subject changes', async () => {
     mockGetMyFinancialProfileClient.mockResolvedValueOnce({ financial_profile: null })
     mockCreatePost.mockResolvedValueOnce({
       post: { ...mockDiscussion, id: 'experience-1', post_type: 'experience' },
     })
-    mockRouterPush.mockClear()
     render(
       <PostForm
         postType='experience'
@@ -87,7 +101,6 @@ describe('PostForm experience required fields', () => {
     mockCreatePost.mockResolvedValueOnce({
       post: { ...mockDiscussion, id: 'experience-1', post_type: 'experience' },
     })
-    mockRouterPush.mockClear()
     mockSaveApprovedExperienceToProfile.mockRejectedValueOnce(new Error('Card unavailable'))
     render(
       <PostForm

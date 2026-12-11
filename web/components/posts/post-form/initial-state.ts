@@ -41,11 +41,15 @@ export function getAudienceDefaults({
   }
 }
 
-export function toExperienceTopic(topic: Pick<Topic, 'id' | 'name' | 'experience_template_key'>) {
+export function toExperienceTopic(
+  topic: Pick<Topic, 'id' | 'name' | 'experience_template_key'> &
+    Partial<Pick<Topic, 'topic_type'>>,
+) {
   const key = topic.experience_template_key
   return {
     id: topic.id,
     name: topic.name,
+    ...(topic.topic_type && { topicType: topic.topic_type }),
     vertical:
       key && Object.hasOwn(EXPERIENCE_TEMPLATES, key) ? (key as ExperienceTemplateKey) : null,
   }
@@ -57,7 +61,7 @@ export function getInitialStructuredData({
   userFinancialProfile,
 }: {
   post?: Post
-  initialExperienceTopic?: { id: string; name: string; vertical: ExperienceTemplateKey | null }
+  initialExperienceTopic?: ReturnType<typeof toExperienceTopic>
   userFinancialProfile?: FinancialProfile | null
 }): StructuredDataState {
   if (post?.structured_data) {
@@ -77,6 +81,9 @@ export function getInitialStructuredData({
     const selectedTopic = {
       topic_ids: [initialExperienceTopic.id],
       topic_name: initialExperienceTopic.name,
+      ...(initialExperienceTopic.topicType && {
+        primary_topic_type: initialExperienceTopic.topicType,
+      }),
       ...(initialExperienceTopic.vertical && {
         topic_template_key: initialExperienceTopic.vertical,
       }),

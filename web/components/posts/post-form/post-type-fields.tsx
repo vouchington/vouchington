@@ -55,7 +55,7 @@ export function PostTypeFields({
   userFinancialProfile?: FinancialProfile | null
   currentUserId?: string
   currentUserName?: string
-  experienceSubjectOptions?: MyExperienceSubjectsResponseBody['subjects']
+  experienceSubjectOptions?: MyExperienceSubjectsResponseBody['results']
   selectedExperienceSubjectId?: string
   experienceProfileSubject?: PostResponseBody['experience_subject']
   canManageExperienceProfile?: boolean

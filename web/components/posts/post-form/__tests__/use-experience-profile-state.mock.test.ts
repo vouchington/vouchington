@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getMyFinancialProfileClient } from '@/lib/api/client/financial-profile'
+import onError from '@/lib/on-error'
 import type { FinancialProfile } from '@/types/my'
 import { prepareDataForVertical, type StructuredDataState } from '../../experience-fields-state'
 import { useExperienceProfileState } from '../use-experience-profile-state'
@@ -9,6 +10,8 @@ import { useExperienceProfileState } from '../use-experience-profile-state'
 vi.mock(import('@/lib/api/client/financial-profile'), () => ({
   getMyFinancialProfileClient: vi.fn<typeof getMyFinancialProfileClient>(),
 }))
+
+vi.mock(import('@/lib/on-error'), () => ({ default: vi.fn<typeof onError>() }))
 
 const memberProfile = {
   currency: 'cad',
@@ -94,11 +97,13 @@ describe('experience subject prefill', () => {
   })
 
   it('allows the selected member’s profile to be retried after a failed request', async () => {
-    vi.mocked(getMyFinancialProfileClient).mockRejectedValueOnce(new Error('Profile unavailable'))
+    const error = new Error('Profile unavailable')
+    vi.mocked(getMyFinancialProfileClient).mockRejectedValueOnce(error)
     const { result } = renderHook(() => useProfileForm(false))
 
     act(() => result.current.handleSubjectChange('member-individual'))
     await waitFor(() => expect(result.current.error).toBe(true))
+    expect(onError).toHaveBeenCalledWith(error, { fallback: expect.any(String) })
     expect(result.current.profile).toBeNull()
 
     act(() => result.current.handleRetry())

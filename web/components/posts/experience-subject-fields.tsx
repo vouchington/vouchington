@@ -15,7 +15,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 type Props = {
   currentUserId?: string
   currentUserName?: string
-  subjectOptions: MyExperienceSubjectsResponseBody['subjects']
+  subjectOptions: MyExperienceSubjectsResponseBody['results']
   selectedSubjectId?: string
   profileSubject?: PostResponseBody['experience_subject']
   canManageProfile: boolean

@@ -89,7 +89,10 @@ describe('CreateExperiencePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockGetMyFinancialProfile.mockResolvedValue({ financial_profile: null })
-    mockGetMyExperienceSubjects.mockResolvedValue({ subjects: [] })
+    mockGetMyExperienceSubjects.mockResolvedValue({
+      results: [],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
     mockGetTopic.mockResolvedValue(null)
     mockGetEligibleCommunityPostOptions.mockResolvedValue({
       communityOptions: [],

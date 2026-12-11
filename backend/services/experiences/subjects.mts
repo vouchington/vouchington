@@ -15,7 +15,8 @@ const maxSubjects =
 
 export async function listExperienceSubjects(currentUser: PrivateUser): Promise<SubjectLabel[]> {
   const { rows } = await write<SubjectLabel>(sql`/* listExperienceSubjects */
-    SELECT member.individual_id, subject.username AS name
+    SELECT member.individual_id,
+      COALESCE(subject.username, MIN(NULLIF(TRIM(member.relationship), ''))) AS name
     FROM users author
     JOIN households household ON household.owner_user_id = author.id
     JOIN household_members member ON member.household_id = household.id
@@ -23,7 +24,7 @@ export async function listExperienceSubjects(currentUser: PrivateUser): Promise<
     WHERE author.id = ${currentUser.id}
       AND member.individual_id IS DISTINCT FROM author.individual_id
     GROUP BY member.individual_id, subject.username
-    ORDER BY subject.username ASC NULLS LAST, member.individual_id ASC
+    ORDER BY name ASC NULLS LAST, member.individual_id ASC
     LIMIT ${maxSubjects}`)
   return rows
 }
@@ -66,11 +67,13 @@ export async function getPrivateExperienceSubject(
     rows: [subject],
   } = await write<SubjectLabel & { is_self: boolean }>(
     sql`/* getPrivateExperienceSubject */
-      SELECT experience.subject_individual_id AS individual_id, subject.username AS name,
+      SELECT experience.subject_individual_id AS individual_id,
+        COALESCE(subject.username, NULLIF(TRIM(member.relationship), '')) AS name,
         experience.subject_household_member_id IS NULL AS is_self
       FROM experiences experience
       JOIN posts post ON post.id = experience.post_id
       LEFT JOIN users subject ON subject.individual_id = experience.subject_individual_id
+      LEFT JOIN household_members member ON member.id = experience.subject_household_member_id
       WHERE experience.post_id = ${post.id}
         AND experience.subject_individual_id IS NOT NULL
         AND (post.created_by_id = ${currentUser.id} OR ${currentUser.roles.includes('administrator')})

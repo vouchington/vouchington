@@ -6,6 +6,8 @@ import {
 } from '../experience-fields-state'
 import { getMyFinancialProfileClient } from '@/lib/api/client/financial-profile'
 import type { FinancialProfile } from '@/types/my'
+import onError from '@/lib/on-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function useExperienceProfileState({
   initialProfile,
@@ -30,6 +32,7 @@ export function useExperienceProfileState({
   setSaveToProfile: (save: boolean) => void
   onSubjectChange?: () => void
 }) {
+  const t = useTranslations()
   const [selectedSubjectId, setSelectedSubjectId] = useState(
     initialSubjectId ?? currentUserId ?? '',
   )
@@ -58,8 +61,9 @@ export function useExperienceProfileState({
           prepareDataForVertical(experienceTemplateKey, previous, loadedProfile),
         )
       }
-    } catch {
+    } catch (err) {
       if (requestId !== requestIdRef.current) return
+      onError(err, { fallback: t('shared.experienceTemplate.form.profileLoadFailed') })
       setError(true)
     } finally {
       if (requestId === requestIdRef.current) setLoading(false)
@@ -90,6 +94,15 @@ export function useExperienceProfileState({
     structuredData?.attempt === 'apply' &&
     structuredData.result === 'approved' &&
     typeof primaryTopicId === 'string'
+  const isSelf = selectedSubjectId === currentUserId
+  const approvalLabel =
+    structuredData?.primary_topic_type === 'rewards_program_status'
+      ? isSelf
+        ? t('shared.experienceTemplate.form.addApprovedRewardsStatus')
+        : t('shared.experienceTemplate.form.addSubjectApprovedRewardsStatus')
+      : isSelf
+        ? t('shared.experienceTemplate.form.addApprovedCard')
+        : t('shared.experienceTemplate.form.addSubjectApprovedCard')
 
   return {
     selectedSubjectId,
@@ -103,6 +116,7 @@ export function useExperienceProfileState({
     approvedCardOptIn: showApprovedCardOptIn
       ? {
           checked: approvedCardTopicId === primaryTopicId,
+          label: approvalLabel,
           setChecked: (checked: boolean) =>
             setApprovedCardTopicId(checked ? primaryTopicId : undefined),
         }
@@ -118,6 +132,7 @@ function clearExperienceValuesForSubject(data: StructuredDataState): StructuredD
         'topic_names',
         'topic_name',
         'topic_template_key',
+        'primary_topic_type',
         'pending_topic_ids',
       ].includes(key),
     ),

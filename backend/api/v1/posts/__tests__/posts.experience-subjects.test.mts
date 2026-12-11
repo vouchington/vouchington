@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createPost } from '@services/posts/create'
-import { rejectQuery } from '@voucha/test-helpers/injected-failures'
-import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import {
-  deleteTestHouseholdMembership,
-  insertTestHousehold,
-} from '@voucha/test-helpers/entities/households'
+  rejectQuery,
+  runBeforePostgresStatementForTest,
+} from '@voucha/test-helpers/injected-failures'
+import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
+import { insertTestHousehold } from '@voucha/test-helpers/entities/households'
 import { softDeleteUser } from '@voucha/test-helpers/entities/users-lifecycle'
 import { setupHousehold } from '@voucha/test-helpers/experience-subject-fixtures'
 import {
@@ -19,6 +19,21 @@ import {
 } from '@voucha/test-helpers'
 
 describe('household experience subjects', () => {
+  it('uses the household relationship to label a member without a username', async () => {
+    const { householdId, ownerRequest } = await setupHousehold()
+    const unnamed = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS, { noUsername: true })
+    await insertTestHouseholdMembership({
+      householdId,
+      individualId: unnamed.individual_id!,
+      relationship: 'Spouse',
+    })
+    const response = await ownerRequest.get('/api/v1/my/experience-subjects').expect(200)
+    expect(response.body.results).toContainEqual({
+      individual_id: unnamed.individual_id,
+      name: 'Spouse',
+    })
+  })
+
   it('denies delegated financial profile access when a member deletes their account', async () => {
     const { member, ownerRequest, experience } = await setupHousehold()
     const subject = { subject_individual_id: member.individual_id }
@@ -35,24 +50,40 @@ describe('household experience subjects', () => {
       .expect(404)
   })
 
-  it('rejects profile saves while the subject membership is being removed', async () => {
-    const { member, ownerRequest, membership, experience } = await setupHousehold()
-    const created = await ownerRequest
-      .post('/api/v1/posts')
-      .send({ ...experience, subject_individual_id: member.individual_id, post_type: 'experience' })
-      .expect(201)
-    await withPostgresTransactionForTest(async query => {
-      await deleteTestHouseholdMembership(membership.id, { query })
-      await ownerRequest
-        .put(`/api/v1/my/experience-profile-records/${created.body.post.id}`)
-        .expect(409)
-      await ownerRequest
-        .put('/api/v1/my/financial-profile')
-        .query({ experience_post_id: created.body.post.id })
-        .send({ credit_score_range: '740-799' })
-        .expect(409)
-    })
-  })
+  it.each(['card', 'financial profile'] as const)(
+    'returns 409 without retrying an aborted %s save',
+    async kind => {
+      const { member, ownerRequest, experience } = await setupHousehold()
+      const created = await ownerRequest
+        .post('/api/v1/posts')
+        .send({
+          ...experience,
+          subject_individual_id: member.individual_id,
+          post_type: 'experience',
+        })
+        .expect(201)
+      const postId = created.body.post.id as string
+      const marker =
+        kind === 'card'
+          ? '/* addApprovedExperienceToProfile:card */'
+          : 'INSERT INTO individual_financial_profiles'
+      const restore = runBeforePostgresStatementForTest(marker, async () => {
+        throw Object.assign(new Error('Could not serialize access'), { code: '40001' })
+      })
+      try {
+        const request =
+          kind === 'card'
+            ? ownerRequest.put(`/api/v1/my/experience-profile-records/${postId}`)
+            : ownerRequest
+                .put('/api/v1/my/financial-profile')
+                .query({ experience_post_id: postId })
+                .send({ credit_score_range: '740-799' })
+        await request.expect(409)
+      } finally {
+        restore()
+      }
+    },
+  )
 
   it('prefills and saves the selected member profile, and keeps the subject private', async () => {
     const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
@@ -63,7 +94,10 @@ describe('household experience subjects', () => {
       .send({ credit_score_range: '670-739' })
       .expect(200)
     const options = await ownerRequest.get('/api/v1/my/experience-subjects').expect(200)
-    expect(options.body.subjects).toEqual([subject])
+    expect(options.body).toEqual({
+      results: [subject],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
     expect(options.headers['cache-control']).toBe('private, no-store')
     const prefill = await ownerRequest
       .get('/api/v1/my/financial-profile')

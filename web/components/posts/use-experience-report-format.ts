@@ -63,6 +63,7 @@ export function useExperienceReportFormat({
       topic_ids: data.topic_ids,
       topic_name: data.topic_name,
       topic_names: data.topic_names,
+      primary_topic_type: data.primary_topic_type,
       topic_template_key: topicTemplateKey,
       application_date: data.application_date,
       occurred_precision: data.occurred_precision,
@@ -84,7 +85,7 @@ export function useExperienceReportFormat({
       prefersFreeForm.current,
     )
     if (id) onTemplateChange(selected.templateKey)
-    onChange(selected.data)
+    onChange({ ...selected.data, primary_topic_type: topic?.topic_type })
   }
 
   return {

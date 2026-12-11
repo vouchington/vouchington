@@ -21,7 +21,11 @@ import { ExperienceSubjectFields } from './experience-subject-fields'
 import { ExperienceTemplateFields } from './experience-template-fields'
 import type { ExperienceFieldErrors } from './experience-validation'
 
-export type ApprovedCardOptIn = { checked: boolean; setChecked: (checked: boolean) => void }
+export type ApprovedCardOptIn = {
+  checked: boolean
+  label: string
+  setChecked: (checked: boolean) => void
+}
 
 type Props = {
   approvedCardOptIn?: ApprovedCardOptIn
@@ -38,7 +42,7 @@ type Props = {
   clearErrors: () => void
   currentUserId?: string
   currentUserName?: string
-  subjectOptions?: MyExperienceSubjectsResponseBody['subjects']
+  subjectOptions?: MyExperienceSubjectsResponseBody['results']
   selectedSubjectId?: string
   profileSubject?: PostResponseBody['experience_subject']
   canManageProfile?: boolean
@@ -49,7 +53,7 @@ type Props = {
   onRetryProfile?: () => void
 }
 
-const emptySubjectOptions: MyExperienceSubjectsResponseBody['subjects'] = []
+const emptySubjectOptions: MyExperienceSubjectsResponseBody['results'] = []
 
 export function ExperienceComposer({
   approvedCardOptIn,
@@ -149,6 +153,7 @@ export function ExperienceComposer({
                 topic_ids: tags,
                 topic_names: topicNames,
                 topic_template_key: data.topic_template_key,
+                primary_topic_type: data.primary_topic_type,
                 currency: data.currency,
                 ...next.details,
                 ...next.typedFields,
@@ -168,11 +173,7 @@ export function ExperienceComposer({
                 disabled={disabled || profileLoading}
                 onCheckedChange={checked => approvedCardOptIn.setChecked(checked === true)}
               />
-              <Label htmlFor='experience-add-approved-card'>
-                {selectedSubjectId === currentUserId
-                  ? t('shared.experienceTemplate.form.addApprovedCard')
-                  : t('shared.experienceTemplate.form.addSubjectApprovedCard')}
-              </Label>
+              <Label htmlFor='experience-add-approved-card'>{approvedCardOptIn.label}</Label>
             </div>
           )}
           {keepsFinancialProfile && canSaveProfile && (

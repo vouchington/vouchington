@@ -33,7 +33,10 @@ app.route('/api/v1/my/financial-profile').get(async (ctx: Context) => {
 app.route('/api/v1/my/experience-subjects').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/experience-subjects')
   ctx.set('Cache-Control', 'private, no-store')
-  ctx.json({ subjects: await listExperienceSubjects(currentUser) })
+  ctx.json({
+    results: await listExperienceSubjects(currentUser),
+    page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+  })
 })
 
 app.route('/api/v1/my/experience-profile-records/:postId').put(async (ctx: Context) => {
