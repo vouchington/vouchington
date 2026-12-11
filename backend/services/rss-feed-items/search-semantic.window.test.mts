@@ -10,7 +10,7 @@ import {
 } from '@voucha/test-helpers'
 import { searchRssFeedItemsBySemantic } from './search-semantic.mts'
 import { upsertRssFeedItems } from './upsert.mts'
-import { rssFeedItemsWorkConfig } from './work-limits.mts'
+import { rssFeedItemsWorkConfig, SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT } from './work-limits.mts'
 
 function makeOrthogonalUnitVector(base: readonly number[]): number[] {
   const candidate = makeRandomEmbedding()
@@ -120,18 +120,27 @@ describe('unscoped semantic RSS candidate window', () => {
       limit: 2,
       dependencies: { getCachedSearchEmbedding: async () => queryEmbedding },
     }
-    const first = await searchRssFeedItemsBySemantic(options)
-    expect(first.results.map(item => item.id)).toEqual([ids[0], ids[3]])
-    expect(first.page_info.has_next_page).toBe(true)
-    expect(first.page_info.end_cursor).toEqual(expect.any(String))
-
-    const last = await searchRssFeedItemsBySemantic({
-      ...options,
-      after: first.page_info.end_cursor ?? undefined,
+    // Scale both defaults to a small fixture: the old 200-row budget reaches two of
+    // the three articles in the leading story, while the new 1,000-row budget reaches both clusters.
+    const restore = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
+      semantic_rss_item_candidate_limit: Math.floor(SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT / 100),
     })
-    expect(last.results.map(item => item.id)).toEqual([ids[4]])
-    expect(last.page_info.has_next_page).toBe(false)
-    expect(last.page_info.end_cursor).toBeNull()
+    try {
+      const first = await searchRssFeedItemsBySemantic(options)
+      expect(first.results.map(item => item.id)).toEqual([ids[0], ids[3]])
+      expect(first.page_info.has_next_page).toBe(true)
+      expect(first.page_info.end_cursor).toEqual(expect.any(String))
+
+      const last = await searchRssFeedItemsBySemantic({
+        ...options,
+        after: first.page_info.end_cursor ?? undefined,
+      })
+      expect(last.results.map(item => item.id)).toEqual([ids[4]])
+      expect(last.page_info.has_next_page).toBe(false)
+      expect(last.page_info.end_cursor).toBeNull()
+    } finally {
+      restore()
+    }
   })
 
   it('excludes items beyond the 0.75 distance cutoff inside the k-nearest prefix', async () => {

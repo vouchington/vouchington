@@ -9,6 +9,7 @@ export function assertBoundedSemanticNearestPlan(
     limit: number
     maxProcessed?: number
     lateral?: boolean
+    requireDistanceFilter?: boolean
   },
 ): void {
   if (result.scenario_id !== options.scenarioId) return
@@ -29,7 +30,7 @@ export function assertBoundedSemanticNearestPlan(
   ) {
     throw new Error(`${result.name} must materialize a bounded semantic_nearest prefix`)
   }
-  const orderedVectorScan = candidateNodes.some(
+  const orderedVectorScans = collectPlanNodes(limitNode).filter(
     node =>
       node['Node Type'] === 'Index Scan' &&
       typeof node['Index Name'] === 'string' &&
@@ -38,10 +39,20 @@ export function assertBoundedSemanticNearestPlan(
       node['Order By'].includes('gemini_embedding_2_embedding') &&
       node['Order By'].includes('<=>'),
   )
-  if (!orderedVectorScan) {
+  if (orderedVectorScans.length === 0) {
     throw new Error(
       `${result.name} (${result.plan_cache_mode ?? 'auto'}) must use the HNSW embedding index inside semantic_nearest`,
     )
+  }
+  if (
+    options.requireDistanceFilter &&
+    orderedVectorScans.some(
+      node =>
+        typeof node.Filter !== 'string' ||
+        !/gemini_embedding_2_embedding\s*<=>[^<>]*\)\s*<\s*(?:\(?['\d]|\$)/.test(node.Filter),
+    )
+  ) {
+    throw new Error(`${result.name} must apply the distance cutoff below the candidate Limit`)
   }
   const unboundedScan = nodes.some(
     node =>
