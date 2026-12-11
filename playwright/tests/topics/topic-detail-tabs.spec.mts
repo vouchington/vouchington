@@ -117,12 +117,15 @@ test.describe('Topic Detail Menubar', () => {
     await expect(page).toHaveURL(`/card/${CHASE_TOPIC_SLUG}/experiences`)
   })
 
-  test('hides an empty Experiences tab even on its direct URL', async ({ page }) => {
+  test('shows an empty Experiences tab only on its direct URL', async ({ page }) => {
     await navigateTo(page, `/card/${AMEX_TOPIC_ID}/experiences`)
 
     await expect(page.getByTestId('entity-menubar-nav')).toBeVisible()
 
-    await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveCount(0)
+    await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
     await expect(page.getByText('No experiences found')).toBeVisible()
 
     // Navigate away to an item with content — Experiences should now be hidden

@@ -20,11 +20,7 @@ async function assertInstanceTabSearchUpdatesUrl(
   const heading = page.getByRole('heading', { level: 1 })
   await expect(heading).toBeVisible()
   const tab = page.getByTestId(`topic-detail-tab-${expectedTab}`)
-  if (expectedTab === 'experiences') {
-    await expect(tab).toHaveCount(0)
-  } else {
-    await expect(tab).toHaveAttribute('aria-current', 'page')
-  }
+  await expect(tab).toHaveAttribute('aria-current', 'page')
   const search = page.getByTestId('list-filters-search-input')
   await search.scrollIntoViewIfNeeded()
   await waitForBelowFoldHydration(page)
