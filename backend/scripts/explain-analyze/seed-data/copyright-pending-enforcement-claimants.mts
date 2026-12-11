@@ -71,20 +71,3 @@ export async function seedPendingEnforcementClaimants(
   )
   assert.equal(suspensions.rowCount, claimants.claimants.length)
 }
-
-/** Deleting the claimants cascades to their suspensions; run it after the notices are gone. */
-export async function cleanupPendingEnforcementClaimants(
-  transaction: TransactionQuery,
-  claimants: readonly string[],
-) {
-  await transaction(
-    `/* cleanupCopyrightPendingEnforcementClaimants */
-     DELETE FROM users WHERE id = ANY($1::uuid[])`,
-    [claimants],
-  )
-  await transaction(
-    `/* cleanupCopyrightPendingEnforcementClaimantIdentities */
-     DELETE FROM retained_user_identities WHERE id = ANY($1::uuid[])`,
-    [claimants],
-  )
-}

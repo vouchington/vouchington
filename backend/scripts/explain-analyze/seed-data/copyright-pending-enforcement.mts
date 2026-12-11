@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
-import { cleanupCopyrightRecoveryFixture } from './copyright-recovery-fixture-cleanup.mts'
 import { seedCopyrightPendingEnforcementAssessments } from './copyright-pending-enforcement-assessments.mts'
 import {
-  cleanupPendingEnforcementClaimants,
   pendingEnforcementBacklog,
   pendingEnforcementClaimants,
   seedPendingEnforcementClaimants,
@@ -16,11 +14,7 @@ import { seedCopyrightPendingEnforcementReceipts } from './copyright-pending-enf
 
 export const PENDING_ENFORCEMENT_DECOYS = 500
 
-/**
- * Plans the fixture's ids without touching the database. `seed()` writes it in one transaction that
- * rolls back when any statement throws, so `cleanup()` is safe to run after a failed seed: it
- * deletes by id and finds nothing.
- */
+/** Plans the fixture IDs before the caller opens the transaction. */
 export function planCopyrightPendingEnforcement(pendingCount: number) {
   // Put the fixture before the shared corpus in UUID order without scoping the production query.
   const timestamp = Date.UTC(1970, 0, 7) + randomInt(86_400_000)
@@ -58,9 +52,7 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
   const automaticIntakes = intakes.slice(0, automaticCount)
   const automaticScreenings = screenings.slice(0, automaticCount)
 
-  async function seed() {
-    await using query = await beginTransaction()
-
+  async function seed(query: TransactionQuery) {
     await seedPendingEnforcementClaimants(query, claimants)
 
     const admitted = await query(
@@ -148,7 +140,6 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
       [automaticIntakes.slice(PENDING_ENFORCEMENT_DECOYS, 2 * PENDING_ENFORCEMENT_DECOYS)],
     )
     assert.equal(superseded.rowCount, PENDING_ENFORCEMENT_DECOYS)
-    await query.commit()
   }
 
   return {
@@ -170,15 +161,6 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
       copyright_notice_delivery_recipients: automaticCount,
       copyright_restrictions: 0,
       user_suspensions: claimants.claimants.length,
-    },
-    async cleanup() {
-      await using cleanup = await beginTransaction()
-      await cleanupCopyrightRecoveryFixture(cleanup, notices, {
-        id: image,
-        placements: [placement],
-      })
-      await cleanupPendingEnforcementClaimants(cleanup, claimants.claimants)
-      await cleanup.commit()
     },
   }
 }
