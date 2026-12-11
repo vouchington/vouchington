@@ -137,8 +137,50 @@ jobs:
       actions: read
       contents: read
 
+  # Plan alongside PostgreSQL preparation so a full selection can still start seeding on time.
+  explain-shard-selection-shadow-report:
+    name: Plan EXPLAIN shards
+    needs: [changes]
+    if: >-
+      (github.event_name == 'pull_request' || github.event_name == 'merge_group') &&
+      needs.changes.outputs.area-backend == 'true' && needs.changes.outputs.explain-analyze != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    # An unavailable plan runs the full suite. An explicit [] is the only empty plan.
+    continue-on-error: true
+    permissions:
+      contents: read
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      # The first parent of the PR merge commit is the base of the layer being tested.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ./.github/actions/setup-backend
+        timeout-minutes: 5
+        env:
+          LINGUA_RS_SKIP_DOWNLOAD: '1'
+      - name: Select EXPLAIN shards
+        id: plan
+        timeout-minutes: 3
+        env:
+          EXPLAIN_DIFF_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || needs.changes.outputs.merge-queue-base }}
+        run: node .github/workflows/explain-shard-selection-run.mts
+
   test-explain-analyze:
-    needs: [changes, prepare-postgres]
+    needs: [changes, prepare-postgres, explain-shard-selection-shadow-report]
     # The gate reports a result even when the Backend area did not prepare a database.
     if: >-
       !cancelled() &&
@@ -148,7 +190,11 @@ jobs:
     with:
       prepared_database: ${{ needs.prepare-postgres.result == 'success' }}
       publish_coverage: ${{ github.event_name == 'pull_request' }}
-      skip_explain: ${{ needs.changes.outputs.explain-analyze == 'false' || needs.changes.outputs.area-backend != 'true' }}
+      selected_shards: ${{ needs.explain-shard-selection-shadow-report.outputs.shards }}
+      skip_explain: >-
+        ${{ needs.changes.outputs.explain-analyze == 'false' ||
+            needs.changes.outputs.area-backend != 'true' ||
+            needs.explain-shard-selection-shadow-report.outputs.shards == '[]' }}
     permissions:
       actions: read
       contents: read

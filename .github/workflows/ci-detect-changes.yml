@@ -29,6 +29,8 @@ on:
         value: ${{ jobs.detect-changes.outputs.lambdas }}
       explain-analyze:
         value: ${{ jobs.detect-changes.outputs.explain-analyze }}
+      merge-queue-base:
+        value: ${{ jobs.detect-changes.outputs.merge-queue-base }}
       build-backend:
         value: ${{ jobs.detect-changes.outputs.build-backend }}
       build-backend-infra:
@@ -85,6 +87,7 @@ jobs:
       cloudflare-worker: ${{ steps.filter.outputs.cloudflare-worker }}
       lambdas: ${{ steps.filter.outputs.lambdas }}
       explain-analyze: ${{ steps.areas.outputs.explain-analyze }}
+      merge-queue-base: ${{ steps.merge-queue-range.outputs.base }}
       build-backend: ${{ steps.refine-runtime-web.outputs.runtime-build-backend }}
       build-backend-infra: ${{ steps.filter.outputs.build-backend-infra }}
       build-web: ${{ steps.refine-runtime-web.outputs.runtime-build-web }}

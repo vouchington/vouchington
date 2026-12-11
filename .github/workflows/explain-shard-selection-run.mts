@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync } from 'node:fs'
 import type { ExplainShard } from '../../backend/scripts/explain-analyze/explain-shards.mts'
 import {
@@ -62,11 +62,31 @@ export async function planExplainShards(changedFiles: readonly string[]): Promis
   })
 }
 
+function readDiffBase(): string {
+  const base = process.env.EXPLAIN_DIFF_BASE
+  if (base === 'HEAD^1') return base
+  if (base === undefined || !/^[0-9a-f]{40}$/.test(base))
+    throw new Error('Missing or invalid EXPLAIN diff base')
+
+  // The two-commit checkout may only include the preceding queued entry.
+  const local = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${base}^{commit}`], {
+    stdio: 'ignore',
+    timeout: 5_000,
+  })
+  if (local.status !== 0)
+    execFileSync('git', ['fetch', '--no-tags', '--depth=1', '--filter=blob:none', 'origin', base], {
+      stdio: 'inherit',
+      timeout: 30_000,
+    })
+  return base
+}
+
 if (import.meta.main) {
   const startedAt = performance.now()
+  const base = readDiffBase()
   const diff = execFileSync(
     'git',
-    ['diff', '--name-only', '--no-renames', '-z', 'HEAD^1..HEAD', '--'],
+    ['diff', '--name-only', '--no-renames', '-z', `${base}..HEAD`, '--'],
     {
       encoding: 'utf8',
       timeout: 15_000,
