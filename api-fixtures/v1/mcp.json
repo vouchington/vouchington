@@ -20048,31 +20048,6 @@
                           "is_anonymous": {
                             "type": "boolean"
                           },
-                          "experience_referral_topics": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "additionalProperties": false,
-                              "properties": {
-                                "id": {
-                                  "type": "string"
-                                },
-                                "referral_program_id": {
-                                  "type": ["string", "null"]
-                                },
-                                "referral_program_slug": {
-                                  "type": ["string", "null"]
-                                },
-                                "slug": {
-                                  "$ref": "#/$defs/S3"
-                                },
-                                "topic_type": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": ["id", "referral_program_id", "slug", "topic_type"]
-                            }
-                          },
                           "lingua_rs_detected_language": {
                             "$ref": "#/$defs/S2"
                           },

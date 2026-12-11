@@ -29989,21 +29989,6 @@
         "is_anonymous": {
           "type": "boolean"
         },
-        "experience_referral_topics": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "id": { "type": "string" },
-              "referral_program_id": { "type": ["string", "null"] },
-              "referral_program_slug": { "type": ["string", "null"] },
-              "slug": { "type": "string" },
-              "topic_type": { "type": "string" }
-            },
-            "required": ["id", "referral_program_id", "slug", "topic_type"]
-          }
-        },
         "lingua_rs_detected_language": {
           "anyOf": [
             {
@@ -54204,6 +54189,26 @@
     },
     "GET:/api/v1/posts/:idOrSlug": {
       "properties": {
+        "post": {
+          "type": "object",
+          "properties": {
+            "experience_referral_topics": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "string" },
+                  "referral_program_id": { "type": ["string", "null"] },
+                  "referral_program_slug": { "type": ["string", "null"] },
+                  "slug": { "type": "string" },
+                  "topic_type": { "type": "string" }
+                },
+                "required": ["id", "referral_program_id", "slug", "topic_type"]
+              }
+            }
+          }
+        },
         "review_editable_linked_experiences": {
           "$ref": "#/components/schemas/ReviewLinkedExperiences"
         },
