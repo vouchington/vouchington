@@ -6862,19 +6862,7 @@
     },
     {
       "file": "backend/services/urls-domains-blacklist-sync/membership-diff-stage.mts",
-      "key": "41fe6f764cdaed064ffcae6132f09a65#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/urls-domains-blacklist-sync/membership-diff-stage.mts",
       "key": "4f43e80da6347250f703d831a9e9edf1#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/urls-domains-blacklist-sync/membership-diff-stage.mts",
-      "key": "c38c88c71ee50e2b3d353d31e1cf7338#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
