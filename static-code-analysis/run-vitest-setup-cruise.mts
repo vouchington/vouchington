@@ -2,8 +2,8 @@ import { relative, resolve } from 'node:path'
 import { cruise, type ICruiseResult } from 'dependency-cruiser'
 import config from '../vitest.config.mts'
 import {
-  backendAliases,
   vitestSetupReachability,
+  vitestSetupResolveOptions,
 } from '../backend/dependency-cruiser-rules/vitest-setup-reachability.mts'
 
 function entries(value: string | string[] | undefined): string[] {
@@ -28,17 +28,13 @@ for (const project of config.test.projects) {
   }
 }
 
-// dependency-cruiser's public type omits enhanced-resolve's supported alias option.
-const enhancedResolveOptions = {
-  alias: backendAliases,
-  exportsFields: ['exports'],
-  conditionNames: ['import', 'require', 'node', 'default', 'types'],
-  mainFields: ['browser', 'module', 'main', 'types', 'typings'],
-}
-
 for (const web of [false, true]) {
   const roots = [...setupFiles].filter(file => file.startsWith('web/') === web)
-  if (roots.length === 0) continue
+  if (roots.length === 0) {
+    throw new Error(
+      `No Vitest setup files found for the ${web ? 'web' : 'backend and shared'} group`,
+    )
+  }
   // Run the two large dependency graphs sequentially to bound peak memory.
   // oxlint-disable-next-line no-await-in-loop -- bound dependency graph memory
   const result = await cruise(roots, {
@@ -48,7 +44,7 @@ for (const web of [false, true]) {
     },
     tsPreCompilationDeps: true,
     doNotFollow: { path: 'node_modules' },
-    enhancedResolveOptions,
+    enhancedResolveOptions: vitestSetupResolveOptions,
     moduleSystems: ['es6', 'cjs'],
     ruleSet: { forbidden: vitestSetupReachability(roots) },
     validate: true,

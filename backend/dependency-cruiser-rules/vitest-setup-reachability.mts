@@ -61,6 +61,12 @@ export function vitestSetupReachability(setupFiles: string[]) {
     },
   })
   return [
+    {
+      name: 'not-to-unresolvable',
+      severity: 'error' as const,
+      from: {},
+      to: { couldNotResolve: true as const },
+    },
     rule('vitest-setup-no-production-reachability', setupFiles, [
       ...setupExceptions,
       ...narrowExceptions.flatMap(exception => exception.roots),
@@ -78,7 +84,7 @@ export function vitestSetupReachability(setupFiles: string[]) {
 
 // Mirrors the namespace aliases used by Vitest, including imports from shared setup helpers
 // outside backend's workspace package resolution.
-export const backendAliases = Object.fromEntries(
+const backendAliases = Object.fromEntries(
   Object.entries({
     '@ts-shared': 'ts-shared',
     '@modules': 'backend/modules',
@@ -92,3 +98,11 @@ export const backendAliases = Object.fromEntries(
     '@voucha/server': 'backend/entrypoints/api',
   }).map(([alias, directory]) => [alias, resolve(directory)]),
 )
+
+// Dependency-cruiser's public type omits enhanced-resolve's supported alias option.
+export const vitestSetupResolveOptions = {
+  alias: backendAliases,
+  exportsFields: ['exports'],
+  conditionNames: ['import', 'require', 'node', 'default', 'types'],
+  mainFields: ['browser', 'module', 'main', 'types', 'typings'],
+}
