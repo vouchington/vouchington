@@ -22,8 +22,9 @@ the timeout as a query-plan failure or rerunning the job.
 - **Application-like settings.** JIT is off (it is off in application OLTP sessions, and compilation
   time otherwise dwarfs execution on heavy feed queries; `EXPLAIN_JIT_MODE=on` is the diagnostic
   comparison). `work_mem` is pinned so a local run reaches the same disk-spill verdict as CI.
-- **Custom and generic plans.** CI runs with `EXPLAIN_PLAN_CACHE_MODE=compare`, forcing both
-  prepared-plan modes for every query, because production hits whichever the plan cache picks.
+- **Custom and generic plans.** Local runs and CI default to `EXPLAIN_PLAN_CACHE_MODE=compare`,
+  which forces both prepared-plan modes and matches the baseline identities. Use
+  `EXPLAIN_PLAN_CACHE_MODE=auto` to capture PostgreSQL's choice for a diagnostic run.
   The [slowdown gate](../../../../backend/scripts/explain-analyze/generic-plan-regressions.mts)
   requires a material increase in execution time on both capture passes so a single noisy timing
   sample or a large ratio on a tiny query does not block CI.
@@ -74,9 +75,15 @@ the timeout as a query-plan failure or rerunning the job.
 
 ## Gates
 
-- **CI identity gotcha.** CI always runs compare mode, so identities carry the plan mode suffix and
-  a baseline key ending in `auto` is silently inert in CI. A real entry needs both the custom and
-  generic keys; copy the identity from a CI artifact rather than local output.
+- **Shared buffers per returned row.** The check measures execution-root shared hits plus reads
+  per returned row. Empty results and writes without `RETURNING` use one row. Both captures must
+  exceed four times the greater of 128 buffers per row or the measured bound for that capture.
+  The margin accommodates changes in plan, touched pages, and output cardinality. The baseline
+  records measured overages and their dominant plan operations. Remove entries as the captures
+  come under the common budget. [Buffer criteria](../../../../backend/scripts/explain-analyze/buffer-gate.mts) · [Tracked overages](https://github.com/vouchington/vouchington/issues/7665)
+- **Plan mode in CI baseline identities.** CI runs compare mode, so an `auto` baseline key has no
+  effect there. For the buffer baseline, record only the plan modes with confirmed overages.
+  Copy each exact identity from a compare-mode capture.
 - Materialized views cannot be explained through `REFRESH`, so their scenarios explain the defining
   query from `pg_get_viewdef`.
 

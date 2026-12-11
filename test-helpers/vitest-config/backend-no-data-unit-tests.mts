@@ -25,6 +25,7 @@ export const backendNoDataUnitTestFiles = [
   'backend/scripts/stripe-listen/listener.test.mts',
   'backend/scripts/stripe-listen/parser.test.mts',
   'backend/scripts/explain-analyze/analyze-command.test.mts',
+  'backend/scripts/explain-analyze/buffer-gate.test.mts',
   'backend/scripts/explain-analyze/local-explain-lock.test.mts',
   'backend/scripts/explain-analyze/pruning/migration-command-failure.test.mts',
   'backend/scripts/explain-analyze/pruning/migration-control-clients.test.mts',
