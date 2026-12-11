@@ -69,9 +69,7 @@ describe('monthly partition retirement', () => {
   })
 
   it('refuses all managed children without detaching them when the window has not elapsed', async () => {
-    const page = await cleanupPartitions(new Date('1900-01-01T00:00:00.000Z'), {
-      feedbackBatchSize: 500,
-    })
+    const page = await cleanupPartitions(new Date('1900-01-01T00:00:00.000Z'), {})
 
     expect(page.outcomes.length).toBeGreaterThan(0)
     expect(page.outcomes.every(outcome => outcome.outcome === 'refused')).toBe(true)
@@ -90,7 +88,6 @@ describe('monthly partition retirement', () => {
           upperBound: new Date('1800-02-01T00:00:00.000Z'),
         },
         now,
-        500,
         fixture.begin,
       ),
     ).resolves.toEqual({
@@ -105,7 +102,7 @@ describe('monthly partition retirement', () => {
     await expect(fixture.readMarkdown()).resolves.toBe(fixture.originalMarkdown)
   })
   it('treats a NOWAIT lock conflict as a normal refusal without reporting it', async () => {
-    const partition = 'topic_revisions__p_1999_12'
+    const partition = 'ai_usage_records__p_1999_12'
     const fixture = await createPartitionRetirementFailureFixture({
       lockStatementPrefix: '/* cleanupPartitions:lockReference */',
       failure: Object.assign(new Error('lock unavailable'), { code: '55P03' }),
@@ -115,23 +112,22 @@ describe('monthly partition retirement', () => {
     await expect(
       retireMonthlyPartitionCandidate(
         {
-          table: 'topic_revisions',
+          table: 'ai_usage_records',
           partition,
           upperBound: new Date('2000-01-01T00:00:00.000Z'),
         },
         new Date('2013-01-15T00:00:00.000Z'),
-        500,
         fixture.begin,
       ),
     ).resolves.toEqual({
-      table: 'topic_revisions',
+      table: 'ai_usage_records',
       partition,
       outcome: 'refused',
       reason: 'lock-contention',
     })
-    expect(fixture.statements).toEqual([
-      '/* cleanupPartitions:lockReference */ LOCK TABLE topics, users IN ACCESS EXCLUSIVE MODE NOWAIT',
-    ])
+    expect(fixture.statements).toContain(
+      '/* cleanupPartitions:lockReference */ LOCK TABLE ai_usage_provider_response_keys, communities, posts, classifier_run_identities, ai_service_tiers, currencies IN ACCESS EXCLUSIVE MODE NOWAIT',
+    )
     expect(sentryCaptureExceptionMock.mock.calls).toHaveLength(captureOffset)
     await expect(fixture.readMarkdown()).resolves.toBe(fixture.originalMarkdown)
   })

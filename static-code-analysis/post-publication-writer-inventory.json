@@ -70,6 +70,10 @@
       "reason": "deletes superseded RSS setting history while retaining each current feed decision; it does not change projected feed publication state"
     },
     {
+      "path": "backend/services/data-retention/cleanup-monthly-content-history.mts",
+      "reason": "retires revision and decision history by age; current publication is stored separately on posts and community publications"
+    },
+    {
       "path": "backend/services/data-retention/cleanup-moderation-delete-sanctions.mts",
       "reason": "deletes only lifted user suspensions after twelve months; active suspensions that affect publication remain untouched"
     },

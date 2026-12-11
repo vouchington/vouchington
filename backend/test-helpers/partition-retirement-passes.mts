@@ -136,7 +136,6 @@ export function retireOnceWithSchedulerPasses(
         candidate,
         policy,
         referenceDate,
-        1,
         10,
       )
       await transaction.commit()

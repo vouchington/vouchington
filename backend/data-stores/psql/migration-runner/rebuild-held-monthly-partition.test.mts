@@ -33,7 +33,6 @@ describe('held partition rebuild: mcp call audit', () => {
     const referenceDate = new Date(janStart.getTime() + (31 + 333 + 1) * 86_400_000)
     const run = (maxHeldRows: number) =>
       cleanupPartitionsWithSchedulerPasses(referenceDate, {
-        feedbackBatchSize: 1,
         mcpCallAuditRetentionDays: 333,
         maxHeldRows,
         target: { table: MCP_CALL_AUDIT, monthStart: janStart },

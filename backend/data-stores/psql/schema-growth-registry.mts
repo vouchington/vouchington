@@ -41,6 +41,12 @@ const monthlyRange = (key: string): PartitionPolicy => ({
   accessClass: 'retention-window',
 })
 
+const rowRetentionRange = (key: string): PartitionPolicy => ({
+  ...defaultRange(key),
+  retentionOwner: 'runDataRetentionCleanup',
+  accessClass: 'retention-window',
+})
+
 const operatorRetentionRange = (key: string): PartitionPolicy => ({
   strategy: 'RANGE',
   key,
@@ -78,21 +84,14 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
   ['copyright_restriction_administrator_lifts', monthlyRange('id')],
   ['copyright_repeat_infringer_dispositions', monthlyRange('id')],
   ['copyright_repeat_infringer_reviews', monthlyRange('id')],
-  ['post_revisions', monthlyRange('id')],
-  ['topic_revisions', monthlyRange('id')],
+  ['post_revisions', rowRetentionRange('id')],
+  ['topic_revisions', rowRetentionRange('id')],
   ['ai_usage_records', monthlyRange('id')],
   ['reporting_source_day_events', monthlyRange('id')],
-  ['post_clearance_changes', monthlyRange('id')],
+  ['post_clearance_changes', rowRetentionRange('id')],
   ['mcp_call_audit_events', monthlyRange('id')],
-  ['community_post_review_changes', monthlyRange('id')],
-  [
-    'review_dispute_lifecycle_changes',
-    {
-      ...defaultRange('id'),
-      accessClass: 'retention-window',
-      retentionOwner: 'runDataRetentionCleanup',
-    },
-  ],
+  ['community_post_review_changes', rowRetentionRange('id')],
+  ['review_dispute_lifecycle_changes', rowRetentionRange('id')],
   [
     'user_sessions',
     {

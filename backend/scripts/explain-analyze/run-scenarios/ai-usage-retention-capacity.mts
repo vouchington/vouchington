@@ -109,7 +109,6 @@ export async function runAiUsageRetentionCapacityScenario() {
         const result = await cleanupPartitionsWithSchedulerPasses(
           now,
           {
-            feedbackBatchSize: 1,
             maxHeldRows: 1,
             scheduledAiUsageRebuild: true,
             target: { table: records, monthStart: july },

@@ -146,8 +146,9 @@ CREATE INDEX IF NOT EXISTS idx_moderation_training_feedbacks__moderation_report_
   ON moderation_training_feedbacks (moderation_report_id)
   WHERE moderation_report_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_moderation_training_feedbacks__post_clearance_change_id
-  ON moderation_training_feedbacks (post_clearance_change_id, id)
+-- The clearance writer records one training label for each change.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_moderation_training_feedbacks__post_clearance_change_id
+  ON moderation_training_feedbacks (post_clearance_change_id)
   WHERE post_clearance_change_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_moderation_training_feedbacks__review_dispute_id

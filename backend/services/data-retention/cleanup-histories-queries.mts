@@ -1,3 +1,4 @@
+import { deleteExpiredContentHistory } from './cleanup-monthly-content-history.mts'
 import {
   deleteExpiredMembershipChanges,
   deleteExpiredReviewDisputeChanges,
@@ -9,12 +10,12 @@ import {
   getConfigHistoryRetainedRevisions,
 } from './history-retained-revisions.mts'
 import { getRetentionCutoffDate } from './cleanup-options.mts'
-import { deleteExpiredMembershipLineageBindings } from './cleanup-membership-lineage.mts'
-import type { HistoryKind } from './cleanup-histories-candidates.mts'
 import {
-  lockRefundAttributionAccounts,
-  lockTrustedFlaggerChainAccounts,
-} from './cleanup-histories-account-locks.mts'
+  deleteExpiredMembershipLineageBindings,
+  deleteExpiredMembershipRefundAttributions,
+} from './cleanup-membership-lineage.mts'
+import type { HistoryKind } from './cleanup-histories-candidates.mts'
+import { lockTrustedFlaggerChainAccounts } from './cleanup-histories-account-locks.mts'
 
 /** Mutate only candidate ids; per-key probes stop at the owner-approved rank. */
 export async function mutatePage(
@@ -103,38 +104,17 @@ export async function mutatePage(
       )
       return result.rowCount ?? 0
     }
+    case 'post_revisions':
+    case 'topic_revisions':
+    case 'post_clearance_changes':
+    case 'community_post_review_changes':
+      return deleteExpiredContentHistory(query, kind, ids, cutoff)
     case 'membership_changes':
       return deleteExpiredMembershipChanges(query, ids, cutoff)
     case 'review_dispute_lifecycle_changes':
       return deleteExpiredReviewDisputeChanges(query, ids, cutoff, now)
-    case 'membership_refund_attributions': {
-      await lockRefundAttributionAccounts(query, ids)
-      const result = await query(
-        `/* deleteExpiredMembershipRefundAttributions */
-         DELETE FROM membership_refund_attributions AS attribution
-         USING membership_lineage_bindings AS binding
-         WHERE attribution.latest_change_id = ANY($1::uuid[])
-           AND binding.id = attribution.membership_lineage_binding_id
-           AND binding.released_at IS NOT NULL
-           AND binding.released_at < $2::timestamptz
-           AND NOT EXISTS (
-             SELECT 1 FROM membership_changes change
-             WHERE change.id = attribution.latest_change_id
-           )
-           AND NOT EXISTS (
-             SELECT 1 FROM membership_operations operation
-             WHERE operation.membership_lineage_binding_id = attribution.membership_lineage_binding_id
-               AND operation.completed_at IS NULL
-           )
-           AND NOT EXISTS (
-             SELECT 1 FROM user_legal_preservation_holds preservation_hold
-             WHERE preservation_hold.account_user_id = attribution.user_id
-               AND preservation_hold.released_at IS NULL
-           )`,
-        [ids, cutoff],
-      )
-      return result.rowCount ?? 0
-    }
+    case 'membership_refund_attributions':
+      return deleteExpiredMembershipRefundAttributions(query, ids, cutoff)
     case 'membership_lineage_bindings':
       return deleteExpiredMembershipLineageBindings(query, ids, cutoff)
     case 'copyright_trusted_flagger_changes': {

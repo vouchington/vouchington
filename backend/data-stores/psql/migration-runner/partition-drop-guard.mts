@@ -16,7 +16,6 @@ export type PartitionDropRefusal =
   | 'inside-retention'
   | 'legal-hold'
   | 'in-flight'
-  | 'feedback-references-pending'
 export type PartitionDropStatusReason = PartitionDropRefusal | 'check-pending'
 
 export type PartitionDropCandidate = {

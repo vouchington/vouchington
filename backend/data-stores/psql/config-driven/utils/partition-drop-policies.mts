@@ -81,32 +81,6 @@ const CLASSIFIER_RESULT_POLICIES: PolicyEntry[] = CLASSIFIER_RESULT_PARTITION_TA
   },
 ])
 
-// Owner-approved minimum for both transition histories. Retire only complete calendar months.
-// retirementReferenceTables lists every table on either side of the history table's foreign keys
-// (outbound references and inbound referencing tables, per the schema snapshot). They are locked
-// first so FK teardown cannot invert the lock order (see guard-and-retire-monthly-partition.mts).
-const TRANSITION_HISTORY_REFERENCES: Readonly<Record<string, readonly string[]>> = {
-  post_clearance_changes: ['moderation_training_feedbacks', 'posts', 'retained_user_identities'],
-  community_post_review_changes: [
-    'communities',
-    'community_post_reviews',
-    'retained_user_identities',
-  ],
-}
-
-const TRANSITION_HISTORY_POLICIES: PolicyEntry[] = Object.entries(
-  TRANSITION_HISTORY_REFERENCES,
-).map(([table, retirementReferenceTables]) => [
-  table,
-  {
-    minimumRetentionDays: null,
-    minimumRetentionMonths: 72,
-    legalBasis: 'docs/overview/architecture/partitioning-strategy.md',
-    legalHoldAccountColumn: 'post_author_user_id',
-    retirementReferenceTables,
-  },
-])
-
 /**
  * A null minimum makes retirement fail closed until the table owner chooses a window. A later
  * entry replaces an earlier entry for the same table.
@@ -139,24 +113,6 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
       ],
     },
   ],
-  [
-    'topic_revisions',
-    {
-      minimumRetentionDays: null,
-      minimumRetentionMonths: 12,
-      legalBasis: 'docs/overview/architecture/partitioning-strategy.md',
-      retirementReferenceTables: ['topics', 'users'],
-    },
-  ],
-  [
-    'post_revisions',
-    {
-      minimumRetentionDays: null,
-      minimumRetentionMonths: 72,
-      legalBasis: 'docs/overview/architecture/partitioning-strategy.md',
-      retirementReferenceTables: ['posts', 'users'],
-    },
-  ],
   // Retires under the clamped privacy-policy window (<= 333 days); legal rationale lives separately.
   [
     MCP_CALL_AUDIT,
@@ -166,5 +122,4 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
       legalHoldAccountColumn: 'actor_user_id',
     },
   ],
-  ...TRANSITION_HISTORY_POLICIES,
 ])

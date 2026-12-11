@@ -40,11 +40,6 @@ const generators: Record<string, () => Promise<() => string>> = {
     const { default: generate } = await import('../config-driven/0010-00-03-seed-categorizer.mts')
     return generate
   },
-  '0020-00-01-entity-history-partitions.mts': async () => {
-    const { default: generate } =
-      await import('../config-driven/0020-00-01-entity-history-partitions.mts')
-    return generate
-  },
   '0030-00-05-crawl-partitions.mts': async () => {
     const { default: generate } = await import('../config-driven/0030-00-05-crawl-partitions.mts')
     return generate

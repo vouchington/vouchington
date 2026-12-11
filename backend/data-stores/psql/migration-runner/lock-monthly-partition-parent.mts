@@ -28,29 +28,9 @@ export async function lockRetirementReferenceTables(
 ): Promise<void> {
   const key = referenceTables.map(assertSafeSqlIdentifier).join(', ')
   switch (key) {
-    case 'moderation_training_feedbacks, posts, retained_user_identities':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE moderation_training_feedbacks, posts, retained_user_identities IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
-    case 'communities, community_post_reviews, retained_user_identities':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE communities, community_post_reviews, retained_user_identities IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
     case 'ai_usage_provider_response_keys, communities, posts, classifier_run_identities, ai_service_tiers, currencies':
       await transaction(
         '/* cleanupPartitions:lockReference */ LOCK TABLE ai_usage_provider_response_keys, communities, posts, classifier_run_identities, ai_service_tiers, currencies IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
-    case 'topics, users':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE topics, users IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
-    case 'posts, users':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE posts, users IN ACCESS EXCLUSIVE MODE NOWAIT',
       )
       return
     default:
@@ -83,45 +63,6 @@ async function lockCrawlMonthlyParent(
         useNowait
           ? '/* cleanupPartitions:lockParent */ LOCK TABLE rss_feed_crawls IN ACCESS EXCLUSIVE MODE NOWAIT'
           : '/* cleanupPartitions:lockParent */ LOCK TABLE rss_feed_crawls IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'post_revisions':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE post_revisions IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE post_revisions IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    default:
-      return false
-  }
-}
-
-async function lockModerationMonthlyParent(
-  transaction: QueryExecutor,
-  table: string,
-  useNowait: boolean,
-): Promise<boolean> {
-  switch (table) {
-    case 'topic_revisions':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE topic_revisions IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE topic_revisions IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'post_clearance_changes':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE post_clearance_changes IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE post_clearance_changes IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'community_post_review_changes':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE community_post_review_changes IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE community_post_review_changes IN ACCESS EXCLUSIVE MODE',
       )
       return true
     default:
@@ -167,7 +108,6 @@ export async function lockMonthlyPartitionParent(
   useNowait: boolean,
 ): Promise<void> {
   if (await lockCrawlMonthlyParent(transaction, table, useNowait)) return
-  if (await lockModerationMonthlyParent(transaction, table, useNowait)) return
   if (await lockOperationalMonthlyParent(transaction, table, useNowait)) return
   if (await lockCopyrightMonthlyParent(transaction, table, useNowait)) return
   throw new UnsupportedMonthlyPartitionLockError('unsupported_monthly_partition_parent', table)

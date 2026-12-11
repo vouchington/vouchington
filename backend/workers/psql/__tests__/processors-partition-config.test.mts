@@ -10,7 +10,7 @@ import processPsql from '../processors.mts'
 const cleanupPartitions = vi.fn<typeof cleanupPartitionsService>()
 
 describe('partition cleanup config', () => {
-  it('loads the bounded partition feedback page size before cleanup', async () => {
+  it('loads the audit retention config before cleanup', async () => {
     await dataRetentionConfig.waitForInitialization()
     const restoreFields = deleteDynamicConfigFieldsForTest(
       dataRetentionConfig,
@@ -28,12 +28,14 @@ describe('partition cleanup config', () => {
     const processing = processPsql('cleanupPartitions', undefined, { cleanupPartitions })
     try {
       expect(cleanupPartitions).not.toHaveBeenCalled()
-      overrideDynamicConfigFieldsForTest(dataRetentionConfig, { batch_size: 7 })
+      overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+        mcp_call_audit_retention_days: 200,
+      })
       initialized.resolve()
       await processing
       expect(cleanupPartitions).toHaveBeenCalledExactlyOnceWith(
         expect.any(Date),
-        expect.objectContaining({ feedbackBatchSize: 7 }),
+        expect.objectContaining({ mcpCallAuditRetentionDays: 200 }),
       )
     } finally {
       initialized.resolve()

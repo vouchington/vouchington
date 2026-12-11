@@ -45,6 +45,22 @@ export async function cleanupHistoryFixtureIds(kind: HistoryKind, ids: string[])
         sql`/* cleanTestReviewDisputeChanges */ DELETE FROM review_dispute_lifecycle_changes WHERE id = ANY(${ids}::uuid[])`,
       )
       break
+    case 'post_revisions':
+      await query(sql`/* cleanTestPostRevisions */
+        DELETE FROM post_revisions WHERE id = ANY(${ids}::uuid[])`)
+      break
+    case 'topic_revisions':
+      await query(sql`/* cleanTestTopicRevisions */
+        DELETE FROM topic_revisions WHERE id = ANY(${ids}::uuid[])`)
+      break
+    case 'post_clearance_changes':
+      await query(sql`/* cleanTestPostClearanceChanges */
+        DELETE FROM post_clearance_changes WHERE id = ANY(${ids}::uuid[])`)
+      break
+    case 'community_post_review_changes':
+      await query(sql`/* cleanTestCommunityPostReviewChanges */
+        DELETE FROM community_post_review_changes WHERE id = ANY(${ids}::uuid[])`)
+      break
     case 'membership_changes':
       await query(
         sql`/* cleanTestMembershipChanges */ DELETE FROM membership_changes WHERE id = ANY(${ids}::uuid[])`,

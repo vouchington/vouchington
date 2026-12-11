@@ -76,6 +76,14 @@ and the point at which producers can create references. The schema guard checks 
 references against the effective retirement policy and rejects unused retained exceptions.
 [Schema guard](../../../backend/data-stores/psql/__tests__/schema-partition-foreign-keys.test.mts)
 
+## Content history row retention
+
+Post revisions and clearance and community-review history expire after 72 months. Topic revisions
+expire after 12 months. A bounded monthly sweep preserves clearance and community-review changes
+for post authors under an open legal hold. Both tables stamp the author when a change is written.
+Current clearance remains on the post, and deleting clearance history clears the optional training
+feedback pointer through its foreign key.
+
 ## Operating Explicit Ranges
 
 A populated default overlaps every prospective range. Create a standalone matching table, move the

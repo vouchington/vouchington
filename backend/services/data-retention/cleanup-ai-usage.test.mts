@@ -92,7 +92,7 @@ describe('AI usage retention', () => {
     })
 
     const eligibility = february.getTime() + 180 * DAY_MS
-    const januaryOptions = { feedbackBatchSize: 1, target: targetMonth(january) }
+    const januaryOptions = { target: targetMonth(january) }
     await expect(
       cleanupPartitions(new Date(eligibility - 1), januaryOptions),
     ).resolves.toMatchObject({
@@ -103,7 +103,6 @@ describe('AI usage retention', () => {
     ).resolves.toMatchObject({ outcomes: [{ outcome: 'refused', reason: 'inside-retention' }] })
     await expect(
       cleanupPartitions(new Date(eligibility + DAY_MS), {
-        feedbackBatchSize: 1,
         target: targetMonth(february),
       }),
     ).resolves.toMatchObject({ outcomes: [{ outcome: 'refused', reason: 'inside-retention' }] })
@@ -186,7 +185,6 @@ describe('AI usage retention', () => {
     })
     const retire = (referenceDate: Date, maxHeldRows: number, scheduledAiUsageRebuild?: boolean) =>
       cleanupPartitions(referenceDate, {
-        feedbackBatchSize: 1,
         maxHeldRows,
         scheduledAiUsageRebuild,
         target: targetMonth(month),

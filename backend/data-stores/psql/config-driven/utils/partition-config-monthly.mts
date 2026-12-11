@@ -28,18 +28,6 @@ export const COPYRIGHT_HISTORY_PARTITION_TABLES: MonthlyPartitionTableConfig[] =
   monthlyPartitionTable(table, { pastMonths: 12, futureMonths: 2, retentionDays: 2192 }),
 )
 
-/** Topic revision history expires by whole monthly child after twelve calendar months. */
-export const TOPIC_REVISION_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
-  monthlyPartitionTable('topic_revisions', { retentionDays: 0, futureMonths: 2 }),
-]
-
-// retentionDays: 0 marks both revision tables for filterRetainedMonthlyPartitionTables;
-// PARTITION_DROP_POLICIES.minimumRetentionMonths sets their real windows.
-/** Post revision history expires by whole monthly child after 72 calendar months. */
-export const POST_REVISION_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
-  monthlyPartitionTable('post_revisions', { retentionDays: 0, futureMonths: 2 }),
-]
-
 /**
  * Crawl tables - partitioned by UUIDv7 timestamp
  * Monthly partitions for 30-day retention via partition drop
@@ -60,16 +48,6 @@ export const CRAWL_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
 /** Per-call evidence is folded in bounded pages before its whole monthly child is retired. */
 export const AI_USAGE_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   monthlyPartitionTable('ai_usage_records', { retentionDays: 180 }),
-]
-
-/**
- * Monthly decision history is retired by whole guarded partitions after six years.
- * `retentionDays: 0` admits these tables to the shared monthly catalog selector;
- * the local drop guard enforces the exact 72-calendar-month minimum.
- */
-export const DECISION_HISTORY_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
-  monthlyPartitionTable('post_clearance_changes', { retentionDays: 0, futureMonths: 2 }),
-  monthlyPartitionTable('community_post_review_changes', { retentionDays: 0, futureMonths: 2 }),
 ]
 
 /** The drop policy uses days supplied by data-retention-config (clamped to the privacy ceiling). */

@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
 import { cleanupPartitions } from '@data-stores/psql/migrate'
 import { enqueueCleanupPartitionsContinuation } from '@queues/psql/enqueues'
-import { getDataRetentionLimits } from '@services/data-retention/config'
 import { loadMonthlyPartitionRetentionOverrides } from '@services/data-retention/monthly-partition-retention'
 import {
   getPartitionCleanupLimit,
@@ -31,7 +30,6 @@ export async function processMonthlyPartitionCleanup(
   const partitionResult = await (dependencies?.cleanupPartitions ?? cleanupPartitions)(
     partitionReferenceDate,
     {
-      feedbackBatchSize: getDataRetentionLimits().batchSize,
       limit: getPartitionCleanupLimit(),
       maxHeldRows: getPartitionCleanupMaxHeldRows(),
       after: continuation?.after,

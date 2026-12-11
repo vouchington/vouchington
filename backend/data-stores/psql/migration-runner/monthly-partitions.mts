@@ -1,10 +1,7 @@
 import onError from '@modules/on-error'
 import { createMonthlyPartitions as createPlatformMonthlyPartitions } from '@vouchington/postgres/partitions'
 import { ALL_MONTHLY_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
-import {
-  AI_USAGE_RECORDS,
-  PARTITION_DROP_POLICIES,
-} from '../config-driven/utils/partition-drop-policies.mts'
+import { AI_USAGE_RECORDS } from '../config-driven/utils/partition-drop-policies.mts'
 import {
   resolvePartitionDropPolicy,
   type MonthlyPartitionRetentionOverrides,
@@ -16,10 +13,6 @@ import {
   canRetireMonthlyPartitionConcurrently,
   retireMonthlyPartitionConcurrently,
 } from './concurrent-monthly-retirement.mts'
-import {
-  createPostClearancePartitions,
-  POST_CLEARANCE_CHANGES,
-} from './create-post-clearance-partitions.mts'
 import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
 import { getPartitionDropAgeRefusal, type PartitionDropCandidate } from './partition-drop-guard.mts'
 import {
@@ -31,19 +24,11 @@ import {
 } from './monthly-partition-candidates.mts'
 const DEFAULT_PARTITION_CLEANUP_LIMIT = 5
 export async function createMonthlyPartitions(): Promise<void> {
-  const clearance = ALL_MONTHLY_PARTITION_TABLES.find(
-    table => table.table === POST_CLEARANCE_CHANGES,
-  )
-  const others = ALL_MONTHLY_PARTITION_TABLES.filter(
-    table => table.table !== POST_CLEARANCE_CHANGES,
-  )
-  if (others.length > 0) await createPlatformMonthlyPartitions(write, { tables: others })
-  if (clearance) await createPostClearancePartitions(clearance)
+  await createPlatformMonthlyPartitions(write, { tables: ALL_MONTHLY_PARTITION_TABLES })
 }
 export async function cleanupPartitions(
   referenceDate: Date,
   options: {
-    feedbackBatchSize: number
     limit?: number
     after?: PartitionCleanupCursor
     query?: QueryExecutor
@@ -56,7 +41,6 @@ export async function cleanupPartitions(
     retireMonthlyPartitionCandidate(
       candidate,
       referenceDate,
-      options.feedbackBatchSize,
       beginTransaction,
       options,
       candidate.table === AI_USAGE_RECORDS && options.scheduledAiUsageRebuild !== true
@@ -69,12 +53,8 @@ export async function cleanupPartitions(
       options.target.monthStart,
       options.query ?? write,
     )
-    const outcomes = await retireMonthlyDropCandidates(
-      candidates,
-      referenceDate,
-      options.feedbackBatchSize,
-      retireOne,
-    )
+    // no-mistakes-disable-next-line query-reached-per-item: an operator target selects a single attached child and retires it in its own transaction.
+    const outcomes = await retirePartitionsSequentially(candidates, retireOne)
     return { outcomes, hasMore: false }
   }
   const page = await listMonthlyDropCandidates(
@@ -82,52 +62,10 @@ export async function cleanupPartitions(
     options.limit ?? DEFAULT_PARTITION_CLEANUP_LIMIT,
     options.after,
   )
-  const outcomes = await retireMonthlyDropCandidates(
-    page.candidates,
-    referenceDate,
-    options.feedbackBatchSize,
-    retireOne,
-  )
+  // no-mistakes-disable-next-line query-reached-per-item: the bounded page retires children in dependency order with a separate commit or rollback for each child.
+  const outcomes = await retirePartitionsSequentially(page.candidates, retireOne)
   for (const outcome of outcomes) console.info('Partition cleanup:', outcome)
   return { outcomes, hasMore: page.hasMore, nextCursor: page.nextCursor }
-}
-
-export async function retireMonthlyDropCandidates(
-  candidates: readonly PartitionDropCandidate[],
-  referenceDate: Date,
-  feedbackBatchSize: number,
-  retireOne: (candidate: PartitionDropCandidate) => Promise<PartitionDropOutcome> = candidate =>
-    retireMonthlyPartitionCandidate(candidate, referenceDate, feedbackBatchSize),
-): Promise<PartitionDropOutcome[]> {
-  let clearanceBatchUsed = false
-  return retirePartitionsSequentially(candidates, async candidate => {
-    const eligibleClearance =
-      candidate.table === 'post_clearance_changes' &&
-      !getPartitionDropAgeRefusal(
-        candidate,
-        PARTITION_DROP_POLICIES[candidate.table],
-        referenceDate,
-      )
-    if (eligibleClearance && clearanceBatchUsed) {
-      return {
-        table: candidate.table,
-        partition: candidate.partition,
-        outcome: 'refused',
-        reason: 'feedback-references-pending',
-      }
-    }
-    const outcome = await retireOne(candidate)
-    // An error may occur after the bounded update and roll back. Conservatively stop this page.
-    if (
-      eligibleClearance &&
-      (outcome.outcome === 'dropped' ||
-        outcome.outcome === 'compacted' ||
-        outcome.reason === 'feedback-references-pending' ||
-        outcome.reason === 'retirement-error')
-    )
-      clearanceBatchUsed = true
-    return outcome
-  })
 }
 
 /** Retire one child transaction at a time; the next child starts only after the last settles. */
@@ -147,7 +85,6 @@ export async function retirePartitionsSequentially(
 export async function retireMonthlyPartitionCandidate(
   candidate: PartitionDropCandidate,
   referenceDate: Date,
-  feedbackBatchSize: number,
   begin: typeof beginTransaction = beginTransaction,
   retention?: MonthlyPartitionRetentionOverrides,
   maxHeldRows?: number,
@@ -170,7 +107,6 @@ export async function retireMonthlyPartitionCandidate(
       candidate,
       policy,
       referenceDate,
-      feedbackBatchSize,
       maxHeldRows,
     )
     if (reason === 'compacted') {
@@ -179,7 +115,6 @@ export async function retireMonthlyPartitionCandidate(
     }
     if (reason === 'held-rows-over-cap') return { ...base, outcome: 'refused', reason, maxHeldRows }
     if (reason) {
-      if (reason === 'feedback-references-pending') await transaction.commit()
       return { ...base, outcome: 'refused', reason }
     }
     await transaction.commit()

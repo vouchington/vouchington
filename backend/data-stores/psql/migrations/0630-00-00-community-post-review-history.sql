@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS community_post_review_changes (
   CHECK (is_platform_override OR private_note IS NULL),
   CHECK (NOT is_platform_override OR (changed_by_id IS NOT NULL AND reason_code IS NOT NULL))
 ) PARTITION BY RANGE (id);
+CREATE TABLE IF NOT EXISTS community_post_review_changes_default PARTITION OF community_post_review_changes DEFAULT;
 
 CREATE INDEX IF NOT EXISTS idx_community_post_review_changes__post_id__id
 ON community_post_review_changes (post_id, id DESC);
@@ -28,8 +29,8 @@ CREATE INDEX IF NOT EXISTS idx_community_post_review_changes__changed_by_id
 ON community_post_review_changes (changed_by_id);
 
 COMMENT ON TABLE community_post_review_changes IS 'Append-only audit history for community publication decisions and platform overrides.
-Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers the post author account.
-Retention owner: cleanupPartitions (monthly partition retirement), community publication review';
+Retention window: 72 calendar months. The retention sweep deletes rows past that minimum, and never while an open legal preservation hold covers the post author account.
+Retention owner: runDataRetentionCleanup, community publication review';
 COMMENT ON COLUMN community_post_review_changes.community_id IS 'Community whose publication decision changed.';
 COMMENT ON COLUMN community_post_review_changes.post_id IS 'Community post whose publication decision changed.';
 COMMENT ON COLUMN community_post_review_changes.post_author_user_id IS 'Retained identity of the post author when this decision occurred, or NULL for an authorless post; populated from posts by the insert trigger.';
