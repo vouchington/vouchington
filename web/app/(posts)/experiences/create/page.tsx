@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
+import { findExperienceTemplateKey } from '@ts-shared/experiences'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import {
   getMyFinancialProfile,
@@ -31,6 +32,9 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
   const t = await getTranslations()
   const params = await searchParams
   const topicId = typeof params.topic_id === 'string' ? params.topic_id : undefined
+  const initialExperienceTemplateKey = findExperienceTemplateKey(
+    typeof params.template === 'string' ? params.template : undefined,
+  )
   const followUpId = typeof params.follow_up_to === 'string' ? params.follow_up_to : undefined
   const requestedCommunitySlug = typeof params.community === 'string' ? params.community : undefined
 
@@ -107,6 +111,7 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
             experienceSubjectOptions={subjectsData ?? undefined}
             experienceProfileSubject={followUpData?.experience_subject}
             initialExperienceTopic={initialExperienceTopic}
+            initialExperienceTemplateKey={initialExperienceTemplateKey}
             experienceFollowUp={
               followUp ? { id: followUp.id, isAnonymous: followUp.is_anonymous } : undefined
             }

@@ -1,7 +1,10 @@
 'use client'
 
 import type { Dispatch, SetStateAction } from 'react'
-import type { BuiltInExperienceTemplateKey } from '@ts-shared/experiences'
+import {
+  EXPERIENCE_TEMPLATE_LABELS,
+  type BuiltInExperienceTemplateKey,
+} from '@ts-shared/experiences'
 import type { CurrencyCode } from '@ts-shared/money'
 import type { FinancialProfile } from '@/types/my'
 import type { MyExperienceSubjectsResponseBody, PostResponseBody } from '@/types/api-responses'
@@ -121,6 +124,9 @@ export function ExperienceComposer({
         errors={errors}
         onPrimaryChange={format.handlePrimaryTopicChange}
       />
+      {tags.length === 0 && templateKey && (
+        <p className='font-medium'>{t(EXPERIENCE_TEMPLATE_LABELS[templateKey])}</p>
+      )}
       {tags.length > 0 && (
         <>
           <ExperienceReportFormatSelect

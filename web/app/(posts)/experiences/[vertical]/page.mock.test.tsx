@@ -1,9 +1,20 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
+import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
 import { describe, expect, it, vi } from 'vitest'
 import ExperiencesPage from '../page'
 import ExperienceLandingPage, { generateMetadata } from './page'
+
+vi.mock(import('@ts-shared/experiences'), async importOriginal => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    findExperienceTemplateForGuide: vi.fn<typeof findExperienceTemplateForGuide>(
+      actual.findExperienceTemplateForGuide,
+    ),
+  }
+})
 
 vi.mock(import('@/lib/i18n/use-translations'), async importOriginal => ({
   ...(await importOriginal()),
@@ -31,8 +42,18 @@ describe('experience landing page', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Credit card experiences' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Share your experience' })).toHaveAttribute(
       'href',
-      '/login?next=%2Fexperiences%2Fcreate',
+      '/login?next=%2Fexperiences%2Fcreate%3Ftemplate%3Dcredit_card',
     )
+  })
+
+  it('offers browsing when the guide has no registered posting template', async () => {
+    vi.mocked(findExperienceTemplateForGuide).mockReturnValueOnce(undefined)
+    render(await ExperienceLandingPage({ params: Promise.resolve({ vertical: 'universities' }) }))
+
+    expect(screen.queryByRole('link', { name: 'Share your experience' })).not.toBeInTheDocument()
+    const browseAction = screen.getAllByRole('link', { name: 'Browse experiences' }).at(-1)
+    expect(browseAction).toHaveAttribute('data-pw', 'button')
+    expect(browseAction).toHaveAttribute('href', '/experiences')
   })
 
   it('links to every guide from the Experiences feed', async () => {

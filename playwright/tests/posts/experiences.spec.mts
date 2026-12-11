@@ -42,7 +42,7 @@ test.describe('Experiences Page', () => {
     ).toBeVisible()
     await expect(page.getByRole('link', { name: 'Share your experience' })).toHaveAttribute(
       'href',
-      '/login?next=%2Fexperiences%2Fcreate',
+      '/login?next=%2Fexperiences%2Fcreate%3Ftemplate%3Dcredit_card',
     )
   })
 

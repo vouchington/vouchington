@@ -26,6 +26,7 @@ sitemap. Do not change one side without changing the other.
 ## Machine-Readable Discovery
 
 - Public experience guides under `/experiences/<vertical>` have matching `/md/experiences/<vertical>` documents from the same catalog copy. The guides use one canonical URL per vertical. Signed-out browsers and Markdown clients select a translation through `Accept-Language`.
+- An indexable topic's Experiences tab enters the sitemap and allows indexing at three public experiences by default. The sitemap and page metadata use the same `topic-experience-insights-config.index_minimum` setting. The page stays accessible with `noindex` below that minimum.
 - `/llms.txt`, `/.well-known/api-catalog`, and HTTP `Link` headers must advertise only public unauthenticated resources. The one exception is the exact-path agent-interface allowlist in [Agent Access](../platform/agent-access.md): discovery documents may name those authenticated interfaces, and `Link` headers never do.
 - Do not include any other authenticated/private routes, internal URLs, or bearer-token query strings such as RSS `apikey`.
 - RSS endpoints may support API keys for identity rate limiting, but discovery surfaces must use only anonymous public feed URLs.

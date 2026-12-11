@@ -54,6 +54,18 @@ describe('getInitialStructuredData', () => {
     })
   })
 
+  it('seeds a guide’s financial template from the profile before the topic is chosen', () => {
+    expect(
+      getInitialStructuredData({
+        initialExperienceTemplateKey: 'credit_card',
+        userFinancialProfile: {
+          currency: 'cad',
+          credit_score_range: '740-799',
+        } as FinancialProfile,
+      }),
+    ).toEqual({ currency: 'cad', credit_score_range: '740-799' })
+  })
+
   it('seeds the profile credit score the form already displays', () => {
     expect(
       getInitialStructuredData({

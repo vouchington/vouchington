@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
+import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import { experienceLandingPath, findExperienceLandingSlug } from '@ts-shared/route-classification'
 import { PageWithAside } from '@/components/page-with-aside'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -48,8 +49,10 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
       { name: copy.title, path },
     ],
   })
-  const canShareInVertical = slug === 'credit-cards' || slug === 'bank-accounts'
-  const shareHref = user ? '/experiences/create' : buildLoginHref({ next: '/experiences/create' })
+  const templateKey = findExperienceTemplateForGuide(slug)
+  const createHref =
+    templateKey && `/experiences/create?${new URLSearchParams({ template: templateKey })}`
+  const shareHref = createHref && (user ? createHref : buildLoginHref({ next: createHref }))
 
   return (
     <PageWithAside>
@@ -62,7 +65,7 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
           <p className='max-w-prose text-lg text-muted-foreground'>{copy.description}</p>
           <p className='max-w-prose'>{copy.whatIsExperience}</p>
           <div className='flex flex-wrap gap-3'>
-            {canShareInVertical && (
+            {shareHref && (
               <Button
                 asChild
                 size='touch'

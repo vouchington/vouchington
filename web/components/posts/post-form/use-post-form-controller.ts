@@ -16,31 +16,33 @@ import { usePostFormCommunity } from './use-post-form-community'
 
 const emptyRelatedUrls: NonNullable<PostFormProps['initialRelatedUrls']> = []
 
-export function usePostFormController({
-  postType,
-  post,
-  initialRelatedUrls = emptyRelatedUrls,
-  userFinancialProfile,
-  initialFinancialProfileLoadFailed = false,
-  currentUserId,
-  currentUserName,
-  experienceSubjectOptions,
-  canManageExperienceProfile,
-  experienceProfileSubject,
-  isAdmin = false,
-  initialReviewTopic,
-  initialReviewExperiences,
-  initialExperienceTopic,
-  experienceFollowUp,
-  initialDiscussionCategories,
-  communityId,
-  communitySlug,
-  communityVisibility,
-  communityPendingRedirectPath,
-  initialCommunitySlug,
-  communityOptions,
-  onSubmitted,
-}: PostFormProps) {
+export function usePostFormController(props: PostFormProps) {
+  const {
+    postType,
+    post,
+    initialRelatedUrls = emptyRelatedUrls,
+    userFinancialProfile,
+    initialFinancialProfileLoadFailed = false,
+    currentUserId,
+    currentUserName,
+    experienceSubjectOptions,
+    canManageExperienceProfile,
+    experienceProfileSubject,
+    isAdmin = false,
+    initialReviewTopic,
+    initialReviewExperiences,
+    initialExperienceTopic,
+    initialExperienceTemplateKey,
+    experienceFollowUp,
+    initialDiscussionCategories,
+    communityId,
+    communitySlug,
+    communityVisibility,
+    communityPendingRedirectPath,
+    initialCommunitySlug,
+    communityOptions,
+    onSubmitted,
+  } = props
   const { back, push } = useRouter()
   const isEdit = post !== undefined
   const canManageProfile = canManageExperienceProfile ?? !isEdit
@@ -61,11 +63,11 @@ export function usePostFormController({
   const [experienceTemplateKey, setExperienceTemplateKey] = useState<ExperienceTemplateKey | null>(
     post
       ? ((post.experience_template_key as ExperienceTemplateKey | null) ?? null)
-      : (initialExperienceTopic?.vertical ?? null),
+      : ((initialExperienceTopic
+          ? initialExperienceTopic.vertical
+          : initialExperienceTemplateKey) ?? null),
   )
-  const [structuredData, setStructuredData] = useState(() =>
-    getInitialStructuredData({ post, initialExperienceTopic, userFinancialProfile }),
-  )
+  const [structuredData, setStructuredData] = useState(() => getInitialStructuredData(props))
   const [experienceFieldErrors, setExperienceFieldErrors] = useState<ExperienceFieldErrors>({})
   const [isAnonymous, setIsAnonymous] = useState(
     experienceFollowUp?.isAnonymous ?? post?.is_anonymous ?? false,
