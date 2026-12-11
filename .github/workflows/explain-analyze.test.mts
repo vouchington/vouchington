@@ -10,12 +10,13 @@ type Step = {
   env?: Record<string, string>
   if?: string
   run?: string
+  'timeout-minutes'?: number
   uses?: string
   with?: Record<string, string>
 }
 
 type Workflow = {
-  jobs: Record<'seed-explain' | 'explain-analyze', { steps: Step[] }>
+  jobs: Record<'seed-explain' | 'explain-analyze', { steps: Step[]; 'timeout-minutes': number }>
 }
 
 const ANCHOR_ENV = 'EXPLAIN_SEED_ANCHOR_DATE'
@@ -74,8 +75,9 @@ describe('explain-analyze native coverage', () => {
 })
 
 describe('explain-analyze seed artifact', () => {
-  it('passes the seed download speed floor through to the download script', () => {
-    const download = explainJobs()['explain-analyze'].steps.find(
+  it('passes the resume settings through and leaves time for retries within the job', () => {
+    const job = explainJobs()['explain-analyze']
+    const download = job.steps.find(
       step => step.with?.name === 'explain-seeded-postgres-${{ github.run_id }}',
     )
     const actionPath = './.github/actions/download-artifact'
@@ -87,10 +89,15 @@ describe('explain-analyze seed artifact', () => {
     )
 
     expect(download?.uses).toBe(actionPath)
+    expect(download?.with?.resume).toBe('true')
     expect(download?.with?.['minimum-speed-bytes-per-second']).toBe('1')
+    expect(script?.env?.ARTIFACT_RESUME).toBe('${{ inputs.resume }}')
     expect(script?.env?.ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND).toBe(
       '${{ inputs.minimum-speed-bytes-per-second }}',
     )
+    const stepSeconds = (download?.['timeout-minutes'] ?? 0) * 60
+    expect(stepSeconds).toBeGreaterThan(3 * 150 + 15 + 67)
+    expect(stepSeconds).toBeLessThan(job['timeout-minutes'] * 60)
   })
 })
 

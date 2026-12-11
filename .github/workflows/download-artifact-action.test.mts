@@ -37,9 +37,14 @@ function setup(artifacts: Fixture[], hiddenListCalls = 0) {
   writeFileSync(join(root, 'lagging.json'), JSON.stringify({ artifacts: served.slice(0, -1) }))
   const curl = `#!/usr/bin/env bash
 echo "$@" >> "${root}/curl.log"
-out=''; url=''
+out=''; url=''; resume=false
 while [ $# -gt 0 ]; do
-  case "$1" in -o|--output) out="$2"; shift 2;; http*) url="$1"; shift;; *) shift;; esac
+  case "$1" in
+    -o|--output) out="$2"; shift 2;;
+    --continue-at) [ "$2" = '-' ] || exit 2; resume=true; shift 2;;
+    http*) url="$1"; shift;;
+    *) shift;;
+  esac
 done
 case "$url" in
   *"/artifacts?"*)
@@ -49,7 +54,17 @@ case "$url" in
     id="\${url%/zip}"
     n=$(( $(cat "${root}/zip.count" 2>/dev/null || echo 0) + 1 )); echo $n > "${root}/zip.count"
     status=$(sed -n "\${n}p" "${root}/zip.statuses" 2>/dev/null); status=\${status:-$(tail -n 1 "${root}/zip.statuses" 2>/dev/null)}; status=\${status:-200}
-    case "$status" in 2*) cp "${root}/\${id##*/}.zip" "$out"
+    zip="${root}/\${id##*/}.zip"
+    case "$status" in
+      stall)
+        if [ "$resume" = true ]; then printf 206; else head -c 64 "$zip" > "$out"; printf 200; fi
+        exit 28;;
+      206)
+        [ "$resume" = true ] && [ -s "$out" ] || exit 2
+        offset=$(wc -c < "$out")
+        tail -c "+$((offset + 1))" "$zip" >> "$out";;
+      200) [ "$resume" = false ] || { printf 200; exit 33; }
+      cp "$zip" "$out"
       if [ -e "${root}/corrupt-first" ] && [ $n -eq 1 ]; then echo corrupt >> "$out"; fi
       if [ -e "${root}/corrupt-always" ]; then echo corrupt >> "$out"; fi;; esac
     printf '%s' "$status";;
@@ -117,6 +132,24 @@ describe('download-artifact composite action', () => {
 
     expect(result.status).toBe(1)
     expect(existsSync(join(root, 'curl.log'))).toBe(false)
+  })
+
+  it.each([
+    ['resumes a partial archive', 'stall\n206', 2, 0, undefined],
+    ['restarts on a rejected range', 'stall\n200\n200', 3, 0, undefined],
+    ['rejects a bad digest after resuming', 'stall\n206\n200', 3, 1, `sha256:${'0'.repeat(64)}`],
+    ['stops after three stalled requests', 'stall', 3, 1, undefined],
+  ] as const)('%s', (_label, statuses, attempts, status, digest) => {
+    const { root, bin } = setup([{ id: 11, name: 'db', content: 'dump', digest }])
+    writeFileSync(join(root, 'zip.statuses'), `${statuses}\n`)
+    const result = run(root, bin, { ARTIFACT_NAME: 'db', ARTIFACT_RESUME: 'true' })
+    expect(result.status).toBe(status)
+    expect(Number(readFileSync(join(root, 'zip.count'), 'utf8'))).toBe(attempts)
+    expect(readFileSync(join(root, 'curl.log'), 'utf8')).toMatch(/--continue-at -.*--max-time 150/)
+    const output = join(root, 'out/file.txt')
+    const extracted = existsSync(output) ? readFileSync(output, 'utf8') : null
+    expect(extracted).toBe(status === 0 ? 'dump' : null)
+    expect(result.stderr.includes('checksum mismatch on 2 attempts')).toBe(digest !== undefined)
   })
 
   it('puts each pattern match in its own directory unless merging', () => {
