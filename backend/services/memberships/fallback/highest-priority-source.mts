@@ -31,7 +31,7 @@ export async function getHighestPriorityFallbackSource(
   while (true) {
     const cursorSourceId: string | null = afterSourceId
     // oxlint-disable-next-line no-await-in-loop -- keyset page advances sequentially through this user's fallback sources
-    const result: { rows: ValidFallbackSource[] } = await query<ValidFallbackSource>( // no-mistakes-disable-line query-reached-per-item: keyset pagination bounds each statement to DynamicConfig batchSize (hard max 5000), not total sources, and folds each page into bestNonQueued plus oldest queued grant per plan
+    const result: { rows: ValidFallbackSource[] } = await query<ValidFallbackSource>( // no-mistakes-disable-line query-reached-per-item: each capped page advances by source ID and folds into one best non-queued source plus one oldest queued grant per plan.
       sql`/* restoreFallbackAfterCurrentAccessEnds: sources */
         SELECT source.id AS membership_source_id, source_state.membership_product_id,
           source.source_kind, source_state.should_auto_renew, source_state.effective_at,

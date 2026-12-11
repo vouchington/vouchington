@@ -130,7 +130,7 @@ async function reconcileStripeMembershipCatalogBody(
   const { batchSize } = getMembershipWorkLimits()
   while (true) {
     // oxlint-disable no-await-in-loop -- bounded batch UPDATE retires superseded active Stripe mappings
-    // no-mistakes-disable-next-line query-reached-per-item: batched UPDATE retiring superseded Stripe catalog mappings in DynamicConfig batchSize pages (hard max 5000)
+    // no-mistakes-disable-next-line query-reached-per-item: each capped update removes superseded mappings from the next page while preserving the prices just published.
     const { rowCount } = await write(
       sql`/* reconcileStripeMembershipCatalog: retire superseded mappings */
         WITH target AS (
@@ -168,7 +168,7 @@ async function retireStripeCatalogMappings(
     const { batchSize } = getMembershipWorkLimits()
     while (true) {
       // oxlint-disable no-await-in-loop -- bounded batch UPDATE retires active Stripe mappings on reconciliation failure
-      // no-mistakes-disable-next-line query-reached-per-item: batched UPDATE retiring active Stripe catalog mappings on failure in DynamicConfig batchSize pages (hard max 5000)
+      // no-mistakes-disable-next-line query-reached-per-item: each capped update removes eligible mappings from the next page, preserving mappings refreshed since the failed attempt began.
       const { rowCount } = await write(
         sql`/* reconcileStripeMembershipCatalog: fail closed */
           UPDATE membership_provider_products

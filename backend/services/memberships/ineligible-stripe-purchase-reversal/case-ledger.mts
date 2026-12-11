@@ -35,7 +35,7 @@ export async function getReversalCaseTargetAllocations(
   while (true) {
     const cursorOperationId: string | null = afterOperationId
     // oxlint-disable-next-line no-await-in-loop -- keyset page advances sequentially through one reversal case's operations
-    const result: { rows: AllocationRow[] } = await query<AllocationRow>( // no-mistakes-disable-line query-reached-per-item: keyset pagination over one reversal case's operations in DynamicConfig batchSize pages (hard max 5000)
+    const result: { rows: AllocationRow[] } = await query<AllocationRow>( // no-mistakes-disable-line query-reached-per-item: each capped page resumes after the last operation ID so allocation can account for every prior operation on the case.
       sql`/* getReversalCaseTargetAllocations */
         SELECT operation.id AS "operationId",
           operation.idempotency_key AS "idempotencyKey",

@@ -41,19 +41,25 @@ describe('Google Play membership verification edge cases', () => {
     })
   })
 
-  it('rejects an otherwise valid purchase when no configured Google product matches', async () => {
-    const fixture = await createGooglePlayFixture()
-    const verification = await fixture.submit(`google-token-${randomUUID()}`)
+  it.each(['unknown', 'contains\u0000null', 'contains\ud800surrogate'])(
+    'rejects an otherwise valid purchase when the Google product is %j',
+    async productSuffix => {
+      const fixture = await createGooglePlayFixture()
+      const verification = await fixture.submit(`google-token-${randomUUID()}`)
 
-    await processWithGooglePlay(
-      verification.id,
-      makeGooglePlayClient({ userId: fixture.user.id, productId: `other-${randomUUID()}` }),
-    )
+      await processWithGooglePlay(
+        verification.id,
+        makeGooglePlayClient({
+          userId: fixture.user.id,
+          productId: `${fixture.productId}-${productSuffix}`,
+        }),
+      )
 
-    await expect(
-      getMembershipVerification(fixture.user.id, verification.id),
-    ).resolves.toMatchObject({ status: 'rejected', reason_code: 'wrong_product' })
-  })
+      await expect(
+        getMembershipVerification(fixture.user.id, verification.id),
+      ).resolves.toMatchObject({ status: 'rejected', reason_code: 'wrong_product' })
+    },
+  )
 
   it('binds a pending purchase without granting membership and leaves verification retryable', async () => {
     const fixture = await createGooglePlayFixture()
