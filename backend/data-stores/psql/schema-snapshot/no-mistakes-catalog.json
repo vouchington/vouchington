@@ -588,7 +588,8 @@
         "copyright_trusted_flagger_changes",
         "membership_changes",
         "review_dispute_lifecycle_changes",
-        "membership_refund_attributions"
+        "membership_refund_attributions",
+        "membership_lineage_bindings"
       ]
     },
     "identity_verification_attempt_sources": {
@@ -2101,7 +2102,7 @@
       "returnsSet": false
     },
     "fn_reject_membership_lineage_binding_mutation()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_membership_lineage_binding_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'membership lineage bindings cannot be deleted';\n  END IF;\n\n  IF OLD.released_at IS NULL\n    AND OLD.release_reason IS NULL\n    AND NEW.released_at IS NOT NULL\n    AND NEW.release_reason IS NOT NULL\n    AND ROW(\n      NEW.id, NEW.membership_provider_lineage_id, NEW.user_id, NEW.source_kind, NEW.bound_at\n    ) IS NOT DISTINCT FROM ROW(\n      OLD.id, OLD.membership_provider_lineage_id, OLD.user_id, OLD.source_kind, OLD.bound_at\n    )\n  THEN\n    RETURN NEW;\n  END IF;\n\n  IF OLD.released_at IS NOT NULL\n    AND OLD.user_id IS NOT NULL\n    AND NEW.user_id IS NULL\n    AND NOT EXISTS (SELECT 1 FROM users WHERE id = OLD.user_id)\n    AND ROW(\n      NEW.id, NEW.membership_provider_lineage_id, NEW.source_kind, NEW.bound_at,\n      NEW.released_at, NEW.release_reason\n    ) IS NOT DISTINCT FROM ROW(\n      OLD.id, OLD.membership_provider_lineage_id, OLD.source_kind, OLD.bound_at,\n      OLD.released_at, OLD.release_reason\n    )\n  THEN\n    RETURN NEW;\n  END IF;\n\n  RAISE EXCEPTION 'membership lineage bindings only allow release and final-purge transitions';\nEND $function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_membership_lineage_binding_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF OLD.user_id IS NULL AND OLD.released_at IS NOT NULL\n      AND current_setting('app.history_retention_cleanup', true) = 'on'\n    THEN\n      RETURN OLD;\n    END IF;\n    RAISE EXCEPTION 'membership lineage bindings cannot be deleted';\n  END IF;\n\n  IF OLD.released_at IS NULL\n    AND OLD.release_reason IS NULL\n    AND NEW.released_at IS NOT NULL\n    AND NEW.release_reason IS NOT NULL\n    AND ROW(\n      NEW.id, NEW.membership_provider_lineage_id, NEW.user_id, NEW.source_kind, NEW.bound_at\n    ) IS NOT DISTINCT FROM ROW(\n      OLD.id, OLD.membership_provider_lineage_id, OLD.user_id, OLD.source_kind, OLD.bound_at\n    )\n  THEN\n    RETURN NEW;\n  END IF;\n\n  IF OLD.released_at IS NOT NULL\n    AND OLD.user_id IS NOT NULL\n    AND NEW.user_id IS NULL\n    AND NOT EXISTS (SELECT 1 FROM users WHERE id = OLD.user_id)\n    AND ROW(\n      NEW.id, NEW.membership_provider_lineage_id, NEW.source_kind, NEW.bound_at,\n      NEW.released_at, NEW.release_reason\n    ) IS NOT DISTINCT FROM ROW(\n      OLD.id, OLD.membership_provider_lineage_id, OLD.source_kind, OLD.bound_at,\n      OLD.released_at, OLD.release_reason\n    )\n  THEN\n    RETURN NEW;\n  END IF;\n\n  RAISE EXCEPTION 'membership lineage bindings only allow release and final-purge transitions';\nEND $function$\n",
       "returnsSet": false
     },
     "fn_reject_membership_operation_child_mutation()": {
@@ -76274,7 +76275,7 @@
           "ordinalPosition": 3
         }
       },
-      "comment": "Durable lineage-to-user binding history, retained through account deletion.",
+      "comment": "Lineage-to-user binding history. Data retention deletes released bindings in bounded pages after final account purge, seven completed UTC calendar years following release, and retirement of all dependent rows.",
       "foreignKeys": {
         "membership_lineage_bindings_membership_provider_lineage_id_fkey": {
           "columns": ["membership_provider_lineage_id"],
@@ -76417,6 +76418,30 @@
           ],
           "live": true,
           "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_membership_lineage_bindings__purged_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_membership_lineage_bindings__purged_id ON public.membership_lineage_bindings USING btree (id) WHERE ((user_id IS NULL) AND (released_at IS NOT NULL))",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "((user_id IS NULL) AND (released_at IS NOT NULL))",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -81279,13 +81304,13 @@
           "ordinalPosition": 3
         }
       },
-      "comment": "Minimal attribution for Stripe refunds to an account that held a subscription before it was rebound. Refund intake reads one row per billing binding and membership.\nRetention window: Retained while the billing lineage binding is open; after the binding is released, a bounded sweep deletes the attribution once the seven-year fiscal audit window has elapsed since release, the latest audit row has expired, no incomplete membership operation references the binding, and no account legal preservation hold is open. Attribution also cascades if the binding is removed.\nRetention owner: runDataRetentionCleanup (Payments).",
+      "comment": "Minimal attribution for Stripe refunds to an account that held a subscription before it was rebound. Refund intake reads one row per billing binding and membership.\nRetention window: Retained while the billing lineage binding is open; after the binding is released, a bounded sweep deletes the attribution once the seven-year fiscal audit window has elapsed since release, the latest audit row has expired, no incomplete membership operation references the binding, and no account legal preservation hold is open. The attribution must retire before the binding can be deleted.\nRetention owner: runDataRetentionCleanup (Payments).",
       "foreignKeys": {
         "membership_refund_attribution_membership_lineage_binding_i_fkey": {
           "columns": ["membership_lineage_binding_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (membership_lineage_binding_id) REFERENCES membership_lineage_bindings(id) ON DELETE CASCADE",
-          "onDelete": "CASCADE",
+          "definition": "FOREIGN KEY (membership_lineage_binding_id) REFERENCES membership_lineage_bindings(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "membership_lineage_bindings",

@@ -89,7 +89,9 @@ async function cleanupHistoryPage(
   await using transaction = await beginTransaction()
   const persistent = lowerBoundId === null || persistentCursorForTest
   let cursorId = testCursorId
-  let sweepCutoffId = getMinUuidv7ForDate(kind === 'membership_lineage_bindings' ? cutoff.now : cutoff.date)
+  let sweepCutoffId = getMinUuidv7ForDate(
+    kind === 'membership_lineage_bindings' ? cutoff.now : cutoff.date,
+  )
   if (upperBoundId && upperBoundId < sweepCutoffId) sweepCutoffId = upperBoundId
   const monthly = kind === 'membership_changes' || kind === 'review_dispute_lifecycle_changes'
   const referenceMonth = monthly ? `${cutoff.now.toISOString().slice(0, 7)}-01` : null
