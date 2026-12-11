@@ -13,7 +13,7 @@ import type { ContributionLimitMembershipPlan } from '@services/contribution-gat
 import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
 import { assertPostingCooldown } from '../create/posting-cooldown.mts'
 import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
-import { settlePostRatingEffects } from './effects.mts'
+import { settlePostRatingEffects } from '../post-ratings.mts'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 

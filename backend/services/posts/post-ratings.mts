@@ -1,4 +1,8 @@
-import { settlePostRatingEffects } from './post-ratings/effects.mts'
+import { enqueueOnPostUpdated } from '@queues/entity-listeners/enqueues'
+import { enqueueBulkEvaluateRssFeedDiscoverability } from '@queues/rss-feed-maintenance/enqueues/discoverability'
+import { searchRssFeedIdsByTopicIds } from '@services/rss-feeds/search-by-topic-ids'
+import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
+import onError from '@modules/on-error'
 import type { PrivateUser } from '@services/users/types'
 import type { Post } from './types.mts'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
@@ -20,6 +24,17 @@ import type { ContributionLimitMembershipPlan } from '@services/contribution-gat
 import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
 import { assertPostingCooldown } from './create/posting-cooldown.mts'
 import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
+
+export async function settlePostRatingEffects(postId: string, topicIds: string[]): Promise<void> {
+  const entityAdmission = awaitReportedEnqueueAdmission(() => enqueueOnPostUpdated(postId))
+  try {
+    const rssFeedIds = await searchRssFeedIdsByTopicIds(topicIds)
+    await awaitReportedEnqueueAdmission(() => enqueueBulkEvaluateRssFeedDiscoverability(rssFeedIds))
+  } catch (err) {
+    onError(new Error('Post-rating RSS discoverability preparation failed', { cause: err }))
+  }
+  await entityAdmission
+}
 
 type NewPostRating = { topic_id: string; rating: number; order_index: number }
 

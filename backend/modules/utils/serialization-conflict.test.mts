@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { retrySerializationFailureOnce } from './serialization-conflict.mts'
+import {
+  conflictOnSerializationFailure,
+  retrySerializationFailureOnce,
+} from './serialization-conflict.mts'
 
 describe('retrySerializationFailureOnce', () => {
   it('retries one failed transaction after a serialization conflict', async () => {
@@ -25,4 +28,13 @@ describe('retrySerializationFailureOnce', () => {
       expect(work).toHaveBeenCalledTimes(attempts)
     },
   )
+})
+
+describe('conflictOnSerializationFailure', () => {
+  it('preserves an unrelated transaction error', async () => {
+    const original = new Error('Write failed')
+    await expect(conflictOnSerializationFailure(() => Promise.reject(original))).rejects.toBe(
+      original,
+    )
+  })
 })

@@ -27,6 +27,7 @@ import {
   createPost,
   deletePost,
   deletePostRating,
+  replacePostRatings,
   setPostImages,
   updatePost,
   updatePostRating,
@@ -220,6 +221,16 @@ describe('posts client', () => {
           await updatePostRating('post-1', 'topic-1', changes)
         },
         expectedArgs: ['/api/v1/posts/post-1/ratings/topic-1', changes],
+      })
+    })
+
+    it('replaces a review rating set in one request', async () => {
+      const ratings = [{ topic_id: 'topic-1', rating: 4, order_index: 0 }]
+      await expectApiWrapperCall({
+        mock: mockPut,
+        response: undefined,
+        call: () => replacePostRatings('post-1', ratings),
+        expectedArgs: ['/api/v1/posts/post-1/ratings', { ratings }],
       })
     })
 
