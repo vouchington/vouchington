@@ -9,17 +9,21 @@ export async function topicExperienceIndexEligibility(
   topicId: SQLStatement,
 ): Promise<SQLStatement> {
   await topicExperienceInsightsConfig.waitForInitialization()
-  return sql`EXISTS (
-    SELECT 1
-    FROM post_experience_topics mapping
-    WHERE mapping.topic_id = `.append(topicId).append(sql`
-      AND EXISTS (
-        SELECT 1
-        FROM view_public_post_eligibility eligibility
-        WHERE eligibility.post_id = mapping.post_id
-          AND eligibility.post_type = 'experience'
-      )
-    LIMIT 1 OFFSET ${getTopicExperienceIndexMinimum() - 1}
+  const minimum = getTopicExperienceIndexMinimum()
+  return sql`(
+    SELECT COUNT(*) = ${minimum}::int
+    FROM (
+      SELECT 1
+      FROM post_experience_topics mapping
+      WHERE mapping.topic_id = `.append(topicId).append(sql`
+        AND EXISTS (
+          SELECT 1
+          FROM view_public_post_eligibility eligibility
+          WHERE eligibility.post_id = mapping.post_id
+            AND eligibility.post_type = 'experience'
+        )
+      LIMIT ${minimum}
+    ) public_experiences
   )`)
 }
 

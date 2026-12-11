@@ -1,20 +1,22 @@
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
 import { topicExperienceInsightsConfig } from '@services/experiences/insights-config'
 import { isTopicExperiencesIndexable } from '@services/experiences/topic-indexability'
 import {
   createTestUser,
   insertTestCommunity,
+  insertTestPost,
   insertTestTopic,
   insertTestUrlHostname,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { deleteTestCommunity } from '@voucha/test-helpers/entities/community-archive'
-import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
+import {
+  insertTestExperience,
+  insertTestExperienceDetails,
+} from '@voucha/test-helpers/entities/experiences'
 import { softDeleteUser, suspendTestUser } from '@voucha/test-helpers/entities/users-lifecycle'
 import { setUrlHostnameVotes } from '@voucha/test-helpers/entities/url-hostnames/votes'
 import { describe, expect, it } from 'vitest'
-import sql from 'sql-template-strings'
 import { readSitemapFamilyPage } from './family-queries.mts'
 
 describe('sitemap family pages', () => {
@@ -150,10 +152,16 @@ describe('sitemap family pages', () => {
 
     await addExperience('first')
     await addExperience('second')
-    const privatePostId = await addExperience('private')
-    await write(sql`/* makeSitemapTestExperiencePrivate */ UPDATE posts
-      SET privacy = 'private', broadcast = 'users'
-      WHERE id = ${privatePostId}`)
+    const privatePostId = await insertTestPost({
+      title: 'Private sitemap experience',
+      slug: `${slug}-private`,
+      createdById: user.id,
+      markdown: '',
+      postType: 'experience',
+      privacy: 'private',
+      broadcast: 'users',
+    })
+    await insertTestExperienceDetails(privatePostId, 'credit_card', { topic_ids: [topicId] })
     expect(await isTopicExperiencesIndexable(topicId)).toBe(false)
     expect(await sitemapIncludesExperiences()).toBe(false)
 
