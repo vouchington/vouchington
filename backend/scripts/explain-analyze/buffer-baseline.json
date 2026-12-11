@@ -80,12 +80,12 @@
     "reason": "Most execution buffers came from CTE Scan"
   },
   "community-ban-embedding-candidate-history|0|checkEmbeddingSimilarityToBannedPosts:force_custom_plan|force_custom_plan": {
-    "measured": 90885,
-    "reason": "Most execution buffers came from Aggregate"
+    "measured": 1161,
+    "reason": "The exact history signal fetches the eligible candidate and banned-author embeddings once before comparing them. The seeded histories touch 1,161 shared buffers for one best match."
   },
   "community-ban-embedding-candidate-history|0|checkEmbeddingSimilarityToBannedPosts:force_generic_plan|force_generic_plan": {
-    "measured": 183173,
-    "reason": "Most execution buffers came from Bitmap Index Scan idx_community_bans__active_expiry"
+    "measured": 1161,
+    "reason": "The exact history signal fetches the eligible candidate and banned-author embeddings once before comparing them. The seeded histories touch 1,161 shared buffers for one best match."
   },
   "community-ban-embedding-triggering-post|0|checkEmbeddingSimilarityToBannedPosts:force_custom_plan|force_custom_plan": {
     "measured": 712,

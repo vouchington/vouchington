@@ -21,9 +21,7 @@ export async function runCommunityBanEmbeddingCapacity(
   registerScenarioContract(TRIGGER_SCENARIO, {
     allowEmptyResult: true,
     expectations: [
-      // Main's generic plan reads all embedded posts by each probed ban author.
-      // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7192177605
-      { kind: 'maxProcessedRows', relation: 'posts', max: 196 },
+      { kind: 'maxProcessedRows', relation: 'posts', max: 65 },
       { kind: 'maxProcessedRows', relation: 'community_bans', max: 66 },
       { kind: 'maxInputRows', nodeType: 'Sort', max: 128 },
     ],
@@ -52,10 +50,9 @@ export async function runCommunityBanEmbeddingCapacity(
 
   registerScenarioContract(HISTORY_SCENARIO, {
     expectations: [
-      // Both modes sort all 128 × 64 pairs before ranking source users.
-      // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7192177605
-      { kind: 'maxProcessedRows', relation: 'posts', max: 25_088 },
-      { kind: 'maxProcessedRows', relation: 'community_bans', max: 8_448 },
+      // The history check reads each of the 128 candidate and 64 banned-author posts once.
+      { kind: 'maxProcessedRows', relation: 'posts', max: 192 },
+      { kind: 'maxProcessedRows', relation: 'community_bans', max: 66 },
       { kind: 'maxInputRows', nodeType: 'Sort', max: 8_256 },
     ],
     crossPartition,
