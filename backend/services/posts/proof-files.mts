@@ -67,7 +67,9 @@ export async function uploadPostProofInTransaction(
   // A serializable edit waiting on our existing post lock must retry if its
   // snapshot predates this first attachment. Advance the row version without changing its timestamp.
   await query(
-    '/* uploadPostProof.advancePostRowVersion */ UPDATE posts SET updated_at = updated_at WHERE id = $1',
+    `/* uploadPostProof.advancePostRowVersion */
+      -- no-mistakes-disable-next-line postgres-no-generated-column-writes: the self-assignment advances only the locked row version and preserves the trigger-managed timestamp
+      UPDATE posts SET updated_at = updated_at WHERE id = $1`,
     [postId],
   )
   await query(
