@@ -2,10 +2,7 @@ import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 /**
- * Insert rows into post_experience_topics for an experience post.
- * Must be called inside a transaction (pass `{ query }` as options).
- * For updates, call `DELETE FROM post_experience_topics WHERE post_id = $id`
- * before calling this function to replace the existing rows.
+ * Write experience topics inside the post transaction. Retained topics keep their creation time.
  */
 export async function insertPostExperienceTopics(
   postId: string,
@@ -19,7 +16,9 @@ export async function insertPostExperienceTopics(
       FROM UNNEST(
         ${topicIds}::uuid[],
         ${topicIds.map((_, i) => i)}::int[]
-      ) AS t(topic_id, order_index)`,
+      ) AS t(topic_id, order_index)
+      ON CONFLICT (post_id, topic_id) DO UPDATE SET order_index = EXCLUDED.order_index
+      WHERE post_experience_topics.order_index IS DISTINCT FROM EXCLUDED.order_index`,
     options,
   )
 }

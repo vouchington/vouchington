@@ -3,7 +3,9 @@ import {
   COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE,
   COPYRIGHT_EMAIL_THREAD_CHANGED,
   POSTING_COOLDOWN,
+  POST_WRITE_SERIALIZATION_CONFLICT,
 } from '@modules/on-error/error-codes'
+import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
 import { createTestUser } from '@voucha/test-helpers'
 import { ALL_TOOLS } from '@voucha/mcp/registry/index'
 import type { ToolInvocationContext } from '@services/openai-agents/tool-types'
@@ -133,6 +135,22 @@ describe('callMcpTool result errors', () => {
         message: 'id is required for update',
         retryable: false,
       },
+    })
+    expect(sentryCaptureExceptionMock).not.toHaveBeenCalled()
+  })
+
+  it('returns post serialization conflicts as retryable MCP errors', async () => {
+    stubToolFunction(async () => {
+      throwPostWriteSerializationConflict(
+        Object.assign(new Error('serialization failure'), { code: '40001' }),
+      )
+    })
+    const result = await call()
+    expect(result.isError).toBe(true)
+    expect(JSON.parse((result.content[0] as { text: string }).text).error).toMatchObject({
+      status: 409,
+      code: POST_WRITE_SERIALIZATION_CONFLICT,
+      retryable: true,
     })
     expect(sentryCaptureExceptionMock).not.toHaveBeenCalled()
   })

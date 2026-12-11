@@ -2,6 +2,7 @@ import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { isUUID } from '@modules/utils'
 import { addPostRating, updatePostRating, deletePostRating } from '@services/posts/post-ratings'
+import { replacePostRatings } from '@services/posts/post-ratings/replace'
 import {
   getAuthorizedPostContributionMembershipPlan,
   loadPostRatingTarget,
@@ -30,6 +31,20 @@ type UpdatePostRatingBody = {
   rating?: number
   order_index?: number
 }
+
+type ReplacePostRatingsBody = { ratings: CreatePostRatingBody[] }
+
+app.route('/api/v1/posts/:idOrSlug/ratings').put(async (ctx: Context) => {
+  const currentUser = await requireAuth(ctx, 'PUT:/api/v1/posts/:idOrSlug/ratings')
+  assertNotSuspended(currentUser)
+  const membershipPlan = await getAuthorizedPostContributionMembershipPlan(currentUser)
+  const post = await loadPostRatingTarget(currentUser, ctx.params.idOrSlug!)
+  const body = (await parseJsonBody(ctx, '1mb')) as ReplacePostRatingsBody
+  validateRequestContract(ctx, 'PUT:/api/v1/posts/:idOrSlug/ratings', { body, path: ctx.params })
+  await assertWithinContributionActionLimit(currentUser, membershipPlan, 'post_rating')
+  await replacePostRatings(currentUser, post, body.ratings, membershipPlan)
+  ctx.setStatus(204)
+})
 
 app.route('/api/v1/posts/:idOrSlug/ratings').post(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/posts/:idOrSlug/ratings')

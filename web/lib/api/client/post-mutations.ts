@@ -91,6 +91,13 @@ export async function addPostRating(
  * Update an existing rating on a review post
  * PATCH /api/v1/posts/:id/ratings/:topicId
  */
+export async function replacePostRatings(
+  postId: string,
+  ratings: Array<{ topic_id: string; rating: number; order_index: number }>,
+): Promise<void> {
+  await clientApi.put(`/api/v1/posts/${postId}/ratings`, { ratings })
+}
+
 export async function updatePostRating(
   postId: string,
   topicId: string,

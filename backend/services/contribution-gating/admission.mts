@@ -32,7 +32,7 @@ import {
   postTypeCooldownApplies,
   setPostTypeCooldownForTransaction,
 } from '@services/user-rate-limits/config'
-import { throwSerializationConflict } from '@modules/utils/serialization-conflict'
+import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
 
 export { hashAdmissionIntent } from './admission-intent.mts'
 export { resolveAdmissionIdentity } from './admission-intent.mts'
@@ -179,7 +179,7 @@ export async function runContributionAdmission<T>(
       throw err
     }
     await markContributionAdmissionRetryableFailure(claim.reservationId, claim.leaseToken, err)
-    if (cooldownEnabled) throwSerializationConflict(err, 'Conflicting post change; please retry.')
+    if (cooldownEnabled) throwPostWriteSerializationConflict(err)
     throw err
   } finally {
     await leaseKeeper.stop()

@@ -17,7 +17,7 @@ type CooldownInput = {
   query: TransactionQuery
   authorId?: string
   previousTopicIds?: string[]
-  addedRatingTopicId?: string
+  addedRatingTopicIds?: string[]
 }
 
 export async function assertPostingCooldown(
@@ -51,8 +51,8 @@ export async function assertPostingCooldown(
       postedAt = await findPreviousReview(query, {
         authorId,
         postId,
-        minId: cooldownMinId(now, gapSeconds),
-        addedRatingTopicId: input.addedRatingTopicId ?? null,
+        since: new Date(now - gapSeconds * 1000),
+        addedRatingTopicIds: input.addedRatingTopicIds ?? null,
       })
       break
     case 'discussion':
@@ -60,7 +60,7 @@ export async function assertPostingCooldown(
       postedAt = await findPreviousDiscussion(query, {
         authorId,
         postId,
-        minId: cooldownMinId(now, gapSeconds),
+        since: new Date(now - gapSeconds * 1000),
         previousTopicIds: input.previousTopicIds ?? [],
       })
       break
@@ -73,7 +73,7 @@ export async function assertPostingCooldown(
         previousTopicIds: input.previousTopicIds ?? [],
         weeklyGap,
         followUpGap,
-        minId: cooldownMinId(now, Math.max(weeklyGap, followUpGap)),
+        since: new Date(now - Math.max(weeklyGap, followUpGap) * 1000),
       })
       gapSeconds = match?.gap_seconds ?? weeklyGap
       postedAt = match?.created_at ?? null
@@ -123,31 +123,28 @@ async function findPreviousReview(
   {
     authorId,
     postId,
-    minId,
-    addedRatingTopicId,
+    since,
+    addedRatingTopicIds,
   }: {
     authorId: string
     postId: string
-    minId: string
-    addedRatingTopicId: string | null
+    since: Date
+    addedRatingTopicIds: string[] | null
   },
 ): Promise<Date | null> {
   const { rows } = await query<{ created_at: Date }>(
     sql`/* createPost.cooldownReview */
-      SELECT p.created_at
-      FROM posts p
+      SELECT prior.created_at
+      FROM post_review_topic_ratings incoming
+      JOIN post_review_topic_ratings prior ON prior.topic_id = incoming.topic_id
+      JOIN posts p ON p.id = prior.post_id
       WHERE p.created_by_id = ${authorId}
         AND p.post_type = 'review'
-        AND p.id >= ${minId}
         AND p.id <> ${postId}
-        AND EXISTS (
-          SELECT 1
-          FROM post_review_topic_ratings prior
-          JOIN post_review_topic_ratings incoming ON incoming.topic_id = prior.topic_id
-          WHERE prior.post_id = p.id AND incoming.post_id = ${postId}
-            AND (${addedRatingTopicId}::uuid IS NULL OR incoming.topic_id = ${addedRatingTopicId})
-        )
-      ORDER BY p.id DESC
+        AND incoming.post_id = ${postId}
+        AND prior.created_at >= ${since}
+        AND (${addedRatingTopicIds}::uuid[] IS NULL OR incoming.topic_id = ANY(${addedRatingTopicIds}))
+      ORDER BY prior.created_at DESC
       LIMIT 1`,
   )
   return rows[0]?.created_at ?? null

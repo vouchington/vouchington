@@ -17,7 +17,7 @@ export async function syncPostExplicitTopicCategoriesInTransaction(
       DELETE FROM post_explicit_topic_categories
       WHERE post_id = ${postId} AND topic_id IN (
         SELECT topic_id FROM post_explicit_topic_categories
-        WHERE post_id = ${postId}
+        WHERE post_id = ${postId} AND topic_id <> ALL(${topicIds}::uuid[])
         ORDER BY topic_id
         LIMIT ${MAX_MANUAL_TAGS}
       )`,
@@ -28,7 +28,8 @@ export async function syncPostExplicitTopicCategoriesInTransaction(
       sql`/* syncPostExplicitTopicCategoriesInTransaction.insert */
       INSERT INTO post_explicit_topic_categories (post_id, topic_id)
       SELECT ${postId}, topic_id
-      FROM UNNEST(${topicIds}::uuid[]) AS input(topic_id)`,
+      FROM UNNEST(${topicIds}::uuid[]) AS input(topic_id)
+      ON CONFLICT (post_id, topic_id) DO NOTHING`,
       { query },
     )
   }

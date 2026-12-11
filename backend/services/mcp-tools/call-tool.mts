@@ -11,6 +11,7 @@ import {
   COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED,
   CONTRIBUTION_QUOTA_EXCEEDED,
   POSTING_COOLDOWN,
+  POST_WRITE_SERIALIZATION_CONFLICT,
 } from '@modules/on-error/error-codes'
 import { MCP_DOMAIN_ERROR_CODES } from './domain-error-codes.mts'
 import type { BasicUser } from '@services/users/types'
@@ -132,7 +133,9 @@ export async function callMcpTool(
         code: domainCode ?? code,
         message: err.message,
         retryable:
-          domainCode === CONTRIBUTION_ADMISSION_IN_PROGRESS || domainCode === POSTING_COOLDOWN,
+          domainCode === CONTRIBUTION_ADMISSION_IN_PROGRESS ||
+          domainCode === POSTING_COOLDOWN ||
+          domainCode === POST_WRITE_SERIALIZATION_CONFLICT,
         ...(domainCode && Number.isInteger(retryAfterSeconds) && retryAfterSeconds > 0
           ? { retryAfterSeconds }
           : {}),

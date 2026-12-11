@@ -37,6 +37,7 @@ vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   addPostRating: vi.fn<VitestLooseMock>(),
   updatePostRating: vi.fn<VitestLooseMock>(),
   deletePostRating: vi.fn<VitestLooseMock>(),
+  replacePostRatings: vi.fn<VitestLooseMock>(),
   setPostImages: vi.fn<VitestLooseMock>(),
 }))
 
@@ -76,12 +77,14 @@ import {
   addPostRating,
   updatePostRating,
   deletePostRating,
+  replacePostRatings,
 } from '@/lib/api/client/post-mutations'
 
 const mockUpdatePost = vi.mocked(updatePost)
 const mockAddPostRating = vi.mocked(addPostRating)
 const mockUpdatePostRating = vi.mocked(updatePostRating)
 const mockDeletePostRating = vi.mocked(deletePostRating)
+const mockReplacePostRatings = vi.mocked(replacePostRatings)
 
 const mockDiscussion: Post = {
   id: 'post-1',
@@ -232,6 +235,7 @@ describe('PostForm review edit flow', () => {
     mockAddPostRating.mockClear()
     mockUpdatePostRating.mockClear()
     mockDeletePostRating.mockClear()
+    mockReplacePostRatings.mockClear()
   })
 
   it('calls updatePostRating for changed rating and skips unchanged', async () => {
@@ -253,12 +257,13 @@ describe('PostForm review edit flow', () => {
     fireEvent.click(screen.getByText('Save Changes'))
     await waitFor(() => {
       // Only rating changed (order_index 0 unchanged), so only rating is sent
-      expect(mockUpdatePostRating).toHaveBeenCalledWith('review-1', 'topic-1', {
-        rating: 5,
-      })
+      expect(mockReplacePostRatings).toHaveBeenCalledWith('review-1', [
+        { topic_id: 'topic-1', rating: 5, order_index: 0 },
+        { topic_id: 'topic-2', rating: 4, order_index: 1 },
+      ])
     })
     // topic-2 rating unchanged, should not be updated
-    expect(mockUpdatePostRating).toHaveBeenCalledTimes(1)
+    expect(mockReplacePostRatings).toHaveBeenCalledTimes(1)
     expect(mockAddPostRating).not.toHaveBeenCalled()
     expect(mockDeletePostRating).not.toHaveBeenCalled()
   })
@@ -280,9 +285,11 @@ describe('PostForm review edit flow', () => {
 
     fireEvent.click(screen.getByText('Save Changes'))
     await waitFor(() => {
-      expect(mockDeletePostRating).toHaveBeenCalledWith('review-1', 'topic-2')
+      expect(mockReplacePostRatings).toHaveBeenCalledWith('review-1', [
+        { topic_id: 'topic-1', rating: 3, order_index: 0 },
+      ])
     })
-    expect(mockDeletePostRating).toHaveBeenCalledTimes(1)
+    expect(mockReplacePostRatings).toHaveBeenCalledTimes(1)
     expect(mockAddPostRating).not.toHaveBeenCalled()
   })
 })

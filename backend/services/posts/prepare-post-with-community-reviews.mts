@@ -29,7 +29,7 @@ import {
   postTypeCooldownApplies,
   postTypeCooldownForTransaction,
 } from '@services/user-rate-limits/config'
-import { throwPostWriteSerializationConflict } from './serialization-conflict.mts'
+import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
 export const preparePostWithCommunityReviews = async (
   creator: PrivateUser,
   provenance: ContentProvenance,

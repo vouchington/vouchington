@@ -36,22 +36,23 @@ export async function preparePostEditCooldown(
   }
 }
 
-// Match the candidate post p against an incoming topic.
-function hasAuthoredTopic() {
+// The oldest surviving source marks when this post first acquired the topic.
+function topicAddedAt() {
   return sql`(
-    EXISTS (
-      SELECT 1 FROM post_explicit_topic_categories prior
+    SELECT min(occurrences.created_at) AS created_at
+    FROM (
+      SELECT prior.created_at FROM post_explicit_topic_categories prior
       WHERE prior.post_id = p.id AND prior.topic_id = incoming.topic_id
-    ) OR EXISTS (
-      SELECT 1 FROM post_experience_topics prior
+      UNION ALL
+      SELECT prior.created_at FROM post_experience_topics prior
       WHERE prior.post_id = p.id AND prior.topic_id = incoming.topic_id
-    ) OR EXISTS (
-      SELECT 1 FROM post_topic_alias_sources source
+      UNION ALL
+      SELECT source.created_at FROM post_topic_alias_sources source
       JOIN topic_aliases alias ON alias.id = source.topic_alias_id
       WHERE source.post_id = p.id
         AND source.contributor_user_id = p.created_by_id
         AND alias.topic_id = incoming.topic_id
-    )
+    ) occurrences
   )`
 }
 
@@ -60,12 +61,12 @@ export async function findPreviousDiscussion(
   {
     authorId,
     postId,
-    minId,
+    since,
     previousTopicIds,
   }: {
     authorId: string
     postId: string
-    minId: string
+    since: Date
     previousTopicIds: string[]
   },
 ): Promise<Date | null> {
@@ -77,17 +78,15 @@ export async function findPreviousDiscussion(
       ), incoming_topics AS (
         SELECT topic_id FROM authored_topics WHERE topic_id <> ALL(${previousTopicIds}::uuid[])
       )
-      SELECT p.created_at
-      FROM posts p
+      SELECT matched.created_at
+      FROM posts p CROSS JOIN incoming_topics incoming
+      CROSS JOIN LATERAL `)
+      .append(topicAddedAt()).append(sql` matched
       WHERE p.created_by_id = ${authorId}
         AND p.post_type = 'discussion'
-        AND p.id >= ${minId}
         AND p.id <> ${postId}
-        AND EXISTS (
-          SELECT 1 FROM incoming_topics incoming WHERE `)
-      .append(hasAuthoredTopic()).append(sql`
-        )
-      ORDER BY p.id DESC
+        AND matched.created_at >= ${since}
+      ORDER BY matched.created_at DESC
       LIMIT 1`),
   )
   return rows[0]?.created_at ?? null
@@ -101,14 +100,14 @@ export async function findExperienceCooldown(
     previousTopicIds,
     weeklyGap,
     followUpGap,
-    minId,
+    since,
   }: {
     postId: string
     authorId: string
     previousTopicIds: string[]
     weeklyGap: number
     followUpGap: number
-    minId: string
+    since: Date
   },
 ) {
   const { rows } = await query<{ created_at: Date; gap_seconds: number }>(
@@ -127,12 +126,12 @@ export async function findExperienceCooldown(
       series_topics AS (
         SELECT incoming.topic_id, report.subject_individual_id,
           report.experience_series_id <> ${postId} AND EXISTS (
-            SELECT 1 FROM posts p
+            SELECT 1 FROM posts p CROSS JOIN LATERAL `)
+      .append(topicAddedAt())
+      .append(sql` matched
             WHERE p.experience_series_id = report.experience_series_id
               AND p.id <> ${postId}
-              AND `)
-      .append(hasAuthoredTopic())
-      .append(sql`
+              AND matched.created_at IS NOT NULL
           ) AS applies_follow_up_gap
         FROM incoming_topics incoming CROSS JOIN incoming_experience report
       ),
@@ -145,15 +144,16 @@ export async function findExperienceCooldown(
       SELECT latest.created_at, incoming.gap_seconds
       FROM topic_gaps incoming
       CROSS JOIN LATERAL (
-        SELECT p.created_at
+        SELECT matched.created_at
         FROM experiences prior JOIN posts p ON p.id = prior.post_id
+        CROSS JOIN LATERAL `)
+      .append(topicAddedAt()).append(sql` matched
         WHERE prior.subject_individual_id = incoming.subject_individual_id
-          AND prior.post_id >= ${minId} AND p.id >= ${minId}
           AND prior.post_id <> ${postId}
-          AND (incoming.applies_follow_up_gap IS NOT TRUE OR p.created_by_id = ${authorId})
-          AND `)
-      .append(hasAuthoredTopic()).append(sql`
-        ORDER BY prior.post_id DESC
+          -- A report's subject is private to its author. The cooldown must not reveal the link.
+          AND p.created_by_id = ${authorId}
+          AND matched.created_at >= ${since}
+        ORDER BY matched.created_at DESC
         LIMIT 1
       ) latest
       ORDER BY latest.created_at + make_interval(secs => incoming.gap_seconds) DESC

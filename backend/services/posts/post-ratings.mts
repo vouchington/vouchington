@@ -1,12 +1,10 @@
+import { settlePostRatingEffects } from './post-ratings/effects.mts'
 import type { PrivateUser } from '@services/users/types'
 import type { Post } from './types.mts'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import { getPostContentLimitsConfig } from '@services/post-content-limits'
 import { currentUserCanUpdatePost } from './authorization.mts'
-import { enqueueOnPostUpdated } from '@queues/entity-listeners/enqueues'
-import { enqueueBulkEvaluateRssFeedDiscoverability } from '@queues/rss-feed-maintenance/enqueues/discoverability'
-import { searchRssFeedIdsByTopicIds } from '@services/rss-feeds/search-by-topic-ids'
 import { assertReviewTopicsAllowReviews } from './validate-review-topic-ratings.mts'
 import assert from 'http-assert'
 import createHttpError from 'http-errors'
@@ -15,26 +13,13 @@ import { assertRatingCountBelowLimit, assertRatingsNotAllSame } from './post-rat
 import { deletePostRatingRecord } from './post-ratings/delete.mts'
 import { createPostRevision } from '@services/post-revisions'
 import { recordPostPublicationChange } from '@services/post-publication'
-import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
-import onError from '@modules/on-error'
 import { lockDelegatedPostThread } from './delegated-write-locks.mts'
 import { invalidatePostProofVerification } from './invalidate-proof-verification.mts'
 import { runWithTransaction } from '@data-stores/psql/run-with-transaction'
 import type { ContributionLimitMembershipPlan } from '@services/contribution-gating/limit-types'
 import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
 import { assertPostingCooldown } from './create/posting-cooldown.mts'
-import { throwPostWriteSerializationConflict } from './serialization-conflict.mts'
-
-async function settlePostRatingEffects(postId: string, topicIds: string[]): Promise<void> {
-  const entityAdmission = awaitReportedEnqueueAdmission(() => enqueueOnPostUpdated(postId))
-  try {
-    const rssFeedIds = await searchRssFeedIdsByTopicIds(topicIds)
-    await awaitReportedEnqueueAdmission(() => enqueueBulkEvaluateRssFeedDiscoverability(rssFeedIds))
-  } catch (err) {
-    onError(new Error('Post-rating RSS discoverability preparation failed', { cause: err }))
-  }
-  await entityAdmission
-}
+import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
 
 type NewPostRating = { topic_id: string; rating: number; order_index: number }
 
@@ -61,7 +46,7 @@ export async function addPostRating(
   await runWithTransaction(
     undefined,
     query => addPostRatingInTransaction(query, user, post, input, membershipPlan, checkCooldown),
-    { serializable: checkCooldown },
+    { serializable: true },
   ).catch(throwPostWriteSerializationConflict)
   await settlePostRatingEffects(post.id, [input.topic_id])
 }
@@ -99,7 +84,7 @@ async function addPostRatingInTransaction(
       authorId: post.created_by_id,
       postId: post.id,
       postType: 'review',
-      addedRatingTopicId: input.topic_id,
+      addedRatingTopicIds: [input.topic_id],
       query,
       rootId: null,
     })

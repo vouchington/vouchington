@@ -63,7 +63,7 @@ describe('experience posting cooldown', () => {
     ).resolves.toMatchObject({ post_type: 'experience' })
   })
 
-  it('shares history between household authors posting for the same individual', async () => {
+  it('keys household reports by subject without exposing another author’s activity', async () => {
     restoreConfig = overrideDynamicConfigFieldsForTest(rateLimitConfig, {
       post_type_cooldowns_enabled: true,
       experience_follow_up_tier0_gap_seconds: 120,
@@ -89,8 +89,11 @@ describe('experience posting cooldown', () => {
       retryAfterSeconds: expect.toSatisfy((seconds: number) => seconds > 0 && seconds <= 120),
     })
     await deletePost(owner, memberReport)
-    await expect(createPost(member, WEB_PROVENANCE, input)).rejects.toMatchObject({
+    await expect(createPost(owner, WEB_PROVENANCE, householdInput)).rejects.toMatchObject({
       code: POSTING_COOLDOWN,
+    })
+    await expect(createPost(member, WEB_PROVENANCE, input)).resolves.toMatchObject({
+      post_type: 'experience',
     })
     await expect(createPost(owner, WEB_PROVENANCE, input)).resolves.toMatchObject({
       post_type: 'experience',
@@ -152,13 +155,14 @@ describe('experience posting cooldown', () => {
       const individualId = author.individual_id!
       await insertTestHouseholdMembership({ householdId: household.id, individualId })
       const input = experienceInput([topic])
+      const createdAt = new Date(Date.now() - 300_000)
       const anchor = await insertTestPost({
         title: 'Earlier experience',
         slug: `earlier-experience-${author.id}`,
         markdown: '',
         createdById: author.id,
         postType: 'experience',
-        createdAt: new Date(Date.now() - 300_000),
+        createdAt,
       })
       await Promise.all([
         persistExperience(
@@ -168,7 +172,7 @@ describe('experience posting cooldown', () => {
           { individualId, membershipId: null },
           {},
         ),
-        insertTestPostDataTopics(anchor, [topic]),
+        insertTestPostDataTopics(anchor, [topic], createdAt),
       ])
       const reporter = recentAuthor === 'author' ? author : owner
       const recent = await createPost(reporter, WEB_PROVENANCE, {
@@ -217,8 +221,11 @@ describe('experience posting cooldown', () => {
       ...experienceInput([original]),
       subject_individual_id: individualId,
     })
-    const prior = await createPost(member, WEB_PROVENANCE, experienceInput([busy]))
-    await deletePost(member, prior)
+    const prior = await createPost(owner, WEB_PROVENANCE, {
+      ...experienceInput([busy]),
+      subject_individual_id: individualId,
+    })
+    await deletePost(owner, prior)
     const { experience_template_key, structured_data } = experienceInput([original, busy])
     await expect(
       updatePost(owner, post, { experience_template_key, structured_data }),

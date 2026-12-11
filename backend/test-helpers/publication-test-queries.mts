@@ -78,11 +78,13 @@ export async function countTestPostAliasRelations(
 export async function insertTestPostDataTopics(
   postId: string,
   topicIds: readonly string[],
+  createdAt?: Date,
 ): Promise<void> {
   await write(
-    `/* insertTestPostDataTopics */ INSERT INTO post_experience_topics (post_id, topic_id)
-     SELECT $1::uuid, input.topic_id FROM unnest($2::uuid[]) input(topic_id)`,
-    [postId, topicIds],
+    `/* insertTestPostDataTopics */ INSERT INTO post_experience_topics (post_id, topic_id, created_at)
+     SELECT $1::uuid, input.topic_id, COALESCE($3::timestamptz, CURRENT_TIMESTAMP)
+     FROM unnest($2::uuid[]) input(topic_id)`,
+    [postId, topicIds, createdAt ?? null],
   )
 }
 

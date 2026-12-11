@@ -1,5 +1,5 @@
 import createHttpError from 'http-errors'
-import { throwPostWriteSerializationConflict } from '../serialization-conflict.mts'
+import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
 
 export function mapPostUpdateError(error: unknown): never {
   const pgError = error as { code?: string; constraint?: string }

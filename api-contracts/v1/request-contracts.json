@@ -53424,6 +53424,24 @@
         "type": "object"
       }
     },
+    "PUT:/api/v1/posts/:idOrSlug/ratings": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "ratings": {
+            "items": { "$ref": "#/components/schemas/CreatePostRatingBody" },
+            "type": "array"
+          }
+        },
+        "required": ["ratings"],
+        "type": "object"
+      },
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
     "PUT:/api/v1/posts/:idOrSlug/images": {
       "body": {
         "additionalProperties": false,

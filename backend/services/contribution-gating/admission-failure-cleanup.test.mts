@@ -7,7 +7,7 @@ import {
   executeTestAdmittedPost,
 } from '@voucha/test-helpers'
 import { createCodedError } from '@vouchington/sentry'
-import { DUPLICATE_TOPIC } from '@modules/on-error/error-codes'
+import { DUPLICATE_TOPIC, POST_WRITE_SERIALIZATION_CONFLICT } from '@modules/on-error/error-codes'
 import { runContributionAdmission } from './admission.mts'
 import { getContributionAdmissionAttemptsForTest } from '@voucha/test-helpers/contribution-admission-attempts'
 import { rateLimitConfig } from '@services/user-rate-limits/config'
@@ -100,7 +100,11 @@ describe('contribution admission failure cleanup', () => {
             throw failure
           },
         }),
-      ).rejects.toMatchObject({ status: 409, cause: failure })
+      ).rejects.toMatchObject({
+        status: 409,
+        code: POST_WRITE_SERIALIZATION_CONFLICT,
+        cause: failure,
+      })
       await expect(getContributionAdmissionReservationStateForTest(input)).resolves.toBe(
         'in_progress',
       )

@@ -7,12 +7,14 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestTopic,
+  insertTestPost,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createPost } from '../create.mts'
 import { deletePost } from '../delete.mts'
+import { getPostByAny } from '../get.mts'
 import { getRetainedPostCategories } from '../hashtag-retained-categories.mts'
 import { addPostRating } from '../post-ratings.mts'
 import { updatePost } from '../update.mts'
@@ -151,6 +153,32 @@ describe('posting cooldown', () => {
     await deletePost(author, prior)
     await expect(
       addPostRating(author, review, { topic_id: busy, rating: 5, order_index: 1 }),
+    ).rejects.toMatchObject({ status: 429, code: POSTING_COOLDOWN })
+  })
+
+  it('starts the cooldown when a rating is added to an older review', async () => {
+    restoreConfig = overrideDynamicConfigFieldsForTest(rateLimitConfig, {
+      post_type_cooldowns_enabled: true,
+      review_tier0_gap_seconds: 120,
+    })
+    const author = await createTestUser()
+    const topic = await insertCooldownTopic(author.id, 'new-rating')
+    const postId = await insertTestPost({
+      title: 'Earlier review',
+      slug: `earlier-review-${author.id}`,
+      createdById: author.id,
+      markdown: reviewMarkdown,
+      postType: 'review',
+      createdAt: new Date(Date.now() - 300_000),
+    })
+    const review = await getPostByAny(postId, { readOnly: false })
+    await addPostRating(author, review!, { topic_id: topic, rating: 4, order_index: 0 })
+    await expect(
+      createPost(author, WEB_PROVENANCE, {
+        post_type: 'review',
+        markdown: reviewMarkdown,
+        review_topic_ratings: [{ topic_id: topic, rating: 4 }],
+      }),
     ).rejects.toMatchObject({ status: 429, code: POSTING_COOLDOWN })
   })
 

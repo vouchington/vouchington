@@ -1,0 +1,98 @@
+import type { PrivateUser } from '@services/users/types'
+import type { Post } from '../types.mts'
+import { write } from '@data-stores/psql'
+import { runWithTransaction } from '@data-stores/psql/run-with-transaction'
+import { currentUserCanUpdatePost } from '../authorization.mts'
+import {
+  assertReviewTopicsAllowReviews,
+  assertValidReviewTopicRatings,
+} from '../validate-review-topic-ratings.mts'
+import { createPostRevision } from '@services/post-revisions'
+import { recordPostPublicationChange } from '@services/post-publication'
+import type { ContributionLimitMembershipPlan } from '@services/contribution-gating/limit-types'
+import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
+import { assertPostingCooldown } from '../create/posting-cooldown.mts'
+import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
+import { settlePostRatingEffects } from './effects.mts'
+import assert from 'http-assert'
+import sql from 'sql-template-strings'
+
+type NewPostRating = { topic_id: string; rating: number; order_index: number }
+
+export async function replacePostRatings(
+  user: PrivateUser,
+  post: Post,
+  ratings: NewPostRating[],
+  membershipPlan: ContributionLimitMembershipPlan = null,
+) {
+  assert(currentUserCanUpdatePost(user, post), 403, 'Forbidden')
+  assert(post.post_type === 'review', 422, 'Post is not a review')
+  assertValidReviewTopicRatings(ratings)
+  for (const rating of ratings) {
+    assert(
+      Number.isInteger(rating.order_index) && rating.order_index >= 0,
+      422,
+      'Invalid order_index',
+    )
+  }
+  const checkCooldown = postTypeCooldownApplies('review')
+  const impactedTopicIds = await runWithTransaction(
+    undefined,
+    async query => {
+      const { rows: existing } = await query<{ topic_id: string }>(sql`/* replacePostRatings.read */
+      SELECT topic_id FROM post_review_topic_ratings WHERE post_id = ${post.id}
+    `)
+      const previousIds = new Set(existing.map(row => row.topic_id))
+      const topicIds = ratings.map(rating => rating.topic_id)
+      const addedIds = topicIds.filter(id => !previousIds.has(id))
+      // ast-grep-ignore: no-three-sequential-awaits -- Validate additions before replacing rows, then upsert after deleting removed rows in the same transaction.
+      await assertReviewTopicsAllowReviews(addedIds, { query })
+      await write(
+        sql`/* replacePostRatings.delete */
+      DELETE FROM post_review_topic_ratings
+      WHERE post_id = ${post.id} AND NOT (topic_id = ANY(${topicIds}::uuid[]))
+    `,
+        { query },
+      )
+      await write(
+        sql`/* replacePostRatings.upsert */
+      INSERT INTO post_review_topic_ratings (post_id, topic_id, rating, order_index)
+      SELECT ${post.id}, topic_id, rating, order_index
+      FROM unnest(${topicIds}::uuid[], ${ratings.map(r => r.rating)}::int[], ${ratings.map(r => r.order_index)}::int[])
+        AS incoming(topic_id, rating, order_index)
+      ON CONFLICT (post_id, topic_id) DO UPDATE
+      SET rating = EXCLUDED.rating, order_index = EXCLUDED.order_index
+    `,
+        { query },
+      )
+      if (checkCooldown && post.created_by_id && addedIds.length) {
+        await assertPostingCooldown(user, membershipPlan, {
+          authorId: post.created_by_id,
+          postId: post.id,
+          postType: 'review',
+          addedRatingTopicIds: addedIds,
+          query,
+          rootId: null,
+        })
+      }
+      const impacted = [...new Set([...previousIds, ...topicIds])]
+      await createPostRevision(
+        post.id,
+        'update',
+        {
+          review_topic_ratings: { before: [...previousIds], after: topicIds },
+        },
+        user.id,
+        { query },
+      )
+      await recordPostPublicationChange(query, {
+        scope: { type: 'post', postId: post.id },
+        reason: 'post_ratings_changed',
+        impactedTopicIds: impacted,
+      })
+      return impacted
+    },
+    { serializable: true },
+  ).catch(throwPostWriteSerializationConflict)
+  await settlePostRatingEffects(post.id, impactedTopicIds)
+}
