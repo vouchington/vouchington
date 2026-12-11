@@ -28,21 +28,6 @@ export async function reviewPendingTestModerationReportsByReporterUsernamePrefix
   )
 }
 
-export async function reviewPendingTestModerationReportsByNotePrefixes(
-  prefixes: string[],
-): Promise<void> {
-  if (prefixes.length === 0) return
-
-  await write(
-    sql`/* reviewPendingTestModerationReportsByNotePrefixes */
-    UPDATE moderation_reports
-    SET resolution_action = 'reviewed', reviewed_at = NOW()
-    WHERE reviewed_at IS NULL
-      AND note LIKE ANY(${prefixes.map(prefix => `${prefix}%`)})
-  `,
-  )
-}
-
 export async function reviewPendingTestModerationReportsByPostSlugPrefixes(
   prefixes: string[],
 ): Promise<void> {

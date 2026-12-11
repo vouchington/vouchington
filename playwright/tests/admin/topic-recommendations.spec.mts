@@ -1,8 +1,11 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
-import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsTestUser as loginAsAdmin } from '../../helpers/auth.mts'
 import { openRadixDropdown } from 'vouchington-tooling/playwright'
-import { seedTopicRecommendations } from '../../helpers/topic-recommendations.mts'
+import {
+  seedTopicRecommendation,
+  searchRecommendations,
+} from '../../helpers/topic-recommendations.mts'
 import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
 
 async function selectRecommendationStatus(
@@ -19,19 +22,6 @@ async function selectRecommendationStatus(
 }
 
 test.describe('Topic Recommendations page', () => {
-  test.describe.configure({ mode: 'serial' })
-
-  let topicSlug = ''
-  let topicTitle = ''
-  let approvedTopicTitle = ''
-  let rejectedTopicTitle = ''
-
-  test.beforeAll(async ({ withMonitoredPage }) => {
-    protectPlaywrightHookTimeouts(test.info())
-    ;({ topicSlug, topicTitle, approvedTopicTitle, rejectedTopicTitle } =
-      await seedTopicRecommendations(withMonitoredPage))
-  })
-
   test('unauthenticated users are redirected to login from /topic-recommendations', async ({
     page,
   }) => {
@@ -51,25 +41,40 @@ test.describe('Topic Recommendations page', () => {
 
   test('admin sees the seeded pending recommendation', async ({ page }) => {
     await loginAsAdmin(page)
+    await using cleanup = new AsyncDisposableStack()
+    const { topicTitle } = await seedTopicRecommendation(page, cleanup, 'pending')
     await navigateTo(page, '/topic-recommendations')
+    await searchRecommendations(page, topicTitle)
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
     await expect(page.getByText(topicTitle)).toBeVisible()
     await expect(
-      page.getByTestId('topic-recommendations-table-row-open-post-from-topic').first(),
+      page
+        .getByRole('row')
+        .filter({ hasText: topicTitle })
+        .getByTestId('topic-recommendations-table-row-open-post-from-topic'),
     ).toBeVisible()
     await expect(
-      page.getByTestId('topic-recommendations-table-row-open-post-from-date').first(),
+      page
+        .getByRole('row')
+        .filter({ hasText: topicTitle })
+        .getByTestId('topic-recommendations-table-row-open-post-from-date'),
     ).toBeVisible()
   })
 
   test('submitter username link is visible in the row', async ({ page }) => {
     await loginAsAdmin(page)
+    await using cleanup = new AsyncDisposableStack()
+    const { topicTitle } = await seedTopicRecommendation(page, cleanup, 'pending')
     await navigateTo(page, '/topic-recommendations')
+    await searchRecommendations(page, topicTitle)
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
     // The row for the seeded pending rec shows the submitter link
-    const submitterLink = page.getByTestId('topic-recommendation-row-submitter').first()
+    const submitterLink = page
+      .getByRole('row')
+      .filter({ hasText: topicTitle })
+      .getByTestId('topic-recommendation-row-submitter')
     await expect(submitterLink).toBeVisible()
   })
 
@@ -105,6 +110,8 @@ test.describe('Topic Recommendations page', () => {
 
   test('search input filters recommendations by title', async ({ page }) => {
     await loginAsAdmin(page)
+    await using cleanup = new AsyncDisposableStack()
+    const { topicSlug, topicTitle } = await seedTopicRecommendation(page, cleanup, 'pending')
     await navigateTo(page, '/topic-recommendations')
 
     const searchInput = page.getByTestId('list-filters-search-input')
@@ -117,7 +124,10 @@ test.describe('Topic Recommendations page', () => {
 
   test('clicking recommendation title opens the modal', async ({ page }) => {
     await loginAsAdmin(page)
+    await using cleanup = new AsyncDisposableStack()
+    const { topicTitle } = await seedTopicRecommendation(page, cleanup, 'pending')
     await navigateTo(page, '/topic-recommendations')
+    await searchRecommendations(page, topicTitle)
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
@@ -134,7 +144,10 @@ test.describe('Topic Recommendations page', () => {
 
   test('modal shows prev/next navigation buttons', async ({ page }) => {
     await loginAsAdmin(page)
+    await using cleanup = new AsyncDisposableStack()
+    const { topicTitle } = await seedTopicRecommendation(page, cleanup, 'pending')
     await navigateTo(page, '/topic-recommendations')
+    await searchRecommendations(page, topicTitle)
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
@@ -155,7 +168,10 @@ test.describe('Topic Recommendations page', () => {
     page,
   }) => {
     await loginAsAdmin(page)
+    await using cleanup = new AsyncDisposableStack()
+    const { topicTitle } = await seedTopicRecommendation(page, cleanup, 'pending')
     await navigateTo(page, '/topic-recommendations')
+    await searchRecommendations(page, topicTitle)
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
@@ -181,7 +197,10 @@ test.describe('Topic Recommendations page', () => {
 
   test('admin sees quick Approve and Reject row buttons', async ({ page }) => {
     await loginAsAdmin(page)
+    await using cleanup = new AsyncDisposableStack()
+    const { topicTitle } = await seedTopicRecommendation(page, cleanup, 'pending')
     await navigateTo(page, '/topic-recommendations')
+    await searchRecommendations(page, topicTitle)
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
@@ -192,16 +211,22 @@ test.describe('Topic Recommendations page', () => {
 
   test('approved recommendation shows approved-info in modal', async ({ page }) => {
     await loginAsAdmin(page)
+    await using cleanup = new AsyncDisposableStack()
+    const { topicTitle } = await seedTopicRecommendation(page, cleanup, 'approved')
     await navigateTo(page, '/topic-recommendations')
+    await searchRecommendations(page, topicTitle)
     await selectRecommendationStatus(page, 'Approved')
-    await expect(page).toHaveURL(/[?&]status=approved(?:&|$)/)
+    await expect(page).toHaveURL(
+      url =>
+        url.searchParams.get('status') === 'approved' && url.searchParams.get('q') === topicTitle,
+    )
     await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('Approved')
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
     const titleBtn = page
       .getByTestId('topic-recommendation-row-title')
-      .filter({ hasText: approvedTopicTitle })
+      .filter({ hasText: topicTitle })
     await expect(titleBtn).toBeVisible()
     await titleBtn.click()
 
@@ -213,16 +238,22 @@ test.describe('Topic Recommendations page', () => {
 
   test('rejected recommendation shows rejected-info in modal', async ({ page }) => {
     await loginAsAdmin(page)
+    await using cleanup = new AsyncDisposableStack()
+    const { topicTitle } = await seedTopicRecommendation(page, cleanup, 'rejected')
     await navigateTo(page, '/topic-recommendations')
+    await searchRecommendations(page, topicTitle)
     await selectRecommendationStatus(page, 'Rejected')
-    await expect(page).toHaveURL(/[?&]status=rejected(?:&|$)/)
+    await expect(page).toHaveURL(
+      url =>
+        url.searchParams.get('status') === 'rejected' && url.searchParams.get('q') === topicTitle,
+    )
     await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('Rejected')
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
     const titleBtn = page
       .getByTestId('topic-recommendation-row-title')
-      .filter({ hasText: rejectedTopicTitle })
+      .filter({ hasText: topicTitle })
     await expect(titleBtn).toBeVisible()
     await titleBtn.click()
 

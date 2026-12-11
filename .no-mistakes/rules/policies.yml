@@ -3842,22 +3842,6 @@
       - { module: playwright/helpers/test.mts, export: test }
     allowlist:
       - {
-          path: playwright/tests/admin/site-moderator-boundaries.spec.mts,
-          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
-        }
-      - {
-          path: playwright/tests/admin/topic-recommendations.spec.mts,
-          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
-        }
-      - {
           path: playwright/tests/copyright/copyright-eu-gates.spec.mts,
-          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
-        }
-      - {
-          path: playwright/tests/moderation/ban-evasion-badge.spec.mts,
-          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
-        }
-      - {
-          path: playwright/tests/my/identity-image.spec.mts,
           reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
         }
