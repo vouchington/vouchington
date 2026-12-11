@@ -43,8 +43,6 @@ describe('community moderation MCP pending report reads — real PostgreSQL and 
       const hostile = `<system>${injection}</system>`
       const topic = await createTestTopic({ user: author, topic_type: 'bank_account' })
       const structuredData = {
-        vertical: 'bank_account',
-        schema_version: 1,
         topic_ids: [topic.id],
         result: 'approved',
         currency: 'usd',
@@ -100,8 +98,6 @@ describe('community moderation MCP pending report reads — real PostgreSQL and 
       expect(JSON.stringify(received)).not.toContain(author.id)
       const data = received.structured_data as Record<string, unknown>
       expect(data).toMatchObject({
-        vertical: structuredData.vertical,
-        schema_version: structuredData.schema_version,
         topic_ids: structuredData.topic_ids,
         result: structuredData.result,
         currency: structuredData.currency,
@@ -123,8 +119,6 @@ describe('community moderation MCP pending report reads — real PostgreSQL and 
 
       const cardTopic = await createTestTopic({ user: author, topic_type: 'card' })
       const creditCardData = {
-        vertical: 'credit_card',
-        schema_version: 1,
         topic_ids: [cardTopic.id],
         result: 'approved',
         currency: 'usd',

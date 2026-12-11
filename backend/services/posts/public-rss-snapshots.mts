@@ -3,6 +3,7 @@ import { write } from '@data-stores/psql'
 import { createSearchCache } from '@services/entity-cache/search-cache'
 import sql from 'sql-template-strings'
 import type { Post } from './types.mts'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 
 /** Eligibility and content are read in one database snapshot; hits never recheck publication. */
 const getSnapshotsCached = createSearchCache(
@@ -10,14 +11,14 @@ const getSnapshotsCached = createSearchCache(
   async ({ postIds }: { postIds: string[]; legalGeneration: string }): Promise<Post[]> => {
     if (postIds.length === 0) return []
     // Primary reads prevent a lagging replica from resurrecting content after legal eviction.
-    const { rows } = await write<Post>(sql`/* getPublicRssPostSnapshots */
+    const { rows } = await write<PostViewRow>(sql`/* getPublicRssPostSnapshots */
       SELECT snapshot.*
       FROM view_posts snapshot
       JOIN view_public_post_eligibility eligibility ON eligibility.post_id = snapshot.id
       WHERE snapshot.id = ANY(${postIds}::uuid[])
       ORDER BY array_position(${postIds}::uuid[], snapshot.id)
     `)
-    return rows
+    return rows.map(postFromView)
   },
 )
 

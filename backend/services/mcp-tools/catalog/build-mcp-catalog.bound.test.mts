@@ -179,8 +179,9 @@ describe('per-server grant budgets', () => {
 })
 
 describe('per-tool catalog size evidence', () => {
-  it('pins every tool measurement and rounds its cap at 1.5% to the next 1,000', () => {
+  it('pins every tool measurement and keeps the main topic and post read caps tight', () => {
     const roundBudget = (measured: number) => Math.ceil((measured * 1.015) / 1000) * 1000
+    const nextHundred = (measured: number) => (Math.floor(measured / 100) + 1) * 100
     expect(Object.keys(perToolBudgets.servers).toSorted()).toEqual(
       ALL_MCP_SERVER_CONFIGS.map(config => config.audience).toSorted(),
     )
@@ -198,9 +199,16 @@ describe('per-tool catalog size evidence', () => {
           inputSchema: tool.inputSchema,
         })
         expect(evidence.measured).toEqual({ list: measuredList, core: measuredCore })
+        // The default rounding can add nearly 1,000 units to these frequently listed tools.
+        const tightReadBudget =
+          server.audience === 'user' && (tool.name === 'read_topic' || tool.name === 'read_posts')
         expect(evidence.max).toEqual({
-          list: roundBudget(measuredList),
-          core: roundBudget(measuredCore),
+          list: tightReadBudget ? nextHundred(measuredList) : roundBudget(measuredList),
+          core: tightReadBudget
+            ? tool.name === 'read_posts'
+              ? 5000
+              : nextHundred(measuredCore)
+            : roundBudget(measuredCore),
         })
       }
     }

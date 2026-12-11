@@ -60,6 +60,7 @@ export function validateExperienceSubmission(
     'structured_data must be an object',
   )
   const data = value as Record<string, unknown>
+  // Released Swift and .NET compose clients still submit the version-1 financial report shape.
   if (data.schema_version === 1 && data.attempt === undefined && templateKey) {
     return assertValidStructuredData(templateKey, data, { topicIdsMaxItems }).topic_ids
   }

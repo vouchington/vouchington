@@ -71,7 +71,6 @@ describe('update.experience-topics', () => {
       const suffix = `${Date.now().toString(36)}-facet-history`
       const experienceTopic = await insertTestCard({ createdById: creator.id })
       const post = await makeExperiencePost(suffix, experienceTopic)
-      const originalData = makeCreditCardStructuredData([experienceTopic])
       await setTopicExperienceFacet(experienceTopic, 'bank_account', {})
 
       const updated = await updatePost(creator, post, {
@@ -80,7 +79,7 @@ describe('update.experience-topics', () => {
 
       expect(updated).toMatchObject({
         experience_template_key: 'credit_card',
-        structured_data: originalData,
+        structured_data: post.structured_data,
       })
       expect(await getPostExperienceTopicIds(post.id)).toEqual([experienceTopic])
     })

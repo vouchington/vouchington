@@ -154,11 +154,21 @@ CREATE OR REPLACE VIEW view_posts AS
     ), '[]'::json) AS images,
 
     posts.community_id,
-    CASE WHEN posts.post_type = 'experience'
-      THEN (SELECT e.template_key::text FROM experiences e WHERE e.post_id = posts.id)
-      END AS experience_template_key,
-    CASE WHEN posts.post_type = 'experience' THEN fn_experience_post_data(posts.id)
-      END AS structured_data,
+    experience.template_key AS experience_template_key,
+    experience.attempt_key AS experience_attempt_key,
+    experience.outcome AS experience_outcome,
+    experience.outcome_text AS experience_outcome_text,
+    experience.occurred_on AS experience_occurred_on,
+    experience.occurred_precision AS experience_occurred_precision,
+    experience.details AS experience_details,
+    CASE WHEN experience.post_id IS NOT NULL THEN ARRAY(
+      SELECT tag.topic_id FROM post_experience_topics tag
+      WHERE tag.post_id = experience.post_id ORDER BY tag.order_index
+    ) END AS experience_topic_ids,
+    financial_experience.credit_score_range AS experience_credit_score_range,
+    card_experience.credit_limit_minor_units AS experience_credit_limit_minor_units,
+    card_experience.credit_limit_currency_code AS experience_credit_limit_currency_code,
+    bank_experience.bonus_requirements AS experience_bonus_requirements,
     posts.created_by_id,
     posts.updated_by_id,
     posts.deleted_at,
@@ -238,6 +248,10 @@ CREATE OR REPLACE VIEW view_posts AS
     ) AS proof_verified
   FROM posts
   JOIN view_post_clearance_status clearance ON clearance.post_id = posts.id
+  LEFT JOIN experiences experience ON experience.post_id = posts.id AND posts.post_type = 'experience'
+  LEFT JOIN financial_experiences financial_experience ON financial_experience.post_id = experience.post_id
+  LEFT JOIN credit_card_experiences card_experience ON card_experience.post_id = experience.post_id
+  LEFT JOIN bank_account_experiences bank_experience ON bank_experience.post_id = experience.post_id
   LEFT JOIN LATERAL (
     SELECT disposition.disposition
     FROM post_moderation_dispositions disposition

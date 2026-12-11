@@ -4,13 +4,14 @@ import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import createError from 'http-errors'
 import type { Post, PostType } from './types.mts'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 
 export const getPostByAny = async (
   idOrSlug: string,
   options?: QueryOptions,
 ): Promise<Post | null> => {
   if (isUUID(idOrSlug)) {
-    const { rows } = await read<Post>(
+    const { rows } = await read<PostViewRow>(
       sql`/* getPostByAny */
       SELECT *
       FROM view_posts
@@ -19,12 +20,12 @@ export const getPostByAny = async (
     `,
       options,
     )
-    return rows[0] || null
+    return rows[0] ? postFromView(rows[0]) : null
   }
 
   if (isSlug(idOrSlug)) {
     // Use CTE to lookup post_id from slug first, then query view by ID
-    const { rows } = await read<Post>(
+    const { rows } = await read<PostViewRow>(
       sql`/* getPostByAny */
       WITH slug_lookup AS (
         SELECT post_id
@@ -39,7 +40,7 @@ export const getPostByAny = async (
     `,
       options,
     )
-    return rows[0] || null
+    return rows[0] ? postFromView(rows[0]) : null
   }
 
   // If we get here, it's neither a UUID nor a slug

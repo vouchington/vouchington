@@ -1,4 +1,5 @@
 import { insertTestExperienceDetails } from './experiences.mts'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import type { Post, PostBroadcast, PostPrivacy, PostType } from '@voucha/types/entities/post'
 import type { TopicTypes } from '@voucha/types/entities/topic'
@@ -95,7 +96,7 @@ export async function createTestTopic(options: CreateTestTopicOptions = {}) {
 // side effects, or entity-listener enqueues — fixtures that assert on that genuine
 // behavior must use the real createTestPost from `@voucha/test-helpers/services/posts/test-support`
 // instead (see docs/development/testing/backend/helpers.md).
-export async function createTestPost(options: CreateTestPostOptions = {}) {
+export async function createTestPost(options: CreateTestPostOptions = {}): Promise<Post> {
   // null-default-ok: createTestPost treats null user as "create a default user".
   const user = options.user || (await createTestUser())
   if (!user) throw new Error('Failed to create test post creator')
@@ -145,8 +146,8 @@ export async function createTestPost(options: CreateTestPostOptions = {}) {
     )
   }
 
-  const { rows } = await read<Post>(
+  const { rows } = await read<PostViewRow>(
     sql`/* createTestPost */ SELECT * FROM view_posts WHERE id = ${postId}`,
   )
-  return rows[0]
+  return postFromView(rows[0])
 }

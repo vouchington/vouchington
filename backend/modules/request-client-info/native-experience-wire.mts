@@ -49,9 +49,16 @@ export function nativeExperiencePostResponse<T>(post: T): T {
     const details = compatible.structured_data
     const legacyTemplate =
       experience_template_key === 'bank_account' || experience_template_key === 'credit_card'
-    if (isRecord(details) && (!legacyTemplate || details.attempt != null)) {
-      const { structured_data: _structuredData, ...discussion } = compatible
-      return { ...discussion, post_type: 'discussion' } as T
+    if (isRecord(details)) {
+      if (!legacyTemplate || details.attempt != null) {
+        const { structured_data: _structuredData, ...discussion } = compatible
+        return { ...discussion, post_type: 'discussion' } as T
+      }
+      compatible.structured_data = {
+        ...details,
+        vertical: experience_template_key,
+        schema_version: 1,
+      }
     }
     compatible.post_type = LEGACY_POST_TYPE
   }

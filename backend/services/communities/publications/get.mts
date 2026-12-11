@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 import type { QueryOptions } from '@data-stores/psql/types'
 import type { PageInfo } from '@voucha/types/pagination'
 import type { CommunityPostReview } from '../types.mts'
@@ -35,9 +36,11 @@ export async function searchPendingPosts(
   if (cursorId !== undefined) query.append(sql` AND cpr.post_id > ${cursorId}`)
   query.append(sql` ORDER BY cpr.post_id ASC LIMIT ${limit + 1}`)
 
-  const { rows } = await read<CommunityFeedPost>(query, options)
+  const { rows } = await read<
+    PostViewRow & { escalated_at: Date | null; escalated_by_id: string | null }
+  >(query, options)
   const hasNextPage = rows.length > limit
-  const results = rows.slice(0, limit)
+  const results = rows.slice(0, limit).map(postFromView)
   const endId = results.at(-1)?.id
 
   return {

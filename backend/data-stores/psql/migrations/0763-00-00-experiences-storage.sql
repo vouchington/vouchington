@@ -182,33 +182,6 @@ SELECT legacy.id, legacy.bonus_requirements
 FROM legacy JOIN inserted ON inserted.post_id = legacy.id
 WHERE legacy.bonus_requirements IS NOT NULL;
 
-CREATE FUNCTION fn_experience_post_data(target_post_id UUID) RETURNS JSONB
-STABLE LANGUAGE sql AS $$
-  SELECT experience.details || jsonb_strip_nulls(jsonb_build_object(
-    'vertical', experience.template_key,
-    'schema_version', CASE WHEN experience.template_key IS NOT NULL THEN 1 END,
-    'topic_ids', COALESCE((
-      SELECT jsonb_agg(tag.topic_id ORDER BY tag.order_index)
-      FROM post_experience_topics tag WHERE tag.post_id = target_post_id
-    ), '[]'::jsonb),
-    'attempt', experience.attempt_key,
-    'result', experience.outcome,
-    'outcome_text', experience.outcome_text,
-    'application_date', experience.occurred_on,
-    'occurred_precision', experience.occurred_precision,
-    'credit_score_range', financial.credit_score_range,
-    'credit_limit', CASE WHEN card.post_id IS NOT NULL THEN
-      jsonb_build_object('amount', card.credit_limit_minor_units, 'currency', card.credit_limit_currency_code)
-      END,
-    'bonus_requirements', bank.bonus_requirements
-  ))
-  FROM experiences experience
-  LEFT JOIN financial_experiences financial ON financial.post_id = experience.post_id
-  LEFT JOIN credit_card_experiences card ON card.post_id = experience.post_id
-  LEFT JOIN bank_account_experiences bank ON bank.post_id = experience.post_id
-  WHERE experience.post_id = target_post_id
-$$;
-
 -- The managed view is recreated after fixed migrations with the relational projection.
 -- squawk-ignore ban-drop-view -- The prelaunch cutover rebuilds this managed projection in the same migration run.
 DROP VIEW IF EXISTS view_posts;

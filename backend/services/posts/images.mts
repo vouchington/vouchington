@@ -51,7 +51,8 @@ export async function setPostImages(
       const {
         title,
         markdown,
-        structured_data,
+        bonus_requirements,
+        outcome_text,
         ai_summary_markdown,
         llm_moderation_content_sha256,
         clearance_version,
@@ -75,7 +76,7 @@ export async function setPostImages(
         title,
         markdown,
         images,
-        structured_data,
+        structured_data: { bonus_requirements, outcome_text },
         ai_summary_markdown: ai_summary_markdown ?? undefined,
       })
 

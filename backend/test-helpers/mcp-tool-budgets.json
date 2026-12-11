@@ -69,8 +69,8 @@
           "core": 2052
         },
         "max": {
-          "list": 9000,
-          "core": 3000
+          "list": 8000,
+          "core": 2100
         }
       },
       "discover_communities": {
@@ -139,8 +139,8 @@
           "core": 4929
         },
         "max": {
-          "list": 12000,
-          "core": 6000
+          "list": 11800,
+          "core": 5000
         }
       },
       "read_hostnames": {

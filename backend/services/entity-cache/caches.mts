@@ -14,6 +14,7 @@ const hashCaseSensitiveKey = (key: string) => createHash('sha256').update(key.tr
 
 const PUBLIC_USER_SHAPE_CACHE_VERSION = 'v2'
 const TOPIC_PLACEMENT_SHAPE_CACHE_VERSION = 'v3'
+const POST_SHAPE_CACHE_VERSION = 'v3'
 
 export const caches = {
   users_private: new EntityBloomCache('users', {
@@ -54,11 +55,11 @@ export const caches = {
     keySerializer: serializeEntityRelationElectionCacheKey,
   }),
   posts: new EntityBloomCache('posts', {
-    prefix: `posts:${PUBLIC_USER_SHAPE_CACHE_VERSION}`,
+    prefix: `posts:${POST_SHAPE_CACHE_VERSION}`,
     ttlSeconds: CACHE_TTLS_SECONDS.posts,
   }),
   anonymous_post_snapshots: new ValkeyCache<string>({
-    prefix: 'anonymous_post_snapshots:v1',
+    prefix: 'anonymous_post_snapshots:v2',
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
   }),
   communities: new EntityBloomCache('communities', {

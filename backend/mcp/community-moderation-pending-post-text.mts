@@ -61,10 +61,7 @@ async function sanitizedStructuredData(value: unknown): Promise<unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value
   const data = value as Record<string, unknown>
   const outcome = typeof data.outcome_text === 'string' ? data.outcome_text : undefined
-  const bonus =
-    data.vertical === 'bank_account' && typeof data.bonus_requirements === 'string'
-      ? data.bonus_requirements
-      : undefined
+  const bonus = typeof data.bonus_requirements === 'string' ? data.bonus_requirements : undefined
   if (outcome === undefined && bonus === undefined) return value
   const [outcomeText, bonusRequirements] = await Promise.all([
     outcome === undefined ? undefined : wrapExternalText(outcome, SOURCE, 'outcome_text'),
