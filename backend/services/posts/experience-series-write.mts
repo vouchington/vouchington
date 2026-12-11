@@ -21,6 +21,7 @@ export async function resolveExperienceSeries(
     WHERE p.id = ${anchorId} AND p.created_by_id = ${currentUserId}
       AND p.post_type = 'experience' AND p.deleted_at IS NULL AND p.archived_at IS NULL
       AND p.experience_series_id IS NULL
+      AND e.subject_individual_id IS NOT NULL
     -- lock-reason: prevents: duplicate series or inconsistent membership; writer: follow-ups and post deletion or anonymity edits.
     FOR NO KEY UPDATE OF p
   `,
@@ -32,18 +33,15 @@ export async function resolveExperienceSeries(
       rows: [series],
     } = await write<{
       id: string
-      is_anonymous: boolean
-      subject_individual_id: string | null
     }>(
       sql`/* resolveExperienceSeries.existing */
-      SELECT series.id, series.is_anonymous, series.subject_individual_id
-      FROM posts p JOIN experiences e ON e.post_id = p.id
+      SELECT series.id
+      FROM posts p
       JOIN experience_series series ON series.id = p.experience_series_id
       WHERE p.id = ${anchorId} AND p.created_by_id = ${currentUserId}
         AND p.post_type = 'experience' AND p.deleted_at IS NULL AND p.archived_at IS NULL
         AND series.author_user_id = p.created_by_id
         AND series.is_anonymous = p.is_anonymous
-        AND series.subject_individual_id IS NOT DISTINCT FROM e.subject_individual_id
       -- lock-reason: prevents: retirement draining bookmarks while a follow-up joins; writer: series cleanup.
       FOR KEY SHARE OF series
     `,
@@ -51,16 +49,21 @@ export async function resolveExperienceSeries(
     )
     assert(series, 404, 'Experience not found')
     // After waiting for retention, recheck membership in a fresh snapshot while holding the lock.
-    const { rowCount } = await write(
+    const {
+      rows: [currentAnchor],
+    } = await write<{ is_anonymous: boolean; subject_individual_id: string }>(
       sql`/* resolveExperienceSeries.recheckAnchor */
-      SELECT id FROM posts
-      WHERE id = ${anchorId} AND experience_series_id = ${series.id}
-        AND deleted_at IS NULL AND archived_at IS NULL
+      SELECT p.is_anonymous, e.subject_individual_id
+      FROM posts p JOIN experiences e ON e.post_id = p.id
+      WHERE p.id = ${anchorId} AND p.experience_series_id = ${series.id}
+        AND p.deleted_at IS NULL AND p.archived_at IS NULL
+        AND e.subject_individual_id IS NOT NULL
+      LIMIT 1
     `,
       options,
     )
-    assert(rowCount, 404, 'Experience not found')
-    assertSeriesDetails(series, isAnonymous, subjectIndividualId)
+    assert(currentAnchor, 404, 'Experience not found')
+    assertSeriesDetails(currentAnchor, isAnonymous, subjectIndividualId)
     return series.id
   }
   assertSeriesDetails(anchor, isAnonymous, subjectIndividualId)
@@ -71,8 +74,8 @@ export async function resolveExperienceSeries(
     sql`
     /* resolveExperienceSeries.start */
     WITH series AS (
-      INSERT INTO experience_series (id, author_user_id, subject_individual_id, is_anonymous)
-      VALUES (${anchorId}, ${currentUserId}, ${subjectIndividualId}, ${isAnonymous})
+      INSERT INTO experience_series (id, author_user_id, is_anonymous)
+      VALUES (${anchorId}, ${currentUserId}, ${isAnonymous})
       RETURNING id
     )
     UPDATE posts SET experience_series_id = series.id FROM series

@@ -64,7 +64,7 @@ describe('experience series', () => {
       .post('/api/v1/posts')
       .send({ ...delegated, follow_up_to_post_id: self.body.post.id })
       .expect(422)
-    await request
+    const next = await request
       .post('/api/v1/posts')
       .send({ ...delegated, ...followUp })
       .expect(201)
@@ -72,6 +72,12 @@ describe('experience series', () => {
     await deleteTestHouseholdMembership(membership.id)
     const response = await request.get(`/api/v1/posts/${anchor.body.post.id}`).expect(200)
     expect(response.body.post.can_add_experience_follow_up).toBeUndefined()
+    expect(response.body.experience_subject).toBeNull()
+    expect(response.body.post.experience_series_neighbors.next).toMatchObject([
+      { id: next.body.post.id },
+    ])
+    const nextResponse = await request.get(`/api/v1/posts/${next.body.post.id}`).expect(200)
+    expect(nextResponse.body.experience_subject).toBeNull()
     await request
       .post('/api/v1/posts')
       .send({ ...experience, ...followUp })

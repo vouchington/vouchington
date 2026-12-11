@@ -2528,7 +2528,6 @@
     "email_address_login_tokens.idx_email_address_login_tokens__user_email_verify",
     "email_address_login_tokens.idx_email_address_login_tokens__user_id",
     "experience_series.idx_experience_series__author_user_id",
-    "experience_series.idx_experience_series__subject_individual_id",
     "experience_series.pk_experience_series",
     "experience_topics.pk_experience_topics",
     "experiences.idx_experiences__outcome__post_id",

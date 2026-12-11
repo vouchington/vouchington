@@ -49,6 +49,8 @@ analysis. Schemas and validation live in `ts-shared/experiences` and
   author and administrators can see the subject. Removing the authorizing membership clears the
   subject link and ends profile updates through that experience. Publishing fixes the subject.
   The link stays cleared even if the author owns another household the subject belongs to.
+  A follow-up inherits the anchor report's subject. The series keeps its public links after
+  membership removal and the reports are the sole source of subject data.
   The post and its author remain,
   and any referral attribution belongs to the author.
 - **Per-application facts stay per-application.** For example, an existing relationship with an

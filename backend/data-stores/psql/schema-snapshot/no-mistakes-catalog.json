@@ -59302,17 +59302,6 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
-        },
-        "subject_individual_id": {
-          "collation": null,
-          "comment": "Subject shared by each member of the series.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
           "ordinalPosition": 3
         }
       },
@@ -59337,16 +59326,6 @@
           "referencedColumns": ["id"],
           "referencedTable": "retained_post_identities",
           "validated": true
-        },
-        "fk_experience_series__subject_individual_id": {
-          "columns": ["subject_individual_id"],
-          "deferrable": false,
-          "definition": "FOREIGN KEY (subject_individual_id) REFERENCES individuals(id) ON DELETE SET NULL",
-          "onDelete": "SET NULL",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "individuals",
-          "validated": true
         }
       },
       "hasDescendants": true,
@@ -59370,30 +59349,6 @@
           ],
           "live": true,
           "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_experience_series__subject_individual_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_experience_series__subject_individual_id ON ONLY public.experience_series USING btree (subject_individual_id) WHERE (subject_individual_id IS NOT NULL)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "subject_individual_id",
-              "descending": false,
-              "expression": "subject_individual_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(subject_individual_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
