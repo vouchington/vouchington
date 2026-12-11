@@ -1271,13 +1271,21 @@
     "measured": 370,
     "reason": "Most execution buffers came from ModifyTable rss_feed_categories"
   },
+  "rss-feed-item-feed-1m-outside-window|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 40067,
+    "reason": "The ordered delivery walk reaches its 10,000-row inspection cap before returning a match"
+  },
   "rss-feed-item-feed-1m-outside-window|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
-    "measured": 242,
-    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_pkey"
+    "measured": 40067,
+    "reason": "The ordered delivery walk reaches its 10,000-row inspection cap before returning a match"
+  },
+  "rss-feed-item-feed-1y-outside-window|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 40067,
+    "reason": "The ordered delivery walk reaches its 10,000-row inspection cap before returning a match"
   },
   "rss-feed-item-feed-1y-outside-window|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
-    "measured": 242,
-    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_pkey"
+    "measured": 40067,
+    "reason": "The ordered delivery walk reaches its 10,000-row inspection cap before returning a match"
   },
   "rss-feed-item-feed-after|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
     "measured": 6531,
@@ -1287,9 +1295,13 @@
     "measured": 6531,
     "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"
   },
+  "rss-feed-item-feed-all-time-outside-window|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 40067,
+    "reason": "The ordered delivery walk reaches its 10,000-row inspection cap before returning a match"
+  },
   "rss-feed-item-feed-all-time-outside-window|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
-    "measured": 242,
-    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_pkey"
+    "measured": 40067,
+    "reason": "The ordered delivery walk reaches its 10,000-row inspection cap before returning a match"
   },
   "rss-feed-item-feed-follow-rss-feeds|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
     "measured": 5904,
@@ -1331,9 +1343,13 @@
     "measured": 72798,
     "reason": "Most execution buffers came from Index Scan rss_feed_items_default"
   },
+  "rss-feed-item-feed-proxy-community-list-workload|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 40059,
+    "reason": "The ordered delivery walk reaches its 10,000-row inspection cap before returning a match"
+  },
   "rss-feed-item-feed-proxy-community-list-workload|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
-    "measured": 184,
-    "reason": "Most execution buffers came from Bitmap Index Scan rss_feed_items_default_pkey"
+    "measured": 40059,
+    "reason": "The ordered delivery walk reaches its 10,000-row inspection cap before returning a match"
   },
   "rss-feed-item-feed-related-posts|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
     "measured": 13775,
@@ -1359,14 +1375,6 @@
     "measured": 1499,
     "reason": "Most execution buffers came from Index Scan rss_feeds"
   },
-  "rss-feed-item-feed-story-expansion-siblings|0|getFeedStoryExpansions:force_custom_plan|force_custom_plan": {
-    "measured": 2345,
-    "reason": "The sibling feed window issued more primary-key and follow-eligibility probes across recent items"
-  },
-  "rss-feed-item-feed-story-expansion-siblings|0|getFeedStoryExpansions:force_generic_plan|force_generic_plan": {
-    "measured": 2345,
-    "reason": "The sibling feed window issued more primary-key and follow-eligibility probes across recent items"
-  },
   "rss-feed-item-feed-story-expansion|0|getFeedStoryExpansions:force_custom_plan|force_custom_plan": {
     "measured": 3441,
     "reason": "The weekly feed window issued more primary-key and follow-eligibility probes across recent items"
@@ -1374,6 +1382,14 @@
   "rss-feed-item-feed-story-expansion|0|getFeedStoryExpansions:force_generic_plan|force_generic_plan": {
     "measured": 3441,
     "reason": "The weekly feed window issued more primary-key and follow-eligibility probes across recent items"
+  },
+  "rss-feed-item-feed-weekly-selective-text|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
+    "measured": 40067,
+    "reason": "The ordered delivery walk reaches its 10,000-row inspection cap before returning a match"
+  },
+  "rss-feed-item-feed-weekly-selective-text|0|getRssFeedItemFeedIds:force_generic_plan|force_generic_plan": {
+    "measured": 40067,
+    "reason": "The ordered delivery walk reaches its 10,000-row inspection cap before returning a match"
   },
   "rss-feed-item-feed|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
     "measured": 8212,
@@ -1387,10 +1403,6 @@
     "measured": 1388,
     "reason": "Most execution buffers came from CTE Scan"
   },
-  "rss-feed-items-search-by-topic|0|searchRssFeedItems:force_custom_plan|force_custom_plan": {
-    "measured": 212,
-    "reason": "The RSS story-ID index scan handled more probes for the same output page"
-  },
   "rss-feed-items-search-by-topic|0|searchRssFeedItems:force_generic_plan|force_generic_plan": {
     "measured": 358,
     "reason": "Most execution buffers came from CTE Scan"
@@ -1398,10 +1410,6 @@
   "rss-feed-items-search-cursor|0|searchRssFeedItems:cursor:force_custom_plan|force_custom_plan": {
     "measured": 309,
     "reason": "Most execution buffers came from Seq Scan rss_feed_items_default"
-  },
-  "rss-feed-items-search-cursor|0|searchRssFeedItems:cursor:force_generic_plan|force_generic_plan": {
-    "measured": 129,
-    "reason": "Most execution buffers came from CTE Scan"
   },
   "rss-feed-items-search-cursor|1|searchRssFeedItems:cursor:force_custom_plan|force_custom_plan": {
     "measured": 281,
