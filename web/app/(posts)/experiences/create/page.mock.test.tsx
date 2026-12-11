@@ -1,13 +1,18 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { beforeEach, describe, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { registerCreatePostPageCases } from '@/test-helpers/app/create-post-page-cases'
+import {
+  createPostPageUser,
+  registerCreatePostPageCases,
+} from '@/test-helpers/app/create-post-page-cases'
 
 const {
   mockGetCurrentUser,
   mockGetMyContributionStatus,
   mockGetMyFinancialProfile,
+  mockGetPost,
   mockGetTopic,
   mockRedirect,
   mockGetEligibleCommunityPostOptions,
@@ -17,6 +22,7 @@ const {
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetMyContributionStatus: vi.fn<VitestLooseMock>(),
   mockGetMyFinancialProfile: vi.fn<VitestLooseMock>(),
+  mockGetPost: vi.fn<VitestLooseMock>(),
   mockGetTopic: vi.fn<VitestLooseMock>(),
   mockRedirect: vi.fn<VitestLooseMock>((path: string) => {
     throw new Error(`redirect:${path}`)
@@ -35,6 +41,7 @@ vi.mock(import('next/headers'), () => ({ headers: mockHeaders }))
 vi.mock(import('@/lib/api/server'), () => ({
   getMyFinancialProfile: mockGetMyFinancialProfile,
   getMyContributionStatus: mockGetMyContributionStatus,
+  getPost: mockGetPost,
   getTopic: mockGetTopic,
 }))
 vi.mock(import('@/components/posts/post-form'), () => ({
@@ -95,5 +102,37 @@ describe('CreateExperiencePage', () => {
     mockGetMyContributionStatus,
     mockGetEligibleCommunityPostOptions,
     mockPostForm,
+  })
+
+  it('opens a follow-up with the anchor anonymity when optional form data is unavailable', async () => {
+    mockGetCurrentUser.mockResolvedValue(createPostPageUser)
+    mockGetMyContributionStatus.mockResolvedValue({
+      contribution_status: { allowed: true },
+      admission: { allowed: true },
+    })
+    mockGetMyFinancialProfile.mockRejectedValueOnce(new Error('Profile unavailable'))
+    mockGetTopic.mockRejectedValueOnce(new Error('Topic unavailable'))
+    mockGetPost.mockResolvedValue({
+      post: { id: 'anchor-id', can_add_experience_follow_up: true, is_anonymous: true },
+    })
+
+    render(
+      await CreateExperiencePage({
+        searchParams: Promise.resolve({
+          follow_up_to: 'earlier-report',
+          topic_id: 'related-topic',
+        }),
+      }),
+    )
+
+    expect(mockGetPost).toHaveBeenCalledWith('earlier-report')
+    expect(mockPostForm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        experienceFollowUp: { id: 'anchor-id', isAnonymous: true },
+        initialExperienceTopic: undefined,
+        userFinancialProfile: null,
+      }),
+      undefined,
+    )
   })
 })
