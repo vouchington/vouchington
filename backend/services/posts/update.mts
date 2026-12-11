@@ -36,6 +36,7 @@ import {
 } from './update/hashtag-intent.mts'
 import { loadWritablePost } from './authorization.mts'
 import { mapPostUpdateError } from './update/post-update-error.mts'
+import { retrySerializationFailureOnce } from '@modules/utils/serialization-conflict'
 import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
 import { assertPostingCooldown } from './create/posting-cooldown.mts'
 
@@ -49,16 +50,15 @@ export const updatePost = async (
 ) => {
   await assertValidPostUpdate(creator, post, requestedChanges, membershipPlan, !!hashtagIntent)
   const assessment = await assessPostLinkEdit(post, requestedChanges)
-  let normalizedChanges = assessment.changes
-  let changed = false
-  let contentChanged = false
-  let shouldEnqueuePostUpdated = false
-  let previousPost = post
-  let changes = normalizedChanges
-  let syncHashtagCategories = false
   const checkCooldown =
     ['discussion', 'experience'].includes(post.post_type) && postTypeCooldownApplies(post.post_type)
   async function updatePostInTransaction() {
+    let normalizedChanges = assessment.changes
+    let changed = false
+    let contentChanged = false
+    let shouldEnqueuePostUpdated = false
+    let previousPost = post
+    let changes = normalizedChanges
     await using query = await beginTransaction({ serializable: checkCooldown })
     async function updatePostRows() {
       if (assessment.urls) {
@@ -95,7 +95,7 @@ export const updatePost = async (
           hashtagIntent,
           options,
         )
-      syncHashtagCategories = [changes.title, changes.markdown, changes.categories].some(
+      const syncHashtagCategories = [changes.title, changes.markdown, changes.categories].some(
         value => value !== undefined,
       )
       await assertValidPostCategoryUpdate(creator, currentPost, changes, membershipPlan, options)
@@ -186,15 +186,10 @@ export const updatePost = async (
     }
     const result = await updatePostRows()
     await query.commit()
-    return result
+    return { changes, contentChanged, previousPost, shouldEnqueuePostUpdated, updatedPost: result! }
   }
-  const post2 = await updatePostInTransaction().catch(mapPostUpdateError)
-
-  return finalizePostUpdateAndDeliver({
-    changes,
-    contentChanged,
-    previousPost,
-    shouldEnqueuePostUpdated,
-    updatedPost: post2!,
-  })
+  const updated = await retrySerializationFailureOnce(updatePostInTransaction, checkCooldown).catch(
+    mapPostUpdateError,
+  )
+  return finalizePostUpdateAndDeliver(updated)
 }
