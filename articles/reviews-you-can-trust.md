@@ -52,9 +52,9 @@ Sub-ratings across 6 dimensions create a profile that's hard to fake at scale. A
 
 Most reviews are free text. "Great card, easy approval" cannot be verified, aggregated, or cross-referenced.
 
-On Voucha, experiences are structured submissions with specific fields. When someone reports a credit card approval, they submit their credit score range, income bracket, inquiry count, and result. These fields feed into aggregates that are visible to everyone. If a contributor's experiences consistently diverge from the pattern everyone else is seeing, it becomes apparent.
+On Voucha, an applicant can record an approval or denial with the card template or describe the experience in their own words. The topic summary counts outcomes and lists free-form reports separately.
 
-Individual dishonest submissions still happen. But they're detectable in the aggregate, and honest submissions produce more value for the community because they have structure to aggregate against.
+Read the posts behind those counts. An applicant who mentions a recent credit inquiry or an existing account with the issuer gives you context that a total alone can’t provide.
 
 ### Your social graph surfaces reviews from people you trust
 
@@ -72,13 +72,13 @@ The external content you see on Voucha has been filtered through community judgm
 
 ### Contributor trust builds over time
 
-New accounts start with minimal influence. Their contributions are visible, but they carry less weight on aggregates and rankings. As accounts accumulate a history of accurate, consistent contributions over time, their trust increases.
+New accounts start with minimal influence on rankings. The Experiences summary counts each included report once, regardless of account age.
 
 That graduated system means gaming Voucha requires sustained effort over time — not just a batch of new accounts posting five-star reviews. The cost of manipulation is designed to exceed the benefit.
 
 ### Recent reviews carry more weight
 
-A review from three years ago for a product that has since been revised twice is misleading if it sits alongside current reviews with equal weight. Voucha applies time decay to all content, so recent reviews and experiences carry more influence than older ones.
+A review from three years ago for a product that has since been revised twice is misleading if it sits alongside current reviews with equal weight. Check the date of each report and which version the author used.
 
 If a product improved or declined in the last year, recent reviews carry the signal. You see the current product, not historical sentiment.
 
@@ -99,6 +99,6 @@ This structure doesn't guarantee honesty. But it makes honest reviews far more u
 
 Trust on Voucha isn't enforced by moderation alone. It's built into the structure.
 
-Comparison formats resist score inflation. Structured data enables aggregation and makes outliers visible. Social graphs personalize what you see. Time decay keeps content current. Contributor tiers weight influence by track record. Community voting scores external domains.
+Comparison formats resist score inflation. Topic summaries show how often people reported each outcome. Social graphs personalize what you see. Time decay keeps content current. Contributor tiers weight influence by track record. Community voting scores external domains.
 
 No single mechanism is foolproof. Together, they make the default experience — what you see when you search for a product — more trustworthy than what any other platform currently offers.

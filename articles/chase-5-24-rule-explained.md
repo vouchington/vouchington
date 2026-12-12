@@ -66,7 +66,7 @@ Some co-branded cards have periodically bypassed 5/24, particularly through targ
 
 Authorized user accounts count toward your 5/24 number, but Chase has historically allowed applicants to call the reconsideration line and explain that one or more of their accounts are authorized user accounts rather than primary accounts. In many reported cases, the representative removes those from the count and approves the application.
 
-This isn't guaranteed. Reports suggest a success rate of roughly 60 to 80 percent when calling reconsideration for AU-related denials, though the outcome depends heavily on the representative and your overall profile.
+Reconsideration isn’t guaranteed. When you read an applicant’s report, check which accounts the representative agreed to exclude and whether the decision changed.
 
 If someone added you as an authorized user without your knowledge — a parent building your credit, for example — you can also dispute the account with the credit bureaus to have it removed from your report entirely.
 
@@ -114,7 +114,7 @@ For example, the community has caught:
 - **Regional and profile variations.** Approval patterns sometimes differ based on existing Chase relationship, banking history, or geographic region. Only large-scale reporting can surface these patterns.
 - **Reconsideration success rates.** Whether calling the reconsideration line actually works — and under what circumstances — only becomes clear when many people report what happened.
 
-On Voucha, these outcomes are searchable by credit score range, number of existing Chase cards, 5/24 status, and application result. Instead of reading a single anecdote and hoping it applies to you, you can see what happened to dozens of people in your exact situation.
+On Voucha, open Experiences on the card’s topic page. Narrow the list to recent posts and read what applicants shared about their 5/24 status and existing Chase cards. The summary counts outcomes across the topic and lists free-form reports separately. Changing the time range only changes the list.
 
 ## Planning Your Chase Strategy
 
@@ -126,4 +126,4 @@ The optimal approach to 5/24 depends on your goals:
 
 **Travel-focused:** If your travel patterns align with a specific airline or hotel — say, United or Hyatt — prioritize the corresponding Chase co-branded cards while under 5/24, then shift to Amex for Membership Rewards flexibility.
 
-Whatever your approach, the 5/24 rule rewards planning. Every personal card application should be intentional, because each one moves you one step closer to the threshold. Check your current count, look at what people with your profile are experiencing, and make each application count.
+Whatever your approach, the 5/24 rule rewards planning. Every personal card application should be intentional, because each one moves you one step closer to the threshold. Check your current count and compare it with the circumstances applicants describe.

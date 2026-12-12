@@ -107,6 +107,6 @@ The appliance market is opaque. Prices range from $500 to $3,000 for the same ca
 
 Owner-reported lifespan data cuts through this opacity. When you can see that a $900 dishwasher has an 8-year median lifespan and a $1,400 dishwasher has a 6-year median lifespan (because the expensive one has a more failure-prone electronic control system), you can make a genuinely informed decision.
 
-Voucha is building the infrastructure to collect, aggregate, and display this data — with the same confidence intervals, trust weighting, and contributor verification that power the credit card and hardware verticals. Early contributors who submit their appliance ownership data will help establish the baseline that makes these aggregates possible.
+The figures above illustrate what a lifespan study could show. On Voucha, read individual experiences for the model number, the appliance’s age and what went wrong. The topic summary doesn’t estimate how long a model will last.
 
 Your working dishwasher is an experience. Your broken washing machine is an experience. Both matter.
