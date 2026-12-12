@@ -30,7 +30,7 @@ describe('no-mistakes CI contention policy', () => {
     for (const root of fixtureRoots.splice(0)) rmSync(root, { recursive: true, force: true })
   })
 
-  it('accepts the sole ordered static-analysis commands and small test inputs', () => {
+  it('accepts the ordered static and backend analysis commands and small test inputs', () => {
     const input = fixture({ tests: acceptedTestSources, otherWorkflows: unrelatedWorkflows })
     expect(checkNoMistakesTestPolicy(input)).toEqual([])
   })
@@ -43,7 +43,7 @@ describe('no-mistakes CI contention policy', () => {
 
     const reordered = fixture({ workflow: workflowWithWrongOrder })
     expect(checkNoMistakesTestPolicy(reordered)).toEqual([
-      expect.stringContaining('sole ordered static-analysis job contract'),
+      expect.stringContaining('ordered static and backend analysis contract'),
     ])
   })
 
@@ -96,8 +96,8 @@ describe('no-mistakes CI contention policy', () => {
     writeFileSync(
       join(input.root, '.github/workflows/static-code-analysis.yml'),
       staticAnalysisWorkflow.replace(
-        'pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check',
-        'pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check --tsconfig other.json',
+        'check --skip requires:schemaCatalogPath',
+        'check --tsconfig other.json',
       ),
     )
     expect(checkNoMistakesTestPolicy(input)).toEqual([

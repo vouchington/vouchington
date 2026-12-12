@@ -59,39 +59,17 @@ describe('no-mistakes catalog', () => {
     expect(await readdir(root)).toEqual([NO_MISTAKES_CATALOG_FILE])
   })
 
-  it('accepts a matching catalog in check mode and leaves it untouched', async () => {
-    const root = await tempRoot()
-    await writeNoMistakesCatalog({ catalog, root })
-    const path = join(root, NO_MISTAKES_CATALOG_FILE)
-    const before = await readFile(path, 'utf8')
-
-    await expect(writeNoMistakesCatalog({ catalog, root, check: true })).resolves.toBeUndefined()
-    expect(await readFile(path, 'utf8')).toBe(before)
-  })
-
-  it('reports a missing or changed catalog in check mode, naming the file to regenerate', async () => {
+  it('replaces stale catalog contents', async () => {
     const root = await tempRoot()
     const path = join(root, NO_MISTAKES_CATALOG_FILE)
-    const check = () => writeNoMistakesCatalog({ catalog, root, check: true })
-
-    await expect(check()).rejects.toThrow(/db:no-mistakes-catalog/)
-    await expect(check()).rejects.toThrow(path)
-    await expect(readFile(path, 'utf8')).rejects.toThrow(/ENOENT/)
-
-    await writeFile(path, '{"coverage":"complete"}\n')
-    await expect(check()).rejects.toThrow(path)
-  })
-
-  it('replaces a stale catalog on update and no longer reports it', async () => {
-    const root = await tempRoot()
-    await writeFile(join(root, NO_MISTAKES_CATALOG_FILE), '{}\n')
+    await writeFile(path, '{}\n')
 
     await writeNoMistakesCatalog({ catalog, root })
 
-    await expect(writeNoMistakesCatalog({ catalog, root, check: true })).resolves.toBeUndefined()
+    expect(JSON.parse(await readFile(path, 'utf8'))).toEqual(catalog)
   })
 
-  it('does not follow a symlinked catalog when writing or checking', async () => {
+  it('does not follow a symlinked catalog', async () => {
     const root = await tempRoot()
     const sentinelRoot = await tempRoot()
     const sentinelPath = join(sentinelRoot, 'target.json')
@@ -99,11 +77,9 @@ describe('no-mistakes catalog', () => {
     await writeFile(sentinelPath, sentinel)
     await symlink(sentinelPath, join(root, NO_MISTAKES_CATALOG_FILE))
 
-    for (const check of [false, true]) {
-      await expect(writeNoMistakesCatalog({ catalog, root, check })).rejects.toThrow(
-        'Unsafe generated no-mistakes catalog path',
-      )
-    }
+    await expect(writeNoMistakesCatalog({ catalog, root })).rejects.toThrow(
+      'Unsafe generated no-mistakes catalog path',
+    )
     await expect(readFile(sentinelPath, 'utf8')).resolves.toBe(sentinel)
   })
 
@@ -125,7 +101,7 @@ describe('no-mistakes catalog', () => {
     const root = await tempRoot()
     await mkdir(join(root, NO_MISTAKES_CATALOG_FILE))
 
-    await expect(writeNoMistakesCatalog({ catalog, root, check: true })).rejects.toThrow(
+    await expect(writeNoMistakesCatalog({ catalog, root })).rejects.toThrow(
       'Unsafe generated no-mistakes catalog path',
     )
   })

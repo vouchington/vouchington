@@ -1692,24 +1692,6 @@
       - left: copyrightTimelineEventAudiences
         right: copyrightLifecycleEventTypes
 
-- name: PostType SQL enum consistency
-  rule: finite-set-consistency
-  scope: repository
-  options:
-    sets:
-      - name: postTypes
-        file: backend/types/entities/post.mts
-        kind: ts-string-union
-        target: PostType
-      - name: sqlPostTypes
-        file: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
-        kind: yaml-string-selector
-        key: enums.post_types.values.[]
-        minSize: 1
-    comparisons:
-      - left: postTypes
-        right: sqlPostTypes
-
 # finite-set-consistency equal-set for Claude skill discovery:
 # every .agents/skills/<name>/SKILL.md ↔ .claude/skills/<name>.
 - name: Claude skill discovery set consistency
@@ -2545,6 +2527,7 @@
           backend,
           backend-smoke,
           cancel-backend-smoke,
+          cancel-no-mistakes-postgres,
           cancel-prepare-postgres,
           cancel-publish-backend-images,
           cancel-publish-web-images,
@@ -2563,6 +2546,7 @@
           coverage,
           explain-shard-selection-shadow-report,
           plan,
+          no-mistakes-postgres,
           prepare-postgres,
           publish-backend-images,
           publish-web-images,

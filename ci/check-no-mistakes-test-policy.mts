@@ -10,9 +10,16 @@ const routeSelectorTestPath = 'static-code-analysis/i18n-extract/route-selector-
 
 const expectedWorkflowCommands = [
   {
+    path: '.github/workflows/backend-web.yml',
+    job: 'no-mistakes-postgres',
+    command:
+      'pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check --only requires:schemaCatalogPath',
+  },
+  {
     path: workflowPath,
     job: 'no-mistakes',
-    command: 'pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check',
+    command:
+      'pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check --skip requires:schemaCatalogPath',
   },
   {
     path: workflowPath,
@@ -113,7 +120,7 @@ export function checkNoMistakesTestPolicy({
   const commands = relevantWorkflowCommands(root, workflowPaths)
   if (JSON.stringify(commands) !== JSON.stringify(expectedWorkflowCommands)) {
     errors.push(
-      `Live no-mistakes workflow commands differ from the sole ordered static-analysis job contract: ${JSON.stringify(commands)}`,
+      `Live no-mistakes workflow commands differ from the ordered static and backend analysis contract: ${JSON.stringify(commands)}`,
     )
   }
 

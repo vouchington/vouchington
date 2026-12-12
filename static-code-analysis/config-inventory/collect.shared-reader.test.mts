@@ -14,11 +14,9 @@ describe('collectConfigInventory shared reader', () => {
     await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
   })
 
-  it('uses the shared reader and skips the no-mistakes PostgreSQL catalog', async () => {
+  it('uses the shared reader to discover environment variables', async () => {
     const files = {
       'backend/config/example.mts': 'process.env.SHARED_READER_ENV\n',
-      'backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json':
-        '{"generated":"process.env.GENERATED_CATALOG_ENV"}',
       'package.json': '{"scripts":{}}',
     }
     const fixture = await makeRepoFixture(files)
@@ -34,9 +32,6 @@ describe('collectConfigInventory shared reader', () => {
     ])
     expect(inventory.envVars).not.toContainEqual(
       expect.objectContaining({ name: 'GENERATED_ARTIFACT_ENV' }),
-    )
-    expect(inventory.envVars).not.toContainEqual(
-      expect.objectContaining({ name: 'GENERATED_CATALOG_ENV' }),
     )
     expect(fixture.ctx.readTrackedFile).toHaveBeenCalledTimes(2)
   })

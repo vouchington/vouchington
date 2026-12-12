@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 
 // Pre-push runner: only checks that take the changed files as arguments, so cost scales with the
 // diff. Whole-repository scans (no-mistakes rules, knip, jscpd, depcruise, full oxlint), test
-// suites and anything needing a database or `.env` stay in CI. The lint command and its file
+// suites and database-backed rules are outside this runner. The lint command and its file
 // globs mirror `oxlint-type-aware` in .no-mistakes/checks/default.yml (`fileArgs: append`).
 // Exit codes: 0 passed or nothing to check, 1 a check failed, 2 the runner could not run.
 const LINTABLE = /\.(?:ts|tsx|mts|cts)$/
