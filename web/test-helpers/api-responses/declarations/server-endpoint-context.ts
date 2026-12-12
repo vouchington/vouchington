@@ -42,7 +42,7 @@ export interface WebFixtureServerEndpointContext {
   >
   readonly communityAutomod: Pick<
     typeof import('@/lib/api/server/community-automod'),
-    'getCommunityAutomodRecentActions'
+    'getCommunityAutomodRecentActions' | 'getCommunityClassifierSlot'
   >
   readonly communityModeration: Pick<
     typeof import('@/lib/api/server/community-moderation'),

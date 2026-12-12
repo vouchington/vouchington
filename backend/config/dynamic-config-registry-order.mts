@@ -21,6 +21,7 @@ export const REGISTRY_ORDER = [
   'community-agent-prompts-config',
   'embedding-thresholds',
   'classifier-decision-limits',
+  'moderator-evals',
   'post-related-url-display-config',
   'story-related-items-config',
   'web-search-config',

@@ -1,3 +1,6 @@
+import classifierSlot from '../../../../api-fixtures/v1/responses/web.communities.classifier-slot.default.json'
+import classifierSlotClaim from '../../../../api-fixtures/v1/responses/web.communities.classifier-slot.claim.json'
+import classifierSlotRelease from '../../../../api-fixtures/v1/responses/web.communities.classifier-slot.release.json'
 import communitiesAutomodFeedbackCreateDefault from '../../../../api-fixtures/v1/responses/web.communities.automod-feedback.create.default.json'
 import communitiesAutomodRecentActionsDefault from '../../../../api-fixtures/v1/responses/web.communities.automod-recent-actions.default.json'
 import communitiesAutomodSettingsUpdateDefault from '../../../../api-fixtures/v1/responses/web.communities.automod-settings.update.default.json'
@@ -10,6 +13,7 @@ import communitiesWarningCreateDefault from '../../../../api-fixtures/v1/respons
 import nativeCommunityPendingReportsPaginated from '../../../../api-fixtures/v1/responses/native.community.pending-reports.paginated.json'
 import type {
   CommunityAutomodActionsResponseBody,
+  CommunityClassifierSlotResponseBody,
   CommunityAutomodFeedbackResponseBody,
   CommunityAutomodSettingsResponseBody,
   CommunityModerationReportsResponseBody,
@@ -34,6 +38,21 @@ const automodRecentActionsFixture =
   communitiesAutomodRecentActionsDefault as unknown as CommunityAutomodActionsResponseBody
 
 export const COMMUNITY_AUTOMATION_DECLARATIONS = [
+  defineWebApiFixture<CommunityClassifierSlotResponseBody>()(
+    'web.communities.classifier-slot.default',
+    classifierSlot,
+    context => context.server.communityAutomod.getCommunityClassifierSlot('test-community'),
+  ),
+  defineWebApiFixture<CommunityClassifierSlotResponseBody>()(
+    'web.communities.classifier-slot.claim',
+    classifierSlotClaim,
+    context => context.client.communityAutomod.claimCommunityClassifierSlot('test-community'),
+  ),
+  defineWebApiFixture<CommunityClassifierSlotResponseBody>()(
+    'web.communities.classifier-slot.release',
+    classifierSlotRelease,
+    context => context.client.communityAutomod.releaseCommunityClassifierSlot('test-community'),
+  ),
   defineWebApiFixture<CommunityModerationReportsResponseBody>()(
     'native.community.pending-reports.paginated',
     pendingReportsFixture,
