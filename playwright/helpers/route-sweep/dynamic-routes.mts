@@ -17,6 +17,10 @@ const COMMUNITY_ALL: readonly RouteSweepPersona[] = [
 const OWNER_ONLY: readonly RouteSweepPersona[] = ['community-owner']
 
 export const DYNAMIC_SWEEP_RESOLVERS: Readonly<Record<string, DynamicRouteSweepSpec>> = {
+  '/explore/[vertical]': {
+    personas: PUBLIC_AND_MEMBER,
+    resolve: () => '/explore/credit-card-data-points',
+  },
   '/experiences/[vertical]': {
     personas: PUBLIC_AND_MEMBER,
     resolve: () => '/experiences/credit-cards',

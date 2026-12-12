@@ -10,7 +10,9 @@ import {
 describe('experience landing guides', () => {
   it('admits only the published Markdown paths', () => {
     expect(EXPERIENCE_LANDING_PATHS).toHaveLength(8)
-    expect(isExperienceLandingMarkdownPath('/md/experiences/credit-card-data-points')).toBe(true)
+    expect(isExperienceLandingMarkdownPath('/md/explore/credit-card-data-points')).toBe(true)
+    expect(isExperienceLandingMarkdownPath('/md/experiences/credit-card-data-points')).toBe(false)
+    expect(isExperienceLandingMarkdownPath('/md/explore/credit-cards')).toBe(false)
     expect(EXPERIENCE_LANDING_PATHS).toContain('/experiences/citizenship-visas')
     expect(findExperienceLandingSlug('credit-cards')).toBe('credit-cards')
     expect(findExperienceLandingSlug('create')).toBeUndefined()

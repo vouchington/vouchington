@@ -39,13 +39,13 @@ describe('experience guide Markdown', () => {
     ],
   ] as const)('publishes the credit card search page in %s', async (locale, title, explanation) => {
     const response = await createRequest()
-      .get('/md/experiences/credit-card-data-points')
+      .get('/md/explore/credit-card-data-points')
       .set('Accept-Language', locale)
       .expect(200)
     expect(response.headers['content-language']).toBe(locale)
     expect(response.text).toContain(`# ${title}`)
     expect(response.text).toContain(explanation)
-    expect(response.text).toContain('https://voucha.ai/experiences/credit-card-data-points')
+    expect(response.text).toContain('https://voucha.ai/explore/credit-card-data-points')
     expect(response.text).toContain('](https://voucha.ai/experiences/credit-cards)')
     expect(response.text).toContain('](https://voucha.ai/experiences/create?template=credit_card)')
   })

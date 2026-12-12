@@ -48,7 +48,7 @@ test.describe('Experiences Page', () => {
 
   test('opens the card form from the credit card search page', async ({ page }) => {
     await loginAsUser(page, contributorId)
-    await navigateTo(page, '/experiences/credit-card-data-points')
+    await navigateTo(page, '/explore/credit-card-data-points')
     await page.getByRole('link', { name: 'Share your experience' }).click()
 
     await expect(page.getByTestId('new-experience-heading')).toBeVisible()
