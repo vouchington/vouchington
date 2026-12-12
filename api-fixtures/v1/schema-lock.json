@@ -262,7 +262,7 @@
         "native.communities.moderator-stats.placement",
         "web.communities.moderator-stats.default"
       ],
-      "hash": "b5e9ef258d75dac4df562614c9f96d5e57fcca4948ca7121abe38a01ee77d8f7"
+      "hash": "e65c446c0e7a99ad1a433689537b01a8772eeaed757c14301db3cee1456048e1"
     },
     "GET:/api/v1/communities/:communitySlug/moderator-vacation": {
       "fixtureIds": ["web.communities.moderator-vacation.default"],
@@ -538,7 +538,7 @@
     },
     "GET:/api/v1/hostname-block-operations/:operationId": {
       "fixtureIds": ["web.hostname-block-operation.completed"],
-      "hash": "9482712bb43f3f37ebf1ad8bc86f135cb999a900b6b299c7c69646083f02613f"
+      "hash": "82f0720ecf6f257fd7d8a6a1074cdf36be9f6135cb11d1ed36b32a862a78b047"
     },
     "GET:/api/v1/hostnames": {
       "fixtureIds": ["native.hostnames.default"],
@@ -1186,7 +1186,7 @@
     },
     "PATCH:/api/v1/hostnames/:id#block": {
       "fixtureIds": ["web.hostname-block-admission.default"],
-      "hash": "9482712bb43f3f37ebf1ad8bc86f135cb999a900b6b299c7c69646083f02613f"
+      "hash": "82f0720ecf6f257fd7d8a6a1074cdf36be9f6135cb11d1ed36b32a862a78b047"
     },
     "PATCH:/api/v1/my/cards/:id": {
       "fixtureIds": ["native.cards.update.clear", "native.cards.update.full"],
@@ -1487,7 +1487,7 @@
     },
     "POST:/api/v1/hostnames#block": {
       "fixtureIds": ["web.hostname-block-create-admission.default"],
-      "hash": "f0c2e4df758655b27a561e97b808a5243de47bea9759373debd0fd78237ed151"
+      "hash": "13c3193a8ceb359e176e88ce54406c02c0333cb10f5411bee693d7987f2570c6"
     },
     "POST:/api/v1/households": {
       "fixtureIds": ["native.households.create.default"],
