@@ -6,6 +6,7 @@ const result = {
   prompt_version_id: 'test',
   eval_case_id: 'case',
   passed: false,
+  is_production_equivalent: true,
   candidate_scores: { a: 0.9, b: 0.6, c: 0.6, d: 0.1 },
 }
 
@@ -45,6 +46,18 @@ describe('offline eval threshold curves', () => {
       recall: 1,
       f1: 0.8,
     })
+  })
+  it('excludes non-equivalent attempts even for the selected prompt version', () => {
+    const excluded = { ...result, is_production_equivalent: false }
+    expect(evalThresholds('test', cases, [excluded], 0.8)).toMatchObject({
+      lower: [],
+      upper: [],
+      suggestion: null,
+      reason: 'insufficient_evidence',
+    })
+    expect(evalThresholds('test', cases, [result, excluded], 0.8)).toEqual(
+      evalThresholds('test', cases, [result], 0.8),
+    )
   })
   it('handles endpoints and fractional scores without rounding a strict vote to neutral', () => {
     const analysis = evalThresholds(

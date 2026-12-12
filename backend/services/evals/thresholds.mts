@@ -1,4 +1,4 @@
-import type { Attempt } from './run-types.mts'
+import type { Attempt, Run } from './run-types.mts'
 
 // Classifiers store four decimal places. At equality the vote is neutral.
 const scale = 10_000
@@ -53,9 +53,10 @@ function bestPoint(points: ReturnType<typeof curve>, floor: number) {
   return best
 }
 
-type Scores = Pick<Attempt, 'candidate_scores' | 'eval_case_id' | 'passed' | 'prompt_version_id'>
+type Scores = Pick<Attempt, 'candidate_scores' | 'eval_case_id' | 'passed' | 'prompt_version_id'> &
+  Pick<Run['arms'][number], 'is_production_equivalent'>
 
-/** Use only graded observations from one arm. The caller supplies the set's precision floor. */
+/** Calibrate only from graded observations on production-equivalent arms. The caller supplies the set's precision floor. */
 export function evalThresholds(
   promptVersionId: string,
   cases: readonly { id: string; expected_labels: readonly string[] }[],
@@ -68,7 +69,12 @@ export function evalThresholds(
   const labels = new Map(cases.map(row => [row.id, new Set(row.expected_labels)]))
   const rows: LabelledScore[] = []
   for (const attempt of attempts) {
-    if (attempt.prompt_version_id !== promptVersionId || attempt.passed === null) continue
+    if (
+      !attempt.is_production_equivalent ||
+      attempt.prompt_version_id !== promptVersionId ||
+      attempt.passed === null
+    )
+      continue
     const expected = labels.get(attempt.eval_case_id)
     if (!expected) throw new Error('Missing expected labels for eval attempt')
     for (const [key, score] of Object.entries(attempt.candidate_scores)) {
