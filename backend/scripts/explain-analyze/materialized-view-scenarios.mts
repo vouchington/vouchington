@@ -7,8 +7,6 @@ export const MATERIALIZED_VIEW_SCENARIOS = [
   ['mv-trending-communities-refresh', 'mv_trending_communities'],
   ['mv-community-search-counts-refresh', 'mv_community_search_counts'],
   ['mv-trending-topics-refresh', 'mv_trending_topics'],
-  ['mv-revenue-memberships-refresh', 'mv_revenue_memberships'],
-  ['mv-revenue-changes-refresh', 'mv_revenue_changes'],
 ] as const
 
 /** Views whose defining query is explained by a dedicated runner with its own seed counts. */

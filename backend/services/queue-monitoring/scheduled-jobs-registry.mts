@@ -30,8 +30,6 @@ const SCHEDULED_JOB_API_ORDER = [
   'refresh-trending-communities',
   'refresh-community-search-counts',
   'refresh-trending-topics',
-  'refresh-revenue-memberships',
-  'refresh-revenue-changes',
   'refresh-referral-program-link-counts',
   'email-digests-engagement',
   'email-digests-moderation-summary',

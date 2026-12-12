@@ -14,8 +14,6 @@ const REFRESHABLE_MATERIALIZED_VIEWS = new Set([
   'mv_trending_communities',
   'mv_community_search_counts',
   'mv_trending_topics',
-  'mv_revenue_memberships',
-  'mv_revenue_changes',
   'mv_referral_program_link_counts',
 ])
 
