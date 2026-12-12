@@ -46,6 +46,7 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   const maxBatches = assertPositiveInteger(options.maxBatches, 'maxBatches')
   const now = options.now ?? new Date()
   const cutoff = await historyRunCutoff(kind, now)
+  const limit = cutoff.noticeBudget
   let deferred = 0
   const lowerBoundId = options.lowerBoundDate ? getMinUuidv7ForDate(options.lowerBoundDate) : null
   const upperBoundId = options.upperBoundDate ? getMinUuidv7ForDate(options.upperBoundDate) : null
@@ -53,35 +54,32 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   let changed = 0
   let hasMore = false
   let testCursorId: string | null = null
-  /* oxlint-disable no-await-in-loop -- each page commits its mutation with its checkpoint */
-  for (let batch = 0; batch < maxBatches; batch++) {
-    const page = await cleanupHistoryPage(
-      kind,
-      batchSize,
-      cutoff,
-      lowerBoundId,
-      upperBoundId,
-      testCursorId,
-      options.persistentCursorForTest === true,
-    )
-    scanned += page.scanned
-    changed += page.changed
-    deferred += page.deferred
-    hasMore = page.hasMore
-    testCursorId = page.cursorId
-    if (!hasMore) break
+  try {
+    for (let batch = 0; batch < maxBatches; batch++) {
+      // oxlint-disable-next-line no-await-in-loop -- each page commits its mutation with its checkpoint
+      const page = await cleanupHistoryPage(
+        kind,
+        batchSize,
+        cutoff,
+        lowerBoundId,
+        upperBoundId,
+        testCursorId,
+        options.persistentCursorForTest === true,
+      )
+      scanned += page.scanned
+      changed += page.changed
+      deferred += page.deferred
+      hasMore = page.hasMore
+      testCursorId = page.cursorId
+      if (!hasMore) break
+    }
+  } finally {
+    // A retry resumes past committed pages even if a later checkpoint fails.
+    if (deferred > 0) {
+      console.info('review_dispute_history_budget_exceeded', { limit, deferred })
+    }
   }
-  /* oxlint-enable no-await-in-loop */
-  // Continuation jobs discard their return value on completion.
-  if (deferred > 0) {
-    console.info('review_dispute_history_budget_exceeded', { limit: cutoff.noticeBudget, deferred })
-  }
-  return {
-    scanned,
-    changed,
-    hasMore,
-    ...(cutoff.noticeBudget ? { noticeBudget: { limit: cutoff.noticeBudget, deferred } } : {}),
-  }
+  return { scanned, changed, hasMore, ...(limit ? { noticeBudget: { limit, deferred } } : {}) }
 }
 async function cleanupHistoryPage(
   kind: HistoryKind,

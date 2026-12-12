@@ -12,6 +12,7 @@ import {
 } from '@voucha/test-helpers/history-retention-reads'
 import { readCopyrightNoticeTargetId } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
 import { insertAssessedCopyrightLegalHold } from '@voucha/test-helpers/data-stores/psql/copyright-review-target'
+import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { runDataRetentionCleanup } from '../cleanup.mts'
 import { dataRetentionConfig } from '../config.mts'
@@ -107,6 +108,56 @@ describe('review dispute copyright budget', () => {
       oversized.historyId,
       secondOversized.historyId,
     ])
+  })
+
+  it('logs only committed deferrals when the next page fails to checkpoint', async () => {
+    const kind = 'review_dispute_lifecycle_changes'
+    const ids = await reserveHistoryRetentionFixtureIds(kind)
+    const prior = await snapshotHistoryCursorForTest(kind)
+    onTestFinished(() => restoreHistoryCursorForTest(kind, prior))
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { batch_size: 1 })
+    const year = randomInt(3000, 9000)
+    const old = new Date(Date.UTC(year - 3, 6, 14))
+    const [first, second] = await Promise.all([
+      createCopyrightDisputeFixture(old, 2),
+      createCopyrightDisputeFixture(new Date(old.getTime() + 1), 2),
+    ])
+    ids.push(first.historyId, second.historyId)
+    await positionHistoryCursorForTest(kind, new Date(old.getTime() - 1))
+    const failure = new Error('Final history checkpoint failed')
+    onTestFinished(
+      beforePostgresTransactionQueryForTest(
+        'checkpointHistoryRetentionCursor',
+        ([name, , , complete]) => name === kind && complete === true,
+        () => Promise.reject(failure),
+      ),
+    )
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    onTestFinished(() => {
+      log.mockRestore()
+    })
+    await expect(
+      runDataRetentionCleanup(
+        { batchSize: 1, maxBatches: 2 },
+        {
+          families: ['histories'],
+          histories: {
+            kinds: [kind],
+            now: new Date(Date.UTC(year, 6, 15)),
+            lowerBoundDate: old,
+            upperBoundDate: new Date(old.getTime() + 2),
+            persistentCursorForTest: true,
+          },
+        },
+      ),
+    ).rejects.toMatchObject({
+      message: 'History retention failed for review_dispute_lifecycle_changes',
+      cause: failure,
+    })
+    expect((await snapshotHistoryCursorForTest(kind))?.cursor_id).toBe(first.historyId)
+    expect(
+      log.mock.calls.filter(([event]) => event === 'review_dispute_history_budget_exceeded'),
+    ).toEqual([['review_dispute_history_budget_exceeded', { limit: 1, deferred: 1 }]])
   })
 
   it('counts a full assessment budget overflow after notice discovery succeeds', async () => {
