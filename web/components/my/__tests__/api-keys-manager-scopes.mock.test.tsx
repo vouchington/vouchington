@@ -138,24 +138,29 @@ describe('ApiKeysManager scope selection', () => {
     ).toBeInTheDocument()
   })
 
-  it('keeps the raw replacement and success state when the list refresh fails', async () => {
+  it('keeps the raw key on refresh failure and clears the error after recovery', async () => {
     const old = { ...issuedApiKey.api_key, expires_at: null }
-    vi.mocked(rotateApiKey).mockResolvedValue(rotatedApiKey)
-    mockGet.mockRejectedValue(new Error('List refresh failed'))
-    render(
-      <ApiKeysManager
-        scopeCatalog={scopeCatalog}
-        initialData={{ results: [old], page_info: lastPage }}
-      />,
-    )
+    const initialData = { results: [old], page_info: lastPage }
+    const loadError = 'Failed to load API keys. Please refresh.'
+    vi.mocked(rotateApiKey).mockResolvedValueOnce(rotatedApiKey)
+    mockGet.mockRejectedValueOnce(new Error('List refresh failed'))
+    render(<ApiKeysManager {...{ scopeCatalog, initialData }} />)
     fireEvent.click(screen.getByRole('button', { name: 'Rotate' }))
     await waitFor(() =>
       expect(screen.getByLabelText('New API key')).toHaveValue(rotatedApiKey.raw_key),
     )
-    expect(await screen.findByText('Failed to load API keys. Please refresh.')).toBeVisible()
+    expect(await screen.findByText(loadError)).toBeVisible()
     expect(toast.error).not.toHaveBeenCalled()
     expect(screen.getByText('Replaced')).toBeVisible()
     expect(rotateApiKey).toHaveBeenCalledOnce()
+
+    const second = { ...rotatedApiKey.api_key, id: 'second-replacement' }
+    const refreshedOnly = { ...old, id: 'refreshed-only-key', label: 'Only after refresh' }
+    vi.mocked(rotateApiKey).mockResolvedValueOnce({ api_key: second, raw_key: 'second-raw-key' })
+    mockGet.mockResolvedValueOnce({ results: [refreshedOnly, second], page_info: lastPage })
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate' }))
+    expect(await screen.findByText('Only after refresh')).toBeVisible()
+    expect(screen.queryByText(loadError)).not.toBeInTheDocument()
   })
 
   it('keeps a later-page key replaced when the refreshed first page omits it', async () => {
