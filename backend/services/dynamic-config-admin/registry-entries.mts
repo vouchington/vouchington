@@ -39,6 +39,7 @@ import { externalProxyDynamicConfigRegistryEntries } from './registry-external-p
 import { featureFlagDynamicConfigRegistryEntries } from './registry-feature-flag-entries.mts'
 import { operationalDynamicConfigRegistryEntries } from './registry-operational-entries.mts'
 import { policyDynamicConfigRegistryEntries } from './registry-policy-entries.mts'
+import { embeddingThresholdsRegistryEntry } from './registry-embedding-thresholds-entry.mts'
 import { classifierDecisionLimitsRegistryEntry } from './registry-classifier-decision-limits-entry.mts'
 import { tagLimitsDynamicConfigRegistryEntries } from './registry-tag-limits-entries.mts'
 import type { DynamicConfigRegistryEntry } from '@vouchington/dynamic-config'
@@ -84,6 +85,7 @@ const unorderedRegistryEntries = [
   ...operationalDynamicConfigRegistryEntries,
   ...externalProxyDynamicConfigRegistryEntries,
   ...tagLimitsDynamicConfigRegistryEntries,
+  embeddingThresholdsRegistryEntry,
   classifierDecisionLimitsRegistryEntry,
   ...aiUsageDynamicConfigRegistryEntries,
 ] satisfies DynamicConfigRegistryEntry[]

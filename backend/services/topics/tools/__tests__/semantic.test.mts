@@ -1,3 +1,4 @@
+import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
 import { afterEach, describe, expect, it, beforeEach, vi } from 'vitest'
 import { toolsSearchTopicsSemantic } from '../semantic.mts'
 import { updateTopicEmbeddingData } from '@voucha/test-helpers/entities/topics'
@@ -147,6 +148,18 @@ describe('toolsSearchTopicsSemantic', () => {
     const ids = results.map(r => r.id)
     expect(ids).toContain(destination.id)
     expect(ids).not.toContain(source.id)
+  })
+
+  it('narrows topic tools results when topic distance decreases', async ({ onTestFinished }) => {
+    await embeddingThresholdsConfig.waitForInitialization()
+    const [near, far] = await seedRankedTopics(await createTestUser(), [0.05, 0.15], 'threshold')
+    const query = uniqueQuery('topic threshold')
+    const ids = async () => (await toolsSearchTopicsSemantic(query, 10)).map(row => row.id)
+    expect(await ids()).toEqual([near, far])
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { topic_distance: 0.1 }),
+    )
+    expect(await ids()).toEqual([near])
   })
 
   it('caps candidates at tools_semantic_topic_candidate_limit and orders nearest first', async () => {

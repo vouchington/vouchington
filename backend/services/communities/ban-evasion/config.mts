@@ -1,4 +1,3 @@
-export const BAN_EVASION_EMBEDDING_SIMILARITY_THRESHOLD = 0.95
 export const BAN_EVASION_COMBINED_SCORE_THRESHOLD = 0.6
 export const SIGNAL_WEIGHTS = {
   embedding: 0.5,

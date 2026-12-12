@@ -1,5 +1,5 @@
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
-import { EMBEDDING_DISTANCE_THRESHOLD } from '@modules/search-utils'
 import assert from 'node:assert/strict'
 import pgvector from 'pgvector/pg'
 import { RSS_FEED_ITEM_SEED_COUNT, SEMANTIC_RSS_SEARCH_EMBEDDING, seedUuid } from './common.mts'
@@ -107,7 +107,7 @@ async function attachSemanticVectorsAndStories(query: TransactionQuery): Promise
       SEMANTIC_STORY_START_INDEX,
       SEMANTIC_NEAR_ITEM_COUNT,
       pgvector.toSql(SEMANTIC_RSS_SEARCH_EMBEDDING),
-      EMBEDDING_DISTANCE_THRESHOLD,
+      getEmbeddingThreshold('search_distance'),
     ],
   )
   const [shape] = rows

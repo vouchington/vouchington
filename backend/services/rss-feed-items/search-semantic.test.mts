@@ -1,3 +1,4 @@
+import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { searchRssFeedItemsBySemantic } from './search-semantic.mts'
@@ -6,6 +7,7 @@ import {
   addDummyEmbeddingToRssFeedItem,
   insertTestRssFeedDirect,
   insertTestStory,
+  overrideDynamicConfigFieldsForTest,
   makeNearbyEmbedding,
   makeRandomEmbedding,
   setTestItemStoryId,
@@ -73,6 +75,21 @@ describe('searchRssFeedItemsBySemantic', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     getCachedSearchEmbeddingMock.mockResolvedValue(MOCK_EMBEDDING)
+  })
+
+  it('excludes feed items beyond the configured search distance', async ({ onTestFinished }) => {
+    await embeddingThresholdsConfig.waitForInitialization()
+    const search = () =>
+      searchRssFeedItemsBySemantic({
+        semantic_search_query: 'threshold',
+        rss_feed_ids: [feedId],
+        dependencies,
+      })
+    expect((await search()).results).toHaveLength(2)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { search_distance: 0 }),
+    )
+    expect((await search()).results).toEqual([])
   })
 
   it('returns items ranked by semantic similarity', async () => {

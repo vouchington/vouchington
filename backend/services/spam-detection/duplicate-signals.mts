@@ -1,7 +1,7 @@
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import onError from '@modules/on-error'
 import { beginTransaction, read, readPool } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { EMBEDDINGS_SIMILARITY_THRESHOLD } from './config.mts'
 import type { SpamSignalResult } from './types.mts'
 import { getSpamDetectionWorkLimit } from './work-limits.mts'
 
@@ -71,7 +71,7 @@ export async function checkEmbeddingsSimilarity(
         LIMIT 10 -- literal: a bound LIMIT hides the top-k from generic plans, which then sort a pkey range instead of walking HNSW
       ) nearest
       -- distance form: a zero-vector candidate has NaN distance, which never satisfies <=
-      WHERE nearest.distance <= 1 - ${EMBEDDINGS_SIMILARITY_THRESHOLD}::float8
+      WHERE nearest.distance <= 1 - ${getEmbeddingThreshold('spam_similarity')}::float8
       LIMIT 1
     `)
     await transaction.commit()

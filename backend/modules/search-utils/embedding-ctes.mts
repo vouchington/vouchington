@@ -1,4 +1,3 @@
-// Similarity thresholds await Gemini recalibration in #5635.
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 /**

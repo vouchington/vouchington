@@ -1,4 +1,3 @@
-// Similarity thresholds await Gemini recalibration in #5635.
 import { write, type TransactionQuery } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'

@@ -26,6 +26,7 @@
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
     "@modules/on-error": "workspace:^",
+    "@services/embeddings": "workspace:^",
     "@services/post-clearance": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/referral-program-link-validations": "workspace:^",

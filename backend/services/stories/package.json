@@ -38,6 +38,7 @@
     "@services/classifiers": "workspace:^",
     "@services/content-provenance": "workspace:^",
     "@services/elections-votes": "workspace:^",
+    "@services/embeddings": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@services/entity-fetch": "workspace:^",
     "@services/entity-relations": "workspace:^",

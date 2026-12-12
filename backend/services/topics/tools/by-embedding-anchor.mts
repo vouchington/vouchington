@@ -1,10 +1,11 @@
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import {
   HNSW_SEARCH_DEFAULT_SETTINGS,
   read,
   readWithHnswSettings,
   type QueryExecutor,
 } from '@data-stores/psql'
-import { buildSemanticNearestCte, EMBEDDING_DISTANCE_THRESHOLD } from '@modules/search-utils'
+import { buildSemanticNearestCte } from '@modules/search-utils'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getTopicsWorkLimit, TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX } from '../work-limits.mts'
 
@@ -31,7 +32,7 @@ export async function executeTopicEmbeddingAnchorSearch(
   ).append(sql`
       SELECT id, name
       FROM semantic_nearest
-      WHERE embedding_distance < ${EMBEDDING_DISTANCE_THRESHOLD}
+      WHERE embedding_distance < ${getEmbeddingThreshold('topic_distance')}
       ORDER BY embedding_distance, id
       LIMIT ${safeLimit}
     `)
