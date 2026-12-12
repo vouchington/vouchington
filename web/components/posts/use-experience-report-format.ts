@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import {
   toBuiltInExperienceTemplateKey,
   type BuiltInExperienceTemplateKey,
@@ -38,6 +38,7 @@ export function useExperienceReportFormat({
     data.topic_template_key === undefined
       ? templateKey
       : toBuiltInExperienceTemplateKey(data.topic_template_key)
+  const [templateDropped, setTemplateDropped] = useState(false)
   const formatDrafts = useRef(new Map<BuiltInExperienceTemplateKey | null, StructuredDataState>())
   const prefersFreeForm = useRef(savedExperience?.experience_template_key === null)
   const savedData = savedExperience?.structured_data as StructuredDataState | undefined
@@ -84,13 +85,19 @@ export function useExperienceReportFormat({
       profile,
       prefersFreeForm.current,
     )
-    if (id) onTemplateChange(selected.templateKey)
+    if (id) {
+      if (selected.data.topic_template_key) setTemplateDropped(false)
+      else if (templateKey) setTemplateDropped(true)
+      onTemplateChange(selected.templateKey)
+    }
     onChange({ ...selected.data, primary_topic_type: topic?.topic_type })
   }
 
   return {
     topicTemplateKey,
     retainedTemplateKey,
+    showFreeFormNotice:
+      templateDropped && tags.length > 0 && !topicTemplateKey && !retainedTemplateKey,
     hideAttempt: sameSavedReport && savedData?.attempt == null,
     hideDate: sameSavedReport && savedData?.application_date == null,
     changeReportFormat,

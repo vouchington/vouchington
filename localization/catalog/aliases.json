@@ -10024,6 +10024,7 @@
 {"alias":"shared.experienceTemplate.form.datePrecision","consumer":"web","copyId":"copy.shared.experienceTemplate.form.datePrecision"},
 {"alias":"shared.experienceTemplate.form.day","consumer":"web","copyId":"copy.shared.experienceTemplate.form.day"},
 {"alias":"shared.experienceTemplate.form.freeForm","consumer":"web","copyId":"copy.shared.experienceTemplate.form.freeForm"},
+{"alias":"shared.experienceTemplate.form.freeFormOnly","consumer":"web","copyId":"copy.shared.experienceTemplate.form.freeFormOnly"},
 {"alias":"shared.experienceTemplate.form.householdMember","consumer":"web","copyId":"copy.shared.experienceTemplate.form.householdMember"},
 {"alias":"shared.experienceTemplate.form.maximum","consumer":"web","copyId":"copy.shared.experienceTemplate.form.maximum"},
 {"alias":"shared.experienceTemplate.form.minimum","consumer":"web","copyId":"copy.shared.experienceTemplate.form.minimum"},

@@ -6718,6 +6718,7 @@
 {"id":"copy.shared.experienceTemplate.form.datePrecision","value":"Precisión de la fecha"},
 {"id":"copy.shared.experienceTemplate.form.day","value":"Día"},
 {"id":"copy.shared.experienceTemplate.form.freeForm","value":"Experiencia de formato libre"},
+{"id":"copy.shared.experienceTemplate.form.freeFormOnly","value":"Este tema solo admite experiencias de formato libre."},
 {"id":"copy.shared.experienceTemplate.form.householdMember","value":"Miembro del hogar"},
 {"id":"copy.shared.experienceTemplate.form.maximum","value":"Máximo"},
 {"id":"copy.shared.experienceTemplate.form.minimum","value":"Mínimo"},

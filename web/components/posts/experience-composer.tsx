@@ -122,6 +122,7 @@ export function ExperienceComposer({
         onPrimaryChange={format.handlePrimaryTopicChange}
       />
       <ExperienceReportFormatSelect
+        showFreeFormNotice={format.showFreeFormNotice}
         templateKey={templateKey}
         hasPrimaryTopic={tags.length > 0}
         topicTemplateKey={format.topicTemplateKey}
