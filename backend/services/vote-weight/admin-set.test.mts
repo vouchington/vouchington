@@ -8,6 +8,7 @@ import {
   setTestUserExternalVoteWeightMultiplier,
 } from '@voucha/test-helpers'
 import { background } from '@queues/background/queues'
+import { VOTE_AGGREGATION_RECALCULATE_USER_VOTE_WEIGHT_JOB } from '@queues/background/enqueues/vote-aggregation-jobs'
 import { adminSetVoteWeight, adminClearVoteWeight } from './admin-set.mts'
 import { recalculateUserVoteWeight } from './update.mts'
 
@@ -20,22 +21,29 @@ async function replayJobCount(userId: string): Promise<number> {
     return data.userId === userId && data.replayElectionsOnly === true
   }).length
 }
-type EnqueuedJob = { userId?: string; replayElectionsOnly?: boolean }
+type EnqueuedJob = { name: string; data: { userId?: string; replayElectionsOnly?: boolean } }
 
 /**
  * Runs an action and returns how many direct (non-replay) recalculation jobs it enqueued for the
- * user. The spies live only for the action, so jobs other code queued earlier do not count.
+ * user. The spies live only for the action, so jobs queued earlier do not count. Jobs are matched
+ * by name: with workers running in process, the replay job the clear queues also runs and enqueues
+ * an election fan-out job carrying the same `userId`, which is not a recalculation.
  */
 async function recalculationEnqueuesDuring(userId: string, action: () => Promise<unknown>) {
   const add = vi.spyOn(background, 'add')
   const addBulk = vi.spyOn(background, 'addBulk')
   try {
     await action()
-    const jobs = [
-      ...add.mock.calls.map(([, data]) => data as EnqueuedJob),
-      ...addBulk.mock.calls.flatMap(([entries]) => entries.map(entry => entry.data as EnqueuedJob)),
+    const jobs: EnqueuedJob[] = [
+      ...add.mock.calls.map(([name, data]) => ({ name, data }) as EnqueuedJob),
+      ...addBulk.mock.calls.flatMap(([entries]) => entries as EnqueuedJob[]),
     ]
-    return jobs.filter(job => job?.userId === userId && job.replayElectionsOnly !== true).length
+    return jobs.filter(
+      job =>
+        job.name === VOTE_AGGREGATION_RECALCULATE_USER_VOTE_WEIGHT_JOB.name &&
+        job.data.userId === userId &&
+        job.data.replayElectionsOnly !== true,
+    ).length
   } finally {
     add.mockRestore()
     addBulk.mockRestore()
