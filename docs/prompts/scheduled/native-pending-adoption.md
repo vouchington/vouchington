@@ -2,8 +2,8 @@ Reconcile pending native adoption against `vouchington/vouchington-clients` main
 
 Unit: one native-consumer manifest slice or fixture group.
 
-Producer changes land before client adoption and stay backward compatible with released clients.
-Pending metadata keeps adoption gaps visible without coupling merge order. See the owning
+Producer changes land before client adoption. Native clients are prelaunch, so producer changes
+need not stay compatible with them. Pending metadata keeps adoption gaps visible without coupling merge order. See the owning
 [native localization](../../development/reference-tests-translation-catalog-and-locale-checks.md)
 and [API fixture](../../development/testing/backend/api-fixtures.md) pages.
 

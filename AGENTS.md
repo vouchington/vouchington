@@ -4,10 +4,9 @@
   historical stored data, payloads or schemas; rewrite producers, consumers and the
   canonical schema together and remove replaced paths. Keep external protocols, security key
   rotation, exact replay envelopes where those contracts actually require them, and fresh-bootstrap
-  safety. Released native clients are the exception: producer changes ship first and stay
-  backward compatible with them, never in lockstep with a client adoption PR. Add fields, codes and
-  copy with pending native claims; anything a released client cannot read yet must fall back to
-  behavior it already handles ([parity matrix](docs/requirements/CLIENT-PARITY-MATRIX.md)).
+  safety. Native clients are prelaunch too: API changes need not stay compatible with them, and
+  they catch up after the API changes. Add fields, codes and copy with pending native claims
+  ([parity matrix](docs/requirements/CLIENT-PARITY-MATRIX.md)).
 - Non-main databases and Valkey are disposable; main's shared database is guarded.
 - Tests and Playwright seeds create at most 100 rows of any one kind (items, story members,
   followers); that covers pagination. To test a cap or boundary, lower the cap in the test with a
