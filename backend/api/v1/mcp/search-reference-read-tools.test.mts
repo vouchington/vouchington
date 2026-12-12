@@ -170,7 +170,7 @@ describe('trending, referral, search and reference-data read tools over MCP HTTP
   })
 
   it.each(KINDS)(
-    '%s lists the eight tools with their schemas and nothing without the scopes',
+    '%s lists the tools with their schemas and nothing without the scopes',
     async kind => {
       const user = await createTestUser()
       const listTools = async (token: string) => {

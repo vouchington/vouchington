@@ -191474,42 +191474,6 @@
       "indexes": {},
       "materialized": false
     },
-    "view_user_list_items": {
-      "columns": {
-        "created_at": {
-          "dataType": "timestamp with time zone",
-          "ordinalPosition": 6
-        },
-        "entity_id": {
-          "dataType": "uuid",
-          "ordinalPosition": 4
-        },
-        "id": {
-          "dataType": "uuid",
-          "ordinalPosition": 1
-        },
-        "item_type": {
-          "dataType": "user_list_item_types",
-          "ordinalPosition": 3
-        },
-        "list_id": {
-          "dataType": "uuid",
-          "ordinalPosition": 2
-        },
-        "media_type": {
-          "dataType": "text",
-          "ordinalPosition": 7
-        },
-        "order_index": {
-          "dataType": "integer",
-          "ordinalPosition": 5
-        }
-      },
-      "comment": "User list content projection; callers enforce list ownership and audience access.",
-      "definition": " SELECT li.id,\n    li.user_list_id AS list_id,\n    'rss_feed_item'::user_list_item_types AS item_type,\n    li.rss_feed_item_id AS entity_id,\n    li.order_index,\n    li.created_at,\n    rfi.media_type::text AS media_type\n   FROM user_list_rss_feed_items li\n     JOIN rss_feed_items rfi ON rfi.id = li.rss_feed_item_id AND rfi.deleted_at IS NULL\n  WHERE li.removed_at IS NULL\nUNION ALL\n SELECT li.id,\n    li.user_list_id AS list_id,\n    'post'::user_list_item_types AS item_type,\n    li.post_id AS entity_id,\n    li.order_index,\n    li.created_at,\n    NULL::text AS media_type\n   FROM user_list_posts li\n  WHERE li.removed_at IS NULL;",
-      "indexes": {},
-      "materialized": false
-    },
     "view_users_private": {
       "columns": {
         "__entity_type": {

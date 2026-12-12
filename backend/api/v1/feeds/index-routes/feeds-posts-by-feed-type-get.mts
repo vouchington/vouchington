@@ -62,9 +62,6 @@ app.route('/api/v1/feeds/posts/:feed_type').get(async (ctx: Context) => {
   const options = {
     ...paginationOptions,
     ...parseNumberParams(ctx.query, ['min_score_follow_users', 'min_score_follow_topics']),
-    ...('text_search_query' in hashtagSearchOptions
-      ? { text_search_query: hashtagSearchOptions.text_search_query }
-      : {}),
     ...hashtagSearchOptions,
     feed_type: feedType,
     community_id: communityScope?.community.id,

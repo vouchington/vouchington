@@ -11,7 +11,7 @@ import { isOpenAIResponseNotCompletedError } from '@vouchington/ai/openai'
 import {
   runWithBackgroundResponseHooks,
   runWithOpenAIResponseAttemptHooks,
-} from './create-response.mts'
+} from '@modules/openai-utils/create-response'
 import { createOpenAIResponseAttemptHooks } from './openai-response-attempt-hooks.mts'
 import { recordModelUsage } from './record-model-usage.mts'
 import { createBackgroundResponseRegistrationHooks } from './record-response-background-hooks.mts'

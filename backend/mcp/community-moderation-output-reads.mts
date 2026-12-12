@@ -1,8 +1,6 @@
 import type { ToolOutputSchema } from '@vouchington/mcp-server/types'
 import {
   array,
-  ban,
-  banSummary,
   boolean,
   changeComponent,
   component,
@@ -129,15 +127,8 @@ export function communityModerationReadOutput(option: string): ToolOutputSchema 
   switch (option) {
     case 'list_automod_actions':
       return automodActions()
-    case 'list_bans':
-    case 'list_active_bans':
-      return indexed('community_ban', 'community_bans', banSummary(), true)
-    case 'read_ban':
-      return object({ community_ban: ban() })
     case 'list_invites':
       return indexed('community_invite', 'community_invites', component('CommunityInvite'))
-    case 'read_moderation_analytics':
-      return component('ModerationAnalytics')
     case 'read_moderator_stats':
       return object({
         window: { enum: [30, 90] },
@@ -145,8 +136,6 @@ export function communityModerationReadOutput(option: string): ToolOutputSchema 
         users: component('Record_string_PublicUser'),
         page_info: pageInfo(),
       })
-    case 'read_moderator_vacation':
-      return component('CommunityMemberVacationSettings')
     case 'read_modlog':
       return indexed('moderator_action', 'moderator_actions', moderatorAction(), true)
     case 'list_pending_posts':

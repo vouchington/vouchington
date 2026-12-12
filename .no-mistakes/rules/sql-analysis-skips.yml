@@ -566,9 +566,6 @@
       - table: view_urls
         requireColumns:
           - id
-      - table: view_user_list_items
-        requireColumns:
-          - list_id
       - table: view_users_private
         requireColumns:
           - id

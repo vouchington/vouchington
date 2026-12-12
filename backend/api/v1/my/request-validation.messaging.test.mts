@@ -56,7 +56,7 @@ const malformed: readonly Case[] = [
     '/api/v1/my/import/rss-feeds',
     {
       urls: ['https://example.com/feed.xml'],
-      follow: 'yes',
+      should_follow_imported_feeds: 'yes',
     },
   ],
   ['landing page without a slug', 'post', '/api/v1/my/landing-pages', { title: 'Page' }],

@@ -71,7 +71,7 @@ const malformed: readonly Case[] = [
     'patch',
     `/api/v1/my/rewards-program-statuses/${UUID}`,
     {
-      since: 7,
+      started_on: 7,
     },
   ],
   [

@@ -9,22 +9,19 @@ import {
 import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 
 describe('trending-topics', () => {
-  const testIds: string[] = []
   let admin: PrivateUser
 
   beforeAll(async () => {
     admin = await createTestUser({ administrator: true })
-    testIds.push(admin.id)
   })
   describe('Trending Topics API Routes', () => {
     describe('GET /api/v1/trending-topics', () => {
       it('should return a list of trending topics', async () => {
-        const { topicId, feedId, userId } = await createTrendingTopicData({
+        await createTrendingTopicData({
           postTagCount: 2,
           rssItemTagCount: 1,
           netVote: 1,
         })
-        testIds.push(feedId, topicId, userId)
 
         await refreshMaterializedViewForTest('mv_trending_topics')
         const request = createRequest()
@@ -39,12 +36,11 @@ describe('trending-topics', () => {
       })
 
       it('should return topics as objects (streaming pattern)', async () => {
-        const { topicId, feedId, userId } = await createTrendingTopicData({
+        const { topicId } = await createTrendingTopicData({
           postTagCount: 1,
           rssItemTagCount: 1,
           netVote: 1,
         })
-        testIds.push(feedId, topicId, userId)
 
         // Use an authenticated request to bypass the Valkey search cache (which caches
         // anon results for 60s) so the newly created topic appears in the response.
@@ -82,9 +78,6 @@ describe('trending-topics', () => {
             }),
           ),
         )
-        for (const { topicId, feedId, userId } of datasets) {
-          testIds.push(feedId, topicId, userId)
-        }
 
         await refreshMaterializedViewForTest('mv_trending_topics')
         const request = createRequest()
@@ -108,12 +101,11 @@ describe('trending-topics', () => {
       })
 
       it('should support time_range parameter', async () => {
-        const { topicId, feedId, userId } = await createTrendingTopicData({
+        const { topicId } = await createTrendingTopicData({
           postTagCount: 2,
           rssItemTagCount: 1,
           netVote: 1,
         })
-        testIds.push(feedId, topicId, userId)
 
         await refreshMaterializedViewForTest('mv_trending_topics')
         const request = createRequest()
@@ -129,27 +121,17 @@ describe('trending-topics', () => {
       })
 
       it('should support min_score parameter', async () => {
-        const {
-          topicId: topicId1,
-          feedId: feedId1,
-          userId: userId1,
-        } = await createTrendingTopicData({
+        const { topicId: topicId1 } = await createTrendingTopicData({
           postTagCount: 2,
           rssItemTagCount: 1,
           netVote: 1,
         })
-        testIds.push(feedId1, topicId1, userId1)
 
-        const {
-          topicId: topicId2,
-          feedId: feedId2,
-          userId: userId2,
-        } = await createTrendingTopicData({
+        const { topicId: topicId2 } = await createTrendingTopicData({
           postTagCount: 1,
           rssItemTagCount: 1,
           netVote: 1,
         })
-        testIds.push(feedId2, topicId2, userId2)
 
         // Authenticate to bypass the Valkey anonymous search cache (see the "streaming
         // pattern" test above): an anonymous request could return a cached result set from a
@@ -193,9 +175,6 @@ describe('trending-topics', () => {
             }),
           ),
         )
-        for (const { topicId, feedId, userId } of datasets) {
-          testIds.push(feedId, topicId, userId)
-        }
 
         await refreshMaterializedViewForTest('mv_trending_topics')
         const request = createRequest()

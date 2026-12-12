@@ -1,7 +1,7 @@
 import { enqueueRecoverBackgroundResponse } from '@queues/ai-agents/enqueues/recover-background-response'
 import onError from '@modules/on-error'
 import { getBackgroundResponseJobContext } from './background-response-job-context.mts'
-import type { BackgroundResponseHooks } from './create-response.mts'
+import type { BackgroundResponseHooks } from '@modules/openai-utils/create-response'
 import type { BackgroundResponseRegistration } from './record-response-usage-ledger.mts'
 
 interface BackgroundResponseRegistrationParams {

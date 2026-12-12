@@ -55,7 +55,6 @@ import updateListTool from '../update-list.mts'
 import updateMyFinancialProfileTool from '../update-my-financial-profile.mts'
 import updateReferralLinkTool from '../update-referral-link.mts'
 import type { Tool } from '@services/openai-agents/tool-types'
-import { communityListMembershipReadTools } from './community-list-membership-read-tools.mts'
 import { entityRelationWriteTools } from './entity-relation-write-tools.mts'
 import { searchReferenceReadTools } from './search-reference-read-tools.mts'
 import { communityModerationTools } from '../community-moderation-tools.mts'
@@ -97,7 +96,6 @@ export const ALL_TOOLS: readonly Tool[] = [
   ...userWriteTools,
   ...adminSourceTools.filter(tool => !replacedAdminToolNames.has(tool.schema.name)),
   ...adminMergedTools,
-  ...communityListMembershipReadTools,
   ...entityRelationWriteTools,
   ...searchReferenceReadTools,
   ...communityModerationTools,

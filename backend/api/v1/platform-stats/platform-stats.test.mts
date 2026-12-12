@@ -1,8 +1,4 @@
 import type { Response } from 'supertest'
-import { randomUUID } from 'node:crypto'
-import { writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { cacheValkeyClient } from '@data-stores/valkey/clients'
 import { valkeyEvents } from 'valkyries'
@@ -51,23 +47,6 @@ describe('platform-stats', () => {
     })
     const queries = lifecycle.stopQueries()
     const aggregateQueries = countCapturedQueriesByAnnotation(queries, 'getPlatformStats')
-    await writeFile(
-      join(tmpdir(), `platform-stats-cache-route-${randomUUID()}.json`),
-      JSON.stringify(
-        {
-          aggregateQueries,
-          responses: responses.map(response => ({
-            body: response.body,
-            cacheControl: response.headers['cache-control'] ?? null,
-          })),
-          aggregateSql: queries
-            .filter(query => query.text.includes('/* getPlatformStats */'))
-            .map(query => query.text),
-        },
-        null,
-        2,
-      ),
-    )
     expect(aggregateQueries).toBe(1)
     for (const response of responses) {
       expect(response.body).toEqual(responses[0].body)

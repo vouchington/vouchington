@@ -1,6 +1,3 @@
-import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
-import type { HackerNewsReferenceCounts } from '@services/urls/hacker-news-references-types'
-import { attachPostProvenance } from '@services/content-provenance'
 import type { TopicRecommendationPost } from '@services/topic-recommendations'
 import {
   projectPublicTopicRecommendation,
@@ -9,10 +6,6 @@ import {
 import { sanitizeTitle, wrapExternalText } from '@vouchington/mcp-server/untrusted'
 
 const SOURCE = 'topic_recommendation'
-
-export type McpTopicRecommendationPost = PublicTopicRecommendationPost & {
-  hacker_news_references?: HackerNewsReferenceCounts
-}
 
 /** Text the documented post types as a required string: an empty value stays empty, never null. */
 async function fencedText(text: string, contentType: string): Promise<string> {
@@ -51,30 +44,4 @@ export async function projectMcpRecommendation(
       approval_error_message: approvalError,
     },
   }
-}
-
-/** Label a list in one primary-database read before projecting its public fields. */
-export async function toMcpRecommendations(
-  posts: TopicRecommendationPost[],
-): Promise<McpTopicRecommendationPost[]> {
-  const [labelled, references] = await Promise.all([
-    attachPostProvenance(posts, null, { readOnly: false }),
-    getPostHackerNewsSummaries(
-      posts.map(post => post.id),
-      { readOnly: false },
-    ),
-  ])
-  return Promise.all(
-    labelled.map(async post => ({
-      ...(await projectMcpRecommendation(post)),
-      ...(references[post.id] && { hacker_news_references: references[post.id] }),
-    })),
-  )
-}
-
-/** A mutation result uses the same batched, primary-backed projection as a list read. */
-export async function toMcpRecommendation(
-  post: TopicRecommendationPost,
-): Promise<McpTopicRecommendationPost> {
-  return (await toMcpRecommendations([post]))[0]!
 }

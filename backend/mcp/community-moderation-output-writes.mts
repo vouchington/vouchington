@@ -60,15 +60,11 @@ const report = () => {
 const warning = () => changeComponent('UserWarning', {}, ['user_id', 'case_id'])
 
 export function communityModerationWriteOutput(option: string): ToolOutputSchema | null {
-  if (noContent.has(option)) return object({ success: { const: true } })
   switch (option) {
     case 'create_mod_note':
       return object({ note: component('UserModNote') })
     case 'delete_mod_note':
       return object({ ok: { const: true } })
-    case 'lift_ban':
-    case 'lift_all_bans':
-      return object({ community_id: text, user_id: text, lifted_ban_ids: array(text) })
     case 'ban_user':
       return object({ community_ban: ban() })
     case 'add_domain_to_list':
@@ -99,8 +95,6 @@ export function communityModerationWriteOutput(option: string): ToolOutputSchema
       return object({
         questions: array(changeComponent('CommunityApplicationQuestion', {}, ['__entity_type'])),
       })
-    case 'set_moderator_vacation':
-      return component('CommunityMemberVacationSettings')
     case 'set_pinned_posts':
       return object({
         pinned_posts: array(

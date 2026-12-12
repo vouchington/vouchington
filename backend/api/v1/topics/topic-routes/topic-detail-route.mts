@@ -36,17 +36,6 @@ import {
 } from '../../../response-helpers.mts'
 import { currentUserCanUpdateTopic } from '@services/topics/authorization'
 
-function hasTopicCountMetrics(
-  topicMetrics: unknown,
-): topicMetrics is Awaited<ReturnType<typeof getTopicMetricsByAny>> {
-  if (!topicMetrics || typeof topicMetrics !== 'object') {
-    return false
-  }
-
-  const count = (topicMetrics as { count?: unknown }).count
-  return !!count && typeof count === 'object'
-}
-
 app
   .route('/api/v1/topics/:idOrSlug')
   .get(async (ctx: Context) => {
@@ -59,10 +48,9 @@ app
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
     const html = topic.markdown ? await renderMarkdown(topic.markdown) : ''
-    const topicMetricsPromise = getTopicMetricsByAnyCached(topic.id).then(topicMetrics => {
-      if (hasTopicCountMetrics(topicMetrics)) return topicMetrics
-      return getTopicMetricsByAny(topic.id)
-    })
+    const topicMetricsPromise = getTopicMetricsByAnyCached(topic.id).then(
+      topicMetrics => topicMetrics ?? getTopicMetricsByAny(topic.id),
+    )
     const output: Record<string, unknown> = {
       topic: attachTopicProvenance([topic], currentUser).then(([labeled]) => labeled),
       topic_redirect,

@@ -129,7 +129,10 @@ describe('POST /api/v1/my/spending-categories', () => {
     const request = createRequest()
     await request.authenticateAs(user)
 
-    await request.post('/api/v1/my/spending-categories').send({ amount: 100 }).expect(422)
+    await request
+      .post('/api/v1/my/spending-categories')
+      .send({ amount: { amount: 100, currency: 'usd' } })
+      .expect(422)
   })
 
   it('returns 422 when spending_category_topic_id is not a UUID', async () => {
@@ -138,7 +141,7 @@ describe('POST /api/v1/my/spending-categories', () => {
 
     await request
       .post('/api/v1/my/spending-categories')
-      .send({ spending_category_topic_id: 'not-a-uuid', amount: 100 })
+      .send({ spending_category_topic_id: 'not-a-uuid', amount: { amount: 100, currency: 'usd' } })
       .expect(422)
   })
 
