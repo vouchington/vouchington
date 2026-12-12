@@ -46,6 +46,7 @@ export async function enqueueBanEvasionDetectionForCurrentEmbeddedFirstCommunity
       ? decodeScopedUuidCursor(options.after, RECOVERY_CURSOR_SCOPE, 'Invalid ban-evasion cursor')
           .id
       : null
+  // Each active candidate qualifies itself, so neither first-post lookup needs later IDs.
   // Keep the fixed tombstone literal planner-provable against the partial index in generic plans.
   const candidateQuery = sql`/* enqueueBanEvasionDetectionForCurrentEmbeddedFirstCommunityPosts */
     WITH pending_page AS MATERIALIZED (
@@ -72,11 +73,11 @@ export async function enqueueBanEvasionDetectionForCurrentEmbeddedFirstCommunity
     )
     SELECT p.id, p.created_by_id, p.community_id, p.input_sha256, (
       SELECT first_post.id
-      -- no-mistakes-disable-next-line postgres-required-predicates: an earlier post can be attached to this community later, so finding the first post requires all ID partitions
       FROM posts first_post
       WHERE first_post.created_by_id = p.created_by_id
         AND first_post.community_id = p.community_id
         AND first_post.deleted_at IS NULL
+        AND first_post.id <= p.id
       ORDER BY first_post.id ASC
       LIMIT 1
     ) AS first_post_id
@@ -128,11 +129,11 @@ async function enqueueBanEvasionDetectionForEmbeddedFirstCommunityPostChunk(
       )
       AND p.id = (
         SELECT first_post.id
-        -- no-mistakes-disable-next-line postgres-required-predicates: this mixed-community batch has no safe parent-ID bound and an earlier post may have been attached later
         FROM posts first_post
         WHERE first_post.created_by_id = p.created_by_id
           AND first_post.community_id = p.community_id
           AND first_post.deleted_at IS NULL
+          AND first_post.id <= p.id
         ORDER BY first_post.id ASC
         LIMIT 1
       )

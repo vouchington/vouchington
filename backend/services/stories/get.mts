@@ -50,6 +50,14 @@ export async function getStoriesByIdBatch(
   return ids.map(id => byId.get(id) ?? null)
 }
 
+export function activeStoryItemsFrom(storyId: string) {
+  return sql`
+    -- no-mistakes-disable-next-line postgres-required-predicates: story membership can attach already-created items, so item IDs may predate story_id
+    FROM rss_feed_items rfi
+    WHERE rfi.story_id = ${storyId}
+      AND rfi.deleted_at IS NULL`
+}
+
 type StoryItemSummary = {
   title: string
   summary: string
@@ -76,12 +84,9 @@ export async function getStoryItemSummaries(
           )
         )
         ORDER BY rfi.published_at ASC
-      ) FILTER (WHERE rfi.data->>'title' IS NOT NULL AND rfi.data->>'title' <> '') AS item_summaries
-    -- no-mistakes-disable-next-line postgres-required-predicates: story membership can attach already-created items, so item IDs may predate story_id
-    FROM rss_feed_items rfi
-    WHERE rfi.story_id = ${storyId}
-      AND rfi.deleted_at IS NULL
-  `,
+      ) FILTER (WHERE rfi.data->>'title' IS NOT NULL AND rfi.data->>'title' <> '') AS item_summaries`.append(
+      activeStoryItemsFrom(storyId),
+    ),
     options,
   )
   return (rows[0]?.item_summaries as StoryItemSummary[] | null) ?? []
