@@ -2085,6 +2085,42 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Recover pending eval runs and poll due provider batches",
+        "id": "evals-reconcile",
+        "kind": "scheduled-jobs",
+        "schedule": "* * * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "* * * * *",
+    },
+    "schedulerId": "evals-reconcile",
+    "template": {
+      "data": {},
+      "name": "evals.reconcile",
+      "opts": {
+        "attempts": 2147483647,
+        "backoff": {
+          "delay": 1000,
+          "type": "paged-dispatch-evals",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "evals:dispatcher",
+        },
+        "priority": 100,
+        "removeOnComplete": true,
+        "removeOnFail": true,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "description": "Dispatch due hostname crawl jobs (hourly)",
         "id": "crawl:crawl_hostnames_dispatcher",
         "kind": "scheduled-jobs",
@@ -4838,6 +4874,14 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "queue_name": "ai_agents",
     "schedule": "*/5 * * * *",
     "triggerName": "enqueueReconcileClassifierRuns",
+  },
+  {
+    "description": "Recover pending eval runs and poll due provider batches",
+    "id": "evals-reconcile",
+    "job_name": "evals.reconcile",
+    "queue_name": "background",
+    "schedule": "* * * * *",
+    "triggerName": "enqueueEvalReconciliation",
   },
   {
     "description": "Poll Gemini batch embeddings status",

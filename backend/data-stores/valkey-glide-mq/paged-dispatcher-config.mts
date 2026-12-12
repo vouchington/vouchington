@@ -10,6 +10,7 @@ export type PagedDispatcher =
   | 'images'
   | 'memberships'
   | 'topicMerges'
+  | 'evals'
 const defaultFields = {
   images_page_size: 100,
   images_backoff_ms: 300000,
@@ -26,6 +27,8 @@ const defaultFields = {
   memberships_page_size: 500,
   memberships_backoff_ms: 300000,
   memberships_max_depth: 10000,
+  evals_page_size: 25,
+  evals_backoff_ms: 300000,
   topicMerges_page_size: 25,
   topicMerges_backoff_ms: 300000,
   background_max_depth: 10000,
@@ -35,7 +38,7 @@ export const pagedDispatchMaxValues = Object.fromEntries(
   Object.keys(defaultFields).map(key => [
     key,
     key.endsWith('_page_size')
-      ? key.startsWith('topicMerges_')
+      ? key.startsWith('topicMerges_') || key.startsWith('evals_')
         ? 250
         : 5000
       : key.endsWith('_backoff_ms')

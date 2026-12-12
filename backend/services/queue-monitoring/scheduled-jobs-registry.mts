@@ -87,6 +87,7 @@ const SCHEDULED_JOB_API_ORDER = [
   'reconcileCopyrightAppealDispatches',
   'reconcileCopyrightSubmissionGuidanceDispatches',
   'reconcileClassifierRuns',
+  'evals-reconcile',
   'gemini-embeddings:poll-dispatcher',
   'gemini-embeddings:creation-dispatcher',
   'gemini-embeddings:backlog-dispatcher',

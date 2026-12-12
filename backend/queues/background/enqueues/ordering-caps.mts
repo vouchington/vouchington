@@ -56,6 +56,8 @@ export const BACKGROUND_ORDERING_CAPS = {
   'topic-merge:dispatcher': 1,
   'communities:member-metric-invalidation': 1,
   'landing-page-analytics': 2,
+  evals: 1,
+  'evals:dispatcher': 1,
 } as const
 
 export function getBackgroundOrderingLimits(key: string): {

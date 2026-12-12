@@ -33,6 +33,11 @@ and remote senders are not expected to retry after `202`.
 
 See also the [backend queue reference](../../overview/architecture/queues/README.md).
 
+Eval jobs use the [eval reconciliation sweep](../../../backend/workers/background/README.md)
+instead of a historical backfill. It admits only due, unfinished requests. Replaying terminal
+history would buy new provider calls and change the sample. A lost queue delivery cannot remove
+an outstanding request from PostgreSQL.
+
 AI agent jobs set `removeOnFail` to `true`. For report-judgement reruns, appeal and dispute
 resolution, and copyright recommendation runs, the worker records the failure in PostgreSQL on its
 last attempt or when it throws `UnrecoverableError`. A crash or a stall past the limit skips that

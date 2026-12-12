@@ -1,0 +1,29 @@
+import { pagedDispatchJobOptions } from '@data-stores/valkey-glide-mq/paged-dispatcher'
+import { PRIORITY_DISPATCH, PRIORITY_TASK } from '../config.mts'
+import { defineBackgroundDomain, defineBackgroundJob } from './define-job.mts'
+
+export const EVALS_DOMAIN = defineBackgroundDomain({
+  domain: 'evals',
+  workerConcurrency: 'shared',
+  deferral: 'job',
+})
+
+export const EVAL_RUN_JOB = defineBackgroundJob<{ evalJobId: string }>(EVALS_DOMAIN, {
+  name: 'run',
+  priority: PRIORITY_TASK,
+  attempts: 3,
+  backoff: { type: 'exponential', delay: 5_000, jitter: 0.5 },
+  removeOnComplete: true,
+  removeOnFail: true,
+})
+
+export const EVAL_RECONCILE_JOB = defineBackgroundJob(EVALS_DOMAIN, {
+  name: 'reconcile',
+  priority: PRIORITY_DISPATCH,
+  ordering: { key: 'evals:dispatcher' },
+  ...pagedDispatchJobOptions('evals'),
+  removeOnComplete: true,
+  removeOnFail: true,
+})
+
+export const EVALS_JOBS = [EVAL_RUN_JOB, EVAL_RECONCILE_JOB] as const

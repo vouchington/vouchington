@@ -45,6 +45,7 @@ export function pagedDispatchBackoffStrategies() {
       'images',
       'memberships',
       'topicMerges',
+      'evals',
     ].map(dispatcher => [
       `paged-dispatch-${dispatcher}`,
       (attempt: number) =>

@@ -99,6 +99,11 @@ Drain moderation-summary jobs with the old release and schema before applying th
   and writes the result with a TTL. A lost or failed job leaves the page pending until the next
   read enqueues it again, so no row or sweep backs it. Only workers have Athena access, and the
   `athena_enabled` flag in `landing-page-analytics-config` starts off.
+- **Eval traffic stays off the production classifier queue.** The shared I/O worker runs
+  `evals.run` and `evals.reconcile` in separate lanes. Each defaults to one global slot.
+  The [eval worker](../../../../backend/workers/background/README.md) recovers outstanding
+  requests from PostgreSQL and polls provider batches without occupying a slot between polls.
+
 - **Topic-alias unlink is durable PostgreSQL state.** The alias is already detached, and the queue
   only delivers bounded deletion pages. A lost page is resumed from the aliases that are still
   marked, so the queue is not a second source of truth.

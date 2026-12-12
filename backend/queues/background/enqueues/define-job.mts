@@ -14,6 +14,7 @@ const LOCAL_NAME = /^[a-z][A-Za-z0-9_-]*$/
 export function defineBackgroundDomain(
   definition: BackgroundDomainDefinition,
 ): BackgroundDomainDefinition {
+  if (definition.workerConcurrency === 'shared') return definition
   assertPositiveInteger(`${definition.domain} workerConcurrency`, definition.workerConcurrency)
   return definition
 }
