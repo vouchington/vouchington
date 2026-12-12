@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { listEvalAttempts, listEvalRuns, recordEvalRun, scoreEvalRun } from '@services/evals'
 import * as jobs from '@services/evals/job-store'
+import { evalThresholds } from '@services/evals/thresholds'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
@@ -82,6 +83,11 @@ export async function captureEvalHistory(
         caseId,
         limit: 2,
       })
+      // A page of exclusively positive examples cannot calibrate a negative bound.
+      const labels = [{ id: caseId, expected_labels: ['technology'] }]
+      const chart = evalThresholds(promptVersionId, labels, page.results, 1)
+      assert.equal(chart.upper[0]?.correct, 2)
+      assert.equal(chart.reason, 'insufficient_evidence')
       assert.equal(page.has_next_page, true)
       // A paginated history response must never look like a full measurement.
       const partial = await scoreEvalRun(run, [promptVersionId], run.planned_cases, page.results)
