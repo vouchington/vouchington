@@ -100,9 +100,7 @@ export async function pollGeminiTextBatch<T>(
   // A stopped job may have exported paid answers under the submitted prefix even when
   // outputInfo is absent. Only tolerate an empty listing if no completed work was reported.
   const allowEmpty =
-    status !== 'completed_at' &&
-    !job.outputInfo?.gcsOutputDirectory &&
-    (job.completionStats?.successfulCount ?? '0') === '0'
+    status !== 'completed_at' && (job.completionStats?.successfulCount ?? '0') === '0'
   const source = await snapshotVertexOutput(
     gcsUri(`${storagePrefix(batch.id)}output/`),
     job.outputInfo?.gcsOutputDirectory,

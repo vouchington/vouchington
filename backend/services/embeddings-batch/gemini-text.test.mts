@@ -125,14 +125,20 @@ describe('Gemini text batches', () => {
     })
   })
 
-  it('requires every submitted key on full success', async () => {
+  it.each([
+    ['missing', [], 'Missing Gemini batch results'],
+    ['duplicate', ['ok'], 'Unexpected or duplicate Gemini result key'],
+    ['unsubmitted', ['unknown'], 'Unexpected or duplicate Gemini result key'],
+  ] as const)('rejects a %s key before returning results', async (_reason, extraKeys, message) => {
     const fixture = createVertexHttpFixture()
     fixture.agent
       .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({ method: 'GET', path: `/v1/${name}` })
       .reply(200, { name, state: 'JOB_STATE_SUCCEEDED' })
     const storage = fixture.agent.get('https://storage.googleapis.com')
-    const body = '{"key":"ok","status":"Bad Request"}'
+    const body = ['ok', ...extraKeys]
+      .map(key => JSON.stringify({ key, response: { responseId: key } }))
+      .join('\n')
     storage.intercept({ method: 'GET', path: /\/o\?/ }).reply(200, {
       items: [
         {
@@ -156,29 +162,40 @@ describe('Gemini text batches', () => {
           },
           name,
         ),
-      ).rejects.toThrow('Missing Gemini batch results')
+      ).rejects.toThrow(message)
     })
   })
 
-  it('reports every key as omitted when cancelled before any work was exported', async () => {
-    const fixture = createVertexHttpFixture()
-    fixture.agent
-      .get('https://aiplatform.us.rep.googleapis.com')
-      .intercept({ method: 'GET', path: `/v1/${name}` })
-      .reply(200, { name, state: 'JOB_STATE_CANCELLED', completionStats: { successfulCount: '0' } })
-    fixture.agent
-      .get('https://storage.googleapis.com')
-      .intercept({ method: 'GET', path: /\/o\?/ })
-      .reply(200, {})
-    await fixture.run(async () => {
-      const poll = await pollGeminiTextBatch(
-        { id: 'cancelled', model, requests: new Map([['ok', request]]) },
-        name,
-      )
-      expect(poll).toMatchObject({ status: 'cancelled_at', missingKeys: ['ok'] })
-      expect((await poll.results!.next()).done).toBe(true)
-    })
-  })
+  it.each([
+    undefined,
+    { gcsOutputDirectory: 'gs://synthetic-embeddings/gemini-text/cancelled/output/job' },
+  ])(
+    'reports omitted keys on cancellation with an empty listing and outputInfo %j',
+    async outputInfo => {
+      const fixture = createVertexHttpFixture()
+      fixture.agent
+        .get('https://aiplatform.us.rep.googleapis.com')
+        .intercept({ method: 'GET', path: `/v1/${name}` })
+        .reply(200, {
+          name,
+          state: 'JOB_STATE_CANCELLED',
+          outputInfo,
+          completionStats: { successfulCount: '0' },
+        })
+      fixture.agent
+        .get('https://storage.googleapis.com')
+        .intercept({ method: 'GET', path: /\/o\?/ })
+        .reply(200, {})
+      await fixture.run(async () => {
+        const poll = await pollGeminiTextBatch(
+          { id: 'cancelled', model, requests: new Map([['ok', request]]) },
+          name,
+        )
+        expect(poll).toMatchObject({ status: 'cancelled_at', missingKeys: ['ok'] })
+        expect((await poll.results!.next()).done).toBe(true)
+      })
+    },
+  )
 
   it('rejects an empty export when Vertex reports completed inferences', async () => {
     const fixture = createVertexHttpFixture()
