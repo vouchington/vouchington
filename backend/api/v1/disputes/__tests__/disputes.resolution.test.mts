@@ -259,7 +259,10 @@ describe('POST /api/v1/disputes/:id/resolution-drafts — staff rerun', () => {
   it('returns 404 for unknown dispute', async () => {
     const request = createRequest()
     await request.authenticateAs(staffUser)
-    await request.post(`/api/v1/disputes/${crypto.randomUUID()}/resolution-drafts`).expect(404)
+    const response = await request
+      .post(`/api/v1/disputes/${crypto.randomUUID()}/resolution-drafts`)
+      .expect(404)
+    expect(response.body.message).toBe('Dispute not found')
   })
 
   it('records a durable request and outcome for a queued rerun', async () => {
