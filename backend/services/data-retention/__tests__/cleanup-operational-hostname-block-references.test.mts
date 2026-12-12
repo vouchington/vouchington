@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   beginTransaction,
-  createTestUserDirect,
   getOperationalRetentionCursorForTest,
   insertOperationalHostnameBlockForTest,
   operationalRowExistsForTest,
@@ -13,27 +12,19 @@ import {
 } from '@voucha/test-helpers/operational-retention-scopes'
 
 import {
-  getTestHostnamePenaltySources,
-  insertTestHostnamePenalty,
-  lockTestHostnamePenalty,
-} from '@voucha/test-helpers/operational-tombstone-retention'
-import {
   attachCompletedHostnameRootForTest,
   attachOperationalHostnameDescendantForTest,
   countOperationalHostnameDescendantsForTest,
   deleteOwnedHostnameBlocksAndHostnamesForTest,
-  insertOperationalPenaltyUserForTest,
   lockOperationalHostnameDescendantForTest,
   markIncompleteHostnameRootForTest,
   readHostnameRootReferencesForTest,
-  readOperationalHostnamePenaltySourceForTest,
 } from '@voucha/test-helpers/operational-tombstone-retention-hostname-blocks'
-import { finishTestPostgresActionWithoutWaiting } from '@voucha/test-helpers/postgres-lock-skip'
 
 const DAY_MS = 24 * 60 * 60 * 1_000
 
 describe('hostname-block operational retention references', () => {
-  it('detaches hostname-block descendants and penalty references one row per page before deleting a root', async () => {
+  it('detaches hostname-block descendants one row per page before deleting a root', async () => {
     await using query = await beginTransaction()
     const now = new Date()
     const root = await insertOperationalHostnameBlockForTest(query, {
@@ -46,8 +37,6 @@ describe('hostname-block operational retention references', () => {
     ])
     for (const descendant of descendants)
       await attachOperationalHostnameDescendantForTest(query, root.id, descendant.id)
-    const penaltyUserId = await insertOperationalPenaltyUserForTest(query)
-    const penaltyId = await insertTestHostnamePenalty(query, penaltyUserId, root.id)
     const options = {
       batchSize: 1,
       maxBatches: 1,
@@ -55,16 +44,14 @@ describe('hostname-block operational retention references', () => {
       ids: [root.id],
       borrowedQuery: query,
     }
-    for (const remaining of [1, 0]) {
-      expect(
-        await cleanupOperationalTombstonesForTest('other_hostname_blocks', options),
-      ).toMatchObject({
-        deleted: 0,
-        hasMore: true,
-      })
-      expect(await countOperationalHostnameDescendantsForTest(query, root.id)).toBe(remaining)
-      expect(await operationalRowExistsForTest(query, 'url_hostname_blocks', root.id)).toBe(true)
-    }
+    expect(
+      await cleanupOperationalTombstonesForTest('other_hostname_blocks', options),
+    ).toMatchObject({
+      deleted: 0,
+      hasMore: true,
+    })
+    expect(await countOperationalHostnameDescendantsForTest(query, root.id)).toBe(1)
+    expect(await operationalRowExistsForTest(query, 'url_hostname_blocks', root.id)).toBe(true)
     expect(
       await cleanupOperationalTombstonesForTest('other_hostname_blocks', options),
     ).toMatchObject({
@@ -78,7 +65,6 @@ describe('hostname-block operational retention references', () => {
       expect(await operationalRowExistsForTest(query, 'url_hostname_blocks', descendant.id)).toBe(
         true,
       )
-    expect(await readOperationalHostnamePenaltySourceForTest(query, penaltyId)).toBeNull()
   })
 
   it('ignores the completed root self-reference when draining descendants', async () => {
@@ -133,62 +119,6 @@ describe('hostname-block operational retention references', () => {
     expect(
       (await getOperationalRetentionCursorForTest(query, 'other_hostname_blocks')).cursor_record_id,
     ).toBeNull()
-  })
-
-  it('detaches an available penalty while preserving a locked one and its hostname root', async () => {
-    const now = new Date()
-    const users = await Promise.all([createTestUserDirect(), createTestUserDirect()])
-    const [firstUser, secondUser] = users.map(user => user!.id).toSorted()
-    const { root, held, available } = await (async () => {
-      await using setup = await beginTransaction()
-      const block = await insertOperationalHostnameBlockForTest(setup, {
-        feed: false,
-        liftedAt: new Date(now.getTime() - 3 * 365 * DAY_MS),
-      })
-      const heldPenalty = await insertTestHostnamePenalty(setup, firstUser!, block.id)
-      const otherPenalty = await insertTestHostnamePenalty(setup, secondUser!, block.id)
-      await setup.commit()
-      return { root: block, held: heldPenalty, available: otherPenalty }
-    })()
-    const options = { ids: [root.id], batchSize: 1, now }
-
-    await using holder = await beginTransaction()
-    await lockTestHostnamePenalty(holder, held)
-    await finishTestPostgresActionWithoutWaiting(
-      holder,
-      'detachHostnameBlockPenaltyPage',
-      async () => {
-        await using cleanup = await beginTransaction()
-        expect(
-          await cleanupOperationalTombstonePageForTest('other_hostname_blocks', {
-            ...options,
-            borrowedQuery: cleanup,
-          }),
-        ).toMatchObject({ deleted: 0, hasMore: true, stalled: false })
-        expect(await getTestHostnamePenaltySources(cleanup, [held, available])).toEqual({
-          [held]: root.id,
-          [available]: null,
-        })
-        expect(await operationalRowExistsForTest(cleanup, 'url_hostname_blocks', root.id)).toBe(
-          true,
-        )
-        await cleanup.commit()
-      },
-    )
-
-    await using cleanup = await beginTransaction()
-    const finalOptions = { ...options, borrowedQuery: cleanup }
-    expect(
-      await cleanupOperationalTombstonePageForTest('other_hostname_blocks', finalOptions),
-    ).toMatchObject({ deleted: 1, hasMore: true, stalled: false })
-    expect(
-      await cleanupOperationalTombstonePageForTest('other_hostname_blocks', finalOptions),
-    ).toMatchObject({ deleted: 0, hasMore: false, stalled: false })
-    expect(await getTestHostnamePenaltySources(cleanup, [held, available])).toEqual({
-      [held]: null,
-      [available]: null,
-    })
-    await cleanup.commit()
   })
 
   it('stalls behind a locked descendant and drains after the lock is released', async () => {

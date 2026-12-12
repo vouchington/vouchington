@@ -61,7 +61,7 @@ export const sdkCatalogCases = [
     scopes: preModerationScopes,
     plan: 'pro',
     admin: true,
-    count: 57,
+    count: 56,
   },
   {
     server: ADMIN_MCP_SERVER_CONFIG,

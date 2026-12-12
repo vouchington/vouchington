@@ -87,25 +87,3 @@ export function registerReportIntegrityFlagsPageCases(options: {
     })
   })
 }
-
-export function registerVoteIntegrityFlagsPageCases(options: {
-  Page: IntegrityFlagsPage
-  getFlags: Mock
-}): void {
-  const { Page, getFlags } = options
-  registerSharedIntegrityFlagsPageCases(options)
-
-  it('calls getVoteIntegrityFlags with pending status by default', async () => {
-    await loadFlagsPage(Page, getFlags)
-    expect(getFlags).toHaveBeenCalledWith({
-      searchParams: { status: 'pending' },
-    })
-  })
-
-  it('calls getVoteIntegrityFlags without status param for "all"', async () => {
-    await loadFlagsPage(Page, getFlags, 'all')
-    expect(getFlags).toHaveBeenCalledWith({
-      searchParams: { status: undefined },
-    })
-  })
-}

@@ -18,7 +18,6 @@ const RULES: readonly [string, NavIntentId | null][] = [
   ['/admin/valkey', 'engineering'],
   ['/admin/ai-costs', 'engineering'],
   ['/admin/dynamic-config', 'engineering'],
-  ['/vote-integrity', 'moderation'],
   ['/report-integrity', 'moderation'],
   ['/feed/news', 'news'],
   ['/feed/podcasts', 'podcasts'],

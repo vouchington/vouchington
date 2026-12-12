@@ -37,7 +37,6 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_01 = [
   { key: 'extracted.intents.admin.reviewDisputes_25c25858', consumers: ['dotnet'] },
   { key: 'extracted.intents.admin.reviewQueue_83c3c922', consumers: ['dotnet'] },
   { key: 'extracted.intents.admin.valkey_2392ad6b', consumers: ['dotnet'] },
-  { key: 'extracted.intents.admin.voteIntegrity_c05b33b5', consumers: ['dotnet'] },
   { key: 'extracted.intents.productCommunication.allMessages_020dc04d', consumers: ['dotnet'] },
   { key: 'extracted.intents.productCommunication.browse_3227aa96', consumers: ['dotnet'] },
   { key: 'extracted.intents.productCommunication.chat_460b3a7d', consumers: ['dotnet'] },

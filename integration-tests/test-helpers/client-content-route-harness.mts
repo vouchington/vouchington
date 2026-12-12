@@ -9,7 +9,6 @@ import {
   createTestUser,
   createTestUserWithAge,
   insertTestStory,
-  insertTestVoteWeightPenalty,
   setTestItemStoryId,
   setUserVerificationFields,
 } from '../../backend/test-helpers/index.mts'
@@ -38,7 +37,6 @@ export type ClientContentRouteHarness = {
   rssFeedItemId: string
   rssFeedItemTitle: string
   storyId: string
-  penaltyId: string
   withClientRuntime: <T>(run: () => Promise<T>, cookieHeader?: Record<string, string>) => Promise<T>
 }
 
@@ -57,7 +55,6 @@ export type ClientContentRouteHarnessOptions = {
   rssFeedItemOptions?: () => { createdAt?: Date }
   afterPrimaryItem?: FixtureHook
   afterStoryLinked?: FixtureHook
-  afterPenalty?: FixtureHook
 }
 
 export function installClientContentRouteHarness(
@@ -79,7 +76,6 @@ export function installClientContentRouteHarness(
     rssFeedItemId: '',
     rssFeedItemTitle: '',
     storyId: '',
-    penaltyId: '',
     withClientRuntime: (run, cookieHeader) => withClientRuntime(run, cookieHeader),
   }
 
@@ -129,9 +125,6 @@ export function installClientContentRouteHarness(
     harness.storyId = story.id
     await setTestItemStoryId(harness.rssFeedItemId, harness.storyId)
     await options.afterStoryLinked?.(ctx)
-
-    harness.penaltyId = await insertTestVoteWeightPenalty(user.id, admin.id)
-    await options.afterPenalty?.(ctx)
   })
 
   afterAll(() =>

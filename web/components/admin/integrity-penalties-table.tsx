@@ -11,16 +11,13 @@ import type {
 import { IntegrityPenaltyRow } from './integrity-penalty-row'
 
 interface IntegrityPenaltiesTableProps<P extends IntegrityPenaltyRecord> {
-  domain: 'report' | 'vote'
   initialStatus: IntegrityPenaltyStatus
-  multiplier: (penalty: P) => string | null
   state: IntegrityPenaltiesState<P>
 }
 
 const COLUMN_KEYS = [
   ['user', 'extracted.flags.integrityPenalties.user_77edb64f'],
   ['reason', 'extracted.flags.integrityPenalties.reason_9c1c2ea8'],
-  ['multiplier', 'extracted.flags.integrityPenalties.multiplier_d4a93718'],
   ['sourceFlag', 'extracted.flags.integrityPenalties.sourceFlag_5d031eef'],
   ['created', 'extracted.flags.integrityPenalties.created_d70b9e24'],
   ['state', 'extracted.flags.integrityPenalties.state_6c2a779f'],
@@ -32,24 +29,16 @@ export function IntegrityPenaltiesTable<P extends IntegrityPenaltyRecord>(
 ) {
   const t = useTranslations()
   const handleLoadMore = props.state.loadMore
-  const columns = COLUMN_KEYS.reduce<(typeof COLUMN_KEYS)[number][]>((visible, column) => {
-    if (props.domain === 'vote' || column[0] !== 'multiplier') visible.push(column)
-    return visible
-  }, [])
   const list = (
     <AdminTableShell
-      aria-label={
-        props.domain === 'report'
-          ? t('extracted.flags.integrityPenalties.reportTitle_6f7f2d01')
-          : t('extracted.flags.integrityPenalties.voteTitle_3a621e8c')
-      }
+      aria-label={t('extracted.flags.integrityPenalties.reportTitle_6f7f2d01')}
       isEmpty={props.state.penalties.length === 0}
       emptyMessage={t('extracted.flags.integrityPenalties.noPenalties_02b8865c')}
     >
       <table className='w-full'>
         <thead className='border-b bg-muted/50'>
           <tr>
-            {columns.map(([key, messageKey]) => (
+            {COLUMN_KEYS.map(([key, messageKey]) => (
               <th
                 key={key}
                 scope='col'
@@ -64,20 +53,8 @@ export function IntegrityPenaltiesTable<P extends IntegrityPenaltyRecord>(
           {props.state.penalties.map(penalty => (
             <IntegrityPenaltyRow
               key={penalty.id}
-              domain={props.domain}
               initialStatus={props.initialStatus}
-              multiplier={props.multiplier(penalty)}
               penalty={penalty}
-              reconciliationTestId={
-                props.domain === 'vote'
-                  ? 'vote-integrity-penalty-reconciliation'
-                  : 'report-integrity-penalty-reconciliation'
-              }
-              revokeTestId={
-                props.domain === 'vote'
-                  ? 'vote-integrity-penalty-revoke'
-                  : 'report-integrity-penalty-revoke'
-              }
               state={props.state}
             />
           ))}

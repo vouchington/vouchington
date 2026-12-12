@@ -12,7 +12,6 @@ import {
   getPostCategoryTopicIds,
   createTestUserDirect,
   createReferralProgramFixture,
-  getTestPenaltiesByUserId,
   insertTestUrl,
   insertTestUrlHostname,
   readAllQueueJobs,
@@ -202,8 +201,6 @@ describe('story-posts', () => {
       })
       await setTestItemStoryId(itemId, story.id)
     }
-    const storyTeller = await upsertSystemUser('story-teller')
-    const penaltiesBeforeCreation = await getTestPenaltiesByUserId(storyTeller.id)
 
     const prepared = await prepareStoryPost(story.id, testUser)
     await prepared.finalize()
@@ -211,7 +208,6 @@ describe('story-posts', () => {
 
     await drainStoryPostRelatedUrlProjection(post.id)
     await expect(getPostRelatedUrlIds(post.id)).resolves.toEqual([allowedUrlId])
-    await expect(getTestPenaltiesByUserId(storyTeller.id)).resolves.toEqual(penaltiesBeforeCreation)
   })
   it('prepareStoryPost — forwards category topic_ids as post→category→topic entity relations', async () => {
     const story = await insertTestStory({ title: 'Category Forwarding Test' })

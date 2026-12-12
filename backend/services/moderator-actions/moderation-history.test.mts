@@ -9,8 +9,6 @@ import {
   insertTestModerationReport,
   insertTestReportIntegrityFlag,
   getTestReportAbusePenaltiesByFlagId,
-  insertTestPostVote,
-  getTestPenaltiesByFlagId,
   insertTestUserModNote,
   createTestAgent,
   insertTestAgentPrompt,
@@ -37,10 +35,6 @@ import {
 import { resolveReportIntegrityFlag } from '../report-integrity/resolve-flag.mts'
 import { applyReportAbusePenalty } from '../report-integrity/apply-penalty.mts'
 import { revokeReportAbusePenalty } from '../report-integrity/revoke-penalty.mts'
-import { createVoteIntegrityFlag } from '../vote-integrity/create-flag.mts'
-import { resolveVoteIntegrityFlag } from '../vote-integrity/resolve-flag.mts'
-import { applyVoteRingPenalty } from '../vote-integrity/apply-ring-penalty.mts'
-import { revokeVoteWeightPenalty } from '../vote-integrity/revoke-penalty.mts'
 import { adminSetVoteWeight, adminClearVoteWeight } from '../vote-weight/admin-set.mts'
 import { gatherVoteWeightFactors } from '../vote-weight/gather-factors.mts'
 import { deleteUserModNote } from '../user-mod-notes/delete.mts'
@@ -177,37 +171,6 @@ describe('moderation staff history transactions', () => {
         async () => ({
           flag: await readStaffActionTarget('report_flag', flagId),
           penalties: await getTestReportAbusePenaltiesByFlagId(flagId),
-        }),
-      )
-    },
-  )
-
-  it.each(['review', 'apply', 'revoke'] as const)(
-    'atomically records vote integrity %s',
-    async action => {
-      expect.hasAssertions()
-      const actor = await createTestUserDirect()
-      const user = await createTestUserDirect()
-      const postId = await post(user.id)
-      await insertTestPostVote(postId, user.id, '192.0.2.10', 1)
-      const flag = await createVoteIntegrityFlag('post', postId, 'ip_correlation', {})
-      let penaltyId: string | undefined
-      if (action === 'revoke') {
-        await applyVoteRingPenalty(flag!.id, user.id)
-        penaltyId = (await getTestPenaltiesByFlagId(flag!.id))[0]!.id
-      }
-      await provesAtomicHistory(
-        actor.id,
-        action === 'review' ? 'vote_integrity_flag_review' : `vote_integrity_penalty_${action}`,
-        () =>
-          action === 'review'
-            ? resolveVoteIntegrityFlag(flag!.id, actor.id, 'dismissed')
-            : action === 'apply'
-              ? applyVoteRingPenalty(flag!.id, actor.id)
-              : revokeVoteWeightPenalty(penaltyId!, actor.id),
-        async () => ({
-          flag: await readStaffActionTarget('vote_flag', flag!.id),
-          penalties: await getTestPenaltiesByFlagId(flag!.id),
         }),
       )
     },

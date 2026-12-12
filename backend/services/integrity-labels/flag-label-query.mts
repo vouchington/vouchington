@@ -1,10 +1,6 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { CANONICAL_TOPIC_LABEL_SQL, canonicalTopicLabelJoins } from '@modules/topic-labels'
 
-type FlagDomain = 'report' | 'vote'
-
-/** Keep the domain table, target variants, and joins a closed choice. */
-export function flagLabelQuery(domain: FlagDomain, ids: string[]): SQLStatement {
+export function flagLabelQuery(ids: string[]): SQLStatement {
   const prefix = sql`/* attachIntegrityFlagEntityLabels */
     SELECT f.id,
       resolver_profile.username AS resolver_username,
@@ -36,39 +32,17 @@ export function flagLabelQuery(domain: FlagDomain, ids: string[]): SQLStatement 
     LEFT JOIN rss_feed_items rfi ON rfi.id = f.rss_feed_item_id
     LEFT JOIN view_users_public resolver_profile ON resolver_profile.id = f.resolved_by_id
 `
-  switch (domain) {
-    case 'report':
-      return prefix
-        .append(sql`target_profile.username AS reported_username,`)
-        .append(postCase)
-        .append(sql`WHEN f.reported_user_id IS NOT NULL THEN CASE
-          WHEN target_profile.id IS NOT NULL THEN COALESCE(
-            NULLIF(BTRIM(target_profile.verified_display_name), ''), target_profile.username, 'user'
-          ) ELSE 'user' END`)
-        .append(commonCases)
-        .append(caseEnd)
-        .append(sql`FROM report_integrity_flags f`)
-        .append(commonJoins)
-        .append(sql`LEFT JOIN view_users_public target_profile ON target_profile.id = f.reported_user_id
-          WHERE f.id = ANY(${ids}::uuid[])`)
-    case 'vote':
-      return prefix
-        .append(sql`NULL::text AS reported_username,`)
-        .append(postCase)
-        .append(`WHEN f.topic_id IS NOT NULL THEN ${CANONICAL_TOPIC_LABEL_SQL}`)
-        .append(commonCases)
-        .append(
-          sql`WHEN f.agent_moderation_id IS NOT NULL THEN COALESCE(agent.slug, 'agent_moderation')`,
-        )
-        .append(caseEnd)
-        .append(sql`FROM vote_integrity_flags f`)
-        .append(commonJoins)
-        .append(canonicalTopicLabelJoins('flag'))
-        .append(sql`LEFT JOIN agent_moderations am ON am.post_id = f.agent_moderation_post_id
-            AND am.id = f.agent_moderation_id AND am.deleted_at IS NULL
-          LEFT JOIN moderator_agents agent ON agent.agent_id = am.agent_id
-          WHERE f.id = ANY(${ids}::uuid[])`)
-    default:
-      throw new Error(`Unsupported integrity flag domain: ${String(domain)}`)
-  }
+  return prefix
+    .append(sql`target_profile.username AS reported_username,`)
+    .append(postCase)
+    .append(sql`WHEN f.reported_user_id IS NOT NULL THEN CASE
+      WHEN target_profile.id IS NOT NULL THEN COALESCE(
+        NULLIF(BTRIM(target_profile.verified_display_name), ''), target_profile.username, 'user'
+      ) ELSE 'user' END`)
+    .append(commonCases)
+    .append(caseEnd)
+    .append(sql`FROM report_integrity_flags f`)
+    .append(commonJoins)
+    .append(sql`LEFT JOIN view_users_public target_profile ON target_profile.id = f.reported_user_id
+      WHERE f.id = ANY(${ids}::uuid[])`)
 }

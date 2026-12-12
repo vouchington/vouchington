@@ -7,7 +7,6 @@ import {
   insertTestCrawler,
   insertTestReportIntegrityFlag,
   insertTestUrlHostname,
-  insertTestVoteIntegrityFlag,
 } from '@voucha/test-helpers'
 import {
   callStructuredMcpTool,
@@ -47,7 +46,6 @@ describe('admin MCP hostname output contracts', () => {
     const hostnameId = await insertTestUrlHostname({ hostname })
     const crawlerId = await insertTestCrawler({ hostnameId, description: 'MCP hostname output' })
     const reportId = await insertTestReportIntegrityFlag({ hostnameId })
-    const voteId = await insertTestVoteIntegrityFlag({ hostnameId })
 
     const crawlers = await invoke(
       caller,
@@ -107,20 +105,6 @@ describe('admin MCP hostname output contracts', () => {
       hostname_id: hostnameId,
       hostname,
     })
-
-    const vote = await invoke(
-      caller,
-      'read_vote_integrity',
-      'flags',
-      { limit: 100 },
-      INTEGRITY_READ,
-    )
-    expect(
-      (vote.results as Array<Record<string, unknown>>).find(row => row.id === voteId),
-    ).toMatchObject({
-      hostname_id: hostnameId,
-      hostname,
-    })
   })
 
   it('preserves hostname in both review and penalty handler results', async () => {
@@ -128,12 +112,8 @@ describe('admin MCP hostname output contracts', () => {
     const hostname = `mcp-action-${randomBytes(8).toString('hex')}.example.com`
     const hostnameId = await insertTestUrlHostname({ hostname })
     const reportReviewId = await insertTestReportIntegrityFlag({ hostnameId })
-    const voteReviewId = await insertTestVoteIntegrityFlag({ hostnameId })
 
-    for (const [option, id] of [
-      ['report', reportReviewId],
-      ['vote', voteReviewId],
-    ] as const) {
+    for (const [option, id] of [['report', reportReviewId]] as const) {
       const result = await invoke(
         caller,
         'review_integrity_flag',
@@ -150,11 +130,7 @@ describe('admin MCP hostname output contracts', () => {
     }
 
     const reportPenaltyId = await insertTestReportIntegrityFlag({ hostnameId })
-    const votePenaltyId = await insertTestVoteIntegrityFlag({ hostnameId })
-    for (const [option, id] of [
-      ['report_abuse', reportPenaltyId],
-      ['vote_ring', votePenaltyId],
-    ] as const) {
+    for (const [option, id] of [['report_abuse', reportPenaltyId]] as const) {
       const result = await invoke(
         caller,
         'apply_integrity_penalty',
@@ -187,7 +163,7 @@ describe('admin MCP hostname output contracts', () => {
     await expectMcpToolFunctionThrows(
       caller,
       'apply_integrity_penalty',
-      optionArgs('vote_ring', { id: randomUUID() }),
+      optionArgs('report_abuse', { id: randomUUID() }),
       { status: 404 },
     )
   })

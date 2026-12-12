@@ -34,10 +34,6 @@ BEGIN
     'report_integrity_penalty_apply',
     'report_integrity_penalty_review',
     'report_integrity_penalty_revoke',
-    'vote_integrity_flag_review',
-    'vote_integrity_penalty_apply',
-    'vote_integrity_penalty_review',
-    'vote_integrity_penalty_revoke',
     'vote_weight_set',
     'vote_weight_reset',
     'agent_moderation_vote_set',
@@ -97,8 +93,6 @@ CREATE TABLE IF NOT EXISTS moderator_actions (
   topic_claim_id uuid REFERENCES topic_claims (id) ON DELETE SET NULL,
   report_integrity_flag_id uuid,
   report_abuse_penalty_id uuid,
-  vote_integrity_flag_id uuid REFERENCES vote_integrity_flags (id) ON DELETE SET NULL,
-  vote_weight_penalty_id uuid REFERENCES vote_weight_penalties (id) ON DELETE SET NULL,
   agent_moderation_id uuid,
   agent_moderation_post_id uuid,
   oauth_client_id uuid,
@@ -164,8 +158,6 @@ COMMENT ON COLUMN moderator_actions.community_application_id IS 'Target communit
 COMMENT ON COLUMN moderator_actions.topic_claim_id IS 'Target topic ownership claim for verification, rejection, or revocation.';
 COMMENT ON COLUMN moderator_actions.report_integrity_flag_id IS 'Target report-integrity flag whose review was changed.';
 COMMENT ON COLUMN moderator_actions.report_abuse_penalty_id IS 'Target report-abuse penalty applied, reviewed or revoked.';
-COMMENT ON COLUMN moderator_actions.vote_integrity_flag_id IS 'Target vote-integrity flag whose review was changed.';
-COMMENT ON COLUMN moderator_actions.vote_weight_penalty_id IS 'Target vote-weight penalty applied, reviewed or revoked.';
 COMMENT ON COLUMN moderator_actions.agent_moderation_id IS 'Target agent moderation whose staff vote was changed; paired with its post owner.';
 COMMENT ON COLUMN moderator_actions.agent_moderation_post_id IS 'Post owner required by the partitioned agent-moderation target foreign key.';
 COMMENT ON COLUMN moderator_actions.oauth_client_id IS 'Target OAuth client whose verification was changed.';
@@ -211,12 +203,6 @@ CREATE INDEX IF NOT EXISTS idx_moderator_actions__report_integrity_flag_id
 
 CREATE INDEX IF NOT EXISTS idx_moderator_actions__report_abuse_penalty_id
   ON moderator_actions (report_abuse_penalty_id) WHERE report_abuse_penalty_id IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_moderator_actions__vote_integrity_flag_id
-  ON moderator_actions (vote_integrity_flag_id) WHERE vote_integrity_flag_id IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_moderator_actions__vote_weight_penalty_id
-  ON moderator_actions (vote_weight_penalty_id) WHERE vote_weight_penalty_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_moderator_actions__agent_moderation_id
   ON moderator_actions (agent_moderation_id) WHERE agent_moderation_id IS NOT NULL;

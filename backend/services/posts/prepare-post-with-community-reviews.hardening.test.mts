@@ -58,7 +58,7 @@ describe('post URL policy across ownership and publication', () => {
     try {
       await requested.promise
       try {
-        await blockHostname(admin.id, hostnameId, { penalizeCreators: false })
+        await blockHostname(admin.id, hostnameId)
       } finally {
         release.resolve()
       }

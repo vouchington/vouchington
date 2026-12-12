@@ -28,7 +28,6 @@ const UNBOUNDED_AUDIT_AND_WORKFLOW_TABLES = [
   'topic_merge_experience_templates',
   'user_import_requests',
   'identity_verification_attempts',
-  'vote_integrity_flags',
 ] as const
 const UNBOUNDED_MEMBERSHIP_WORK_ITEMS = [
   'membership_google_play_acknowledgment_work_items',
@@ -110,10 +109,6 @@ export function buildUnboundedUnpartitionedTables(
       [
         'report_abuse_penalties',
         'Revoked penalties expire after 180 days; active penalties remain until explicitly revoked without automatic expiry or a unique current-row cap after source flags are deleted.',
-      ],
-      [
-        'vote_weight_penalties',
-        'Revoked penalties expire after 180 days; active penalties remain until explicitly revoked without automatic expiry or a unique current-row cap after source links are deleted.',
       ],
       [
         'user_moderator_notes',

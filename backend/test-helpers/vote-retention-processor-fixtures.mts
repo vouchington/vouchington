@@ -11,7 +11,6 @@ import {
   insertTestPostVote,
   insertTestTopic,
   insertTopicElectionVote,
-  insertTestVoteIntegrityFlag,
 } from './entities/index.mts'
 
 export async function createTestVoteRetentionPost() {
@@ -65,16 +64,10 @@ export async function createTestVoteRetentionBallots() {
   return { ...post, topicId, topicSupersederId }
 }
 
-export async function createTestVoteRetentionDetails(postId: string) {
+export async function createTestVoteRetentionUserAgent() {
   const userAgentStringId = await upsertUserAgentString(`retention-${randomUUID()}`)
   if (!userAgentStringId) throw new Error('Expected a user-agent fixture')
-  const flagId = await insertTestVoteIntegrityFlag({
-    postId,
-    flagType: 'ip_correlation',
-    id: uuidv7({ msecs: Date.parse('2026-01-01T00:00:00Z') }),
-    details: { ip_address: '203.0.113.99', threshold: 3 },
-  })
-  return { userAgentStringId, flagId }
+  return { userAgentStringId }
 }
 
 /** Reserve the fixed parent job across parallel test processes until its child is removed. */
@@ -92,33 +85,24 @@ export async function spyOnTestVoteRetentionAdmission(...jobIds: string[]) {
   return addBulk
 }
 
-export async function createTestDailyVoteRetentionPage(
-  family: 'ballots' | 'user agents' | 'integrity details',
-) {
+export async function createTestDailyVoteRetentionPage(family: 'ballots' | 'user agents') {
   const retention: DataRetentionCleanupOptions = {
-    families: [
-      family === 'ballots'
-        ? 'supersededVoteBallots'
-        : family === 'user agents'
-          ? 'orphanedUserAgentStrings'
-          : 'voteIntegrityDetails',
-    ],
+    families: [family === 'ballots' ? 'supersededVoteBallots' : 'orphanedUserAgentStrings'],
     voteRetention: { batchSize: 1, now: new Date('2100-01-01T00:00:00Z') },
   }
   if (family === 'ballots') {
     const owned = await createTestVoteRetentionPostBallotContinuation()
     const neighbor = await createTestVoteRetentionPostBallots()
     retention.voteBallotIdsByTable = { post_votes: [owned.postSupersederId] }
-    return { retention, ballot: { owned, neighbor }, detail: null }
+    return { retention, ballot: { owned, neighbor }, userAgents: null }
   }
-  const post = await createTestVoteRetentionPost()
-  const first = await createTestVoteRetentionDetails(post.postId)
-  const secondPost = await createTestVoteRetentionPost()
-  const second = await createTestVoteRetentionDetails(secondPost.postId)
-  const neighborPost = await createTestVoteRetentionPost()
-  const neighbor = await createTestVoteRetentionDetails(neighborPost.postId)
-  if (family === 'user agents')
-    retention.userAgentStringIds = [first.userAgentStringId, second.userAgentStringId]
-  else retention.voteIntegrityFlagIds = [first.flagId, second.flagId]
-  return { retention, ballot: null, detail: { first, second, neighbor } }
+  const first = await createTestVoteRetentionUserAgent()
+  const second = await createTestVoteRetentionUserAgent()
+  const neighbor = await createTestVoteRetentionUserAgent()
+  retention.userAgentStringIds = [first.userAgentStringId, second.userAgentStringId]
+  return {
+    retention,
+    ballot: null,
+    userAgents: { first, second, neighbor: neighbor.userAgentStringId },
+  }
 }

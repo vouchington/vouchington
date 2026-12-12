@@ -44,19 +44,12 @@ const cases: Array<{ title: string; checks: ActiveIntentCheck[] }> = [
     checks: [['/admin/oauth-clients', 'moderation']],
   },
   {
-    title: 'resolves /vote-integrity/flags to moderation',
-    checks: [['/vote-integrity/flags', 'moderation']],
-  },
-  {
     title: 'resolves /report-integrity/flags to moderation',
     checks: [['/report-integrity/flags', 'moderation']],
   },
   {
-    title: 'resolves both integrity penalty ledgers to moderation',
-    checks: [
-      ['/report-integrity/penalties', 'moderation'],
-      ['/vote-integrity/penalties', 'moderation'],
-    ],
+    title: 'resolves the integrity penalty ledger to moderation',
+    checks: [['/report-integrity/penalties', 'moderation']],
   },
 ]
 

@@ -131,7 +131,7 @@ CREATE TABLE IF NOT EXISTS topic_merge_operations (
   stage topic_merge_stages NOT NULL DEFAULT 'preflight',
   stage_table_position INTEGER NOT NULL DEFAULT 0 CHECK (stage_table_position >= 0),
   relation_column_position SMALLINT NOT NULL DEFAULT 0 CHECK (relation_column_position BETWEEN 0 AND 4),
-  relation_phase SMALLINT NOT NULL DEFAULT 0 CHECK (relation_phase BETWEEN 0 AND 9),
+  relation_phase SMALLINT NOT NULL DEFAULT 0 CHECK (relation_phase BETWEEN 0 AND 7),
   alias_phase SMALLINT NOT NULL DEFAULT 0 CHECK (alias_phase BETWEEN 0 AND 4),
   cursor_row_id UUID,
   cursor_subject_id UUID,
@@ -201,7 +201,7 @@ COMMENT ON COLUMN topic_merge_operations.requested_by_id IS 'Administrator who r
 COMMENT ON COLUMN topic_merge_operations.stage IS 'Current ordered merge stage.';
 COMMENT ON COLUMN topic_merge_operations.stage_table_position IS 'Position in the finite reviewed table inventory for the current stage.';
 COMMENT ON COLUMN topic_merge_operations.relation_column_position IS 'Subject or object topic-FK pass for the current relation table.';
-COMMENT ON COLUMN topic_merge_operations.relation_phase IS 'Discovery, votes, flags, or parent cleanup step for a voted relation group.';
+COMMENT ON COLUMN topic_merge_operations.relation_phase IS 'Discovery, votes, or parent cleanup step for a voted relation group.';
 COMMENT ON COLUMN topic_merge_operations.alias_phase IS 'Destination snapshot, source snapshot, move, slug, or revision step for aliases.';
 COMMENT ON COLUMN topic_merge_operations.cursor_row_id IS 'Last processed UUID row key within the current stage and table.';
 COMMENT ON COLUMN topic_merge_operations.cursor_subject_id IS 'Last processed relation subject key for a composite-key page.';

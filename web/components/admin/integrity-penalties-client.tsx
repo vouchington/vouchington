@@ -12,7 +12,6 @@ import { IntegrityPenaltiesTable } from './integrity-penalties-table'
 import { AnnualPenaltyReviews, type AnnualPenaltyReviewsProps } from './annual-penalty-reviews'
 
 interface IntegrityPenaltiesClientProps<P extends IntegrityPenaltyRecord> {
-  domain: 'report' | 'vote'
   available?: boolean
   endpoint: string
   flagsPath: string
@@ -21,7 +20,6 @@ interface IntegrityPenaltiesClientProps<P extends IntegrityPenaltyRecord> {
     page_info: { has_next_page: boolean; end_cursor: string | null; start_cursor: string | null }
   }
   initialStatus: IntegrityPenaltyStatus
-  multiplier: (penalty: P) => string | null
   paginationParams?: Record<string, string>
   penaltiesPath: string
   getById: (id: string) => Promise<{ penalty: P }>
@@ -74,38 +72,20 @@ function IntegrityPenaltiesClientInner<P extends IntegrityPenaltyRecord>(
         />
       ) : null}
       <IntegrityPenaltiesHeader
-        domain={props.domain}
-        flagsTestId={
-          props.domain === 'vote' ? 'vote-integrity-flags-tab' : 'report-integrity-flags-tab'
-        }
         flagsPath={props.flagsPath}
-        headingTestId={
-          props.domain === 'vote'
-            ? 'vote-integrity-penalties-heading'
-            : 'report-integrity-penalties-heading'
-        }
         isPending={state.isPending}
         onRefresh={state.handleRefresh}
         onStatusChange={state.handleStatusChange}
         penaltiesPath={props.penaltiesPath}
         selectedStatus={state.selectedStatus}
-        statusFilterTestId={
-          props.domain === 'vote'
-            ? 'vote-integrity-penalties-status-filter'
-            : 'report-integrity-penalties-status-filter'
-        }
       />
       <IntegrityPenaltiesTable
-        domain={props.domain}
         initialStatus={props.initialStatus}
-        multiplier={props.multiplier}
         state={state}
       />
       {!state.scopeAvailable ? (
         <div className='rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive'>
-          {props.domain === 'report'
-            ? t('extracted.flags.integrityPenalties.reportUnavailable_482f0f19')
-            : t('extracted.flags.integrityPenalties.scopeUnavailable_d7b51aa2')}
+          {t('extracted.flags.integrityPenalties.reportUnavailable_482f0f19')}
         </div>
       ) : null}
       {state.fetchError ? (

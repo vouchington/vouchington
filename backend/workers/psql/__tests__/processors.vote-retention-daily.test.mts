@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { runDataRetentionCleanup } from '@services/data-retention'
-import {
-  getTestPostVoteIds,
-  getTestVoteIntegrityFlagDetails,
-  hasTestUserAgentString,
-} from '@voucha/test-helpers'
+import { getTestPostVoteIds, hasTestUserAgentString } from '@voucha/test-helpers'
 import {
   createTestDailyVoteRetentionPage,
-  createTestVoteRetentionDetails,
+  createTestVoteRetentionUserAgent,
   createTestVoteRetentionPostBallots,
   spyOnTestVoteRetentionAdmission,
 } from '@voucha/test-helpers/vote-retention-processor-fixtures'
@@ -18,7 +14,7 @@ type DailyRetentionResult = Awaited<ReturnType<typeof runDataRetentionCleanup>>
 describe('processPsql daily vote retention admission', () => {
   it('enqueues a continuation when ballots have another page', async () => {
     const addBulk = await spyOnTestVoteRetentionAdmission(
-      'vote-retention__5605b7d64d0d7e4cfe5f3ba415848964',
+      'vote-retention__ac7f915d41e67703d3f30d0ff6554441',
     )
 
     const fixture = await createTestDailyVoteRetentionPage('ballots')
@@ -49,18 +45,17 @@ describe('processPsql daily vote retention admission', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({
       name: 'continueVoteRetentionCleanup',
-      opts: { jobId: 'vote-retention__5605b7d64d0d7e4cfe5f3ba415848964' },
+      opts: { jobId: 'vote-retention__ac7f915d41e67703d3f30d0ff6554441' },
     })
     expect(rows[0]!.data).toEqual({
       voteTables: ['post_votes'],
       userAgentStrings: false,
-      voteIntegrityDetails: false,
     })
   })
 
   it('enqueues a continuation when user agents have another page', async () => {
     const addBulk = await spyOnTestVoteRetentionAdmission(
-      'vote-retention__4b3015f3a017db8774bd7bc65d3683fe',
+      'vote-retention__a3db23baf0d28d1e43e0981b9fbbd323',
     )
 
     const fixture = await createTestDailyVoteRetentionPage('user agents')
@@ -72,59 +67,26 @@ describe('processPsql daily vote retention admission', () => {
       { retention: fixture.retention },
     )) as DailyRetentionResult
     expect(result.orphanedUserAgentStrings).toEqual({ scanned: 1, deleted: 1, hasMore: true })
-    expect(await hasTestUserAgentString(fixture.detail!.neighbor.userAgentStringId)).toBe(true)
+    expect(await hasTestUserAgentString(fixture.userAgents!.neighbor)).toBe(true)
     expect(addBulk).toHaveBeenCalledOnce()
     const rows = addBulk.mock.calls[0]![0]
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({
       name: 'continueVoteRetentionCleanup',
-      opts: { jobId: 'vote-retention__4b3015f3a017db8774bd7bc65d3683fe' },
+      opts: { jobId: 'vote-retention__a3db23baf0d28d1e43e0981b9fbbd323' },
     })
     expect(rows[0]!.data).toEqual({
       voteTables: [],
       userAgentStrings: true,
-      voteIntegrityDetails: false,
-    })
-  })
-
-  it('enqueues a continuation after a full integrity details page', async () => {
-    const addBulk = await spyOnTestVoteRetentionAdmission(
-      'vote-retention__e270cae7342a94610857b47372d5c9cd',
-    )
-
-    const fixture = await createTestDailyVoteRetentionPage('integrity details')
-    const result = (await processPsql(
-      'dataRetentionCleanup',
-      undefined,
-      undefined,
-      'parent-retention-job',
-      { retention: fixture.retention },
-    )) as DailyRetentionResult
-    expect(result.voteIntegrityDetails).toEqual({ scanned: 1, redacted: 1, hasMore: true })
-    expect(await getTestVoteIntegrityFlagDetails(fixture.detail!.neighbor.flagId)).toEqual({
-      ip_address: '203.0.113.99',
-      threshold: 3,
-    })
-    expect(addBulk).toHaveBeenCalledOnce()
-    const rows = addBulk.mock.calls[0]![0]
-    expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({
-      name: 'continueVoteRetentionCleanup',
-      opts: { jobId: 'vote-retention__e270cae7342a94610857b47372d5c9cd' },
-    })
-    expect(rows[0]!.data).toEqual({
-      voteTables: [],
-      userAgentStrings: false,
-      voteIntegrityDetails: true,
     })
   })
 
   it('does not enqueue a continuation when all retention pages are complete', async () => {
     const addBulk = await spyOnTestVoteRetentionAdmission()
     const ballot = await createTestVoteRetentionPostBallots()
-    const owned = await createTestVoteRetentionDetails(ballot.postId)
+    const owned = await createTestVoteRetentionUserAgent()
     const neighborBallot = await createTestVoteRetentionPostBallots()
-    const neighbor = await createTestVoteRetentionDetails(neighborBallot.postId)
+    const neighbor = await createTestVoteRetentionUserAgent()
 
     const result = (await processPsql(
       'dataRetentionCleanup',
@@ -133,11 +95,10 @@ describe('processPsql daily vote retention admission', () => {
       'parent-retention-job',
       {
         retention: {
-          families: ['supersededVoteBallots', 'orphanedUserAgentStrings', 'voteIntegrityDetails'],
+          families: ['supersededVoteBallots', 'orphanedUserAgentStrings'],
           voteRetention: { batchSize: 2, now: new Date('2100-01-01T00:00:00Z') },
           voteBallotIdsByTable: { post_votes: [ballot.postSupersederId] },
           userAgentStringIds: [owned.userAgentStringId],
-          voteIntegrityFlagIds: [owned.flagId],
         },
       },
     )) as DailyRetentionResult
@@ -148,16 +109,11 @@ describe('processPsql daily vote retention admission', () => {
       hasMore: false,
     })
     expect(result.orphanedUserAgentStrings).toEqual({ scanned: 1, deleted: 1, hasMore: false })
-    expect(result.voteIntegrityDetails).toEqual({ scanned: 1, redacted: 1, hasMore: false })
     expect(await getTestPostVoteIds(neighborBallot.postId, neighborBallot.userId)).toEqual([
       neighborBallot.postOlderId,
       neighborBallot.postSupersederId,
     ])
     expect(await hasTestUserAgentString(neighbor.userAgentStringId)).toBe(true)
-    expect(await getTestVoteIntegrityFlagDetails(neighbor.flagId)).toEqual({
-      ip_address: '203.0.113.99',
-      threshold: 3,
-    })
     expect(addBulk).not.toHaveBeenCalled()
   })
 })

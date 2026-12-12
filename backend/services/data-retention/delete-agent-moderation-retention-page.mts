@@ -46,11 +46,6 @@ export async function deleteAgentModerationRetentionPage(
            AND feedback.post_id = moderation.post_id
        )
        AND NOT EXISTS (
-         SELECT 1 FROM vote_integrity_flags flag
-         WHERE flag.agent_moderation_id = moderation.id
-           AND flag.agent_moderation_post_id = moderation.post_id
-       )
-       AND NOT EXISTS (
          SELECT 1 FROM agent_moderation_votes vote
          WHERE vote.agent_moderation_id = moderation.id
            AND vote.post_id = moderation.post_id
@@ -83,9 +78,6 @@ export async function deleteAgentModerationRetentionPage(
              SELECT 1 FROM moderation_training_feedbacks feedback
              WHERE feedback.post_id = moderation.post_id AND feedback.agent_moderation_id = moderation.id
            ) OR EXISTS (
-             SELECT 1 FROM vote_integrity_flags flag
-             WHERE flag.agent_moderation_post_id = moderation.post_id AND flag.agent_moderation_id = moderation.id
-           ) OR EXISTS (
              SELECT 1 FROM agent_moderation_votes vote
              WHERE vote.post_id = moderation.post_id AND vote.agent_moderation_id = moderation.id
            ) OR EXISTS (
@@ -111,9 +103,6 @@ export async function deleteAgentModerationRetentionPage(
          EXISTS (
            SELECT 1 FROM moderation_training_feedbacks feedback
            WHERE feedback.post_id = moderation.post_id AND feedback.agent_moderation_id = moderation.id
-         ) OR EXISTS (
-           SELECT 1 FROM vote_integrity_flags flag
-           WHERE flag.agent_moderation_post_id = moderation.post_id AND flag.agent_moderation_id = moderation.id
          ) OR EXISTS (
            SELECT 1 FROM agent_moderation_votes vote
            WHERE vote.post_id = moderation.post_id AND vote.agent_moderation_id = moderation.id

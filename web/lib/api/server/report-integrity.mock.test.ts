@@ -22,7 +22,6 @@ vi.mock<typeof import('react')>(import('react'), async importOriginal => {
   }
 })
 
-import { getVoteIntegrityPenaltyReviewsDue } from './vote-integrity'
 import {
   getReportIntegrityFlags,
   getReportIntegrityPenalties,
@@ -65,16 +64,9 @@ describe('report-integrity server api helpers', () => {
     expect(mockGet).toHaveBeenCalledWith('/api/v1/report-integrity/penalties', options)
     expect(result).toBe(response)
   })
-  it.each([
-    {
-      read: getReportIntegrityPenaltyReviewsDue,
-      path: '/api/v1/report-integrity/penalties/review-due',
-    },
-    {
-      read: getVoteIntegrityPenaltyReviewsDue,
-      path: '/api/v1/vote-integrity/penalties/review-due',
-    },
-  ])('uses the private due endpoint $path with its page options', async ({ read, path }) => {
+  it('uses the private due endpoint with its page options', async () => {
+    const read = getReportIntegrityPenaltyReviewsDue
+    const path = '/api/v1/report-integrity/penalties/review-due'
     const options = { searchParams: { limit: 1, after: 'opaque-position' } }
     const page = {
       results: [],

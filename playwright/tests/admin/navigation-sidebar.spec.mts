@@ -148,11 +148,4 @@ test.describe('Admin sidebar navigation', () => {
     await expect(page).toHaveURL(/\/admin\/dynamic-config/)
     await expect(page.getByTestId('dynamic-config-heading')).toBeVisible()
   })
-
-  test('Moderation: Vote Integrity → /vote-integrity/flags', async ({ page }) => {
-    const sidebar = await openSidebarAt(page, '/reports')
-    await sidebar.getByTestId('sidebar-link-vote-integrity').click()
-    await expect(page).toHaveURL(/\/vote-integrity\/flags/)
-    await expect(page.getByTestId('vote-integrity-flags-heading')).toBeVisible()
-  })
 })

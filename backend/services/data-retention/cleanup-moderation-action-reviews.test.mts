@@ -83,7 +83,7 @@ describe('annual integrity review action retention', () => {
     const heldReview = await insertTestModeratorAction({
       actorId: staff.id,
       targetUserId: heldTarget.id,
-      actionType: 'vote_integrity_penalty_review',
+      actionType: 'report_integrity_penalty_review',
       occurredAt: window.secondEligibleDate,
       occurredAtSequence: 1,
     })

@@ -16,34 +16,20 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { IntegrityPenaltyStatus } from './use-integrity-penalties'
 
 interface IntegrityPenaltiesHeaderProps {
-  domain: 'report' | 'vote'
   flagsPath: string
   isPending: boolean
   onRefresh: () => void
   onStatusChange: (status: IntegrityPenaltyStatus) => void
   penaltiesPath: string
   selectedStatus: IntegrityPenaltyStatus
-  flagsTestId?: string
-  headingTestId?: string
-  statusFilterTestId?: string
 }
 
-export function IntegrityPenaltiesHeader({
-  flagsTestId = 'report-integrity-flags-tab',
-  headingTestId = 'report-integrity-penalties-heading',
-  statusFilterTestId = 'report-integrity-penalties-status-filter',
-  ...props
-}: IntegrityPenaltiesHeaderProps) {
+export function IntegrityPenaltiesHeader(props: IntegrityPenaltiesHeaderProps) {
   const t = useTranslations()
-  const isReport = props.domain === 'report'
   return (
     <AdminPageHeader
-      dataPw={headingTestId}
-      title={
-        isReport
-          ? t('extracted.flags.integrityPenalties.reportTitle_6f7f2d01')
-          : t('extracted.flags.integrityPenalties.voteTitle_3a621e8c')
-      }
+      dataPw='report-integrity-penalties-heading'
+      title={t('extracted.flags.integrityPenalties.reportTitle_6f7f2d01')}
       description={t('extracted.flags.integrityPenalties.description_7c9e11ab')}
     >
       <ButtonGroup>
@@ -55,7 +41,7 @@ export function IntegrityPenaltiesHeader({
           <Link
             href={props.flagsPath}
             prefetch={false}
-            data-pw={flagsTestId}
+            data-pw='report-integrity-flags-tab'
           >
             {t('extracted.flags.integrityPenalties.flags_81a36f40')}
           </Link>
@@ -81,7 +67,7 @@ export function IntegrityPenaltiesHeader({
         <SelectTrigger
           className='w-36'
           aria-label={t('extracted.flags.integrityPenalties.filterByStatus_bbe02316')}
-          data-pw={statusFilterTestId}
+          data-pw='report-integrity-penalties-status-filter'
           disabled={props.isPending}
         >
           <SelectValue />

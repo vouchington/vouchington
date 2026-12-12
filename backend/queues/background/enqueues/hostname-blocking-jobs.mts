@@ -33,7 +33,6 @@ export type HostnameBlockCleanupCursor =
       tableIndex?: number
       relationAfter?: { objectId: string; subjectId: string }
     }
-  | { stage: 'penalties'; afterUserId?: string }
 
 export type HostnameBlockCleanupHostname = {
   id: string

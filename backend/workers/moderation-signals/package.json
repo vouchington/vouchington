@@ -21,8 +21,7 @@
     "@services/communities": "workspace:^",
     "@services/post-clearance": "workspace:^",
     "@services/posts": "workspace:^",
-    "@services/spam-detection": "workspace:^",
-    "@services/vote-integrity": "workspace:^"
+    "@services/spam-detection": "workspace:^"
   },
   "devDependencies": {
     "@services/users": "workspace:^",

@@ -10,7 +10,6 @@ import {
 import { cleanupFederationRetention } from './cleanup-federation.mts'
 import { cleanupSupersededVoteBallots } from './cleanup-vote-ballots.mts'
 import { cleanupOrphanedUserAgentStrings } from './cleanup-user-agent-strings.mts'
-import { cleanupVoteIntegrityDetails } from './cleanup-vote-integrity-details.mts'
 import { applyRetentionLimits } from './cleanup-options.mts'
 import { getClassifierRetentionDays, type DataRetentionLimits } from './config.mts'
 import type { DataRetentionCleanupFamily } from './cleanup-run-family.mts'
@@ -33,7 +32,6 @@ export async function cleanupClassifierVoteFamilies(
     | 'federationRetention'
     | 'supersededVoteBallots'
     | 'orphanedUserAgentStrings'
-    | 'voteIntegrityDetails'
   >
 > {
   const active = (family: DataRetentionCleanupFamily) =>
@@ -118,13 +116,6 @@ export async function cleanupClassifierVoteFamilies(
         options.voteRetention?.now,
       )
     : { scanned: 0, deleted: 0, hasMore: false }
-  const voteIntegrityDetails = active('voteIntegrityDetails')
-    ? await cleanupVoteIntegrityDetails(
-        options.voteRetention?.batchSize ?? limits.batchSize,
-        options.voteRetention?.now ?? new Date(),
-        options.voteIntegrityFlagIds,
-      )
-    : { scanned: 0, redacted: 0, hasMore: false }
   return {
     expiredUserDataRequestAttempts,
     oldMediaDeliveryChanges,
@@ -136,6 +127,5 @@ export async function cleanupClassifierVoteFamilies(
     federationRetention,
     supersededVoteBallots,
     orphanedUserAgentStrings,
-    voteIntegrityDetails,
   }
 }

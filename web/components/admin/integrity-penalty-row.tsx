@@ -15,22 +15,14 @@ import type {
 } from './use-integrity-penalties'
 
 interface IntegrityPenaltyRowProps<P extends IntegrityPenaltyRecord> {
-  domain: 'report' | 'vote'
   initialStatus: IntegrityPenaltyStatus
-  multiplier: string | null
   penalty: P
   state: IntegrityPenaltiesState<P>
-  reconciliationTestId?: string
-  revokeTestId?: string
 }
 
 export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
-  domain,
   initialStatus,
-  multiplier,
   penalty,
-  reconciliationTestId = 'report-integrity-penalty-reconciliation',
-  revokeTestId = 'report-integrity-penalty-revoke',
   state,
 }: IntegrityPenaltyRowProps<P>) {
   const t = useTranslations()
@@ -38,17 +30,11 @@ export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
   const knownReason =
     penalty.reason === 'mass_report_campaign'
       ? t('extracted.flags.integrityPenalties.massReportCampaign_2ce35627')
-      : penalty.reason === 'voting_ring'
-        ? t('extracted.flags.integrityPenalties.votingRing_20963b95')
-        : penalty.reason
+      : penalty.reason
   const sourceFlagType =
     penalty.source_flag_type === 'mass_report_suspected'
       ? t('extracted.flags.integrityActions.massReportSuspected_cc227ce2')
-      : penalty.source_flag_type === 'velocity_spike'
-        ? t('extracted.flags.integrityActions.velocitySpike_5be6d539')
-        : penalty.source_flag_type === 'ip_correlation'
-          ? t('extracted.flags.integrityActions.ipCorrelation_a7083d7c')
-          : t('extracted.flags.integrityPenalties.notAvailable_89f46cc0')
+      : t('extracted.flags.integrityPenalties.notAvailable_89f46cc0')
   const isActive = penalty.revoked_at === null
   const isReconciling = !!state.reconciliationRequired[penalty.id]
   const deletedUserLabel = t('shared.user.deletedUser')
@@ -92,9 +78,6 @@ export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
         )}
       </td>
       <td className='px-4 py-4 text-sm text-foreground'>{knownReason}</td>
-      {domain === 'vote' ? (
-        <td className='px-4 py-4 text-sm text-foreground'>{multiplier}</td>
-      ) : null}
       <td className='px-4 py-4 text-sm text-muted-foreground'>{sourceFlagType}</td>
       <td className='px-4 py-4 text-sm text-muted-foreground'>
         <time dateTime={penalty.created_at}>{formatUtcDate(penalty.created_at, uiLocale)}</time>
@@ -147,7 +130,7 @@ export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
             variant={state.confirming[penalty.id] ? 'destructive' : 'outline'}
             size='touchSm'
             disabled={isReconciling || !!state.actionLoading[penalty.id]}
-            data-pw={revokeTestId}
+            data-pw='report-integrity-penalty-revoke'
             onClick={() => {
               void state.revokeWithConfirmation(penalty.id)
             }}
@@ -160,7 +143,7 @@ export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
           </Button>
         ) : null}
         {isReconciling ? (
-          <div data-pw={reconciliationTestId}>
+          <div data-pw='report-integrity-penalty-reconciliation'>
             <Button
               data-pw='integrity-penalty-row-reconcile'
               variant='outline'

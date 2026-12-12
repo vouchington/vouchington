@@ -69,8 +69,6 @@ describe('registered catalog SDK', () => {
     { testCase: cases[3]!, name: 'read_crawler', option: 'list', args: {} },
     { testCase: cases[3]!, name: 'read_report_integrity', option: 'flags', args: {} },
     { testCase: cases[3]!, name: 'read_report_integrity', option: 'penalties', args: {} },
-    { testCase: cases[3]!, name: 'read_vote_integrity', option: 'flags', args: {} },
-    { testCase: cases[3]!, name: 'read_vote_integrity', option: 'penalties', args: {} },
     { testCase: cases[3]!, name: 'read_moderation_appeal', option: 'list', args: {} },
     {
       testCase: cases[3]!,

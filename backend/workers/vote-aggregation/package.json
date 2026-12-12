@@ -22,7 +22,6 @@
     "@services/entity-fetch": "workspace:^",
     "@services/report-integrity": "workspace:^",
     "@services/topics": "workspace:^",
-    "@services/vote-integrity": "workspace:^",
     "@services/vote-weight": "workspace:^",
     "glide-mq": "^0.20.0"
   },

@@ -84,10 +84,6 @@
       "fixtureIds": ["native.users.delete.default"],
       "hash": "36d977532e88d581b08000ee0b9446ed61ecdc62a1c63dc9cf3fc9cb3aa4d292"
     },
-    "DELETE:/api/v1/vote-integrity/penalties/:id": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.revoke"],
-      "hash": "587741c52d13d57ea6afc36a272894b2071e9dbe87f0a850afbb4e23ed6d9bb3"
-    },
     "GET:/api/v1/admin/ai-costs": {
       "fixtureIds": [
         "native.admin-ai-costs.default",
@@ -1160,36 +1156,6 @@
       "fixtureIds": ["web.admin.valkey.cache-groups.default"],
       "hash": "f1430c64bb0b6fc683dae815744806943cca78ed99f40c0782cf9222e0668c6a"
     },
-    "GET:/api/v1/vote-integrity/flags": {
-      "fixtureIds": [
-        "native.moderation.vote-integrity.default",
-        "native.moderation.vote-integrity.pending",
-        "native.moderation.vote-integrity.resolved"
-      ],
-      "hash": "0fe20c0fcee81642ddccbbe061c0065699a8258b411dc049948cbc625551d383"
-    },
-    "GET:/api/v1/vote-integrity/penalties": {
-      "fixtureIds": [
-        "native.moderation.vote-integrity.penalties.active",
-        "native.moderation.vote-integrity.penalties.all",
-        "native.moderation.vote-integrity.penalties.default",
-        "native.moderation.vote-integrity.penalties.page-2",
-        "native.moderation.vote-integrity.penalties.revoked"
-      ],
-      "hash": "be5ac47ad1d0271f889825d0d12faa63e2854ec7b8b60dc0a16a6333781de053"
-    },
-    "GET:/api/v1/vote-integrity/penalties/:id": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.get"],
-      "hash": "587741c52d13d57ea6afc36a272894b2071e9dbe87f0a850afbb4e23ed6d9bb3"
-    },
-    "GET:/api/v1/vote-integrity/penalties/review-due": {
-      "fixtureIds": [
-        "native.moderation.vote-integrity.penalties.review-due",
-        "native.moderation.vote-integrity.penalties.review-due.page-1",
-        "native.moderation.vote-integrity.penalties.review-due.page-2"
-      ],
-      "hash": "88c7f5acb73553a9f97922327837dfff7fab29d2acb1bee15586e0c7a3d4de6d"
-    },
     "PATCH:/api/v1/appeals/:id#staff": {
       "fixtureIds": ["native.moderation.appeals.update.default"],
       "hash": "2d0262889e404ee1b153991259f79c39a4893280cb6c34264197c6b801f85e87"
@@ -1267,14 +1233,6 @@
     "PATCH:/api/v1/session": {
       "fixtureIds": ["native.auth.session.refresh.rotated"],
       "hash": "cf39e4e02201f2eb4f66581d4286955ceab55826869b98deb3692cabc6a8df67"
-    },
-    "PATCH:/api/v1/vote-integrity/flags/:id": {
-      "fixtureIds": [
-        "native.moderation.vote-integrity.resolution.dismissed",
-        "native.moderation.vote-integrity.resolution.penalized",
-        "native.moderation.vote-integrity.resolution.suspended"
-      ],
-      "hash": "8fd72bd50a00bdc2cf0d6a6dd7f1939e3647977ac0d45015ca4319d1c1454d74"
     },
     "POST:/api/v1/admin/classifiers/:classifierId/candidates/:candidateId/threshold/rollback": {
       "fixtureIds": ["engineering.admin.classifiers.threshold.rollback"],
@@ -1766,14 +1724,6 @@
     "POST:/api/v1/valkey/flush": {
       "fixtureIds": ["web.admin.valkey.flush.default"],
       "hash": "de7303ca4ce6ad1f2215b62ee00a36b9775e4f116d884dade796d057bf6ed4ce"
-    },
-    "POST:/api/v1/vote-integrity/flags/:id/penalties": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalty"],
-      "hash": "1e240156064e8041e314cbc86153382bc9c3cac04c08fe36636f52b87f67e49e"
-    },
-    "POST:/api/v1/vote-integrity/penalties/:id/reviews": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.review"],
-      "hash": "587741c52d13d57ea6afc36a272894b2071e9dbe87f0a850afbb4e23ed6d9bb3"
     },
     "PUT:/api/v1/admin/classifiers/:classifierId/candidates/:candidateId/threshold": {
       "fixtureIds": ["engineering.admin.classifiers.threshold.set"],
@@ -2912,78 +2862,6 @@
       "fixtureIds": ["native.moderation.transparency.default"],
       "hash": "7e2c69af9db2cd6d8e3e51fca0a09c8f1a3726d8cbc34c9dfd41f01467d19d36"
     },
-    "native.moderation.vote-integrity.default": {
-      "fixtureIds": ["native.moderation.vote-integrity.default"],
-      "hash": "01be680cba67d56a95f16eb45f65d0faa5e30d541c000e2ce6a18e9df3e33048"
-    },
-    "native.moderation.vote-integrity.penalties.active": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.active"],
-      "hash": "7ae0f5bf846cea4da63d32ac1cea3da10628340a9a8eb84b9c41b0c8bc68dfac"
-    },
-    "native.moderation.vote-integrity.penalties.all": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.all"],
-      "hash": "3b4eb6a6cc05055e5c2af361ede4987b2a390e50b67b3bcf3c38353aee9289a6"
-    },
-    "native.moderation.vote-integrity.penalties.default": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.default"],
-      "hash": "3b4eb6a6cc05055e5c2af361ede4987b2a390e50b67b3bcf3c38353aee9289a6"
-    },
-    "native.moderation.vote-integrity.penalties.get": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.get"],
-      "hash": "d41784ce394570c94586bb630714555f03459bb029bd48cfb83394909ab7ae21"
-    },
-    "native.moderation.vote-integrity.penalties.page-2": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.page-2"],
-      "hash": "89ccb462042a37606f208477badbc4d9325338841b5419ad95e19e181b32cf7f"
-    },
-    "native.moderation.vote-integrity.penalties.review": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.review"],
-      "hash": "1c3f25fa2219728cd097da248f6febf920ff390d4b901323f52c01d1d2d7b635"
-    },
-    "native.moderation.vote-integrity.penalties.review-due": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.review-due"],
-      "hash": "a7b681aa7ebd348f33db7d3e58b8e4ef6f9a4653e281b1f7d281e97b2b24034e"
-    },
-    "native.moderation.vote-integrity.penalties.review-due.page-1": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.review-due.page-1"],
-      "hash": "92f35b3ad8d3c12dd4d0cf186693396cf0882a26b9152fe1413113767bc353b3"
-    },
-    "native.moderation.vote-integrity.penalties.review-due.page-2": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.review-due.page-2"],
-      "hash": "a7b681aa7ebd348f33db7d3e58b8e4ef6f9a4653e281b1f7d281e97b2b24034e"
-    },
-    "native.moderation.vote-integrity.penalties.revoke": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.revoke"],
-      "hash": "d8592ca2fcf6af2147bcfeec3927ba67507415f029f4becf96414701ead39e28"
-    },
-    "native.moderation.vote-integrity.penalties.revoked": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalties.revoked"],
-      "hash": "448d13a7a2985609eeba99c88757b075c99d46980077a292391317312d44a1ff"
-    },
-    "native.moderation.vote-integrity.penalty": {
-      "fixtureIds": ["native.moderation.vote-integrity.penalty"],
-      "hash": "8e6e576d7675bfd378d277a6218e26e73e7c57e7ebf54034d410c9a94bf20b22"
-    },
-    "native.moderation.vote-integrity.pending": {
-      "fixtureIds": ["native.moderation.vote-integrity.pending"],
-      "hash": "6c3cae351ba522a5aa396a20a41050c8a84fcc99effa00ee570aad117b69d5c9"
-    },
-    "native.moderation.vote-integrity.resolution.dismissed": {
-      "fixtureIds": ["native.moderation.vote-integrity.resolution.dismissed"],
-      "hash": "cd99a18a76b68f4910702143f89e796103a7656a3ef6d96477b139c3de85e0ee"
-    },
-    "native.moderation.vote-integrity.resolution.penalized": {
-      "fixtureIds": ["native.moderation.vote-integrity.resolution.penalized"],
-      "hash": "cd99a18a76b68f4910702143f89e796103a7656a3ef6d96477b139c3de85e0ee"
-    },
-    "native.moderation.vote-integrity.resolution.suspended": {
-      "fixtureIds": ["native.moderation.vote-integrity.resolution.suspended"],
-      "hash": "cd99a18a76b68f4910702143f89e796103a7656a3ef6d96477b139c3de85e0ee"
-    },
-    "native.moderation.vote-integrity.resolved": {
-      "fixtureIds": ["native.moderation.vote-integrity.resolved"],
-      "hash": "384536617a7b3df8cf632b8f29727a8e47da54e66a5b57a502157ce803c038f5"
-    },
     "native.my-topic-claims.page": {
       "fixtureIds": ["native.my-topic-claims.page"],
       "hash": "bfbf200771703fddec1a40d9e40d4301e49b6194b902bc38e04aa9460a96e23f"
@@ -3914,7 +3792,7 @@
     },
     "web.hostname-block-operation.completed": {
       "fixtureIds": ["web.hostname-block-operation.completed"],
-      "hash": "ee28f41c282ce5876167cc3c183690a356a06bfa8207527332bc3f12904b854c"
+      "hash": "2f671f59ea930981261f0521599e35316174d4004cfb7ef37f64dda49287a668"
     },
     "web.household-invitations.accept": {
       "fixtureIds": ["web.household-invitations.accept"],

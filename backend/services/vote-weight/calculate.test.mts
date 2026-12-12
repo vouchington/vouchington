@@ -17,7 +17,6 @@ function baseFactors(): VoteWeightFactors {
     accountCreatedAt: daysAgo(8),
     membershipPlan: null,
     isAdmin: false,
-    penaltyMultiplier: 1,
     isIdentityVerified: false,
   }
 }
@@ -75,16 +74,6 @@ describe('calculateVoteWeight', () => {
     const { weight_new_account } = getVoteWeightConfig()
     const factors = { ...baseFactors(), accountCreatedAt: daysAgo(1), isIdentityVerified: true }
     expect(calculateVoteWeight(factors, referenceTime)).toBeGreaterThan(weight_new_account)
-  })
-
-  it('penalty multiplier applies to new account minimal weight', () => {
-    const { weight_new_account } = getVoteWeightConfig()
-    const factors = {
-      ...baseFactors(),
-      accountCreatedAt: daysAgo(1),
-      penaltyMultiplier: 0.5,
-    }
-    expect(calculateVoteWeight(factors, referenceTime)).toBeCloseTo(weight_new_account * 0.5, 10)
   })
 
   it('MFA only: distinctAuthMethodCount=2 → weight = 1.0 * multiplier_mfa', () => {
@@ -188,7 +177,6 @@ describe('calculateVoteWeight', () => {
       accountCreatedAt: daysAgo(40),
       membershipPlan: 'pro',
       isAdmin: false,
-      penaltyMultiplier: 1,
       isIdentityVerified: false,
     }
     const weight = calculateVoteWeight(factors, referenceTime)
@@ -203,12 +191,6 @@ describe('calculateVoteWeight', () => {
     expect(weight).toBeCloseTo(expected, 10)
   })
 
-  it('penalty 0.2 reduces weight by 80%', () => {
-    const factors = { ...baseFactors(), penaltyMultiplier: 0.2 }
-    const weight = calculateVoteWeight(factors, referenceTime)
-    expect(weight).toBeCloseTo(0.2, 10)
-  })
-
   it('identity-verified bonus adds IDENTITY_VERIFIED_VOTE_WEIGHT_BONUS to weight', () => {
     const baseWeight = calculateVoteWeight(baseFactors(), referenceTime)
     const verifiedWeight = calculateVoteWeight(
@@ -216,12 +198,5 @@ describe('calculateVoteWeight', () => {
       referenceTime,
     )
     expect(verifiedWeight).toBeCloseTo(baseWeight + IDENTITY_VERIFIED_VOTE_WEIGHT_BONUS, 10)
-  })
-
-  it('identity-verified bonus applies after penalty multiplier', () => {
-    const baseWeight = calculateVoteWeight(baseFactors(), referenceTime)
-    const factors = { ...baseFactors(), penaltyMultiplier: 0.5, isIdentityVerified: true }
-    const weight = calculateVoteWeight(factors, referenceTime)
-    expect(weight).toBeCloseTo(baseWeight * 0.5 + IDENTITY_VERIFIED_VOTE_WEIGHT_BONUS, 10)
   })
 })

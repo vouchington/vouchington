@@ -4,7 +4,6 @@ import { v7 as uuidv7 } from 'uuid'
 import {
   createTestUser,
   getTestHostnameRow,
-  getTestPenaltiesByHostnameId,
   getTestRelationDeletedAt,
   insertTestPost,
   insertTestPostRelatedUrlBatch,
@@ -12,17 +11,12 @@ import {
 } from '@voucha/test-helpers'
 import type { HostnameBlockCleanupCursor } from '@queues/background/enqueues/hostname-blocking-jobs'
 import { getEntityRelationUrlTables } from '@services/entity-relations/url-tables'
-import { DEFAULT_PENALTY_MULTIPLIER } from '@services/vote-integrity/config'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import { blockHostname } from './block-hostname.mts'
 import {
   getHostnameBlockCleanupOperation,
   type HostnameBlockCleanupOperation,
 } from './cleanup-operation.mts'
-import {
-  advanceHostnameBlockPenaltyPage,
-  getHostnameBlockPenaltyPage,
-} from './cleanup-penalties.mts'
 import { projectNextHostnameBlockSubdomainPage } from './cleanup-subdomains.mts'
 import { softDeleteNextBlockedHostnameRelationPage } from './soft-delete-relation-page.mts'
 import { unblockHostname } from './unblock-hostname.mts'
@@ -61,23 +55,19 @@ describe('blockHostname', () => {
       hostnameId,
       blockedHostnameCount: 1,
       softDeletedRelationCount: 0,
-      penalizedUserCount: 0,
       completedAt: null,
     })
   })
 
-  it('reuses the first active block operation and its immutable penalty intent', async () => {
+  it('reuses the first active block operation', async () => {
     const hostnameId = await insertTestUrlHostname({ hostname: randomHostname() })
-    const first = await blockHostname(administrator.id, hostnameId, { penalizeCreators: false })
-    const repeated = await blockHostname(administrator.id, hostnameId, { penalizeCreators: true })
+    const first = await blockHostname(administrator.id, hostnameId)
+    const repeated = await blockHostname(administrator.id, hostnameId)
 
     expect(repeated).toEqual(first)
-    expect((await getHostnameBlockCleanupOperation(first.operation_id))?.penalizeCreators).toBe(
-      false,
-    )
   })
 
-  it('gives a child with a different penalty intent its own cleanup root before projection', async () => {
+  it('attaches a child admitted before projection to the parent cleanup root', async () => {
     const rootHostname = randomHostname()
     const childHostname = `child.${rootHostname}`
     const [rootId, childId, creator] = await Promise.all([
@@ -100,22 +90,15 @@ describe('blockHostname', () => {
       createdById: creator.id,
     })
 
-    const parent = await blockHostname(administrator.id, rootId, { penalizeCreators: false })
-    const child = await blockHostname(administrator.id, childId, { penalizeCreators: true })
+    const parent = await blockHostname(administrator.id, rootId)
+    const child = await blockHostname(administrator.id, childId)
 
-    expect(child.operation_id).not.toBe(parent.operation_id)
+    expect(child.operation_id).toBe(parent.operation_id)
     await expect(getHostnameBlockCleanupOperation(parent.operation_id)).resolves.toMatchObject({
-      penalizeCreators: false,
-      blockedHostnameCount: 1,
-    })
-    await expect(getHostnameBlockCleanupOperation(child.operation_id)).resolves.toMatchObject({
-      penalizeCreators: true,
+      blockedHostnameCount: 2,
     })
     await completeAdmittedCleanup(parent.operation_id)
-    await expect(getTestRelationDeletedAt(postId, urlId)).resolves.toBeNull()
-    await completeAdmittedCleanup(child.operation_id)
     await expect(getTestRelationDeletedAt(postId, urlId)).resolves.toBeInstanceOf(Date)
-    await expect(getTestPenaltiesByHostnameId(childId)).resolves.toHaveLength(1)
   })
 
   it('rejects unblock until accepted cleanup completes, then leaves new relations alone', async () => {
@@ -124,7 +107,7 @@ describe('blockHostname', () => {
       insertTestUrlHostname({ hostname }),
       insertTestUrlHostname({ hostname: `child.${hostname}` }),
     ])
-    const result = await blockHostname(administrator.id, hostnameId, { penalizeCreators: true })
+    const result = await blockHostname(administrator.id, hostnameId)
     const introducedAt = (await getTestHostnameRow(hostnameId))?.publicly_introduced_at
 
     await expect(unblockHostname(administrator.id, hostnameId)).rejects.toMatchObject({
@@ -172,62 +155,10 @@ describe('blockHostname', () => {
 
     expect(await getTestRelationDeletedAt(postId, urlId)).toBeNull()
     expect(staleCleanup.deleted).toBe(0)
-    await expect(getHostnameBlockPenaltyPage(completed, undefined, 10)).resolves.toEqual([])
     expect(await getTestHostnameRow(hostnameId)).toMatchObject({
       is_blocked: false,
       publicly_introduced_at: introducedAt,
     })
-  })
-
-  it('keeps one active hostname penalty across unblock and reblock operations', async () => {
-    const hostname = randomHostname()
-    const hostnameId = await insertTestUrlHostname({ hostname })
-    const creator = await createTestUser({ username: `reblock-creator-${randomToken()}` })
-    const firstPostId = await insertTestPost({
-      title: `First reblock relation ${randomToken()}`,
-      slug: `first-reblock-relation-${randomToken()}`,
-      createdById: creator.id,
-      markdown: 'test',
-    })
-    await insertTestPostRelatedUrlBatch({
-      postIds: [firstPostId],
-      urlIds: [uuidv7()],
-      hostname,
-      hostnameId,
-      createdById: creator.id,
-    })
-
-    const first = await blockHostname(administrator.id, hostnameId)
-    await completeAdmittedCleanup(first.operation_id)
-    await unblockHostname(administrator.id, hostnameId)
-
-    const secondPostId = await insertTestPost({
-      title: `Second reblock relation ${randomToken()}`,
-      slug: `second-reblock-relation-${randomToken()}`,
-      createdById: creator.id,
-      markdown: 'test',
-    })
-    await insertTestPostRelatedUrlBatch({
-      postIds: [secondPostId],
-      urlIds: [uuidv7()],
-      hostname,
-      hostnameId,
-      createdById: creator.id,
-    })
-
-    const second = await blockHostname(administrator.id, hostnameId)
-    await completeAdmittedCleanup(second.operation_id)
-
-    const activePenalties = (await getTestPenaltiesByHostnameId(hostnameId)).filter(
-      penalty => penalty.revoked_at === null,
-    )
-    expect(activePenalties).toEqual([
-      expect.objectContaining({
-        user_id: creator.id,
-        penalty_multiplier: DEFAULT_PENALTY_MULTIPLIER,
-        source_hostname_block_id: first.operation_id,
-      }),
-    ])
   })
 })
 
@@ -249,7 +180,11 @@ async function completeCleanupOperation(
   let operation = initialOperation
   let cursor = initialCursor
   const maximumPages = getEntityRelationUrlTables().length + 8
-  for (let page = 0; page < maximumPages && cursor.stage === 'relations'; page += 1) {
+  for (
+    let page = 0;
+    page < maximumPages && !operation.completedAt && cursor.stage === 'relations';
+    page += 1
+  ) {
     const result = await softDeleteNextBlockedHostnameRelationPage(
       operation.blockId,
       operation.progress,
@@ -259,16 +194,8 @@ async function completeCleanupOperation(
     operation = result.operation!
     cursor = result.cursor
   }
-  expect(cursor).toEqual({ stage: 'penalties' })
-  const userIds = await getHostnameBlockPenaltyPage(operation, undefined, 10)
-  expect(userIds.length).toBeLessThan(10)
-  const completed = await advanceHostnameBlockPenaltyPage(
-    operation.blockId,
-    operation.progress,
-    userIds.length < 10,
-  )
-  expect(completed?.completedAt).toBeInstanceOf(Date)
-  return completed!
+  expect(operation.completedAt).toBeInstanceOf(Date)
+  return operation
 }
 
 function randomHostname(): string {

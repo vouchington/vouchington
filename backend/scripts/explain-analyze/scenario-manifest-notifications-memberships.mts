@@ -62,7 +62,6 @@ export const NOTIFICATIONS_MEMBERSHIPS_SCENARIO_IDS: readonly string[] = [
   'modmail-first-reply-last-slot',
   'community-invite-redeem',
   'community-invite-member-cleanup-at-cap',
-  'community-raid-mode-suggestion',
   'community-ban-hash-triggering-post',
   'community-ban-hash-candidate-history',
   'community-ban-embedding-triggering-post',
@@ -99,5 +98,4 @@ export const NOTIFICATIONS_MEMBERSHIPS_SCENARIO_IDS: readonly string[] = [
   'notification-rss-reconciliation-snapshot',
   'notification-post-reconciliation-snapshot',
   'notification-redirect-target-at-cap',
-  'topic-merge-relation-preflight-at-cap',
 ]

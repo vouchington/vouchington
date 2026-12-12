@@ -182,7 +182,6 @@ export function observeOwnedPenaltyAdmissions(ownedUserIds: Set<string>) {
 const voteAdmissionKinds: Record<string, string> = {
   'vote-aggregation.processUpdateElectionVoteStats': 'elections',
   'vote-aggregation.processUpdateTopicRatingStats': 'topic-ratings',
-  'vote-aggregation.processVoteIntegrityCheck': 'vote-integrity',
   'vote-aggregation.processRecalculateUserVoteWeight': 'vote-weight',
   'vote-aggregation.processRecalculateVoteWeightDispatcher': 'vote-weight',
   'vote-aggregation.processVoteWeightAgeMilestones': 'vote-weight',

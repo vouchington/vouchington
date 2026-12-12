@@ -59,8 +59,6 @@ describe('moderation target fallback labels', () => {
     ['url_hostname', 'Nombre de host'],
     ['rss_feed_item', 'elemento de feed'],
     ['mass_report_suspected', 'Posible abuso de reportes masivos'],
-    ['velocity_spike', 'Pico de velocidad de votos'],
-    ['ip_correlation', 'Correlación de IP'],
     ['[deleted content]', 'Contenido eliminado'],
     ['[Private content]', 'Contenido privado'],
   ])('renders %s as localized display text', (code, expected) => {

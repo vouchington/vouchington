@@ -14,8 +14,6 @@ export const REVIEWED_RETENTION_CURSOR_IDS = new Map<string, string>(
     'deleted_user_ballot_cleanup_cursors.sweep_upper_bound_id',
     'vote_ballot_cleanup_cursors.cursor_vote_id',
     'vote_ballot_cleanup_cursors.sweep_cutoff_id',
-    'vote_integrity_flag_detail_cleanup_cursors.cursor_flag_id',
-    'vote_integrity_flag_detail_cleanup_cursors.sweep_cutoff_id',
     'post_moderation_retention_cursors.cursor_record_id',
     'post_moderation_retention_cursors.cursor_lower_bound_record_id',
     'post_moderation_retention_cursors.sweep_upper_bound_record_id',
