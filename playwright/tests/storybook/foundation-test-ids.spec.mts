@@ -10,6 +10,29 @@ async function openStory(page: StoryPage, id: string) {
 }
 
 test.describe('Storybook shared interactive test ids', () => {
+  test('an available classifier slot offers a claim without a release action', async ({ page }) => {
+    await openStory(page, 'communities-community-classifier-slot-panel--available')
+    await expect(page.getByTestId('classifier-slot-claim')).toHaveText('Use a slot')
+    await expect(page.getByTestId('classifier-slot-release')).toHaveCount(0)
+  })
+
+  test('a paused slot can be released or replaced on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openStory(page, 'communities-community-classifier-slot-panel--paused-after-downgrade')
+    const sources = page.getByTestId('classifier-slot-source')
+    await expect(sources).toHaveCount(2)
+    const move = sources
+      .filter({ hasText: 'International Travel Rewards' })
+      .getByTestId('classifier-slot-move')
+    await expect(move).toHaveAccessibleName(
+      'Move slot here from international-travel-rewards-and-credit-cards',
+    )
+    await expect(move).toBeEnabled()
+    await expect(page.getByTestId('classifier-slot-release')).toBeEnabled()
+    await expect(page.getByTestId('classifier-slot-claim')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  })
+
   test('default user and post image controls expose their ids', async ({ page }) => {
     await openStory(page, 'entities-users--links')
     await expect(page.getByTestId('user-link').first()).toBeVisible()

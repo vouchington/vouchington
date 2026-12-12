@@ -1,3 +1,5 @@
+import claimedSlot from '../../../api-fixtures/v1/responses/web.communities.classifier-slot.claim.json'
+import releasedSlot from '../../../api-fixtures/v1/responses/web.communities.classifier-slot.release.json'
 import {
   patchedPost,
   storyField,
@@ -40,6 +42,7 @@ export function storyMutationPatch(endpoint: string, body: unknown): unknown {
 }
 
 export function storyMutationDelete(endpoint: string): unknown {
+  if (endpoint.endsWith('/classifier-slot')) return releasedSlot
   if (endpoint.includes('/mod-notes/')) return { ok: true }
   if (endpoint.includes('/invites/') || endpoint.endsWith('/members')) return {}
   if (/^\/api\/v1\/posts\/[^/]+$/.test(endpoint)) return {}
@@ -57,6 +60,7 @@ export function storyMutationDelete(endpoint: string): unknown {
 }
 
 export function storyMutationPut(endpoint: string): unknown {
+  if (endpoint.endsWith('/classifier-slot')) return claimedSlot
   if (endpoint.endsWith('/claim')) {
     return {
       claim: {

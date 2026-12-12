@@ -8,6 +8,7 @@ import {
   mockCommunityAutomodFlagsPanel,
   mockCommunityAutomodReviewPanel,
   mockGetCommunity,
+  mockGetCommunityClassifierSlot,
   mockGetCommunityAutomodRecentActions,
   mockGetCommunityModerationQueue,
   mockGetCommunityPendingModerationReports,
@@ -54,6 +55,8 @@ describe('CommunityModerationPage rendering', () => {
     })
     render(jsx)
 
+    expect(mockGetCommunityClassifierSlot).toHaveBeenCalledWith('test-community')
+    expect(screen.queryByRole('heading', { name: 'Classifier slot' })).toBeNull()
     expect(mockIsModerationStaff).toHaveBeenCalled()
     expect(mockGetCommunityAutomodRecentActions).toHaveBeenCalledWith('test-community', {
       searchParams: { window: '48h', limit: 10 },
@@ -68,6 +71,40 @@ describe('CommunityModerationPage rendering', () => {
     )
     expect(mockGetModmailInboxServer).toHaveBeenCalledWith('test-community')
     expect(screen.getByTestId('modmail-inbox')).toHaveTextContent('modmail-inbox:1')
+  })
+
+  it('shows the classifier slot in Automod when the API enables it', async () => {
+    mockGetCurrentUser.mockResolvedValue(makeUser())
+    mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
+    mockGetCommunityClassifierSlot.mockResolvedValueOnce({
+      classifier_slot: {
+        active: false,
+        owned: false,
+        limit: 2,
+        used: 1,
+        can_claim: true,
+        can_release: false,
+        can_move: true,
+        blocked_reason: null,
+        move_sources: [{ slug: 'music', name: 'Music' }],
+      },
+    })
+    render(await CommunityModerationPage({ params: Promise.resolve({ slug: 'test-community' }) }))
+    expect(screen.getByRole('heading', { name: 'Classifier slot' })).toBeVisible()
+    expect(screen.getByText('Your slots in use: 1 of 2')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Use a slot' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Move slot here from music' })).toBeEnabled()
+  })
+
+  it('keeps the other moderation tools available if the classifier slot cannot load', async () => {
+    mockGetCurrentUser.mockResolvedValue(makeUser())
+    mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
+    const error = new Error('Slot unavailable')
+    mockGetCommunityClassifierSlot.mockRejectedValueOnce(error)
+    render(await CommunityModerationPage({ params: Promise.resolve({ slug: 'test-community' }) }))
+    expect(screen.getByText(/Classifier slot/)).toBeVisible()
+    expect(screen.getByText('automod-action-form')).toBeVisible()
+    expect(mockCaptureException).toHaveBeenCalledWith(error, { tags: { panel: 'classifierSlot' } })
   })
 
   it('puts the report queue first and links to every other section', async () => {
