@@ -106,7 +106,9 @@ CREATE INDEX idx_eval_attempts__arm ON eval_attempts (eval_run_arm_id, eval_set_
 CREATE TRIGGER trigger_eval_attempts_immutable BEFORE UPDATE ON eval_attempts
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
 
-COMMENT ON TABLE eval_attempts IS 'Observations for verdicts and threshold charts. Eval retention deletes them with their run.';
+COMMENT ON TABLE eval_attempts IS 'Observations for verdicts and threshold charts.
+Retention window: Newest runs_per_set runs per set (default 100, minimum 1, maximum 1000). Attempts cascade with the owning run.
+Retention owner: recordEvalRun';
 COMMENT ON COLUMN eval_attempts.eval_run_arm_id IS 'Run and prompt that produced the observation.';
 COMMENT ON COLUMN eval_attempts.eval_set_id IS 'Common set of the case and arm.';
 COMMENT ON COLUMN eval_attempts.eval_case_id IS 'Input snapshot graded.';
