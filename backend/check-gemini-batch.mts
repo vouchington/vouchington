@@ -34,8 +34,10 @@ async function main() {
   }
 }
 
-try {
-  await main()
-} finally {
-  await shutdownDataStoresForOneOffCommand()
+if (import.meta.main) {
+  try {
+    await main()
+  } finally {
+    await shutdownDataStoresForOneOffCommand()
+  }
 }
