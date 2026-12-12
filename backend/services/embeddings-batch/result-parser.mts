@@ -3,7 +3,7 @@ import { EMBEDDING_DIMENSION } from '@services/embeddings/config'
 export type VertexBatchResultLine = {
   key?: string
   request?: unknown
-  response?: { embedding?: { values?: unknown }; tokenCount?: string | number }
+  response?: Record<string, unknown>
   status?: unknown
   error?: unknown
   instance?: { key?: string }
@@ -35,7 +35,9 @@ export function parseBatchResult(value: VertexBatchResultLine): ParsedBatchResul
   const entityId = value.key.slice(split + 1)
   if (!['post', 'topic', 'rss_feed_item', 'crawl_chunk', 'image'].includes(entityType) || !entityId)
     return null
-  const embedding = value.response?.embedding?.values
+  const data = value.response?.embedding
+  if (!data || typeof data !== 'object' || !('values' in data)) return null
+  const embedding = data.values
   if (
     !Array.isArray(embedding) ||
     embedding.length !== EMBEDDING_DIMENSION ||

@@ -10,6 +10,7 @@ export type BatchResultObject = {
 export type BatchResultSource = {
   readonly objects: readonly BatchResultObject[]
   readonly records: number
+  readonly maxLineBytes?: number
   readonly endpoint: string
 }
 
@@ -27,16 +28,29 @@ export async function getBatchResultSource(
   const batch = rows[0]
   const original = batch?.data.outputGcsUri
   if (!original) throw new Error('Vertex batch has no output GCS URI')
-  const originalPrefix = directoryPrefix(parseGcsPrefix(original))
-  const prefix = directoryPrefix(
-    parseGcsPrefix(batch.data.outputInfo?.gcsOutputDirectory ?? original),
+  return snapshotVertexOutput(
+    original,
+    batch.data.outputInfo?.gcsOutputDirectory,
+    batch.records,
+    endpoint,
   )
+}
+
+export async function snapshotVertexOutput(
+  original: string,
+  outputDirectory: string | undefined,
+  records: number,
+  endpoint = 'https://storage.googleapis.com',
+  maxLineBytes?: number,
+): Promise<BatchResultSource> {
+  const originalPrefix = directoryPrefix(parseGcsPrefix(original))
+  const prefix = directoryPrefix(parseGcsPrefix(outputDirectory ?? original))
   if (!prefix.startsWith(originalPrefix))
     throw new Error('Vertex output directory is outside its job prefix')
-  const maxBytes = resultByteLimit(batch.records)
+  const maxBytes = resultByteLimit(records, maxLineBytes)
   const objects: BatchResultObject[] = []
   const seen = new Set<string>()
-  const maxListed = Math.max(1024, batch.records * 2 + 16)
+  const maxListed = Math.max(1024, records * 2 + 16)
   let listed = 0
   let storedBytes = 0
   let token: string | undefined
@@ -50,8 +64,7 @@ export async function getBatchResultSource(
       if (seen.has(object.name)) throw new Error('Duplicate Vertex result object')
       seen.add(object.name)
       if (object.size === 0) continue
-      if (objects.length >= batch.records + 16)
-        throw new Error('Vertex result object limit exceeded')
+      if (objects.length >= records + 16) throw new Error('Vertex result object limit exceeded')
       storedBytes += object.size
       if (storedBytes > maxBytes)
         throw new Error('Vertex result metadata exceeded the admitted byte bound')
@@ -60,7 +73,7 @@ export async function getBatchResultSource(
     token = listing.nextPageToken
     if (!token) {
       if (!objects.length) throw new Error('Vertex successful batch has no output objects')
-      return Object.freeze({ objects: Object.freeze(objects), records: batch.records, endpoint })
+      return Object.freeze({ objects: Object.freeze(objects), records, endpoint, maxLineBytes })
     }
   }
   throw new Error('Vertex result listing exceeded its page bound')
