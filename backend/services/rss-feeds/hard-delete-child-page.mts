@@ -133,6 +133,7 @@ export async function hardDeleteRssFeedChildPage(
           keys,
         })
     }
+    // oxlint-disable-next-line no-mistakes/pagination-no-exact-limit-has-next -- This bounded delete confirms completion with an empty continuation to avoid locking a lookahead row.
     return { removed: rows.length, hasMore: rows.length === limit }
   })
 }

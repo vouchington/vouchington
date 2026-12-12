@@ -119,6 +119,10 @@ export async function parseSesInboundMime(rawMime: Readable): Promise<ParsedSesI
   }
 }
 
+class MimeHeaderLimitError extends Error {
+  readonly code = 'EMAXLEN'
+}
+
 function createMimeHeaderLimitStream(): Transform {
   let headerBytes = 0
   let rollingBytes = 0
@@ -129,9 +133,7 @@ function createMimeHeaderLimitStream(): Transform {
         for (const byte of chunk) {
           headerBytes += 1
           if (headerBytes > MAX_MIME_HEADER_BYTES) {
-            const error = new Error('Max header size for a MIME node exceeded')
-            Object.assign(error, { code: 'EMAXLEN' })
-            callback(error)
+            callback(new MimeHeaderLimitError('Max header size for a MIME node exceeded'))
             return
           }
           rollingBytes = ((rollingBytes << 8) | byte) >>> 0

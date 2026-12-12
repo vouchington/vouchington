@@ -15,6 +15,7 @@ function wrapCause(cause: unknown, error: ShutdownError): TaggedError {
   if (cause instanceof Error) {
     for (const field of COPIED_FIELDS) {
       const value = (cause as unknown as Record<string, unknown>)[field]
+      // oxlint-disable-next-line no-mistakes/no-object-assign-error -- Copy only the allowlisted diagnostic fields present on the shutdown cause.
       if (value !== undefined) Object.assign(wrapper, { [field]: value })
     }
   }

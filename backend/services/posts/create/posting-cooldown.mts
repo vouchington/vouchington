@@ -83,6 +83,7 @@ export async function assertPostingCooldown(
   if (postedAt === null) return
   const retryAfterSeconds = Math.ceil((postedAt.getTime() - now) / 1000 + gapSeconds)
   if (retryAfterSeconds > 0) {
+    // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
     throw Object.assign(
       createCodedError(429, 'Please wait before posting again.', POSTING_COOLDOWN),
       {

@@ -74,6 +74,7 @@ async function maybeSoftDeletePermanentFetchError({
   const reportError = new Error(`RSS feed permanently broken and soft-deleted: ${feedUrl}`, {
     cause,
   })
+  // oxlint-disable-next-line no-mistakes/no-object-assign-error -- Attach feed diagnostics to the original error for reporting.
   Object.assign(reportError, {
     extra: { rssFeedId, rssFeedUrl: feedUrl, action: 'softDeleted' },
     tags: { operation: 'fetchRssFeed.permanentError' },

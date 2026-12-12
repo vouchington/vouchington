@@ -57,6 +57,7 @@ export async function admitDelegatedCreate<T>(input: {
     execute: input.execute,
   })
   if (admission.kind === 'in_progress') {
+    // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
     throw Object.assign(
       createCodedError(
         409,

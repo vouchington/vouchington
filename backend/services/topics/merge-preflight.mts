@@ -51,6 +51,7 @@ function assertTopicMergeTypes(
   destination: Pick<Topic, 'id' | 'topic_type'>,
 ): void {
   if (source.topic_type === destination.topic_type) return
+  // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
   throw Object.assign(
     createCodedError(
       409,

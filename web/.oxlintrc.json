@@ -54,6 +54,15 @@
   },
   "overrides": [
     {
+      "files": ["**/*.{ts,mts,tsx}"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
+      "rules": { "no-mistakes/no-object-assign-error": "error" }
+    },
+    {
+      "files": ["storybook/**"],
+      "rules": { "no-mistakes/no-object-assign-error": "off" }
+    },
+    {
       "files": [
         "**/*.test.{mts,ts,tsx}",
         "**/*.spec.{mts,ts,tsx}",

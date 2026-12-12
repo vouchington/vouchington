@@ -138,6 +138,7 @@ export async function readCopyrightEmailThreadGraph(
 }
 
 export function copyrightEmailThreadChangedError(cause?: unknown) {
+  // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
   return Object.assign(
     createError(409, 'Copyright email thread changed; retry staff approval', { cause }),
     {
