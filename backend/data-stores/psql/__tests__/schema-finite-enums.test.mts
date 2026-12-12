@@ -68,6 +68,12 @@ const existingFiniteEnumColumns = [
     ],
   },
   {
+    table: 'eval_attempts',
+    column: 'error_kind',
+    type: 'eval_error_kinds',
+    labels: ['provider', 'invalid_output', 'grader', 'spend_cap', 'timeout', 'cancelled'],
+  },
+  {
     table: 'eval_cases',
     column: 'priority',
     type: 'eval_case_priorities',
@@ -78,6 +84,18 @@ const existingFiniteEnumColumns = [
     column: 'source_visibility',
     type: 'eval_source_visibilities',
     labels: ['public', 'restricted', 'private', 'custom'],
+  },
+  {
+    table: 'eval_run_arms',
+    column: 'provider',
+    type: 'eval_model_providers',
+    labels: ['typesafe', 'openai', 'anthropic', 'gemini'],
+  },
+  {
+    table: 'eval_runs',
+    column: 'status',
+    type: 'eval_run_statuses',
+    labels: ['completed', 'failed', 'cancelled'],
   },
   {
     table: 'eval_sets',

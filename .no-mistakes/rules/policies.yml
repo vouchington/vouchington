@@ -3083,6 +3083,8 @@
               reason: 'Device and session ids are issued in signed tokens, not stored in a table',
             }
     allow:
+      - object: column:eval_runs.byo_key_id
+        reason: 'Historical billing attribution survives key deletion and never authorizes provider access.'
       - object: column:vote_ballot_cleanup_cursors.sweep_cutoff_id
         reason: 'Frozen exclusive UUIDv7 sweep end may outlive a ballot; it is a range checkpoint.'
       - object: column:vote_integrity_flag_detail_cleanup_cursors.sweep_cutoff_id
@@ -3241,6 +3243,8 @@
     allow:
       - object: 'column:eval_cases.expected_labels'
         reason: 'Frozen expected model labels are literal answers, independent of any live entity.'
+      - object: 'column:eval_run_arms.provider_batch_ids'
+        reason: 'External provider batch receipts are opaque protocol strings, with no local owner.'
       - object: 'column:hostname_crawler_configurations.content_selectors'
         reason: 'Decision 12 allowed protocol, search, or numeric array: CSS selectors that narrow HTML parsing to specific content areas.'
       - object: 'column:hostname_crawler_configurations.css_selectors_to_remove'
