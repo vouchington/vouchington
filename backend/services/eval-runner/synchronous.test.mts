@@ -121,6 +121,7 @@ describe('synchronous Decisions arms', () => {
       { provider: 'openai', is_production_equivalent: true },
     ])
     expect(run.is_production_equivalent).toBe(false)
+    expect(attempts).toHaveLength(2)
     expect(attempts.every(a => a.passed && !a.is_production_equivalent)).toBe(true)
   })
 

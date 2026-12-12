@@ -19,7 +19,7 @@ describe('eval worker', () => {
     await processEvalJob(job, { pilot })
     expect(pilot).toHaveBeenCalledExactlyOnceWith(
       { provider: 'anthropic', model: 'claude-haiku-5-5' },
-      expect.objectContaining({ input: expect.stringContaining('Frozen topic') }),
+      expect.objectContaining({ instructions: expect.stringContaining('original text') }),
       expect.anything(),
     )
     const { run, attempts } = await history()
@@ -194,6 +194,7 @@ describe('eval worker', () => {
       poll: async (_, __, items) => new Map(items.map(item => [item.id, { result: response() }])),
     })
     const { run, attempts } = await history()
+    expect(attempts).toHaveLength(2)
     expect(attempts.every(a => a.passed)).toBe(true)
     const invalid = await listEvalAttempts(id, {
       evalSetId: request.evalSetId,

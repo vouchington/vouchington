@@ -1,0 +1,75 @@
+import {
+  isClassifierChoiceKey,
+  renderClassifierCandidateQuestion,
+  sanitizeClassifierExternalContentParts,
+} from '@agents/classifiers/safe-content'
+import {
+  POST_CLASSIFIER_PROMPT,
+  POST_CLASSIFIER_POLICY_PROMPT,
+} from '@voucha/types/entities/post-classifier'
+import type { getEvalCaseForRun } from '@services/evals/cases'
+
+export type EvalSnapshot = Pick<
+  Awaited<ReturnType<typeof getEvalCaseForRun>>,
+  'id' | 'input_snapshot' | 'candidate_snapshot' | 'expected_labels'
+>
+
+/** Both transports score the same frozen subject and ordered predicates. */
+export async function renderEvalClassifier(
+  prompt: string,
+  snapshot: EvalSnapshot,
+  communityPrompt: boolean,
+) {
+  const { candidate_snapshot: candidates, input_snapshot: subject } = snapshot
+  const placeholders = prompt.split('{{candidate}}').length - 1
+  if (!prompt.trim() || placeholders > 1 || (placeholders && !candidates.length))
+    throw new TypeError('Invalid classifier questions')
+  if (candidates.length > 400) throw new RangeError('Too many Decisions questions')
+  const keys = new Set<string>()
+  for (const { key, title, body } of candidates) {
+    if (!isClassifierChoiceKey(key) || keys.has(key) || !(title.trim() || body.trim()))
+      throw new TypeError('Invalid frozen classifier candidate')
+    keys.add(key)
+  }
+  const extra = (subject.moderation_texts ?? []).map(content => ({ content }))
+  const external =
+    placeholders || subject.rss_media_type
+      ? await sanitizeClassifierExternalContentParts(
+          [
+            { content: subject.title, isTitle: true },
+            { content: subject.body, isRssHtml: Boolean(subject.rss_media_type) },
+            ...(communityPrompt ? extra : []),
+          ].filter(part => part.content),
+          '\n\n',
+          subject.rss_media_type
+            ? { source: 'rss_feed', contentType: subject.rss_media_type }
+            : { source: 'post', contentType: 'user_post' },
+        )
+      : await sanitizeClassifierExternalContentParts(
+          [
+            { content: `Title: ${subject.title}`, isTitle: true },
+            { content: `Content:\n${subject.body}` },
+            ...extra,
+          ],
+          '\n\n',
+          { source: 'post', contentType: 'moderation-content' },
+        )
+  // A fixed classifier's frozen question is a predicate, not part of the subject.
+  // Use the same candidate-name sanitizer for moderator text as for a template substitution.
+  const questions = await Promise.all(
+    candidates.map(({ title, body }) =>
+      placeholders
+        ? renderClassifierCandidateQuestion(
+            prompt,
+            communityPrompt ? body.trim() || title : title.trim() || body,
+          )
+        : renderClassifierCandidateQuestion('{{candidate}}', body.trim() || title),
+    ),
+  )
+  if (questions.some(question => !question.trim())) throw new TypeError('Empty classifier question')
+
+  // The stored post version includes its question catalog for versioning. The
+  // live classifier sends only the policy alongside the selected predicates.
+  const policy = prompt === POST_CLASSIFIER_PROMPT ? POST_CLASSIFIER_POLICY_PROMPT : prompt
+  return { external, questions, policy: placeholders ? null : policy }
+}

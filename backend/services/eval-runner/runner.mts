@@ -53,7 +53,13 @@ async function advance(job: EvalJob, deps: Dependencies) {
     if (!active.has(snapshot.id)) continue
     try {
       // oxlint-disable-next-line no-await-in-loop -- render each case once, bounding candidate fan-out
-      requests.set(snapshot.id, await prepareEvalRequest(prompt.prompt, snapshot, actor))
+      const request = await prepareEvalRequest(
+        prompt.prompt,
+        snapshot,
+        actor,
+        prompt.community_prompt,
+      )
+      requests.set(snapshot.id, request)
     } catch (err) {
       if (!(err instanceof TypeError || err instanceof RangeError)) throw err
     }

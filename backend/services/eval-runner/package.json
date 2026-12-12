@@ -28,10 +28,12 @@
     "@modules/structured-decisions": "workspace:^",
     "@services/ai-usage": "workspace:^",
     "@services/evals": "workspace:^",
+    "@voucha/types": "workspace:^",
     "@vouchington/ai": "^0.5.0",
     "http-assert": "^1.5.0"
   },
   "devDependencies": {
+    "@agents/post-classifier": "workspace:^",
     "@voucha/test-helpers": "workspace:^",
     "vitest": "^5.1.2"
   }

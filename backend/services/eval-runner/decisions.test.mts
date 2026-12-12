@@ -4,6 +4,7 @@ import {
   makeStructuredDecisionResponse,
 } from '@voucha/test-helpers/structured-decisions-fixtures'
 import { describe, expect, it, vi } from 'vitest'
+import { prepareEvalRequest } from './execution.mts'
 import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 
 function frozenCase() {
@@ -76,15 +77,23 @@ describe('classifier Decisions evals', () => {
     expect(moderation.state).toContain('Bonus requirements')
     expect(moderation.state).toContain('Image 1 caption: sunset')
     expect(moderation.questions[0]?.question).toContain('Does it mention bread?')
+    const json = await prepareEvalRequest('Violates {{candidate}}?', snapshot, undefined, true)
+    expect(json.input).toBe(moderation.state)
+    expect(json.instructions).toContain('Candidate bread: Violates Does it mention bread??')
+    expect(json.instructions).not.toContain('sunset')
   })
 
   it('applies the RSS sanitizer to a frozen feed body without reading the source', async () => {
     const snapshot = frozenCase()
     snapshot.input_snapshot.body = '<p>Frozen feed body</p>'
-    const request = await prepareEvalDecision('Discusses {{candidate}}?', {
+    const rss = {
       ...snapshot,
       input_snapshot: { ...snapshot.input_snapshot, rss_media_type: 'video' },
-    })
+    }
+    const request = await prepareEvalDecision('Discusses {{candidate}}?', rss)
+    const json = await prepareEvalRequest('Discusses {{candidate}}?', rss)
+    expect(json.input).toBe(request.state)
+    expect(json.instructions).toContain('Candidate bread: Discusses Bread?')
     expect(request.state).toContain('Frozen feed body')
     expect(request.state).not.toContain('<p>')
     expect(request.state).toContain('rss_feed')

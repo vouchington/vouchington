@@ -44,7 +44,7 @@ function response() {
 }
 
 describe('eval execution', () => {
-  it('keeps captured input and candidates out of instructions and omits the expected answer', async () => {
+  it('keeps the subject out of instructions and omits the expected answer', async () => {
     const { snapshot } = example()
     snapshot.expected_labels = ['hidden-answer']
     const request = await prepareEvalRequest('Version-specific policy', snapshot)
@@ -52,8 +52,8 @@ describe('eval execution', () => {
     expect(request.instructions).not.toContain('Captured')
     expect(request.instructions).not.toContain('First title')
     expect(request.input).toContain('Captured body')
-    expect(request.input).toContain('First title')
-    expect(request.input).toContain('Next body')
+    expect(request.instructions).toContain('Candidate a: First body')
+    expect(request.instructions).toContain('Candidate b: Next body')
     expect(request.input).not.toContain('hidden-answer')
     expect(request.instructions).not.toContain('hidden-answer')
     const a = { key: 'a', probability: 1 }
@@ -75,7 +75,7 @@ describe('eval execution', () => {
     expect(request.instructions).not.toContain('Captured body')
     expect(request.instructions).not.toContain('First body')
     expect(request.input).toContain('Captured body')
-    expect(request.input).toContain('First body')
+    expect(request.input).not.toContain('First body')
     expect(request.input).not.toContain('Does it discuss')
     expect(request.instructions).not.toContain('{{candidate}}')
     await expect(
