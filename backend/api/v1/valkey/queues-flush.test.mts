@@ -9,12 +9,7 @@ import {
 } from '@modules/worker-queue-inventory'
 import { enqueueSendCopyrightNoticeEmail } from '@queues/emails/enqueues'
 import { emails } from '@queues/emails/queues'
-import {
-  flushQueues,
-  getQueueFlushTargetNames,
-  getQueueFlushTargetPrefixes,
-  scanUnlinkUsageKeys,
-} from './queues-flush.mts'
+import { flushQueues, getQueueFlushTargetPrefixes, scanUnlinkUsageKeys } from './queues-flush.mts'
 import { sentryCaptureExceptionMock as captureException } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
 
 /** A fake Valkey client whose `unlink()` records the keys it removes unless the test replaces it. */
@@ -40,19 +35,13 @@ function reportedCount(error: unknown): number {
 }
 
 describe('queue flush targets', () => {
-  it('includes every live worker queue exactly once', () => {
-    const targets = getQueueFlushTargetNames()
-    expect(targets).toEqual(expect.arrayContaining(allLiveWorkerQueueNames()))
-    expect(new Set(targets).size).toBe(targets.length)
-    expect(targets).toContain(UNIVERSAL_WORKER_QUEUE_NAMES[0])
-  })
-
   it('derives queue and usage prefixes from the configured prefix', () => {
     const prefixes = getQueueFlushTargetPrefixes('voucha_qdb_7')
-    expect(prefixes).toContain('voucha_qdb_7:{emails}:')
-    expect(prefixes).toContain('voucha_qdb_7:usage:')
-    expect(prefixes.at(-1)).toBe('voucha_qdb_7:usage:')
-    expect(prefixes.every(prefix => !prefix.startsWith('glide:'))).toBe(true)
+    expect(prefixes).toEqual([
+      ...allLiveWorkerQueueNames().map(name => `voucha_qdb_7:{${name}}:`),
+      'voucha_qdb_7:usage:',
+    ])
+    expect(prefixes).toContain(`voucha_qdb_7:{${UNIVERSAL_WORKER_QUEUE_NAMES[0]}}:`)
   })
 })
 
@@ -133,9 +122,9 @@ describe('flushQueues', () => {
 
     await expect(flushQueues()).resolves.toEqual({ concern: 'queues', keysRemoved: null })
 
-    expect(obliterate).toHaveBeenCalledTimes(getQueueFlushTargetNames().length)
+    expect(obliterate).toHaveBeenCalledTimes(allLiveWorkerQueueNames().length)
     for (const call of obliterate.mock.calls) expect(call[0]).toEqual({ force: true })
-    expect(close).toHaveBeenCalledTimes(getQueueFlushTargetNames().length)
+    expect(close).toHaveBeenCalledTimes(allLiveWorkerQueueNames().length)
   })
 
   it('leaves each live queue enqueueable under its own priority kind', async () => {
@@ -158,8 +147,8 @@ describe('flushQueues', () => {
     await expect(flushQueues()).rejects.toMatchObject({
       errors: expect.arrayContaining([error]),
     })
-    expect(obliterate).toHaveBeenCalledTimes(getQueueFlushTargetNames().length)
-    expect(close).toHaveBeenCalledTimes(getQueueFlushTargetNames().length)
+    expect(obliterate).toHaveBeenCalledTimes(allLiveWorkerQueueNames().length)
+    expect(close).toHaveBeenCalledTimes(allLiveWorkerQueueNames().length)
   })
 
   it('waits for sibling obliterations before closing handles', async () => {
@@ -185,7 +174,7 @@ describe('flushQueues', () => {
 
     sibling.resolve()
     await expect(flushError).resolves.toMatchObject({ errors: [error] })
-    expect(close).toHaveBeenCalledTimes(getQueueFlushTargetNames().length)
+    expect(close).toHaveBeenCalledTimes(allLiveWorkerQueueNames().length)
   })
 
   it('rejects and leaves failed handles registered when cleanup fails', async () => {
@@ -198,7 +187,7 @@ describe('flushQueues', () => {
         errors: [closeError],
         message: 'Queue flush handle cleanup failed',
       })
-      expect(close).toHaveBeenCalledTimes(getQueueFlushTargetNames().length)
+      expect(close).toHaveBeenCalledTimes(allLiveWorkerQueueNames().length)
     } finally {
       const failedHandle = close.mock.contexts[0] as Queue | undefined
       if (failedHandle) {
@@ -249,7 +238,7 @@ describe('flushQueues', () => {
 
     await expect(flushQueues(controller.signal)).rejects.toBe(reason)
     expect(obliterate).toHaveBeenCalledOnce()
-    expect(close).toHaveBeenCalledTimes(getQueueFlushTargetNames().length)
+    expect(close).toHaveBeenCalledTimes(allLiveWorkerQueueNames().length)
   })
 
   it('preserves independent obliteration failures alongside cancellation', async () => {
@@ -279,7 +268,7 @@ describe('flushQueues', () => {
     await expect(flushRejection).resolves.toMatchObject({
       errors: expect.arrayContaining([reason, obliterateError]),
     })
-    expect(close).toHaveBeenCalledTimes(getQueueFlushTargetNames().length)
+    expect(close).toHaveBeenCalledTimes(allLiveWorkerQueueNames().length)
   })
 
   it('does not swallow cancellation from usage cleanup', async () => {

@@ -16,14 +16,6 @@ export type SessionCachePayload = {
   tt?: number
   rol?: readonly string[]
   mpl?: string | null
-  /**
-   * Preferred UI locale claim (see ts-shared/session-jwt's SessionTokenPayload).
-   * Currently only ever set on authenticated (uid !== null) sessions (see
-   * backend/services/jwt-session/create.mts) — the same population this
-   * function already restricts itself to below — so this is populated
-   * whenever it exists on the underlying JWT, not gated further here.
-   */
-  uil?: string | null
 }
 
 type BackendSessionTokenPayloads = {
@@ -62,7 +54,6 @@ const deriveSessionCachePayload = (
     tt: sessionPayload.tt,
     rol: sessionPayload.rol,
     mpl: sessionPayload.mpl,
-    uil: sessionPayload.uil,
   }
 }
 

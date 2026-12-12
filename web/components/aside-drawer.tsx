@@ -96,7 +96,7 @@ export function AsideDrawer({
           </SheetTitle>
           <ScrollArea className='h-full'>
             <div className='space-y-4 pt-8'>
-              <PageAside showFooter={showFooter}>{children}</PageAside>
+              <PageAside>{children}</PageAside>
             </div>
           </ScrollArea>
         </SheetContent>

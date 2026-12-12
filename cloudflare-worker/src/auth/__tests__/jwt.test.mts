@@ -58,12 +58,12 @@ describe('jwt', () => {
       const result = await verifyBackendSessionTokens(deviceToken, token, {})
       expect(result.devicePayload?.did).toBe(did)
       expect(result.sessionPayload?.uid).toBe(uid)
+      expect(result.sessionPayload?.uil).toBe('en')
       expect(result.sessionCachePayload).toEqual({
         uid,
         tt: 1,
         rol: ['admin'],
         mpl: 'pro',
-        uil: 'en',
       })
     })
 

@@ -72,7 +72,7 @@ export function AsideColumn({
         {/* Height = viewport minus navbar (3rem) minus main padding top+bottom (1rem+1rem at sm+) */}
         <ScrollArea className='lg:h-[calc(100dvh-5rem)]'>
           <div className='space-y-4'>
-            <PageAside showFooter={showFooter}>{children}</PageAside>
+            <PageAside>{children}</PageAside>
           </div>
         </ScrollArea>
       </div>

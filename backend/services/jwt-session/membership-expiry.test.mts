@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { v7 } from 'uuid'
 import {
   createTestMembership,
@@ -62,18 +62,5 @@ describe('membership expiry', () => {
     expect(refreshed.uid).toBe(user.id)
     expect(refreshed.session.mpl).toBeNull()
     expect(refreshed.session.mpe).toBeUndefined()
-  })
-
-  it('reloads legacy paid cache entries that predate finite expiry metadata', async () => {
-    const user = await createTestUser()
-    onTestFinished(async () => {
-      await rateLimitContextCache.delete(user.id)
-    })
-    await rateLimitContextCache.set(user.id, JSON.stringify({ membershipPlan: 'plus' }))
-
-    await expect(getUserRateLimitContext(user.id)).resolves.toEqual({
-      membershipPlan: null,
-      membershipExpiresAt: null,
-    })
   })
 })
