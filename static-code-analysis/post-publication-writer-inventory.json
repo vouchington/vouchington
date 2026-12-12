@@ -259,6 +259,10 @@
       "reason": "Inserts unlinked aliases without changing existing ownership or category attachments. The parent category transaction records later attachment changes."
     },
     {
+      "path": "backend/services/embeddings-batch/orchestrator/batch-update-writes.mts",
+      "reason": "updates only embedding columns (gemini_embedding_2_*) on posts, topics, and rss_feed_items; publication eligibility is unchanged"
+    },
+    {
       "path": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
       "reason": "updates only embedding columns (gemini_embedding_2_*) on posts, topics, and rss_feed_items; publication eligibility is unchanged"
     }

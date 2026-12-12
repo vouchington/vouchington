@@ -5,8 +5,11 @@ import { EMBEDDING_TABLES as embeddingTables } from '@services/embeddings/config
 import { addEmbeddingHashesToBloomFilter } from '@services/embeddings/bloom-filter/bloom-filter'
 import { from as copyFrom } from 'pg-copy-streams'
 import type { BatchUpdateItem } from '@services/embeddings/batch/types'
-import { updateBatchTopics } from './topic-embedding-writes.mts'
-import { updateBatchPostEmbeddings, updateBatchFeedItems } from './reconcile-existing-writes.mts'
+import {
+  updateBatchPostEmbeddings,
+  updateBatchFeedItems,
+  updateBatchTopics,
+} from './batch-update-writes.mts'
 import { csvEscape } from './csv.mts'
 
 // Crawl chunks use a composite key and their own batch writer.
