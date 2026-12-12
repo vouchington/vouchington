@@ -157,7 +157,7 @@ describe('getRevenue', () => {
   it('returns expected shape with non-negative numbers', async () => {
     const periodStart = new Date()
     periodStart.setDate(periodStart.getDate() - 30)
-    const result = await getRevenue('30d', periodStart)
+    const result = await getRevenue(periodStart)
 
     expect(typeof result.active_memberships).toBe('number')
     expect(Array.isArray(result.mrr_by_currency)).toBe(true)

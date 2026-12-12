@@ -9,8 +9,6 @@ const EXPLAIN_MATERIALIZED_VIEWS = [
   'mv_trending_communities',
   'mv_community_search_counts',
   'mv_trending_topics',
-  'mv_revenue_memberships',
-  'mv_revenue_changes',
 ] as const
 
 export async function refreshExplainMaterializedViews(
