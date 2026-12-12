@@ -7261,6 +7261,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@modules/feed-query-builders':
+        specifier: workspace:^
+        version: link:../../modules/feed-query-builders
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -11858,6 +11861,9 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
+      '@services/evals':
+        specifier: workspace:^
+        version: link:../evals
       '@services/post-clearance':
         specifier: workspace:^
         version: link:../post-clearance

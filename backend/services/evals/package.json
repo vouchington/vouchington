@@ -22,6 +22,7 @@
   "dependencies": {
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
+    "@modules/feed-query-builders": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/pagination": "workspace:^",
     "http-assert": "^1.5.0",

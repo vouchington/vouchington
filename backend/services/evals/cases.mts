@@ -1,3 +1,4 @@
+import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { firstVisibleRssTextField } from '@modules/utils'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
@@ -78,18 +79,18 @@ function caseSource(source: DirectSource | Awaited<ReturnType<typeof loadRssInpu
     CASE WHEN c.visibility = 'private' THEN 'private'
          WHEN p.privacy <> 'public' OR p.broadcast <> 'everyone' OR p.approved_at IS NULL
            OR root.privacy <> 'public' OR root.broadcast <> 'everyone' OR root.approved_at IS NULL
-           OR (root.community_id IS NOT NULL AND NOT EXISTS (
-             SELECT 1 FROM community_post_reviews review
-             WHERE review.community_id = root.community_id AND review.post_id = root.id
-               AND review.approved_at IS NOT NULL AND review.rejected_at IS NULL
-               AND review.unpublished_at IS NULL
-           ))
+           OR NOT `.append(
+    buildDirectPostEligibilityFilter('p', 'root', {
+      currentUserId: null,
+      isModerationStaff: false,
+    }),
+  ).append(sql`
          THEN 'restricted' ELSE 'public' END::eval_source_visibilities,
     p.id, NULL::uuid, c.id
     FROM posts p JOIN posts root ON root.id = COALESCE(p.root_post_id, p.id)
     LEFT JOIN communities c ON c.id = COALESCE(p.community_id, root.community_id)
     WHERE p.id = ${source.id} AND p.deleted_at IS NULL AND root.deleted_at IS NULL
-      AND c.deleted_at IS NULL`
+      AND c.deleted_at IS NULL`)
 }
 
 export async function addEvalCase(currentUserId: string, input: CaseInput) {
