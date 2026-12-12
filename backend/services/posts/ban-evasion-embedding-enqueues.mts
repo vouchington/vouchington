@@ -52,7 +52,6 @@ export async function enqueueBanEvasionDetectionForCurrentEmbeddedFirstCommunity
     WITH pending_page AS MATERIALIZED (
       SELECT p.id, p.created_by_id, p.community_id,
         p.gemini_embedding_2_input_sha256 AS input_sha256
-      -- no-mistakes-disable-next-line postgres-required-predicates: global recovery must find pending embedded posts in every ID partition, including before the first cursor
       FROM posts p
       WHERE p.community_id IS NOT NULL
         AND p.created_by_id IS NOT NULL

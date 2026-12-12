@@ -25,7 +25,6 @@ export async function hasNotifications(
 ): Promise<boolean> {
   const { rows } = await query<{ id: string; user_id: string }>(
     `/* hasDeletedConversationNotifications */
-     -- no-mistakes-disable-next-line postgres-required-predicates: a conversation spans user partitions; conversation_id leading index bounds the ordered existence probe
      SELECT id, user_id FROM notifications WHERE conversation_id = $1::uuid
      ORDER BY conversation_id, id, user_id LIMIT 1`,
     [conversationId],

@@ -167,7 +167,6 @@ export async function getUrlEmbedsByUrlIds(
         rfi.duration_seconds, rfi.thumbnail_url,
         NULLIF(TRIM(rfi.data->>'player_url'), '') AS rss_player_url,
         NULLIF(TRIM(rfi.data->>'title'), '') AS item_title
-      -- no-mistakes-disable-next-line postgres-required-predicates: each URL probes (url_id, id) across item partitions because upsert can repoint an older item to it
       FROM rss_feed_items rfi
       LEFT JOIN media_types enclosure_media_type ON enclosure_media_type.id = rfi.enclosure_media_type_id
       WHERE rfi.url_id = u.id AND rfi.deleted_at IS NULL

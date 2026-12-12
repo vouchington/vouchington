@@ -42,7 +42,6 @@ async function claimRecoverableDataRequestsOn(
   const { rows: workRows } = await transaction<{ id: string; user_id: string | null }>(sql`
     /* claimRecoverableDataRequests:candidates */
     -- cross-partition: unfinished exports remain recoverable across every retained request range
-    -- no-mistakes-disable-next-line postgres-required-predicates: unfinished exports span all retained request ranges
     SELECT id, user_id FROM user_data_requests request
     WHERE request.completed_at IS NULL AND request.failed_at IS NULL
       AND (${requestIds ?? null}::uuid[] IS NULL OR request.id = ANY(${requestIds ?? null}::uuid[]))

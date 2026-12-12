@@ -34,7 +34,6 @@ export async function readModerationSummarySourceUpper(
     ;({ rows } = await read<{ id: string }>(
       sql`/* moderationSummaryReportPostUpper */
       SELECT id
-      -- no-mistakes-disable-next-line postgres-required-predicates: freezes one community's newest post id across posts' id partitions.
       FROM posts WHERE community_id=${scan.communityId} AND community_id IS NOT NULL
       ORDER BY community_id DESC,id DESC LIMIT 1`,
       options,

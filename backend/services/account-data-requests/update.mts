@@ -154,7 +154,6 @@ export async function expireDataRequests(
     sql`/* expireDataRequests */
     WITH reclaimable AS (
       -- cross-partition: completed exports can still hold S3 keys in older request partitions
-      -- no-mistakes-disable-next-line postgres-required-predicates: expiry is independent of the request ID partition
       SELECT id, s3_key FROM user_data_requests
       WHERE (${requestIds ?? null}::uuid[] IS NULL OR id = ANY(${requestIds ?? null}::uuid[]))
         AND completed_at IS NOT NULL
