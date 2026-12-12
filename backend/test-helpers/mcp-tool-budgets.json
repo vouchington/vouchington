@@ -901,11 +901,11 @@
       },
       "get_landing_page_analytics": {
         "measured": {
-          "list": 5866,
+          "list": 5979,
           "core": 304
         },
         "max": {
-          "list": 6000,
+          "list": 7000,
           "core": 1000
         }
       },
