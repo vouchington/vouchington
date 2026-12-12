@@ -13,6 +13,7 @@ async function scrubMatches(update: (limit: number) => Promise<{ rowCount: numbe
 }
 
 export async function hideDeletedEvalSource(query: TransactionQuery, postId: string) {
+  // no-mistakes-disable-next-line query-reached-per-item: one UPDATE per DynamicConfig page (hard max 100) inside the deletion transaction
   await scrubMatches(limit =>
     query(
       `/* hideDeletedEvalSource */
@@ -25,6 +26,7 @@ export async function hideDeletedEvalSource(query: TransactionQuery, postId: str
 }
 
 export async function anonymizeEvalActor(query: TransactionQuery, userId: string) {
+  // no-mistakes-disable-next-line query-reached-per-item: one UPDATE per DynamicConfig page (hard max 100) inside the deletion transaction
   await scrubMatches(limit =>
     query(
       `/* anonymizeEvalCreator */
@@ -33,6 +35,7 @@ export async function anonymizeEvalActor(query: TransactionQuery, userId: string
       [userId, limit],
     ),
   )
+  // no-mistakes-disable-next-line query-reached-per-item: one UPDATE per DynamicConfig page (hard max 100) inside the deletion transaction
   await scrubMatches(limit =>
     query(
       `/* anonymizeEvalCurator */
