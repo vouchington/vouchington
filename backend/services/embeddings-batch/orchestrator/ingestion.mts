@@ -34,7 +34,9 @@ export async function failBatchIngestions(
     RETURNING id`,
     [batchIds, staleTtlHours ?? null],
   )
-  if (failed.rowCount) {
+  // Exhausted queue attempts retain membership for the pending scan's cooldown.
+  // Stale cleanup has already waited out the batch lifetime.
+  if (staleTtlHours !== undefined && failed.rowCount) {
     await query(
       `/* failBatchIngestion membership */
       -- no-mistakes-bound postgres-bounded-statements rows<=1000000: A batch holds at most max_requests_per_file entity rows (hard max 1000000); the delete targets only that batch.

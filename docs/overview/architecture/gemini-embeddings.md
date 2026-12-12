@@ -51,9 +51,9 @@ validates the complete provider output before database writes without materializ
 on local disk. Persisted batch admission cardinality and fixed line and byte bounds limit the work;
 dynamic configuration can lower the admitted cardinality but cannot raise those fixed bounds.
 
-Provider-success ingestion has a
-bounded queue-attempt budget; the final failed attempt conditionally fails the batch and removes
-its membership so pending scans can retry the work. Idempotent hash-keyed writes make repeated
+When ingestion exhausts its queue attempts after provider success, the batch fails and keeps
+its membership until terminal batch retention. Pending scans skip each member for 24 hours
+from failure, then automatically reconsider any still missing embeddings. Idempotent hash-keyed writes make repeated
 deliveries harmless; membership suppresses duplicate work on a best-effort basis and does not claim
 exclusive entity ownership. The configured total batch lifetime also retires successful output
 abandoned by a crashed or stalled worker; it does not cancel an already completed provider job.
