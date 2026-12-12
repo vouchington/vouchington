@@ -20,7 +20,7 @@ type Job = {
   if?: string
   needs?: string[]
   outputs?: Record<string, string>
-  strategy?: { matrix: { shard: string } }
+  strategy?: { 'fail-fast': string; matrix: { shard: string } }
   steps?: Step[]
   with?: Record<string, unknown>
 }
@@ -54,6 +54,15 @@ describe('EXPLAIN change selection and required result', () => {
     expect(selectsExplain(path)).toBe(expected)
   })
 
+  it('stops sibling shards only for merge groups and propagates producer failures', () => {
+    expect(workflow.jobs['explain-analyze']?.strategy?.['fail-fast']).toBe(
+      "${{ github.event_name == 'merge_group' }}",
+    )
+    for (const id of ['seed-explain', 'explain-analyze']) {
+      expect(workflow.jobs[id]).not.toHaveProperty('continue-on-error')
+    }
+  })
+
   it.each(['pull_request', 'merge_group'])('reports the same EXPLAIN gate for %s', event => {
     const backend = readWorkflow('backend-web')
     const caller = backend.jobs['test-explain-analyze']!
@@ -74,7 +83,9 @@ describe('EXPLAIN change selection and required result', () => {
     ])
       expect(caller.with?.skip_explain).toContain(reason)
     expect(backend.jobs.backend?.needs).toContain('test-explain-analyze')
-    expect(gate.if).toBe('${{ !cancelled() }}')
+    expect(gate.if?.split(/\s+/).join(' ')).toBe(
+      "!cancelled() && (github.event_name != 'merge_group' || (needs.seed-explain.result != 'failure' && needs.explain-analyze.result != 'failure'))",
+    )
     expect(gate.needs).toEqual(['seed-explain', 'explain-analyze'])
     expect(workflow.jobs).not.toHaveProperty('analyze-explain-results')
     for (const command of [
