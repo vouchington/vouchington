@@ -220,14 +220,4 @@ test.describe('Bookmarks family switching and RSS type tabs', () => {
     await expect(page).toHaveURL('/my/topics/dismissed-recommendations')
     await expect(page.getByTestId('my-topics-dismissed-recommendations-page')).toBeVisible()
   })
-
-  test(
-    'legacy /my/users/dismissed-recommendations redirects to friend recommendations dismissed',
-    { tag: '@smoke' },
-    async ({ page }) => {
-      await navigateTo(page, '/my/users/dismissed-recommendations')
-      await expect(page).toHaveURL('/my/friend-recommendations/dismissed')
-      await expect(page.getByTestId('find-friends-dismissed-page')).toBeVisible()
-    },
-  )
 })

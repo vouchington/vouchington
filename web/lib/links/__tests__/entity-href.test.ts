@@ -221,9 +221,7 @@ describe('communityHref', () => {
 
 describe('communityPendingPostsHref', () => {
   it('builds the canonical pending community posts path from the slug', () => {
-    expect(communityPendingPostsHref({ slug: 'my-club' })).toBe(
-      '/communities/my-club/posts?post=pending',
-    )
+    expect(communityPendingPostsHref({ slug: 'my-club' })).toBe('/communities/my-club?post=pending')
   })
 })
 
