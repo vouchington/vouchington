@@ -74,9 +74,13 @@ function asAdmin(children: ReactNode) {
   )
 }
 
-async function openMcpForm(ui: ReactNode = <ApiKeysManager scopeCatalog={scopeCatalog} />) {
+const lastPage = { has_next_page: false, end_cursor: null, start_cursor: null }
+const managerProps = {
+  scopeCatalog,
+  initialData: { results: [], page_info: lastPage },
+}
+async function openMcpForm(ui: ReactNode = <ApiKeysManager {...managerProps} />) {
   render(ui)
-  await waitFor(() => expect(mockGet).toHaveBeenCalled())
   fireEvent.click(await screen.findByRole('button', { name: /Create API Key/i }))
   fireEvent.click(screen.getByRole('radio', { name: 'MCP server' }))
 }
@@ -99,10 +103,6 @@ describe('ApiKeysManager scope selection', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    mockGet.mockResolvedValue({
-      results: [],
-      page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-    })
     mockCreate.mockResolvedValue({
       raw_key: 'voucha_mcp_fixture_secret',
       api_key: {
@@ -145,17 +145,14 @@ describe('ApiKeysManager scope selection', () => {
     render(
       <ApiKeysManager
         scopeCatalog={scopeCatalog}
-        initialData={{
-          results: [old],
-          page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-        }}
+        initialData={{ results: [old], page_info: lastPage }}
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Rotate' }))
     await waitFor(() =>
       expect(screen.getByLabelText('New API key')).toHaveValue(rotatedApiKey.raw_key),
     )
-    await waitFor(() => expect(mockGet).toHaveBeenCalled())
+    expect(await screen.findByText('Failed to load API keys. Please refresh.')).toBeVisible()
     expect(toast.error).not.toHaveBeenCalled()
     expect(screen.getByText('Replaced')).toBeVisible()
     expect(rotateApiKey).toHaveBeenCalledOnce()
@@ -165,7 +162,6 @@ describe('ApiKeysManager scope selection', () => {
     const old = { ...issuedApiKey.api_key, expires_at: null }
     const rotated = { ...rotatedApiKey, api_key: { ...rotatedApiKey.api_key, expires_at: null } }
     const refreshedOnly = { ...old, id: 'refreshed-only-key', label: 'Only after refresh' }
-    const lastPage = { has_next_page: false, end_cursor: null, start_cursor: null }
     const refresh = Promise.withResolvers<Awaited<ReturnType<typeof getApiKeys>>>()
     mockGet
       .mockResolvedValueOnce({ results: [old], page_info: lastPage })
@@ -251,7 +247,7 @@ describe('ApiKeysManager scope selection', () => {
 
   it.each([
     ['non-admin users', undefined],
-    ['administrators', asAdmin(<ApiKeysManager scopeCatalog={scopeCatalog} />)],
+    ['administrators', asAdmin(<ApiKeysManager {...managerProps} />)],
   ])('offers only the three API-key audiences to %s', async (_label, ui) => {
     await openMcpForm(ui)
 
@@ -289,8 +285,7 @@ describe('ApiKeysManager scope selection', () => {
   })
 
   it('uses an API-key-type-specific label example', async () => {
-    render(<ApiKeysManager scopeCatalog={scopeCatalog} />)
-    await waitFor(() => expect(mockGet).toHaveBeenCalled())
+    render(<ApiKeysManager {...managerProps} />)
     fireEvent.click(await screen.findByRole('button', { name: /Create API Key/i }))
 
     expect(screen.getByPlaceholderText('e.g. My RSS reader')).toBeInTheDocument()

@@ -41,7 +41,6 @@ export function LinkPostMedia({ embed, view }: LinkPostMediaProps) {
         <VideoEmbed
           platform={preview.platform ?? video_platform ?? ''}
           playerUrl={preview.playerUrl}
-          videoId={embed.video_id ?? undefined}
           thumbnailUrl={preview.thumbnailUrl ?? undefined}
           title={preview.title ?? undefined}
           itemUrl={source_url ?? undefined}

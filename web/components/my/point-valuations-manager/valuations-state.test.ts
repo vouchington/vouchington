@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergePointValuationPages, normalizePointValuationPage } from './valuations-state'
+import { mergePointValuationPages } from './valuations-state'
 import type { PointValuation } from '@/types/my'
 
 function valuation(id: string, amount = 1_500_000): PointValuation {
@@ -13,14 +13,6 @@ function valuation(id: string, amount = 1_500_000): PointValuation {
 }
 
 describe('point valuation pagination state', () => {
-  it('normalizes a legacy unpaginated response as a terminal page', () => {
-    expect(normalizePointValuationPage({ results: [valuation('2')] }).page_info).toEqual({
-      has_next_page: false,
-      start_cursor: null,
-      end_cursor: null,
-    })
-  })
-
   it('deduplicates pages and applies upserts and deletion tombstones in id order', () => {
     const pages = [
       {

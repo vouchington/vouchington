@@ -87,7 +87,7 @@ describe('EmailManager error handling', () => {
     mockRequest.mockRejectedValueOnce(
       Object.assign(new Error('capacity'), { code: 'EMAIL_ADDRESS_LIMIT_REACHED' }),
     )
-    render(<EmailManager initialEmailAddresses={[]} />)
+    render(<EmailManager initialData={makeEmailPage([])} />)
     fireEvent.click(screen.getByRole('button', { name: /add email address/i }))
     fireEvent.change(screen.getByLabelText('New email address'), {
       target: { value: 'owned@example.test' },
@@ -103,7 +103,7 @@ describe('EmailManager error handling', () => {
   it('reports request-verification failures via onError fallback', async () => {
     mockRequest.mockRejectedValueOnce(new Error('Send failed'))
 
-    render(<EmailManager initialEmailAddresses={[]} />)
+    render(<EmailManager initialData={makeEmailPage([])} />)
     fireEvent.click(screen.getByRole('button', { name: /add email address/i }))
     const input = screen.getByLabelText('New email address') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'tests+new@voucha.ai' } })
@@ -120,7 +120,7 @@ describe('EmailManager error handling', () => {
     mockRequest.mockResolvedValueOnce({ email_address: 'tests+normalized@voucha.ai' })
     mockVerify.mockRejectedValueOnce(new Error('Invalid code'))
 
-    render(<EmailManager initialEmailAddresses={[]} />)
+    render(<EmailManager initialData={makeEmailPage([])} />)
     fireEvent.click(screen.getByRole('button', { name: /add email address/i }))
     const input = screen.getByLabelText('New email address') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'tests+new@voucha.ai' } })
@@ -143,10 +143,10 @@ describe('EmailManager error handling', () => {
 
     render(
       <EmailManager
-        initialEmailAddresses={[
+        initialData={makeEmailPage([
           makeEmail('tests+a@voucha.ai', true),
           makeEmail('tests+b@voucha.ai'),
-        ]}
+        ])}
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: /set primary/i }))
@@ -159,7 +159,7 @@ describe('EmailManager error handling', () => {
   it('reports remove failures via onError fallback', async () => {
     mockDelete.mockRejectedValueOnce(new Error('Delete failed'))
 
-    render(<EmailManager initialEmailAddresses={[makeEmail('tests+a@voucha.ai')]} />)
+    render(<EmailManager initialData={makeEmailPage([makeEmail('tests+a@voucha.ai')])} />)
     fireEvent.click(screen.getByRole('button', { name: /remove/i }))
 
     await waitFor(() => {
@@ -173,7 +173,7 @@ describe('EmailManager error handling', () => {
       makeEmailPage([makeEmail('tests+new@voucha.ai', true)]) as never,
     )
 
-    render(<EmailManager initialEmailAddresses={[]} />)
+    render(<EmailManager initialData={makeEmailPage([])} />)
     fireEvent.click(screen.getByRole('button', { name: /add email address/i }))
     const input = screen.getByLabelText('New email address') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'tests+new@voucha.ai' } })
@@ -199,10 +199,10 @@ describe('EmailManager error handling', () => {
 
     render(
       <EmailManager
-        initialEmailAddresses={[
+        initialData={makeEmailPage([
           makeEmail('tests+a@voucha.ai', true),
           makeEmail('tests+b@voucha.ai'),
-        ]}
+        ])}
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: /set primary/i }))
@@ -215,7 +215,7 @@ describe('EmailManager error handling', () => {
   it('emits onSuccess on successful remove', async () => {
     mockDelete.mockResolvedValueOnce(undefined as never)
 
-    render(<EmailManager initialEmailAddresses={[makeEmail('tests+a@voucha.ai')]} />)
+    render(<EmailManager initialData={makeEmailPage([makeEmail('tests+a@voucha.ai')])} />)
     fireEvent.click(screen.getByRole('button', { name: /remove/i }))
 
     await waitFor(() => {

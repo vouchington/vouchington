@@ -43,7 +43,6 @@ const mockCreate = vi.mocked(createApiKey)
 const mockGet = vi.mocked(getApiKeys)
 const mockRevoke = vi.mocked(revokeApiKey)
 const mockToastSuccess = vi.mocked(toast.success)
-const mockToastError = vi.mocked(toast.error)
 const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
 
 const initialApiKeys: ApiKey[] = [
@@ -81,6 +80,13 @@ function findCreateApiKeyButton() {
   return screen.findByRole('button', { name: /Create API Key/i })
 }
 
+const managerProps = {
+  scopeCatalog: { scopes: [], audiences: [] },
+  initialData: {
+    results: initialApiKeys,
+    page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+  },
+}
 describe('ApiKeysManager Integration Flow', () => {
   beforeAll(async () => {
     translate = createTranslator('en', enMessages)
@@ -93,11 +99,6 @@ describe('ApiKeysManager Integration Flow', () => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: vi.fn<VitestLooseMock>().mockResolvedValue(undefined) },
-    })
-
-    mockGet.mockResolvedValue({
-      results: initialApiKeys,
-      page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
     })
 
     mockCreate.mockResolvedValue({
@@ -125,33 +126,18 @@ describe('ApiKeysManager Integration Flow', () => {
     restoreNavigatorClipboard()
   })
 
-  it('renders loading state initially then loads and displays API keys', async () => {
-    render(<ApiKeysManager scopeCatalog={{ scopes: [], audiences: [] }} />)
+  it('displays the server page without a mount request', () => {
+    render(<ApiKeysManager {...managerProps} />)
 
-    expect(screen.getByText('Loading...')).toBeInTheDocument()
-
-    await waitFor(() => {
-      expect(mockGet).toHaveBeenCalled()
-      expect(screen.getByText('FeedReader')).toBeInTheDocument()
-      expect(screen.getByText('rss_live_123...')).toBeInTheDocument()
-      expect(screen.getByText('Revoked Keys')).toBeInTheDocument()
-      expect(screen.getByText('OldReader')).toBeInTheDocument()
-    })
-  })
-
-  it('handles load error notification and displays message', async () => {
-    mockGet.mockRejectedValueOnce(new Error('Network error'))
-    render(<ApiKeysManager scopeCatalog={{ scopes: [], audiences: [] }} />)
-
-    await waitFor(() => {
-      expect(mockToastError).toHaveBeenCalledWith('Failed to load API keys')
-      expect(screen.getByText('Failed to load API keys. Please refresh.')).toBeInTheDocument()
-    })
+    expect(mockGet).not.toHaveBeenCalled()
+    expect(screen.getByText('FeedReader')).toBeInTheDocument()
+    expect(screen.getByText('rss_live_123...')).toBeInTheDocument()
+    expect(screen.getByText('Revoked Keys')).toBeInTheDocument()
+    expect(screen.getByText('OldReader')).toBeInTheDocument()
   })
 
   it('toggles creation form, validates input, and cancels', async () => {
-    render(<ApiKeysManager scopeCatalog={{ scopes: [], audiences: [] }} />)
-    await waitFor(() => expect(mockGet).toHaveBeenCalled())
+    render(<ApiKeysManager {...managerProps} />)
 
     const createButton = await findCreateApiKeyButton()
     fireEvent.click(createButton)
@@ -169,8 +155,7 @@ describe('ApiKeysManager Integration Flow', () => {
   })
 
   it('successfully creates an API key and allows copying the raw key', async () => {
-    render(<ApiKeysManager scopeCatalog={{ scopes: [], audiences: [] }} />)
-    await waitFor(() => expect(mockGet).toHaveBeenCalled())
+    render(<ApiKeysManager {...managerProps} />)
 
     fireEvent.click(await findCreateApiKeyButton())
 
@@ -209,8 +194,7 @@ describe('ApiKeysManager Integration Flow', () => {
   })
 
   it('supports revoking an API key with confirmation', async () => {
-    render(<ApiKeysManager scopeCatalog={{ scopes: [], audiences: [] }} />)
-    await waitFor(() => expect(mockGet).toHaveBeenCalled())
+    render(<ApiKeysManager {...managerProps} />)
 
     const revokeButton = await screen.findByRole('button', { name: /Revoke/i })
     fireEvent.click(revokeButton)

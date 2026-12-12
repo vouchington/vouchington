@@ -22,17 +22,16 @@ import { VerifyEmailForm } from './email-manager/verify-email-form'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
-  initialData?: ListResponse<EmailAddress>
-  initialEmailAddresses?: EmailAddress[]
+  initialData: ListResponse<EmailAddress>
 }
 
 type Step = 'list' | 'add' | 'verify'
 
-export function EmailManager({ initialData, initialEmailAddresses }: Props) {
+export function EmailManager({ initialData }: Props) {
   const t = useTranslations()
   const authentication = useFreshAuthentication()
   const { emails, pagination, resetToFirstPage, removeEmail, restoreEmail } =
-    useEmailAddressPagination(initialData, initialEmailAddresses)
+    useEmailAddressPagination(initialData)
   const handleLoadMore = pagination.loadMore
   const [step, setStep] = useState<Step>('list')
   const [pendingEmail, setPendingEmail] = useState('')

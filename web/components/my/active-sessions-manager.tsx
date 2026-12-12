@@ -19,17 +19,13 @@ import {
 } from './active-sessions-confirmation-dialog'
 
 interface Props {
-  initialData?: ListResponse<AuthSession>
-  initialSessions?: AuthSession[]
+  initialData: ListResponse<AuthSession>
 }
 
-export function ActiveSessionsManager({ initialData, initialSessions }: Props) {
+export function ActiveSessionsManager({ initialData }: Props) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
-  const { pagination, sessions, removeSession } = useActiveSessionPagination(
-    initialData,
-    initialSessions,
-  )
+  const { pagination, sessions, removeSession } = useActiveSessionPagination(initialData)
   const handleLoadMore = pagination.loadMore
   const [loadingSessionId, setLoadingSessionId] = useState<string | null>(null)
   const [revokingGrantId, setRevokingGrantId] = useState<string | null>(null)

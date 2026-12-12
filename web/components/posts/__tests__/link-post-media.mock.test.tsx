@@ -82,7 +82,7 @@ describe('LinkPostMedia', () => {
     )
 
     expect(vi.mocked(VideoEmbed)).toHaveBeenCalledWith(
-      expect.objectContaining({ playerUrl: null, videoId: 'abc123' }),
+      expect.objectContaining({ playerUrl: null }),
       undefined,
     )
   })

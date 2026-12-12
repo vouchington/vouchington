@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import {
   initialPointValuationData,
-  initialPointValuations,
   installPointValuationMockResponses,
   mockCreatePointValuation,
   mockPointValuationOnError,
@@ -56,13 +55,6 @@ describe('PointValuationsManager Integration Flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
     expect(screen.getAllByLabelText('Valor por punto')).toHaveLength(2)
     expect(screen.queryByLabelText('Value per point')).not.toBeInTheDocument()
-  })
-
-  it('renders a legacy terminal response without page_info', () => {
-    render(<PointValuationsManager initialData={{ results: initialPointValuations }} />)
-
-    expect(screen.getByText('Chase Ultimate Rewards')).toBeInTheDocument()
-    expect(screen.queryByText('Load more')).not.toBeInTheDocument()
   })
 
   it('always shows the add form and validates inputs', async () => {

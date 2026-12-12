@@ -27,7 +27,7 @@ const catalog = [
   { id: 'user-tag-reviewer', slug: 'reviewer', label: 'Reviewer' },
 ]
 
-const relations: EntityRelation[] = [
+const relations = [
   {
     id: 'relation-travel',
     created_at: '2026-05-01T00:00:00.000Z',
@@ -40,15 +40,19 @@ const relations: EntityRelation[] = [
     created_by_id: 'user-story',
     object_data: { id: 'topic-cards', name: 'Credit cards', slug: 'cards', topic_type: 'topic' },
   },
-]
-
+] satisfies EntityRelation[]
+const initialData = {
+  results: relations.map(({ id }) => ({ id, __entity_type: 'entity_relation' as const })),
+  entity_relations: Object.fromEntries(relations.map(row => [row.id, row])),
+  page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+}
 export const WithTags: Story = {
   render: () => (
     <StoryFrame>
       <UserTagsAsideView
         userId='user-alex'
         canManageUserTags={false}
-        relations={relations}
+        initialData={initialData}
         catalog={catalog}
       />
     </StoryFrame>
@@ -61,7 +65,7 @@ export const Manageable: Story = {
       <UserTagsAsideView
         userId='user-alex'
         canManageUserTags
-        relations={relations}
+        initialData={initialData}
         catalog={catalog}
       />
     </StoryFrame>
@@ -74,7 +78,11 @@ export const Empty: Story = {
       <UserTagsAsideView
         userId='user-alex'
         canManageUserTags={false}
-        relations={[]}
+        initialData={{
+          results: [],
+          entity_relations: {},
+          page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+        }}
         catalog={catalog}
       />
     </StoryFrame>
