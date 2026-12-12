@@ -3,6 +3,7 @@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { POST_PROOF_FILE_ACCEPT, postProofFileRejection } from '@/lib/posts/proof-file'
 import { ImagesFieldset } from './post-form-images-fieldset'
 import { AdvancedOptions } from './post-form/advanced-options'
 import { CommunitySelect } from './post-form/community-select'
@@ -24,6 +25,7 @@ export function PostForm(props: PostFormProps) {
   const savedReviewExperiences =
     props.initialReviewExperiences?.[form.isAnonymous ? 'anonymous' : 'named']
   const t = useTranslations()
+  const proofRejection = form.proofFile === null ? null : postProofFileRejection(form.proofFile)
   return (
     <>
       <form
@@ -83,15 +85,10 @@ export function PostForm(props: PostFormProps) {
               key={form.experienceProfile.selectedSubjectId}
               id='post-proof-file'
               type='file'
-              accept='image/png,image/jpeg,application/pdf'
+              accept={POST_PROOF_FILE_ACCEPT}
               onChange={event => form.setProofFile(event.target.files?.[0] ?? null)}
             />
-            {form.proofFile &&
-              (form.proofFile.size === 0 ||
-                form.proofFile.size > 1024 * 1024 ||
-                !['image/png', 'image/jpeg', 'application/pdf'].includes(form.proofFile.type)) && (
-                <p role='alert'>{t('shared.proof.invalidFile')}</p>
-              )}
+            {proofRejection !== null && <p role='alert'>{t('shared.proof.invalidFile')}</p>}
           </div>
         )}
         {form.postType === 'review' &&
@@ -164,10 +161,7 @@ export function PostForm(props: PostFormProps) {
             form.submit.isSubmitting ||
             form.experienceProfile.loading ||
             form.imageState.isUploading ||
-            (form.proofFile !== null &&
-              (form.proofFile.size === 0 ||
-                form.proofFile.size > 1024 * 1024 ||
-                !['image/png', 'image/jpeg', 'application/pdf'].includes(form.proofFile.type))) ||
+            proofRejection !== null ||
             !form.reviewMetrics.valid ||
             (!form.isEdit && !form.turnstile.token)
           }
