@@ -56,7 +56,6 @@ function submitting(...ids: string[]) {
 }
 
 const dependencies = (callTurn: AgentToolTurnCaller) => ({
-  selection: TEST_MODEL_SELECTION,
   callTurn,
   search: () => Promise.resolve([]),
   bounds: { maxTurns: 4, maxToolCalls: 2, maxOutputTokens: 10_000 },
@@ -106,6 +105,10 @@ describe.each([
 
     expect(callTurn).toHaveBeenCalledTimes(1)
     expect(callTurn.mock.calls[0]![1]).toMatchObject({ selection: TEST_MODEL_SELECTION })
+    expect(callTurn.mock.calls[0]![0]).toMatchObject({
+      instructions: lease.resolved.agent!.prompt,
+      promptCacheKey: lease.resolved.configuration.promptVersionId,
+    })
     const { messages, tools } = callTurn.mock.calls[0]![0]
     const first = JSON.stringify(messages[0])
     expect(first).toContain(accepted.id)
@@ -116,6 +119,9 @@ describe.each([
     expect(await getSubjectClassifierRunFacts(lease.subject, AUTOTAGGER_AGENT_SLUG)).toMatchObject([
       {
         decision_batch_id: null,
+        prompt_version_id: lease.resolved.configuration.promptVersionId,
+        resolved_provider: TEST_MODEL_SELECTION.provider,
+        resolved_model: TEST_MODEL_SELECTION.model,
         provider_attempts_started: 1,
         outcomes_persisted_at: expect.any(Date),
       },
@@ -162,9 +168,15 @@ describe.each([
       dependencies(callTurn),
     )
 
+    const attribution = {
+      classifier_run_identity_id: lease.runId,
+      agent_slug: AUTOTAGGER_AGENT_SLUG,
+      prompt_version_id: lease.resolved.configuration.promptVersionId,
+      resolved_model: TEST_MODEL_SELECTION.model,
+    }
     expect(await listAiUsageRecordsForClassifierRun(lease.runId)).toMatchObject([
-      { classifier_run_identity_id: lease.runId, agent_slug: AUTOTAGGER_AGENT_SLUG },
-      { classifier_run_identity_id: lease.runId, agent_slug: AUTOTAGGER_AGENT_SLUG },
+      attribution,
+      attribution,
     ])
     expect(await getSubjectClassifierRunFacts(lease.subject, AUTOTAGGER_AGENT_SLUG)).toMatchObject([
       { provider_attempts_started: 1 },

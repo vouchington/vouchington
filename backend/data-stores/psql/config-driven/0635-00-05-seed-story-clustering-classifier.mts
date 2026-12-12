@@ -2,8 +2,8 @@ import { STORY_CLUSTERING_CLASSIFIER_SLUG } from '@voucha/types/entities/story-c
 import { STORY_CLUSTERING_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/user-constants'
 import { buildSystemUserUpsertSQL } from './utils/system-user-seed.mts'
 
-const MODEL_NAME = 'gpt-6-luna'
-const MODEL_PROVIDER = 'openai'
+const MODEL_CLASS = 'openai/luna'
+const MODEL_VERSION = '6'
 
 /**
  * A Choice answer's `probabilities` sum to 1 across every criterion, including the unbound `none`
@@ -67,18 +67,18 @@ WHERE classifier_id = (SELECT id FROM classifiers WHERE slug = '${STORY_CLUSTERI
   AND deleted_at IS NULL
   AND (
     MD5(prompt) != MD5($story_clustering_prompt$${PROMPT}$story_clustering_prompt$)
-    OR model_name != '${MODEL_NAME}'
-    OR model_provider != '${MODEL_PROVIDER}'
+    OR model_class != '${MODEL_CLASS}'
+    OR model_version IS DISTINCT FROM '${MODEL_VERSION}'
     OR default_lower_threshold != ${DEFAULT_LOWER_THRESHOLD}
     OR default_upper_threshold != ${DEFAULT_UPPER_THRESHOLD}
   );
 
 INSERT INTO classifier_prompt_versions (
-  classifier_id, prompt, model_name, model_provider,
+  classifier_id, prompt, model_class, model_version,
   default_lower_threshold, default_upper_threshold, activated_at, created_by_id
 )
 SELECT
-  c.id, $story_clustering_prompt$${PROMPT}$story_clustering_prompt$, '${MODEL_NAME}', '${MODEL_PROVIDER}',
+  c.id, $story_clustering_prompt$${PROMPT}$story_clustering_prompt$, '${MODEL_CLASS}', '${MODEL_VERSION}',
   ${DEFAULT_LOWER_THRESHOLD}, ${DEFAULT_UPPER_THRESHOLD}, CURRENT_TIMESTAMP, u.id
 FROM classifiers c
 JOIN users u ON u.username = '${STORY_CLUSTERING_CLASSIFIER_SYSTEM_USERNAME}' AND u.platform_account_kind = 'system'
@@ -90,8 +90,8 @@ AND NOT EXISTS (
     AND pv.deactivated_at IS NULL
     AND pv.deleted_at IS NULL
     AND MD5(pv.prompt) = MD5($story_clustering_prompt$${PROMPT}$story_clustering_prompt$)
-    AND pv.model_name = '${MODEL_NAME}'
-    AND pv.model_provider = '${MODEL_PROVIDER}'
+    AND pv.model_class = '${MODEL_CLASS}'
+    AND pv.model_version = '${MODEL_VERSION}'
     AND pv.default_lower_threshold = ${DEFAULT_LOWER_THRESHOLD}
     AND pv.default_upper_threshold = ${DEFAULT_UPPER_THRESHOLD}
 );`

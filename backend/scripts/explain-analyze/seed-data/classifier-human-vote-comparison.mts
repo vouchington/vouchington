@@ -76,10 +76,10 @@ export async function seedClassifierHumanVoteComparison(): Promise<void> {
   ] as const
   await write(
     `/* seedExplainData */ INSERT INTO classifier_prompt_versions (
-       id, classifier_id, prompt, model_name, model_provider,
+       id, classifier_id, prompt, model_class, model_version,
        default_lower_threshold, default_upper_threshold
      )
-     SELECT id, classifier_id, 'Classify the subject.', 'gpt-6-luna', 'openai', 0.2500, 0.7500
+     SELECT id, classifier_id, 'Classify the subject.', 'openai/luna', '6', 0.2500, 0.7500
      FROM unnest($1::uuid[], $2::uuid[]) AS row(id, classifier_id)
      ON CONFLICT DO NOTHING`,
     [prompts.map(([id]) => id), prompts.map(([, classifierId]) => classifierId)],

@@ -21,12 +21,12 @@ export type ClassifierRunUsage = {
   configurationSha256: string
   /** The community publication the run is scoped to (C8), else null. */
   communityIdentityId: string | null
-  /** Null for a run that never reserved a remote batch (local-only work). */
+  /** Null for local-only and agent runs, which have no decision batch. */
   batchId: string | null
   promptVersionId: string | null
-  /** The prompt version's provider; for an agent run (no prompt version), the ledger's. */
+  /** Provider resolved at reservation, absent for local-only runs. */
   provider: string | null
-  /** The prompt version's model; for an agent run, the model its turns billed (first in sort order). */
+  /** Concrete model resolved at reservation, independent of what the provider serves. */
   model: string | null
   scopeCategory: string | null
   scopeCommunityId: string | null

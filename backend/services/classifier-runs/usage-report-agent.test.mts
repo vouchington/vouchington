@@ -24,7 +24,7 @@ async function reportOf(runId: string) {
 }
 
 describe('classifier usage report: agent runs (real PG)', () => {
-  it('rolls an agent run up by the provider and model its turns billed, one call per turn', async () => {
+  it('groups billed turns by the prompt revision and model the agent reserved', async () => {
     const { fixture, lease } = await leasedAgentRun()
     for (const outputTokens of [30, 40, 50]) {
       await insertTestAiUsageRecord({
@@ -45,7 +45,7 @@ describe('classifier usage report: agent runs (real PG)', () => {
       classifier: 'autotagger-agent',
       primitive: 'agent',
       batchId: null,
-      promptVersionId: null,
+      promptVersionId: lease.resolved.configuration.promptVersionId,
       provider: 'anthropic',
       model: 'claude-haiku-5-5',
       providerCalls: 3,
@@ -59,7 +59,10 @@ describe('classifier usage report: agent runs (real PG)', () => {
           group.provider === 'anthropic' &&
           group.model === 'claude-haiku-5-5',
       ),
-    ).toMatchObject({ providerCalls: expect.any(Number), promptVersionId: null })
+    ).toMatchObject({
+      providerCalls: expect.any(Number),
+      promptVersionId: lease.resolved.configuration.promptVersionId,
+    })
     expect(report.efficiency.find(row => row.classifier === 'autotagger-agent')).toMatchObject({
       agentRuns: expect.any(Number),
       maxProviderCallsPerRun: 0,
@@ -67,11 +70,16 @@ describe('classifier usage report: agent runs (real PG)', () => {
     })
   })
 
-  it('reports an agent run that has billed nothing yet with no provider or model', async () => {
+  it('retains the prompt revision and resolved model before the agent bills a turn', async () => {
     const { lease } = await leasedAgentRun()
 
     const { run } = await reportOf(lease.runId)
 
-    expect(run).toMatchObject({ provider: null, model: null, providerCalls: 0 })
+    expect(run).toMatchObject({
+      promptVersionId: lease.resolved.configuration.promptVersionId,
+      provider: lease.resolved.configuration.selection.provider,
+      model: lease.resolved.configuration.selection.model,
+      providerCalls: 0,
+    })
   })
 })

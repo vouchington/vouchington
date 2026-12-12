@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ANTHROPIC_HAIKU_CALL } from '@voucha/test-helpers/agents/model-call-result'
 import { loadRecordedResponse } from '../../test-helpers/recorded-response.mts'
-import { callStoryPostModel } from './agent.mts'
+import { createStoryPostModel } from './agent.mts'
+
+const callStoryPostModel = createStoryPostModel({
+  prompt: 'Write a factual title and short summary for the supplied story.',
+  promptVersionId: '01960e6d-cd64-7000-8000-000000000001',
+})
 
 // The recorded Messages API body is served to the real `generateJson` through its `createMessage`
 // dependency, so this agent's real schema validation and parser run on recorded wire JSON. The SDK
@@ -38,6 +43,7 @@ describe('callStoryPostModel against a recorded Anthropic response', () => {
     expect(replay.requests[0]?.json()).toMatchObject({
       model: 'claude-haiku-5-5',
       max_tokens: 2000,
+      system: 'Write a factual title and short summary for the supplied story.',
       messages: [{ role: 'user', content: INPUT }],
       metadata: { user_id: 'story-id' },
       output_config: {

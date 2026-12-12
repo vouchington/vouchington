@@ -4,19 +4,25 @@ import { autotaggerPaidLimitsConfig } from '../limits-config.mts'
 import { resolveAutotaggerAgentRunConfiguration } from './configuration.mts'
 
 describe('resolveAutotaggerAgentRunConfiguration (real PG)', () => {
-  it('names the classifier row and actor, and no prompt, model or threshold', async () => {
+  it('pins the active prompt and concrete model in the replay identity', async () => {
     const resolved = await resolveAutotaggerAgentRunConfiguration()
 
     expect(resolved).toMatchObject({
       remote: null,
-      agent: { candidateKind: 'topic' },
-      configuration: { revision: 1, actorId: resolved?.actorId },
+      agent: {
+        candidateKind: 'topic',
+        promptVersionId: expect.any(String),
+        prompt: expect.stringContaining('submit_topics'),
+        resolvedModel: 'claude-haiku-5-5',
+      },
+      configuration: {
+        revision: 1,
+        actorId: resolved?.actorId,
+        classifierId: expect.any(String),
+        promptVersionId: resolved?.agent?.promptVersionId,
+        selection: { provider: 'anthropic', model: 'claude-haiku-5-5' },
+      },
     })
-    expect(Object.keys(resolved!.configuration).toSorted()).toEqual([
-      'actorId',
-      'classifierId',
-      'revision',
-    ])
     expect(JSON.parse(resolved!.configurationJson)).toEqual(resolved!.configuration)
   })
 

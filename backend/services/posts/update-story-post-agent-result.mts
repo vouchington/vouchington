@@ -11,6 +11,7 @@ export async function updateStoryPostAgentResult(
   postId: string,
   _postTitle: string,
   aiSummaryMarkdown: string,
+  generation?: { promptVersionId: string; resolvedModel: string } | 'recover',
 ): Promise<void> {
   await using query = await beginTransaction()
   const updated = await updatePostInTransaction()
@@ -26,8 +27,18 @@ export async function updateStoryPostAgentResult(
     const { rowCount } = await query(sql`/* updateStoryPostAgentResult:writeSummary */
       UPDATE posts SET ai_summary_markdown = ${aiSummaryMarkdown}
       WHERE id = ${postId} AND post_type = 'story'
+        AND (${generation !== 'recover'} OR ai_summary_markdown = ${aiSummaryMarkdown})
     `)
     if (rowCount === 0) return false
+
+    // A spend-free recovery reuses the saved summary and its original provenance.
+    if (generation && generation !== 'recover') {
+      await query(sql`/* updateStoryPostAgentResult:recordGeneration */
+        UPDATE story_posts
+        SET prompt_version_id = ${generation.promptVersionId}, resolved_model = ${generation.resolvedModel}
+        WHERE post_id = ${postId}
+      `)
+    }
 
     // Read hash inputs after the summary write settles concurrent edits on this post.
     const { rows: postRows } = await query<{

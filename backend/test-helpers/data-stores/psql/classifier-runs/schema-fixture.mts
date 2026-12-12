@@ -10,6 +10,9 @@ import { createTestUser } from '../../../entities/users.mts'
 /** Columns a schema test may assign directly, to prove the guards reject the wrong moves. */
 export type ClassifierRunColumn =
   | 'classifier_id'
+  | 'prompt_version_id'
+  | 'resolved_provider'
+  | 'resolved_model'
   | 'post_id'
   | 'rss_feed_item_id'
   | 'input_sha256'

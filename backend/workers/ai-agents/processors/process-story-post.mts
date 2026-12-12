@@ -6,7 +6,7 @@ import { getStoryById } from '@services/feeds/rss-feed-items/get-story-by-id'
 import { getStoryItemSummaries } from '@services/stories/get'
 import { getPostStoryByPostId } from '@services/stories/get-post-stories'
 import { callStoryPostAgent } from '@agents/story-post'
-import { loadServiceModelSelection } from '@services/ai-usage'
+import { getActiveAgentPrompt } from '@services/classifiers/agent-prompt'
 import { updateStoryPostAgentResult } from '@services/posts/update-story-post-agent-result'
 import { unrecoverable } from '@vouchington/queue-errors'
 
@@ -45,6 +45,7 @@ export async function processStoryPost(job: Job<StoryPostJobData>): Promise<unkn
         currentPost.id,
         currentPost.title ?? '',
         currentPost.ai_summary_markdown,
+        'recover',
       )
     }
     return null
@@ -57,13 +58,18 @@ export async function processStoryPost(job: Job<StoryPostJobData>): Promise<unkn
   if (!story) unrecoverable(new Error(`Story ${postStory!.story_id} not found`))
 
   // ast-grep-ignore: no-three-sequential-awaits -- the fetched item summaries supply the story agent; its summary output supplies the persisted post result
-  const itemSummaries = await getStoryItemSummaries(story!.id)
+  const [itemSummaries, version] = await Promise.all([
+    getStoryItemSummaries(story!.id),
+    getActiveAgentPrompt('story-post'),
+  ])
 
-  const agentResult = await callStoryPostAgent(
-    story!,
-    itemSummaries,
-    await loadServiceModelSelection('story-post'),
-  )
-  await updateStoryPostAgentResult(post.id, post.title ?? '', agentResult.ai_summary_markdown)
+  const agentResult = await callStoryPostAgent(story!, itemSummaries, {
+    ...version,
+    postId: post.id,
+  })
+  await updateStoryPostAgentResult(post.id, post.title ?? '', agentResult.ai_summary_markdown, {
+    promptVersionId: version.promptVersionId,
+    resolvedModel: version.selection.model,
+  })
   return agentResult
 }

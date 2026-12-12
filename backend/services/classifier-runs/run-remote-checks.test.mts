@@ -28,6 +28,8 @@ const lease = leaseFor({
   candidateKind: 'community_prompt',
   classifierId,
   promptVersionId,
+  resolvedProvider: 'openai',
+  resolvedModel: 'gpt-6-luna',
   scope: communityScope,
   promptIds: [promptA, promptB],
 })

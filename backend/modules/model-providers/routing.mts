@@ -4,12 +4,10 @@ import { MODEL_PROVIDERS, type ModelProvider, type ModelSelection } from './type
 
 /**
  * Every model-backed service that has its own provider and model setting. The slug is the ledger's
- * `agent_slug`, so spend and settings share one name. The jev classifiers (C5, C6, C8, C9) are not
- * here: their classifier rows own their transport and model.
+ * `agent_slug`, so spend and settings share one name. Versioned prompts own their model selection separately.
  */
 export const MODEL_SERVICE_SLUGS = [
   'appeal-resolution',
-  'autotagger-agent',
   'chat-generate-title',
   'copyright-appeal-recommendation',
   'copyright-email-intake',
@@ -17,7 +15,6 @@ export const MODEL_SERVICE_SLUGS = [
   'copyright-submission-guidance',
   'dispute-resolution',
   'report-judgement',
-  'story-post',
 ] as const
 export type ModelServiceSlug = (typeof MODEL_SERVICE_SLUGS)[number]
 

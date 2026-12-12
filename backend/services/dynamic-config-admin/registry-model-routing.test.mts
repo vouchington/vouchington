@@ -21,6 +21,15 @@ describe('ai-model-routing registry entry', () => {
     expect(() => entry().validate?.(fields)).not.toThrow()
   })
 
+  it.each(['autotagger_agent', 'story_post'])('omits the versioned %s model', prefix => {
+    for (const suffix of ['model', 'provider']) {
+      const field = `${prefix}_${suffix}`
+      expect(defaults()).not.toHaveProperty(field)
+      expect(entry().fields).not.toHaveProperty(field)
+      expect(entry().config.fieldTypes).not.toHaveProperty(field)
+    }
+  })
+
   it('is editable by developers only and describes every field', () => {
     const registered = entry()
     expect(registered.access.update_roles).toEqual(['developer'])
@@ -32,8 +41,8 @@ describe('ai-model-routing registry entry', () => {
   it('accepts switching a service to a priced OpenAI model', () => {
     const fields = {
       ...defaults(),
-      [providerFieldName('story-post')]: 'openai',
-      [modelFieldName('story-post')]: 'gpt-6-luna',
+      [providerFieldName('chat-generate-title')]: 'openai',
+      [modelFieldName('chat-generate-title')]: 'gpt-6-luna',
     }
     expect(() => entry().validate?.(fields)).not.toThrow()
   })

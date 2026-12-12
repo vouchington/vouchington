@@ -2,8 +2,8 @@ import { AUTOTAGGER_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/us
 import { buildSystemUserUpsertSQL } from './utils/system-user-seed.mts'
 
 const CLASSIFIER_SLUG = 'tagging'
-const MODEL_NAME = 'gpt-6-luna'
-const MODEL_PROVIDER = 'openai'
+const MODEL_CLASS = 'openai/luna'
+const MODEL_VERSION = '6'
 const DEFAULT_LOWER_THRESHOLD = '0.1500'
 const DEFAULT_UPPER_THRESHOLD = '0.6500'
 
@@ -51,18 +51,18 @@ WHERE classifier_id = (SELECT id FROM classifiers WHERE slug = '${CLASSIFIER_SLU
   AND deleted_at IS NULL
   AND (
     MD5(prompt) != MD5($tagging_prompt$${PROMPT}$tagging_prompt$)
-    OR model_name != '${MODEL_NAME}'
-    OR model_provider != '${MODEL_PROVIDER}'
+    OR model_class != '${MODEL_CLASS}'
+    OR model_version IS DISTINCT FROM '${MODEL_VERSION}'
     OR default_lower_threshold != ${DEFAULT_LOWER_THRESHOLD}
     OR default_upper_threshold != ${DEFAULT_UPPER_THRESHOLD}
   );
 
 INSERT INTO classifier_prompt_versions (
-  classifier_id, prompt, model_name, model_provider,
+  classifier_id, prompt, model_class, model_version,
   default_lower_threshold, default_upper_threshold, activated_at, created_by_id
 )
 SELECT
-  c.id, $tagging_prompt$${PROMPT}$tagging_prompt$, '${MODEL_NAME}', '${MODEL_PROVIDER}',
+  c.id, $tagging_prompt$${PROMPT}$tagging_prompt$, '${MODEL_CLASS}', '${MODEL_VERSION}',
   ${DEFAULT_LOWER_THRESHOLD}, ${DEFAULT_UPPER_THRESHOLD}, CURRENT_TIMESTAMP, u.id
 FROM classifiers c
 JOIN users u ON u.username = '${AUTOTAGGER_CLASSIFIER_SYSTEM_USERNAME}' AND u.platform_account_kind = 'system'
@@ -74,8 +74,8 @@ AND NOT EXISTS (
     AND pv.deactivated_at IS NULL
     AND pv.deleted_at IS NULL
     AND MD5(pv.prompt) = MD5($tagging_prompt$${PROMPT}$tagging_prompt$)
-    AND pv.model_name = '${MODEL_NAME}'
-    AND pv.model_provider = '${MODEL_PROVIDER}'
+    AND pv.model_class = '${MODEL_CLASS}'
+    AND pv.model_version = '${MODEL_VERSION}'
     AND pv.default_lower_threshold = ${DEFAULT_LOWER_THRESHOLD}
     AND pv.default_upper_threshold = ${DEFAULT_UPPER_THRESHOLD}
 );`

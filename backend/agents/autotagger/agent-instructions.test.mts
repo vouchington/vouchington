@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { classifierStructuralText } from '@agents/classifiers/safe-content'
-import { AUTOTAGGER_AGENT_INSTRUCTIONS, buildAutotaggerAgentInput } from './agent-instructions.mts'
+import { getActiveAgentPrompt } from '@services/classifiers/agent-prompt'
+import { AUTOTAGGER_AGENT_SLUG } from '@voucha/types/entities/autotagger-agent'
+import { buildAutotaggerAgentInput } from './agent-instructions.mts'
 
 const state = classifierStructuralText('The post text.')
 const candidates = [
@@ -33,10 +35,11 @@ describe('buildAutotaggerAgentInput', () => {
   })
 })
 
-describe('AUTOTAGGER_AGENT_INSTRUCTIONS', () => {
-  it('asks for facts only, through the two tools', () => {
-    expect(AUTOTAGGER_AGENT_INSTRUCTIONS).toContain('lookup_candidate_topics')
-    expect(AUTOTAGGER_AGENT_INSTRUCTIONS).toContain('submit_topics')
-    expect(AUTOTAGGER_AGENT_INSTRUCTIONS).toContain('never invent an id')
+describe('active autotagger agent instructions', () => {
+  it('asks for facts only, through the two tools', async () => {
+    const { prompt } = await getActiveAgentPrompt(AUTOTAGGER_AGENT_SLUG)
+    expect(prompt).toContain('lookup_candidate_topics')
+    expect(prompt).toContain('submit_topics')
+    expect(prompt).toContain('never invent an id')
   })
 })
