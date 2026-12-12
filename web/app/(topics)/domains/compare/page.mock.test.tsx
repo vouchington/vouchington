@@ -90,6 +90,14 @@ describe('DomainsComparePage natural-key URL', () => {
     expect(compare).toHaveBeenCalledWith(['EXAMPLE.COM'])
   })
 
+  it('redirects to unique canonical hostnames in request order', async () => {
+    await expect(
+      DomainsComparePage({
+        searchParams: Promise.resolve({ hostnames: 'TEST.ORG,example.com,EXAMPLE.COM' }),
+      }),
+    ).rejects.toThrow('permanentRedirect:/domains/compare?hostnames=test.org%2Cexample.com')
+  })
+
   it('resets picker chips when comparison navigation changes and returns', async () => {
     const page = (hostnames: string) =>
       DomainsComparePage({ searchParams: Promise.resolve({ hostnames }) })

@@ -16,11 +16,26 @@ rule:
   any:
     - all:
         - kind: string
-        - regex: "communities/[^/?]+\\?(?:[^'\"]*&)?post=pending"
+        - regex: "communities/[^/?]+(?:/posts)?\\?(?:[^'\"]*&)?post=pending"
     - all:
         - kind: template_string
-        - regex: "communities/[^/?]+\\?(?:.*&)?post=pending"
+        - regex: "communities/(?:\\$\\{[^}]*\\}|[^/?])+(?:/posts)?\\?(?:.*&)?post=pending"
 examples:
+  - code: export const href = '/communities/rewards/posts?post=pending'
+    isValid: false
+    file: web/components/posts/removed-path.tsx
+  - code: export const href = `/communities/${community?.slug}?post=pending`
+    isValid: false
+    file: web/components/posts/optional-slug.tsx
+  - code: export const href = `/communities/${slug ?? fallback}/posts?post=pending`
+    isValid: false
+    file: web/components/posts/fallback-slug.tsx
+  - code: export const href = '/communities/rewards/posts?post=published'
+    isValid: true
+    file: web/components/posts/published-posts.tsx
+  - code: export const href = `/communities/${community?.slug ?? fallback}?post=published`
+    isValid: true
+    file: web/components/posts/published-template.tsx
   - code: "export const href = '/communities/rewards?post=pending'"
     isValid: false
     file: 'web/components/posts/stale-pending-path.ts'
