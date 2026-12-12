@@ -11,44 +11,18 @@ import { scanAndUnlinkKeys, type ScanAndUnlinkKeysClient } from 'valkyries'
 
 const OBLITERATE_CONCURRENCY = 8
 
-/**
- * GlideMQ dead-letter queue support was removed (no queue configures `deadLetterQueue` anymore),
- * so these names have no live producer or consumer. The list is retained here — and only here —
- * so `flushQueues()` can still clean up any `glide:{name}:*` keys a DLQ wrote before removal;
- * removal is not retroactive to keys already in Valkey.
- */
-const LEGACY_DEAD_LETTER_QUEUE_NAMES = [
-  'account-data-requests-dlq',
-  'activitypub-delivery-dlq',
-  'admin-imports-dlq',
-  'bluesky-follow-propagation-dlq',
-  'emails-dlq',
-  'entity-listeners-dlq',
-  'follower-distributions-dlq',
-  'memberships-dlq',
-  'notifications-dlq',
-] as const
-
-/**
- * Every queue name this instance's `queues` flush touches: every policy-managed or universal live
- * worker queue plus each legacy DLQ retained only to clean up pre-removal orphaned keys.
- */
-export function getQueueFlushTargetNames(): string[] {
-  return [...allLiveWorkerQueueNames(), ...LEGACY_DEAD_LETTER_QUEUE_NAMES]
-}
-
 export function getQueueFlushTargetPrefixes(
   prefix: string | undefined = workerQueuePrefix,
 ): string[] {
   const namespace = prefix ?? 'glide'
   return [
-    ...[...new Set(getQueueFlushTargetNames())].map(name => `${namespace}:{${name}}:`),
+    ...[...new Set(allLiveWorkerQueueNames())].map(name => `${namespace}:{${name}}:`),
     `${namespace}:usage:`,
   ]
 }
 
 /**
- * Obliterates every live queue and every legacy DLQ (jobs, streams, scheduler state — all
+ * Obliterates every live queue (jobs, streams, scheduler state — all
  * queue-owned keys), then separately SCAN+UNLINKs `glide:usage:*` keys, since usage-tracking keys
  * are written by GlideMQ but aren't covered by any single queue's `obliterate()`.
  *
@@ -64,7 +38,7 @@ export async function flushQueues(
   client: ScanAndUnlinkKeysClient = workerQueueCommandClient,
 ): Promise<{ concern: 'queues'; keysRemoved: number | null }> {
   signal?.throwIfAborted()
-  const targets = getQueueFlushTargetNames().map(name => createMaintenanceQueue(name))
+  const targets = allLiveWorkerQueueNames().map(name => createMaintenanceQueue(name))
   let obliterateError: Error | undefined
 
   try {

@@ -31,11 +31,7 @@ export async function getUserRateLimitContext(userId: string): Promise<TrustTier
     try {
       const context = JSON.parse(cached) as {
         membershipPlan?: TrustTierContext['membershipPlan']
-        membershipExpiresAt?: string | null
-      }
-      if (context.membershipPlan && !('membershipExpiresAt' in context)) {
-        await rateLimitContextCache.delete(userId)
-        return await fetchRateLimitContext(userId)
+        membershipExpiresAt: string | null
       }
       const membershipExpiresAt = context.membershipExpiresAt
         ? new Date(context.membershipExpiresAt)

@@ -7,28 +7,16 @@ const requestWithAcceptLanguage = (acceptLanguage: string | null): Request =>
   })
 
 describe('resolveEdgeUiLocale', () => {
-  it('falls back to DEFAULT_UI_LOCALE with no session payload and no Accept-Language', () => {
-    expect(resolveEdgeUiLocale(requestWithAcceptLanguage(null), null)).toBe('en')
+  it('falls back to DEFAULT_UI_LOCALE without Accept-Language', () => {
+    expect(resolveEdgeUiLocale(requestWithAcceptLanguage(null))).toBe('en')
   })
 
-  it('uses Accept-Language when there is no session payload', () => {
-    expect(resolveEdgeUiLocale(requestWithAcceptLanguage('en-US'), null)).toBe('en')
+  it('uses Accept-Language', () => {
+    expect(resolveEdgeUiLocale(requestWithAcceptLanguage('fr-CA'))).toBe('fr')
   })
 
   it('falls back to DEFAULT_UI_LOCALE when Accept-Language matches no supported locale', () => {
-    expect(resolveEdgeUiLocale(requestWithAcceptLanguage('de, it'), null)).toBe('en')
-  })
-
-  it('prefers a supported session uil claim over Accept-Language', () => {
-    expect(resolveEdgeUiLocale(requestWithAcceptLanguage('fr'), { uid: 'user-1', uil: 'en' })).toBe(
-      'en',
-    )
-  })
-
-  it('falls through to Accept-Language when the session uil claim is unsupported', () => {
-    expect(resolveEdgeUiLocale(requestWithAcceptLanguage('en'), { uid: 'user-1', uil: 'de' })).toBe(
-      'en',
-    )
+    expect(resolveEdgeUiLocale(requestWithAcceptLanguage('de, it'))).toBe('en')
   })
 })
 

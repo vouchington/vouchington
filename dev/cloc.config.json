@@ -122,7 +122,6 @@
     "renovate.json",
     "selene.toml",
     "sgconfig.yml",
-    "sonar-project.properties",
     "tsconfig.json",
     "vitest.config.mts"
   ],

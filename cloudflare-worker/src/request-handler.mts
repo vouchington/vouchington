@@ -163,7 +163,7 @@ export async function fetchInner(
       ip,
       isProduction,
       isRsc,
-      lang: resolveCacheUiLocale(request, pathname, cachePolicy.audience, sessionCachePayload),
+      lang: resolveCacheUiLocale(request, pathname, cachePolicy.audience),
       method,
       requestId,
       target,
