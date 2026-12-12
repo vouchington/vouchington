@@ -23,6 +23,14 @@ export function communityCandidateSortTail(
     LIMIT ${limit + 1}`
     case 'members':
       return cursorScore !== undefined && cursorId !== undefined
+        ? sql` AND (counts.member_count, counts.community_id) < (${cursorScore}, ${cursorId})
+    ORDER BY counts.member_count DESC, counts.community_id DESC
+    LIMIT ${limit + 1}`
+        : sql`
+    ORDER BY counts.member_count DESC, counts.community_id DESC
+    LIMIT ${limit + 1}`
+    case 'discovery':
+      return cursorScore !== undefined && cursorId !== undefined
         ? // The cursor contains only public counts. Recover the rank by a single visible key
           // in the same snapshot, falling back to the raw count for a new or removed anchor.
           sql` AND (counts.discovery_score, counts.community_id) < (COALESCE((
@@ -39,11 +47,15 @@ export function communityCandidateSortTail(
       return virtualSubscriptionTail(cursorScore, cursorId, limit, listedVirtual)
     case 'trending':
       return cursorScore !== undefined && cursorId !== undefined
-        ? sql` AND (trending.trending_score, trending.id) < (${cursorScore}, ${cursorId})
-    ORDER BY trending.trending_score DESC, trending.id DESC
-    LIMIT ${limit + 1}`
+        ? sql` AND (trending.rank_score, trending.id) < (COALESCE((
+            SELECT anchor.rank_score FROM mv_trending_communities anchor
+            JOIN communities c ON c.id = anchor.id
+            WHERE anchor.id = ${cursorId} AND c.deleted_at IS NULL`.append(visibility)
+            .append(sql`), ${cursorScore}), ${cursorId})
+    ORDER BY trending.rank_score DESC, trending.id DESC
+    LIMIT ${limit + 1}`)
         : sql`
-    ORDER BY trending.trending_score DESC, trending.id DESC
+    ORDER BY trending.rank_score DESC, trending.id DESC
     LIMIT ${limit + 1}`
     default:
       return assertNever(sort, 'Unknown community sort')
@@ -75,11 +87,13 @@ export function communitySelectedSortOrder(sort: CommunitySortMode): SQLStatemen
     case 'name':
       return sql` ORDER BY selected.name ASC, selected.id ASC`
     case 'members':
+      return sql` ORDER BY selected.member_count DESC, selected.id DESC`
+    case 'discovery':
       return sql` ORDER BY selected.discovery_score DESC, selected.id DESC`
     case 'virtual_subscriptions':
       return sql` ORDER BY selected.virtual_subscription_count DESC, selected.id DESC`
     case 'trending':
-      return sql` ORDER BY selected.trending_score DESC, selected.id DESC`
+      return sql` ORDER BY selected.rank_score DESC, selected.id DESC`
     default:
       return assertNever(sort, 'Unknown community sort')
   }

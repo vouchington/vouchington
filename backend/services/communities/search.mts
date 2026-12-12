@@ -56,8 +56,14 @@ export async function searchCommunities(
   const cursor = parseCommunitySearchCursor(options?.after, sort)
   const listedVirtual = !!options?.hasListItems && sort === 'virtual_subscriptions'
   const includesNewCommunities =
-    !listedVirtual && (sort === 'members' || sort === 'virtual_subscriptions')
-  const rankColumn = sort === 'members' ? 'discovery_score' : 'virtual_subscription_count'
+    !listedVirtual &&
+    (sort === 'members' || sort === 'discovery' || sort === 'virtual_subscriptions')
+  const rankColumn =
+    sort === 'members'
+      ? 'member_count'
+      : sort === 'discovery'
+        ? 'discovery_score'
+        : 'virtual_subscription_count'
   const searchQuery = startCommunityCandidates(
     sort,
     !!options?.hasListItems,

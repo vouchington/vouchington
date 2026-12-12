@@ -58,7 +58,7 @@ export default async function Home() {
     searchParams: { limit: 6, time_range: 'week' },
   }).then(projectTrendingTopics)
   const trendingCommunitiesPromise = getTrendingCommunities({
-    searchParams: { limit: 5, sort: 'members' },
+    searchParams: { limit: 5, sort: 'discovery' },
   }).then(projectTopCommunities)
   const trendingReferralProgramsPromise = getTrendingReferralPrograms({
     searchParams: { limit: 5 },

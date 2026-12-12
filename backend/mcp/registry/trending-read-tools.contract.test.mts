@@ -47,20 +47,18 @@ async function seenUntil(wanted: string[], after: string, pageOf: PageOf): Promi
   return seen
 }
 
-describe('discover_communities.search sort trending — real DB', () => {
+describe('discover_communities.search discovery and trending sorts — real DB', () => {
   const random = createRandomString(8).toLowerCase()
   let caller: Caller
   let high: { id: string }
   let low: { id: string }
   let hidden: { id: string }
 
-  const trending = (args: Record<string, unknown> = {}) =>
-    callStructuredMcpTool(
-      caller,
-      'discover_communities',
-      optionArgs('search', { sort: 'trending', ...args }),
-      ['communities:read'],
-    ) as Promise<Page<McpCommunityEntry>>
+  const search = (args: Record<string, unknown>) =>
+    callStructuredMcpTool(caller, 'discover_communities', optionArgs('search', args), [
+      'communities:read',
+    ]) as Promise<Page<McpCommunityEntry>>
+  const trending = (args: Record<string, unknown>) => search({ sort: 'trending', ...args })
   /** Community entries nest the community; the REST rows carry the id directly. */
   const withId = (page: Page<McpCommunityEntry>): Page => ({
     ...page,
@@ -83,6 +81,7 @@ describe('discover_communities.search sort trending — real DB', () => {
     const owner = await createTestUser()
     const community = await insertTestCommunity({
       createdById: owner.id,
+      name: `${random} Community ${posts}`,
       slug: `trending-${visibility}-${posts}-${random}`,
       visibility,
     })
@@ -118,6 +117,25 @@ describe('discover_communities.search sort trending — real DB', () => {
       createCommunity('private', 4, 2),
     ])
     await refreshMaterializedViewForTest('mv_trending_communities')
+  })
+
+  it('pages public discovery results with the same cursor and counts as REST', async () => {
+    await refreshMaterializedViewForTest('mv_community_search_counts')
+    const args = { q: random, sort: 'discovery', limit: 1 }
+    const first = await search(args)
+    const { body } = await createRequest().get('/api/v1/communities').query(args).expect(200)
+    expect(first.results).toMatchObject([
+      { community: { id: high.id }, metrics: { member_count: 2 } },
+    ])
+    expect(body.results).toMatchObject([{ id: high.id }])
+    expect(first.page_info).toEqual(body.page_info)
+    expect(first.page_info.has_next_page).toBe(true)
+    const second = await search({ ...args, after: body.page_info.end_cursor })
+    expect(second.results).toMatchObject([
+      { community: { id: low.id }, metrics: { member_count: 1 } },
+    ])
+    expect(second.page_info.has_next_page).toBe(false)
+    expect(await search({ ...args, after: 'not-a-cursor' })).toEqual(INVALID_CURSOR)
   })
 
   it('ranks a public community by its reviewed posts and members, like REST', async () => {

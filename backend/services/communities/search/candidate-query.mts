@@ -4,7 +4,7 @@ import { startTrendingCommunityCandidates } from './trending-candidates.mts'
 import { appendCommunityTextProbe } from './text-filter.mts'
 import type { CommunitySearchCursor } from './cursor.mts'
 
-type RankColumn = 'discovery_score' | 'virtual_subscription_count'
+type RankColumn = 'member_count' | 'discovery_score' | 'virtual_subscription_count'
 
 export function startCommunityCandidates(
   sort: CommunitySortMode,

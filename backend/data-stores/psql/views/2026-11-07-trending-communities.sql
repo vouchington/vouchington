@@ -37,7 +37,7 @@ WITH recent_posts AS (
   WHERE relation.deleted_at IS NULL
     AND relation.created_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'
   GROUP BY relation.object_id
-)
+), activity AS (
 SELECT
   community.id,
   (
@@ -51,9 +51,15 @@ JOIN communities community ON community.id = recent_posts.community_id
 LEFT JOIN members ON members.community_id = community.id
 LEFT JOIN recent_follows ON recent_follows.community_id = community.id
 LEFT JOIN recent_mutes ON recent_mutes.community_id = community.id
-WHERE community.deleted_at IS NULL AND community.visibility = 'public';
+WHERE community.deleted_at IS NULL AND community.visibility = 'public'
+)
+SELECT activity.id, activity.trending_score,
+  activity.trending_score + COALESCE(classifier.boost, 0) AS rank_score
+FROM activity
+LEFT JOIN view_community_classifier_boosts classifier ON classifier.community_id = activity.id;
 
 CREATE UNIQUE INDEX idx_mv_trending_communities__id ON mv_trending_communities (id);
 CREATE INDEX idx_mv_trending_communities__ranking
-  ON mv_trending_communities (trending_score DESC, id DESC);
+  ON mv_trending_communities (rank_score DESC, id DESC);
 COMMENT ON MATERIALIZED VIEW mv_trending_communities IS 'Rolling 30-day community scores, refreshed on the PostgreSQL materialized-view schedule.';
+COMMENT ON COLUMN mv_trending_communities.rank_score IS 'Rolling activity score plus the active classifier weight at refresh time.';

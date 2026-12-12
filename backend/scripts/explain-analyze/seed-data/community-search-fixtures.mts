@@ -26,7 +26,7 @@ export async function getCommunityMemberRankingTail(): Promise<{ id: string; sco
     FROM mv_community_search_counts counts
     JOIN communities c ON c.id = counts.community_id
     WHERE c.deleted_at IS NULL AND c.visibility = 'public'
-    ORDER BY counts.discovery_score ASC, counts.community_id ASC LIMIT 2`,
+    ORDER BY counts.member_count ASC, counts.community_id ASC LIMIT 2`,
   )
   return rows
 }

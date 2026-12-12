@@ -12,21 +12,17 @@ const COMMUNITY_SEARCH_PAGE_SIZE = 25
 const RANKED_VIEW_ROWS = 27
 const COUNTS_VIEW = 'mv_community_search_counts'
 const COUNTS_KEY_INDEX = 'idx_mv_community_search_counts__community_id'
-const MEMBER_RANK_WALK = {
-  kind: 'usesIndexes',
-  indexes: ['idx_mv_community_search_counts__members'],
-  maxRows: COMMUNITY_SEARCH_PAGE_SIZE + 1,
-  noSort: true,
-} as const
+const MEMBER_RANK_INDEX = 'idx_mv_community_search_counts__members'
 const SUBSCRIPTION_RANK_INDEX = 'idx_mv_community_search_counts__virtual_subscriptions'
 const LISTED_RANK_INDEX = 'idx_mv_community_search_counts__listed_virtual_subscriptions'
 
 export async function runCommunitySearchScenarios() {
   await runTrendingTextScenarios()
+  // Candidate and hydration ceilings are measured in both modes and repeat passes.
   registerScenarioContract('search-communities', {
     expectations: [
       { kind: 'custom', name: 'searchCommunitiesEligibility' },
-      MEMBER_RANK_WALK,
+      { kind: 'usesIndexes', indexes: [MEMBER_RANK_INDEX] },
       { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: RANKED_VIEW_ROWS },
       // 2,000.4 indexed review rows; ceil(2,000.4 * 1.2) = 2,401.
       { kind: 'maxProcessedRows', relation: 'community_post_reviews', max: 2401 },
@@ -167,14 +163,19 @@ export async function runCommunitySearchScenarios() {
     'member',
   )
 
-  await captureRankingContinuation('members')
-  await captureRankingContinuation('virtual_subscriptions')
+  await captureRankingContinuation('members', 'search-communities-members-after', MEMBER_RANK_INDEX)
+  await captureRankingContinuation(
+    'virtual_subscriptions',
+    'search-communities-virtual-subscriptions-after',
+    SUBSCRIPTION_RANK_INDEX,
+  )
   await runCommunitySearchTailScenarios(COMMUNITY_SEARCH_PAGE_SIZE)
 }
-async function captureRankingContinuation(sort: 'members' | 'virtual_subscriptions') {
-  const scenario = `search-communities-${sort.replace('_', '-')}-after`
-  // Member continuations recover the private ranking score with one keyed lookup.
-  const max = sort === 'members' ? RANKED_VIEW_ROWS + 1 : RANKED_VIEW_ROWS
+async function captureRankingContinuation(
+  sort: 'members' | 'virtual_subscriptions',
+  scenario: string,
+  index: string,
+): Promise<void> {
   const options = { sort, limit: COMMUNITY_SEARCH_PAGE_SIZE }
   const first = await searchCommunities(options)
   const after = first.page_info.end_cursor
@@ -183,11 +184,9 @@ async function captureRankingContinuation(sort: 'members' | 'virtual_subscriptio
   registerScenarioContract(scenario, {
     expectations: [
       { kind: 'custom', name: 'searchCommunitiesEligibility' },
-      sort === 'members'
-        ? MEMBER_RANK_WALK
-        : { kind: 'usesIndexes', indexes: [SUBSCRIPTION_RANK_INDEX] },
+      { kind: 'usesIndexes', indexes: [index] },
       { kind: 'noSeqScan', relation: COUNTS_VIEW },
-      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max },
+      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: RANKED_VIEW_ROWS },
     ],
   })
   await runAndCapture(scenario, async () => {

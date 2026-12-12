@@ -8,7 +8,7 @@ import { randomSuffix } from 'vouchington-tooling/playwright'
 
 /**
  * Explore Communities page tests.
- * Tests the /communities page with sort=members (default), search, and metrics display.
+ * Tests the /communities page with sort=discovery (default), search, and metrics display.
  */
 
 let COMMUNITY_SLUG = ''
@@ -53,12 +53,17 @@ test.describe('Explore Communities Page', () => {
       await expect(page.getByTestId('communities-page-heading')).toBeVisible()
     })
 
-    test('shows sort filter options', async ({ page }) => {
+    test('defaults to Discovery and lets readers switch to Most Members', async ({ page }) => {
       await navigateTo(page, '/communities')
 
-      await page.getByTestId('list-filters-sort-trigger').press(' ')
-      await expect(page.getByTestId('list-filters-sort-option-members')).toBeVisible()
+      const trigger = page.getByTestId('list-filters-sort-trigger')
+      await expect(trigger).toHaveText('Discovery')
+      await trigger.press(' ')
+      await expect(page.getByTestId('list-filters-sort-option-discovery')).toBeVisible()
       await expect(page.getByTestId('list-filters-sort-option-name')).toBeVisible()
+      await page.getByTestId('list-filters-sort-option-members').click()
+      await expect(page).toHaveURL(/sort=members/)
+      await expect(trigger).toHaveText('Most Members')
     })
 
     test('name sort dropdown updates URL', async ({ page }) => {

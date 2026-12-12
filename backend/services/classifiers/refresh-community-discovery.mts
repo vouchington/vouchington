@@ -7,7 +7,7 @@ import {
 } from './moderator-evals-config.mts'
 
 /** Publish one indexed ordering for every reader. Settings expire before the connection returns to the pool. */
-export async function refreshCommunityDiscovery(): Promise<void> {
+export async function refreshCommunityDiscovery(sort: 'discovery' | 'trending'): Promise<void> {
   await moderatorEvalsConfig.waitForInitialization()
   await using tx = await beginTransaction()
   await tx(sql`
@@ -17,7 +17,9 @@ export async function refreshCommunityDiscovery(): Promise<void> {
            set_config('voucha.pro_slots', ${String(classifierSlotLimit('pro'))}, true)
   `)
   await tx(
-    '/* refreshCommunityDiscovery */ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_community_search_counts',
+    sort === 'trending'
+      ? '/* refreshCommunityDiscovery */ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_trending_communities'
+      : '/* refreshCommunityDiscovery */ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_community_search_counts',
   )
   await tx.commit()
 }

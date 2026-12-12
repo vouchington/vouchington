@@ -14078,6 +14078,7 @@
 {"alias":"extracted.asides.aboutVouchaAside.realDataFromRealPeopleBrowse_94b6ed2c","consumer":"web","pattern":"/communities"},
 {"alias":"extracted.communities.communityCard.joined_69318b0c","consumer":"web","pattern":"/communities"},
 {"alias":"extracted.communities.communityCard.private_c63eb672","consumer":"web","pattern":"/communities"},
+{"alias":"extracted.communities.communityFilters.discovery","consumer":"web","pattern":"/communities"},
 {"alias":"extracted.communities.communityFilters.mostMembers_e7693c16","consumer":"web","pattern":"/communities"},
 {"alias":"extracted.communities.communityFilters.nameAZ_cc664106","consumer":"web","pattern":"/communities"},
 {"alias":"extracted.communities.communityFilters.searchByTextOrTopic_a76eda0f","consumer":"web","pattern":"/communities"},

@@ -21,3 +21,18 @@ LEFT JOIN view_memberships entitlement ON entitlement.id = m.id
 
 COMMENT ON VIEW view_community_classifier_slots IS
   'Current allocation and paid plan. A null position means the assignment is ineligible. Compare the one-based position to the current plan limit.';
+
+CREATE OR REPLACE VIEW view_community_classifier_boosts AS
+WITH settings AS (
+  -- Only the scheduled refresh provides settings. Bootstrap and unconfigured refreshes apply no boost.
+  SELECT COALESCE(NULLIF(current_setting('voucha.discovery_boost', true), '')::int, 0) AS boost,
+    NULLIF(current_setting('voucha.plus_slots', true), '')::int AS plus_slots,
+    NULLIF(current_setting('voucha.pro_slots', true), '')::int AS pro_slots
+)
+SELECT slot.community_id, settings.boost
+FROM view_community_classifier_slots slot CROSS JOIN settings
+WHERE settings.boost > 0 AND slot.eligible_position <= CASE slot.plan
+  WHEN 'plus' THEN settings.plus_slots WHEN 'pro' THEN settings.pro_slots ELSE 0 END;
+
+COMMENT ON VIEW view_community_classifier_boosts IS
+  'Active classifier weights for discovery and trending refreshes. Empty outside a configured refresh transaction.';

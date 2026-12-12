@@ -27,7 +27,7 @@ export async function runTrendingTextScenarios(): Promise<void> {
       throw new Error('Trending first page changed identity or order')
   })
 
-  registerWalk('search-communities-text-trending-after')
+  registerWalk('search-communities-text-trending-after', true)
   await runAndCapture('search-communities-text-trending-after', async () => {
     const page = await searchCommunities({ ...options, after: first.page_info.end_cursor! })
     if (
@@ -40,7 +40,7 @@ export async function runTrendingTextScenarios(): Promise<void> {
 
   const { rows } = await read<{ id: string; trending_score: number }>(
     `/* trendingSearchEndCursor */ SELECT id, trending_score FROM mv_trending_communities
-     ORDER BY trending_score ASC, id ASC LIMIT 1`,
+     ORDER BY rank_score ASC, id ASC LIMIT 1`,
   )
   const last = rows[0]
   if (!last) throw new Error('Trending fixture is empty')
@@ -56,14 +56,22 @@ export async function runTrendingTextScenarios(): Promise<void> {
   })
 }
 
-function registerWalk(id: string): void {
+function registerWalk(id: string, continuation = false): void {
   registerScenarioContract(id, {
     expectations: [
       {
         kind: 'usesIndexes',
-        indexes: [RANKING_INDEX, 'idx_mv_community_search_counts__community_id'],
+        indexes: [
+          RANKING_INDEX,
+          'idx_mv_community_search_counts__community_id',
+          ...(continuation ? ['idx_mv_trending_communities__id'] : []),
+        ],
       },
-      { kind: 'maxProcessedRows', relation: 'mv_trending_communities', max: LIMIT + 1 },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'mv_trending_communities',
+        max: LIMIT + 1 + Number(continuation),
+      },
       { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: LIMIT + 1 },
       { kind: 'custom', name: 'communityTextCandidates' },
     ],

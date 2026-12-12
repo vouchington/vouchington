@@ -84,7 +84,12 @@ vi.mock(import('@/components/communities/community-filters'), () => ({
 }))
 
 vi.mock(import('@/components/communities/community-list'), () => ({
-  CommunityList: () => <div data-testid='community-list' />,
+  CommunityList: ({ nextPageParams }) => (
+    <div
+      data-testid='community-list'
+      data-sort={nextPageParams?.sort}
+    />
+  ),
 }))
 
 vi.mock(import('@/components/ui/breadcrumb'), () => ({
@@ -169,6 +174,16 @@ describe('CommunitiesPage', () => {
     expect(link).toBeInTheDocument()
     expect(link.getAttribute('href')).toBe('/communities/create')
   })
+
+  it.each([undefined, 'discovery', 'members', 'name'])(
+    'keeps sort %s across directory pages',
+    async sort => {
+      render(await CommunitiesPage({ searchParams: Promise.resolve({ sort }) }))
+      const expectedSort = sort ?? 'discovery'
+      expect(mockGetCommunities).toHaveBeenCalledWith({ searchParams: { sort: expectedSort } })
+      expect(screen.getByTestId('community-list')).toHaveAttribute('data-sort', expectedSort)
+    },
+  )
 
   it('redirects invalid sort param to clean URL', async () => {
     await expect(

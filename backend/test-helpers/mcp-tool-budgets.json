@@ -75,8 +75,8 @@
       },
       "discover_communities": {
         "measured": {
-          "list": 4532,
-          "core": 1502
+          "list": 4491,
+          "core": 1461
         },
         "max": {
           "list": 5000,

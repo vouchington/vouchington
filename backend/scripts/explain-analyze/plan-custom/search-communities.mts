@@ -26,8 +26,12 @@ import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 // grows.
 const SEARCH_COMMUNITIES_SCENARIOS = new Set([
   'search-communities',
+  'search-communities-discovery',
+  'search-communities-discovery-after',
   'search-communities-has-list-items',
   'search-communities-member',
+  'search-communities-trending',
+  'search-communities-trending-after',
   'search-communities-members-after',
   'search-communities-text',
   'search-communities-text-members',
