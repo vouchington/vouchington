@@ -11,13 +11,16 @@ import {
   type LandingPageAnalyticsRow,
 } from './analytics-sql.mts'
 import { getLandingPageAnalyticsQueryDeadlineMs } from './config.mts'
+import { emptyLandingPageAnalytics } from './empty-analytics.mts'
 import type {
   ComputedLandingPageAnalytics,
   LandingPageAnalyticsAggregates,
   LandingPageItemClickStats,
 } from './types.mts'
 
-async function readItemTypes(itemIds: string[]): Promise<Map<string, string>> {
+async function readItemTypes(rawItemIds: string[]): Promise<Map<string, string>> {
+  // A click's target id is client-supplied text; only UUIDs can name a stored item.
+  const itemIds = rawItemIds.filter(isUUID)
   if (itemIds.length === 0) return new Map()
   const { rows } = await read(sql`/* computeLandingPageAnalytics:itemTypes */
     SELECT id, item_type
@@ -25,18 +28,6 @@ async function readItemTypes(itemIds: string[]): Promise<Map<string, string>> {
     WHERE id = ANY(${itemIds}::uuid[])
   `)
   return new Map((rows as Array<{ id: string; item_type: string }>).map(r => [r.id, r.item_type]))
-}
-
-export function emptyLandingPageAnalytics(): LandingPageAnalyticsAggregates {
-  return {
-    total_visits: 0,
-    total_clicks: 0,
-    ctr: 0,
-    unique_visitors: 0,
-    item_clicks: [],
-    daily_stats: [],
-    utm_sources: [],
-  }
 }
 
 /**

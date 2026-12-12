@@ -24,6 +24,9 @@ export type LandingPageAnalyticsRow = {
  * unique visitors, the daily series and the UTM breakdown cover the last
  * LANDING_PAGE_ANALYTICS_RECENT_WINDOW_DAYS days.
  */
+/** Most per-item click rows one result carries; a page holds far fewer items. */
+export const LANDING_PAGE_ANALYTICS_ITEM_CLICKS_LIMIT = 1000
+
 export function buildLandingPageAnalyticsSql(utmSourcesLimit: number): string {
   assert(
     Number.isInteger(utmSourcesLimit) && utmSourcesLimit > 0,
@@ -72,6 +75,8 @@ item_clicks AS (
   FROM page_clicks
   WHERE target_kind = 'item' AND target_id IS NOT NULL
   GROUP BY target_id
+  ORDER BY 2 DESC
+  LIMIT ${LANDING_PAGE_ANALYTICS_ITEM_CLICKS_LIMIT}
 )
 SELECT
   'totals' AS kind,
