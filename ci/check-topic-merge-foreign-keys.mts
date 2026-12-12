@@ -1,4 +1,4 @@
-import type { SchemaSnapshot } from 'vouchington-tooling/pg-schema-snapshot'
+import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
 
 import { derivedReferences } from '../backend/services/topics/merge-derived-references.mts'
 import {
