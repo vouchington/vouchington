@@ -6,7 +6,6 @@ describe('resolveUiLocale', () => {
     expect(
       resolveUiLocale({
         preferredUiLocale: 'en',
-        sessionUiLocale: null,
         acceptLanguage: 'fr',
       }),
     ).toBe('en')
@@ -15,18 +14,16 @@ describe('resolveUiLocale', () => {
   it('falls back from a regional tag to a supported base UI locale', () => {
     expect(
       resolveUiLocale({
-        preferredUiLocale: null,
-        sessionUiLocale: 'en-US',
+        preferredUiLocale: 'fr-CA',
         acceptLanguage: null,
       }),
-    ).toBe('en')
+    ).toBe('fr')
   })
 
   it('uses Accept-Language only when it matches a supported UI locale', () => {
     expect(
       resolveUiLocale({
         preferredUiLocale: null,
-        sessionUiLocale: null,
         acceptLanguage: 'de, en-US;q=0.9',
       }),
     ).toBe('en')
@@ -36,7 +33,6 @@ describe('resolveUiLocale', () => {
     expect(
       resolveUiLocale({
         preferredUiLocale: 'de',
-        sessionUiLocale: 'ja',
         acceptLanguage: 'zh',
       }),
     ).toBe('en')

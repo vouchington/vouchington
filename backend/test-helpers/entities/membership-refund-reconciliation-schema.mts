@@ -169,16 +169,16 @@ export async function createTestLinkedRefundReceiptRequest(
     )`)
   return { requestKey }
 }
-export async function insertTestLegacyUnlinkedRefundReceipt(
+export async function insertTestDashboardRefundReceipt(
   membershipSourceId: string,
 ): Promise<number> {
-  const result = await write(sql`/* insertTestLegacyUnlinkedRefundReceipt */
+  const result = await write(sql`/* insertTestDashboardRefundReceipt */
     INSERT INTO membership_refunds (
       membership_id, membership_source_id, stripe_refund_id, stripe_charge_id,
       amount_minor_units, currency_code, reason, has_revoked_access, source
     ) VALUES (
-      ${await createTestRetainedMembershipIdentity()}, ${membershipSourceId}, ${`re_legacy_${randomUUID()}`},
-      ${`ch_legacy_${randomUUID()}`}, 100, 'usd', 'other', FALSE, 'stripe_dashboard'
+      ${await createTestRetainedMembershipIdentity()}, ${membershipSourceId}, ${`re_dashboard_${randomUUID()}`},
+      ${`ch_dashboard_${randomUUID()}`}, 100, 'usd', 'other', FALSE, 'stripe_dashboard'
     )`)
   return result.rowCount ?? 0
 }

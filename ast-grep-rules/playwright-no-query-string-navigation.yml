@@ -11,10 +11,6 @@ message: >-
 files:
   - 'playwright/tests/**/*.ts'
   - 'playwright/tests/**/*.mts'
-# Legacy violations. This list only shrinks: replace a file's query-string URLs with control clicks, then delete it here.
-ignores:
-  - 'playwright/tests/admin/reports.spec.mts'
-  - 'playwright/tests/admin/user-warnings.spec.mts'
 rule:
   kind: call_expression
   any:

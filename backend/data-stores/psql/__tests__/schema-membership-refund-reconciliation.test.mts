@@ -11,7 +11,7 @@ import {
   getTestAdministratorRefundRetryState,
   hasExpectedTestMembershipOperationReconciliationDueIndex,
   getTestMembershipRefundOperationLinkNullable,
-  insertTestLegacyUnlinkedRefundReceipt,
+  insertTestDashboardRefundReceipt,
   insertTestLinkedOperationRefundReceipt,
   mutateTestAdministratorRefundRequest,
   mutateTestRefundOperationAttemptAmount,
@@ -93,12 +93,10 @@ describe('membership refund reconciliation schema', () => {
     ).rejects.toMatchObject({ code: '23503' })
   })
 
-  it('accepts legacy unlinked receipts and structurally links new operation receipts', async () => {
+  it('accepts unlinked Stripe Dashboard receipts and links operation receipts', async () => {
     const operation = await createTestAdministratorRefundOperation()
     const { requestKey } = await createTestLinkedRefundReceiptRequest(operation)
-    await expect(insertTestLegacyUnlinkedRefundReceipt(operation.membershipSourceId)).resolves.toBe(
-      1,
-    )
+    await expect(insertTestDashboardRefundReceipt(operation.membershipSourceId)).resolves.toBe(1)
     await expect(
       insertTestLinkedOperationRefundReceipt(operation, `wrong-${randomUUID()}`),
     ).rejects.toMatchObject({ code: '23514' })
