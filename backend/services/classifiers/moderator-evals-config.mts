@@ -2,11 +2,16 @@ import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
 export const MAX_CLASSIFIER_SLOTS = 20
-const defaults = { enabled: false, plus_slots: 2, pro_slots: 5 }
+const defaults = { enabled: false, plus_slots: 2, pro_slots: 5, discovery_boost: 1 }
 
 export const moderatorEvalsConfig = new DynamicConfig({
   key: 'moderator-evals',
-  fieldTypes: { enabled: 'boolean', plus_slots: 'number', pro_slots: 'number' },
+  fieldTypes: {
+    enabled: 'boolean',
+    plus_slots: 'number',
+    pro_slots: 'number',
+    discovery_boost: 'number',
+  },
   defaultFields: defaults,
 })
 
@@ -21,4 +26,17 @@ export function classifierSlotLimit(plan: string | null | undefined): number {
     defaultValue: defaults[field],
     maxValue: MAX_CLASSIFIER_SLOTS,
   })
+}
+
+export const MAX_DISCOVERY_BOOST = 100
+
+export function getDiscoveryBoost(): number {
+  if (!moderatorEvalsEnabled()) return 0
+  const weight = moderatorEvalsConfig.getFields()['discovery_boost']
+  return typeof weight === 'number' &&
+    Number.isInteger(weight) &&
+    weight >= 0 &&
+    weight <= MAX_DISCOVERY_BOOST
+    ? weight
+    : defaults.discovery_boost
 }

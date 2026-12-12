@@ -22,11 +22,11 @@ export function communityCandidateSortTail(
     LIMIT ${limit + 1}`
     case 'members':
       return cursorScore !== undefined && cursorId !== undefined
-        ? sql` AND (counts.member_count, counts.community_id) < (${cursorScore}, ${cursorId})
-    ORDER BY counts.member_count DESC, counts.community_id DESC
+        ? sql` AND (counts.discovery_score, counts.community_id) < (${cursorScore}, ${cursorId})
+    ORDER BY counts.discovery_score DESC, counts.community_id DESC
     LIMIT ${limit + 1}`
         : sql`
-    ORDER BY counts.member_count DESC, counts.community_id DESC
+    ORDER BY counts.discovery_score DESC, counts.community_id DESC
     LIMIT ${limit + 1}`
     case 'virtual_subscriptions':
       return virtualSubscriptionTail(cursorScore, cursorId, limit, listedVirtual)
@@ -68,7 +68,7 @@ export function communitySelectedSortOrder(sort: CommunitySortMode): SQLStatemen
     case 'name':
       return sql` ORDER BY selected.name ASC, selected.id ASC`
     case 'members':
-      return sql` ORDER BY selected.member_count DESC, selected.id DESC`
+      return sql` ORDER BY selected.discovery_score DESC, selected.id DESC`
     case 'virtual_subscriptions':
       return sql` ORDER BY selected.virtual_subscription_count DESC, selected.id DESC`
     case 'trending':

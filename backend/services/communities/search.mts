@@ -57,7 +57,7 @@ export async function searchCommunities(
   const listedVirtual = !!options?.hasListItems && sort === 'virtual_subscriptions'
   const includesNewCommunities =
     !listedVirtual && (sort === 'members' || sort === 'virtual_subscriptions')
-  const rankColumn = sort === 'members' ? 'member_count' : 'virtual_subscription_count'
+  const rankColumn = sort === 'members' ? 'discovery_score' : 'virtual_subscription_count'
   const searchQuery = startCommunityCandidates(
     sort,
     !!options?.hasListItems,
@@ -158,6 +158,7 @@ export async function searchCommunities(
     ', u.id AS owner_id, u.username AS owner_username, (SELECT e.account_type FROM view_embedded_users e WHERE e.id = u.id) AS owner_account_type',
   )
   searchQuery.append(buildCommunityImagePlacementSelect())
+  searchQuery.append(sort === 'members' ? sql`, selected.discovery_score` : sql``)
   if (sort === 'trending') searchQuery.append(sql`, selected.trending_score`)
   searchQuery.append(sql`,
       COALESCE(selected.member_count, 0) AS member_count,
@@ -166,9 +167,15 @@ export async function searchCommunities(
       COALESCE(selected.proxy_follow_count, 0) AS proxy_follow_count,
       COALESCE(selected.proxy_mute_count, 0) AS proxy_mute_count,
       COALESCE(selected.virtual_subscription_count, 0) AS virtual_subscription_count`)
+  // A generic plan can hash every community for a parameterized page size.
+  // Keep hydration to one primary-key lookup for each selected row.
   searchQuery.append(sql`
     FROM candidate_communities selected
-    JOIN communities c ON c.id = selected.id`)
+    JOIN LATERAL (SELECT `)
+  searchQuery.append(communityColumns('hydrated'))
+  searchQuery.append(
+    sql` FROM communities hydrated WHERE hydrated.id = selected.id LIMIT 1) c ON TRUE`,
+  )
   searchQuery.append(sql` LEFT JOIN users u ON u.id = c.created_by_id`)
   searchQuery.append(sql` JOIN LATERAL (
     WITH keyed_metrics AS MATERIALIZED (

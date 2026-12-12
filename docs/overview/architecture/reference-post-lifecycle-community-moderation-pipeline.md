@@ -34,6 +34,12 @@ The moderator evals rollout owner enables `moderator-evals.enabled` only after c
 first. No community gets a slot automatically. The default is off, so deploying the table leaves
 existing dispatch unchanged and hides slot controls.
 
+The homepage and community directory use the member ranking. Every five minutes the community
+search refresh adds `moderator-evals.discovery_boost` points to communities with an active slot.
+Each point has the weight of one member. The default is one point, configurable from zero to 100.
+The displayed count stays unchanged. Slot changes, disabling the rollout and setting the weight
+to zero take effect in discovery on the next successful refresh. Dispatch checks eligibility live.
+
 When enabled, one moderator spends one slot for the whole community. Plus includes two and Pro
 includes five by default. The dispatcher checks the allocation before selecting prompts. A worker
 checks again when claiming a queued run. A lapsed membership stops covering the community and

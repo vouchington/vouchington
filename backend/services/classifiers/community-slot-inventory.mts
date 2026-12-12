@@ -60,30 +60,15 @@ export async function readSlotTarget({
     user_id: string
     slot_number: number
     plan: string | null
-    eligible_ids: string[]
+    eligible_position: number | null
   }>(sql`
     /* readSlotTarget */
-    SELECT target.user_id, target.slot_number, entitlement.plan,
-      ARRAY(
-        SELECT s.community_id
-        FROM community_classifier_slots s
-        JOIN communities c ON c.id = s.community_id
-        JOIN community_members cm ON cm.community_id = s.community_id AND cm.user_id = s.user_id
-        WHERE s.user_id = target.user_id
-          AND cm.removed_at IS NULL AND cm.role IN ('owner', 'moderator')
-          AND c.deleted_at IS NULL AND c.archived_at IS NULL
-        ORDER BY s.slot_number
-        LIMIT ${MAX_CLASSIFIER_SLOTS}
-      ) AS eligible_ids
-    FROM community_classifier_slots target
-    LEFT JOIN users u ON u.id = target.user_id AND u.deleted_at IS NULL
-    LEFT JOIN memberships m ON m.user_id = u.id AND m.projection_ended_at IS NULL
-    LEFT JOIN view_memberships entitlement ON entitlement.id = m.id
-      AND entitlement.status IN ('active', 'past_due')
-    WHERE target.community_id = ${communityId}
+    SELECT user_id, slot_number, plan, eligible_position
+    FROM view_community_classifier_slots
+    WHERE community_id = ${communityId}
   `)
   const owner = rows[0]
   const active =
-    owner?.eligible_ids.slice(0, classifierSlotLimit(owner.plan)).includes(communityId) ?? false
+    owner?.eligible_position != null && owner.eligible_position <= classifierSlotLimit(owner.plan)
   return { owner, active }
 }

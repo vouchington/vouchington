@@ -14975,6 +14975,9 @@ importers:
       '@queues/psql':
         specifier: workspace:^
         version: link:../../queues/psql
+      '@services/classifiers':
+        specifier: workspace:^
+        version: link:../../services/classifiers
       '@services/copyright-notices':
         specifier: workspace:^
         version: link:../../services/copyright-notices
@@ -15000,6 +15003,9 @@ importers:
       '@data-stores/valkey-core':
         specifier: workspace:^
         version: link:../../data-stores/valkey-core
+      '@services/communities':
+        specifier: workspace:^
+        version: link:../../services/communities
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers

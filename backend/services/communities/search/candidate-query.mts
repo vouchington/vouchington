@@ -4,7 +4,7 @@ import { startTrendingCommunityCandidates } from './trending-candidates.mts'
 import { appendCommunityTextProbe } from './text-filter.mts'
 import type { CommunitySearchCursor } from './cursor.mts'
 
-type RankColumn = 'member_count' | 'virtual_subscription_count'
+type RankColumn = 'discovery_score' | 'virtual_subscription_count'
 
 export function startCommunityCandidates(
   sort: CommunitySortMode,
@@ -37,7 +37,7 @@ export function startCommunityCandidates(
         : sql`candidate_communities AS MATERIALIZED ((SELECT c.id, c.name`,
     )
   }
-  query.append(sql`, counts.list_item_count, counts.member_count, counts.virtual_subscription_count,
+  query.append(sql`, counts.list_item_count, counts.member_count, counts.discovery_score, counts.virtual_subscription_count,
     counts.proxy_follow_count, counts.proxy_mute_count`)
   appendCandidateFrom(query, { listedVirtual, textFromMembers, textFromCounts, search })
   if (memberUserId && !textFromMembers)
@@ -91,7 +91,7 @@ export function appendNewCommunityCandidates(
   const { rankColumn, eligibility, limit, cursor, search, memberUserId } = input
   query.append(sql`
     ) UNION ALL (
-      SELECT c.id, c.name, 0 AS list_item_count, 0 AS member_count,
+      SELECT c.id, c.name, 0 AS list_item_count, 0 AS member_count, 0 AS discovery_score,
         0 AS virtual_subscription_count, 0 AS proxy_follow_count, 0 AS proxy_mute_count
       FROM communities c`)
   if (memberUserId) query.append(sql` JOIN member_matches member_match ON member_match.id = c.id`)

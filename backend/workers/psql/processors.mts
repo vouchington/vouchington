@@ -1,3 +1,5 @@
+import { COMMUNITY_SEARCH_COUNTS_VIEW } from '@queues/psql/config'
+import { refreshCommunityDiscovery } from '@services/classifiers/refresh-community-discovery'
 import {
   processMonthlyPartitionCleanup,
   type PartitionCleanupDependencies,
@@ -157,6 +159,7 @@ export default async function processPsql(
       if (!data?.viewName) {
         throw new Error('refreshMaterializedView job requires data.viewName')
       }
+      if (data.viewName === COMMUNITY_SEARCH_COUNTS_VIEW) return refreshCommunityDiscovery()
       return (dependencies?.refreshMaterializedView ?? refreshMaterializedView)(data.viewName)
     }
     case 'reconcileVoteDrift': {

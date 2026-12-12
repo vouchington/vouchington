@@ -10,6 +10,7 @@ type CommunitySearchRow = Community & {
   owner_id: string | null
   owner_username: string | null
   owner_account_type: CommunityOwner['account_type']
+  discovery_score?: number
   member_count?: number
   post_count?: number
   list_item_count?: number
@@ -31,7 +32,7 @@ export function mapCommunitySearchResult(
   const results: Community[] = []
   const usersMap: Record<string, CommunityOwner> = {}
   const metricsMap: Record<string, CommunityMetrics> = {}
-  const trendingScores: Record<string, number> = {}
+  const rankingScores: Record<string, number> = {}
 
   for (let i = 0; i < Math.min(rows.length, options.limit); i++) {
     const row = rows[i]! as CommunitySearchRow
@@ -66,7 +67,8 @@ export function mapCommunitySearchResult(
       rules_markdown: row.rules_markdown,
     })
 
-    if (row.trending_score !== undefined) trendingScores[row.id] = row.trending_score
+    const score = row.trending_score ?? row.discovery_score
+    if (score !== undefined) rankingScores[row.id] = score
 
     if (row.owner_id && !usersMap[row.owner_id]) {
       usersMap[row.owner_id] = {
@@ -93,23 +95,18 @@ export function mapCommunitySearchResult(
   const pageInfo =
     options.sort === 'name'
       ? buildPageInfo(results, { hasNextPage, getCursor: c => ({ name: c.name, id: c.id }) })
-      : options.sort === 'trending'
+      : options.sort === 'trending' || options.sort === 'members'
         ? buildPageInfo(results, {
             hasNextPage,
-            getCursor: c => ({ score: trendingScores[c.id] ?? 0, id: c.id }),
+            getCursor: c => ({ score: rankingScores[c.id] ?? 0, id: c.id }),
           })
-        : options.sort === 'members'
-          ? buildPageInfo(results, {
-              hasNextPage,
-              getCursor: c => ({ score: metricsMap[c.id]?.member_count ?? 0, id: c.id }),
-            })
-          : buildPageInfo(results, {
-              hasNextPage,
-              getCursor: c => ({
-                score: metricsMap[c.id]?.virtual_subscription_count ?? 0,
-                id: c.id,
-              }),
-            })
+        : buildPageInfo(results, {
+            hasNextPage,
+            getCursor: c => ({
+              score: metricsMap[c.id]?.virtual_subscription_count ?? 0,
+              id: c.id,
+            }),
+          })
 
   return { results, users: usersMap, page_info: pageInfo, community_metrics: metricsMap }
 }

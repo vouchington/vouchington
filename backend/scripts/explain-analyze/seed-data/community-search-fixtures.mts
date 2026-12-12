@@ -22,11 +22,11 @@ import { seedCommunityHotPosts } from './community-hot.mts'
 export async function getCommunityMemberRankingTail(): Promise<{ id: string; score: number }[]> {
   const { rows } = await read<{ id: string; score: number }>(
     `/* communitySearchFixtureTail */
-    SELECT counts.community_id AS id, counts.member_count AS score
+    SELECT counts.community_id AS id, counts.discovery_score AS score
     FROM mv_community_search_counts counts
     JOIN communities c ON c.id = counts.community_id
     WHERE c.deleted_at IS NULL AND c.visibility = 'public'
-    ORDER BY counts.member_count ASC, counts.community_id ASC LIMIT 2`,
+    ORDER BY counts.discovery_score ASC, counts.community_id ASC LIMIT 2`,
   )
   return rows
 }
