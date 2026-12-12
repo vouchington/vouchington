@@ -124,8 +124,9 @@ export async function runActivityPubVoteAuthorityScenarios(): Promise<void> {
     'post-vote-activitypub-like-identity',
     async () => {
       await using query = await beginTransaction()
-      // Like, strength change, then Undo: the Undo statement reads the latest Like-root ballot.
-      for (const score of [1, 2, -1] as const) {
+      // Clear undoes the Like after the strength change. EXPLAIN replays each statement
+      // independently against the seeded -1, so another -1 would be a no-op.
+      for (const score of [1, 2, null] as const) {
         await upsertElectionVotesShared(
           POST_ELECTION_CONFIG,
           seedUser.id,
