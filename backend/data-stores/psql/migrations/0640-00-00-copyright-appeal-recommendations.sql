@@ -8,7 +8,9 @@ CREATE TABLE copyright_notice_appeal_recommendations (
   rationale_ciphertext text NOT NULL CONSTRAINT chk_copyright_notice_appeal_recommendatio__rationale_ciphertext CHECK (char_length(rationale_ciphertext) BETWEEN 1 AND 1048576),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
 
-  CONSTRAINT uq_cop_not_app_rec__submission_id__input_sha256__prompt_version UNIQUE (copyright_notice_submission_id, input_sha256, prompt_version)
+  CONSTRAINT uq_cop_not_app_rec__submission_id__input_sha256__prompt_version UNIQUE (copyright_notice_submission_id, input_sha256, prompt_version),
+  CONSTRAINT copyright_appeal_recommendations_id_submission_unique
+    UNIQUE (id, copyright_notice_submission_id)
 );
 CREATE INDEX idx_copyright_notice_appeal_recommendations__submission
   ON copyright_notice_appeal_recommendations (copyright_notice_submission_id, id DESC);

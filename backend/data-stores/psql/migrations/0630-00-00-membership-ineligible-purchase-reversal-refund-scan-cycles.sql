@@ -3,14 +3,10 @@ CREATE TABLE IF NOT EXISTS membership_ineligible_purchase_reversal_refund_scan_c
   generation BIGINT NOT NULL DEFAULT 1 CONSTRAINT chk_member_inelig_purcha_reversa_refund_scan_cycles__generation CHECK (generation BETWEEN 1 AND 9007199254740991),
   completed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_mipr_refund_scan_cycles__case FOREIGN KEY (membership_ineligible_purchase_reversal_case_id)
+    REFERENCES membership_ineligible_purchase_reversal_cases(id) ON DELETE RESTRICT
 );
-
-ALTER TABLE membership_ineligible_purchase_reversal_refund_scan_cycles
-  ADD CONSTRAINT fk_mipr_refund_scan_cycles__case FOREIGN KEY (membership_ineligible_purchase_reversal_case_id)
-  REFERENCES membership_ineligible_purchase_reversal_cases(id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_ineligible_purchase_reversal_refund_scan_cycles
-  VALIDATE CONSTRAINT fk_mipr_refund_scan_cycles__case;
 
 CREATE TRIGGER trigger_membe_ineli_purcha_revers_refund_scan_cycles_updated_at
 BEFORE UPDATE ON membership_ineligible_purchase_reversal_refund_scan_cycles

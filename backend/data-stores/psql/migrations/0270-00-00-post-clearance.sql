@@ -42,20 +42,6 @@ CREATE TABLE IF NOT EXISTS post_clearance_changes (
 ) PARTITION BY RANGE (id);
 CREATE TABLE IF NOT EXISTS post_clearance_changes_default PARTITION OF post_clearance_changes DEFAULT;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_constraint
-    WHERE conname = 'chk_posts__single_clearance_state'
-  ) THEN
-    ALTER TABLE posts
-      ADD CONSTRAINT chk_posts__single_clearance_state CHECK (
-        num_nonnulls(approved_at, rejected_at, in_review_at) <= 1
-      );
-  END IF;
-END $$;
-
 CREATE INDEX IF NOT EXISTS idx_post_clearance_changes__post_id__id
 ON post_clearance_changes (post_id, id DESC);
 

@@ -62,14 +62,10 @@ CREATE TABLE experiences (
     (occurred_on IS NULL) = (occurred_precision IS NULL)
     AND (occurred_precision IS DISTINCT FROM 'month' OR EXTRACT(DAY FROM occurred_on) = 1)
   ),
-  CONSTRAINT chk_experiences__details_object CHECK (jsonb_typeof(details) = 'object')
+  CONSTRAINT chk_experiences__details_object CHECK (jsonb_typeof(details) = 'object'),
+  CONSTRAINT fk_experiences__subject_household_member_id
+    FOREIGN KEY (subject_household_member_id) REFERENCES household_members(id) ON DELETE SET NULL
 );
-
-ALTER TABLE experiences
-  ADD CONSTRAINT fk_experiences__subject_household_member_id
-  FOREIGN KEY (subject_household_member_id) REFERENCES household_members(id) ON DELETE SET NULL NOT VALID;
-
-ALTER TABLE experiences VALIDATE CONSTRAINT fk_experiences__subject_household_member_id;
 
 CREATE INDEX idx_experiences__subject_household_member_id
   ON experiences (subject_household_member_id) WHERE subject_household_member_id IS NOT NULL;

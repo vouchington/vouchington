@@ -35,15 +35,6 @@ CREATE TABLE copyright_notice_submission_requests (
 
 CREATE INDEX idx_copyright_notice_submission_targets__target ON copyright_notice_submission_targets(copyright_notice_target_id, copyright_notice_submission_id);
 
-ALTER TABLE copyright_restrictions
-  ADD CONSTRAINT fk_copyright_restrictions__authorizing_assessment
-  FOREIGN KEY (copyright_notice_id, authorizing_assessment_id)
-  REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id)
-  ON DELETE RESTRICT NOT VALID;
-
-ALTER TABLE copyright_restrictions
-  VALIDATE CONSTRAINT fk_copyright_restrictions__authorizing_assessment;
-
 ALTER TABLE copyright_notice_submission_assessments
   ADD CONSTRAINT fk_copyright_assessments__form_screening
   FOREIGN KEY (copyright_notice_form_screening_id)

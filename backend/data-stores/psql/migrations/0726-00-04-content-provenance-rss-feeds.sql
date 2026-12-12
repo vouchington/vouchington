@@ -1,10 +1,9 @@
--- Metadata-only change: the ACCESS EXCLUSIVE lock commits before 0726-00-10 validates the
--- constraints and 0726-00-11 builds the index online.
-
 ALTER TABLE rss_feeds
   ADD CONSTRAINT rss_feeds_created_via_oauth_client_id_fkey
   FOREIGN KEY (created_via_oauth_client_id) REFERENCES oauth_clients(id) ON DELETE RESTRICT
   NOT VALID;
+ALTER TABLE rss_feeds
+  VALIDATE CONSTRAINT rss_feeds_created_via_oauth_client_id_fkey;
 
 CREATE OR REPLACE TRIGGER trigger_rss_feeds_content_provenance_immutable
   AFTER UPDATE ON rss_feeds

@@ -25,12 +25,6 @@ COMMENT ON COLUMN copyright_restriction_administrator_lifts.lifted_by_id IS 'Adm
 COMMENT ON COLUMN copyright_restriction_administrator_lifts.rationale_ciphertext IS 'Encrypted administrator rationale.';
 COMMENT ON COLUMN copyright_restriction_administrator_lifts.created_at IS 'Creation time derived from the UUIDv7 identity.';
 
-
-ALTER TABLE copyright_notice_appeal_recommendations
-  -- squawk-ignore disallowed-unique-constraint -- Copyright intake is activation-gated and this stacked table is empty at deployment.
-  ADD CONSTRAINT copyright_appeal_recommendations_id_submission_unique
-  UNIQUE (id, copyright_notice_submission_id);
-
 CREATE TABLE copyright_notice_appeal_reviews (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   copyright_notice_submission_id uuid NOT NULL CONSTRAINT fk_copyright_notice_appeal_reviews__submission REFERENCES copyright_notice_submissions(id) ON DELETE RESTRICT,

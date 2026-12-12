@@ -54,18 +54,9 @@ CREATE INDEX IF NOT EXISTS idx_moderation_queue_claims__community
 -- FK for conversations.moderation_report_id (column defined in 0110-00-00 without FK due to
 -- table ordering; moderation_reports is created in 0330-00-00).
 
-DO $$ BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_constraint
-    WHERE conname = 'fk_conversations_moderation_report_id'
-      AND conrelid = 'conversations'::regclass
-  ) THEN
-    ALTER TABLE conversations ADD CONSTRAINT fk_conversations_moderation_report_id
-      FOREIGN KEY (moderation_report_id) REFERENCES moderation_reports(id)
-      ON DELETE CASCADE NOT VALID;
-  END IF;
-END $$;
+ALTER TABLE conversations ADD CONSTRAINT fk_conversations_moderation_report_id
+  FOREIGN KEY (moderation_report_id) REFERENCES moderation_reports(id)
+  ON DELETE CASCADE NOT VALID;
 ALTER TABLE conversations VALIDATE CONSTRAINT fk_conversations_moderation_report_id;
 
 -- Current indexes for fresh schema bootstrap.

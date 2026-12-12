@@ -1,89 +1,5 @@
 -- Coalesced pre-launch domain baseline.
 -- Merged from: 0330-00-00-user-import-requests.sql, 0330-00-01-user-rss-feed-imports.sql
-CREATE TABLE IF NOT EXISTS user_import_requests (
-  id UUID PRIMARY KEY DEFAULT uuidv7(),
-  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  entity_type import_entity_types NOT NULL,
-  topic_id UUID REFERENCES topics(id) ON DELETE CASCADE,
-  rss_feed_id UUID REFERENCES rss_feeds(id) ON DELETE CASCADE,
-  rss_feed_import_row_id UUID,
-  topic_recommendation_post_id UUID REFERENCES post_topic_recommendations(post_id) ON DELETE CASCADE,
-  input_value TEXT NOT NULL,
-  followed_at TIMESTAMPTZ,
-  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CHECK (input_value = TRIM(input_value)),
-  CHECK (char_length(input_value) > 0),
-  CHECK (
-    (
-      entity_type = 'topic'
-      AND rss_feed_id IS NULL
-      AND rss_feed_import_row_id IS NULL
-      AND (
-        topic_id IS NOT NULL
-        OR topic_recommendation_post_id IS NOT NULL
-      )
-    )
-    OR (
-      entity_type = 'rss_feed'
-      AND topic_id IS NULL
-      AND topic_recommendation_post_id IS NULL
-      AND rss_feed_id IS NOT NULL
-    )
-  ),
-  CHECK (
-    (
-      followed_at IS NULL
-      AND topic_id IS NULL
-      AND rss_feed_id IS NULL
-    )
-    OR (
-      followed_at IS NOT NULL
-      AND (
-        topic_id IS NOT NULL
-        OR rss_feed_id IS NOT NULL
-      )
-    )
-  )
-);
-
-CREATE TRIGGER trigger_user_import_requests_guard_rss_feed_hard_delete
-BEFORE INSERT OR UPDATE OF rss_feed_id ON user_import_requests
-FOR EACH ROW EXECUTE FUNCTION fn_reject_rss_feed_child_reference('rss_feed_id');
-CREATE OR REPLACE TRIGGER trigger_user_import_requests_updated_at
-BEFORE UPDATE ON user_import_requests
-FOR EACH ROW
-EXECUTE FUNCTION fn_update_updated_at();
-
-CREATE INDEX IF NOT EXISTS idx_user_import_requests__user_id__id_desc
-ON user_import_requests (user_id, id DESC);
-
-CREATE INDEX IF NOT EXISTS idx_user_import_requests__pending_id
-ON user_import_requests (id) WHERE followed_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_user_import_requests__topic_recommendation
-ON user_import_requests (topic_recommendation_post_id, id) INCLUDE (user_id)
-WHERE followed_at IS NULL;
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_user_import_requests__user_topic_recommendation
-ON user_import_requests (user_id, topic_recommendation_post_id)
-WHERE topic_recommendation_post_id IS NOT NULL;
-COMMENT ON INDEX idx_user_import_requests__user_topic_recommendation IS 'Makes one missing-topic audit durable per user and recommendation across exact import retries.';
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_user_import_requests__rss_feed_import_row_id
-ON user_import_requests (rss_feed_import_row_id)
-WHERE rss_feed_import_row_id IS NOT NULL;
-COMMENT ON INDEX idx_user_import_requests__rss_feed_import_row_id IS 'Keeps one RSS import audit per durable import row even when a lost advisory session allows overlapping attempts.';
-
-COMMENT ON TABLE user_import_requests IS 'Tracks user import requests so imported or later-approved entities can be followed for the requesting user.';
-COMMENT ON COLUMN user_import_requests.user_id IS 'The user who submitted the import request.';
-COMMENT ON COLUMN user_import_requests.entity_type IS 'The imported entity family.';
-COMMENT ON COLUMN user_import_requests.topic_id IS 'Topic followed directly or after recommendation approval.';
-COMMENT ON COLUMN user_import_requests.rss_feed_id IS 'RSS feed followed directly or after recommendation approval.';
-COMMENT ON COLUMN user_import_requests.rss_feed_import_row_id IS 'Durable RSS import row whose follow this audit records.';
-COMMENT ON COLUMN user_import_requests.topic_recommendation_post_id IS 'Pending topic recommendation created by the import request.';
-COMMENT ON COLUMN user_import_requests.input_value IS 'Trimmed user-provided import value.';
-COMMENT ON COLUMN user_import_requests.followed_at IS 'When the user was linked to the imported entity.';
 
 DO $$
 BEGIN
@@ -213,13 +129,93 @@ CREATE TRIGGER trigger_user_rss_feed_import_rows_guard_result
 BEFORE INSERT OR UPDATE OF outcome, completed_at, rss_feed_id ON user_rss_feed_import_rows
 FOR EACH ROW EXECUTE FUNCTION fn_reject_user_rss_feed_import_result();
 
-ALTER TABLE user_import_requests
-  ADD CONSTRAINT user_import_requests_rss_feed_import_row_id_fkey
-  FOREIGN KEY (rss_feed_import_row_id)
-  REFERENCES user_rss_feed_import_rows(id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE user_import_requests
-  VALIDATE CONSTRAINT user_import_requests_rss_feed_import_row_id_fkey;
+CREATE TABLE IF NOT EXISTS user_import_requests (
+  id UUID PRIMARY KEY DEFAULT uuidv7(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  entity_type import_entity_types NOT NULL,
+  topic_id UUID REFERENCES topics(id) ON DELETE CASCADE,
+  rss_feed_id UUID REFERENCES rss_feeds(id) ON DELETE CASCADE,
+  rss_feed_import_row_id UUID,
+  topic_recommendation_post_id UUID REFERENCES post_topic_recommendations(post_id) ON DELETE CASCADE,
+  input_value TEXT NOT NULL,
+  followed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (input_value = TRIM(input_value)),
+  CHECK (char_length(input_value) > 0),
+  CHECK (
+    (
+      entity_type = 'topic'
+      AND rss_feed_id IS NULL
+      AND rss_feed_import_row_id IS NULL
+      AND (
+        topic_id IS NOT NULL
+        OR topic_recommendation_post_id IS NOT NULL
+      )
+    )
+    OR (
+      entity_type = 'rss_feed'
+      AND topic_id IS NULL
+      AND topic_recommendation_post_id IS NULL
+      AND rss_feed_id IS NOT NULL
+    )
+  ),
+  CHECK (
+    (
+      followed_at IS NULL
+      AND topic_id IS NULL
+      AND rss_feed_id IS NULL
+    )
+    OR (
+      followed_at IS NOT NULL
+      AND (
+        topic_id IS NOT NULL
+        OR rss_feed_id IS NOT NULL
+      )
+    )
+  ),
+  CONSTRAINT user_import_requests_rss_feed_import_row_id_fkey
+    FOREIGN KEY (rss_feed_import_row_id)
+    REFERENCES user_rss_feed_import_rows(id) ON DELETE SET NULL
+);
 
+CREATE TRIGGER trigger_user_import_requests_guard_rss_feed_hard_delete
+BEFORE INSERT OR UPDATE OF rss_feed_id ON user_import_requests
+FOR EACH ROW EXECUTE FUNCTION fn_reject_rss_feed_child_reference('rss_feed_id');
+CREATE OR REPLACE TRIGGER trigger_user_import_requests_updated_at
+BEFORE UPDATE ON user_import_requests
+FOR EACH ROW
+EXECUTE FUNCTION fn_update_updated_at();
+
+CREATE INDEX IF NOT EXISTS idx_user_import_requests__user_id__id_desc
+ON user_import_requests (user_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_user_import_requests__pending_id
+ON user_import_requests (id) WHERE followed_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_user_import_requests__topic_recommendation
+ON user_import_requests (topic_recommendation_post_id, id) INCLUDE (user_id)
+WHERE followed_at IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_user_import_requests__user_topic_recommendation
+ON user_import_requests (user_id, topic_recommendation_post_id)
+WHERE topic_recommendation_post_id IS NOT NULL;
+COMMENT ON INDEX idx_user_import_requests__user_topic_recommendation IS 'Makes one missing-topic audit durable per user and recommendation across exact import retries.';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_user_import_requests__rss_feed_import_row_id
+ON user_import_requests (rss_feed_import_row_id)
+WHERE rss_feed_import_row_id IS NOT NULL;
+COMMENT ON INDEX idx_user_import_requests__rss_feed_import_row_id IS 'Keeps one RSS import audit per durable import row even when a lost advisory session allows overlapping attempts.';
+
+COMMENT ON TABLE user_import_requests IS 'Tracks user import requests so imported or later-approved entities can be followed for the requesting user.';
+COMMENT ON COLUMN user_import_requests.user_id IS 'The user who submitted the import request.';
+COMMENT ON COLUMN user_import_requests.entity_type IS 'The imported entity family.';
+COMMENT ON COLUMN user_import_requests.topic_id IS 'Topic followed directly or after recommendation approval.';
+COMMENT ON COLUMN user_import_requests.rss_feed_id IS 'RSS feed followed directly or after recommendation approval.';
+COMMENT ON COLUMN user_import_requests.rss_feed_import_row_id IS 'Durable RSS import row whose follow this audit records.';
+COMMENT ON COLUMN user_import_requests.topic_recommendation_post_id IS 'Pending topic recommendation created by the import request.';
+COMMENT ON COLUMN user_import_requests.input_value IS 'Trimmed user-provided import value.';
+COMMENT ON COLUMN user_import_requests.followed_at IS 'When the user was linked to the imported entity.';
 
 CREATE TABLE IF NOT EXISTS user_rss_feed_import_row_discoveries (
   import_row_id UUID NOT NULL,
@@ -230,15 +226,11 @@ CREATE TABLE IF NOT EXISTS user_rss_feed_import_row_discoveries (
   discovered_feed_url_id UUID REFERENCES urls(id) ON DELETE RESTRICT,
   failed_at TIMESTAMPTZ,
   PRIMARY KEY (import_row_id, discovery_url_id),
-  CHECK (discovered_feed_url_id IS NULL OR failed_at IS NULL)
+  CHECK (discovered_feed_url_id IS NULL OR failed_at IS NULL),
+  CONSTRAINT user_rss_feed_import_row_discoveries_batch_row_fkey
+    FOREIGN KEY (batch_id, import_row_id)
+    REFERENCES user_rss_feed_import_rows(batch_id, id) ON DELETE CASCADE
 );
-
-ALTER TABLE user_rss_feed_import_row_discoveries
-  ADD CONSTRAINT user_rss_feed_import_row_discoveries_batch_row_fkey
-  FOREIGN KEY (batch_id, import_row_id)
-  REFERENCES user_rss_feed_import_rows(batch_id, id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE user_rss_feed_import_row_discoveries
-  VALIDATE CONSTRAINT user_rss_feed_import_row_discoveries_batch_row_fkey;
 
 CREATE TRIGGER trigger_rss_import_discoveries_guard_completed_batch
 BEFORE INSERT OR UPDATE OF batch_id ON user_rss_feed_import_row_discoveries FOR EACH ROW

@@ -429,7 +429,9 @@ CREATE TABLE IF NOT EXISTS membership_changes (
   membership_provider_evidence_record_id UUID REFERENCES membership_provider_evidence_records(id) ON DELETE RESTRICT,
   cancelled_at TIMESTAMPTZ, expired_at TIMESTAMPTZ, past_due_at TIMESTAMPTZ, paused_at TIMESTAMPTZ,
   should_cancel_at_period_end BOOLEAN NOT NULL DEFAULT false,
-  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL, CHECK (note IS NULL OR char_length(note) <= 1000)
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL, CHECK (note IS NULL OR char_length(note) <= 1000),
+  CONSTRAINT membership_changes_lifecycle_mutually_exclusive
+    CHECK (num_nonnulls(cancelled_at, expired_at, past_due_at, paused_at) <= 1)
 );
 CREATE INDEX IF NOT EXISTS idx_membership_changes__membership_id ON membership_changes (membership_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_membership_changes__user_id ON membership_changes (user_id, id DESC);

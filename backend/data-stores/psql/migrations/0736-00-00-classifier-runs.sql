@@ -5,6 +5,7 @@
 --
 -- Identity rows are a bounded cache after payload retirement. They never authorize the subject.
 
+-- A NULL subject or prompt column skips its composite FK (MATCH SIMPLE).
 CREATE TABLE IF NOT EXISTS classifier_run_identities (
   id UUID NOT NULL DEFAULT uuidv7(),
   classifier_id UUID NOT NULL REFERENCES classifiers (id) ON DELETE RESTRICT,
@@ -16,7 +17,11 @@ CREATE TABLE IF NOT EXISTS classifier_run_identities (
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   CONSTRAINT pk_classifier_run_identities PRIMARY KEY (id),
   CONSTRAINT chk_classifier_run_identities__one_subject
-    CHECK (num_nonnulls(post_id, rss_feed_item_id) = 1)
+    CHECK (num_nonnulls(post_id, rss_feed_item_id) = 1),
+  CONSTRAINT fk_classifier_run_identities__prompt_classifier
+    FOREIGN KEY (prompt_version_id, classifier_id)
+    REFERENCES classifier_prompt_versions (id, classifier_id)
+    ON DELETE RESTRICT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_classifier_run_identities__post
@@ -102,63 +107,24 @@ CREATE TABLE IF NOT EXISTS classifier_runs (
     CHECK (
       completed_at IS NULL
       OR (outcomes_persisted_at IS NOT NULL AND outcomes_persisted_at <= completed_at)
-    )
+    ),
+  CONSTRAINT fk_classifier_runs__prompt_classifier
+    FOREIGN KEY (prompt_version_id, classifier_id)
+    REFERENCES classifier_prompt_versions (id, classifier_id)
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_classifier_runs__batch_classifier
+    FOREIGN KEY (decision_batch_id, classifier_id)
+    REFERENCES classifier_decision_batches (id, classifier_id)
+    ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+  CONSTRAINT fk_classifier_runs__batch_post
+    FOREIGN KEY (decision_batch_id, post_id)
+    REFERENCES classifier_decision_batches (id, post_id)
+    ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+  CONSTRAINT fk_classifier_runs__batch_rss_feed_item
+    FOREIGN KEY (decision_batch_id, rss_feed_item_id)
+    REFERENCES classifier_decision_batches (id, rss_feed_item_id)
+    ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 );
-
--- Prompt versions and batches are defined by C2/C3, so add and validate their cross-file FKs
--- here. A NULL subject or prompt column skips its composite FK (MATCH SIMPLE).
-DO $$ BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'fk_classifier_run_identities__prompt_classifier'
-  ) THEN
-    ALTER TABLE classifier_run_identities
-      ADD CONSTRAINT fk_classifier_run_identities__prompt_classifier
-      FOREIGN KEY (prompt_version_id, classifier_id)
-      REFERENCES classifier_prompt_versions (id, classifier_id)
-      ON DELETE RESTRICT NOT VALID;
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'fk_classifier_runs__prompt_classifier'
-  ) THEN
-    ALTER TABLE classifier_runs
-      ADD CONSTRAINT fk_classifier_runs__prompt_classifier
-      FOREIGN KEY (prompt_version_id, classifier_id)
-      REFERENCES classifier_prompt_versions (id, classifier_id)
-      ON DELETE RESTRICT NOT VALID;
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'fk_classifier_runs__batch_classifier'
-  ) THEN
-    ALTER TABLE classifier_runs
-      ADD CONSTRAINT fk_classifier_runs__batch_classifier
-      FOREIGN KEY (decision_batch_id, classifier_id)
-      REFERENCES classifier_decision_batches (id, classifier_id)
-      ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED NOT VALID;
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'fk_classifier_runs__batch_post'
-  ) THEN
-    ALTER TABLE classifier_runs
-      ADD CONSTRAINT fk_classifier_runs__batch_post
-      FOREIGN KEY (decision_batch_id, post_id)
-      REFERENCES classifier_decision_batches (id, post_id)
-      ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED NOT VALID;
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'fk_classifier_runs__batch_rss_feed_item'
-  ) THEN
-    ALTER TABLE classifier_runs
-      ADD CONSTRAINT fk_classifier_runs__batch_rss_feed_item
-      FOREIGN KEY (decision_batch_id, rss_feed_item_id)
-      REFERENCES classifier_decision_batches (id, rss_feed_item_id)
-      ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED NOT VALID;
-  END IF;
-END $$;
-ALTER TABLE classifier_run_identities VALIDATE CONSTRAINT fk_classifier_run_identities__prompt_classifier;
-ALTER TABLE classifier_runs VALIDATE CONSTRAINT fk_classifier_runs__prompt_classifier;
-ALTER TABLE classifier_runs VALIDATE CONSTRAINT fk_classifier_runs__batch_classifier;
-ALTER TABLE classifier_runs VALIDATE CONSTRAINT fk_classifier_runs__batch_post;
-ALTER TABLE classifier_runs VALIDATE CONSTRAINT fk_classifier_runs__batch_rss_feed_item;
 
 CREATE INDEX IF NOT EXISTS idx_classifier_runs__classifier
   ON classifier_runs (classifier_id, id);
@@ -182,16 +148,10 @@ CREATE INDEX IF NOT EXISTS idx_classifier_runs__pending_batch_retirement
 
 -- The usage ledger (0490) is created earlier, so add and validate its run attribution FK here. A
 -- deleted run payload leaves its cost rows in place: the ledger is a financial record.
-DO $$ BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'fk_ai_usage_records__classifier_run_identity'
-  ) THEN
-    ALTER TABLE ai_usage_records
-      ADD CONSTRAINT fk_ai_usage_records__classifier_run_identity
-      FOREIGN KEY (classifier_run_identity_id) REFERENCES classifier_run_identities (id)
-      ON DELETE SET NULL NOT VALID;
-  END IF;
-END $$;
+ALTER TABLE ai_usage_records
+  ADD CONSTRAINT fk_ai_usage_records__classifier_run_identity
+  FOREIGN KEY (classifier_run_identity_id) REFERENCES classifier_run_identities (id)
+  ON DELETE SET NULL NOT VALID;
 ALTER TABLE ai_usage_records VALIDATE CONSTRAINT fk_ai_usage_records__classifier_run_identity;
 
 CREATE TABLE IF NOT EXISTS classifier_run_requests (
@@ -284,23 +244,16 @@ CREATE TABLE IF NOT EXISTS classifier_run_community_prompts (
   run_id UUID NOT NULL REFERENCES classifier_runs (id) ON DELETE CASCADE,
   community_agent_prompt_id UUID NOT NULL,
   ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
-  CONSTRAINT pk_classifier_run_community_prompts PRIMARY KEY (run_id, ordinal)
+  CONSTRAINT pk_classifier_run_community_prompts PRIMARY KEY (run_id, ordinal),
+  CONSTRAINT fk_classifier_run_community_prompts__community_agent_prompt
+    FOREIGN KEY (community_agent_prompt_id)
+    REFERENCES community_agent_prompts (id) ON DELETE CASCADE
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_classifier_run_community_prompts__community_agent_prompt
   ON classifier_run_community_prompts (run_id, community_agent_prompt_id);
 CREATE INDEX IF NOT EXISTS idx_classifier_run_community_prompts__community_agent_prompt
   ON classifier_run_community_prompts (community_agent_prompt_id, run_id);
-
--- community_agent_prompts is created in 0140, so this foreign key is cross-file. The table is
--- empty on a fresh bootstrap, so validating it in the same ledger entry is a short scan.
-ALTER TABLE classifier_run_community_prompts
-  ADD CONSTRAINT fk_classifier_run_community_prompts__community_agent_prompt
-  FOREIGN KEY (community_agent_prompt_id)
-  REFERENCES community_agent_prompts (id) ON DELETE CASCADE
-  NOT VALID;
-ALTER TABLE classifier_run_community_prompts
-  VALIDATE CONSTRAINT fk_classifier_run_community_prompts__community_agent_prompt;
 
 -- C7's answer: the captured candidate topics its tool-using agent reported as true of the subject.
 -- Facts only, so a row is the whole answer (no probability, threshold or negative result); the

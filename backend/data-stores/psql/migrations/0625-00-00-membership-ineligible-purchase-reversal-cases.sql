@@ -9,7 +9,13 @@ CREATE TABLE IF NOT EXISTS membership_stripe_purchase_collision_work_items (
     CHECK (winning_source_kind IN ('direct', 'family')),
   winning_plan membership_plan_slugs NOT NULL CHECK (winning_plan IN ('plus', 'pro')),
   collision_at TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  CONSTRAINT fk_membership_stripe_purchase_collision_work_items__source
+    FOREIGN KEY (membership_source_id, membership_provider_lineage_id)
+    REFERENCES membership_sources (id, membership_provider_lineage_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_membership_stripe_purchase_collision_work_items__binding
+    FOREIGN KEY (membership_lineage_binding_id, membership_provider_lineage_id)
+    REFERENCES membership_lineage_bindings (id, membership_provider_lineage_id) ON DELETE RESTRICT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_stripe_purchase_collision_work_items__collision
   ON membership_stripe_purchase_collision_work_items (
@@ -20,18 +26,6 @@ CREATE INDEX IF NOT EXISTS idx_membership_stripe_purchase_collision_work_items__
   ON membership_stripe_purchase_collision_work_items (
     membership_lineage_binding_id, membership_provider_lineage_id
   );
-ALTER TABLE membership_stripe_purchase_collision_work_items
-  ADD CONSTRAINT fk_membership_stripe_purchase_collision_work_items__source
-  FOREIGN KEY (membership_source_id, membership_provider_lineage_id)
-  REFERENCES membership_sources (id, membership_provider_lineage_id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_stripe_purchase_collision_work_items
-  VALIDATE CONSTRAINT fk_membership_stripe_purchase_collision_work_items__source;
-ALTER TABLE membership_stripe_purchase_collision_work_items
-  ADD CONSTRAINT fk_membership_stripe_purchase_collision_work_items__binding
-  FOREIGN KEY (membership_lineage_binding_id, membership_provider_lineage_id)
-  REFERENCES membership_lineage_bindings (id, membership_provider_lineage_id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_stripe_purchase_collision_work_items
-  VALIDATE CONSTRAINT fk_membership_stripe_purchase_collision_work_items__binding;
 CREATE TRIGGER trigger_membership_stripe_purchase_collision_work_items_guard
   BEFORE UPDATE ON membership_stripe_purchase_collision_work_items
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
@@ -64,7 +58,13 @@ CREATE TABLE IF NOT EXISTS membership_stripe_purchase_collision_reviews (
   mapped_membership_line_count INTEGER NOT NULL CHECK (
     mapped_membership_line_count > 0 AND mapped_membership_line_count <= invoice_line_count
   ),
-  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  CONSTRAINT fk_membership_stripe_purchase_collision_reviews__source
+    FOREIGN KEY (membership_source_id, membership_provider_lineage_id)
+    REFERENCES membership_sources (id, membership_provider_lineage_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_membership_stripe_purchase_collision_reviews__binding
+    FOREIGN KEY (membership_lineage_binding_id, membership_provider_lineage_id)
+    REFERENCES membership_lineage_bindings (id, membership_provider_lineage_id) ON DELETE RESTRICT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_stripe_purchase_collision_reviews__invoice
   ON membership_stripe_purchase_collision_reviews (membership_provider_lineage_id, originating_invoice_id);
@@ -72,18 +72,6 @@ CREATE INDEX IF NOT EXISTS idx_membership_stripe_purchase_collision_reviews__sou
   ON membership_stripe_purchase_collision_reviews (membership_source_id, membership_provider_lineage_id);
 CREATE INDEX IF NOT EXISTS idx_membership_stripe_purchase_collision_reviews__binding
   ON membership_stripe_purchase_collision_reviews (membership_lineage_binding_id, membership_provider_lineage_id);
-ALTER TABLE membership_stripe_purchase_collision_reviews
-  ADD CONSTRAINT fk_membership_stripe_purchase_collision_reviews__source
-  FOREIGN KEY (membership_source_id, membership_provider_lineage_id)
-  REFERENCES membership_sources (id, membership_provider_lineage_id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_stripe_purchase_collision_reviews
-  VALIDATE CONSTRAINT fk_membership_stripe_purchase_collision_reviews__source;
-ALTER TABLE membership_stripe_purchase_collision_reviews
-  ADD CONSTRAINT fk_membership_stripe_purchase_collision_reviews__binding
-  FOREIGN KEY (membership_lineage_binding_id, membership_provider_lineage_id)
-  REFERENCES membership_lineage_bindings (id, membership_provider_lineage_id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_stripe_purchase_collision_reviews
-  VALIDATE CONSTRAINT fk_membership_stripe_purchase_collision_reviews__binding;
 CREATE TRIGGER trigger_membership_stripe_purchase_collision_reviews_guard
   BEFORE UPDATE ON membership_stripe_purchase_collision_reviews
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
@@ -117,7 +105,15 @@ CREATE TABLE IF NOT EXISTS membership_ineligible_purchase_reversal_cases (
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   CONSTRAINT chk_membersh_ineligibl_purchase_reversal_cases__stripe_price_id CHECK (char_length(stripe_price_id) BETWEEN 1 AND 255 AND stripe_price_id = TRIM(stripe_price_id)),
   CHECK (refund_cap_minor_units <= qualifying_amount_minor_units),
-  CHECK (period_ends_at >= period_started_at)
+  CHECK (period_ends_at >= period_started_at),
+  CONSTRAINT fk_mipr_cases__source_lineage FOREIGN KEY (
+    membership_source_id, membership_provider_lineage_id
+  ) REFERENCES membership_sources (id, membership_provider_lineage_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_mipr_cases__binding_lineage FOREIGN KEY (
+    membership_lineage_binding_id, membership_provider_lineage_id
+  ) REFERENCES membership_lineage_bindings (id, membership_provider_lineage_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_mipr_cases__currency FOREIGN KEY (currency_code)
+    REFERENCES currencies (code) ON DELETE RESTRICT
 );
 
 ALTER TABLE moderator_actions DROP CONSTRAINT IF EXISTS fk_moderator_actions__ineligible_purchase_reversal_case_id;
@@ -150,34 +146,13 @@ CREATE TABLE IF NOT EXISTS membership_ineligible_purchase_reversal_case_operatio
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(membership_operation_id)) VIRTUAL,
   CONSTRAINT pk_mipr_case_ops PRIMARY KEY (
     membership_ineligible_purchase_reversal_case_id, membership_operation_id
-  )
+  ),
+  CONSTRAINT fk_mipr_case_ops__operation FOREIGN KEY (membership_operation_id)
+    REFERENCES membership_operations (id) ON DELETE RESTRICT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_members_ineligib_purchase_reversal_case_operatio__operation
   ON membership_ineligible_purchase_reversal_case_operations (membership_operation_id);
-
-ALTER TABLE membership_ineligible_purchase_reversal_cases
-  ADD CONSTRAINT fk_mipr_cases__source_lineage FOREIGN KEY (
-    membership_source_id, membership_provider_lineage_id
-  ) REFERENCES membership_sources (id, membership_provider_lineage_id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_ineligible_purchase_reversal_cases
-  VALIDATE CONSTRAINT fk_mipr_cases__source_lineage;
-ALTER TABLE membership_ineligible_purchase_reversal_cases
-  ADD CONSTRAINT fk_mipr_cases__binding_lineage FOREIGN KEY (
-    membership_lineage_binding_id, membership_provider_lineage_id
-  ) REFERENCES membership_lineage_bindings (id, membership_provider_lineage_id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_ineligible_purchase_reversal_cases
-  VALIDATE CONSTRAINT fk_mipr_cases__binding_lineage;
-ALTER TABLE membership_ineligible_purchase_reversal_cases
-  ADD CONSTRAINT fk_mipr_cases__currency FOREIGN KEY (currency_code)
-  REFERENCES currencies (code) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_ineligible_purchase_reversal_cases
-  VALIDATE CONSTRAINT fk_mipr_cases__currency;
-ALTER TABLE membership_ineligible_purchase_reversal_case_operations
-  ADD CONSTRAINT fk_mipr_case_ops__operation FOREIGN KEY (membership_operation_id)
-  REFERENCES membership_operations (id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_ineligible_purchase_reversal_case_operations
-  VALIDATE CONSTRAINT fk_mipr_case_ops__operation;
 
 CREATE OR REPLACE FUNCTION fn_reject_purchase_reversal_case_operation_context()
 RETURNS trigger
