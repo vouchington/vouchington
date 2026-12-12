@@ -48,13 +48,12 @@ describe('adminSetVoteWeight', () => {
     })
   })
 
-  it('queues an election replay only when the effective weight changes', async () => {
+  it('queues an election replay even when the effective weight is unchanged', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
 
+    // 1 is the current weight, so a before/after comparison would queue nothing.
     await adminSetVoteWeight(userId, userId, 1)
-    expect(await replayJobCount(userId)).toBe(0)
-    await adminSetVoteWeight(userId, userId, 4)
     expect(await replayJobCount(userId)).toBe(1)
   })
 
@@ -98,7 +97,7 @@ describe('adminClearVoteWeight', () => {
     expect(await replayJobCount(userId)).toBeGreaterThanOrEqual(1)
   })
 
-  it('is a no-op for a user without an override and queues no replay', async () => {
+  it('leaves a user without an override unchanged and still queues a replay', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
 
@@ -108,6 +107,6 @@ describe('adminClearVoteWeight', () => {
       vote_weight: 1,
       vote_weight_override: null,
     })
-    expect(await replayJobCount(userId)).toBe(0)
+    expect(await replayJobCount(userId)).toBe(1)
   })
 })

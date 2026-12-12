@@ -21,7 +21,7 @@ export async function adminSetVoteWeight(
     'Invalid weight value',
   )
   assert(isUUID(userId), 422, 'Invalid user ID')
-  const changed = await runWithTransaction(undefined, async (query: TransactionQuery) => {
+  await runWithTransaction(undefined, async (query: TransactionQuery) => {
     const before = await readVoteWeightState(query, userId)
     const { rows } = await query<VoteWeightState>(sql`/* adminSetVoteWeight */
     UPDATE users SET vote_weight_override = ${weight}
@@ -34,42 +34,36 @@ export async function adminSetVoteWeight(
       { actionType: 'vote_weight_set', targetUserId: userId, metadata: { before, after } },
       { query },
     )
-    return after.vote_weight !== before.vote_weight
   })
-  // The effective weight changed with the override, so the user's elections are recomputed.
-  if (changed) await enqueueBulkElectionUpdateReplay([userId])
+  // Always replay: the before-state read is unlocked, so a comparison could miss a concurrent
+  // change. This is a single-user staff action, so an extra replay costs nothing.
+  await enqueueBulkElectionUpdateReplay([userId])
 }
 
 export async function adminClearVoteWeight(currentUserId: string, userId: string): Promise<void> {
   assert(isUUID(userId), 422, 'Invalid user ID')
-  const { changed, hadOverride } = await runWithTransaction(
-    undefined,
-    async (query: TransactionQuery) => {
-      const before = await readVoteWeightState(query, userId)
-      const { rows } = await query<VoteWeightState>(sql`/* adminClearVoteWeight */
+  const hadOverride = await runWithTransaction(undefined, async (query: TransactionQuery) => {
+    const before = await readVoteWeightState(query, userId)
+    const { rows } = await query<VoteWeightState>(sql`/* adminClearVoteWeight */
     UPDATE users SET vote_weight_override = NULL,
       vote_weight_recalculated_at = CASE WHEN vote_weight_override IS NOT NULL
         THEN NULL ELSE vote_weight_recalculated_at END
     WHERE id = ${userId}
     RETURNING vote_weight, vote_weight_override
   `)
-      const after = rows[0]!
-      await recordModeratorAction(
-        currentUserId,
-        { actionType: 'vote_weight_reset', targetUserId: userId, metadata: { before, after } },
-        { query },
-      )
-      return {
-        changed: after.vote_weight !== before.vote_weight,
-        hadOverride: before.vote_weight_override !== null,
-      }
-    },
-  )
-  // The calculated weight takes effect at once, so the elections replay when it differs. A
-  // recalculation also refreshes a calculation that went stale under the override, such as
-  // after an OAuth disconnect, which marks nothing dirty; it replays again if the weight moves. The
-  // clear also marks the calculation dirty, so the dirty-marker dispatcher recovers a failed enqueue.
-  if (changed) await enqueueBulkElectionUpdateReplay([userId])
+    const after = rows[0]!
+    await recordModeratorAction(
+      currentUserId,
+      { actionType: 'vote_weight_reset', targetUserId: userId, metadata: { before, after } },
+      { query },
+    )
+    return before.vote_weight_override !== null
+  })
+  // Always replay (see adminSetVoteWeight). A recalculation also refreshes a calculation that went
+  // stale under the override, such as after an OAuth disconnect, which marks nothing dirty; it
+  // replays again if the weight moves. The clear also marks the calculation dirty, so the
+  // dirty-marker dispatcher recovers a failed enqueue.
+  await enqueueBulkElectionUpdateReplay([userId])
   if (hadOverride) await enqueueRecalculateUserVoteWeight(userId)
 }
 
