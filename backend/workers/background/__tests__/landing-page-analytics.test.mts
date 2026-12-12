@@ -1,11 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { enqueueComputeLandingPageAnalytics } from '@queues/background/enqueues/landing-page-analytics'
 import { background } from '@queues/background/queues'
-import {
-  deleteCachedLandingPageAnalytics,
-  readCachedLandingPageAnalytics,
-} from '@services/landing-page-analytics/cache'
+import { readCachedLandingPageAnalytics } from '@services/landing-page-analytics/cache'
 import { readEnqueuedJob } from '@voucha/test-helpers'
 import { createBackgroundProcessor } from '../processors.mts'
 import { landingPageAnalyticsHandlers } from '../processors/landing-page-analytics.mts'
@@ -13,10 +10,6 @@ import { buildHandlerMap } from '../processors/handler-map.mts'
 
 describe('landing page analytics background handler', () => {
   const landingPageId = randomUUID()
-
-  afterEach(async () => {
-    await deleteCachedLandingPageAnalytics(landingPageId)
-  })
 
   it('computes the page named by the queued job and caches the result', async () => {
     const process = createBackgroundProcessor(

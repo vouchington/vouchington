@@ -28,8 +28,7 @@ vi.mock<typeof import('@modules/aws/athena')>(
 vi.resetModules()
 const { computeLandingPageAnalytics, refreshLandingPageAnalytics } =
   await import('./compute-analytics.mts')
-const { deleteCachedLandingPageAnalytics, readCachedLandingPageAnalytics } =
-  await import('./cache.mts')
+const { readCachedLandingPageAnalytics } = await import('./cache.mts')
 
 const COLUMNS = [
   ['kind', 'varchar'],
@@ -69,7 +68,6 @@ describe('computeLandingPageAnalytics', () => {
   })
 
   afterEach(async () => {
-    await deleteCachedLandingPageAnalytics(landingPageId)
     vi.resetAllMocks()
     vi.unstubAllEnvs()
   })

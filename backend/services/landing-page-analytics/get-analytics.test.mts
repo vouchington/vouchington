@@ -3,7 +3,7 @@ import { v7 } from 'uuid'
 import { background } from '@queues/background/queues'
 import { landingPageAnalyticsComputeJobId } from '@queues/background/enqueues/landing-page-analytics'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { deleteCachedLandingPageAnalytics, writeCachedLandingPageAnalytics } from './cache.mts'
+import { writeCachedLandingPageAnalytics } from './cache.mts'
 import { refreshLandingPageAnalytics } from './compute-analytics.mts'
 import { emptyLandingPageAnalytics } from './empty-analytics.mts'
 import { landingPageAnalyticsConfig } from './config.mts'
@@ -20,7 +20,6 @@ describe('getLandingPageAnalyticsByPageId', () => {
   afterEach(async () => {
     restoreConfig?.()
     restoreConfig = undefined
-    await deleteCachedLandingPageAnalytics(landingPageId)
     await (await background.getJob(landingPageAnalyticsComputeJobId(landingPageId)))?.remove()
   })
 
