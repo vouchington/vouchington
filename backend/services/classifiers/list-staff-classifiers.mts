@@ -41,7 +41,9 @@ export async function listStaffClassifiers(options: { limit: number; afterId?: s
     hasNextPage: page.hasNextPage,
     results: page.results.map((row): StaffClassifierSummary => {
       const selection =
-        row.model_class === null ? null : resolvePromptModel(row.model_class, row.model_version)
+        row.prompt_version_id === null
+          ? null
+          : resolvePromptModel(row.model_class!, row.model_version)
       return {
         id: row.id,
         slug: row.slug,
@@ -50,10 +52,10 @@ export async function listStaffClassifiers(options: { limit: number; afterId?: s
         activated_at: row.activated_at,
         deactivated_at: row.deactivated_at,
         active_prompt_version:
-          row.prompt_version_id === null || !selection
+          selection === null
             ? null
             : {
-                id: row.prompt_version_id,
+                id: row.prompt_version_id!,
                 model_name: selection.model,
                 model_provider: selection.provider,
                 default_lower_threshold: row.default_lower_threshold!,

@@ -1148,7 +1148,7 @@
     },
     "GET:/api/v1/admin/classifiers": {
       "bodyKind": "content",
-      "hash": "002aae751fcbcb0cdfd092450d755c9d66423c553d3ab4ec619a1e841f51cd37",
+      "hash": "17f51806bdf691632171216f4bca4c8e1e719f495f2fed829ee8444aca37c46a",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -1172,25 +1172,20 @@
               }
             ]
           },
-          "ClassifierModelProvider": {
-            "type": "union",
-            "variants": [
-              {
-                "type": "literal",
-                "value": "openai"
-              },
-              {
-                "type": "literal",
-                "value": "typesafe"
-              }
-            ]
-          },
           "ClassifierPrimitive": {
             "type": "union",
             "variants": [
               {
                 "type": "literal",
+                "value": "agent"
+              },
+              {
+                "type": "literal",
                 "value": "choice"
+              },
+              {
+                "type": "literal",
+                "value": "generate"
               },
               {
                 "type": "literal",
@@ -1241,6 +1236,19 @@
               }
             },
             "type": "object"
+          },
+          "StaffClassifierModelProvider": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "literal",
+                "value": "anthropic"
+              },
+              {
+                "type": "literal",
+                "value": "openai"
+              }
+            ]
           },
           "StaffClassifierSummary": {
             "additionalProperties": false,
@@ -1308,7 +1316,7 @@
                         "model_provider": {
                           "required": true,
                           "schema": {
-                            "name": "ClassifierModelProvider",
+                            "name": "StaffClassifierModelProvider",
                             "type": "ref"
                           }
                         }

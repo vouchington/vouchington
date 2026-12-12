@@ -98,7 +98,7 @@
     },
     "GET:/api/v1/admin/classifiers": {
       "fixtureIds": ["engineering.admin.classifiers.list"],
-      "hash": "002aae751fcbcb0cdfd092450d755c9d66423c553d3ab4ec619a1e841f51cd37"
+      "hash": "17f51806bdf691632171216f4bca4c8e1e719f495f2fed829ee8444aca37c46a"
     },
     "GET:/api/v1/admin/classifiers/:classifierId/candidates": {
       "fixtureIds": ["engineering.admin.classifiers.candidates"],
