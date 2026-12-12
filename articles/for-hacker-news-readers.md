@@ -34,7 +34,7 @@ A [community](https://voucha.ai/communities) is a group built around one subject
 
 ## Votes with weights
 
-The usual complaint about crowd ranking is that it is easy to game. Voucha weights each vote by the voter. Account age, verified sign-in methods, identity verification and abuse penalties all count. Official Voucha accounts and bots cannot cast these votes. You can also mute users, domains and feeds, so what you see is your own view. See [How Trust Works on Voucha](./trust-signals-explained.md).
+The usual complaint about crowd ranking is that it is easy to game. Voucha weights each vote by the voter. Account age, verified sign-in methods and identity verification all count. Official Voucha accounts and bots cannot cast these votes. You can also mute users, domains and feeds, so what you see is your own view. See [How Trust Works on Voucha](./trust-signals-explained.md).
 
 ## For your agent
 

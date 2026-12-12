@@ -27,7 +27,7 @@ Typed fields can be counted. A score of 750 or a count of two recent inquiries i
 
 ## Trust weighting
 
-Not every submission counts the same. A vote is weighted by who cast it. Account age, verified sign-in methods, identity verification and penalties for abuse all feed in. A day-old account carries little weight. See [How Trust Works on Voucha](./trust-signals-explained.md).
+Not every submission counts the same. A vote is weighted by who cast it. Account age, verified sign-in methods and identity verification all feed in. A day-old account carries little weight. See [How Trust Works on Voucha](./trust-signals-explained.md).
 
 ## Where to sign up
 

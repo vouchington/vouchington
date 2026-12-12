@@ -41,7 +41,7 @@ The longer version for credit cards is in [Credit Card Referral Links Explained]
 
 Referral links do not feed into vote weight, and vote weight is the number that decides how much a person's vote counts. A post does not rank higher because its author owns a link.
 
-Paid membership does feed into vote weight. A Plus or Pro member's vote counts for more than a free member's, all else equal. That is a real tradeoff, and we would rather you read it here than find it later. Account age, verified sign-in methods and identity verification feed in as well, and abuse penalties push the weight down. See [How Trust Works on Voucha](./trust-signals-explained.md).
+Paid membership does feed into vote weight. A Plus or Pro member's vote counts for more than a free member's, all else equal. That is a real tradeoff, and we would rather you read it here than find it later. Account age, verified sign-in methods and identity verification feed in as well. See [How Trust Works on Voucha](./trust-signals-explained.md).
 
 ## Official accounts cannot vote
 
