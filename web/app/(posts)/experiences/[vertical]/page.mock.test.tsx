@@ -1,3 +1,6 @@
+import ExplorePage, {
+  generateMetadata as exploreMetadata,
+} from '../../../(public)/explore/[vertical]/page'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
@@ -50,6 +53,24 @@ describe('experience landing page', () => {
     )
   })
 
+  it('connects the credit card search page to the guide and the card template', async () => {
+    const props = { params: Promise.resolve({ vertical: 'credit-card-data-points' }) }
+    const metadata = await exploreMetadata(props)
+    expect(metadata.title).toContain('Credit card data points')
+    expect(metadata.description).toContain('On Voucha, we call them experiences.')
+    expect(metadata.alternates?.canonical).toBe('/explore/credit-card-data-points')
+    render(await ExplorePage(props))
+    expect(screen.getByRole('heading', { level: 1, name: 'Credit card data points' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Credit card experiences' })).toHaveAttribute(
+      'href',
+      '/experiences/credit-cards',
+    )
+    expect(screen.getByRole('link', { name: 'Share your experience' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fexperiences%2Fcreate%3Ftemplate%3Dcredit_card',
+    )
+  })
+
   it('offers browsing when the guide has no registered posting template', async () => {
     vi.mocked(findExperienceTemplateForGuide).mockReturnValueOnce(undefined)
     render(await ExperienceLandingPage({ params: Promise.resolve({ vertical: 'universities' }) }))
@@ -64,6 +85,7 @@ describe('experience landing page', () => {
     render(await ExperiencesPage({ searchParams: Promise.resolve({}) }))
 
     expect(screen.getAllByRole('link')).toHaveLength(7)
+    expect(screen.queryByText(/data points/i)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Credit card experiences' })).toHaveAttribute(
       'href',
       '/experiences/credit-cards',

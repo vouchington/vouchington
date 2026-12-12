@@ -13,29 +13,39 @@ import app from '@voucha/api/app'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
 
-app.route('/md/experiences/:vertical').get((ctx: Context) => {
-  const slug = findExperienceLandingSlug(ctx.params.vertical ?? '')
-  ctx.assert(slug, 404, 'Experience guide not found')
+function landingHandler(section: 'experiences' | 'explore') {
+  return (ctx: Context) => {
+    const slug = findExperienceLandingSlug(ctx.params.vertical ?? '')
+    ctx.assert(
+      slug && experienceLandingPath(slug) === `/${section}/${slug}`,
+      404,
+      'Experience guide not found',
+    )
 
-  const locale =
-    bestAcceptLanguageMatch(headerValue(ctx.req.headers['accept-language'])) ?? DEFAULT_UI_LOCALE
-  const batch = resolvePublicLocalizationBatch({
-    consumer: 'web',
-    locales: [locale],
-    selectors: ['shared.experienceLanding.*'],
-  })
-  const copy = experienceLandingCopy(slug, key => {
-    const message = batch.messages[key]
-    if (typeof message !== 'string') throw new TypeError(`Expected plain catalog copy for ${key}`)
-    return message
-  })
-  const frontmatter = toFrontmatter({
-    title: copy.title,
-    description: copy.description,
-    url: new URL(experienceLandingPath(slug), siteOrigin).href,
-    language: locale,
-  })
-  const markdown = `${frontmatter}
+    const locale =
+      bestAcceptLanguageMatch(headerValue(ctx.req.headers['accept-language'])) ?? DEFAULT_UI_LOCALE
+    const batch = resolvePublicLocalizationBatch({
+      consumer: 'web',
+      locales: [locale],
+      selectors: ['shared.experienceLanding.*'],
+    })
+    const copy = experienceLandingCopy(slug, key => {
+      const message = batch.messages[key]
+      if (typeof message !== 'string') throw new TypeError(`Expected plain catalog copy for ${key}`)
+      return message
+    })
+    const frontmatter = toFrontmatter({
+      title: copy.title,
+      description: copy.description,
+      url: new URL(experienceLandingPath(slug), siteOrigin).href,
+      language: locale,
+    })
+    const actions = copy.cardLinks
+      ? `[${copy.cardLinks.label}](${new URL(copy.cardLinks.guide, siteOrigin).href})
+
+[${copy.cardLinks.share}](${new URL(copy.cardLinks.create, siteOrigin).href})`
+      : `[${copy.browse}](${new URL('/experiences', siteOrigin).href})`
+    const markdown = `${frontmatter}
 
 # ${copy.title}
 
@@ -56,11 +66,14 @@ ${copy.privacy}
 
 ${copy.example}
 
-[${copy.browse}](${new URL('/experiences', siteOrigin).href})
+${actions}
 `
 
-  ctx.set('Cache-Control', 'public')
-  ctx.set('Content-Language', locale)
-  ctx.set('Vary', 'Accept-Language')
-  ctx.response.buffer(Buffer.from(markdown, 'utf8'), 'text/markdown; charset=utf-8')
-})
+    ctx.set('Cache-Control', 'public')
+    ctx.set('Content-Language', locale)
+    ctx.set('Vary', 'Accept-Language')
+    ctx.response.buffer(Buffer.from(markdown, 'utf8'), 'text/markdown; charset=utf-8')
+  }
+}
+app.route('/md/experiences/:vertical').get(landingHandler('experiences'))
+app.route('/md/explore/:vertical').get(landingHandler('explore'))

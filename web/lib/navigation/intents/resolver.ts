@@ -46,6 +46,7 @@ const RULES: readonly [string, NavIntentId | null][] = [
   ['/discussions', 'posts'],
   ['/reviews', 'posts'],
   ['/experiences', 'posts'],
+  ['/explore/', 'posts'],
   ['/articles', 'posts'],
   ['/article/', 'posts'],
   ['/story/', 'posts'],
