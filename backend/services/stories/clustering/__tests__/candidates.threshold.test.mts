@@ -1,28 +1,39 @@
-import { read } from '@data-stores/psql'
 import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestRssFeed } from '@voucha/test-helpers/rss-feed-create'
 import {
   createStoryClusteringItem,
   makeStoryClusteringVectors,
+  readStoryRunCandidates,
+  reserveStoryClusteringRun,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/story-clustering-fixture'
 import { describe, expect, it } from 'vitest'
-import { captureStoryClusteringCandidates } from '../candidates.mts'
+
+async function captureNeighbors() {
+  const { unit, at } = makeStoryClusteringVectors()
+  const { id: feedId } = await createTestRssFeed({})
+  const near = await createStoryClusteringItem({ feedId, embedding: at(0.95) })
+  const far = await createStoryClusteringItem({ feedId, embedding: at(0.8) })
+  const item = await createStoryClusteringItem({ feedId, embedding: unit })
+  const run = await reserveStoryClusteringRun(item)
+  return {
+    candidates: await readStoryRunCandidates(run.runId),
+    near: { rssFeedItemId: near.itemId },
+    far: { rssFeedItemId: far.itemId },
+  }
+}
 
 describe('story clustering distance', () => {
-  it('excludes a story neighbor when the distance threshold drops below its distance', async ({
+  it('excludes the farther neighbor after lowering the distance threshold', async ({
     onTestFinished,
   }) => {
     await embeddingThresholdsConfig.waitForInitialization()
-    const { unit, at } = makeStoryClusteringVectors()
-    const { id: feedId } = await createTestRssFeed({})
-    const neighbor = await createStoryClusteringItem({ feedId, embedding: at(0.8) })
-    const item = await createStoryClusteringItem({ feedId, embedding: unit })
-    const capture = () => captureStoryClusteringCandidates(read, item.subject)
-    expect(await capture()).toEqual([{ kind: 'rss_feed_item', rssFeedItemId: neighbor.itemId }])
+    const initial = await captureNeighbors()
+    expect(initial.candidates).toEqual([initial.near, initial.far])
     onTestFinished(
       overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { story_distance: 0.1 }),
     )
-    expect(await capture()).toBeNull()
+    const narrowed = await captureNeighbors()
+    expect(narrowed.candidates).toEqual([narrowed.near])
   })
 })
