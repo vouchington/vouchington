@@ -19,34 +19,43 @@ export const topicHierarchyPaginationParser = createPaginationParser({
 type Pagination = { after?: string | undefined; limit?: number | undefined }
 type HierarchyPage = { results: Topic[]; page_info: PageInfo; total_count: number }
 
-export function getTopicParentsPage(
-  topicId: string,
-  pagination: Pagination = {},
-  options: QueryOptions = {},
-) {
-  return getHierarchyPage('parents', topicId, pagination, options)
-}
-
-export function getTopicChildrenPage(
-  topicId: string,
-  pagination: Pagination = {},
-  options: QueryOptions = {},
-) {
-  return getHierarchyPage('children', topicId, pagination, options)
-}
-
-async function getHierarchyPage(
-  direction: 'parents' | 'children',
-  topicId: string,
-  pagination: Pagination,
-  options: QueryOptions,
-): Promise<HierarchyPage> {
+function parsePage(direction: 'parents' | 'children', topicId: string, pagination: Pagination) {
   const scope = `topic-${direction}:${topicId}:id-asc`
   const afterId =
     pagination.after !== undefined
       ? decodeScopedUuidCursor(pagination.after, scope, 'Invalid cursor format').id
       : null
   const { limit } = topicHierarchyPaginationParser.parse(pagination, getPaginationLimits())
+  return { direction, topicId, scope, afterId, limit }
+}
+
+/** Validate both cursors synchronously before starting either streamed field. */
+export function getTopicHierarchyPages(topicId: string, parents: Pagination, children: Pagination) {
+  const parentPage = parsePage('parents', topicId, parents)
+  const childPage = parsePage('children', topicId, children)
+  return { parents: getHierarchyPage(parentPage, {}), children: getHierarchyPage(childPage, {}) }
+}
+
+export async function getTopicParentsPage(
+  topicId: string,
+  pagination: Pagination = {},
+  options: QueryOptions = {},
+) {
+  return getHierarchyPage(parsePage('parents', topicId, pagination), options)
+}
+
+export async function getTopicChildrenPage(
+  topicId: string,
+  pagination: Pagination = {},
+  options: QueryOptions = {},
+) {
+  return getHierarchyPage(parsePage('children', topicId, pagination), options)
+}
+
+async function getHierarchyPage(
+  { direction, topicId, scope, afterId, limit }: ReturnType<typeof parsePage>,
+  options: QueryOptions,
+): Promise<HierarchyPage> {
   const parents = direction === 'parents'
   const query = parents
     ? sql`/* getTopicParentIdPage */ SELECT object_id AS id FROM relation__topic__parent__topic r
@@ -69,8 +78,13 @@ async function getHierarchyPage(
         JOIN topics t ON t.id = r.subject_id
         WHERE r.object_id = ${topicId} AND r.deleted_at IS NULL
           AND t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL`
-  const { rows } = await read<{ id: string }>(query, undefined, options)
-  const totals = await read<{ total: string }>(count, undefined, options)
+  const page = read<{ id: string }>(query, undefined, options)
+  // A supplied executor or client may use a single transaction connection.
+  if (options.query || options.client) await page
+  const [{ rows }, totals] = await Promise.all([
+    page,
+    read<{ total: string }>(count, undefined, options),
+  ])
   const ids = rows.slice(0, limit).map(row => row.id)
   const topics = ids.length ? await getTopicsByAnyBatch(ids, options) : []
   const hasNextPage = rows.length > limit

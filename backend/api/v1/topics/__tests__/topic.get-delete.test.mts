@@ -50,6 +50,7 @@ describe('topic', () => {
             topic_children_page_info: { has_next_page: false, end_cursor: null },
           })
           await createRequest().get(path).query({ parents_after: after }).expect(400)
+          await createRequest().get(path).query({ children_after: 'invalid' }).expect(400)
         } finally {
           restore()
         }

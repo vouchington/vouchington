@@ -21,9 +21,8 @@ import { getLatestTopicContentUpdate } from '@services/topic-revisions'
 import {
   getReferralProgramAttributes,
   getTopicByAny,
-  getTopicChildrenPage,
+  getTopicHierarchyPages,
   getTopicMetricsByAny,
-  getTopicParentsPage,
   getTopicViewerCounts,
   updateTopic,
   type CreateTopicUpdates,
@@ -63,16 +62,11 @@ app
     const limit = currentUser
       ? getPaginationLimits().default
       : clampAnonLimit(getPaginationLimits().default)
-    const [parents, children] = await Promise.all([
-      getTopicParentsPage(topic.id, {
-        after: ctx.query.parents_after as string | undefined,
-        limit,
-      }),
-      getTopicChildrenPage(topic.id, {
-        after: ctx.query.children_after as string | undefined,
-        limit,
-      }),
-    ])
+    const { parents, children } = getTopicHierarchyPages(
+      topic.id,
+      { after: ctx.query.parents_after as string | undefined, limit },
+      { after: ctx.query.children_after as string | undefined, limit },
+    )
     const topicMetricsPromise = getTopicMetricsByAnyCached(topic.id).then(
       topicMetrics => topicMetrics ?? getTopicMetricsByAny(topic.id),
     )
@@ -108,12 +102,12 @@ app
           return typeof slug === 'string' ? [slug] : []
         }),
       ),
-      topic_parents: parents.results,
-      topic_parents_page_info: parents.page_info,
-      topic_parents_total_count: parents.total_count,
-      topic_children: children.results,
-      topic_children_page_info: children.page_info,
-      topic_children_total_count: children.total_count,
+      topic_parents: parents.then(page => page.results),
+      topic_parents_page_info: parents.then(page => page.page_info),
+      topic_parents_total_count: parents.then(page => page.total_count),
+      topic_children: children.then(page => page.results),
+      topic_children_page_info: children.then(page => page.page_info),
+      topic_children_total_count: children.then(page => page.total_count),
       topic_content_update: getLatestTopicContentUpdate(topic.id),
       ...(topic.topic_type === 'referral_program'
         ? {

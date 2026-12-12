@@ -1,5 +1,5 @@
 import { softDeleteTopic } from '@voucha/test-helpers/entities/topics/deletion'
-import { createTestTopic, createTestUser } from '@voucha/test-helpers'
+import { beginTransaction, createTestTopic, createTestUser } from '@voucha/test-helpers'
 import {
   insertEntityRelation,
   softDeleteEntityRelationTest,
@@ -32,7 +32,8 @@ describe('topic hierarchy', () => {
         expect(first.results.map(t => t.id)).toEqual([ids[2]])
         expect(first.total_count).toBe(2)
         expect(first.page_info.has_next_page).toBe(true)
-        const last = await page(topic.id, { after: first.page_info.end_cursor! })
+        await using query = await beginTransaction()
+        const last = await page(topic.id, { after: first.page_info.end_cursor! }, { query })
         expect(last.results.map(t => t.id)).toEqual([ids[3]])
         expect(last.total_count).toBe(2)
         expect(last.page_info).toMatchObject({ has_next_page: false, end_cursor: null })

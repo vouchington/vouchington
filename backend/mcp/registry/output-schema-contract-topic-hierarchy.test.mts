@@ -15,6 +15,8 @@ type Details = {
   id: string
   parents?: Summary[]
   children?: Summary[]
+  parents_page_info?: { has_next_page: boolean; end_cursor: string | null }
+  parents_total_count?: number
   children_page_info?: {
     has_next_page: boolean
     start_cursor: string | null
@@ -142,6 +144,50 @@ describe('read_topic.details hierarchy — real DB', () => {
       start_cursor: null,
       end_cursor: null,
     })
+  })
+
+  it('follows the parent cursor without repeating a parent and rejects invalid cursors', async () => {
+    const child = await createTopic('Two Parents')
+    const parentIds = await Promise.all([createTopic('First Parent'), createTopic('Second Parent')])
+    for (const parentTopicId of parentIds) {
+      await insertTestTopicParentRelation({
+        childTopicId: child,
+        parentTopicId,
+        createdById: caller.id,
+      })
+    }
+    const args = { topic_id: child, hierarchy: 'parents', parents_limit: 1 }
+    const first = await details(args)
+    expect(first.parents).toHaveLength(1)
+    expect(first.parents_total_count).toBe(2)
+    expect(first.parents_page_info).toMatchObject({
+      has_next_page: true,
+      end_cursor: expect.any(String),
+    })
+    const second = await details({ ...args, parents_after: first.parents_page_info!.end_cursor })
+    expect(second.parents).toHaveLength(1)
+    expect(second.parents_total_count).toBe(2)
+    expect(second.parents_page_info).toMatchObject({ has_next_page: false, end_cursor: null })
+    expect([...first.parents!, ...second.parents!].map(parent => parent.id)).toEqual(
+      parentIds.toSorted(),
+    )
+    await expect(
+      callRejectedMcpTool(
+        caller,
+        'read_topic',
+        optionArgs('details', { ...args, parents_after: 'not-a-cursor' }),
+        SCOPES,
+      ),
+    ).resolves.toBe(
+      JSON.stringify({
+        error: {
+          status: 400,
+          code: 'INVALID_INPUT',
+          message: 'Invalid cursor format',
+          retryable: false,
+        },
+      }),
+    )
   })
 
   it('pages the children with no overlap by following children_page_info.end_cursor', async () => {
