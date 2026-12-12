@@ -20,6 +20,9 @@ describe('offline eval threshold curves', () => {
     expect(analysis.upper).toHaveLength(3)
     expect(analysis.upper[0]).toMatchObject({
       threshold: 0.8999,
+      predicted: 1,
+      correct: 1,
+      relevant: 2,
       precision: 1,
       recall: 0.5,
       f1: 2 / 3,
