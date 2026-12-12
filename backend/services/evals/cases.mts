@@ -1,3 +1,4 @@
+import { firstVisibleRssTextField } from '@modules/utils'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
@@ -44,17 +45,25 @@ export async function createEvalSet(currentUserId: string, input: SetInput) {
 
 // Project classifier inputs explicitly. In particular, never serialize a post, RSS payload,
 // candidate object or user-supplied snapshot wholesale.
-function caseSource(source: CaseInput['source']) {
+async function caseSource(source: CaseInput['source']) {
   if (source.kind === 'custom') {
     return sql`SELECT ${source.title}::text, ${source.body}::text, 'custom'::eval_source_visibilities,
       NULL::uuid, NULL::uuid, NULL::uuid`
   }
   if (source.kind === 'rss') {
-    return sql`SELECT COALESCE(data->>'title', ''),
-      COALESCE(data->>'content:encodedSnippet', data->>'contentSnippet', data->>'content:encoded',
-        data->>'content', data->>'description', data->>'summary', ''),
+    const { rows } = await write<{ fields: unknown[]; revision: string }>(sql`/* evalRssBody */
+      SELECT jsonb_build_array(data->'content:encodedSnippet', data->'contentSnippet',
+        data->'content:encoded', data->'content', data->'description', data->'summary',
+        data->'media:description') AS fields, xmin::text AS revision
+      FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL`)
+    const item = rows[0]
+    assert(item, 409, 'RSS source unavailable')
+    const body = firstVisibleRssTextField(item.fields)
+    // Keep the title and body from the same revision if a feed refresh overlaps capture.
+    return sql`SELECT COALESCE(data->>'title', ''), ${body}::text,
       'public'::eval_source_visibilities, NULL::uuid, id, NULL::uuid
-      FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL`
+      FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL
+        AND xmin::text = ${item.revision}`
   }
   return sql`SELECT p.title, p.markdown,
     CASE WHEN c.visibility = 'private' THEN 'private'
@@ -76,7 +85,7 @@ export async function addEvalCase(currentUserId: string, input: CaseInput) {
   // lock-reason: prevents: restoring curator identity after deletion; writer: deleteUser.
   const statement = sql`/* addEvalCase */
     WITH source(title, body, visibility, post_id, item_id, community_id) AS (`
-  statement.append(caseSource(input.source))
+  statement.append(await caseSource(input.source))
   statement.append(sql`)
     INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, source_post_id,
       source_rss_feed_item_id, expected_labels, priority, is_required, added_by_id, candidate_snapshot)

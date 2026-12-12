@@ -9,3 +9,10 @@ export async function readStoredEvalCase(caseId: string) {
   )
   return rows[0]
 }
+
+export async function setEvalRssSource(itemId: string, data: Record<string, string>) {
+  await write('/* setEvalRssSource */ UPDATE rss_feed_items SET data = $2 WHERE id = $1', [
+    itemId,
+    JSON.stringify(data),
+  ])
+}

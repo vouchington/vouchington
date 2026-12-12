@@ -1,7 +1,10 @@
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createClassifierFixtureData } from '../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
-import { readStoredEvalCase } from '../../test-helpers/data-stores/psql/eval-cases.mts'
+import {
+  readStoredEvalCase,
+  setEvalRssSource,
+} from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import {
   insertTestCommunity,
   insertTestCommunityMember,
@@ -108,6 +111,57 @@ describe('eval cases', () => {
     await expect(listEvalCases(author.id, evalSetId)).rejects.toMatchObject({ status: 403 })
     await expect(getEvalCaseForRun(evalSetId, id, 'byo')).rejects.toMatchObject({ status: 403 })
     expect((await getEvalCaseForRun(evalSetId, id, 'platform')).source_visibility).toBe('private')
+  })
+
+  it('captures visible RSS media text after blank and markup-only fields', async () => {
+    const { admin, evalSetId, rssFeedItemId } = await createSuite()
+    await setEvalRssSource(rssFeedItemId, {
+      title: 'Feed title',
+      'content:encodedSnippet': '',
+      contentSnippet: '   ',
+      'content:encoded': '<p>&nbsp;</p>',
+      description: '<br>',
+      'media:description': 'Video description',
+    })
+    const id = await addEvalCase(admin.id, {
+      evalSetId,
+      source: { kind: 'rss', id: rssFeedItemId },
+      ...grading,
+    })
+    expect((await readStoredEvalCase(id))?.fixture).toMatchObject({
+      input_snapshot: { title: 'Feed title', body: 'Video description' },
+    })
+  })
+
+  it.each(['admin', 'moderator'])('isolates the disabled %s gate', async gate => {
+    const { admin, classifierId, evalSetId, communityId } = await createSuite()
+    const global = { classifierId, communityId: null, graderKind: 'topics' } as const
+    const community = { ...global, communityId }
+    const communitySetId = await createEvalSet(admin.id, community)
+    const source = { kind: 'custom', title: 'Test', body: 'Body' } as const
+    const input = { source, ...grading }
+    const globalCase = await addEvalCase(admin.id, { evalSetId, ...input })
+    const localId = await addEvalCase(admin.id, { evalSetId: communitySetId, ...input })
+    const scopes = [
+      { input: global, set: evalSetId, id: globalCase },
+      { input: community, set: communitySetId, id: localId },
+    ] as const
+    const off = scopes[gate === 'admin' ? 0 : 1]
+    const on = scopes[gate === 'admin' ? 1 : 0]
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(evalConfig, {
+        admin_enabled: gate !== 'admin',
+        moderator_enabled: gate !== 'moderator',
+      }),
+    )
+    await expect(createEvalSet(admin.id, off.input)).rejects.toMatchObject({ status: 404 })
+    await expect(listEvalCases(admin.id, off.set)).rejects.toMatchObject({ status: 404 })
+    await expect(getEvalCaseForRun(off.set, off.id, 'platform')).rejects.toMatchObject({
+      status: 403,
+    })
+    await expect(createEvalSet(admin.id, on.input)).resolves.toEqual(expect.any(String))
+    expect((await listEvalCases(admin.id, on.set)).results).toMatchObject([{ id: on.id }])
+    expect((await getEvalCaseForRun(on.set, on.id, 'platform')).id).toBe(on.id)
   })
 
   it('pages newest first and applies the configured case cap to RSS and custom inputs', async () => {
