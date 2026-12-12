@@ -76,7 +76,7 @@ export function contentLanguageOf(
   } | null,
 ): string | undefined {
   return getEffectiveContentLanguage({
-    declaredLanguage: source?.declared_language,
-    detectedLanguage: source?.lingua_rs_detected_language,
+    declaredLanguage: source?.declared_language ?? null,
+    detectedLanguage: source?.lingua_rs_detected_language ?? null,
   })
 }

@@ -39,7 +39,9 @@ describe('content language helpers', () => {
     expect(contentLanguageOf({ declared_language: 'und', lingua_rs_detected_language: 'de' })).toBe(
       'de',
     )
+    expect(contentLanguageOf({})).toBeUndefined()
     expect(contentLanguageOf(null)).toBeUndefined()
+    expect(contentLanguageOf(undefined)).toBeUndefined()
   })
 })
 
