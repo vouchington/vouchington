@@ -12,10 +12,7 @@ import {
 import { mutatePage } from './cleanup-histories-queries.mts'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
-import {
-  historyRunCutoff,
-  type HistoryCleanupResult,
-} from './cleanup-history-run.mts'
+import { historyRunCutoff, type HistoryCleanupResult } from './cleanup-history-run.mts'
 export type { HistoryKind } from './cleanup-histories-candidates.mts'
 /** Every family gets an independent persisted raw-row cursor and a fixed end for each pass. */
 export async function cleanupHistories(
@@ -54,9 +51,10 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   let hasMore = false
   let testCursor: HistoryCursor = { cursorId: null, releasedAt: null }
   try {
+    /* oxlint-disable no-await-in-loop -- each page commits before the next read */
     for (let batch = 0; batch < maxBatches; batch++) {
       // no-mistakes-disable-next-line query-reached-per-item: each bounded page commits its deletes and checkpoint before the next keyset read.
-      const page = await cleanupHistoryPage( // oxlint-disable-line no-await-in-loop -- each page commits before the next read
+      const page = await cleanupHistoryPage(
         kind,
         batchSize,
         cutoff,
@@ -72,6 +70,7 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
       testCursor = page
       if (!hasMore) break
     }
+    /* oxlint-enable no-await-in-loop */
   } finally {
     // A retry resumes past committed pages even if a later checkpoint fails.
     if (deferred > 0) {
@@ -119,7 +118,14 @@ async function cleanupHistoryPage(
     releasedAt = checkpoint.cursor_released_at
     const { is_sweep_complete: sweepComplete, sweep_reference_month_on: month } = checkpoint
     if (referenceMonth !== null && sweepComplete && month === referenceMonth) {
-      return { scanned: 0, changed: 0, hasMore: false, cursorId: null, releasedAt: null, deferred: 0 }
+      return {
+        scanned: 0,
+        changed: 0,
+        hasMore: false,
+        cursorId: null,
+        releasedAt: null,
+        deferred: 0,
+      }
     }
     if (!sweepComplete && month) {
       sweepMonth = month
@@ -178,20 +184,14 @@ async function cleanupHistoryPage(
       : null
   const nextReleasedAt = hasMore ? (rows[scanned - 1]?.released_at ?? null) : null
   if (persistent) {
+    const nextCutoffId = monotonic || hasMore ? sweepCutoffId : null
     const { rowCount } = await transaction(
       `/* checkpointHistoryRetentionCursor */
        UPDATE history_retention_cursors
        SET cursor_id = $2::uuid, sweep_cutoff_id = $3::uuid, is_sweep_complete = $4::boolean,
          sweep_reference_month_on = $5::date, cursor_released_at = $6::timestamptz
        WHERE cleanup_name = $1::history_retention_cleanup_names`,
-      [
-        kind,
-        nextCursorId,
-        monotonic || hasMore ? sweepCutoffId : null,
-        !hasMore,
-        sweepMonth,
-        nextReleasedAt,
-      ],
+      [kind, nextCursorId, nextCutoffId, !hasMore, sweepMonth, nextReleasedAt],
     )
     if (rowCount !== 1) throw new Error(`${kind} history retention checkpoint was not saved`)
   }

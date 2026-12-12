@@ -8,17 +8,6 @@ export type HistoryCleanupResult = {
   hasMore: boolean
   noticeBudget?: { limit: number; deferred: number }
 }
-export type HistoryCleanupOptions = {
-  kinds?: readonly HistoryKind[]
-  batchSize?: number
-  maxBatches: number
-  now?: Date
-  /** Isolates a test's synthetic UUIDv7 range without changing the production checkpoint. */
-  lowerBoundDate?: Date
-  upperBoundDate?: Date
-  /** Exercises the durable cursor inside a synthetic, owned range. */
-  persistentCursorForTest?: boolean
-}
 
 export async function historyRunCutoff(kind: HistoryKind, now: Date) {
   if (kind === 'review_dispute_lifecycle_changes') {
