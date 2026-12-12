@@ -186,7 +186,9 @@ test.describe('Admin moderation reports', () => {
     const reportedPost = await seedReportedPost(cleanup)
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
-    await page.getByTestId('reports-individual-link').click()
+    const individualReports = page.getByTestId('reports-individual-link')
+    await expect(individualReports).toBeEnabled()
+    await individualReports.click()
     await expect(page).toHaveURL(/[?&]cluster=none(?:&|$)/)
 
     const reportRow = page
