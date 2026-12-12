@@ -3,7 +3,7 @@ import type { GenerateJsonRequest, ToolTurnRequest } from '@vouchington/ai/provi
 import { generateJson } from './generate.mts'
 import { generateToolTurn } from './tool-turn.mts'
 import type { GeminiClient } from './google-client.mts'
-// First response bodies from googleapis/js-genai at a11cf4e586fca60afe848b6dd1d3403877e03e7e,
+// First response bodies from googleapis/js-genai at a11cf4e586fc,
 // test/system/recordings/Client_Tests_generateContent_Vertex_AI_should_generate_content_with_given_valid_json_schema_in_responseJsonSchema.json
 // and Chats_Tests_chats_function_calling_Vertex_AI_with_function_calling.json (Apache-2.0).
 import json from './fixtures/gemini-json.json' with { type: 'json' }
