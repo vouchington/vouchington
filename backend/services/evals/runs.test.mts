@@ -118,6 +118,17 @@ describe('eval run history', () => {
     expect((await listEvalRuns(id, evalSetId)).results).toEqual([])
   })
 
+  it('rejects array-valued candidate scores at the database boundary', async () => {
+    const { id, run, attempt } = await comparison()
+    const scores = JSON.parse('{"yes":[0.7,0.2]}')
+    await expect(
+      recordEvalRun(id, run, [{ ...attempt, candidate_scores: scores }]),
+    ).rejects.toMatchObject({
+      code: '23514',
+      constraint: 'chk_eval_attempts__scores',
+    })
+  })
+
   it('keeps history but forgets the requester on account deletion', async () => {
     const { admin, evalSetId, run, attempt } = await comparison()
     const reader = await createTestUser({ administrator: true })
