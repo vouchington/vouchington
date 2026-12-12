@@ -1,6 +1,8 @@
-import { entityRelationMetadatum } from '@voucha/types/entities/entity-relations-metadata'
+import {
+  entityRelationMetadatum,
+  type EntityRelationMetadata,
+} from '@voucha/types/entities/entity-relations-metadata'
 import { topicMergeRelationScratchNames } from '@voucha/types/entities/topic-merge-relation-scratch'
-import { isTopicMergeElectionRelation } from './utils/entity-relation-vote-integrity-targets.mts'
 
 // Index names preserve every table word in order while fitting PostgreSQL's 63-byte limit.
 const abbreviatedWords = (name: string) =>
@@ -9,15 +11,22 @@ const abbreviatedWords = (name: string) =>
     .map(word => word.slice(0, 4))
     .join('_')
 
+function isTopicMergeElectionRelation(
+  metadata: Pick<EntityRelationMetadata, 'election' | 'subject_type' | 'object_type'>,
+): boolean {
+  return (
+    metadata.election && (metadata.subject_type === 'topic' || metadata.object_type === 'topic')
+  )
+}
+
 /** loaded after concrete and retained elected parents by the config-driven runner */
 export default function generateTopicMergeRelationWorkItemsSql(): string {
   return entityRelationMetadatum
     .flatMap(metadata => {
       if (!isTopicMergeElectionRelation(metadata)) return []
-      const { suffix, mappings: table, owners: users } = topicMergeRelationScratchNames(metadata)
+      const { mappings: table, owners: users } = topicMergeRelationScratchNames(metadata)
       const mappingIndex = `idx_${abbreviatedWords(table)}__`
       const ownerIndex = `idx_${abbreviatedWords(users)}__`
-      const flagIndex = `idx_vote_integrity_flags__${abbreviatedWords(suffix)}_page`
       const relation = metadata.table_name
       return [
         `CREATE TABLE IF NOT EXISTS ${table} (
@@ -38,9 +47,6 @@ CREATE INDEX IF NOT EXISTS ${mappingIndex}old_parent
   ON ${table} (old_subject_id, old_relation_id);
 CREATE INDEX IF NOT EXISTS ${mappingIndex}next_parent
   ON ${table} (next_subject_id, next_relation_id);
-CREATE INDEX IF NOT EXISTS ${flagIndex}
-  ON vote_integrity_flags (${relation}_id, id)
-  WHERE ${relation}_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS ${users} (
   operation_id UUID NOT NULL,
   user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,

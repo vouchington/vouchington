@@ -120,12 +120,7 @@ type RetentionContinuationInput = { parentJobId: string; data: VoteRetentionCont
 // child identity because a retried parent may observe a different remaining set.
 const dataRetentionContinuationId = (input: RetentionContinuationInput) => {
   const { parentJobId, data } = input
-  const identity = JSON.stringify([
-    parentJobId,
-    data.voteTables.toSorted(),
-    data.userAgentStrings,
-    data.voteIntegrityDetails,
-  ])
+  const identity = JSON.stringify([parentJobId, data.voteTables.toSorted(), data.userAgentStrings])
   return `vote-retention__${createHash('sha256').update(identity).digest('hex').slice(0, 32)}`
 }
 

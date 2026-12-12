@@ -105,17 +105,6 @@ export const VOTE_AGGREGATION_USER_ELECTION_FAN_OUT_JOB =
     removeOnComplete: true,
     removeOnFail: true,
   })
-export const VOTE_AGGREGATION_VOTE_INTEGRITY_JOB = defineBackgroundJob<{
-  entityType: string
-  entityId: string
-  userId: string
-  ipAddress: string | null
-  score: number
-}>(VOTE_AGGREGATION_DOMAIN, {
-  name: 'processVoteIntegrityCheck',
-  priority: PRIORITY_TASK,
-  sensitive: true,
-})
 export const VOTE_AGGREGATION_TOPIC_RATING_STATS_JOB = defineBackgroundJob<{ topicId: string }>(
   VOTE_AGGREGATION_DOMAIN,
   {
@@ -159,7 +148,6 @@ export const VOTE_AGGREGATION_JOBS = [
   VOTE_AGGREGATION_FAMILY_SOURCE_CHANGES_JOB,
   VOTE_AGGREGATION_DIRTY_MARKERS_JOB,
   VOTE_AGGREGATION_USER_ELECTION_FAN_OUT_JOB,
-  VOTE_AGGREGATION_VOTE_INTEGRITY_JOB,
   VOTE_AGGREGATION_TOPIC_RATING_STATS_JOB,
   VOTE_AGGREGATION_REFRESH_TOPIC_METRICS_JOB,
   VOTE_AGGREGATION_REFRESH_POST_METRICS_JOB,

@@ -159,7 +159,6 @@ export type AgentModerationRetentionContinuationData = {
 export type VoteRetentionContinuationData = {
   voteTables: string[]
   userAgentStrings: boolean
-  voteIntegrityDetails: boolean
 }
 
 /** One source of truth for every PSQL job name and its producer payload. */

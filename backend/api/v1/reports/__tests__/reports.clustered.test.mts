@@ -14,7 +14,6 @@ import {
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import type { ModerationReportReason } from '@services/moderation-reports/config'
-import { createVoteIntegrityFlag } from '@services/vote-integrity/create-flag'
 import { encodeTestCursor } from '@voucha/test-helpers/api/reports-clustered-helpers'
 
 describe('GET /api/v1/reports?cluster=entity', () => {
@@ -93,7 +92,7 @@ describe('GET /api/v1/reports?cluster=entity', () => {
     ).toBe(true)
   })
 
-  it('surfaces content-hash duplicate clusters and velocity-spike indicators', async () => {
+  it('surfaces content-hash duplicate clusters and indicators', async () => {
     const sharedHash = randomSha256()
     const owner = await createTestUser()
     const postIds = await Promise.all(
@@ -111,7 +110,6 @@ describe('GET /api/v1/reports?cluster=entity', () => {
         return postId
       }),
     )
-    await createVoteIntegrityFlag('post', postIds[0]!, 'velocity_spike', { test: true })
     const createdAt = new Date(Date.UTC(9999, 11, 31, 23, 59, 59, 997))
     await createReportsForPosts(postIds, 'spam', createdAt)
     const [proofReportId, otherReportId] = (
@@ -144,7 +142,7 @@ describe('GET /api/v1/reports?cluster=entity', () => {
     )
     expect(flaggedCluster.indicators).toMatchObject({
       content_hash_duplicate: true,
-      velocity_spike: true,
+      velocity_spike: false,
     })
 
     request.setClientInfo({ 'x-voucha-client': 'swift', 'x-voucha-platform': 'ios' })

@@ -31,10 +31,6 @@ export function useModerationTargetLabel(): (label: string) => string {
         )
       case 'mass_report_suspected':
         return t('extracted.flags.integrityActions.massReportSuspected_cc227ce2')
-      case 'velocity_spike':
-        return t('extracted.flags.integrityActions.velocitySpike_5be6d539')
-      case 'ip_correlation':
-        return t('extracted.flags.integrityActions.ipCorrelation_a7083d7c')
       default:
         return label
     }

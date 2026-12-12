@@ -32,7 +32,6 @@ export type DataRetentionCleanupOptions = {
   voteRetention?: Pick<VoteRetentionCleanupOptions, 'batchSize' | 'now'>
   voteBallotIdsByTable?: Readonly<Record<string, readonly string[]>>
   userAgentStringIds?: readonly string[]
-  voteIntegrityFlagIds?: readonly string[]
   /** Non-copyright continuations omit the independent copyright retention chain. */
   activeCopyrightFamilies?: readonly CopyrightRetentionFamily[]
   retainedIdentityRootIds?: Partial<Record<RetainedIdentityFamily, readonly string[]>>

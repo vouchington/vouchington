@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ReportIntegrityPenaltyReviewsDueResponse } from '@/types/report-integrity'
-import type { VoteIntegrityPenaltyReviewsDueResponse } from '@/types/vote-integrity'
 
 vi.mock(import('@/lib/i18n/use-translations'), () => ({
   useTranslations: () => (key: string) => key,
@@ -10,7 +9,6 @@ vi.mock(import('@/lib/i18n/use-translations'), () => ({
 import { AnnualPenaltyReviews, type AnnualPenaltyReviewsProps } from './annual-penalty-reviews'
 
 type ReportIntegrityPenaltyReviewDue = ReportIntegrityPenaltyReviewsDueResponse['results'][number]
-type VoteIntegrityPenaltyReviewDue = VoteIntegrityPenaltyReviewsDueResponse['results'][number]
 
 const duePenalty: ReportIntegrityPenaltyReviewDue = {
   id: '018f6763-0a71-752d-b657-a06cf00dd401',
@@ -121,51 +119,6 @@ describe('AnnualPenaltyReviews', () => {
     expect(revoke).toHaveBeenCalledOnce()
     expect(reconcile).toHaveBeenCalledWith(duePenalty.id)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  })
-
-  it('can revoke both flag and non-flag vote penalties through the independent due queue', async () => {
-    const ring: VoteIntegrityPenaltyReviewDue = {
-      ...duePenalty,
-      reason: 'voting_ring',
-      penalty_multiplier: 0.2,
-    }
-    const referral = {
-      ...ring,
-      id: '018f6763-0a71-752d-b657-a06cf00dd499',
-      reason: 'referral_link_in_post',
-    }
-    const getDue = vi
-      .fn<AnnualPenaltyReviewsProps<VoteIntegrityPenaltyReviewDue>['getDue']>()
-      .mockResolvedValueOnce({ results: [ring], page_info: terminalInfo })
-      .mockResolvedValueOnce({ results: [], page_info: terminalInfo })
-    const revoke = vi.fn<(id: string) => Promise<unknown>>().mockResolvedValue({})
-    const reconcile = vi.fn<(id: string) => Promise<boolean>>().mockResolvedValue(true)
-    render(
-      <AnnualPenaltyReviews
-        excludedIds={excludedIds}
-        initialDuePage={{ results: [ring, referral], page_info: terminalInfo }}
-        getDue={getDue}
-        review={revoke}
-        revoke={revoke}
-        reconcile={reconcile}
-      />,
-    )
-    for (const penalty of [referral, ring]) {
-      const row = screen.getByText(penalty.reason).closest('li')!
-      fireEvent.click(
-        within(row).getByRole('button', {
-          name: 'extracted.flags.integrityPenalties.revoke_ec2f3e37',
-        }),
-      )
-      fireEvent.click(
-        within(row).getByRole('button', {
-          name: 'extracted.flags.integrityPenalties.confirmRevoke_3ec93b2c',
-        }),
-      )
-      await waitFor(() => expect(screen.queryByText(penalty.reason)).not.toBeInTheDocument())
-    }
-    expect(revoke).toHaveBeenNthCalledWith(1, referral.id)
-    expect(revoke).toHaveBeenNthCalledWith(2, ring.id)
   })
 
   it('loads a later page without a decision and preserves opened pages after review', async () => {

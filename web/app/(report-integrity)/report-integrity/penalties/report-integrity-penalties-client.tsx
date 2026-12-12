@@ -25,12 +25,10 @@ export function ReportIntegrityPenaltiesClient({
 }) {
   return (
     <IntegrityPenaltiesClient<ReportIntegrityPenalty>
-      domain='report'
       endpoint='/api/v1/report-integrity/penalties'
       flagsPath='/report-integrity/flags'
       initialData={initialData}
       initialStatus={initialStatus}
-      multiplier={() => null}
       penaltiesPath='/report-integrity/penalties'
       getById={getReportIntegrityPenaltyClient}
       revoke={revokeReportAbusePenalty}

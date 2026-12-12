@@ -47,8 +47,6 @@ export async function searchModeratorActions(
       ma.topic_claim_id,
       ma.report_integrity_flag_id,
       ma.report_abuse_penalty_id,
-      ma.vote_integrity_flag_id,
-      ma.vote_weight_penalty_id,
       ma.agent_moderation_id,
       ma.oauth_client_id,
       ma.user_moderator_note_id,

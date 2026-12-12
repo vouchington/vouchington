@@ -9,7 +9,6 @@ export type VoteWeightFactors = {
   accountCreatedAt: Date // from users table
   membershipPlan: 'plus' | 'pro' | null
   isAdmin: boolean // has administrator role
-  penaltyMultiplier: number // product of active vote_weight_penalties (1.0 = no penalty)
   isIdentityVerified: boolean // government-ID verified via Stripe Identity
 }
 
@@ -18,14 +17,13 @@ export function calculateVoteWeight(factors: VoteWeightFactors, now = new Date()
   const ageMs = now.getTime() - factors.accountCreatedAt.getTime()
 
   // Minimal weight for accounts < 7 days without paid membership or admin status.
-  // Penalty still applies so active penalties reduce even this minimal weight.
   if (
     ageMs < cfg.threshold_7_days_ms &&
     !factors.isAdmin &&
     !factors.membershipPlan &&
     !factors.isIdentityVerified
   ) {
-    return cfg.weight_new_account * factors.penaltyMultiplier
+    return cfg.weight_new_account
   }
 
   let weight = 1.0
@@ -51,8 +49,6 @@ export function calculateVoteWeight(factors: VoteWeightFactors, now = new Date()
   } else if (factors.membershipPlan === 'plus') {
     weight *= cfg.multiplier_plus
   }
-
-  weight *= factors.penaltyMultiplier
 
   // Identity-verified additive bonus (applied after all multipliers)
   if (factors.isIdentityVerified) {

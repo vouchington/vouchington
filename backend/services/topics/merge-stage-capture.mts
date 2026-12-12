@@ -5,8 +5,6 @@ import {
   processTopicMergeCompatibilityPage,
   topicMergeCompatibilityProbeCount,
 } from './merge-preflight-pages.mts'
-import { processTopicMergeRelationPreflightPage } from './merge-relation-page.mts'
-import { relationReferences } from './merge-relations.mts'
 import {
   processTopicMergePriorityPreflightPage,
   topicMergePriorityProbeCount,
@@ -30,14 +28,6 @@ export async function processTopicMergeCaptureStagePage(
       stage_table_position: position + 1,
     },
   })
-  const relationCursor = {
-    phase: operation.relation_phase,
-    columnPosition: operation.relation_column_position,
-    rowId: operation.cursor_row_id,
-    subjectId: operation.cursor_subject_id,
-    objectId: operation.cursor_object_id,
-  }
-
   if (operation.stage === 'preflight') {
     if (position < topicMergeCompatibilityProbeCount) {
       const page = await processTopicMergeCompatibilityPage(
@@ -76,30 +66,7 @@ export async function processTopicMergeCaptureStagePage(
           ? { progress: operation }
           : nextTable()
     }
-    const table = position - topicMergeCompatibilityProbeCount - 1
-    if (table < Object.keys(relationReferences).length) {
-      const page = await processTopicMergeRelationPreflightPage(
-        query,
-        source,
-        destination,
-        table,
-        relationCursor,
-        limit,
-      )
-      return page.errorCode
-        ? { progress: operation, errorCode: 'topic_merge_reference_conflict' }
-        : page.hasMore
-          ? {
-              progress: {
-                ...operation,
-                relation_column_position: page.cursor.columnPosition,
-                cursor_subject_id: page.cursor.subjectId,
-                cursor_object_id: page.cursor.objectId,
-              },
-            }
-          : nextTable()
-    }
-    const priorityPosition = table - Object.keys(relationReferences).length
+    const priorityPosition = position - topicMergeCompatibilityProbeCount - 1
     if (priorityPosition >= topicMergePriorityProbeCount) return advance('aliases')
     const page = await processTopicMergePriorityPreflightPage(
       query,

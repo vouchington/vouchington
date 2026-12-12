@@ -72,7 +72,6 @@
     "**/backend/data-stores/psql/config-driven/0635-00-05-seed-story-clustering-classifier.mts",
     "**/backend/services/data-retention/cleanup-payment-reversal-cases.mts",
     "**/backend/services/individuals-households/individuals/rewards-program-point-valuations-list.mts",
-    "**/backend/services/vote-integrity/get-flags.mts",
     "**/web/components/my/rewards-program-statuses-manager/status-list.tsx"
   ]
 }

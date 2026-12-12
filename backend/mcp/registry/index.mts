@@ -19,8 +19,6 @@ import { adminUserContextTools } from '../admin/user-context.mts'
 import { adminAccountControlTools } from '../admin/account-controls.mts'
 import { adminReportIntegrityFlagTools } from '../admin/report-integrity-flags.mts'
 import { adminReportIntegrityPenaltyTools } from '../admin/report-integrity-penalties.mts'
-import { adminVoteIntegrityFlagTools } from '../admin/vote-integrity-flags.mts'
-import { adminVoteIntegrityPenaltyTools } from '../admin/vote-integrity-penalties.mts'
 import { adminAgentVoteTools } from '../admin/agent-votes.mts'
 import { adminModerationObservabilityTools } from '../admin/moderation-observability.mts'
 import { adminLegalAnalyticsTools } from '../admin/legal-analytics.mts'
@@ -78,8 +76,6 @@ const adminSourceTools = [
   ...adminAccountControlTools,
   ...adminReportIntegrityFlagTools,
   ...adminReportIntegrityPenaltyTools,
-  ...adminVoteIntegrityFlagTools,
-  ...adminVoteIntegrityPenaltyTools,
   ...adminAgentVoteTools,
   ...adminModerationObservabilityTools,
   ...adminLegalAnalyticsTools,

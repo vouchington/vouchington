@@ -22,7 +22,7 @@ describe('staff hostname policy cache invalidation', () => {
     expect((await getUrlHostnameByAnyCached(parentId))?.is_blocked).toBe(false)
     expect((await getUrlHostnameByAnyCached(childId))?.is_blocked).toBe(false)
 
-    await blockHostname(moderator.id, parentId, { penalizeCreators: false })
+    await blockHostname(moderator.id, parentId)
 
     expect((await getUrlHostnameByAnyCached(parentId))?.is_blocked).toBe(true)
     expect((await getUrlHostnameByAnyCached(childId))?.is_blocked).toBe(false)
@@ -55,8 +55,7 @@ describe('staff hostname policy cache invalidation', () => {
       ] as const) {
         const restoreFailure = failNextHostnameCacheDeleteForTest(hostnameId)
         try {
-          if (operation === blockHostname)
-            await blockHostname(moderator.id, hostnameId, { penalizeCreators: false })
+          if (operation === blockHostname) await blockHostname(moderator.id, hostnameId)
           else await unblockHostname(moderator.id, hostnameId)
         } finally {
           restoreFailure()
@@ -81,9 +80,7 @@ describe('staff hostname policy cache invalidation', () => {
     expect((await getUrlHostnameByAnyCached(hostnameId))?.is_blocked).toBe(false)
 
     await using transaction = await beginTransaction()
-    await blockHostnameInTransaction(moderator.id, hostnameId, transaction, {
-      penalizeCreators: false,
-    })
+    await blockHostnameInTransaction(moderator.id, hostnameId, transaction)
     expect(await getHostnameCacheInvalidationWorkForTest(hostnameId)).toBeNull()
     expect((await getUrlHostnameByAnyCached(hostnameId))?.is_blocked).toBe(false)
     await transaction.commit()

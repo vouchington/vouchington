@@ -223,7 +223,7 @@ describe('getReportIntegrityFlags / getReportIntegrityFlagByIdFromPrimary', () =
       ).rejects.toMatchObject({ status: 400 })
       await expect(
         getReportIntegrityFlags({
-          after: encodeScopedUuidCursor(id, 'vote-integrity-flags'),
+          after: encodeScopedUuidCursor(id, 'other-flags'),
         }),
       ).rejects.toMatchObject({ status: 400 })
     })

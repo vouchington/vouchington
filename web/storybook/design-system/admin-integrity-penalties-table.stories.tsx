@@ -24,7 +24,7 @@ const penalty: IntegrityPenaltyRecord = {
   revoker_display_name: null,
   source_flag_type: null,
   reason: 'voting_ring',
-  source_flag_id: 'vote-flag-001',
+  source_flag_id: 'report-flag-001',
   created_by_id: 'admin-morgan',
   revoked_at: null,
   revoked_by_id: null,
@@ -58,32 +58,11 @@ const confirmedRevokeState = {
   selectedStatus: 'active',
 } satisfies IntegrityPenaltiesState<IntegrityPenaltyRecord>
 
-export const VoteTable: Story = {
+export const ReportTable: Story = {
   render: () => (
     <main className='min-h-screen bg-background p-6 text-foreground'>
       <IntegrityPenaltiesTable
-        domain='vote'
         initialStatus='active'
-        multiplier={() => '0.25×'}
-        state={confirmedRevokeState}
-      />
-    </main>
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await expect(canvas.getByRole('columnheader', { name: 'Multiplier' })).toBeVisible()
-    await expect(canvas.getByText('0.25×')).toBeVisible()
-  },
-}
-
-export const ReportTableWithoutMultiplier: Story = {
-  render: () => (
-    <main className='min-h-screen bg-background p-6 text-foreground'>
-      <IntegrityPenaltiesTable
-        domain='report'
-        initialStatus='active'
-        multiplier={() => null}
         state={confirmedRevokeState}
       />
     </main>
@@ -99,9 +78,7 @@ export const EmptyTable: Story = {
   render: () => (
     <main className='min-h-screen bg-background p-6 text-foreground'>
       <IntegrityPenaltiesTable
-        domain='vote'
         initialStatus='active'
-        multiplier={() => null}
         state={{ ...confirmedRevokeState, penalties: [] }}
       />
     </main>

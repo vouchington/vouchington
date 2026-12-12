@@ -10,5 +10,5 @@ export function attachReportIntegrityPenaltyLabels<T extends { id: string }>(
   penalties: T[],
   query: QueryExecutor = read,
 ): Promise<Array<T & IntegrityPenaltyLabels>> {
-  return attachIntegrityPenaltyLabels('report', penalties, query)
+  return attachIntegrityPenaltyLabels(penalties, query)
 }

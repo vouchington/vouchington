@@ -1,23 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { beforeAll, describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { assertUrlsAreNotReferralLinks } from './assert-urls-are-not-referral-links.mts'
 import {
-  createSystemUser,
   createReferralProgramFixture,
   createTestUserDirect,
-  getTestPenaltiesByUserId,
   insertTestUrl,
   insertTestUrlHostname,
 } from '@voucha/test-helpers'
-import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 
 const randomSuffix = () => randomUUID().replaceAll('-', '')
 
 describe('assertUrlsAreNotReferralLinks', () => {
-  beforeAll(async () => {
-    await createSystemUser(MODERATION_SYSTEM_USERNAME)
-  })
-
   it('no-op when urlIds is empty', async () => {
     await expect(assertUrlsAreNotReferralLinks([])).resolves.toBeUndefined()
   })
@@ -87,55 +80,5 @@ describe('assertUrlsAreNotReferralLinks', () => {
     expect(() => {
       throw error
     }).toThrow(/referral/i)
-  })
-
-  it('applies penalty to userId when a referral link is found', async () => {
-    const suffix = randomSuffix()
-    const user = await createTestUserDirect({
-      username: `aunrl-pen-${suffix}`,
-    })
-    const fixture = await createReferralProgramFixture({
-      createdById: user.id,
-      randomSuffix: suffix,
-      hostname: `aunrl-pen-${suffix}.example.com`,
-      pathname: '/ref/%',
-    })
-    const hostnameId = await insertTestUrlHostname({ hostname: fixture.hostname })
-    const urlId = await insertTestUrl({
-      url: `https://${fixture.hostname}/ref/penalty`,
-      hostnameId,
-    })
-
-    const error = await assertUrlsAreNotReferralLinks([urlId], user.id).catch((err: unknown) => err)
-    expect(error).toHaveProperty('status', 422)
-
-    const penalties = await getTestPenaltiesByUserId(user.id)
-    const attemptPenalty = penalties.find(p => p.reason === 'blocked_hostname_attempt')
-    expect(attemptPenalty!.user_id).toBe(user.id)
-  })
-
-  it('does not apply penalty when userId is not provided', async () => {
-    const suffix = randomSuffix()
-    const submitter = await createTestUserDirect({
-      username: `aunrl-nopen-sub-${suffix}`,
-    })
-    const fixture = await createReferralProgramFixture({
-      createdById: submitter.id,
-      randomSuffix: suffix,
-      hostname: `aunrl-nopen-${suffix}.example.com`,
-      pathname: '/ref/%',
-    })
-    const hostnameId = await insertTestUrlHostname({ hostname: fixture.hostname })
-    const urlId = await insertTestUrl({
-      url: `https://${fixture.hostname}/ref/no-pen`,
-      hostnameId,
-    })
-    // No userId passed — should still reject the URL but not penalize anyone.
-    // Verify against a real user who would have been penalized had userId been passed.
-    const error = await assertUrlsAreNotReferralLinks([urlId]).catch((err: unknown) => err)
-    expect(error).toHaveProperty('status', 422)
-
-    const penalties = await getTestPenaltiesByUserId(submitter.id)
-    expect(penalties.find(p => p.reason === 'blocked_hostname_attempt')).toBeUndefined()
   })
 })

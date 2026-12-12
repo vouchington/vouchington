@@ -6,11 +6,7 @@ import {
 import type { EntityRelationEntityType } from '@voucha/types/entities/entity-relations-config'
 import { relationReferences, relationElectionTables } from './merge-relations.mts'
 import { inspectElectedTopicRelationGroup } from './merge-relation-group.mts'
-import {
-  captureRelationVoteOwners,
-  settleRelationVotes,
-  settleRelationFlags,
-} from './merge-relation-children.mts'
+import { captureRelationVoteOwners, settleRelationVotes } from './merge-relation-children.mts'
 import {
   initialTopicMergeRelationCursor,
   topicMergeRelationWorkTables,
@@ -18,17 +14,12 @@ import {
   type TopicMergeRelationWorkItem,
 } from './merge-relation-page-types.mts'
 import {
-  processTopicMergeRelationPreflightPage,
   readTopicMergeRelationEffectTargets,
   selectSourceRelation,
 } from './merge-relation-page-support.mts'
 import { processTopicMergeRelationFinalizationPage } from './merge-relation-page-finalize.mts'
 
-export {
-  initialTopicMergeRelationCursor,
-  processTopicMergeRelationPreflightPage,
-  readTopicMergeRelationEffectTargets,
-}
+export { initialTopicMergeRelationCursor, readTopicMergeRelationEffectTargets }
 export type { TopicMergeRelationCursor }
 
 /** Caller commits this cursor and all effects under the operation row lock. */
@@ -109,7 +100,7 @@ export async function processTopicMergeRelationPage(
   )
   const anchor = parents[0]!
   if (!anchor) throw new Error('Topic merge relation mapping missing')
-  if (cursor.phase === 1 || cursor.phase === 2 || cursor.phase === 3) {
+  if (cursor.phase === 1 || cursor.phase === 2) {
     const parent = parents[cursor.columnPosition]
     if (!parent)
       return {
@@ -119,9 +110,7 @@ export async function processTopicMergeRelationPage(
     const page =
       cursor.phase === 1
         ? await captureRelationVoteOwners(query, table, operationId, parent, cursor.rowId, limit)
-        : cursor.phase === 2
-          ? await settleRelationVotes(query, table, operationId, parent, cursor.rowId, limit, false)
-          : await settleRelationFlags(query, table, parent, cursor.rowId, limit)
+        : await settleRelationVotes(query, table, operationId, parent, cursor.rowId, limit, false)
     return {
       cursor: {
         ...cursor,

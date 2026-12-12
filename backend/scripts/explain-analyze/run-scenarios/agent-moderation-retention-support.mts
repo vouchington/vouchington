@@ -119,7 +119,6 @@ export async function readAgentModerationRetentionSeedCounts(): Promise<Record<s
   const { rows } = await write<{
     agent_moderations: string
     moderation_training_feedbacks: string
-    vote_integrity_flags: string
     agent_moderation_votes: string
     moderator_actions: string
     moderation_transparency_released_daily_rollups: string
@@ -127,7 +126,6 @@ export async function readAgentModerationRetentionSeedCounts(): Promise<Record<s
     SELECT
       (SELECT COUNT(*) FROM agent_moderations) AS agent_moderations,
       (SELECT COUNT(*) FROM moderation_training_feedbacks) AS moderation_training_feedbacks,
-      (SELECT COUNT(*) FROM vote_integrity_flags) AS vote_integrity_flags,
       (SELECT COUNT(*) FROM agent_moderation_votes) AS agent_moderation_votes,
       (SELECT COUNT(*) FROM moderator_actions) AS moderator_actions,
       (SELECT COUNT(*) FROM moderation_transparency_released_daily_rollups)
@@ -143,7 +141,6 @@ export async function readAgentModerationRetentionSeedCounts(): Promise<Record<s
   )
   for (const relation of [
     'moderation_training_feedbacks',
-    'vote_integrity_flags',
     'agent_moderation_votes',
     'moderator_actions',
   ]) {

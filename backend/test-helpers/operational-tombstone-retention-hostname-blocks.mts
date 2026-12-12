@@ -13,15 +13,6 @@ export async function attachOperationalHostnameDescendantForTest(
   )
 }
 
-export async function insertOperationalPenaltyUserForTest(
-  query: TransactionQuery,
-): Promise<string> {
-  const { rows } = await query<{ id: string }>(
-    `/* insertOperationalPenaltyUserForTest */ INSERT INTO users DEFAULT VALUES RETURNING id`,
-  )
-  return rows[0]!.id
-}
-
 export async function countOperationalHostnameDescendantsForTest(
   query: TransactionQuery,
   rootBlockId: string,
@@ -33,18 +24,6 @@ export async function countOperationalHostnameDescendantsForTest(
     [rootBlockId],
   )
   return Number(rows[0]!.count)
-}
-
-export async function readOperationalHostnamePenaltySourceForTest(
-  query: TransactionQuery,
-  penaltyId: string,
-): Promise<string | null> {
-  const { rows } = await query<{ source_hostname_block_id: string | null }>(
-    `/* readOperationalHostnamePenaltyForTest */
-     SELECT source_hostname_block_id FROM vote_weight_penalties WHERE id = $1::uuid`,
-    [penaltyId],
-  )
-  return rows[0]!.source_hostname_block_id
 }
 
 export async function attachCompletedHostnameRootForTest(

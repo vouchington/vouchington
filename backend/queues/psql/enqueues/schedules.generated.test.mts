@@ -28,7 +28,6 @@ describe('psql schedules', () => {
     const data = {
       voteTables: ['post_votes'],
       userAgentStrings: false,
-      voteIntegrityDetails: true,
     }
     const parentJobId = randomUUID()
     const [enqueued] = await enqueueDataRetentionContinuation(parentJobId, data)
@@ -48,7 +47,7 @@ describe('psql schedules', () => {
 
     const [changed] = await enqueueDataRetentionContinuation(parentJobId, {
       ...data,
-      voteIntegrityDetails: false,
+      userAgentStrings: true,
     })
     const changedJob = await readEnqueuedJob(psql, changed)
     expect(changedJob.id).toMatch(/^vote-retention__[a-f0-9]{32}$/)

@@ -1,14 +1,8 @@
-import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
-  insertTestPost,
-  insertTestPostVote,
-  insertTestVoteIntegrityFlag,
   insertTestReportIntegrityFlag,
   insertTestReportAbusePenalty,
-  insertTestVoteWeightPenalty,
-  getTestPenaltiesByFlagId,
   getTestReportAbusePenaltiesByUserId,
 } from '@voucha/test-helpers'
 import {
@@ -34,41 +28,7 @@ function expectError(result: Awaited<ReturnType<typeof invoke>>, status: number)
   expect(JSON.parse(block.text)).toMatchObject({ error: { status, retryable: false } })
 }
 
-async function makeFlagPost(authorId: string): Promise<string> {
-  const suffix = randomUUID()
-  return insertTestPost({ createdById: authorId, title: suffix, slug: suffix, markdown: suffix })
-}
-
 describe('registered account and integrity writes', () => {
-  it('reviews a vote flag once and preserves its history on retry', async () => {
-    const admin = await createTestUser({ administrator: true })
-    const author = await createTestUser()
-    const id = await insertTestVoteIntegrityFlag({ postId: await makeFlagPost(author.id) })
-    expect(
-      (
-        await invoke(admin, 'review_integrity_flag', {
-          option: 'vote',
-          arguments: { id, resolution: 'dismissed' },
-        })
-      ).isError,
-    ).not.toBe(true)
-    const state = await readStaffActionTarget('vote_flag', id)
-    expect(state).toMatchObject({ resolution: 'dismissed', resolved_by_id: admin.id })
-    const history = await readStaffActionHistory(admin.id)
-    expect(history).toEqual([
-      expect.objectContaining({ action_type: 'vote_integrity_flag_review' }),
-    ])
-    expectError(
-      await invoke(admin, 'review_integrity_flag', {
-        option: 'vote',
-        arguments: { id, resolution: 'dismissed' },
-      }),
-      404,
-    )
-    expect(await readStaffActionTarget('vote_flag', id)).toEqual(state)
-    expect(await readStaffActionHistory(admin.id)).toEqual(history)
-  })
-
   it('applies a report penalty to captured reporters and rejects repeated application', async () => {
     const admin = await createTestUser({ administrator: true })
     const author = await createTestUser()
@@ -108,60 +68,21 @@ describe('registered account and integrity writes', () => {
     expect(await readStaffActionHistory(admin.id)).toEqual(history)
   })
 
-  it('applies a vote penalty and returns the atomically resolved flag', async () => {
+  it('lifts a report penalty with history and rejects repeated lifts', async () => {
     const admin = await createTestUser({ administrator: true })
-    const author = await createTestUser()
-    const voter = await createTestUser()
-    const postId = await makeFlagPost(author.id)
-    await insertTestPostVote(postId, voter.id, '127.0.0.1', 1)
-    const id = await insertTestVoteIntegrityFlag({ postId })
-    const result = await invoke(admin, 'apply_integrity_penalty', {
-      option: 'vote_ring',
-      arguments: { id },
-    })
-    expect(result.isError).not.toBe(true)
-    expect(result.structuredContent).toMatchObject({
-      penalized_user_count: 1,
-      flag: { id, resolution: 'penalized', resolved_by_id: admin.id },
-    })
-    const penalties = await getTestPenaltiesByFlagId(id)
-    expect(penalties).toEqual([expect.objectContaining({ user_id: voter.id })])
+    const target = await createTestUser()
+    const id = await insertTestReportAbusePenalty({ userId: target.id, createdById: admin.id })
+    const option = 'report_abuse'
+    expect(
+      (await invoke(admin, 'lift_integrity_penalty', { option, arguments: { id } })).isError,
+    ).not.toBe(true)
+    const state = await readStaffActionTarget('report_penalty', id)
+    expect(state).toMatchObject({ revoked_by_id: admin.id, revoked_at: expect.any(String) })
     const history = await readStaffActionHistory(admin.id)
     expect(history).toEqual([
-      expect.objectContaining({ action_type: 'vote_integrity_penalty_apply' }),
+      expect.objectContaining({ action_type: 'report_integrity_penalty_revoke' }),
     ])
-    expectError(
-      await invoke(admin, 'apply_integrity_penalty', { option: 'vote_ring', arguments: { id } }),
-      409,
-    )
-    expect(await getTestPenaltiesByFlagId(id)).toEqual(penalties)
+    expectError(await invoke(admin, 'lift_integrity_penalty', { option, arguments: { id } }), 404)
     expect(await readStaffActionHistory(admin.id)).toEqual(history)
   })
-
-  it.each(['report', 'vote'] as const)(
-    'lifts a %s penalty with history and rejects repeated lifts',
-    async kind => {
-      const admin = await createTestUser({ administrator: true })
-      const target = await createTestUser()
-      const id =
-        kind === 'report'
-          ? await insertTestReportAbusePenalty({ userId: target.id, createdById: admin.id })
-          : await insertTestVoteWeightPenalty(target.id, admin.id)
-      const option = kind === 'report' ? 'report_abuse' : 'vote_ring'
-      expect(
-        (await invoke(admin, 'lift_integrity_penalty', { option, arguments: { id } })).isError,
-      ).not.toBe(true)
-      const state = await readStaffActionTarget(
-        kind === 'report' ? 'report_penalty' : 'vote_penalty',
-        id,
-      )
-      expect(state).toMatchObject({ revoked_by_id: admin.id, revoked_at: expect.any(String) })
-      const history = await readStaffActionHistory(admin.id)
-      expect(history).toEqual([
-        expect.objectContaining({ action_type: `${kind}_integrity_penalty_revoke` }),
-      ])
-      expectError(await invoke(admin, 'lift_integrity_penalty', { option, arguments: { id } }), 404)
-      expect(await readStaffActionHistory(admin.id)).toEqual(history)
-    },
-  )
 })

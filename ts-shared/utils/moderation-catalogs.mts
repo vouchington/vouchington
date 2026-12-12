@@ -39,12 +39,6 @@ export type ReportIntegrityResolution = (typeof REPORT_INTEGRITY_RESOLUTIONS)[nu
 const REPORT_INTEGRITY_PATCH_RESOLUTIONS = ['dismissed'] as const
 export type ReportIntegrityPatchResolution = (typeof REPORT_INTEGRITY_PATCH_RESOLUTIONS)[number]
 
-const VOTE_INTEGRITY_FLAG_TYPES = ['velocity_spike', 'ip_correlation'] as const
-export type VoteIntegrityFlagType = (typeof VOTE_INTEGRITY_FLAG_TYPES)[number]
-
-const VOTE_INTEGRITY_RESOLUTIONS = ['dismissed', 'penalized', 'suspended'] as const
-export type VoteIntegrityResolution = (typeof VOTE_INTEGRITY_RESOLUTIONS)[number]
-
 export const INTEGRITY_FLAG_STATUSES = ['pending', 'resolved'] as const
 export type IntegrityFlagStatus = (typeof INTEGRITY_FLAG_STATUSES)[number]
 
@@ -83,10 +77,6 @@ export const MODERATOR_ACTION_TYPES = [
   'report_integrity_penalty_apply',
   'report_integrity_penalty_review',
   'report_integrity_penalty_revoke',
-  'vote_integrity_flag_review',
-  'vote_integrity_penalty_apply',
-  'vote_integrity_penalty_review',
-  'vote_integrity_penalty_revoke',
   'vote_weight_set',
   'vote_weight_reset',
   'agent_moderation_vote_set',

@@ -18467,10 +18467,6 @@
                             "report_integrity_penalty_apply",
                             "report_integrity_penalty_review",
                             "report_integrity_penalty_revoke",
-                            "vote_integrity_flag_review",
-                            "vote_integrity_penalty_apply",
-                            "vote_integrity_penalty_review",
-                            "vote_integrity_penalty_revoke",
                             "vote_weight_set",
                             "vote_weight_reset",
                             "agent_moderation_vote_set",
@@ -19646,18 +19642,6 @@
                               "unsuspend": {
                                 "type": "number"
                               },
-                              "vote_integrity_flag_review": {
-                                "type": "number"
-                              },
-                              "vote_integrity_penalty_apply": {
-                                "type": "number"
-                              },
-                              "vote_integrity_penalty_review": {
-                                "type": "number"
-                              },
-                              "vote_integrity_penalty_revoke": {
-                                "type": "number"
-                              },
                               "vote_weight_reset": {
                                 "type": "number"
                               },
@@ -19806,12 +19790,6 @@
                           "report_abuse_penalty_id": {
                             "$ref": "#/$defs/S3"
                           },
-                          "vote_integrity_flag_id": {
-                            "$ref": "#/$defs/S3"
-                          },
-                          "vote_weight_penalty_id": {
-                            "$ref": "#/$defs/S3"
-                          },
                           "agent_moderation_id": {
                             "$ref": "#/$defs/S3"
                           },
@@ -19870,8 +19848,6 @@
                           "topic_claim_id",
                           "report_integrity_flag_id",
                           "report_abuse_penalty_id",
-                          "vote_integrity_flag_id",
-                          "vote_weight_penalty_id",
                           "agent_moderation_id",
                           "oauth_client_id",
                           "user_moderator_note_id",
@@ -31491,10 +31467,6 @@
                     "report_integrity_penalty_apply",
                     "report_integrity_penalty_review",
                     "report_integrity_penalty_revoke",
-                    "vote_integrity_flag_review",
-                    "vote_integrity_penalty_apply",
-                    "vote_integrity_penalty_review",
-                    "vote_integrity_penalty_revoke",
                     "vote_weight_set",
                     "vote_weight_reset",
                     "agent_moderation_vote_set",
@@ -35057,7 +35029,7 @@
           "tool": {
             "name": "review_integrity_flag",
             "title": "Review Integrity Flag",
-            "description": "report: Dismiss an unresolved integrity flag.\nvote: Dismiss an unresolved integrity flag.",
+            "description": "report: Dismiss an unresolved integrity flag.",
             "inputSchema": {
               "type": "object",
               "oneOf": [
@@ -35068,256 +35040,130 @@
                       "enum": ["report"]
                     },
                     "arguments": {
-                      "$ref": "#/$defs/S1"
-                    }
-                  },
-                  "required": ["option", "arguments"],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "option": {
-                      "enum": ["vote"]
-                    },
-                    "arguments": {
-                      "$ref": "#/$defs/S1"
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "resolution": {
+                          "type": "string",
+                          "enum": ["dismissed"]
+                        }
+                      },
+                      "required": ["id", "resolution"],
+                      "additionalProperties": false
                     }
                   },
                   "required": ["option", "arguments"],
                   "additionalProperties": false
                 }
               ],
-              "$defs": {
-                "S1": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "resolution": {
-                      "type": "string",
-                      "enum": ["dismissed"]
-                    }
-                  },
-                  "required": ["id", "resolution"],
-                  "additionalProperties": false
-                }
-              }
+              "$defs": {}
             },
             "outputSchema": {
-              "type": "object",
-              "anyOf": [
-                {
+              "additionalProperties": false,
+              "properties": {
+                "flag": {
                   "additionalProperties": false,
                   "properties": {
-                    "flag": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "created_at": {
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "anyOf": [
+                        {
                           "type": "string"
                         },
-                        "details": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "entity_label": {
-                          "type": "string"
-                        },
-                        "flag_type": {
-                          "const": "mass_report_suspected"
-                        },
-                        "hostname": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "hostname_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "new_account_reporter_percent": {
-                          "type": "number"
-                        },
-                        "post_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "reported_user_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "reported_username": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "reporter_count": {
-                          "type": "number"
-                        },
-                        "resolution": {
-                          "anyOf": [
-                            {
-                              "const": "dismissed"
-                            },
-                            {
-                              "const": "penalized"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "resolved_at": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolved_by_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolver_display_name": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolver_username": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "rss_feed_item_id": {
-                          "$ref": "#/$defs/S1"
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "created_at",
-                        "details",
-                        "entity_label",
-                        "flag_type",
-                        "hostname",
-                        "hostname_id",
-                        "id",
-                        "new_account_reporter_percent",
-                        "post_id",
-                        "reported_user_id",
-                        "reported_username",
-                        "reporter_count",
-                        "resolution",
-                        "resolved_at",
-                        "resolved_by_id",
-                        "resolver_display_name",
-                        "resolver_username",
-                        "rss_feed_item_id"
-                      ],
-                      "type": "object"
+                      ]
+                    },
+                    "entity_label": {
+                      "type": "string"
+                    },
+                    "flag_type": {
+                      "const": "mass_report_suspected"
+                    },
+                    "hostname": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "hostname_id": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "new_account_reporter_percent": {
+                      "type": "number"
+                    },
+                    "post_id": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "reported_user_id": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "reported_username": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "reporter_count": {
+                      "type": "number"
+                    },
+                    "resolution": {
+                      "anyOf": [
+                        {
+                          "const": "dismissed"
+                        },
+                        {
+                          "const": "penalized"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "resolved_at": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "resolved_by_id": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "resolver_display_name": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "resolver_username": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "rss_feed_item_id": {
+                      "$ref": "#/$defs/S1"
                     }
                   },
-                  "required": ["flag"],
-                  "type": "object"
-                },
-                {
-                  "additionalProperties": false,
-                  "properties": {
-                    "flag": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "agent_moderation_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "created_at": {
-                          "type": "string"
-                        },
-                        "details": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "entity_label": {
-                          "type": "string"
-                        },
-                        "entity_relation_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "flag_type": {
-                          "enum": ["ip_correlation", "velocity_spike"],
-                          "type": "string"
-                        },
-                        "hostname": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "hostname_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "post_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolution": {
-                          "anyOf": [
-                            {
-                              "const": "dismissed"
-                            },
-                            {
-                              "const": "penalized"
-                            },
-                            {
-                              "const": "suspended"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "resolved_at": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolved_by_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolver_display_name": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolver_username": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "rss_feed_item_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "topic_id": {
-                          "$ref": "#/$defs/S1"
-                        }
-                      },
-                      "required": [
-                        "agent_moderation_id",
-                        "created_at",
-                        "details",
-                        "entity_label",
-                        "entity_relation_id",
-                        "flag_type",
-                        "hostname",
-                        "hostname_id",
-                        "id",
-                        "post_id",
-                        "resolution",
-                        "resolved_at",
-                        "resolved_by_id",
-                        "resolver_display_name",
-                        "resolver_username",
-                        "rss_feed_item_id",
-                        "topic_id"
-                      ],
-                      "type": "object"
-                    }
-                  },
-                  "required": ["flag"],
+                  "required": [
+                    "created_at",
+                    "details",
+                    "entity_label",
+                    "flag_type",
+                    "hostname",
+                    "hostname_id",
+                    "id",
+                    "new_account_reporter_percent",
+                    "post_id",
+                    "reported_user_id",
+                    "reported_username",
+                    "reporter_count",
+                    "resolution",
+                    "resolved_at",
+                    "resolved_by_id",
+                    "resolver_display_name",
+                    "resolver_username",
+                    "rss_feed_item_id"
+                  ],
                   "type": "object"
                 }
-              ],
+              },
+              "required": ["flag"],
+              "type": "object",
               "$defs": {
                 "S1": {
                   "anyOf": [
@@ -35346,10 +35192,6 @@
             {
               "method": "PATCH",
               "path": "/api/v1/report-integrity/flags/:id"
-            },
-            {
-              "method": "PATCH",
-              "path": "/api/v1/vote-integrity/flags/:id"
             }
           ]
         },
@@ -35357,7 +35199,7 @@
           "tool": {
             "name": "apply_integrity_penalty",
             "title": "Apply Integrity Penalty",
-            "description": "report_abuse: Apply penalties from an unresolved flag and resolve it atomically.\nvote_ring: Apply penalties from an unresolved flag and resolve it atomically.",
+            "description": "report_abuse: Apply penalties from an unresolved flag and resolve it atomically.",
             "inputSchema": {
               "type": "object",
               "oneOf": [
@@ -35368,274 +35210,145 @@
                       "enum": ["report_abuse"]
                     },
                     "arguments": {
-                      "$ref": "#/$defs/S1"
-                    }
-                  },
-                  "required": ["option", "arguments"],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "option": {
-                      "enum": ["vote_ring"]
-                    },
-                    "arguments": {
-                      "$ref": "#/$defs/S1"
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
                     }
                   },
                   "required": ["option", "arguments"],
                   "additionalProperties": false
                 }
               ],
-              "$defs": {
-                "S1": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": ["id"],
-                  "additionalProperties": false
-                }
-              }
+              "$defs": {}
             },
             "outputSchema": {
-              "type": "object",
-              "anyOf": [
-                {
+              "additionalProperties": false,
+              "properties": {
+                "flag": {
                   "additionalProperties": false,
                   "properties": {
-                    "flag": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "created_at": {
-                          "type": "string"
-                        },
-                        "details": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "entity_label": {
-                          "type": "string"
-                        },
-                        "flag_type": {
-                          "const": "mass_report_suspected"
-                        },
-                        "hostname": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "hostname_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "new_account_reporter_percent": {
-                          "type": "number"
-                        },
-                        "post_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "reported_user_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "reported_username": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "reporter_count": {
-                          "type": "number"
-                        },
-                        "resolution": {
-                          "anyOf": [
-                            {
-                              "const": "dismissed"
-                            },
-                            {
-                              "const": "penalized"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "resolved_at": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolved_by_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolver_display_name": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolver_username": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "rss_feed_item_id": {
-                          "$ref": "#/$defs/S1"
-                        }
-                      },
-                      "required": [
-                        "created_at",
-                        "details",
-                        "entity_label",
-                        "flag_type",
-                        "hostname",
-                        "hostname_id",
-                        "id",
-                        "new_account_reporter_percent",
-                        "post_id",
-                        "reported_user_id",
-                        "reported_username",
-                        "reporter_count",
-                        "resolution",
-                        "resolved_at",
-                        "resolved_by_id",
-                        "resolver_display_name",
-                        "resolver_username",
-                        "rss_feed_item_id"
-                      ],
-                      "type": "object"
+                    "created_at": {
+                      "type": "string"
                     },
-                    "penalized_user_count": {
+                    "details": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "entity_label": {
+                      "type": "string"
+                    },
+                    "flag_type": {
+                      "const": "mass_report_suspected"
+                    },
+                    "hostname": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "hostname_id": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "new_account_reporter_percent": {
                       "type": "number"
                     },
-                    "penalties": {
-                      "items": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "user_id": {
-                            "type": "string"
-                          }
+                    "post_id": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "reported_user_id": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "reported_username": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "reporter_count": {
+                      "type": "number"
+                    },
+                    "resolution": {
+                      "anyOf": [
+                        {
+                          "const": "dismissed"
                         },
-                        "required": ["id", "user_id"],
-                        "type": "object"
-                      },
-                      "type": "array"
+                        {
+                          "const": "penalized"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "resolved_at": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "resolved_by_id": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "resolver_display_name": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "resolver_username": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "rss_feed_item_id": {
+                      "$ref": "#/$defs/S1"
                     }
                   },
-                  "required": ["flag", "penalized_user_count", "penalties"],
+                  "required": [
+                    "created_at",
+                    "details",
+                    "entity_label",
+                    "flag_type",
+                    "hostname",
+                    "hostname_id",
+                    "id",
+                    "new_account_reporter_percent",
+                    "post_id",
+                    "reported_user_id",
+                    "reported_username",
+                    "reporter_count",
+                    "resolution",
+                    "resolved_at",
+                    "resolved_by_id",
+                    "resolver_display_name",
+                    "resolver_username",
+                    "rss_feed_item_id"
+                  ],
                   "type": "object"
                 },
-                {
-                  "additionalProperties": false,
-                  "properties": {
-                    "flag": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "agent_moderation_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "created_at": {
-                          "type": "string"
-                        },
-                        "details": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "entity_label": {
-                          "type": "string"
-                        },
-                        "entity_relation_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "flag_type": {
-                          "enum": ["ip_correlation", "velocity_spike"],
-                          "type": "string"
-                        },
-                        "hostname": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "hostname_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "post_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolution": {
-                          "anyOf": [
-                            {
-                              "const": "dismissed"
-                            },
-                            {
-                              "const": "penalized"
-                            },
-                            {
-                              "const": "suspended"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "resolved_at": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolved_by_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolver_display_name": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "resolver_username": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "rss_feed_item_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "topic_id": {
-                          "$ref": "#/$defs/S1"
-                        }
+                "penalized_user_count": {
+                  "type": "number"
+                },
+                "penalties": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
                       },
-                      "required": [
-                        "agent_moderation_id",
-                        "created_at",
-                        "details",
-                        "entity_label",
-                        "entity_relation_id",
-                        "flag_type",
-                        "hostname",
-                        "hostname_id",
-                        "id",
-                        "post_id",
-                        "resolution",
-                        "resolved_at",
-                        "resolved_by_id",
-                        "resolver_display_name",
-                        "resolver_username",
-                        "rss_feed_item_id",
-                        "topic_id"
-                      ],
-                      "type": "object"
+                      "user_id": {
+                        "type": "string"
+                      }
                     },
-                    "penalized_user_count": {
-                      "type": "number"
-                    }
+                    "required": ["id", "user_id"],
+                    "type": "object"
                   },
-                  "required": ["flag", "penalized_user_count"],
-                  "type": "object"
+                  "type": "array"
                 }
-              ],
+              },
+              "required": ["flag", "penalized_user_count", "penalties"],
+              "type": "object",
               "$defs": {
                 "S1": {
                   "anyOf": [
@@ -35664,10 +35377,6 @@
             {
               "method": "POST",
               "path": "/api/v1/report-integrity/flags/:id/penalties"
-            },
-            {
-              "method": "POST",
-              "path": "/api/v1/vote-integrity/flags/:id/penalties"
             }
           ]
         },
@@ -35675,7 +35384,7 @@
           "tool": {
             "name": "lift_integrity_penalty",
             "title": "Lift Integrity Penalty",
-            "description": "report_abuse: Revoke an active account penalty. Pass review to confirm a due penalty and schedule its next annual review instead of revoking it.\nvote_ring: Revoke an active account penalty. Pass review to confirm a due penalty and schedule its next annual review instead of revoking it.",
+            "description": "report_abuse: Revoke an active account penalty. Pass review to confirm a due penalty and schedule its next annual review instead of revoking it.",
             "inputSchema": {
               "type": "object",
               "oneOf": [
@@ -35686,280 +35395,58 @@
                       "enum": ["report_abuse"]
                     },
                     "arguments": {
-                      "$ref": "#/$defs/S1"
-                    }
-                  },
-                  "required": ["option", "arguments"],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "option": {
-                      "enum": ["vote_ring"]
-                    },
-                    "arguments": {
-                      "$ref": "#/$defs/S1"
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "review": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
                     }
                   },
                   "required": ["option", "arguments"],
                   "additionalProperties": false
                 }
               ],
-              "$defs": {
-                "S1": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "review": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": ["id"],
-                  "additionalProperties": false
-                }
-              }
+              "$defs": {}
             },
             "outputSchema": {
               "type": "object",
               "anyOf": [
                 {
-                  "type": "object",
-                  "anyOf": [
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "penalty": {
-                          "$ref": "#/$defs/S2"
-                        },
-                        "penaltyId": {
-                          "type": "string"
-                        },
-                        "userId": {
-                          "type": "string"
-                        }
-                      },
-                      "required": ["penalty", "penaltyId", "userId"],
-                      "type": "object"
-                    },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "penalty": {
-                          "$ref": "#/$defs/S2"
-                        }
-                      },
-                      "required": ["penalty"],
-                      "type": "object"
-                    }
-                  ]
-                },
-                {
-                  "type": "object",
-                  "anyOf": [
-                    {
-                      "$ref": "#/$defs/S1"
-                    },
-                    {
-                      "$ref": "#/$defs/S1"
-                    }
-                  ]
-                }
-              ],
-              "$defs": {
-                "S1": {
                   "additionalProperties": false,
                   "properties": {
                     "penalty": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "created_at": {
-                          "type": "string"
-                        },
-                        "created_by_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "creator_display_name": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "creator_username": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "penalty_multiplier": {
-                          "type": "number"
-                        },
-                        "reason": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "review_due_at": {
-                          "type": "string"
-                        },
-                        "reviewed_at": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "reviewed_by_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "revoked_at": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "revoked_by_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "revoker_display_name": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "revoker_username": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "source_flag_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "source_flag_type": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "user_display_name": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "user_id": {
-                          "type": "string"
-                        },
-                        "user_username": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        }
-                      },
-                      "required": [
-                        "created_at",
-                        "created_by_id",
-                        "creator_display_name",
-                        "creator_username",
-                        "id",
-                        "penalty_multiplier",
-                        "reason",
-                        "review_due_at",
-                        "reviewed_at",
-                        "reviewed_by_id",
-                        "revoked_at",
-                        "revoked_by_id",
-                        "revoker_display_name",
-                        "revoker_username",
-                        "source_flag_id",
-                        "source_flag_type",
-                        "user_display_name",
-                        "user_id",
-                        "user_username"
-                      ],
-                      "type": "object"
+                      "$ref": "#/$defs/S1"
+                    },
+                    "penaltyId": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["penalty", "penaltyId", "userId"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "penalty": {
+                      "$ref": "#/$defs/S1"
                     }
                   },
                   "required": ["penalty"],
                   "type": "object"
-                },
-                "S2": {
+                }
+              ],
+              "$defs": {
+                "S1": {
                   "additionalProperties": false,
                   "properties": {
                     "created_at": {
@@ -36162,481 +35649,6 @@
             {
               "method": "POST",
               "path": "/api/v1/report-integrity/penalties/:id/reviews"
-            },
-            {
-              "method": "DELETE",
-              "path": "/api/v1/vote-integrity/penalties/:id"
-            },
-            {
-              "method": "POST",
-              "path": "/api/v1/vote-integrity/penalties/:id/reviews"
-            }
-          ]
-        },
-        {
-          "tool": {
-            "name": "read_vote_integrity",
-            "title": "Read Vote Integrity",
-            "description": "flags: Page integrity flags with optional status.\npenalties: Page account penalties with scoped filters. Pass review_due to page active penalties whose annual review is due; that listing takes only after and limit.",
-            "inputSchema": {
-              "type": "object",
-              "oneOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "option": {
-                      "enum": ["flags"]
-                    },
-                    "arguments": {
-                      "type": "object",
-                      "properties": {
-                        "after": {
-                          "type": "string"
-                        },
-                        "limit": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 100
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "resolved"]
-                        }
-                      },
-                      "required": [],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": ["option", "arguments"],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "option": {
-                      "enum": ["penalties"]
-                    },
-                    "arguments": {
-                      "type": "object",
-                      "properties": {
-                        "after": {
-                          "type": "string"
-                        },
-                        "limit": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 100
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": ["active", "revoked"]
-                        },
-                        "user_id": {
-                          "type": "string",
-                          "description": "User id or username"
-                        },
-                        "source_flag_id": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "source": {
-                          "type": "string",
-                          "enum": ["flag"]
-                        },
-                        "review_due": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": ["option", "arguments"],
-                  "additionalProperties": false
-                }
-              ],
-              "$defs": {}
-            },
-            "outputSchema": {
-              "type": "object",
-              "anyOf": [
-                {
-                  "additionalProperties": false,
-                  "properties": {
-                    "page_info": {
-                      "$ref": "#/$defs/S2"
-                    },
-                    "results": {
-                      "items": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "agent_moderation_id": {
-                            "$ref": "#/$defs/S1"
-                          },
-                          "created_at": {
-                            "type": "string"
-                          },
-                          "details": {
-                            "$ref": "#/$defs/S3"
-                          },
-                          "entity_label": {
-                            "type": "string"
-                          },
-                          "entity_relation_id": {
-                            "$ref": "#/$defs/S1"
-                          },
-                          "flag_type": {
-                            "enum": ["ip_correlation", "velocity_spike"],
-                            "type": "string"
-                          },
-                          "hostname": {
-                            "$ref": "#/$defs/S1"
-                          },
-                          "hostname_id": {
-                            "$ref": "#/$defs/S1"
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "post_id": {
-                            "$ref": "#/$defs/S1"
-                          },
-                          "resolution": {
-                            "anyOf": [
-                              {
-                                "const": "dismissed"
-                              },
-                              {
-                                "const": "penalized"
-                              },
-                              {
-                                "const": "suspended"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "resolved_at": {
-                            "$ref": "#/$defs/S1"
-                          },
-                          "resolved_by_id": {
-                            "$ref": "#/$defs/S1"
-                          },
-                          "resolver_display_name": {
-                            "$ref": "#/$defs/S1"
-                          },
-                          "resolver_username": {
-                            "$ref": "#/$defs/S1"
-                          },
-                          "rss_feed_item_id": {
-                            "$ref": "#/$defs/S1"
-                          },
-                          "topic_id": {
-                            "$ref": "#/$defs/S1"
-                          }
-                        },
-                        "required": [
-                          "agent_moderation_id",
-                          "created_at",
-                          "details",
-                          "entity_label",
-                          "entity_relation_id",
-                          "flag_type",
-                          "hostname",
-                          "hostname_id",
-                          "id",
-                          "post_id",
-                          "resolution",
-                          "resolved_at",
-                          "resolved_by_id",
-                          "resolver_display_name",
-                          "resolver_username",
-                          "rss_feed_item_id",
-                          "topic_id"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "required": ["page_info", "results"],
-                  "type": "object"
-                },
-                {
-                  "type": "object",
-                  "anyOf": [
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "filter_scope": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "source": {
-                              "const": "flag"
-                            },
-                            "source_flag_id": {
-                              "$ref": "#/$defs/S1"
-                            }
-                          },
-                          "required": ["source", "source_flag_id"],
-                          "type": "object"
-                        },
-                        "page_info": {
-                          "$ref": "#/$defs/S2"
-                        },
-                        "results": {
-                          "items": {
-                            "additionalProperties": false,
-                            "properties": {
-                              "created_at": {
-                                "type": "string"
-                              },
-                              "created_by_id": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "creator_display_name": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "creator_username": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "penalty_multiplier": {
-                                "type": "number"
-                              },
-                              "reason": {
-                                "$ref": "#/$defs/S3"
-                              },
-                              "review_due_at": {
-                                "type": "string"
-                              },
-                              "reviewed_at": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "reviewed_by_id": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "revoked_at": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "revoked_by_id": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "revoker_display_name": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "revoker_username": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "source_flag_id": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "source_flag_type": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "user_display_name": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "user_id": {
-                                "type": "string"
-                              },
-                              "user_username": {
-                                "$ref": "#/$defs/S1"
-                              }
-                            },
-                            "required": [
-                              "created_at",
-                              "created_by_id",
-                              "creator_display_name",
-                              "creator_username",
-                              "id",
-                              "penalty_multiplier",
-                              "reason",
-                              "review_due_at",
-                              "reviewed_at",
-                              "reviewed_by_id",
-                              "revoked_at",
-                              "revoked_by_id",
-                              "revoker_display_name",
-                              "revoker_username",
-                              "source_flag_id",
-                              "source_flag_type",
-                              "user_display_name",
-                              "user_id",
-                              "user_username"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        }
-                      },
-                      "required": ["page_info", "results"],
-                      "type": "object"
-                    },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "results": {
-                          "items": {
-                            "additionalProperties": false,
-                            "properties": {
-                              "created_at": {
-                                "type": "string"
-                              },
-                              "created_by_id": {
-                                "type": "string"
-                              },
-                              "creator_display_name": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "creator_username": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "penalty_multiplier": {
-                                "type": "number"
-                              },
-                              "reason": {
-                                "$ref": "#/$defs/S3"
-                              },
-                              "review_due_at": {
-                                "type": "string"
-                              },
-                              "reviewed_at": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "reviewed_by_id": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "revoked_at": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "revoked_by_id": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "revoker_display_name": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "revoker_username": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "source_flag_id": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "source_flag_type": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "user_display_name": {
-                                "$ref": "#/$defs/S1"
-                              },
-                              "user_id": {
-                                "type": "string"
-                              },
-                              "user_username": {
-                                "$ref": "#/$defs/S1"
-                              }
-                            },
-                            "required": [
-                              "created_at",
-                              "created_by_id",
-                              "creator_display_name",
-                              "creator_username",
-                              "id",
-                              "penalty_multiplier",
-                              "reason",
-                              "review_due_at",
-                              "reviewed_at",
-                              "reviewed_by_id",
-                              "revoked_at",
-                              "revoked_by_id",
-                              "revoker_display_name",
-                              "revoker_username",
-                              "source_flag_id",
-                              "source_flag_type",
-                              "user_display_name",
-                              "user_id",
-                              "user_username"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "page_info": {
-                          "$ref": "#/$defs/S2"
-                        }
-                      },
-                      "required": ["page_info", "results"],
-                      "type": "object"
-                    }
-                  ]
-                }
-              ],
-              "$defs": {
-                "S1": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "S2": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "end_cursor": {
-                      "$ref": "#/$defs/S1"
-                    },
-                    "has_next_page": {
-                      "type": "boolean"
-                    },
-                    "start_cursor": {
-                      "$ref": "#/$defs/S1"
-                    }
-                  },
-                  "required": ["end_cursor", "has_next_page", "start_cursor"],
-                  "type": "object"
-                },
-                "S3": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              }
-            },
-            "annotations": {
-              "readOnlyHint": true,
-              "openWorldHint": false,
-              "idempotentHint": true
-            },
-            "_meta": {
-              "voucha/requiredScopes": ["account-enforcement:read"]
-            }
-          },
-          "roles": ["administrator"],
-          "api": [
-            {
-              "method": "GET",
-              "path": "/api/v1/vote-integrity/flags"
-            },
-            {
-              "method": "GET",
-              "path": "/api/v1/vote-integrity/penalties"
-            },
-            {
-              "method": "GET",
-              "path": "/api/v1/vote-integrity/penalties/review-due"
             }
           ]
         },

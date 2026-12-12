@@ -109,8 +109,6 @@ const moderatorAction = () =>
     topic_claim_id: nullOr(text),
     report_integrity_flag_id: nullOr(text),
     report_abuse_penalty_id: nullOr(text),
-    vote_integrity_flag_id: nullOr(text),
-    vote_weight_penalty_id: nullOr(text),
     agent_moderation_id: nullOr(text),
     oauth_client_id: nullOr(text),
     user_moderator_note_id: nullOr(text),

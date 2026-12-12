@@ -22,5 +22,4 @@ export const userVouchVoteOptions: CreateVoteHandlerOptions<
   assertAccess: (ctx: VoteAccessContext, currentUser, entity) => {
     ctx.assert((entity as { id: string }).id !== currentUser.id, 403, 'Cannot vote on yourself')
   },
-  enqueueIntegrityCheck: false,
 }

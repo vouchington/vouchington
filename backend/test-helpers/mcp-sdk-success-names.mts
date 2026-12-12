@@ -21,7 +21,6 @@ export const sdkMergedSuccessNames = {
     'read_my_notifications',
     'read_crawler',
     'read_report_integrity',
-    'read_vote_integrity',
     'read_moderation_appeal',
     'read_review_dispute',
     'read_admin_metrics',

@@ -12,7 +12,6 @@ import {
   addCategoryToRssFeedItem,
   getPostRelatedUrlIds,
   getPostCategoryTopicIds,
-  getTestPenaltiesByUserId,
   insertTestUrl,
   insertTestUrlHostname,
   updateUrlHostnameBlocked,
@@ -188,15 +187,10 @@ describe('refreshStoryPostForStory', () => {
     await drainStoryPostRelatedUrlProjection(post.id)
     await expect(getPostRelatedUrlIds(post.id)).resolves.toContain(blockedUrlId)
     await updateUrlHostnameBlocked(hostnameId, true)
-    const storyTeller = await upsertSystemUser('story-teller')
-    const penaltiesBeforeRefresh = await getTestPenaltiesByUserId(storyTeller.id)
 
     await expect(refreshStoryPostForStory(story.id)).resolves.toMatchObject({ postId: post.id })
     await drainStoryPostRelatedUrlProjection(post.id)
     await expect(getPostRelatedUrlIds(post.id)).resolves.not.toContain(blockedUrlId)
-
-    const penaltiesAfterRefresh = await getTestPenaltiesByUserId(storyTeller.id)
-    expect(penaltiesAfterRefresh).toEqual(penaltiesBeforeRefresh)
   })
 
   it('omits referral URLs without penalizing @story-teller across refresh', async () => {
@@ -219,13 +213,10 @@ describe('refreshStoryPostForStory', () => {
     const { post } = prepared.response
     await drainStoryPostRelatedUrlProjection(post.id)
     await expect(getPostRelatedUrlIds(post.id)).resolves.not.toContain(referralUrlId)
-    const storyTeller = await upsertSystemUser('story-teller')
-    const penaltiesBeforeRefresh = await getTestPenaltiesByUserId(storyTeller.id)
 
     await expect(refreshStoryPostForStory(story.id)).resolves.toMatchObject({ postId: post.id })
     await drainStoryPostRelatedUrlProjection(post.id)
     await expect(getPostRelatedUrlIds(post.id)).resolves.not.toContain(referralUrlId)
-    await expect(getTestPenaltiesByUserId(storyTeller.id)).resolves.toEqual(penaltiesBeforeRefresh)
   })
 
   it('upserts topic relations when story items have categories', async () => {

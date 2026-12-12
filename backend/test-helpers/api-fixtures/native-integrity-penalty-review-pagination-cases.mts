@@ -2,7 +2,6 @@ import { nativeModerationFixtureCase as fixtureCase } from './native-moderation-
 import {
   penaltyReviewCursor,
   reportActivePenalty,
-  voteActivePenalty,
   terminalPage,
 } from './native-integrity-penalty-data.mts'
 
@@ -14,11 +13,10 @@ export const nativeIntegrityPenaltyReviewPaginationCases = (
       first: reportActivePenalty,
       secondId: '019f7000-0000-7000-8000-000000000103',
     },
-    { domain: 'vote', first: voteActivePenalty, secondId: '019f7000-0000-7000-8000-000000000204' },
   ] as const
 ).flatMap(({ domain, first, secondId }) => {
   const path = `/api/v1/${domain}-integrity/penalties/review-due`
-  const cursor = penaltyReviewCursor(domain, first.id)
+  const cursor = penaltyReviewCursor(first.id)
   const common = {
     method: 'GET' as const,
     path,
@@ -48,7 +46,7 @@ export const nativeIntegrityPenaltyReviewPaginationCases = (
             user_username: 'later-penalty-recipient',
           },
         ],
-        page_info: terminalPage(penaltyReviewCursor(domain, secondId)),
+        page_info: terminalPage(penaltyReviewCursor(secondId)),
       },
     }),
   ]

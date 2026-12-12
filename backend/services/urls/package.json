@@ -37,7 +37,6 @@
     "@services/crawlers": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@services/entity-relations": "workspace:^",
-    "@services/hostname-blocking": "workspace:^",
     "@services/memberships": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/urls-hostnames": "workspace:^",

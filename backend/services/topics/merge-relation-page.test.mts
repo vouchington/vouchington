@@ -7,7 +7,6 @@ import {
 import {
   initialTopicMergeRelationCursor,
   processTopicMergeRelationPage,
-  processTopicMergeRelationPreflightPage,
   readTopicMergeRelationEffectTargets,
 } from './merge-relation-page.mts'
 import { relationReferences } from './merge-relations.mts'
@@ -41,7 +40,7 @@ describe('bounded elected topic relation pages', () => {
     let finished = false
     let effectTargetIds: string[] = []
     for (let page = 0; page < 100; page++) {
-      if (cursor.phase === 9)
+      if (cursor.phase === 7)
         effectTargetIds = (
           await readTopicMergeRelationEffectTargets(query, fixture.operationId, tablePosition)
         ).map(target => target.entityRelationId)
@@ -151,54 +150,5 @@ describe('bounded elected topic relation pages', () => {
       state.votes.every(vote => vote.entity_relation_id === fixture.destinationRelationId),
     ).toBe(true)
     expect(state.owners).toEqual([])
-  })
-
-  it('rejects same-type unresolved audit flags before creating merge scratch or moving any child', async () => {
-    const { user, source, destination, object } = await createTopics()
-    await using query = await beginTransaction()
-    const fixture = await seedBoundedTopicMergeRelations(query, {
-      sourceId: source.id,
-      destinationId: destination.id,
-      objectId: object.id,
-      requesterId: user.id,
-      conflictingFlags: true,
-      votes: [
-        { parent: 'source', userId: user.id, score: 1 },
-        { parent: 'destination', userId: user.id, score: -1 },
-      ],
-    })
-    const before = await readBoundedTopicMergeRelationState(
-      query,
-      source.id,
-      destination.id,
-      object.id,
-      fixture.operationId,
-    )
-    let cursor = initialTopicMergeRelationCursor
-    let errorCode: string | null = null
-    for (let page = 0; page < 8; page++) {
-      const result = await processTopicMergeRelationPreflightPage(
-        query,
-        source.id,
-        destination.id,
-        tablePosition,
-        cursor,
-        1,
-      )
-      errorCode = result.errorCode
-      cursor = result.cursor
-      if (errorCode || !result.hasMore) break
-    }
-    expect(errorCode).toBe('audit_flag')
-    const after = await readBoundedTopicMergeRelationState(
-      query,
-      source.id,
-      destination.id,
-      object.id,
-      fixture.operationId,
-    )
-    expect(after).toEqual(before)
-    expect(after.mappings).toEqual([])
-    expect(after.owners).toEqual([])
   })
 })

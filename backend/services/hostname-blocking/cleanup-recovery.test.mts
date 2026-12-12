@@ -14,8 +14,7 @@ import {
   ensureHostnameBlockCleanupOperation,
   getHostnameBlockCleanupOperation,
 } from './cleanup-operation.mts'
-import { advanceHostnameBlockPenaltyPage } from './cleanup-penalties.mts'
-import { resumeCursor } from './cleanup-operation-progress.mts'
+import { advanceHostnameBlockCleanupProgress, resumeCursor } from './cleanup-operation-progress.mts'
 import { searchPendingHostnameBlockCleanups } from './cleanup-recovery.mts'
 import { projectNextHostnameBlockSubdomainPage } from './cleanup-subdomains.mts'
 
@@ -38,7 +37,6 @@ describe('hostname block cleanup recovery', () => {
       child,
       administrator.id,
       'admin',
-      false,
     )
     await query.commit()
 
@@ -47,7 +45,6 @@ describe('hostname block cleanup recovery', () => {
       hostname: child,
       blockedById: null,
       blockedSource: 'parent_hostname',
-      penalizeCreators: false,
       progress: 0,
       blockedHostnameCount: 1,
     })
@@ -77,7 +74,6 @@ describe('hostname block cleanup recovery', () => {
       hostname,
       administrator.id,
       'admin',
-      true,
     )
     await query.commit()
 
@@ -93,15 +89,9 @@ describe('hostname block cleanup recovery', () => {
       projected: 0,
     })
 
-    const completed = await advanceHostnameBlockPenaltyPage(
-      operation.blockId,
-      operation.progress,
-      true,
-    )
+    const completed = await completeOperation(operation.blockId, operation.progress)
     expect(completed?.completedAt).toBeInstanceOf(Date)
-    await expect(
-      advanceHostnameBlockPenaltyPage(operation.blockId, operation.progress, false),
-    ).resolves.toMatchObject({ blockId: operation.blockId, completedAt: expect.any(Date) })
+    await expect(completeOperation(operation.blockId, operation.progress)).resolves.toBeNull()
     const { firstId: recoveryAnchor, secondId: recoveryBlockId } = createTestUuidWindow()
     const recoveryHostnameId = await insertTestUrlHostname({
       hostname: `cleanup-recovery-query-${randomToken()}.example.com`,
@@ -115,7 +105,7 @@ describe('hostname block cleanup recovery', () => {
       { blockId: recoveryBlockId, progress: 0, cursor: { stage: 'subdomains' } },
     ])
     await expect(searchPendingHostnameBlockCleanups(undefined, 1)).resolves.toHaveLength(1)
-    await advanceHostnameBlockPenaltyPage(recoveryBlockId, 0, true)
+    await completeOperation(recoveryBlockId, 0)
   })
 
   it('continues an exact-limit subdomain page from its durable reversed-hostname cursor', async () => {
@@ -136,7 +126,6 @@ describe('hostname block cleanup recovery', () => {
       root,
       administrator.id,
       'admin',
-      false,
     )
     await query.commit()
 
@@ -174,4 +163,13 @@ describe('hostname block cleanup recovery', () => {
 
 function randomToken(): string {
   return randomBytes(6).toString('hex')
+}
+
+async function completeOperation(blockId: string, expectedProgress: number) {
+  await using query = await beginTransaction()
+  const operation = await advanceHostnameBlockCleanupProgress(query, blockId, expectedProgress, {
+    complete: true,
+  })
+  await query.commit()
+  return operation
 }

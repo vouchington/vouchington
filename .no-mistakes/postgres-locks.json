@@ -192,6 +192,11 @@
       "category": "for-update"
     },
     {
+      "key": "18f803e606e137e0e3177e6020e72ce3#1",
+      "file": "backend/services/hostname-blocking/cleanup-operation-ancestor.mts",
+      "category": "for-update"
+    },
+    {
       "key": "19daabf3eb5434c7ba3cb4d3692edf3c#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-process.mts",
       "category": "for-update"
@@ -532,11 +537,6 @@
       "category": "for-update"
     },
     {
-      "key": "5509dfbdcbd5c62fef88a13cb2cfa70f#1",
-      "file": "backend/services/hostname-blocking/cleanup-operation-ancestor.mts",
-      "category": "for-update"
-    },
-    {
       "key": "576d0425dc94e6bafddd4551b5ae8281#1",
       "file": "backend/services/identity-verification/start.mts",
       "category": "for-update"
@@ -820,11 +820,6 @@
       "key": "892024f61854643527e822ae98a96a1e#1",
       "file": "backend/services/copyright-notices/action-delivery-generation.mts",
       "category": "for-update"
-    },
-    {
-      "key": "89683e16f4742749bb92f22c500dee20#1",
-      "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
-      "category": "skip-locked"
     },
     {
       "key": "8af2100f8b3a61b45442f79b04c78fec#1",
@@ -1204,11 +1199,6 @@
     {
       "key": "cccfcc189967dfd0331a145f843e15e6#1",
       "file": "backend/services/copyright-notices/repeat-infringer-outcomes.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "cd873384e0adae38763a864b37967108#1",
-      "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
       "category": "for-update"
     },
     {
@@ -3483,12 +3473,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/experiences/insights.mts",
-      "key": "8bf0328d6b403a84627fd4c6b309a52e#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
       "key": "dccb4ffdec61b3df7700bee1dc196603#1",
       "reason": "executor SQL could not be resolved",
@@ -4221,6 +4205,12 @@
       "count": 1
     },
     {
+      "file": "backend/services/experiences/insights.mts",
+      "key": "8bf0328d6b403a84627fd4c6b309a52e#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
       "file": "backend/services/fediverse-instances/integration-status.mts",
       "key": "58574a7dc6c90e9e13371494384477f4#1",
       "reason": "executor SQL could not be resolved",
@@ -4306,19 +4296,13 @@
     },
     {
       "file": "backend/services/hostname-blocking/cleanup-operation.mts",
-      "key": "1fe5df47e13262a5b46152922272ee6e#1",
+      "key": "2945e72466e47b528c572f1c54bb1017#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/hostname-blocking/cleanup-operation.mts",
       "key": "2971bc334ecf2efbb5a5e82df1015a91#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
-      "key": "94466ad1ad6f79bec990a7bd0c2a26b1#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -4347,8 +4331,8 @@
       "count": 1
     },
     {
-      "file": "backend/services/hostname-blocking/cleanup-penalties.mts",
-      "key": "497590b52d80ac1b2abffe9885ca3bcc#1",
+      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
+      "key": "d12922290229c142a16b2d4621cb35c5#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -6712,12 +6696,6 @@
     },
     {
       "file": "backend/services/topics/merge-relation-children.mts",
-      "key": "92dba13f7a9b94b9883ad05653967a0e#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/topics/merge-relation-children.mts",
       "key": "d24894bc6cef0478c36edeb4cea55013#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
@@ -6725,12 +6703,6 @@
     {
       "file": "backend/services/topics/merge-relation-children.mts",
       "key": "f47dcd57d799c1aa46b9ec337382dfaa#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/topics/merge-relation-flags.mts",
-      "key": "011f6b6835b591012827569888166d62#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -7349,84 +7321,6 @@
     {
       "file": "backend/services/users/update-username-publication.mts",
       "key": "fe3bf2c7430d2cda3b173e27b778c969#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/apply-ring-penalty.mts",
-      "key": "3a71e5b98801b0155adbcfde65297957#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/apply-ring-penalty.mts",
-      "key": "95f7b4ddadc3439046853ddb84d4888b#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/apply-ring-penalty.mts",
-      "key": "feb72b01c5656bd8681aaeff9f2ff25a#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/create-flag.mts",
-      "key": "2ab8fa0e6564b4370228b0464f996f8a#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/create-flag.mts",
-      "key": "2ab8fa0e6564b4370228b0464f996f8a#2",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/create-flag.mts",
-      "key": "2ab8fa0e6564b4370228b0464f996f8a#3",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/detect-ip-correlation.mts",
-      "key": "9d7e3498df3d7bbb2640e028c09faffb#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/detect-velocity-spike.mts",
-      "key": "ac8d6ae195127aa21474314c5509c33f#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/get-flags.mts",
-      "key": "6633bcc482d2ffebd59c2b72473623a7#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/get-flags.mts",
-      "key": "848463482eac01277b54cb73bb876bf9#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/get-penalties.mts",
-      "key": "cc1985bfdf4514e56099f7aac7b91b52#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/insert-vote-weight-penalty.mts",
-      "key": "fbeaf2f5f0c5258082d5fb3146d61cc7#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/vote-integrity/resolve-flag.mts",
-      "key": "846ca8526b5864d442fae82b99f36bc6#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

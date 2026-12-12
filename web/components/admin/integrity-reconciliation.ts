@@ -24,11 +24,3 @@ export async function reconcileIntegrityExactRead<T>(input: {
     return { status: 'unknown' }
   }
 }
-
-export function hasNewIntegrityPenalty(
-  baselinePenaltyIds: ReadonlySet<string>,
-  currentPenaltyIds: ReadonlySet<string>,
-): boolean {
-  for (const id of currentPenaltyIds) if (!baselinePenaltyIds.has(id)) return true
-  return false
-}

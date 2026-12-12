@@ -23,7 +23,6 @@
     "@queues/oauth-authorization-exchange": "workspace:^",
     "@queues/post-mentions": "workspace:^",
     "@queues/ses-inbound": "workspace:^",
-    "@queues/vote-aggregation": "workspace:^",
     "@services/communities": "workspace:^",
     "@services/fediverse-instances": "workspace:^",
     "@services/hostname-blocking": "workspace:^",

@@ -91,7 +91,6 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_07 = [
   { key: 'native.dotnet.moderation.reviewQueue', consumers: ['dotnet'] },
   { key: 'native.dotnet.moderation.scope', consumers: ['dotnet'] },
   { key: 'native.dotnet.moderation.system', consumers: ['dotnet'] },
-  { key: 'native.dotnet.moderation.voteIntegrity', consumers: ['dotnet'] },
   { key: 'native.dotnet.moderation.warnings', consumers: ['dotnet'] },
   { key: 'native.dotnet.moderationRebased.banEvasionDetail', consumers: ['dotnet'] },
   { key: 'native.dotnet.moderationRebased.context', consumers: ['dotnet'] },

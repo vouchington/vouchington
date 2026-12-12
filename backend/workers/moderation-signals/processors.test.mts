@@ -5,9 +5,7 @@ import { getPostByAny } from '@services/posts/get'
 import type { Post } from '@services/posts/types'
 import {
   createTestUser,
-  createReferralProgramFixture,
   createSystemUser,
-  getTestPenaltiesByPostId,
   getPostSpamDetectionState,
   insertTestPost,
   safeUsername,
@@ -114,31 +112,5 @@ describe('processSpamDetection', () => {
     await expect(getPostSpamDetectionState(postId)).resolves.toMatchObject({
       spam_detection_flagged: false,
     })
-  })
-
-  it('penalizes the post author when spam detection finds a referral link', async () => {
-    const suffix = Math.random().toString(36).slice(2, 10)
-    const referral = await createReferralProgramFixture({
-      createdById: user.id,
-      hostname: `spam-processor-${suffix}.example.com`,
-      pathname: '/ref/%',
-      randomSuffix: suffix,
-    })
-    const postId = await insertTestPost({
-      createdById: user.id,
-      markdown: `Useful referral: https://${referral.hostname}/ref/${suffix}`,
-      slug: `spam-processor-referral-${suffix}`,
-      title: `Spam processor referral ${suffix}`,
-    })
-    const post = (await getPostByAny(postId)) as Post
-    const { content_sha256 } = createPostModerationContent(post)
-    await setPostLLMModerationContentSha256(postId, content_sha256)
-    const attempt = await beginPostModerationAttempt(postId, 'spam_detection')
-
-    await expect(processSpamDetection(attempt!.version_id)).resolves.toBe(true)
-
-    await expect(getTestPenaltiesByPostId(postId, user.id)).resolves.toEqual([
-      expect.objectContaining({ reason: 'referral_link_in_post', user_id: user.id }),
-    ])
   })
 })

@@ -4,8 +4,7 @@ import { v7 as uuidv7 } from 'uuid'
 
 export type PendingAncestorCleanupRoot = {
   id: string
-  stage: 'subdomains' | 'relations' | 'penalties'
-  penalizeCreators: boolean
+  stage: 'subdomains' | 'relations'
 }
 
 export async function lockPendingAncestorHostnameBlockCleanup(
@@ -18,8 +17,7 @@ export async function lockPendingAncestorHostnameBlockCleanup(
 
   const { rows } =
     await query<PendingAncestorCleanupRoot>(sql`/* lockPendingAncestorHostnameBlockCleanup */
-    SELECT root.id, root.relation_cleanup_stage AS stage,
-      root.should_penalize_relation_creators AS "penalizeCreators"
+    SELECT root.id, root.relation_cleanup_stage AS stage
     FROM url_hostname_blocks root
     WHERE root.id = (
       SELECT candidate.id FROM url_hostnames ancestor

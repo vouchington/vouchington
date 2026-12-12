@@ -88,7 +88,6 @@ export const ANALYZE_TARGETS = [
     'agent_prompts',
     'agent_moderation_votes',
     'moderation_training_feedbacks',
-    'vote_integrity_flags',
     'moderator_actions',
     'moderation_transparency_released_daily_rollups',
     'rss_feed_items',

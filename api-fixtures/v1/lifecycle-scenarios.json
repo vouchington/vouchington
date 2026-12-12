@@ -262,56 +262,12 @@
       }
     },
     {
-      "id": "integrity-vote-penalty-exact-read-authoritative",
-      "family": "integrity-authoritative-read",
-      "requiredConsumers": ["backend"],
-      "input": {
-        "preconditions": { "penaltyCount": 0 },
-        "action": { "type": "apply-vote-penalty" },
-        "serverOutcome": { "exactReadPenaltyCount": 1 }
-      },
-      "expected": {
-        "visibleState": { "penaltyApplied": true },
-        "availableActions": ["revoke"],
-        "reconciliation": { "strategy": "exact-read", "authority": "primary" },
-        "cancellation": { "behavior": "not-applicable" }
-      },
-      "backendExpected": {
-        "visibleState": { "penaltyApplied": true },
-        "availableActions": [],
-        "reconciliation": { "strategy": "exact-read", "authority": "primary" },
-        "cancellation": { "behavior": "not-applicable" }
-      }
-    },
-    {
       "id": "integrity-report-penalty-revocation-exact-read-authoritative",
       "family": "integrity-authoritative-read",
       "requiredConsumers": ["backend"],
       "input": {
         "preconditions": { "penaltyId": "penalty-1", "revokedAt": null },
         "action": { "type": "revoke-report-penalty" },
-        "serverOutcome": { "exactReadRevoked": true }
-      },
-      "expected": {
-        "visibleState": { "revoked": true },
-        "availableActions": [],
-        "reconciliation": { "strategy": "exact-read", "authority": "primary" },
-        "cancellation": { "behavior": "not-applicable" }
-      },
-      "backendExpected": {
-        "visibleState": { "revoked": true },
-        "availableActions": [],
-        "reconciliation": { "strategy": "exact-read", "authority": "primary" },
-        "cancellation": { "behavior": "not-applicable" }
-      }
-    },
-    {
-      "id": "integrity-vote-penalty-revocation-exact-read-authoritative",
-      "family": "integrity-authoritative-read",
-      "requiredConsumers": ["backend"],
-      "input": {
-        "preconditions": { "penaltyId": "penalty-2", "revokedAt": null },
-        "action": { "type": "revoke-vote-penalty" },
         "serverOutcome": { "exactReadRevoked": true }
       },
       "expected": {
@@ -376,63 +332,12 @@
       }
     },
     {
-      "id": "integrity-vote-penalty-ambiguous-new-row",
-      "family": "integrity-ambiguous-reconciliation",
-      "requiredConsumers": ["web", "swift", "dotnet"],
-      "input": {
-        "preconditions": { "baselinePenaltyIds": ["penalty-old"] },
-        "action": { "type": "apply-vote-penalty" },
-        "serverOutcome": {
-          "mutation": "ambiguous",
-          "exactReadPenaltyIds": ["penalty-new", "penalty-old"]
-        }
-      },
-      "expected": {
-        "visibleState": { "penaltyApplied": true, "error": null },
-        "availableActions": ["revoke"],
-        "reconciliation": { "strategy": "exact-read", "comparison": "new-row" },
-        "cancellation": { "behavior": "not-applicable" }
-      }
-    },
-    {
-      "id": "integrity-vote-penalty-ambiguous-unchanged-baseline",
-      "family": "integrity-ambiguous-reconciliation",
-      "requiredConsumers": ["web", "swift", "dotnet"],
-      "input": {
-        "preconditions": { "baselinePenaltyIds": ["penalty-old"] },
-        "action": { "type": "apply-vote-penalty" },
-        "serverOutcome": { "mutation": "ambiguous", "exactReadPenaltyIds": ["penalty-old"] }
-      },
-      "expected": {
-        "visibleState": { "penaltyApplied": false, "error": "mutation-outcome-unknown" },
-        "availableActions": ["apply-penalty"],
-        "reconciliation": { "strategy": "exact-read", "comparison": "unchanged-baseline" },
-        "cancellation": { "behavior": "not-applicable" }
-      }
-    },
-    {
       "id": "integrity-report-penalty-revoke-ambiguous-committed",
       "family": "integrity-ambiguous-reconciliation",
       "requiredConsumers": ["web", "swift", "dotnet"],
       "input": {
         "preconditions": { "penaltyId": "penalty-1", "revoked": false },
         "action": { "type": "revoke-report-penalty" },
-        "serverOutcome": { "mutation": "ambiguous", "exactReadRevoked": true }
-      },
-      "expected": {
-        "visibleState": { "revoked": true, "error": null },
-        "availableActions": [],
-        "reconciliation": { "strategy": "exact-read", "committed": true },
-        "cancellation": { "behavior": "not-applicable" }
-      }
-    },
-    {
-      "id": "integrity-vote-penalty-revoke-ambiguous-committed",
-      "family": "integrity-ambiguous-reconciliation",
-      "requiredConsumers": ["web", "swift", "dotnet"],
-      "input": {
-        "preconditions": { "penaltyId": "penalty-2", "revoked": false },
-        "action": { "type": "revoke-vote-penalty" },
         "serverOutcome": { "mutation": "ambiguous", "exactReadRevoked": true }
       },
       "expected": {
@@ -796,21 +701,11 @@
       "adapter": "backend-integrity-authority"
     },
     {
-      "scenarioId": "integrity-vote-penalty-exact-read-authoritative",
-      "consumer": "backend",
-      "adapter": "backend-integrity-authority"
-    },
-    {
       "scenarioId": "integrity-report-penalty-revocation-exact-read-authoritative",
       "consumer": "backend",
       "adapter": "backend-integrity-authority"
     },
     {
-      "scenarioId": "integrity-vote-penalty-revocation-exact-read-authoritative",
-      "consumer": "backend",
-      "adapter": "backend-integrity-authority"
-    },
-    {
       "scenarioId": "integrity-report-resolution-ambiguous-committed",
       "consumer": "web",
       "adapter": "web-integrity-reconciliation"
@@ -856,36 +751,6 @@
       "adapter": "dotnet-integrity-reconciliation"
     },
     {
-      "scenarioId": "integrity-vote-penalty-ambiguous-new-row",
-      "consumer": "web",
-      "adapter": "web-integrity-reconciliation"
-    },
-    {
-      "scenarioId": "integrity-vote-penalty-ambiguous-new-row",
-      "consumer": "swift",
-      "adapter": "swift-integrity-reconciliation"
-    },
-    {
-      "scenarioId": "integrity-vote-penalty-ambiguous-new-row",
-      "consumer": "dotnet",
-      "adapter": "dotnet-integrity-reconciliation"
-    },
-    {
-      "scenarioId": "integrity-vote-penalty-ambiguous-unchanged-baseline",
-      "consumer": "web",
-      "adapter": "web-integrity-reconciliation"
-    },
-    {
-      "scenarioId": "integrity-vote-penalty-ambiguous-unchanged-baseline",
-      "consumer": "swift",
-      "adapter": "swift-integrity-reconciliation"
-    },
-    {
-      "scenarioId": "integrity-vote-penalty-ambiguous-unchanged-baseline",
-      "consumer": "dotnet",
-      "adapter": "dotnet-integrity-reconciliation"
-    },
-    {
       "scenarioId": "integrity-report-penalty-revoke-ambiguous-committed",
       "consumer": "web",
       "adapter": "web-integrity-reconciliation"
@@ -897,21 +762,6 @@
     },
     {
       "scenarioId": "integrity-report-penalty-revoke-ambiguous-committed",
-      "consumer": "dotnet",
-      "adapter": "dotnet-integrity-reconciliation"
-    },
-    {
-      "scenarioId": "integrity-vote-penalty-revoke-ambiguous-committed",
-      "consumer": "web",
-      "adapter": "web-integrity-reconciliation"
-    },
-    {
-      "scenarioId": "integrity-vote-penalty-revoke-ambiguous-committed",
-      "consumer": "swift",
-      "adapter": "swift-integrity-reconciliation"
-    },
-    {
-      "scenarioId": "integrity-vote-penalty-revoke-ambiguous-committed",
       "consumer": "dotnet",
       "adapter": "dotnet-integrity-reconciliation"
     },

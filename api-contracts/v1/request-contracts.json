@@ -532,16 +532,6 @@
       "required": ["user"],
       "type": "object"
     },
-    "DELETE:/api/v1/vote-integrity/penalties/:id": {
-      "additionalProperties": false,
-      "properties": {
-        "penalty": {
-          "$ref": "#/components/schemas/VoteWeightPenalty"
-        }
-      },
-      "required": ["penalty"],
-      "type": "object"
-    },
     "GET:/api/v1/admin/users/:username/landing-pages/:slug/analytics": {
       "additionalProperties": false,
       "properties": {
@@ -6355,22 +6345,6 @@
       "required": ["context", "notes", "page_info"],
       "type": "object"
     },
-    "GET:/api/v1/vote-integrity/flags": {
-      "additionalProperties": false,
-      "properties": {
-        "page_info": {
-          "$ref": "#/components/schemas/PageInfo"
-        },
-        "results": {
-          "items": {
-            "$ref": "#/components/schemas/VoteIntegrityFlag"
-          },
-          "type": "array"
-        }
-      },
-      "required": ["page_info", "results"],
-      "type": "object"
-    },
     "PATCH:/api/v1/appeals/:id": {
       "additionalProperties": false,
       "properties": {
@@ -7610,16 +7584,6 @@
         }
       },
       "required": ["story"],
-      "type": "object"
-    },
-    "PATCH:/api/v1/vote-integrity/flags/:id": {
-      "additionalProperties": false,
-      "properties": {
-        "flag": {
-          "$ref": "#/components/schemas/VoteIntegrityFlag"
-        }
-      },
-      "required": ["flag"],
       "type": "object"
     },
     "POST:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id/disposition": {
@@ -12529,19 +12493,6 @@
       "required": ["flag", "penalized_user_count", "penalties"],
       "type": "object"
     },
-    "ApplyRingPenaltyResult": {
-      "additionalProperties": false,
-      "properties": {
-        "flag": {
-          "$ref": "#/components/schemas/VoteIntegrityFlag"
-        },
-        "penalized_user_count": {
-          "type": "number"
-        }
-      },
-      "required": ["flag", "penalized_user_count"],
-      "type": "object"
-    },
     "ArticleSyncItem": {
       "additionalProperties": false,
       "properties": {
@@ -13152,14 +13103,11 @@
         "blocked_hostname_count": {
           "type": "number"
         },
-        "penalized_user_count": {
-          "type": "number"
-        },
         "soft_deleted_relation_count": {
           "type": "number"
         }
       },
-      "required": ["blocked_hostname_count", "penalized_user_count", "soft_deleted_relation_count"],
+      "required": ["blocked_hostname_count", "soft_deleted_relation_count"],
       "type": "object"
     },
     "BloomFilterRebuildRequest": {
@@ -21769,42 +21717,6 @@
       "required": ["page_info", "results"],
       "type": "object"
     },
-    "GetVoteWeightPenaltiesResult": {
-      "additionalProperties": false,
-      "properties": {
-        "filter_scope": {
-          "additionalProperties": false,
-          "properties": {
-            "source": {
-              "const": "flag"
-            },
-            "source_flag_id": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "required": ["source", "source_flag_id"],
-          "type": "object"
-        },
-        "page_info": {
-          "$ref": "#/components/schemas/PageInfo"
-        },
-        "results": {
-          "items": {
-            "$ref": "#/components/schemas/VoteWeightPenalty"
-          },
-          "type": "array"
-        }
-      },
-      "required": ["page_info", "results"],
-      "type": "object"
-    },
     "GooglePubSubPushEnvelope": {
       "additionalProperties": false,
       "properties": {
@@ -24702,7 +24614,14 @@
           "type": "string"
         },
         "experience_template_key": {
-          "anyOf": [{ "type": "null" }, { "type": "string" }]
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         }
       },
       "required": ["destination_id_or_slug"],
@@ -26006,7 +25925,7 @@
           "type": "string"
         },
         "counts": {
-          "$ref": "#/components/schemas/Partial_Record__remove_____warn_____approve_____reject_____ban_____lift_ban_____activate_restriction_____lift_restriction_____lock_____unlock_____pin_____unpin_____suspend_____unsuspend_____remove_member_____change_role_____resolve_report_____dismiss_report_____resolve_appeal_____dismiss_appeal_____topic_claim_verify_____topic_claim_reject_____topic_claim_revoke_____report_claim_____report_unclaim_____report_escalate_____report_deescalate_____report_integrity_flag_review_____report_integrity_penalty_apply_____report_integrity_penalty_review_____report_integrity_penalty_revoke_____vote_integrity_flag_review_____vote_integrity_penalty_apply_____vote_integrity_penalty_review_____vote_integrity_penalty_revoke_____vote_weight_set_____vote_weight_reset_____agent_moderation_vote_set_____agent_moderation_vote_delete_____mod_note_delete_____report_judgement_rerun_____appeal_resolution_draft_rerun_____dispute_resolution_draft_rerun_____oauth_client_verify_____oauth_client_unverify_____story_item_add_____story_item_remove_____story_official_item_set_____story_rename_____crawler_create_____crawler_update_____crawler_delete_____rss_category_assign_____rss_category_reject_____rss_category_unreject_____queue_pause_____queue_resume_____queue_retry_failed_____scheduled_job_run_____backfill_run_____article_sync_run_____import_batch_create_____preservation_hold_place_____preservation_hold_release__number"
+          "$ref": "#/components/schemas/Partial_Record__remove_____warn_____approve_____reject_____ban_____lift_ban_____activate_restriction_____lift_restriction_____lock_____unlock_____pin_____unpin_____suspend_____unsuspend_____remove_member_____change_role_____resolve_report_____dismiss_report_____resolve_appeal_____dismiss_appeal_____topic_claim_verify_____topic_claim_reject_____topic_claim_revoke_____report_claim_____report_unclaim_____report_escalate_____report_deescalate_____report_integrity_flag_review_____report_integrity_penalty_apply_____report_integrity_penalty_review_____report_integrity_penalty_revoke_____vote_weight_set_____vote_weight_reset_____agent_moderation_vote_set_____agent_moderation_vote_delete_____mod_note_delete_____report_judgement_rerun_____appeal_resolution_draft_rerun_____dispute_resolution_draft_rerun_____oauth_client_verify_____oauth_client_unverify_____story_item_add_____story_item_remove_____story_official_item_set_____story_rename_____crawler_create_____crawler_update_____crawler_delete_____rss_category_assign_____rss_category_reject_____rss_category_unreject_____queue_pause_____queue_resume_____queue_retry_failed_____scheduled_job_run_____backfill_run_____article_sync_run_____import_batch_create_____preservation_hold_place_____preservation_hold_release__number"
         },
         "total": {
           "type": "number"
@@ -29067,7 +28986,7 @@
       },
       "type": "object"
     },
-    "Partial_Record__remove_____warn_____approve_____reject_____ban_____lift_ban_____activate_restriction_____lift_restriction_____lock_____unlock_____pin_____unpin_____suspend_____unsuspend_____remove_member_____change_role_____resolve_report_____dismiss_report_____resolve_appeal_____dismiss_appeal_____topic_claim_verify_____topic_claim_reject_____topic_claim_revoke_____report_claim_____report_unclaim_____report_escalate_____report_deescalate_____report_integrity_flag_review_____report_integrity_penalty_apply_____report_integrity_penalty_review_____report_integrity_penalty_revoke_____vote_integrity_flag_review_____vote_integrity_penalty_apply_____vote_integrity_penalty_review_____vote_integrity_penalty_revoke_____vote_weight_set_____vote_weight_reset_____agent_moderation_vote_set_____agent_moderation_vote_delete_____mod_note_delete_____report_judgement_rerun_____appeal_resolution_draft_rerun_____dispute_resolution_draft_rerun_____oauth_client_verify_____oauth_client_unverify_____story_item_add_____story_item_remove_____story_official_item_set_____story_rename_____crawler_create_____crawler_update_____crawler_delete_____rss_category_assign_____rss_category_reject_____rss_category_unreject_____queue_pause_____queue_resume_____queue_retry_failed_____scheduled_job_run_____backfill_run_____article_sync_run_____import_batch_create_____preservation_hold_place_____preservation_hold_release__number": {
+    "Partial_Record__remove_____warn_____approve_____reject_____ban_____lift_ban_____activate_restriction_____lift_restriction_____lock_____unlock_____pin_____unpin_____suspend_____unsuspend_____remove_member_____change_role_____resolve_report_____dismiss_report_____resolve_appeal_____dismiss_appeal_____topic_claim_verify_____topic_claim_reject_____topic_claim_revoke_____report_claim_____report_unclaim_____report_escalate_____report_deescalate_____report_integrity_flag_review_____report_integrity_penalty_apply_____report_integrity_penalty_review_____report_integrity_penalty_revoke_____vote_weight_set_____vote_weight_reset_____agent_moderation_vote_set_____agent_moderation_vote_delete_____mod_note_delete_____report_judgement_rerun_____appeal_resolution_draft_rerun_____dispute_resolution_draft_rerun_____oauth_client_verify_____oauth_client_unverify_____story_item_add_____story_item_remove_____story_official_item_set_____story_rename_____crawler_create_____crawler_update_____crawler_delete_____rss_category_assign_____rss_category_reject_____rss_category_unreject_____queue_pause_____queue_resume_____queue_retry_failed_____scheduled_job_run_____backfill_run_____article_sync_run_____import_batch_create_____preservation_hold_place_____preservation_hold_release__number": {
       "additionalProperties": false,
       "properties": {
         "activate_restriction": {
@@ -29242,18 +29161,6 @@
           "type": "number"
         },
         "unsuspend": {
-          "type": "number"
-        },
-        "vote_integrity_flag_review": {
-          "type": "number"
-        },
-        "vote_integrity_penalty_apply": {
-          "type": "number"
-        },
-        "vote_integrity_penalty_review": {
-          "type": "number"
-        },
-        "vote_integrity_penalty_revoke": {
           "type": "number"
         },
         "vote_weight_reset": {
@@ -33891,17 +33798,6 @@
       "required": ["resolution"],
       "type": "object"
     },
-    "ResolveVoteIntegrityFlagRequest": {
-      "additionalProperties": false,
-      "properties": {
-        "resolution": {
-          "enum": ["dismissed", "penalized", "suspended"],
-          "type": "string"
-        }
-      },
-      "required": ["resolution"],
-      "type": "object"
-    },
     "ResolvedEmbed": {
       "additionalProperties": false,
       "properties": {
@@ -36061,10 +35957,19 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "occurred_on": { "type": ["string", "null"], "format": "date" },
-              "occurred_precision": { "enum": ["day", "month", null] },
-              "outcome": { "type": ["string", "null"] },
-              "outcome_text": { "type": ["string", "null"] }
+              "occurred_on": {
+                "type": ["string", "null"],
+                "format": "date"
+              },
+              "occurred_precision": {
+                "enum": ["day", "month", null]
+              },
+              "outcome": {
+                "type": ["string", "null"]
+              },
+              "outcome_text": {
+                "type": ["string", "null"]
+              }
             },
             "required": ["occurred_on", "occurred_precision", "outcome", "outcome_text"]
           }
@@ -41023,516 +40928,6 @@
       "required": ["__entity_type", "id", "votes_count_down", "votes_count_up", "votes_score_net"],
       "type": "object"
     },
-    "VoteIntegrityFlag": {
-      "additionalProperties": false,
-      "properties": {
-        "agent_moderation_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "created_at": {
-          "type": "string"
-        },
-        "details": {
-          "$ref": "#/components/schemas/Record_string_unknown"
-        },
-        "entity_label": {
-          "type": "string"
-        },
-        "entity_relation_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "flag_type": {
-          "enum": ["ip_correlation", "velocity_spike"],
-          "type": "string"
-        },
-        "hostname": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "hostname_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "id": {
-          "type": "string"
-        },
-        "post_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "resolution": {
-          "anyOf": [
-            {
-              "const": "dismissed"
-            },
-            {
-              "const": "penalized"
-            },
-            {
-              "const": "suspended"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "resolved_at": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "resolved_by_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "resolver_display_name": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "resolver_username": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "rss_feed_item_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "topic_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "required": [
-        "agent_moderation_id",
-        "created_at",
-        "details",
-        "entity_label",
-        "entity_relation_id",
-        "flag_type",
-        "hostname",
-        "hostname_id",
-        "id",
-        "post_id",
-        "resolution",
-        "resolved_at",
-        "resolved_by_id",
-        "resolver_display_name",
-        "resolver_username",
-        "rss_feed_item_id",
-        "topic_id"
-      ],
-      "type": "object"
-    },
-    "VoteWeightPenalty": {
-      "additionalProperties": false,
-      "properties": {
-        "created_at": {
-          "type": "string"
-        },
-        "created_by_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "creator_display_name": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "creator_username": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "id": {
-          "type": "string"
-        },
-        "penalty_multiplier": {
-          "type": "number"
-        },
-        "reason": {
-          "type": "string"
-        },
-        "review_due_at": {
-          "type": "string"
-        },
-        "reviewed_at": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "reviewed_by_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "revoked_at": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "revoked_by_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "revoker_display_name": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "revoker_username": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "source_flag_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "source_flag_type": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "user_display_name": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "user_id": {
-          "type": "string"
-        },
-        "user_username": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "required": [
-        "created_at",
-        "created_by_id",
-        "creator_display_name",
-        "creator_username",
-        "id",
-        "penalty_multiplier",
-        "reason",
-        "review_due_at",
-        "reviewed_at",
-        "reviewed_by_id",
-        "revoked_at",
-        "revoked_by_id",
-        "revoker_display_name",
-        "revoker_username",
-        "source_flag_id",
-        "source_flag_type",
-        "user_display_name",
-        "user_id",
-        "user_username"
-      ],
-      "type": "object"
-    },
-    "VoteWeightPenaltyReviewDue": {
-      "additionalProperties": false,
-      "properties": {
-        "created_at": {
-          "type": "string"
-        },
-        "created_by_id": {
-          "type": "string"
-        },
-        "creator_display_name": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "creator_username": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "id": {
-          "type": "string"
-        },
-        "penalty_multiplier": {
-          "type": "number"
-        },
-        "reason": {
-          "type": "string"
-        },
-        "review_due_at": {
-          "type": "string"
-        },
-        "reviewed_at": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "reviewed_by_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "revoked_at": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "revoked_by_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "revoker_display_name": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "revoker_username": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "source_flag_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "source_flag_type": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "user_display_name": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "user_id": {
-          "type": "string"
-        },
-        "user_username": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "required": [
-        "created_at",
-        "created_by_id",
-        "creator_display_name",
-        "creator_username",
-        "id",
-        "penalty_multiplier",
-        "reason",
-        "review_due_at",
-        "reviewed_at",
-        "reviewed_by_id",
-        "revoked_at",
-        "revoked_by_id",
-        "revoker_display_name",
-        "revoker_username",
-        "source_flag_id",
-        "source_flag_type",
-        "user_display_name",
-        "user_id",
-        "user_username"
-      ],
-      "type": "object"
-    },
     "WebPushSubscriptionRecord": {
       "additionalProperties": false,
       "properties": {
@@ -43721,17 +43116,6 @@
         "type": "object"
       }
     },
-    "DELETE:/api/v1/vote-integrity/penalties/:id": {
-      "path": {
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["id"],
-        "type": "object"
-      }
-    },
     "GET:/api/v1/admin/ai-costs": {
       "query": {
         "properties": {
@@ -43952,10 +43336,6 @@
               "report_integrity_penalty_apply",
               "report_integrity_penalty_review",
               "report_integrity_penalty_revoke",
-              "vote_integrity_flag_review",
-              "vote_integrity_penalty_apply",
-              "vote_integrity_penalty_review",
-              "vote_integrity_penalty_revoke",
               "vote_weight_set",
               "vote_weight_reset",
               "agent_moderation_vote_set",
@@ -44845,10 +44225,6 @@
               "report_integrity_penalty_apply",
               "report_integrity_penalty_review",
               "report_integrity_penalty_revoke",
-              "vote_integrity_flag_review",
-              "vote_integrity_penalty_apply",
-              "vote_integrity_penalty_review",
-              "vote_integrity_penalty_revoke",
               "vote_weight_set",
               "vote_weight_reset",
               "agent_moderation_vote_set",
@@ -48803,96 +48179,6 @@
         "type": "object"
       }
     },
-    "GET:/api/v1/vote-integrity/flags": {
-      "query": {
-        "properties": {
-          "after": {
-            "type": "string"
-          },
-          "limit": {
-            "default": 25,
-            "maximum": 100,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "status": {
-            "enum": ["pending", "resolved"],
-            "type": "string"
-          }
-        },
-        "type": "object"
-      }
-    },
-    "GET:/api/v1/vote-integrity/flags/:id": {
-      "path": {
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["id"],
-        "type": "object"
-      }
-    },
-    "GET:/api/v1/vote-integrity/penalties": {
-      "query": {
-        "properties": {
-          "after": {
-            "type": "string"
-          },
-          "limit": {
-            "default": 25,
-            "maximum": 100,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "source": {
-            "enum": ["flag"],
-            "type": "string"
-          },
-          "source_flag_id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "status": {
-            "enum": ["active", "revoked"],
-            "type": "string"
-          },
-          "user_id": {
-            "format": "uuid",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      }
-    },
-    "GET:/api/v1/vote-integrity/penalties/:id": {
-      "path": {
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["id"],
-        "type": "object"
-      }
-    },
-    "GET:/api/v1/vote-integrity/penalties/review-due": {
-      "query": {
-        "properties": {
-          "after": {
-            "type": "string"
-          },
-          "limit": {
-            "default": 25,
-            "maximum": 25,
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      }
-    },
     "GET:/api/v1/web-search": {
       "query": {
         "properties": {
@@ -49832,20 +49118,6 @@
           }
         },
         "required": ["idOrSlug"],
-        "type": "object"
-      }
-    },
-    "PATCH:/api/v1/vote-integrity/flags/:id": {
-      "body": {
-        "$ref": "#/components/schemas/ResolveVoteIntegrityFlagRequest"
-      },
-      "path": {
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["id"],
         "type": "object"
       }
     },
@@ -53085,29 +52357,6 @@
         "$ref": "#/components/schemas/FlushRequest"
       }
     },
-    "POST:/api/v1/vote-integrity/flags/:id/penalties": {
-      "path": {
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["id"],
-        "type": "object"
-      }
-    },
-    "POST:/api/v1/vote-integrity/penalties/:id/reviews": {
-      "path": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          }
-        },
-        "required": ["id"],
-        "type": "object"
-      }
-    },
     "PUT:/api/v1/admin/classifiers/:classifierId/candidates/:candidateId/threshold": {
       "body": {
         "$ref": "#/components/schemas/SetClassifierCandidateThresholdRequest"
@@ -53429,14 +52678,25 @@
         "additionalProperties": false,
         "properties": {
           "expected_ratings": {
-            "items": { "$ref": "#/components/schemas/CreatePostRatingBody" },
+            "items": {
+              "$ref": "#/components/schemas/CreatePostRatingBody"
+            },
             "type": "array"
           },
           "ratings": {
             "items": {
               "allOf": [
-                { "$ref": "#/components/schemas/CreatePostRatingBody" },
-                { "properties": { "order_index": { "maximum": 2147483647, "type": "number" } } }
+                {
+                  "$ref": "#/components/schemas/CreatePostRatingBody"
+                },
+                {
+                  "properties": {
+                    "order_index": {
+                      "maximum": 2147483647,
+                      "type": "number"
+                    }
+                  }
+                }
               ]
             },
             "type": "array"
@@ -53446,7 +52706,11 @@
         "type": "object"
       },
       "path": {
-        "properties": { "idOrSlug": { "type": "string" } },
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
         "required": ["idOrSlug"],
         "type": "object"
       }
@@ -53895,7 +53159,11 @@
       "body": {
         "additionalProperties": false,
         "properties": {
-          "caseReference": { "type": "string", "minLength": 1, "maxLength": 500 }
+          "caseReference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
         },
         "required": ["caseReference"],
         "type": "object"
@@ -54267,11 +53535,21 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "id": { "type": "string" },
-                  "referral_program_id": { "type": ["string", "null"] },
-                  "referral_program_slug": { "type": ["string", "null"] },
-                  "slug": { "type": "string" },
-                  "topic_type": { "type": "string" }
+                  "id": {
+                    "type": "string"
+                  },
+                  "referral_program_id": {
+                    "type": ["string", "null"]
+                  },
+                  "referral_program_slug": {
+                    "type": ["string", "null"]
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "topic_type": {
+                    "type": "string"
+                  }
                 },
                 "required": ["id", "referral_program_id", "slug", "topic_type"]
               }
@@ -54380,9 +53658,15 @@
         "experience_summary": {
           "additionalProperties": false,
           "properties": {
-            "free_form_count": { "minimum": 0, "type": "integer" },
+            "free_form_count": {
+              "minimum": 0,
+              "type": "integer"
+            },
             "outcome_counts": {
-              "additionalProperties": { "minimum": 1, "type": "integer" },
+              "additionalProperties": {
+                "minimum": 1,
+                "type": "integer"
+              },
               "type": "object"
             }
           },
@@ -54404,25 +53688,6 @@
     },
     "GET:/api/v1/users/:username/landing-pages/:slug": {
       "$ref": "#/components/schemas/PublicLandingPage"
-    },
-    "GET:/api/v1/vote-integrity/penalties": {
-      "$ref": "#/components/schemas/GetVoteWeightPenaltiesResult"
-    },
-    "GET:/api/v1/vote-integrity/penalties/review-due": {
-      "additionalProperties": false,
-      "properties": {
-        "results": {
-          "items": {
-            "$ref": "#/components/schemas/VoteWeightPenaltyReviewDue"
-          },
-          "type": "array"
-        },
-        "page_info": {
-          "$ref": "#/components/schemas/PageInfo"
-        }
-      },
-      "required": ["page_info", "results"],
-      "type": "object"
     },
     "PATCH:/api/v1/hostnames/:id": {
       "$ref": "#/components/schemas/BlockHostnameResult"
@@ -54602,19 +53867,6 @@
     "POST:/api/v1/valkey/flush": {
       "$ref": "#/components/schemas/FlushResult"
     },
-    "POST:/api/v1/vote-integrity/flags/:id/penalties": {
-      "$ref": "#/components/schemas/ApplyRingPenaltyResult"
-    },
-    "POST:/api/v1/vote-integrity/penalties/:id/reviews": {
-      "additionalProperties": false,
-      "properties": {
-        "penalty": {
-          "$ref": "#/components/schemas/VoteWeightPenalty"
-        }
-      },
-      "required": ["penalty"],
-      "type": "object"
-    },
     "PUT:/api/v1/admin/classifiers/:classifierId/candidates/:candidateId/threshold": {
       "$ref": "#/components/schemas/AppliedThresholdChange"
     },
@@ -54780,8 +54032,14 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "defaultHours": { "type": "integer", "minimum": 1 },
-        "minimumHours": { "type": "integer", "minimum": 1 }
+        "defaultHours": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minimumHours": {
+          "type": "integer",
+          "minimum": 1
+        }
       },
       "required": ["defaultHours", "minimumHours"]
     },

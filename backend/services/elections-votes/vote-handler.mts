@@ -10,7 +10,6 @@ import {
   type ElectionVoteScore,
   type ElectionVoteMutationResult,
 } from './shared/index.mts'
-import { enqueueVoteIntegrityCheck } from '@queues/vote-aggregation/enqueues/vote-integrity'
 import type { VoteEventContext } from '@voucha/types/entities/election'
 import { getContributionStatus } from '@services/contribution-gating/assert'
 import { assertWithinContributionQuota } from '@services/contribution-gating/quota'
@@ -162,9 +161,5 @@ export async function applyVoteMutation<
   if (options.onVote) {
     const previousScore = upsertedVote.previous_score ?? null
     await options.onVote(currentUser, entityId, score, resolvedEntity, previousScore, upsertedVote)
-  }
-
-  if (!isClear && score !== null && options.enqueueIntegrityCheck !== false) {
-    void enqueueVoteIntegrityCheck(options.entityType, entityId, currentUser.id, ip ?? null, score)
   }
 }

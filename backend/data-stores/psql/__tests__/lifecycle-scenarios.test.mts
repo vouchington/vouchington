@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
-  insertTestPost,
-  insertTestPostVote,
   insertTestReportAbusePenalty,
   insertTestReportIntegrityFlag,
   insertTestSavedPostCollection,
   insertTestUserWarning,
-  insertTestVoteIntegrityFlag,
-  insertTestVoteWeightPenaltyRecord,
   suspendTestUserGetId,
   WEB_PROVENANCE,
 } from '../../../test-helpers/index.mts'
@@ -34,12 +30,6 @@ import { getReportAbusePenaltyByIdFromPrimary as getReportPenalty } from '../../
 import { getReportIntegrityFlagByIdFromPrimary as getReportFlag } from '../../../services/report-integrity/get-flags.mts'
 import { resolveReportIntegrityFlag } from '../../../services/report-integrity/resolve-flag.mts'
 import { revokeReportAbusePenalty } from '../../../services/report-integrity/revoke-penalty.mts'
-import { applyVoteRingPenalty } from '../../../services/vote-integrity/apply-ring-penalty.mts'
-import {
-  getVoteWeightPenaltyByIdFromPrimary as getVotePenalty,
-  getVoteWeightPenaltiesByFlagIdFromPrimary as getVotePenaltiesByFlag,
-} from '../../../services/vote-integrity/get-penalties.mts'
-import { revokeVoteWeightPenalty } from '../../../services/vote-integrity/revoke-penalty.mts'
 import { parsePrivatePostCollectionScenario } from '../../../test-helpers/lifecycle-scenario-private-post.mts'
 type BackendAdapter = (input: LifecycleScenarioInput) => Promise<LifecycleScenarioObservation>
 const adapters: Record<string, BackendAdapter> = {
@@ -218,44 +208,14 @@ async function runIntegrityAuthorityScenario(
       { strategy: 'exact-read', authority: 'primary' },
     )
   }
-  if (input.action.type === 'apply-vote-penalty') {
-    const postId = await insertTestPost({
-      title: `Integrity ${subject.id}`,
-      slug: `integrity-${subject.id}`,
-      markdown: 'Integrity scenario',
-      createdById: subject.id,
-    })
-    await insertTestPostVote(postId, subject.id, '127.0.0.1', 1)
-    const flagId = await insertTestVoteIntegrityFlag({ postId })
-    await applyVoteRingPenalty(flagId, administrator.id)
-    const exact = await getVotePenaltiesByFlag({ sourceFlagId: flagId })
-    return observeServerBoundary(
-      {
-        penaltyApplied: exact.results.length === 1 && exact.results[0]?.revoked_at === null,
-      },
-      { strategy: 'exact-read', authority: 'primary' },
-    )
-  }
-  if (input.action.type === 'revoke-report-penalty') {
-    const penaltyId = await insertTestReportAbusePenalty({
-      userId: subject.id,
-      createdById: administrator.id,
-    })
-    await revokeReportAbusePenalty(administrator.id, penaltyId)
-    const exact = await getReportPenalty(penaltyId)
-    return observeServerBoundary(
-      { revoked: exact?.revoked_at !== null },
-      { strategy: 'exact-read', authority: 'primary' },
-    )
-  }
-  if (input.action.type !== 'revoke-vote-penalty')
+  if (input.action.type !== 'revoke-report-penalty')
     throw new Error(`Unknown backend integrity lifecycle action: ${input.action.type}`)
-  const penaltyId = await insertTestVoteWeightPenaltyRecord({
+  const penaltyId = await insertTestReportAbusePenalty({
     userId: subject.id,
     createdById: administrator.id,
   })
-  await revokeVoteWeightPenalty(penaltyId, administrator.id)
-  const exact = await getVotePenalty(penaltyId)
+  await revokeReportAbusePenalty(administrator.id, penaltyId)
+  const exact = await getReportPenalty(penaltyId)
   return observeServerBoundary(
     { revoked: exact?.revoked_at !== null },
     { strategy: 'exact-read', authority: 'primary' },

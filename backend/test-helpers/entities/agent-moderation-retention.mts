@@ -126,27 +126,6 @@ export async function deleteTestAgentModerationTrainingReference(
   `)
 }
 
-export async function attachTestAgentModerationFlagReference(
-  postId: string,
-  id: string,
-): Promise<void> {
-  await write(sql`/* attachTestAgentModerationFlagReference */
-    INSERT INTO vote_integrity_flags
-      (flag_type, agent_moderation_post_id, agent_moderation_id)
-    VALUES ('velocity_spike', ${postId}::uuid, ${id}::uuid)
-  `)
-}
-
-export async function deleteTestAgentModerationFlagReference(
-  postId: string,
-  id: string,
-): Promise<void> {
-  await write(sql`/* deleteTestAgentModerationFlagReference */
-    DELETE FROM vote_integrity_flags
-    WHERE agent_moderation_post_id = ${postId}::uuid AND agent_moderation_id = ${id}::uuid
-  `)
-}
-
 export async function attachTestAgentModerationVoteReference(
   postId: string,
   id: string,

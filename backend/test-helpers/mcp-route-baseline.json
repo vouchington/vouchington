@@ -1551,19 +1551,6 @@
         "decision": false
       }
     ],
-    "DELETE:/api/v1/vote-integrity/penalties/:id": [
-      {
-        "audience": "admin",
-        "facts": "F02",
-        "inputFields": "I198",
-        "requestBodyFields": null,
-        "operation": {
-          "tool": "lift_integrity_penalty",
-          "option": "vote_ring"
-        },
-        "decision": false
-      }
-    ],
     "GET:/api/v1/admin/ai-costs": [
       {
         "audience": "admin",
@@ -2126,32 +2113,6 @@
         "decision": false
       }
     ],
-    "GET:/api/v1/vote-integrity/flags": [
-      {
-        "audience": "admin",
-        "facts": "F14",
-        "inputFields": "I012",
-        "requestBodyFields": null,
-        "operation": {
-          "tool": "read_vote_integrity",
-          "option": "flags"
-        },
-        "decision": false
-      }
-    ],
-    "GET:/api/v1/vote-integrity/penalties": [
-      {
-        "audience": "admin",
-        "facts": "F14",
-        "inputFields": "I023",
-        "requestBodyFields": null,
-        "operation": {
-          "tool": "read_vote_integrity",
-          "option": "penalties"
-        },
-        "decision": false
-      }
-    ],
     "PATCH:/api/v1/appeals/:id": [
       {
         "audience": "admin",
@@ -2239,19 +2200,6 @@
         "operation": {
           "tool": "rename_story",
           "option": null
-        },
-        "decision": false
-      }
-    ],
-    "PATCH:/api/v1/vote-integrity/flags/:id": [
-      {
-        "audience": "admin",
-        "facts": "F18",
-        "inputFields": "I027",
-        "requestBodyFields": null,
-        "operation": {
-          "tool": "review_integrity_flag",
-          "option": "vote"
         },
         "decision": false
       }
@@ -2820,19 +2768,6 @@
         "operation": {
           "tool": "add_community_moderation",
           "option": "create_mod_note"
-        },
-        "decision": false
-      }
-    ],
-    "POST:/api/v1/vote-integrity/flags/:id/penalties": [
-      {
-        "audience": "admin",
-        "facts": "F02",
-        "inputFields": "I001",
-        "requestBodyFields": null,
-        "operation": {
-          "tool": "apply_integrity_penalty",
-          "option": "vote_ring"
         },
         "decision": false
       }
@@ -6037,19 +5972,6 @@
         "decision": false
       }
     ],
-    "GET:/api/v1/vote-integrity/penalties/review-due": [
-      {
-        "audience": "admin",
-        "facts": "F14",
-        "inputFields": "I200",
-        "requestBodyFields": null,
-        "operation": {
-          "tool": "read_vote_integrity",
-          "option": "penalties"
-        },
-        "decision": false
-      }
-    ],
     "POST:/api/v1/report-integrity/penalties/:id/reviews": [
       {
         "audience": "admin",
@@ -6059,19 +5981,6 @@
         "operation": {
           "tool": "lift_integrity_penalty",
           "option": "report_abuse"
-        },
-        "decision": false
-      }
-    ],
-    "POST:/api/v1/vote-integrity/penalties/:id/reviews": [
-      {
-        "audience": "admin",
-        "facts": "F02",
-        "inputFields": "I198",
-        "requestBodyFields": null,
-        "operation": {
-          "tool": "lift_integrity_penalty",
-          "option": "vote_ring"
         },
         "decision": false
       }

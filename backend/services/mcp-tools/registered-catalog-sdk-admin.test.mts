@@ -8,7 +8,6 @@ import { afterAll, describe, expect, it } from 'vitest'
 import {
   createTestUser,
   insertTestPost,
-  insertTestVoteIntegrityFlag,
   insertTestReportIntegrityFlag,
   insertTestReportAbusePenalty,
   createTestAgent,
@@ -129,24 +128,21 @@ describe('registered catalog SDK', () => {
       const catalog = await createSdkCatalogAssertions(client)
       const author = await createTestUser()
       const reporter = await createTestUser()
-      const postId = await insertTestPost({
-        createdById: author.id,
-        title: `SDK integrity ${crypto.randomUUID()}`,
-        slug: `sdk-integrity-${crypto.randomUUID()}`,
-        markdown: 'Flag fixture',
-      })
-      const voteFlagId = await insertTestVoteIntegrityFlag({ postId })
-      expect(
-        await callAndValidate(catalog, 'review_integrity_flag', 'vote', {
-          id: voteFlagId,
-          resolution: 'dismissed',
-        }),
-      ).toBeDefined()
-
       const reportFlagId = await insertTestReportIntegrityFlag({
         reportedUserId: author.id,
         reporterUserIds: [reporter.id],
       })
+      const otherAuthor = await createTestUser()
+      const dismissedFlagId = await insertTestReportIntegrityFlag({
+        reportedUserId: otherAuthor.id,
+        reporterUserIds: [reporter.id],
+      })
+      expect(
+        await callAndValidate(catalog, 'review_integrity_flag', 'report', {
+          id: dismissedFlagId,
+          resolution: 'dismissed',
+        }),
+      ).toBeDefined()
       expect(
         await callAndValidate(catalog, 'apply_integrity_penalty', 'report_abuse', {
           id: reportFlagId,

@@ -50,7 +50,6 @@ export async function gatherVoteWeightFactors(
       ) AS distinct_auth_method_count,
       ms.plan AS membership_plan,
       COALESCE(as2.is_admin, false) AS is_admin,
-      pp.penalty_product::double precision AS penalty_multiplier,
       (u.verification_status = 'verified') AS is_identity_verified
     FROM users u
     CROSS JOIN oauth_stats os
@@ -76,10 +75,6 @@ export async function gatherVoteWeightFactors(
       WHERE ur.user_id = u.id AND urt.slug = 'administrator'
       ) AS is_admin
     ) as2 ON true
-    CROSS JOIN LATERAL (
-      SELECT COALESCE(EXP(SUM(LN(penalty_multiplier))), 1.0) AS penalty_product
-      FROM vote_weight_penalties WHERE user_id = u.id AND revoked_at IS NULL
-    ) pp
     WHERE u.id = ${userId}
       AND u.deleted_at IS NULL
   `)
@@ -98,7 +93,6 @@ export async function gatherVoteWeightFactors(
     distinctAuthMethodCount: row.distinct_auth_method_count as number,
     membershipPlan: row.membership_plan as 'plus' | 'pro' | null,
     isAdmin: row.is_admin as boolean,
-    penaltyMultiplier: row.penalty_multiplier as number,
     isIdentityVerified: row.is_identity_verified as boolean,
   }
 }

@@ -24,12 +24,6 @@ export async function deleteExpiredModerationSanctions(
         WHERE penalty.id = ANY(${ids}::uuid[])
           AND penalty.revoked_at < ${now}::timestamptz - interval '180 days'
       `))
-  } else if (kind === 'vote_penalties') {
-    ;({ rowCount } = await query(sql`/* deleteExpiredModerationSanctions:votePenalties */
-        DELETE FROM vote_weight_penalties penalty
-        WHERE penalty.id = ANY(${ids}::uuid[])
-          AND penalty.revoked_at < ${now}::timestamptz - interval '180 days'
-      `))
   } else if (kind === 'warnings') {
     ;({ rowCount } = await query(sql`/* deleteExpiredModerationSanctions:warnings */
         DELETE FROM user_warnings warning

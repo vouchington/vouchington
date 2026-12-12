@@ -8,7 +8,6 @@ type PostIndicatorRow = {
   id: string
   content_hash_duplicate: boolean
   embeddings_similarity: boolean
-  velocity_spike: boolean
   content_hash_hex: string | null
 }
 
@@ -63,13 +62,6 @@ export async function selectPostIndicators(
           AND signal->>'signal' = 'embeddings_similarity'
           AND signal->>'flagged' = 'true'
       ) AS embeddings_similarity,
-      EXISTS (
-        SELECT 1
-        FROM vote_integrity_flags vif
-        WHERE vif.post_id = p.id
-          AND vif.flag_type = 'velocity_spike'
-          AND vif.resolved_at IS NULL
-      ) AS velocity_spike,
       encode(p.llm_moderation_content_sha256, 'hex') AS content_hash_hex
     FROM posts p
     WHERE p.id IN (`
@@ -85,7 +77,7 @@ export async function selectPostIndicators(
         indicators: {
           content_hash_duplicate: row.content_hash_duplicate,
           embeddings_similarity: row.embeddings_similarity,
-          velocity_spike: row.velocity_spike,
+          velocity_spike: false,
         },
         contentHashHex: row.content_hash_hex,
       },

@@ -15,8 +15,6 @@ export interface RecordModeratorActionInput {
   topicClaimId?: string | null
   reportIntegrityFlagId?: string | null
   reportAbusePenaltyId?: string | null
-  voteIntegrityFlagId?: string | null
-  voteWeightPenaltyId?: string | null
   agentModerationId?: string | null
   agentModerationPostId?: string | null
   oauthClientId?: string | null
@@ -41,7 +39,7 @@ export type RecordModeratorActionsInput = Omit<
   'communityRestrictionIds'
 >
 
-const INSERT_COLUMNS = `actor_user_id, action_type, community_id, post_id, target_user_id, report_id, review_dispute_id, moderation_appeal_id, community_application_id, topic_claim_id, report_integrity_flag_id, report_abuse_penalty_id, vote_integrity_flag_id, vote_weight_penalty_id, agent_moderation_id, agent_moderation_post_id, oauth_client_id, user_moderator_note_id, hostname_crawler_configuration_id, topic_id, operation_request_action_id, queue_name, scheduled_job_key, backfill_key, rss_category_text, admin_import_batch_id, membership_ineligible_purchase_reversal_case_id, reason, metadata`
+const INSERT_COLUMNS = `actor_user_id, action_type, community_id, post_id, target_user_id, report_id, review_dispute_id, moderation_appeal_id, community_application_id, topic_claim_id, report_integrity_flag_id, report_abuse_penalty_id, agent_moderation_id, agent_moderation_post_id, oauth_client_id, user_moderator_note_id, hostname_crawler_configuration_id, topic_id, operation_request_action_id, queue_name, scheduled_job_key, backfill_key, rss_category_text, admin_import_batch_id, membership_ineligible_purchase_reversal_case_id, reason, metadata`
 
 function actionRow(actorId: string | null, input: RecordModeratorActionsInput) {
   return {
@@ -57,8 +55,6 @@ function actionRow(actorId: string | null, input: RecordModeratorActionsInput) {
     topic_claim_id: input.topicClaimId ?? null,
     report_integrity_flag_id: input.reportIntegrityFlagId ?? null,
     report_abuse_penalty_id: input.reportAbusePenaltyId ?? null,
-    vote_integrity_flag_id: input.voteIntegrityFlagId ?? null,
-    vote_weight_penalty_id: input.voteWeightPenaltyId ?? null,
     agent_moderation_id: input.agentModerationId ?? null,
     agent_moderation_post_id: input.agentModerationPostId ?? null,
     oauth_client_id: input.oauthClientId ?? null,

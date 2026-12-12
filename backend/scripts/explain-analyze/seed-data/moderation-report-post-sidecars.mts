@@ -101,13 +101,6 @@ async function seedReportPostSidecars(
   )
   await seedPostDispositions(query, postIds)
   await seedAgentSidecars(query, postIds, moderator)
-  await query(
-    `/* seedReportPostIntegrityFlags */
-    INSERT INTO vote_integrity_flags (post_id, flag_type, resolved_at)
-    SELECT post_id, 'velocity_spike', CASE WHEN n % 2 = 0 THEN CURRENT_TIMESTAMP END
-    FROM unnest($1::uuid[]) WITH ORDINALITY AS input(post_id, n)`,
-    [postIds],
-  )
   return moderator
 }
 
@@ -117,15 +110,13 @@ async function countReportPostSidecarCandidates(query: TransactionQuery) {
   } = await query<{
     version_rows: number
     tag_rows: number
-    pending_flags: number
   }>(
     `/* countReportPostSidecarCandidates */
     SELECT
       (SELECT count(*)::int FROM post_moderation_versions WHERE policy_revision = $1) AS version_rows,
       (SELECT count(*)::int FROM relation__post__category__topic relation
         JOIN agents agent ON agent.system_user_id = relation.created_by_id
-        JOIN moderator_agents mod ON mod.agent_id = agent.id) AS tag_rows,
-      (SELECT count(*)::int FROM vote_integrity_flags WHERE resolved_at IS NULL) AS pending_flags`,
+        JOIN moderator_agents mod ON mod.agent_id = agent.id) AS tag_rows`,
     [POST_MODERATION_POLICY_REVISION],
   )
   return counts!

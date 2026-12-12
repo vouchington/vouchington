@@ -1,13 +1,11 @@
 import {
   lifecycleNotApplicable,
   numberValue,
-  stringArrayValue,
   stringValue,
   type LifecycleAdapter,
 } from './lifecycle-values'
 import type { LifecycleJson } from './lifecycle-manifest'
 import {
-  hasNewIntegrityPenalty,
   isResolvedIntegrityFlag,
   isRevokedIntegrityPenalty,
 } from '@/components/admin/integrity-reconciliation'
@@ -67,35 +65,7 @@ async function reconcileControlledMutation<T>(input: {
 export const webIntegrityReconciliation: LifecycleAdapter = async input => {
   const action = stringValue(input.action, 'type')
   const outcome = input.serverOutcome
-  if (action === 'apply-vote-penalty') {
-    const baseline = new Set(stringArrayValue(input.preconditions, 'baselinePenaltyIds'))
-    const current = stringArrayValue(outcome, 'exactReadPenaltyIds')
-    const result = await reconcileControlledMutation({
-      canRetryPenaltyAfterReconciliation: ids => !hasNewIntegrityPenalty(baseline, new Set(ids)),
-      exactState: current,
-      flagId: 'vote-penalty',
-      kind: 'penalty',
-      outcome,
-    })
-    const committed = hasNewIntegrityPenalty(baseline, new Set(result.exactState))
-    return {
-      visibleState: {
-        penaltyApplied: committed,
-        error: committed ? null : 'mutation-outcome-unknown',
-      },
-      availableActions: committed
-        ? ['revoke']
-        : result.controller.canAcquire('vote-penalty', 'penalty')
-          ? ['apply-penalty']
-          : [],
-      reconciliation: {
-        strategy: 'exact-read',
-        comparison: committed ? 'new-row' : 'unchanged-baseline',
-      },
-      cancellation: lifecycleNotApplicable,
-    }
-  }
-  if (action === 'revoke-report-penalty' || action === 'revoke-vote-penalty') {
+  if (action === 'revoke-report-penalty') {
     const result = await reconcileControlledMutation({
       exactState: {
         revoked_at: outcome.exactReadRevoked === true ? 'confirmed' : null,

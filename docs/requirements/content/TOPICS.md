@@ -64,8 +64,7 @@ of silently losing either relationship. Conflicting live feed ownership follows 
 
 Live relations survive collisions with removed relations; among live claims, verification takes
 precedence. Merging directly related topics removes the resulting self-relation, while a merge
-that would create an indirect parent cycle is refused. An unresolved vote-integrity flag prevents
-self-relation removal so the merge cannot erase an outstanding audit finding.
+that would create an indirect parent cycle is refused.
 The merge refuses ancestry deeper than a configured depth. Image placements retain their source
 identity as history.
 

@@ -95,14 +95,5 @@ export const newExpectedParameters = {
   'GET:/api/v1/topics/duplicates': ['topic_aliases', 'topic_markdown', 'topic_slug', 'topic_title'],
   'GET:/api/v1/trending-topics': ['after', 'limit', 'min_score', 'time_range'],
   'GET:/api/v1/urls': ['after', 'contentTypeId', 'hostnameId', 'limit', 'query'],
-  'GET:/api/v1/vote-integrity/flags': ['after', 'limit', 'status'],
-  'GET:/api/v1/vote-integrity/penalties': [
-    'after',
-    'limit',
-    'source',
-    'source_flag_id',
-    'status',
-    'user_id',
-  ],
   'GET:/api/v1/web-search': ['after', 'limit', 'query'],
 } as const

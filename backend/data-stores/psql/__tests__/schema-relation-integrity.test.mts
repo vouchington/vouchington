@@ -6,7 +6,6 @@ import {
   getAdminImportRelationCatalog,
   getEntityRelationTargetForeignKeys,
   getMismatchedAdminImportTargetViolationCodes,
-  getVoteIntegrityStaticTargetForeignKeys,
 } from '../../../test-helpers/data-stores/psql/relation-integrity.mts'
 import {
   entityRelationMetadatum,
@@ -41,7 +40,7 @@ describe('PostgreSQL relation schema integrity', () => {
     ).resolves.toEqual(['23514', '23514', '23514'])
   })
 
-  it('uses concrete composite foreign keys for relation votes and integrity flags', async () => {
+  it('uses concrete composite foreign keys for relation votes', async () => {
     const electionRelations = entityRelationMetadatum.filter(metadata => metadata.election)
     const relationTables = electionRelations.map(metadata => metadata.table_name)
     const voteTables = electionRelations.map(getEntityRelationVoteTableName)
@@ -49,27 +48,14 @@ describe('PostgreSQL relation schema integrity', () => {
 
     for (const metadata of electionRelations) {
       const targetRows = rows.filter(row => row.target_table === metadata.table_name)
-      expect(targetRows.map(row => row.source_table).toSorted()).toEqual(
-        [getEntityRelationVoteTableName(metadata), 'vote_integrity_flags'].toSorted(),
-      )
+      expect(targetRows.map(row => row.source_table).toSorted()).toEqual([
+        getEntityRelationVoteTableName(metadata),
+      ])
       for (const row of targetRows) {
         expect(row.definition).toContain('FOREIGN KEY (')
         expect(row.definition).toContain('subject_id')
         expect(row.definition).toContain('ON DELETE CASCADE')
       }
     }
-  })
-
-  it('uses real RSS item and agent moderation vote-integrity foreign keys', async () => {
-    const rows = await getVoteIntegrityStaticTargetForeignKeys()
-
-    expect(rows.map(row => row.target_table)).toEqual(['agent_moderations', 'rss_feed_items'])
-    expect(rows.find(row => row.target_table === 'rss_feed_items')?.definition).toContain(
-      'FOREIGN KEY (rss_feed_item_id)',
-    )
-    expect(rows.find(row => row.target_table === 'agent_moderations')?.definition).toContain(
-      'FOREIGN KEY (agent_moderation_post_id, agent_moderation_id)',
-    )
-    for (const row of rows) expect(row.definition).toContain('ON DELETE CASCADE')
   })
 })

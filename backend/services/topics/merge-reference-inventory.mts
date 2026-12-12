@@ -84,7 +84,6 @@ export const TOPIC_MERGE_REFERENCE_GROUPS = {
   'user_import_requests.topic_id': 'history',
   'user_landing_page_items.topic_id': 'references',
   'user_referral_program_links.referral_program_topic_id': 'subtype',
-  'vote_integrity_flags.topic_id': 'history',
 } as const
 
 export const TOPIC_MERGE_SUBTYPE_TABLES = [

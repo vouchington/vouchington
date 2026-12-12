@@ -59,12 +59,6 @@ export async function seedTopicMergeSubjectRelation(
     (subject_id, entity_relation_id, user_id, score) VALUES ($1::uuid, $2::uuid, $3::uuid, 1)`,
     [sourceId, relationId, userId],
   )
-  await write(
-    `/* seedTopicMergeSubjectRelation */ INSERT INTO vote_integrity_flags
-    (relation__topic__related__post_subject_id, relation__topic__related__post_id, flag_type)
-    VALUES ($1::uuid, $2::uuid, 'velocity_spike')`,
-    [sourceId, relationId],
-  )
   return relationId
 }
 
@@ -75,12 +69,10 @@ export async function getTopicMergeSubjectRelation(topicIds: string[], postId: s
     user_id: string
     score: number
     votes_count_up: number
-    flag_type: string
   }>(
-    `/* getTopicMergeSubjectRelation */ SELECT r.id, r.subject_id, r.votes_count_up, v.user_id, v.score, f.flag_type
+    `/* getTopicMergeSubjectRelation */ SELECT r.id, r.subject_id, r.votes_count_up, v.user_id, v.score
       FROM relation__topic__related__post r JOIN relation__topic__related__post__votes v
         ON v.subject_id = r.subject_id AND v.entity_relation_id = r.id
-      JOIN vote_integrity_flags f ON f.relation__topic__related__post_subject_id = r.subject_id AND f.relation__topic__related__post_id = r.id
       WHERE r.subject_id = ANY($1::uuid[]) AND r.object_id = $2::uuid`,
     [topicIds, postId],
   )
@@ -92,28 +84,6 @@ export async function getTopicMergeSubjectElection(relationId: string) {
     { relationTable: 'relation__topic__related__post', entityRelationId: relationId },
   ])
   return election ?? null
-}
-
-export async function seedTopicMergeAuditCollision(
-  sourceId: string,
-  destinationId: string,
-  postId: string,
-  userId: string,
-) {
-  await Promise.all([
-    seedTopicMergeSubjectRelation(sourceId, postId, userId),
-    seedTopicMergeSubjectRelation(destinationId, postId, userId),
-  ])
-  const { rows } = await write<{ id: string; topic_id: string }>(
-    `/* seedTopicMergeAuditCollision */
-    SELECT id, relation__topic__related__post_subject_id AS topic_id FROM vote_integrity_flags
-    WHERE relation__topic__related__post_subject_id = ANY($1::uuid[])`,
-    [[sourceId, destinationId]],
-  )
-  return {
-    sourceFlagId: rows.find(row => row.topic_id === sourceId)!.id,
-    destinationFlagId: rows.find(row => row.topic_id === destinationId)!.id,
-  }
 }
 
 export async function seedTopicMergeDeletedBookmarks(

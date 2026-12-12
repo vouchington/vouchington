@@ -86,41 +86,6 @@ export async function settleRelationVotes(
   return childPage(rows, cursor, limit)
 }
 
-/** A separate indexed flag page preserves resolved audit history without a child cascade. */
-export async function settleRelationFlags(
-  query: TransactionQuery,
-  table: TopicMergeRelationTable,
-  parent: TopicMergeRelationWorkItem,
-  cursor: string | null,
-  limit: number,
-): Promise<ChildPage> {
-  const { rows } = await query<{ id: string }>(
-    `/* settleRelationFlags */
-    WITH page AS MATERIALIZED (
-      SELECT id FROM vote_integrity_flags WHERE ${table}_id = $1::uuid
-        AND ${table}_subject_id = $2::uuid
-        AND id > COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-      ORDER BY id LIMIT $4::integer
-    ), removed AS (DELETE FROM vote_integrity_flags flags USING page
-      WHERE flags.id = page.id AND flags.${table}_id = $1::uuid
-        AND $5::uuid IS NULL RETURNING flags.id),
-    moved AS (UPDATE vote_integrity_flags flags SET ${table}_id = $5::uuid, ${table}_subject_id = $6::uuid
-      FROM page WHERE flags.id = page.id AND flags.${table}_id = $1::uuid
-        AND $5::uuid IS NOT NULL AND (flags.${table}_id <> $5::uuid OR flags.${table}_subject_id <> $6::uuid)
-      RETURNING flags.id)
-    SELECT id FROM page ORDER BY id`,
-    [
-      parent.old_relation_id,
-      parent.old_subject_id,
-      cursor,
-      limit,
-      parent.next_relation_id,
-      parent.next_subject_id,
-    ],
-  )
-  return childPage(rows, cursor, limit)
-}
-
 /** Consume the owner scratch in bounded author pages and rebuild the exact current election. */
 export async function applyRelationMetrics(
   query: TransactionQuery,
