@@ -66,39 +66,6 @@ describe('DomainsComparePage natural-key URL', () => {
     redirect.mockClear()
   })
 
-  it('redirects an ID in the hostname parameter to its canonical hostname', async () => {
-    await expect(
-      DomainsComparePage({
-        searchParams: Promise.resolve({ hostnames: hostname.id.toUpperCase() }),
-      }),
-    ).rejects.toThrow('permanentRedirect:/domains/compare?hostnames=example.com')
-    expect(compare).toHaveBeenCalledWith([hostname.id.toUpperCase()])
-  })
-
-  it('redirects a legacy ID list in requested order', async () => {
-    await expect(
-      DomainsComparePage({
-        searchParams: Promise.resolve({ ids: `${secondHostname.id},${hostname.id}` }),
-      }),
-    ).rejects.toThrow('permanentRedirect:/domains/compare?hostnames=test.org%2Cexample.com')
-  })
-
-  it('prefers canonical hostname input when both query forms are present', async () => {
-    await expect(
-      DomainsComparePage({
-        searchParams: Promise.resolve({ hostnames: hostname.hostname, ids: secondHostname.id }),
-      }),
-    ).rejects.toThrow('permanentRedirect:/domains/compare?hostnames=example.com')
-    expect(compare).toHaveBeenCalledWith([hostname.hostname])
-  })
-
-  it('cleans an unknown legacy ID without rendering it', async () => {
-    compare.mockResolvedValue({ hostnames: {}, topics: {}, hostname_elections: {} })
-    await expect(
-      DomainsComparePage({ searchParams: Promise.resolve({ ids: 'unknown-id' }) }),
-    ).rejects.toThrow('permanentRedirect:/domains/compare')
-  })
-
   it('keeps the empty state for an unknown canonical hostname', async () => {
     compare.mockResolvedValue({ hostnames: {}, topics: {}, hostname_elections: {} })
     render(

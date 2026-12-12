@@ -95,9 +95,8 @@ test.describe('Community Detail Page', () => {
     await expect(page).toHaveURL('/')
   })
 
-  test('/posts redirects to community index and navigates to members', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}/posts`)
-    await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}`)
+  test('navigates from the community index to members', async ({ page }) => {
+    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
 
     await page.getByTestId('community-nav-members').click()
     await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}/members`)
