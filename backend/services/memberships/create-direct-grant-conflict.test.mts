@@ -12,10 +12,11 @@ import {
 } from '@voucha/test-helpers'
 import { updateTestMembershipExpiresAtRelativeToDatabaseNow } from '@voucha/test-helpers/entities/membership-expiry'
 import { createMembership, grantMembership } from './create.mts'
+import { revokeMembershipGrant } from './grants/revoke.mts'
 import { getMembershipByUserId } from './get.mts'
 
 describe('administrator grant conflicts', () => {
-  it('refuses a grant during family access and accepts it after expiry', async () => {
+  async function coverGrantWithFamilyAccess(scenario: 'elapsed' | 'remaining') {
     const admin = await createTestUser({ administrator: true })
     const user = await createTestUser()
     const sku = await createTestSku({ plan: 'plus', provider_application_id: randomUUID() })
@@ -26,7 +27,8 @@ describe('administrator grant conflicts', () => {
     })
     const [coveredGrantId] = (await getTestGrantQueue(user.id)).grant_ids
     await endTestMembershipProjection(covered.id)
-    await updateTestMembershipExpiresAtRelativeToDatabaseNow(covered.id, -86_400_000)
+    if (scenario === 'elapsed')
+      await updateTestMembershipExpiresAtRelativeToDatabaseNow(covered.id, -86_400_000)
     const family = await createTestFamilyMembership({
       applicationId: sku.provider_application_id,
       expiresAt: new Date(Date.now() + 86_400_000),
@@ -34,19 +36,45 @@ describe('administrator grant conflicts', () => {
       membershipProviderProductId: sku.membership_provider_product_id,
       userId: user.id,
     })
-    await expect(grantMembership(admin.id, user.id, 'plus', sku.id, 30)).rejects.toMatchObject({
-      statusCode: 409,
-      code: 'MEMBERSHIP_GRANT_CONFLICT',
-    })
-    await updateTestMembershipExpiresAtRelativeToDatabaseNow(family.id, -60_000)
-    await expect(grantMembership(admin.id, user.id, 'plus', sku.id, 30)).resolves.toMatchObject({
-      grantId: expect.any(String),
-    })
+    return { admin, user, sku, family, coveredGrantId }
+  }
+  it('revokes a covered grant without ending family access', async () => {
+    const { admin, user, family, coveredGrantId } = await coverGrantWithFamilyAccess('remaining')
+    await revokeMembershipGrant(admin.id, coveredGrantId!, 'incorrect grant')
     await expect(getTestMembershipGrant(coveredGrantId!)).resolves.toMatchObject({
       activation_ended_at: expect.any(Date),
-      source_expired_at: expect.any(Date),
+      revoked_by_id: admin.id,
+    })
+    await expect(getMembershipByUserId(user.id)).resolves.toMatchObject({
+      id: family.id,
+      status: 'active',
     })
   })
+  it.each(['elapsed', 'remaining'] as const)(
+    'accepts a replacement after family expiry with %s grant time',
+    async scenario => {
+      const { admin, user, sku, family, coveredGrantId } =
+        await coverGrantWithFamilyAccess(scenario)
+      await expect(grantMembership(admin.id, user.id, 'plus', sku.id, 30)).rejects.toMatchObject({
+        statusCode: 409,
+        code: 'MEMBERSHIP_GRANT_CONFLICT',
+      })
+      await updateTestMembershipExpiresAtRelativeToDatabaseNow(family.id, -60_000)
+      await expect(grantMembership(admin.id, user.id, 'plus', sku.id, 30)).resolves.toMatchObject({
+        grantId: expect.any(String),
+      })
+      const expiredAt = expect.any(Date)
+      await expect(getTestMembershipGrant(coveredGrantId!)).resolves.toMatchObject({
+        activation_ended_at: expect.any(Date),
+        ...(scenario === 'elapsed'
+          ? { source_expired_at: expiredAt }
+          : { revoked_by_id: admin.id }),
+      })
+      await expect(getTestGrantQueue(user.id)).resolves.toMatchObject({
+        open_activation_count: 1,
+      })
+    },
+  )
 
   it('refuses the grant without replacing the paid projection', async () => {
     const admin = await createTestUser({ administrator: true })

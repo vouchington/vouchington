@@ -119,17 +119,17 @@ async function revokeGrantInTransaction(
     RETURNING id, membership_product_id`)
   const membership = memberships[0] as { id: string; membership_product_id: string } | undefined
   if (!membership) {
-    const { rows: directMemberships } = await query(
-      sql`/* revokeMembershipGrant: find superseding direct term */
+    const { rows: supersedingMemberships } = await query(
+      sql`/* revokeMembershipGrant: find superseding projection */
         SELECT 1 FROM memberships membership
         INNER JOIN membership_sources source ON source.id = membership.membership_source_id
         WHERE membership.user_id = ${grant.user_id} AND membership.projection_ended_at IS NULL
-          AND source.source_kind = 'direct'
+          AND (source.source_kind = 'family' OR (source.source_kind = 'direct'
           AND membership.cancelled_at IS NULL AND membership.expired_at IS NULL
-          AND membership.paused_at IS NULL
+          AND membership.paused_at IS NULL))
         LIMIT 1`,
     )
-    if (directMemberships.length === 0)
+    if (supersedingMemberships.length === 0)
       throw new Error('Active membership grant has no live projection')
     await closeActiveGrant(grant.id, grant.membership_source_id, revokedAt, query)
     return {
