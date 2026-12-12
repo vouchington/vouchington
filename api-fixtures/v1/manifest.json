@@ -696,6 +696,47 @@
       "statusCodes": [409],
       "statusKnowledge": "explicit"
     },
+    "DELETE:/api/v1/topics/:idOrSlug/aliases/:aliasId": {
+      "bodyKind": "content",
+      "hash": "18b66699fd179d2474360977d54290ab2816186a61b6d0adbf5933c25a3bffe9",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "DELETE",
+      "routeTemplate": "/api/v1/topics/:idOrSlug/aliases/:aliasId",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "unlinking"
+              }
+            },
+            "topic_alias_id": {
+              "required": true,
+              "schema": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "topic_id": {
+              "required": true,
+              "schema": {
+                "format": "uuid",
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/topics/aliases.mts",
+      "statusCodes": [202],
+      "statusKnowledge": "explicit"
+    },
     "DELETE:/api/v1/users/:idOrSlug": {
       "bodyKind": "content",
       "hash": "36d977532e88d581b08000ee0b9446ed61ecdc62a1c63dc9cf3fc9cb3aa4d292",
@@ -58588,6 +58629,100 @@
       "source": "backend/api/v1/topics/topic-routes/topic-detail-route.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/topics/:idOrSlug/aliases": {
+      "bodyKind": "content",
+      "hash": "67730b2bf8410fd535b6fdfc54c7abcd19d473895cc53fa796157478a778bf2c",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/topics/:idOrSlug/aliases",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "page_info": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "end_cursor": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "has_next_page": {
+                    "required": true,
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  },
+                  "start_cursor": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "results": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "alias": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "format": "uuid",
+                        "type": "string"
+                      }
+                    },
+                    "topic_id": {
+                      "required": true,
+                      "schema": {
+                        "format": "uuid",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/topics/aliases.mts",
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/topics/:idOrSlug/claims": {
       "bodyKind": "content",
       "hash": "f4c16d24e5edbed14e30293c023203487298ad2eaa29dc8efb83b9d82f10bf7d",
@@ -103322,6 +103457,60 @@
         "caseFile": "backend/test-helpers/api-fixtures/native-comment-descendant-continuation-cases.mts"
       },
       "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "GET:/api/v1/topics/:idOrSlug/aliases",
+      "bodyFile": "responses/native.topics.aliases.page.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.topics.aliases.page",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/topics/__tests__/topic-aliases-pagination.test.mts"],
+      "path": "/api/v1/topics/70000000-0000-7000-8000-000000005170/aliases",
+      "pending": true,
+      "query": {
+        "limit": "1"
+      },
+      "responseSchema": {
+        "hash": "2389cd08b9da69612766aa5670da430b8cef814a2acd1f00a8fbf6e166f903cd",
+        "key": "native.topics.aliases.page"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "70000000-0000-7000-8000-000000005170"
+        },
+        "routeTemplate": "/api/v1/topics/:idOrSlug/aliases"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-topic-alias-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "DELETE:/api/v1/topics/:idOrSlug/aliases/:aliasId",
+      "bodyFile": "responses/native.topics.aliases.unlink.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.topics.aliases.unlink",
+      "method": "DELETE",
+      "migratedFrom": ["backend/api/v1/topics/aliases.generated.test.mts"],
+      "path": "/api/v1/topics/70000000-0000-7000-8000-000000005170/aliases/70000000-0000-7000-8000-000000005173",
+      "pending": true,
+      "responseSchema": {
+        "hash": "f9184298fcc030ab3f45baea418c7d22035221fa5fa80b1af736e26a5217e3df",
+        "key": "native.topics.aliases.unlink"
+      },
+      "route": {
+        "pathParams": {
+          "aliasId": "70000000-0000-7000-8000-000000005173",
+          "idOrSlug": "70000000-0000-7000-8000-000000005170"
+        },
+        "routeTemplate": "/api/v1/topics/:idOrSlug/aliases/:aliasId"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-topic-alias-cases.mts"
+      },
+      "status": 202
     },
     {
       "auth": "fixture-admin",

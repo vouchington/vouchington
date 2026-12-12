@@ -29,8 +29,7 @@ function record(body: unknown): Record<string, unknown> {
 
 function aliasList() {
   return {
-    results: aliasRecords.map(alias => alias.alias),
-    alias_records: aliasRecords,
+    results: aliasRecords,
     page_info: emptyPage,
   }
 }

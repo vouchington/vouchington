@@ -67,7 +67,10 @@ describe('GET /api/v1/topics/:idOrSlug/aliases pagination', () => {
     await req.authenticateAs(admin)
 
     const page1 = await req.get(`/api/v1/topics/${topic.id}/aliases?limit=2`).expect(200)
-    expect(page1.body.results).toEqual([`multi-a-${random}`, `multi-b-${random}`])
+    expect(page1.body.results).toEqual([
+      { id: expect.any(String), alias: `multi-a-${random}`, topic_id: topic.id },
+      { id: expect.any(String), alias: `multi-b-${random}`, topic_id: topic.id },
+    ])
     expect(page1.body.page_info.has_next_page).toBe(true)
     expect(page1.body.page_info.end_cursor).not.toBeNull()
 
@@ -75,7 +78,9 @@ describe('GET /api/v1/topics/:idOrSlug/aliases pagination', () => {
     const page2 = await req
       .get(`/api/v1/topics/${topic.id}/aliases?limit=2&after=${cursor}`)
       .expect(200)
-    expect(page2.body.results).toEqual([`multi-c-${random}`])
+    expect(page2.body.results).toEqual([
+      { id: expect.any(String), alias: `multi-c-${random}`, topic_id: topic.id },
+    ])
     expect(page2.body.page_info.has_next_page).toBe(false)
   })
 

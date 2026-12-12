@@ -268,14 +268,19 @@ holds. Native adoption of those controls and the proof-request notification copy
 Released clients receive the existing Other report reason for proof flags and can display new
 proof-request notifications through their generic notification fallback.
 
-## Topic alias unlink
+## Topic alias management
+
+`GET /api/v1/topics/:idOrSlug/aliases` returns `{ results: [{ id, alias, topic_id }], page_info }`.
+Swift and .NET topic management read records from `results` and page with `page_info.end_cursor`.
+Web and Swift management and both native Top Hashtags surfaces unlink by alias UUID.
 
 `DELETE /api/v1/topics/:idOrSlug/aliases/:aliasId` accepts the unlink and responds with
 `202` and `{ topic_alias_id, topic_id, status: "unlinking" }`. The alias is already absent from
 the topic's alias list. Relation removal and publication refresh finish afterward; a later read
 shows the finished state. The web admin client ignores the response body. This staff route is not
-an MCP tool. Native clients have no topic-alias management surface in the parity matrix, so this
-response change does not claim native UI evidence.
+an MCP tool. Native evidence comes from [client source](https://github.com/vouchington/vouchington-clients/tree/5d5fb39127eb623bd3fb34f79a3dbefeeb222721)
+on main because no tags, releases or release branch were available. Build verification and
+transport tests are tracked in [clients #887](https://github.com/vouchington/vouchington-clients/issues/887).
 
 ## Topic content attribution
 

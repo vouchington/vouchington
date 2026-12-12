@@ -80,6 +80,10 @@
       "fixtureIds": ["native.rss-feeds.delete.retained-import-conflict"],
       "hash": "6372be5baa2cbaab39eb557fa939891170a6025ce7083a9d7c6570af93845423"
     },
+    "DELETE:/api/v1/topics/:idOrSlug/aliases/:aliasId": {
+      "fixtureIds": ["native.topics.aliases.unlink"],
+      "hash": "18b66699fd179d2474360977d54290ab2816186a61b6d0adbf5933c25a3bffe9"
+    },
     "DELETE:/api/v1/users/:idOrSlug": {
       "fixtureIds": ["native.users.delete.default"],
       "hash": "36d977532e88d581b08000ee0b9446ed61ecdc62a1c63dc9cf3fc9cb3aa4d292"
@@ -1009,6 +1013,10 @@
         "web.topics.show.viewer-review-data-lower-bound"
       ],
       "hash": "ded5b0aa7009e21f2a95014ffd6d1169b75ea30e2a0552d31082d36f838bf830"
+    },
+    "GET:/api/v1/topics/:idOrSlug/aliases": {
+      "fixtureIds": ["native.topics.aliases.page"],
+      "hash": "67730b2bf8410fd535b6fdfc54c7abcd19d473895cc53fa796157478a778bf2c"
     },
     "GET:/api/v1/topics/:idOrSlug/claims": {
       "fixtureIds": ["native.topic-claims.page"],
@@ -3311,6 +3319,14 @@
     "native.topic-recommendations.top-hashtags.default": {
       "fixtureIds": ["native.topic-recommendations.top-hashtags.default"],
       "hash": "659dae7d79084999f7b8816b818877117eb27cf8dfbf2867fe7dc5754388d947"
+    },
+    "native.topics.aliases.page": {
+      "fixtureIds": ["native.topics.aliases.page"],
+      "hash": "2389cd08b9da69612766aa5670da430b8cef814a2acd1f00a8fbf6e166f903cd"
+    },
+    "native.topics.aliases.unlink": {
+      "fixtureIds": ["native.topics.aliases.unlink"],
+      "hash": "f9184298fcc030ab3f45baea418c7d22035221fa5fa80b1af736e26a5217e3df"
     },
     "native.topics.follow-context.continuation-page": {
       "fixtureIds": ["native.topics.follow-context.continuation-page"],

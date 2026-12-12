@@ -112,10 +112,10 @@ describe('GET /api/v1/topics/:idOrSlug/aliases', () => {
     await readRequest.authenticateAs(admin!)
     const response = await readRequest.get(`/api/v1/topics/${topic.id}/aliases`).expect(200)
 
-    expect(response.body.results).toContain(aliasValue)
-    expect(response.body.alias_records).toContainEqual(
-      expect.objectContaining({ alias: aliasValue }),
-    )
+    expect(response.body.results).toEqual([
+      { id: expect.any(String), alias: aliasValue, topic_id: topic.id },
+    ])
+    expect(response.body).not.toHaveProperty('alias_records')
   })
 })
 
@@ -194,7 +194,7 @@ describe('POST /api/v1/topics/:idOrSlug/aliases', () => {
   })
 })
 
-describe('DELETE /api/v1/topics/:idOrSlug/aliases/:alias', () => {
+describe('DELETE /api/v1/topics/:idOrSlug/aliases/:aliasId', () => {
   it('returns 422 for a malformed alias UUID when linking', async () => {
     const admin = await createTestUser({ administrator: true })
     const topic = await createTestTopic({ user: admin })
@@ -241,13 +241,13 @@ describe('DELETE /api/v1/topics/:idOrSlug/aliases/:alias', () => {
     const readReq = createRequest()
     await readReq.authenticateAs(admin!)
     const response = await readReq.get(`/api/v1/topics/${topic.id}/aliases`).expect(200)
-    expect(response.body.results).not.toContain(aliasValue)
+    expect(response.body.results).toEqual([])
   })
 
-  it('accepts the legacy alias value when deleting', async () => {
+  it('rejects an existing alias value when deleting', async () => {
     const admin = await createTestUser({ administrator: true })
     const topic = await createTestTopic({ user: admin })
-    const aliasValue = `legacy-alias-delete-${topic.id}`
+    const aliasValue = `alias-delete-${topic.id}`
     const request = createRequest()
     await request.authenticateAs(admin)
     await request
@@ -255,6 +255,6 @@ describe('DELETE /api/v1/topics/:idOrSlug/aliases/:alias', () => {
       .send({ aliases: aliasValue })
       .expect(201)
 
-    await request.delete(`/api/v1/topics/${topic.id}/aliases/${aliasValue}`).expect(202)
+    await request.delete(`/api/v1/topics/${topic.id}/aliases/${aliasValue}`).expect(422)
   })
 })

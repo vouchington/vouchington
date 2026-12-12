@@ -7,7 +7,7 @@ import { background } from '@queues/background/queues'
 import { getTopicByAny } from './get.mts'
 import { createTopic } from './create.mts'
 import { createUnlinkedTopicAlias } from './aliases.mts'
-import { getTopicAliasRecordByValue } from './get-topic-aliases.mts'
+import { getTopicAliasRecords } from './get-topic-aliases.mts'
 import {
   createTestPost,
   createTestUser,
@@ -218,8 +218,9 @@ describe('create.generated', () => {
     expect(error).toMatchObject({ code: '25P02' })
     expect(topic).toMatchObject({ slug })
     await expect(getTopicByAny(topic.id)).resolves.toMatchObject({ id: topic.id, slug })
-    await expect(getTopicAliasRecordByValue(topic.id, alias.alias)).resolves.toMatchObject({
+    expect((await getTopicAliasRecords(topic.id)).results).toContainEqual({
       id: alias.id,
+      alias: alias.alias,
       topic_id: topic.id,
     })
     expect(

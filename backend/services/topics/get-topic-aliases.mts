@@ -33,22 +33,6 @@ export const getTopicAliasRecords = async (
   return { results, hasNextPage }
 }
 
-export async function getTopicAliasRecordByValue(
-  topicId: string,
-  alias: string,
-): Promise<{ id: string; alias: string; topic_id: string } | undefined> {
-  const { rows } = await read<{ id: string; alias: string; topic_id: string }>(
-    `/* getTopicAliasRecordByValue */
-      SELECT id, alias, topic_id
-      FROM topic_aliases
-      WHERE alias = LOWER($2)
-        AND (topic_id = $1 OR unlink_topic_id = $1)
-      LIMIT 1`,
-    [topicId, alias],
-  )
-  return rows[0]
-}
-
 export async function getTopicAliasIdByKey(key: string): Promise<string | undefined> {
   const { rows } = await read<{ id: string }>(
     `/* getTopicAliasIdByKey */ SELECT id FROM topic_aliases WHERE alias = $1`,
