@@ -3637,9 +3637,6 @@ importers:
       '@modules/pagination':
         specifier: workspace:^
         version: link:../modules/pagination
-      '@modules/search-utils':
-        specifier: workspace:^
-        version: link:../modules/search-utils
       '@modules/token-secrets':
         specifier: workspace:^
         version: link:../modules/token-secrets
