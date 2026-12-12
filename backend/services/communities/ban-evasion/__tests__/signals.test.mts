@@ -1,3 +1,4 @@
+import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
 import { describe, it, expect, beforeAll } from 'vitest'
 import {
   createTestUser,
@@ -47,6 +48,39 @@ describe('ban history embedding signal', () => {
 
     await expect(scanBanPostHistory(community.id, member.id)).resolves.toMatchObject({
       embedding: { matched: false, score: 0 },
+    })
+  })
+
+  it('matches more banned posts at lower similarity', async ({ onTestFinished }) => {
+    await embeddingThresholdsConfig.waitForInitialization()
+    const banned = await createTestUser()
+    const member = await createTestUser()
+    const scope = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
+    const seed = async (createdById: string, embedding: number[]) => {
+      await insertTestCommunityMember({ communityId: scope.id, userId: createdById })
+      const id = await insertTestPost({
+        createdById,
+        communityId: scope.id,
+        title: 'History',
+        slug: `history-${createRandomString(12)}`,
+        markdown: 'History post',
+        postType: 'article',
+      })
+      await addDummyEmbeddingToPost(id, { embedding })
+      return id
+    }
+    await seed(banned.id, unitVector)
+    const candidate = await seed(member.id, makeNearbyEmbedding(unitVector, 0.5))
+    await insertTestCommunityBan({ communityId: scope.id, userId: banned.id, bannedById: owner.id })
+    const scan = () => scanBanPostHistory(scope.id, member.id, candidate)
+    await expect(scan()).resolves.toMatchObject({ embedding: { matched: false } })
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, {
+        ban_evasion_similarity: 0.8,
+      }),
+    )
+    await expect(scan()).resolves.toMatchObject({
+      embedding: { matched: true, sourceUserId: banned.id },
     })
   })
 

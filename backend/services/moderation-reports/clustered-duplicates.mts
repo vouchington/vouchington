@@ -1,3 +1,4 @@
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import { read } from '@data-stores/psql'
 import { DUPLICATE_CLUSTER_THRESHOLD } from '@ts-shared/utils/moderation-reports'
 import sql from 'sql-template-strings'
@@ -9,7 +10,6 @@ import type {
 import { appendUuidList, makeDuplicateCluster } from './clustered-utils.mts'
 
 const DUPLICATE_CLUSTER_WINDOW_HOURS = 24
-const EMBEDDINGS_SIMILARITY_THRESHOLD = 0.99
 
 export async function buildDuplicateClusters(
   clusters: ModerationReportEntityCluster[],
@@ -60,7 +60,7 @@ async function selectEmbeddingSimilarityComponents(
       AND (a.gemini_embedding_2_embedding <=> a.gemini_embedding_2_embedding) = 0
       AND (b.gemini_embedding_2_embedding <=> b.gemini_embedding_2_embedding) = 0
       AND 1 - (a.gemini_embedding_2_embedding <=> b.gemini_embedding_2_embedding)
-        >= ${EMBEDDINGS_SIMILARITY_THRESHOLD}
+        >= ${getEmbeddingThreshold('spam_similarity')}
   `)
   const { rows } = await read<{ left_id: string; right_id: string }>(query)
   const parent = new Map<string, string>()

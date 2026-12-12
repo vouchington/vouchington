@@ -1,10 +1,10 @@
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import { read, type QueryOptions } from '@data-stores/psql'
 import { getMaxUuidv7ForDate } from '@modules/utils/ids'
 import type { BanEmbeddingHistoryCursor } from '@queues/background/enqueues/moderation-signals-jobs'
 import sql from 'sql-template-strings'
 import { getCommunitiesWorkLimit, MIN_BAN_EMBEDDING_HISTORY_ROW_BUDGET } from '../work-limits.mts'
 import { isBanHistoryMatchCurrent } from './history-match.mts'
-import { BAN_EVASION_EMBEDDING_SIMILARITY_THRESHOLD } from './config.mts'
 import { FIRST_UUID, readBanPostHistoryPage, startHistory } from './history-page.mts'
 import type { BanEvasionSignalResult } from './types.mts'
 
@@ -114,7 +114,6 @@ export async function scanBanPostHistory(
       best:
         page.embedding_candidate_id !== null &&
         score !== null &&
-        score >= BAN_EVASION_EMBEDDING_SIMILARITY_THRESHOLD &&
         (cursor.best === undefined || score > cursor.best.score)
           ? { ...source, score, candidatePostId: page.embedding_candidate_id }
           : cursor.best,
@@ -151,9 +150,10 @@ async function finishHistory(
 function historySignals(cursor: BanEmbeddingHistoryCursor): HistorySignals {
   return {
     hasCandidate: cursor.hasCandidate ?? false,
-    embedding: cursor.best
-      ? { matched: true, score: cursor.best.score, sourceUserId: cursor.best.sourceUserId }
-      : { matched: false, score: 0 },
+    embedding:
+      cursor.best && cursor.best.score >= getEmbeddingThreshold('ban_evasion_similarity')
+        ? { matched: true, score: cursor.best.score, sourceUserId: cursor.best.sourceUserId }
+        : { matched: false, score: 0 },
     contentHash: cursor.hashMatch
       ? { matched: true, score: 1, sourceUserId: cursor.hashMatch.sourceUserId }
       : { matched: false, score: 0 },
