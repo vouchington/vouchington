@@ -1,6 +1,7 @@
 import { write } from '@data-stores/psql'
 import type { ModelSelection } from '@modules/model-providers'
 import { resolvePromptModel } from '@modules/model-providers/prompt-model'
+import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalJob } from '@queues/background/enqueues/evals'
 import { authorizeEvalSet } from '@services/evals/authorization'
 import { getEvalConfig } from '@services/evals/config'
@@ -103,6 +104,7 @@ export async function requestEvalRun(actor: string, request: Request, enqueue = 
     attempts: [],
     phase: 'ready',
   })
-  await enqueue(jobId)
+  // The request is durable. Returning an error here could prompt a second paid run.
+  await awaitReportedEnqueueAdmission(() => enqueue(jobId))
   return jobId
 }

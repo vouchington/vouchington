@@ -11,7 +11,7 @@ export const EVALS_DOMAIN = defineBackgroundDomain({
 export const EVAL_RUN_JOB = defineBackgroundJob<{ evalJobId: string }>(EVALS_DOMAIN, {
   name: 'run',
   priority: PRIORITY_TASK,
-  attempts: 3,
+  attempts: 1,
   backoff: { type: 'exponential', delay: 5_000, jitter: 0.5 },
   removeOnComplete: true,
   removeOnFail: true,
