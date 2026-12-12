@@ -20,6 +20,32 @@ describe('experience guide Markdown', () => {
     )
   })
 
+  it.each([
+    ['en', 'Credit card data points', 'On Voucha, we call them experiences.'],
+    [
+      'es',
+      'Datos sobre solicitudes de tarjetas de crédito',
+      'En Voucha los llamamos experiencias.',
+    ],
+    [
+      'fr',
+      'Données sur les demandes de carte de crédit',
+      'Sur Voucha, nous les appelons des expériences.',
+    ],
+    ['pt', 'Dados sobre pedidos de cartão de crédito', 'Na Voucha, chamamos-lhes experiências.'],
+  ] as const)('publishes the credit card search page in %s', async (locale, title, explanation) => {
+    const response = await createRequest()
+      .get('/md/experiences/credit-card-data-points')
+      .set('Accept-Language', locale)
+      .expect(200)
+    expect(response.headers['content-language']).toBe(locale)
+    expect(response.text).toContain(`# ${title}`)
+    expect(response.text).toContain(explanation)
+    expect(response.text).toContain('https://voucha.ai/experiences/credit-card-data-points')
+    expect(response.text).toContain('](https://voucha.ai/experiences/credit-cards)')
+    expect(response.text).toContain('](https://voucha.ai/experiences/create?template=credit_card)')
+  })
+
   it('returns 404 for the private contribution slug', async () => {
     const request = createRequest()
     await request.get('/md/experiences/create').expect(404)

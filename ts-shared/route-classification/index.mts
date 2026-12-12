@@ -6,7 +6,7 @@ export {
 export { isPrivateDiscoveryPath } from './discovery.mts'
 export {
   EXPERIENCE_LANDING_PATHS,
-  EXPERIENCE_LANDING_SLUGS,
+  EXPERIENCE_GUIDE_SLUGS,
   experienceLandingPath,
   findExperienceLandingSlug,
   isExperienceLandingMarkdownPath,
