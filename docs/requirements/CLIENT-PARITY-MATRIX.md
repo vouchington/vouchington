@@ -427,6 +427,13 @@ release that hold by its hold id. The API producer lands before staff web or
 native controls; client adoption and UI evidence remain tracked under
 [clients #1229](https://github.com/vouchington/vouchington-clients/issues/1229).
 
+## Staff classifier list
+
+`GET /api/v1/admin/classifiers` lists the active prompt provider (`anthropic` or
+`openai`) and includes the `agent` and `generate` primitives. The staff-only
+`engineering.admin.classifiers.list` fixture has no Swift or .NET consumers.
+Released native clients do not read this route. Native adoption remains pending.
+
 ## Classifier partition operations
 
 The staff engineering `POST /api/v1/psql/jobs` contract accepts an optional

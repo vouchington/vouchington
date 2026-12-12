@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS classifier_runs (
   id UUID NOT NULL REFERENCES classifier_run_identities (id) ON DELETE RESTRICT,
   classifier_id UUID NOT NULL REFERENCES classifiers (id) ON DELETE RESTRICT,
   prompt_version_id UUID,
+  resolved_provider ai_model_providers,
+  resolved_model TEXT CHECK (btrim(resolved_model) <> ''),
   post_id UUID REFERENCES posts (id) ON DELETE CASCADE,
   rss_feed_item_id UUID REFERENCES rss_feed_items (id) ON DELETE CASCADE,
   input_sha256 BYTEA NOT NULL CHECK (OCTET_LENGTH(input_sha256) = 32),
@@ -80,6 +82,8 @@ CREATE TABLE IF NOT EXISTS classifier_runs (
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT pk_classifier_runs PRIMARY KEY (id),
+  CONSTRAINT chk_classifier_runs__resolved_model
+    CHECK (num_nonnulls(prompt_version_id, resolved_provider, resolved_model) IN (0, 3)),
   CONSTRAINT chk_classifier_runs__one_subject CHECK (num_nonnulls(post_id, rss_feed_item_id) = 1),
   CONSTRAINT chk_classifier_runs__community_identity
     CHECK (community_identity_id IS NULL OR post_id IS NOT NULL),
@@ -354,13 +358,17 @@ COMMENT ON COLUMN classifier_runs.configuration_json IS
 COMMENT ON COLUMN classifier_runs.configuration_sha256 IS
   'SHA256 of the PostgreSQL JSONB text representation, identifying the exact replay configuration.';
 COMMENT ON COLUMN classifier_runs.prompt_version_id IS
-  'Concrete prompt-version relation for remote classifier work; NULL for promptless agent work.';
+  'Prompt revision for a classifier or agent call. NULL for local-only work.';
+COMMENT ON COLUMN classifier_runs.resolved_provider IS
+  'Provider selected for this run at reservation, before any call is billed.';
+COMMENT ON COLUMN classifier_runs.resolved_model IS
+  'Concrete priced model selected for this run, even if the prompt tracks the latest version.';
 COMMENT ON COLUMN classifier_runs.shared_actor_user_id IS
   'Shared classifier system user attributing automatic topic votes and tags.';
 COMMENT ON COLUMN classifier_runs.community_identity_id IS
   'Concrete retained community provenance identity for post subjects; its live community link may be cleared on deletion.';
 COMMENT ON COLUMN classifier_runs.decision_batch_id IS
-  'Concrete same-subject C3 batch reserved before provider execution; NULL for local-only work.';
+  'Concrete same-subject C3 batch reserved before provider execution; NULL for local-only and agent work.';
 COMMENT ON COLUMN classifier_runs.provider_attempts_started IS
   'Physical provider calls started under lease; effect-only retries and committed-result replay do not increment it.';
 COMMENT ON COLUMN classifier_runs.sweep_enqueue_count IS

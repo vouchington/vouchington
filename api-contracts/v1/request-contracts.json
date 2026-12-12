@@ -13458,12 +13458,8 @@
       ],
       "type": "object"
     },
-    "ClassifierModelProvider": {
-      "enum": ["openai", "typesafe"],
-      "type": "string"
-    },
     "ClassifierPrimitive": {
-      "enum": ["agent", "choice", "noul", "score"],
+      "enum": ["agent", "choice", "generate", "noul", "score"],
       "type": "string"
     },
     "ClassifierThresholdRevision": {
@@ -35568,6 +35564,10 @@
       ],
       "type": "object"
     },
+    "StaffClassifierModelProvider": {
+      "enum": ["anthropic", "openai"],
+      "type": "string"
+    },
     "StaffClassifierSummary": {
       "additionalProperties": false,
       "properties": {
@@ -35609,7 +35609,7 @@
                   "type": "string"
                 },
                 "model_provider": {
-                  "$ref": "#/components/schemas/ClassifierModelProvider"
+                  "$ref": "#/components/schemas/StaffClassifierModelProvider"
                 }
               },
               "required": [
@@ -54032,6 +54032,18 @@
     },
     "GET:/api/v1/admin/ai-costs": {
       "$ref": "#/components/schemas/CommunityAiCostTotalsPage"
+    },
+    "GET:/api/v1/admin/classifiers": {
+      "additionalProperties": false,
+      "properties": {
+        "page_info": { "$ref": "#/components/schemas/PageInfo" },
+        "results": {
+          "items": { "$ref": "#/components/schemas/StaffClassifierSummary" },
+          "type": "array"
+        }
+      },
+      "required": ["page_info", "results"],
+      "type": "object"
     },
     "GET:/api/v1/admin/classifiers/:classifierId/human-vote-comparison": {
       "$ref": "#/components/schemas/ClassifierHumanVoteComparison"

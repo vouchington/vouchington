@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { it, expect, describe } from 'vitest'
+import { it, expect, describe, beforeAll } from 'vitest'
+import { getActiveAgentPrompt } from '@services/classifiers/agent-prompt'
 import { OpenAIResponseNotCompletedError } from '@vouchington/ai/openai'
 import { findAiUsageRecordForAgent } from '@voucha/test-helpers'
 import {
   makeAgentModelCaller,
   makeModelCallResult,
-  TEST_MODEL_SELECTION,
   TEST_OPENAI_SELECTION,
 } from '@voucha/test-helpers/agents/model-call-result'
 import { callStoryPostAgent, parseStoryPostOutput, type StoryPostModelCaller } from './agent.mts'
@@ -26,11 +26,16 @@ const itemSummaries = [
 ]
 
 describe('callStoryPostAgent', () => {
+  let version: Awaited<ReturnType<typeof getActiveAgentPrompt>>
+  beforeAll(async () => {
+    version = await getActiveAgentPrompt('story-post')
+  })
+
   it('returns the title and summary the model wrote', async () => {
     const result = await callStoryPostAgent(
       makeStory(),
       itemSummaries,
-      TEST_MODEL_SELECTION,
+      version,
       makeAgentModelCaller({
         title: 'Concise Headline Here',
         ai_summary_markdown: 'A two sentence summary of the event.',
@@ -47,7 +52,7 @@ describe('callStoryPostAgent', () => {
     const result = await callStoryPostAgent(
       makeStory(),
       itemSummaries,
-      TEST_MODEL_SELECTION,
+      version,
       makeAgentModelCaller({ title: 'A'.repeat(101), ai_summary_markdown: 'Summary.' }),
     )
 
@@ -65,7 +70,7 @@ describe('callStoryPostAgent', () => {
     const result = await callStoryPostAgent(
       makeStory(storyOverrides),
       itemSummaries,
-      TEST_MODEL_SELECTION,
+      version,
       makeAgentModelCaller({ title: '', ai_summary_markdown: 'Summary.' }),
     )
 
@@ -76,7 +81,12 @@ describe('callStoryPostAgent', () => {
     const callModel = makeAgentModelCaller({ title: 'Test', ai_summary_markdown: 'Summary.' })
     const story = makeStory()
 
-    await callStoryPostAgent(story, itemSummaries, TEST_OPENAI_SELECTION, callModel)
+    await callStoryPostAgent(
+      story,
+      itemSummaries,
+      { ...version, selection: TEST_OPENAI_SELECTION },
+      callModel,
+    )
 
     expect(callModel).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining('Article One'),
@@ -95,11 +105,13 @@ describe('callStoryPostAgent', () => {
         ),
       )
 
-    await callStoryPostAgent(makeStory(), itemSummaries, TEST_MODEL_SELECTION, callModel)
+    await callStoryPostAgent(makeStory(), itemSummaries, version, callModel)
 
     await expect(
       findAiUsageRecordForAgent('story-post', { inputTokens: 100, outputTokens: 20 }),
     ).resolves.toMatchObject({
+      prompt_version_id: version.promptVersionId,
+      resolved_model: 'claude-haiku-5-5',
       model_provider: 'anthropic',
       model: 'claude-haiku-5-5',
       pricing_status: 'priced',
@@ -120,12 +132,19 @@ describe('callStoryPostAgent', () => {
       )
 
     await expect(
-      callStoryPostAgent(makeStory(), itemSummaries, TEST_OPENAI_SELECTION, callModel),
+      callStoryPostAgent(
+        makeStory(),
+        itemSummaries,
+        { ...version, selection: TEST_OPENAI_SELECTION },
+        callModel,
+      ),
     ).rejects.toThrow('OpenAI response incomplete: max_output_tokens')
 
     await expect(
       findAiUsageRecordForAgent('story-post', { inputTokens: 411, outputTokens: 61 }),
     ).resolves.toMatchObject({
+      prompt_version_id: version.promptVersionId,
+      resolved_model: TEST_OPENAI_SELECTION.model,
       model_provider: 'openai',
       model: 'gpt-6-luna-2026-10-01',
       service_tier_id: 'flex',

@@ -33,8 +33,8 @@ describe('listStaffClassifiers', () => {
         deactivated_at: null,
         active_prompt_version: {
           id: fixture.promptVersionId,
-          model_name: 'typesafe/jev-1.13',
-          model_provider: 'typesafe',
+          model_name: 'gpt-6-luna',
+          model_provider: 'openai',
           default_lower_threshold: 0.25,
           default_upper_threshold: 0.75,
           activated_at: expect.any(Date),

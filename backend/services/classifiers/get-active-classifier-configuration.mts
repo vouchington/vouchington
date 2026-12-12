@@ -1,3 +1,4 @@
+import { resolveDecisionModel } from '@modules/model-providers/prompt-model'
 import { write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { ActiveClassifierConfiguration } from './types.mts'
@@ -8,8 +9,8 @@ type ActiveClassifierConfigurationRow = {
   candidate_kind: ActiveClassifierConfiguration['candidateKind']
   prompt_version_id: string
   prompt: string
-  model_name: string
-  model_provider: ActiveClassifierConfiguration['modelProvider']
+  model_class: string
+  model_version: string | null
   default_lower_threshold: number
   default_upper_threshold: number
 }
@@ -25,8 +26,8 @@ export async function getActiveClassifierConfigurationFromPrimary(
       classifier.candidate_kind,
       prompt.id AS prompt_version_id,
       prompt.prompt,
-      prompt.model_name,
-      prompt.model_provider,
+      prompt.model_class,
+      prompt.model_version,
       prompt.default_lower_threshold::float8 AS default_lower_threshold,
       prompt.default_upper_threshold::float8 AS default_upper_threshold
     FROM classifiers classifier
@@ -64,8 +65,8 @@ export async function getActiveClassifierConfigurationBySlugFromPrimary(
       classifier.candidate_kind,
       prompt.id AS prompt_version_id,
       prompt.prompt,
-      prompt.model_name,
-      prompt.model_provider,
+      prompt.model_class,
+      prompt.model_version,
       prompt.default_lower_threshold::float8 AS default_lower_threshold,
       prompt.default_upper_threshold::float8 AS default_upper_threshold
     FROM classifiers classifier
@@ -92,8 +93,7 @@ function activeClassifierConfigurationFromRow(
     candidateKind: row.candidate_kind,
     promptVersionId: row.prompt_version_id,
     prompt: row.prompt,
-    modelName: row.model_name,
-    modelProvider: row.model_provider,
+    ...resolveDecisionModel(row.model_class, row.model_version),
     defaultThresholds: {
       lower: row.default_lower_threshold,
       upper: row.default_upper_threshold,

@@ -28,35 +28,33 @@ const STORY_POST_SCHEMA = {
   additionalProperties: false,
 } as const
 
-const SYSTEM_INSTRUCTIONS = `You are a news editor. Given a news story and its source articles, generate a title and summary for the story post.
+type StoryPostPrompt = {
+  prompt: string
+  promptVersionId: string
+  selection: ModelSelection
+  postId?: string
+}
 
-Rules:
-- The title must be concise (max 100 characters), neutral, and factual
-- Do not include publication names in the title
-- The ai_summary_markdown should be a 2-3 sentence markdown summary of the news event
-- Focus on facts, not speculation
-- Be neutral in tone`
-
-/** Bump when the instructions, output schema or parser contract changes. */
-export const STORY_POST_PROMPT_VERSION = 'story-post-v1'
-
-export const callStoryPostModel: StoryPostModelCaller = (input, safetyIdentifier, { selection }) =>
-  generateJson(selection, {
-    instructions: SYSTEM_INSTRUCTIONS,
-    input,
-    schemaName: 'story_post_generation',
-    schema: STORY_POST_SCHEMA,
-    parse: parseStoryPostOutput,
-    maxOutputTokens: 2_000,
-    effort: 'low',
-    safetyIdentifier,
-    // SYSTEM_INSTRUCTIONS is a static prefix shared by every story-post call. Versioned so a
-    // prompt edit can be paired with a key bump to invalidate.
-    promptCacheKey: STORY_POST_PROMPT_VERSION,
-    // Background generation, not user-facing latency-sensitive: half-price flex tier.
-    flex: true,
-    maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
-  })
+export function createStoryPostModel({
+  prompt,
+  promptVersionId,
+}: Pick<StoryPostPrompt, 'prompt' | 'promptVersionId'>): StoryPostModelCaller {
+  return (input, safetyIdentifier, { selection }) =>
+    generateJson(selection, {
+      instructions: prompt,
+      input,
+      schemaName: 'story_post_generation',
+      schema: STORY_POST_SCHEMA,
+      parse: parseStoryPostOutput,
+      maxOutputTokens: 2_000,
+      effort: 'low',
+      safetyIdentifier,
+      promptCacheKey: `story-post-${promptVersionId}`,
+      // Background generation, not user-facing latency-sensitive: half-price flex tier.
+      flex: true,
+      maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
+    })
+}
 
 export function parseStoryPostOutput(value: unknown): StoryPostOutput {
   const parsed = value as StoryPostOutput
@@ -69,8 +67,8 @@ export function parseStoryPostOutput(value: unknown): StoryPostOutput {
 export async function callStoryPostAgent(
   story: Story,
   itemSummaries: Array<{ title: string; summary: string }>,
-  selection: ModelSelection,
-  callModel: StoryPostModelCaller = callStoryPostModel,
+  version: StoryPostPrompt,
+  callModel: StoryPostModelCaller = createStoryPostModel(version),
 ): Promise<StoryPostAgentResult> {
   const [sanitizedArticles, sanitizedStoryTitle] = await Promise.all([
     Promise.all(
@@ -96,7 +94,9 @@ export async function callStoryPostAgent(
   // compound an unrecorded charge with another one.
   const { output } = await callAgentModel({
     agentSlug: 'story-post',
-    selection,
+    selection: version.selection,
+    postId: version.postId,
+    promptVersionId: version.promptVersionId,
     input: content,
     safetyIdentifier: story.id,
     callModel,

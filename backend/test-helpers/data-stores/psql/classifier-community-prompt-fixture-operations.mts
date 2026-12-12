@@ -28,11 +28,11 @@ export async function createClassifierCommunityPromptFixtureData(data: Classifie
   const { rows: promptRows } = await write<{ id: string }>(sql`
     /* createClassifierFixtureCommunityPromptVersion */
     INSERT INTO classifier_prompt_versions (
-      classifier_id, prompt, model_name, model_provider,
+      classifier_id, prompt, model_class, model_version,
       default_lower_threshold, default_upper_threshold
     ) VALUES (
       ${communityPromptClassifierId}, 'Classify the post for the community.',
-      'typesafe/jev-1.13', 'typesafe', 0.2500, 0.7500
+      'openai/luna', '6', 0.2500, 0.7500
     ) RETURNING id
   `)
   const prompt = await insertTestCommunityAgentPrompt({

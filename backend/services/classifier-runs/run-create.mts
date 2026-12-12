@@ -25,6 +25,7 @@ export async function insertClassifierRun<C>(
     await retainPublicationIdentityBridges(query, 'community', [current.communityId])
   }
   const remote = resolved.remote
+  const prompt = remote ?? resolved.agent
   const proposedBatchId = remote ? await generateBatchId(query) : null
   const activeCutoffId = getMinUuidv7ForDate(classifierRetentionCutoff())
   const { id: identityId, isNew } = await claimClassifierRunIdentity(
@@ -32,7 +33,7 @@ export async function insertClassifierRun<C>(
     slug,
     subject,
     current.inputSha256,
-    remote?.promptVersionId ?? null,
+    prompt?.promptVersionId ?? null,
     resolved.configurationSha256,
   )
   const { rows } = isNew
@@ -43,12 +44,12 @@ export async function insertClassifierRun<C>(
       }>(sql`/* reserveClassifierRun.insert */
         INSERT INTO classifier_runs (
           id, classifier_id, prompt_version_id, post_id, rss_feed_item_id, input_sha256, configuration_json,
-          configuration_sha256, shared_actor_user_id, decision_batch_id
+          configuration_sha256, shared_actor_user_id, decision_batch_id, resolved_provider, resolved_model
         ) VALUES (
-          ${identityId}, (SELECT id FROM classifiers WHERE slug = ${slug}), ${remote?.promptVersionId ?? null},
+          ${identityId}, (SELECT id FROM classifiers WHERE slug = ${slug}), ${prompt?.promptVersionId ?? null},
           ${subject.postId}, ${subject.rssFeedItemId}, ${current.inputSha256},
           ${resolved.configurationJson}::jsonb, ${resolved.configurationSha256},
-          ${resolved.actorId}, ${proposedBatchId}
+          ${resolved.actorId}, ${proposedBatchId}, ${prompt?.resolvedProvider ?? null}, ${prompt?.resolvedModel ?? null}
         ) RETURNING id, decision_batch_id, completed_at`)
     : await query<{ id: string; decision_batch_id: string | null; completed_at: Date | null }>(sql`
         /* reserveClassifierRun.existingPayload */
@@ -56,7 +57,7 @@ export async function insertClassifierRun<C>(
           AND configuration_sha256 = ${resolved.configurationSha256}
           AND configuration_json = ${resolved.configurationJson}::jsonb
           AND shared_actor_user_id = ${resolved.actorId}
-          AND prompt_version_id IS NOT DISTINCT FROM ${remote?.promptVersionId ?? null}::uuid
+          AND prompt_version_id IS NOT DISTINCT FROM ${prompt?.promptVersionId ?? null}::uuid
           AND (id >= ${activeCutoffId} OR
             (completed_at IS NULL AND terminal_failed_at IS NULL))
         RETURNING id, decision_batch_id, completed_at`)

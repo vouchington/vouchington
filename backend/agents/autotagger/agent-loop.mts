@@ -6,7 +6,6 @@ import type {
   ToolTurnRequest,
   ToolTurnResult,
 } from '@vouchington/ai/providers'
-import { AUTOTAGGER_AGENT_INSTRUCTIONS } from './agent-instructions.mts'
 import {
   parseSubmission,
   runSearchTopicsTool,
@@ -32,6 +31,8 @@ export type AutotaggerAgentLoopResult = {
 }
 
 export type AutotaggerAgentLoopInput = {
+  prompt: string
+  promptVersionId: string
   input: string
   tools: readonly ToolDefinition[]
   candidateIds: readonly string[]
@@ -89,12 +90,12 @@ export async function runAutotaggerAgentLoop(
     // oxlint-disable-next-line no-await-in-loop -- each model turn depends on the previous turn messages and tool results
     const response = await params.callTurn(
       {
-        instructions: AUTOTAGGER_AGENT_INSTRUCTIONS,
+        instructions: params.prompt,
         messages,
         tools: params.tools,
         maxOutputTokens: remaining,
         safetyIdentifier: params.safetyIdentifier,
-        promptCacheKey: 'autotagger-agent-v1',
+        promptCacheKey: params.promptVersionId,
         effort: 'medium',
       },
       turn,

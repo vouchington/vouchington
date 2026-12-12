@@ -1,12 +1,12 @@
 import {
-  POST_CLASSIFIER_MODEL_NAME,
-  POST_CLASSIFIER_MODEL_PROVIDER,
   POST_CLASSIFIER_PROMPT,
   POST_CLASSIFIER_REMOTE_QUESTIONS,
 } from '@voucha/types/entities/post-classifier'
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/user-constants'
 import { buildSystemUserUpsertSQL } from './utils/system-user-seed.mts'
 
+const MODEL_CLASS = 'openai/luna'
+const MODEL_VERSION = '6'
 const LOWER = '0.2500'
 const UPPER = '0.7500'
 const topicSlugs = POST_CLASSIFIER_REMOTE_QUESTIONS.map(question => question.topicSlug)
@@ -36,18 +36,18 @@ WHERE classifier_id = (SELECT id FROM classifiers WHERE slug = '${POST_CLASSIFIE
   AND activated_at IS NOT NULL AND deactivated_at IS NULL AND deleted_at IS NULL
   AND (
     prompt != $post_classifier_prompt$${POST_CLASSIFIER_PROMPT}$post_classifier_prompt$
-    OR model_name != '${POST_CLASSIFIER_MODEL_NAME}'
-    OR model_provider != '${POST_CLASSIFIER_MODEL_PROVIDER}'
+    OR model_class != '${MODEL_CLASS}'
+    OR model_version IS DISTINCT FROM '${MODEL_VERSION}'
     OR default_lower_threshold != ${LOWER}
     OR default_upper_threshold != ${UPPER}
   );
 
 INSERT INTO classifier_prompt_versions (
-  classifier_id, prompt, model_name, model_provider,
+  classifier_id, prompt, model_class, model_version,
   default_lower_threshold, default_upper_threshold, activated_at, created_by_id
 )
 SELECT classifier.id, $post_classifier_prompt$${POST_CLASSIFIER_PROMPT}$post_classifier_prompt$,
-  '${POST_CLASSIFIER_MODEL_NAME}', '${POST_CLASSIFIER_MODEL_PROVIDER}',
+  '${MODEL_CLASS}', '${MODEL_VERSION}',
   ${LOWER}, ${UPPER}, CURRENT_TIMESTAMP, actor.id
 FROM classifiers classifier
 JOIN users actor ON actor.username = '${POST_CLASSIFIER_SYSTEM_USERNAME}'

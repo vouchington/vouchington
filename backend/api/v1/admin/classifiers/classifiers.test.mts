@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { validateApiResponseContract } from '@voucha/test-helpers/api-response-contract'
+import { validateFixtureContracts } from '@voucha/test-helpers/api-fixtures/fixture-contract-validation'
+import { backendResponseContracts } from '@voucha/test-helpers/api-fixtures/response-contracts'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import {
@@ -51,6 +54,40 @@ describe('admin classifier read routes', () => {
     const user = await createTestUser()
     await addUserRole(user.id, 'moderator')
     moderator = (await getPrivateUserByAny(user.id))!
+  })
+
+  it('returns both seeded agents within the published and captured list contracts', async () => {
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    const routeTemplate = '/api/v1/admin/classifiers'
+    const key = 'GET:/api/v1/admin/classifiers'
+    const { body, status } = await request.get(routeTemplate).expect(200)
+    for (const [slug, primitive] of [
+      ['autotagger-agent', 'agent'],
+      ['story-post', 'generate'],
+    ]) {
+      expect(body.results).toContainEqual(
+        expect.objectContaining({
+          slug,
+          primitive,
+          active_prompt_version: expect.objectContaining({ model_provider: 'anthropic' }),
+        }),
+      )
+    }
+    expect(validateApiResponseContract(key, body)).toBeNull()
+    validateFixtureContracts(
+      [
+        {
+          id: 'engineering.admin.classifiers.list',
+          method: 'GET',
+          route: { routeTemplate },
+          status,
+          body,
+          backendResponseContractKey: key,
+        },
+      ],
+      { [key]: backendResponseContracts[key]! },
+    )
   })
 
   it.each(readRoutes)('requires a signed-in user to read %s', async (_name, path) => {

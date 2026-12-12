@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   POST_CLASSIFIER_ACTION_POLICY_REVISION,
   POST_CLASSIFIER_LABELS,
-  POST_CLASSIFIER_MODEL_NAME,
-  POST_CLASSIFIER_MODEL_PROVIDER,
   POST_CLASSIFIER_POLICY_PROMPT,
   POST_CLASSIFIER_PROMPT,
   POST_CLASSIFIER_REMOTE_QUESTIONS,
@@ -25,8 +23,8 @@ function configuration(): Parameters<typeof buildPostClassifierInput>[1] {
       classifierId: randomUUID(),
       promptVersionId: randomUUID(),
       prompt: POST_CLASSIFIER_PROMPT,
-      modelName: POST_CLASSIFIER_MODEL_NAME,
-      modelProvider: POST_CLASSIFIER_MODEL_PROVIDER,
+      modelName: 'gpt-6-luna',
+      modelProvider: 'openai',
       questions: POST_CLASSIFIER_REMOTE_QUESTIONS.map(question => ({
         ...question,
         topicId: randomUUID(),

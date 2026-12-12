@@ -39,6 +39,8 @@ const topicPlan = (candidates: (typeof candidate)[], capturedCandidates: boolean
   candidateKind: 'topic' as const,
   classifierId,
   promptVersionId,
+  resolvedProvider: 'openai',
+  resolvedModel: 'gpt-6-luna',
   scope: globalScope,
   candidates,
   capturedCandidates,

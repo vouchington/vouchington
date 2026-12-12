@@ -3,8 +3,8 @@ import type { MODERATION_CLEANUP_KINDS } from '@voucha/types/entities/moderation
 // Existing enums retain their original creators; these types describe their current consumers.
 export type ExistingFiniteValues = {
   readonly classifier_candidate_kinds: readonly ['topic', 'story', 'community_prompt']
-  readonly classifier_model_providers: readonly ['typesafe', 'openai']
-  readonly classifier_primitives: readonly ['noul', 'choice', 'score', 'agent']
+  readonly classifier_model_classes: readonly ['claude/haiku', 'openai/luna']
+  readonly classifier_primitives: readonly ['noul', 'choice', 'score', 'agent', 'generate']
   readonly community_automod_actions: readonly ['record_only', 'review_queue', 'unpublish']
   readonly import_entity_types: readonly ['topic', 'rss_feed']
   readonly list_visibilities: readonly ['private', 'unlisted', 'public']

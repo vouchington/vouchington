@@ -2,7 +2,6 @@ import { callAgentToolTurn, type AgentToolTurnCaller } from '@agents/_shared'
 import type { ClassifierRunExecution } from '@agents/classifier-runs'
 import type { ClassifierSafeText } from '@agents/classifiers/safe-content'
 import { isModelProviderError } from '@vouchington/ai/providers'
-import type { ModelSelection } from '@modules/model-providers/types'
 import {
   readAutotaggerAppliedTopicNames,
   readAutotaggerCandidateTopics,
@@ -32,8 +31,6 @@ import { buildAutotaggerAgentTools, searchTopicsByText, type SearchTopics } from
 import { loadSubjectState } from './subject-state.mts'
 
 export type AutotaggerAgentDependencies = {
-  /** The `autotagger-agent` entry of the `ai-model-routing` setting, read by the worker. */
-  selection: ModelSelection
   /** Replaces the real provider turn and topic search in tests. */
   callTurn?: AgentToolTurnCaller
   search?: SearchTopics
@@ -102,7 +99,11 @@ async function runAgent(
     readAutotaggerAppliedTopicNames(lease.subject),
   ])
   const tools = buildAutotaggerAgentTools(lease.capturedTopicIds)
+  const { agent, configuration } = lease.resolved
+  if (!agent) throw new Error('Missing autotagger agent prompt on lease')
   return runAutotaggerAgentLoop({
+    prompt: agent.prompt,
+    promptVersionId: agent.promptVersionId,
     input: await buildAutotaggerAgentInput({
       state,
       appliedTopicNames,
@@ -119,7 +120,8 @@ async function runAgent(
         request,
         callTurn: dependencies.callTurn,
         agentSlug: AUTOTAGGER_AGENT_SLUG,
-        selection: dependencies.selection,
+        selection: configuration.selection,
+        promptVersionId: agent.promptVersionId,
         postId: lease.subject.postId,
         classifierRunId: lease.runId,
         signal,
@@ -159,7 +161,7 @@ export async function executeAutotaggerAgentRun(
     maxAttempts: number
     signal: AbortSignal
   },
-  dependencies: AutotaggerAgentDependencies,
+  dependencies: AutotaggerAgentDependencies = {},
 ): Promise<ClassifierRunExecution> {
   const { adapter, lease, maxAttempts, signal } = input
   if (!Number.isInteger(maxAttempts) || maxAttempts <= 0)

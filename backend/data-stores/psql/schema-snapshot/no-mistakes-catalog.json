@@ -158,11 +158,11 @@
     "classifier_candidate_kinds": {
       "values": ["topic", "story", "community_prompt"]
     },
-    "classifier_model_providers": {
-      "values": ["typesafe", "openai"]
+    "classifier_model_classes": {
+      "values": ["claude/haiku", "openai/luna"]
     },
     "classifier_primitives": {
-      "values": ["noul", "choice", "score", "agent"]
+      "values": ["noul", "choice", "score", "agent", "generate"]
     },
     "classifier_retention_sweeps": {
       "values": [
@@ -1939,7 +1939,7 @@
       "returnsSet": false
     },
     "fn_reject_classifier_run()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_classifier_run()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF OLD.id IS DISTINCT FROM NEW.id\n    OR OLD.classifier_id IS DISTINCT FROM NEW.classifier_id\n    OR OLD.post_id IS DISTINCT FROM NEW.post_id\n    OR OLD.rss_feed_item_id IS DISTINCT FROM NEW.rss_feed_item_id\n    OR OLD.input_sha256 IS DISTINCT FROM NEW.input_sha256\n    OR OLD.configuration_json::text IS DISTINCT FROM NEW.configuration_json::text\n    OR OLD.configuration_sha256 IS DISTINCT FROM NEW.configuration_sha256\n    OR OLD.shared_actor_user_id IS DISTINCT FROM NEW.shared_actor_user_id\n    OR OLD.community_identity_id IS DISTINCT FROM NEW.community_identity_id\n    OR OLD.decision_batch_id IS DISTINCT FROM NEW.decision_batch_id THEN\n    RAISE EXCEPTION 'classifier run identity is immutable' USING ERRCODE = '23514';\n  END IF;\n  IF OLD.provider_attempts_started > NEW.provider_attempts_started\n    OR OLD.sweep_enqueue_count > NEW.sweep_enqueue_count\n    OR (OLD.terminal_failed_at IS NOT NULL AND (\n      OLD.terminal_failed_at IS DISTINCT FROM NEW.terminal_failed_at\n      OR OLD.terminal_failure_kind IS DISTINCT FROM NEW.terminal_failure_kind\n    ))\n    OR (OLD.superseded_at IS NOT NULL AND NEW.superseded_at IS NOT NULL\n      AND OLD.superseded_at IS DISTINCT FROM NEW.superseded_at) THEN\n    RAISE EXCEPTION 'classifier run outcome is immutable' USING ERRCODE = '23514';\n  END IF;\n  IF (OLD.outcomes_persisted_at IS NOT NULL\n      AND OLD.outcomes_persisted_at IS DISTINCT FROM NEW.outcomes_persisted_at)\n    OR (OLD.completed_at IS NOT NULL\n      AND OLD.completed_at IS DISTINCT FROM NEW.completed_at)\n    OR (OLD.superseded_at IS NOT NULL AND (\n      OLD.outcomes_persisted_at IS DISTINCT FROM NEW.outcomes_persisted_at\n      OR OLD.completed_at IS DISTINCT FROM NEW.completed_at\n    )) THEN\n    RAISE EXCEPTION 'classifier run phase is immutable' USING ERRCODE = '23514';\n  END IF;\n  RETURN NEW;\nEND $function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_classifier_run()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF OLD.id IS DISTINCT FROM NEW.id\n    OR OLD.classifier_id IS DISTINCT FROM NEW.classifier_id\n    OR OLD.prompt_version_id IS DISTINCT FROM NEW.prompt_version_id\n    OR OLD.resolved_provider IS DISTINCT FROM NEW.resolved_provider\n    OR OLD.resolved_model IS DISTINCT FROM NEW.resolved_model\n    OR OLD.post_id IS DISTINCT FROM NEW.post_id\n    OR OLD.rss_feed_item_id IS DISTINCT FROM NEW.rss_feed_item_id\n    OR OLD.input_sha256 IS DISTINCT FROM NEW.input_sha256\n    OR OLD.configuration_json::text IS DISTINCT FROM NEW.configuration_json::text\n    OR OLD.configuration_sha256 IS DISTINCT FROM NEW.configuration_sha256\n    OR OLD.shared_actor_user_id IS DISTINCT FROM NEW.shared_actor_user_id\n    OR OLD.community_identity_id IS DISTINCT FROM NEW.community_identity_id\n    OR OLD.decision_batch_id IS DISTINCT FROM NEW.decision_batch_id THEN\n    RAISE EXCEPTION 'classifier run identity is immutable' USING ERRCODE = '23514';\n  END IF;\n  IF OLD.provider_attempts_started > NEW.provider_attempts_started\n    OR OLD.sweep_enqueue_count > NEW.sweep_enqueue_count\n    OR (OLD.terminal_failed_at IS NOT NULL AND (\n      OLD.terminal_failed_at IS DISTINCT FROM NEW.terminal_failed_at\n      OR OLD.terminal_failure_kind IS DISTINCT FROM NEW.terminal_failure_kind\n    ))\n    OR (OLD.superseded_at IS NOT NULL AND NEW.superseded_at IS NOT NULL\n      AND OLD.superseded_at IS DISTINCT FROM NEW.superseded_at) THEN\n    RAISE EXCEPTION 'classifier run outcome is immutable' USING ERRCODE = '23514';\n  END IF;\n  IF (OLD.outcomes_persisted_at IS NOT NULL\n      AND OLD.outcomes_persisted_at IS DISTINCT FROM NEW.outcomes_persisted_at)\n    OR (OLD.completed_at IS NOT NULL\n      AND OLD.completed_at IS DISTINCT FROM NEW.completed_at)\n    OR (OLD.superseded_at IS NOT NULL AND (\n      OLD.outcomes_persisted_at IS DISTINCT FROM NEW.outcomes_persisted_at\n      OR OLD.completed_at IS DISTINCT FROM NEW.completed_at\n    )) THEN\n    RAISE EXCEPTION 'classifier run phase is immutable' USING ERRCODE = '23514';\n  END IF;\n  RETURN NEW;\nEND $function$\n",
       "returnsSet": false
     },
     "fn_reject_community_prompt_result_configuration()": {
@@ -14676,6 +14676,10 @@
         "chk_classifier_prompt_versions__lifecycle": {
           "definition": "CHECK (((deactivated_at IS NULL) OR ((activated_at IS NOT NULL) AND (deactivated_at >= activated_at))))",
           "validated": true
+        },
+        "chk_classifier_prompt_versions__priced_model": {
+          "definition": "CHECK ((((model_class = 'claude/haiku'::classifier_model_classes) AND (COALESCE(NULLIF(btrim(model_version), ''::text), '5.5'::text) = '5.5'::text)) OR ((model_class = 'openai/luna'::classifier_model_classes) AND (COALESCE(NULLIF(btrim(model_version), ''::text), '6'::text) = '6'::text))))",
+          "validated": true
         }
       },
       "columns": {
@@ -14789,10 +14793,10 @@
           "nullable": false,
           "ordinalPosition": 1
         },
-        "model_name": {
+        "model_class": {
           "collation": null,
-          "comment": "Provider model identifier used by this revision.",
-          "dataType": "text",
+          "comment": "Priced provider and model family.",
+          "dataType": "classifier_model_classes",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
@@ -14800,15 +14804,15 @@
           "nullable": false,
           "ordinalPosition": 4
         },
-        "model_provider": {
+        "model_version": {
           "collation": null,
-          "comment": "Transport/provider identifier used by this revision.",
-          "dataType": "classifier_model_providers",
+          "comment": "Optional release pin. Blank or NULL selects the newest priced release at call time.",
+          "dataType": "text",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": false,
+          "nullable": true,
           "ordinalPosition": 5
         },
         "prompt": {
@@ -15126,7 +15130,7 @@
           "definition": "CREATE TRIGGER trigger_classifier_prompt_versions_activation_lifecycle BEFORE UPDATE ON public.classifier_prompt_versions FOR EACH ROW EXECUTE FUNCTION fn_reject_classifier_activation_lifecycle()"
         },
         "trigger_classifier_prompt_versions_identity_immutable": {
-          "definition": "CREATE TRIGGER trigger_classifier_prompt_versions_identity_immutable BEFORE UPDATE OF id, classifier_id, prompt, model_name, model_provider, default_lower_threshold, default_upper_threshold ON public.classifier_prompt_versions FOR EACH ROW WHEN ((((((((old.id IS DISTINCT FROM new.id) OR (old.classifier_id IS DISTINCT FROM new.classifier_id)) OR (old.prompt IS DISTINCT FROM new.prompt)) OR (old.model_name IS DISTINCT FROM new.model_name)) OR (old.model_provider IS DISTINCT FROM new.model_provider)) OR (old.default_lower_threshold IS DISTINCT FROM new.default_lower_threshold)) OR (old.default_upper_threshold IS DISTINCT FROM new.default_upper_threshold))) EXECUTE FUNCTION fn_reject_mutation()"
+          "definition": "CREATE TRIGGER trigger_classifier_prompt_versions_identity_immutable BEFORE UPDATE OF id, classifier_id, prompt, model_class, model_version, default_lower_threshold, default_upper_threshold ON public.classifier_prompt_versions FOR EACH ROW WHEN ((((((((old.id IS DISTINCT FROM new.id) OR (old.classifier_id IS DISTINCT FROM new.classifier_id)) OR (old.prompt IS DISTINCT FROM new.prompt)) OR (old.model_class IS DISTINCT FROM new.model_class)) OR (old.model_version IS DISTINCT FROM new.model_version)) OR (old.default_lower_threshold IS DISTINCT FROM new.default_lower_threshold)) OR (old.default_upper_threshold IS DISTINCT FROM new.default_upper_threshold))) EXECUTE FUNCTION fn_reject_mutation()"
         },
         "trigger_classifier_prompt_versions_updated_at": {
           "definition": "CREATE TRIGGER trigger_classifier_prompt_versions_updated_at BEFORE UPDATE ON public.classifier_prompt_versions FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
@@ -16884,6 +16888,10 @@
           "definition": "CHECK (((completed_at IS NULL) OR ((outcomes_persisted_at IS NOT NULL) AND (outcomes_persisted_at <= completed_at))))",
           "validated": true
         },
+        "chk_classifier_runs__resolved_model": {
+          "definition": "CHECK ((num_nonnulls(prompt_version_id, resolved_provider, resolved_model) = ANY (ARRAY[0, 3])))",
+          "validated": true
+        },
         "chk_classifier_runs__terminal_failure": {
           "definition": "CHECK ((((terminal_failure_kind IS NULL) = (terminal_failed_at IS NULL)) AND ((terminal_failed_at IS NULL) OR (completed_at IS NULL))))",
           "validated": true
@@ -16902,6 +16910,10 @@
         },
         "classifier_runs_provider_attempts_started_check": {
           "definition": "CHECK ((provider_attempts_started >= 0))",
+          "validated": true
+        },
+        "classifier_runs_resolved_model_check": {
+          "definition": "CHECK ((btrim(resolved_model) <> ''::text))",
           "validated": true
         },
         "classifier_runs_sweep_enqueue_count_check": {
@@ -16934,7 +16946,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 12
         },
         "completed_at": {
           "collation": null,
@@ -16945,7 +16957,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 20
+          "ordinalPosition": 22
         },
         "configuration_json": {
           "collation": null,
@@ -16956,7 +16968,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 7
+          "ordinalPosition": 9
         },
         "configuration_sha256": {
           "collation": null,
@@ -16967,7 +16979,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 8
+          "ordinalPosition": 10
         },
         "created_at": {
           "collation": null,
@@ -16978,18 +16990,18 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 22
+          "ordinalPosition": 24
         },
         "decision_batch_id": {
           "collation": null,
-          "comment": "Concrete same-subject C3 batch reserved before provider execution; NULL for local-only work.",
+          "comment": "Concrete same-subject C3 batch reserved before provider execution; NULL for local-only and agent work.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 13
         },
         "id": {
           "collation": null,
@@ -17011,7 +17023,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 6
+          "ordinalPosition": 8
         },
         "lease_expires_at": {
           "collation": null,
@@ -17022,7 +17034,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 18
+          "ordinalPosition": 20
         },
         "lease_token": {
           "collation": null,
@@ -17033,7 +17045,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 16
+          "ordinalPosition": 18
         },
         "leased_at": {
           "collation": null,
@@ -17044,7 +17056,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 17
+          "ordinalPosition": 19
         },
         "outcomes_persisted_at": {
           "collation": null,
@@ -17055,7 +17067,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 19
+          "ordinalPosition": 21
         },
         "post_id": {
           "collation": null,
@@ -17066,11 +17078,11 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 4
+          "ordinalPosition": 6
         },
         "prompt_version_id": {
           "collation": null,
-          "comment": "Concrete prompt-version relation for remote classifier work; NULL for promptless agent work.",
+          "comment": "Prompt revision for a classifier or agent call. NULL for local-only work.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
@@ -17088,7 +17100,29 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 12
+          "ordinalPosition": 14
+        },
+        "resolved_model": {
+          "collation": null,
+          "comment": "Concrete priced model selected for this run, even if the prompt tracks the latest version.",
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5
+        },
+        "resolved_provider": {
+          "collation": null,
+          "comment": "Provider selected for this run at reservation, before any call is billed.",
+          "dataType": "ai_model_providers",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 4
         },
         "rss_feed_item_id": {
           "collation": null,
@@ -17099,7 +17133,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 5
+          "ordinalPosition": 7
         },
         "shared_actor_user_id": {
           "collation": null,
@@ -17110,7 +17144,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 9
+          "ordinalPosition": 11
         },
         "superseded_at": {
           "collation": null,
@@ -17121,7 +17155,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 21
+          "ordinalPosition": 23
         },
         "sweep_enqueue_count": {
           "collation": null,
@@ -17132,7 +17166,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 13
+          "ordinalPosition": 15
         },
         "terminal_failed_at": {
           "collation": null,
@@ -17143,7 +17177,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 15
+          "ordinalPosition": 17
         },
         "terminal_failure_kind": {
           "collation": null,
@@ -17154,7 +17188,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 14
+          "ordinalPosition": 16
         },
         "updated_at": {
           "collation": null,
@@ -17165,7 +17199,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 23
+          "ordinalPosition": 25
         }
       },
       "comment": "One classifier/subject/content/configuration run receipt shared by every fixed classifier; C3 and C4 retain remote results and votes.",

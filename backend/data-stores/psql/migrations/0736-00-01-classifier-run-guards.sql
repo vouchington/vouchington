@@ -23,6 +23,9 @@ RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF OLD.id IS DISTINCT FROM NEW.id
     OR OLD.classifier_id IS DISTINCT FROM NEW.classifier_id
+    OR OLD.prompt_version_id IS DISTINCT FROM NEW.prompt_version_id
+    OR OLD.resolved_provider IS DISTINCT FROM NEW.resolved_provider
+    OR OLD.resolved_model IS DISTINCT FROM NEW.resolved_model
     OR OLD.post_id IS DISTINCT FROM NEW.post_id
     OR OLD.rss_feed_item_id IS DISTINCT FROM NEW.rss_feed_item_id
     OR OLD.input_sha256 IS DISTINCT FROM NEW.input_sha256

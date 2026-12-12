@@ -44,8 +44,6 @@ type RunRow = {
   latency_milliseconds_total: number
   latency_milliseconds_max: number | null
   latency_samples: number
-  ledger_provider: string | null
-  ledger_model: string | null
   local_detector: string | null
 }
 
@@ -87,9 +85,8 @@ export async function readClassifierRunUsage(
       run.community_identity_id,
       run.decision_batch_id AS batch_id,
       run.prompt_version_id,
-      -- An agent run has no prompt version: its provider and model are what the ledger billed.
-      COALESCE(prompt.model_provider::text, usage.ledger_provider) AS provider,
-      COALESCE(prompt.model_name, usage.ledger_model) AS model,
+      run.resolved_provider::text AS provider,
+      run.resolved_model AS model,
       batch.scope_category,
       batch.scope_community_id,
       (SELECT count(*)::int FROM classifier_decision_calls call
@@ -124,13 +121,10 @@ export async function readClassifierRunUsage(
       usage.latency_milliseconds_total,
       usage.latency_milliseconds_max,
       usage.latency_samples,
-      usage.ledger_provider,
-      usage.ledger_model,
       local_outcome.detector AS local_detector
     FROM classifier_runs run
     JOIN classifiers classifier ON classifier.id = run.classifier_id
     LEFT JOIN classifier_decision_batches batch ON batch.id = run.decision_batch_id
-    LEFT JOIN classifier_prompt_versions prompt ON prompt.id = run.prompt_version_id
     LEFT JOIN post_classifier_local_outcomes local_outcome ON local_outcome.run_id = run.id
     CROSS JOIN LATERAL (
       SELECT count(*)::int AS provider_calls,
@@ -142,9 +136,7 @@ export async function readClassifierRunUsage(
         COALESCE(sum(ledger.cost_microunits), 0)::text AS cost_microunits,
         COALESCE(sum(ledger.latency_milliseconds), 0)::float8 AS latency_milliseconds_total,
         max(ledger.latency_milliseconds) AS latency_milliseconds_max,
-        count(ledger.latency_milliseconds)::int AS latency_samples,
-        min(ledger.model_provider::text) AS ledger_provider,
-        min(ledger.model) AS ledger_model
+        count(ledger.latency_milliseconds)::int AS latency_samples
       FROM ai_usage_records ledger
       WHERE ledger.classifier_run_identity_id = run.id AND ledger.id >= ${ledgerLowerBound}
     ) usage

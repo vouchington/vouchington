@@ -98,11 +98,17 @@ owns completion-time permissions and effects.
 
 ## Provider and removal boundaries
 
-Fixed classifiers use OpenAI Decisions through the structured-decision boundary, with Jev retained as a per-classifier fallback; the local C5 detector performs
-no provider call. The retained focused agents (appeal resolution, dispute resolution, report
-judgement and story-post summarization) use the model provider layer, where each service's setting
-selects Anthropic or OpenAI directly. Their terminal provider metadata settles
-usage directly, outside direct OpenAI background-response recovery.
+Fixed classifiers use OpenAI Decisions through the structured-decision boundary. The local C5
+detector performs no provider call. Each prompt revision owns a model class and an optional
+version. A blank version selects the newest priced release in that family at dispatch. Publishing
+a revision is the way to change the prompt or model.
+
+C7 and story-post generation read their active revision from the primary database. Each call
+records the revision and resolved model alongside the provider's actual model in the usage
+ledger. The story post also records which revision and model produced its current summary.
+A retry that only requeues moderation or embedding keeps the original attribution. Services
+without versioned prompts, including appeal resolution, dispute resolution and report judgement,
+use the developer's `ai-model-routing` setting.
 
 ## Evidence and measurement
 

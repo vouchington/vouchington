@@ -3,8 +3,8 @@ import { MODERATION_CLEANUP_KINDS } from '@voucha/types/entities/moderation-rete
 
 export const EXISTING_FINITE_VALUES = {
   classifier_candidate_kinds: ['topic', 'story', 'community_prompt'],
-  classifier_model_providers: ['typesafe', 'openai'],
-  classifier_primitives: ['noul', 'choice', 'score', 'agent'],
+  classifier_model_classes: ['claude/haiku', 'openai/luna'],
+  classifier_primitives: ['noul', 'choice', 'score', 'agent', 'generate'],
   community_automod_actions: ['record_only', 'review_queue', 'unpublish'],
   import_entity_types: ['topic', 'rss_feed'],
   list_visibilities: ['private', 'unlisted', 'public'],

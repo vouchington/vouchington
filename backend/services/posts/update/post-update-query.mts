@@ -15,6 +15,7 @@ import assert from 'http-assert'
 export async function writePostUpdates(params: {
   changed: boolean
   contentChanged: boolean
+  hasAiSummaryUpdate: boolean
   creator: PrivateUser
   changes: UpdatePostChanges
   query: TransactionQuery
@@ -46,6 +47,13 @@ export async function writePostUpdates(params: {
   const { rowCount } = await query(updateQuery)
   if (changes.is_anonymous !== undefined) {
     assert(rowCount, 422, 'Experiences in a series must keep the same anonymity')
+  }
+  if (params.hasAiSummaryUpdate && post.post_type === 'story') {
+    // Only the current summary loses attribution. The original call stays in the usage ledger.
+    await query(sql`/* clearEditedStorySummaryGeneration */
+      UPDATE story_posts SET prompt_version_id = NULL, resolved_model = NULL
+      WHERE post_id = ${post.id}
+    `)
   }
   if (hasStructuredDataUpdates && post.post_type === 'experience') {
     await persistExperience(

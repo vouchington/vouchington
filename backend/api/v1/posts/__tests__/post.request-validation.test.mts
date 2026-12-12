@@ -7,7 +7,13 @@ import {
   getContributionAdmissionConsumptionCountForTest,
   getContributionAdmissionReservationStateForTest,
   insertTestPost,
+  insertTestPostStory,
+  insertTestStory,
 } from '@voucha/test-helpers'
+
+import { getActiveAgentPrompt } from '@services/classifiers/agent-prompt'
+import { updateStoryPostAgentResult } from '@services/posts/update-story-post-agent-result'
+import { readStoryPostGeneration } from '@voucha/test-helpers/entities/post-stories'
 
 describe('post request validation', () => {
   it('preserves the coded 400 for a malformed Idempotency-Key', async () => {
@@ -118,6 +124,37 @@ describe('post request validation', () => {
     expect(
       (await request.get(`/api/v1/posts/${postId}`).expect(200)).body.post.ai_summary_markdown,
     ).toBe('Administrator supplied summary.')
+  })
+
+  it('clears story generation attribution only when an administrator replaces the summary', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const story = await insertTestStory()
+    const postId = await insertTestPost({
+      title: 'Generated story',
+      slug: `story-${crypto.randomUUID()}`,
+      createdById: admin.id,
+      postType: 'story',
+      markdown: '',
+    })
+    await insertTestPostStory(postId, story.id, admin.id)
+    const { promptVersionId, selection } = await getActiveAgentPrompt('story-post')
+    await updateStoryPostAgentResult(postId, '', 'Generated summary.', {
+      promptVersionId,
+      resolvedModel: selection.model,
+    })
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    const path = `/api/v1/posts/${postId}`
+    await request.patch(path).send({ ai_summary_markdown: 'Generated summary.' }).expect(200)
+    expect(await readStoryPostGeneration(postId)).toEqual({
+      prompt_version_id: promptVersionId,
+      resolved_model: selection.model,
+    })
+    await request.patch(path).send({ ai_summary_markdown: 'Corrected summary.' }).expect(200)
+    expect(await readStoryPostGeneration(postId)).toEqual({
+      prompt_version_id: null,
+      resolved_model: null,
+    })
   })
 
   it('returns 403 for a non-admin ai_summary_markdown update before malformed diagnostics', async () => {
