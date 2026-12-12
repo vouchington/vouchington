@@ -1,0 +1,25 @@
+import { HOUSEHOLD_LIMIT_SCENARIO_IDS } from './household-limit-scenario-ids.mts'
+
+export const READ_PATHS_SCENARIO_IDS: readonly string[] = [
+  ...HOUSEHOLD_LIMIT_SCENARIO_IDS,
+  'feed-posts-batch',
+  'rss-public-post-snapshots-first',
+  'rss-public-post-snapshots-continuation',
+  'rss-public-post-snapshots-absent',
+  'feed-shared-by-users-batch',
+  'individual-cards-page',
+  'profile-links',
+  'profile-links-at-cap',
+  'post-and-creator-bookmarks',
+  'post-and-creator-bookmarks-at-cap',
+  'point-valuations-page',
+  'spending-categories-page',
+  'rewards-program-statuses-page',
+  'post-communities-batch',
+  'post-elections-batch',
+  'post-elections-batch-at-cap',
+  'profile-posts-page',
+  'rss-item-and-feed-bookmarks-at-cap',
+  'user-profile-metrics',
+  'profile-post-type-counts',
+]

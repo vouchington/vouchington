@@ -1,8 +1,8 @@
-import { MEMBERSHIP_COLLISION_REVIEW_SCENARIO_IDS } from './membership-collision-review-scenario-ids.mts'
-import { REFERRAL_VALIDATION_SCENARIO_IDS } from './referral-validation-scenario-ids.mts'
 import { VOTE_SCORE_SCENARIO_IDS } from './vote-score-scenario-ids.mts'
+import { REFERRAL_VALIDATION_SCENARIO_IDS } from './referral-validation-scenario-ids.mts'
+import { MEMBERSHIP_COLLISION_REVIEW_SCENARIO_IDS } from './membership-collision-review-scenario-ids.mts'
 
-export const EMBEDDINGS_CAPACITY_SCENARIO_IDS: readonly string[] = [
+export const EMBEDDINGS_PAYMENTS_SCENARIO_IDS: readonly string[] = [
   ...VOTE_SCORE_SCENARIO_IDS,
   'post-discovery-community-new-first',
   'post-discovery-community-new-continuation',
@@ -106,30 +106,4 @@ export const EMBEDDINGS_CAPACITY_SCENARIO_IDS: readonly string[] = [
   'topic-link-count-sort',
   'topic-link-count-cursor',
   'topic-link-count-live-eligibility',
-  'rss-unmapped-categories-at-cap',
-  'rss-unmapped-categories-all-at-cap',
-  'rss-latest-successful-crawl-at-cap',
-  'rss-hacker-news-url-flag-page-at-cap',
-  'rss-hacker-news-repair-flag-page-at-cap',
-  'rss-followed-feed-hydration-at-cap',
-  'rss-recent-feed-type-filter-at-cap',
-  'rss-item-feed-hydration-at-cap',
-  'rss-story-preview-feed-batch-at-cap',
-  'rss-semantic-search-at-cap',
-  'topic-merge-parent-preflight-at-cap',
-  'topic-merge-compatibility-preflight-at-cap',
-  'topic-merge-priority-preflight-at-cap',
-  'notification-push-recovery-at-cap',
-  'web-push-subscriptions-at-cap',
-  'rss-hard-delete-crawls-at-cap',
-  'recently-viewed-rss-item-types-at-cap',
-  'rss-category-source-first-at-cap',
-  'rss-category-source-after-at-cap',
-  'topic-merge-alias-move-at-cap',
-  'topic-merge-alias-repoint-unlinks-at-cap',
-  'notification-rss-hydration-at-cap',
-  'rss-mapped-topics-at-cap',
-  'top-hashtags-sparse-substring',
-  'topic-merge-alias-move-tail-at-cap',
-  'topic-merge-alias-snapshot-tail-at-cap',
 ]

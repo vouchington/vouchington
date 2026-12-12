@@ -1,12 +1,7 @@
 import { COMMENT_PARTITIONED_SCENARIO_IDS } from './comment-scenario-ids.mts'
 import { CRITICAL_ALERT_SCENARIO_IDS } from './critical-alert-scenario-ids.mts'
 import { HACKER_NEWS_SCALE_SCENARIO_IDS } from './hacker-news-scale-scenario-ids.mts'
-import { COPYRIGHT_RECOVERY_SCENARIO_IDS } from './scenario-manifest-copyright-recovery.mts'
-import { EMBEDDINGS_CAPACITY_SCENARIO_IDS } from './scenario-manifest-embeddings-capacity.mts'
-import { FEEDS_SEARCH_SCENARIO_IDS } from './scenario-manifest-feeds-search.mts'
-import { NOTIFICATIONS_MEMBERSHIPS_SCENARIO_IDS } from './scenario-manifest-notifications-memberships.mts'
-import { POSTS_MODERATION_SCENARIO_IDS } from './scenario-manifest-posts-moderation.mts'
-import { TOPICS_RETENTION_SCENARIO_IDS } from './scenario-manifest-topics-retention.mts'
+import { DOMAIN_SCENARIO_IDS } from './domain-scenario-ids.mts'
 import { assertScenarioManifest } from './scenario-manifest-check.mts'
 
 // Each ordinary job restores the seed once and runs these domains in order.
@@ -66,15 +61,21 @@ export const FIXED_SHARD_SCENARIO_IDS: Readonly<Record<FixedExplainShard, readon
   'hn-scale': HN_SCALE_SHARD_SCENARIO_IDS,
 }
 
-export const SHARD_SCENARIO_IDS: Readonly<Record<ExplainShard, readonly string[]>> = {
-  'feeds-search': FEEDS_SEARCH_SCENARIO_IDS,
-  'posts-moderation': POSTS_MODERATION_SCENARIO_IDS,
-  'copyright-recovery': COPYRIGHT_RECOVERY_SCENARIO_IDS,
-  'topics-retention': TOPICS_RETENTION_SCENARIO_IDS,
-  'notifications-memberships': NOTIFICATIONS_MEMBERSHIPS_SCENARIO_IDS,
-  'embeddings-capacity': EMBEDDINGS_CAPACITY_SCENARIO_IDS,
-  ...FIXED_SHARD_SCENARIO_IDS,
+type OrdinaryAssignments = Readonly<Record<OrdinaryExplainShard, readonly ExplainDomain[]>>
+
+export function composeShardScenarioIds(
+  assignments: OrdinaryAssignments,
+): Readonly<Record<ExplainShard, readonly string[]>> {
+  const ordinary = Object.fromEntries(
+    ORDINARY_EXPLAIN_SHARDS.map(shard => [
+      shard,
+      assignments[shard].flatMap(domain => DOMAIN_SCENARIO_IDS[domain]),
+    ]),
+  ) as Record<OrdinaryExplainShard, readonly string[]>
+  return { ...ordinary, ...FIXED_SHARD_SCENARIO_IDS }
 }
+
+export const SHARD_SCENARIO_IDS = composeShardScenarioIds(ORDINARY_SHARD_DOMAINS)
 
 /** An unset shard runs everything, as local runs do. */
 export function parseExplainShard(value: string | undefined): ExplainShard | undefined {
