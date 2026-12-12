@@ -21,6 +21,15 @@ const request = {
 const name = 'projects/123456/locations/us/batchPredictionJobs/text-job'
 
 describe('Gemini text batches', () => {
+  it('rejects empty and oversized inputs before uploading', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    const requests = new Map<string, GenerateJsonRequest<unknown>>()
+    const batch = { id: randomUUID(), model, requests }
+    await expect(submitGeminiTextBatch(batch)).rejects.toThrow('request count')
+    requests.set('large', { ...request, input: 'x'.repeat(8 * 1024 * 1024) })
+    await expect(submitGeminiTextBatch(batch)).rejects.toThrow('byte limit')
+  })
+
   it.each([
     ['JOB_STATE_PARTIALLY_SUCCEEDED', 'completed_at'],
     ['JOB_STATE_CANCELLED', 'cancelled_at'],
