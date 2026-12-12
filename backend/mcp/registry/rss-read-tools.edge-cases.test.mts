@@ -10,6 +10,7 @@ import {
   followUser,
   insertTestReferralProgram,
   insertTestUserReferralProgramLink,
+  setRssFeedItemMediaType,
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { describe, expect, it } from 'vitest'
@@ -36,6 +37,25 @@ describe('MCP RSS and feed edge contracts', () => {
       ['rss-feed-items:read'],
     )
     expect(excluded.results).toEqual([])
+  })
+
+  it('forwards media_type to read_feed rss_items', async () => {
+    const reader = { ...(await createTestUser()), membership_plan: null }
+    const topic = await createTestTopic()
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    await followRssFeed(reader, feedId)
+    const audio = await createTestRssFeedItemWithUrl(feedId)
+    await setRssFeedItemMediaType(audio.id, 'audio')
+    const article = await createTestRssFeedItemWithUrl(feedId)
+
+    const feed = await callStructuredMcpTool(
+      reader,
+      'read_feed',
+      optionArgs('rss_items', { feed_type: 'follow_rss_feeds', media_type: ['audio'] }),
+      ['feeds:read'],
+    )
+    expect(feed.results).toContainEqual(expect.objectContaining({ entity_id: audio.id }))
+    expect(feed.results).not.toContainEqual(expect.objectContaining({ entity_id: article.id }))
   })
 
   it('keeps followed RSS items visible with a stale community filter like REST', async () => {
