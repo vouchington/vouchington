@@ -28,7 +28,8 @@ export const processBatch = async (batchId: string): Promise<void> => {
     return
   }
   if (persistedBatch.failed_at !== null || persistedBatch.cancelled_at !== null) {
-    await cleanupBatchMembership(batchId)
+    // Duplicate polls must preserve failed ingestion memberships until batch retention.
+    if (persistedBatch.cancelled_at !== null) await cleanupBatchMembership(batchId)
     return
   }
 

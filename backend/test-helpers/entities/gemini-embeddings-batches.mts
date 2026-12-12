@@ -25,6 +25,7 @@ export async function insertTestEmbeddingsBatch(
     urlId?: string | null
     crawlId?: string | null
     records?: number
+    failedAt?: Date
     completedAt?: Date | null
     submittedAt?: Date | null
     inProgressAt?: Date | null
@@ -60,7 +61,7 @@ export async function insertTestEmbeddingsBatch(
     data.inProgressAt !== undefined ? data.inProgressAt : hasPastInProgress ? now : null
   const completed_at =
     data.completedAt !== undefined ? data.completedAt : column === 'completed_at' ? now : null
-  const failed_at = column === 'failed_at' ? now : null
+  const failed_at = column === 'failed_at' ? (data.failedAt ?? now) : null
   const cancelled_at = column === 'cancelled_at' ? now : null
 
   const job_name = data.jobName !== undefined ? data.jobName : null

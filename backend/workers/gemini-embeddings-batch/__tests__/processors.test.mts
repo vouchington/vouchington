@@ -56,7 +56,7 @@ describe('processBatchPolling', () => {
 
     await expect(processBatchPolling(id)).rejects.toThrow(`Batch not found: ${id}`)
   })
-  it('uses the final queue attempt to fail result downloads and remove membership', async () => {
+  it('uses the final queue attempt to fail result downloads and retain membership for backoff', async () => {
     const id = batchId()
     const topic = await createTestTopic({ name: `Ingestion ${id}` })
     const jobName = `projects/123456/locations/us/batchPredictionJobs/${id}`
@@ -93,7 +93,7 @@ describe('processBatchPolling', () => {
     expect(await getTestBatchEntities(id)).toHaveLength(1)
     await expect(processBatchPolling(id, true)).rejects.toThrow('result ingestion failed')
     expect(await getTestBatchSummary(id)).toMatchObject({ status: 'failed' })
-    expect(await getTestBatchEntities(id)).toEqual([])
+    expect(await getTestBatchEntities(id)).toHaveLength(1)
   })
   it('validates every pinned output before applying any entity vector', async () => {
     const id = batchId()
