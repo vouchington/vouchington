@@ -51,6 +51,7 @@ describe('signed UUIDv4 session identifiers are rejected', () => {
             did: legacyDid,
             sid: legacySid,
             uid: user.id,
+            client: 'native',
           }),
         })
 
@@ -70,7 +71,7 @@ describe('signed UUIDv4 session identifiers are rejected', () => {
           .get('/api/v1/auth/sessions')
           .set('Cookie', [
             `dt=${await signLegacyDeviceJwt({ did: legacyDid })}`,
-            `st=${await signLegacySessionJwt({ did: legacyDid, sid: legacySid, uid: user.id })}`,
+            `st=${await signLegacySessionJwt({ did: legacyDid, sid: legacySid, uid: user.id, client: 'native' })}`,
           ])
           .expect(401)
 

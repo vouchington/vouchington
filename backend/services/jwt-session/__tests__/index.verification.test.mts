@@ -130,7 +130,7 @@ describe('index.verification', () => {
         },
       )
       const forgedUserSessionToken = await signSessionJwt(
-        { did, sid, uid },
+        { did, sid, uid, client: 'web' },
         {
           env: privateEnv,
           issuer: EDGE_ANON_SESSION_JWT_ISSUER,

@@ -99,7 +99,7 @@ describe('web session authority', () => {
     const did = v7()
     const deviceToken = await signDeviceJwt({ did }, { expiresIn: '30 days' })
     const sessionToken = await signSessionJwt(
-      { did, sid: v7(), uid: user.id },
+      { did, sid: v7(), uid: user.id, client: 'web' },
       { expiresIn: '2 days' },
     )
     await expect(verifyDeviceAndSessionTokens({ deviceToken, sessionToken })).resolves.toBe(false)

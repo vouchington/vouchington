@@ -36,7 +36,7 @@ async function signRawJwt({
 }
 
 describe('jwt.mts', () => {
-  const makeIds = () => ({ did: uuidv7(), sid: uuidv7(), uid: uuidv7() })
+  const makeIds = () => ({ did: uuidv7(), sid: uuidv7(), uid: uuidv7(), client: 'native' as const })
 
   describe('decodeSessionJwt', () => {
     it('returns decoded payload for valid token', async () => {
@@ -179,7 +179,7 @@ describe('jwt.mts', () => {
     it('signs and verifies session token successfully', async () => {
       const key = await generatePrivateJwk('session-key-1')
       const env = { VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: encodeJwkSetForEnv([key]) }
-      const payload = { did: uuidv7(), sid: uuidv7(), uid: uuidv7() }
+      const payload = makeIds()
 
       const token = await signSessionJwt(payload, { env, mode: 'test', expiresIn: '1h' })
       expect(typeof token).toBe('string')
@@ -193,7 +193,7 @@ describe('jwt.mts', () => {
     })
 
     it('throws error if no signing key is configured', async () => {
-      const payload = { did: uuidv7(), sid: uuidv7(), uid: uuidv7() }
+      const payload = makeIds()
       const key = await generatePrivateJwk('session-key-1')
       const publicJwk = { ...key }
       delete publicJwk.d
@@ -214,18 +214,15 @@ describe('jwt.mts', () => {
     })
 
     it.each([
-      ['missing did', { sid: uuidv7(), uid: uuidv7() }],
-      ['missing sid', { did: uuidv7(), uid: uuidv7() }],
-      ['missing uid', { did: uuidv7(), sid: uuidv7() }],
-      ['empty uid', { did: uuidv7(), sid: uuidv7(), uid: '' }],
-      ['invalid roles', { did: uuidv7(), sid: uuidv7(), uid: uuidv7(), rol: [1] }],
-      ['invalid max profile level', { did: uuidv7(), sid: uuidv7(), uid: uuidv7(), mpl: 1 }],
-      ['invalid trust tier', { did: uuidv7(), sid: uuidv7(), uid: uuidv7(), tt: '1' }],
-      ['invalid recheck timestamp', { did: uuidv7(), sid: uuidv7(), uid: uuidv7(), rca: '1' }],
-      [
-        'invalid session check timestamp',
-        { did: uuidv7(), sid: uuidv7(), uid: uuidv7(), sca: '1' },
-      ],
+      ['missing did', { sid: uuidv7(), uid: uuidv7(), client: 'native' as const }],
+      ['missing sid', { did: uuidv7(), uid: uuidv7(), client: 'native' as const }],
+      ['missing uid', { did: uuidv7(), sid: uuidv7(), client: 'native' }],
+      ['empty uid', { ...makeIds(), uid: '' }],
+      ['invalid roles', { ...makeIds(), rol: [1] }],
+      ['invalid max profile level', { ...makeIds(), mpl: 1 }],
+      ['invalid trust tier', { ...makeIds(), tt: '1' }],
+      ['invalid recheck timestamp', { ...makeIds(), rca: '1' }],
+      ['invalid session check timestamp', { ...makeIds(), sca: '1' }],
     ])('returns null when a signed session token has %s', async (_name, payload) => {
       const key = await generatePrivateJwk('session-key-malformed-payload')
       const env = { VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: encodeJwkSetForEnv([key]) }

@@ -65,7 +65,7 @@ describe('response-helpers', () => {
       })
       const now = Math.floor(Date.now() / 1000)
       const expiredSession = await signSessionJwt(
-        { did, sid, uid: regularUser.id },
+        { did, sid, uid: regularUser.id, client: 'web' },
         { issuedAt: now - 601, expiresIn: now - 1 },
       )
       expect(await verifySessionJwt(expiredSession)).toBeNull()

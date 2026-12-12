@@ -15,7 +15,7 @@ describe('Auth sessions routes with signed UUIDv4 cookies', () => {
     const did = legacyUuidV4()
     const sid = legacyUuidV4()
     const deviceToken = await signLegacyDeviceJwt({ did })
-    const sessionToken = await signLegacySessionJwt({ did, sid, uid: user.id })
+    const sessionToken = await signLegacySessionJwt({ did, sid, uid: user.id, client: 'native' })
 
     await createRequest()
       .get('/api/v1/auth/sessions')

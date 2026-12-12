@@ -1,5 +1,4 @@
 import type { JWTPayload } from 'jose'
-import { validate as isUUID } from 'uuid'
 import { isUuidv7 as isUUIDv7 } from '@vouchington/session-jwt'
 import {
   isOptionalDeviceClass,
@@ -23,7 +22,7 @@ export function isValidDevicePayload(payload: JWTPayload): payload is DeviceToke
     isValidClientBinding(payload) &&
     isValidMfaAssurance(payload, typeof payload.refresh_uid === 'string') &&
     (payload.refresh_uid === undefined ||
-      (typeof payload.refresh_uid === 'string' && isUUID(payload.refresh_uid))) &&
+      (typeof payload.refresh_uid === 'string' && isUUIDv7(payload.refresh_uid))) &&
     (payload.refresh_sid === undefined ||
       (typeof payload.refresh_sid === 'string' && isUUIDv7(payload.refresh_sid)))
   )
@@ -31,13 +30,14 @@ export function isValidDevicePayload(payload: JWTPayload): payload is DeviceToke
 
 export function isValidSessionPayload(payload: JWTPayload): payload is SessionTokenPayload {
   return (
+    (payload.uid === null || payload.client !== undefined) &&
     isValidClientBinding(payload) &&
     isValidMfaAssurance(payload, typeof payload.uid === 'string') &&
     isNonEmptyString(payload.did) &&
     isUUIDv7(payload.did) &&
     isNonEmptyString(payload.sid) &&
     isUUIDv7(payload.sid) &&
-    (payload.uid === null || (isNonEmptyString(payload.uid) && isUUID(payload.uid))) &&
+    (payload.uid === null || (isNonEmptyString(payload.uid) && isUUIDv7(payload.uid))) &&
     (payload.rol === undefined ||
       (Array.isArray(payload.rol) && payload.rol.every(role => typeof role === 'string'))) &&
     (payload.mpl === undefined || payload.mpl === null || typeof payload.mpl === 'string') &&
