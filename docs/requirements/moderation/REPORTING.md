@@ -38,7 +38,7 @@ to the post leaves a proof-expiry removal in place until it is reversed through 
 A member can file an ordinary moderation report and a proof flag for the same post. Staff can act
 on each report independently. Public transparency totals count proof flags under Other.
 
-Authors can also attach proof when creating a review or data point. The upload asks authors to
+Authors can also attach proof when creating a review or experience. The upload asks authors to
 cover account numbers and other personal details. Uploaded files live in encrypted private
 storage tied to the post. Only administrators can download them. An administrator verifies a
 specific attachment against the post's structured facts, which adds a public badge and settles any
