@@ -44,7 +44,7 @@ export const CONTRIBUTION_LIMIT_DEFAULTS: Record<
   ),
 }
 
-/** Internal aggregate/type policy for the #10619 atomic counter rollout. */
+/** Internal aggregate/type policy for atomic counters. */
 export const AUTHORED_CONTRIBUTION_POLICY_DEFAULTS: Record<
   ContributionPolicyAction,
   Record<ContributionPolicyTier, LimitDefaults>

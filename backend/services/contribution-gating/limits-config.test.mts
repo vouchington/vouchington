@@ -16,7 +16,7 @@ describe('contribution limit config reads', () => {
     expect(snapshot.topic_recommendation_safety_daily_limit).toEqual(expect.any(Number))
   })
 
-  it('reads configured legacy limits and windows', () => {
+  it('reads configured action limits and windows', () => {
     expect(getContributionLimitValue('community', 'free', 'daily')).toEqual(expect.any(Number))
     expect(getContributionLimitWindowSeconds('community', 'free', 'daily')).toEqual(
       expect.any(Number),

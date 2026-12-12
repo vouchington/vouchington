@@ -5121,6 +5121,7 @@
 {"alias":"extracted.admin.reportsClusteredClient.reviewed_e4f934f3","consumer":"web","copyId":"copy.extracted.admin.reportsClusteredClient.reviewed_e4f934f3"},
 {"alias":"extracted.admin.reportsClusteredClient.shortcutsForTheActiveModerationReport_5d737d33","consumer":"web","copyId":"copy.extracted.admin.reportsClusteredClient.shortcutsForTheActiveModerationReport_5d737d33"},
 {"alias":"extracted.admin.reportsClusteredClient.showAllReports","consumer":"web","copyId":"copy.extracted.admin.reportsClusteredClient.showAllReports"},
+{"alias":"extracted.admin.reportsClusteredClient.showIndividualReports","consumer":"web","copyId":"copy.extracted.admin.reportsClusteredClient.showIndividualReports"},
 {"alias":"extracted.admin.reportsClusteredClient.targetRemoved_cbaa90e7","consumer":"web","copyId":"copy.extracted.admin.reportsClusteredClient.targetRemoved_cbaa90e7"},
 {"alias":"extracted.admin.reportsClusteredList.duplicateReportClusters_96234e8f","consumer":"web","copyId":"copy.extracted.admin.reportsClusteredList.duplicateReportClusters_96234e8f"},
 {"alias":"extracted.admin.reportsClusteredList.noPendingReports_36379210","consumer":"web","copyId":"copy.extracted.admin.reportsClient.noPendingReports_36379210"},

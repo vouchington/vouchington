@@ -194,7 +194,9 @@ test.describe('User Warnings — Report Warn Button', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
   test('report row shows warn button for user reports', async ({ page }) => {
-    await navigateTo(page, '/reports?cluster=none&sort=created_at_desc&limit=100')
+    await navigateTo(page, '/reports')
+    await page.getByTestId('reports-individual-link').click()
+    await expect(page).toHaveURL(/[?&]cluster=none(?:&|$)/)
 
     const userReport = page.getByTestId('report-row').filter({ hasText: targetUsername })
     await expect(userReport).toBeVisible()

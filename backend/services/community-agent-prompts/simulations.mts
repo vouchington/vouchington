@@ -108,7 +108,7 @@ export async function getCommunityAgentPromptFalsePositiveEstimate(
   const { rows } = await read(sql`/* getCommunityAgentPromptFalsePositiveEstimate */
     WITH sampled_moderations AS MATERIALIZED (
       SELECT am.post_id, cap.community_id
-      -- no-mistakes-disable-next-line postgres-required-predicates: no-mistakes FP jonathanong/no-mistakes#3112; remove when fixed. Newest FALSE_POSITIVE_ESTIMATE_SAMPLE_SIZE flagged moderations of one prompt, read through idx_agent_moderations__flagged_prompt (prompt_id, post_id DESC); the prompt's history is not a post_id range
+      -- no-mistakes-disable-next-line postgres-required-predicates: The single-table exemption in jonathanong/no-mistakes#3112 excludes this join. LIMIT bounds the prompt scan through idx_agent_moderations__flagged_prompt (prompt_id, post_id DESC).
       FROM agent_moderations am
       JOIN community_agent_prompts cap ON cap.id = am.prompt_id
       WHERE cap.community_id = ${communityId}
