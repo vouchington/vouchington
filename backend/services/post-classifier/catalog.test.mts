@@ -3,8 +3,6 @@ import {
   POST_CLASSIFIER_ACTION_POLICY_REVISION,
   POST_CLASSIFIER_LABELS,
   POST_CLASSIFIER_LOCAL_POLICY_REVISION,
-  POST_CLASSIFIER_MODEL_NAME,
-  POST_CLASSIFIER_MODEL_PROVIDER,
   POST_CLASSIFIER_POLICY_PROMPT,
   POST_CLASSIFIER_REMOTE_QUESTIONS,
 } from '@voucha/types/entities/post-classifier'
@@ -98,8 +96,6 @@ describe('fixed global post classifier catalog', () => {
     }
     expect(POST_CLASSIFIER_POLICY_PROMPT).not.toContain('Respond with:')
     expect(POST_CLASSIFIER_SYSTEM_USERNAME).toBe('post-classifier')
-    expect(POST_CLASSIFIER_MODEL_NAME).toBe('gpt-6-luna')
-    expect(POST_CLASSIFIER_MODEL_PROVIDER).toBe('openai')
     expect(POST_CLASSIFIER_ACTION_POLICY_REVISION).toBe('1')
     expect(POST_CLASSIFIER_LOCAL_POLICY_REVISION).toBe('1')
   })

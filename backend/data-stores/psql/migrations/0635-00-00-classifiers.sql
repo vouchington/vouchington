@@ -11,6 +11,11 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
+DO $$ BEGIN
+  CREATE TYPE classifier_model_classes AS ENUM ('claude/haiku', 'openai/luna');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 CREATE TABLE IF NOT EXISTS classifiers (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
   slug TEXT NOT NULL UNIQUE,
@@ -80,7 +85,7 @@ CREATE TABLE IF NOT EXISTS classifier_prompt_versions (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
   classifier_id UUID NOT NULL REFERENCES classifiers ON DELETE RESTRICT,
   prompt TEXT NOT NULL,
-  model_class TEXT NOT NULL,
+  model_class classifier_model_classes NOT NULL,
   model_version TEXT,
   CONSTRAINT chk_classifier_prompt_versions__priced_model CHECK (
     (model_class = 'claude/haiku' AND COALESCE(NULLIF(btrim(model_version), ''), '5.5') = '5.5')

@@ -17,6 +17,7 @@ export const FINITE_COLUMN_CONTRACTS_1 = [
   ['classifier_decision_batches', 'scope_category', 'classifier_scope_categories', false],
   ['classifier_runs', 'resolved_provider', 'ai_model_providers', false],
   ['classifier_runs', 'terminal_failure_kind', 'classifier_run_terminal_failure_kinds', false],
+  ['classifier_prompt_versions', 'model_class', 'classifier_model_classes', false],
   ['classifiers', 'candidate_kind', 'classifier_candidate_kinds', false],
   ['classifiers', 'primitive', 'classifier_primitives', false],
   ['communities', 'automod_action', 'community_automod_actions', false],
