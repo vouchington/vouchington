@@ -59458,7 +59458,7 @@
           "ordinalPosition": 7
         }
       },
-      "comment": "Observations for verdicts and threshold charts. Eval retention deletes them with their run.",
+      "comment": "Observations for verdicts and threshold charts.\nRetention window: Newest runs_per_set runs per set (default 100, minimum 1, maximum 1000). Attempts cascade with the owning run.\nRetention owner: recordEvalRun",
       "foreignKeys": {
         "fk_eval_attempts__arm": {
           "columns": ["eval_run_arm_id", "eval_set_id"],
