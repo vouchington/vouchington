@@ -27,7 +27,8 @@ export const embeddingThresholdsRegistryEntry = defineDynamicConfigNamespace({
     },
     spam_similarity: {
       ...similarityBounds,
-      description: 'Minimum cosine similarity for the cross-author duplicate spam signal.',
+      description:
+        'Minimum cosine similarity for the cross-author duplicate spam signal and moderation duplicate groups.',
     },
     ban_evasion_similarity: {
       ...similarityBounds,
