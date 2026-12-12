@@ -59,6 +59,8 @@ async function recordBestEffort(
   try {
     await recordAiUsage({
       agentSlug: candidate.agentSlug,
+      promptVersionId: candidate.promptVersionId,
+      resolvedModel: candidate.resolvedModel,
       communityId: candidate.communityId,
       postId: candidate.postId,
       provider: 'openai',

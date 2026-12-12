@@ -22,7 +22,7 @@ export type AgentModelCaller<Output> = (
 /**
  * Calls an agent's model on the provider its caller selected and settles the usage ledger for the
  * result, or for a billed answer that failed validation. The agent entry point passes the
- * `{ provider, model }` its service setting holds; the agent has no hidden default.
+ * `{ provider, model }` from its prompt revision or service setting.
  */
 export function callAgentModel<Output>(
   params: CallRecordingModelUsageParams & {

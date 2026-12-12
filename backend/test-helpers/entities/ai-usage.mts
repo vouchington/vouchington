@@ -82,6 +82,8 @@ export async function insertTestAiUsageRecord(
 }
 
 export type TestAiUsageRecordRow = {
+  prompt_version_id: string | null
+  resolved_model: string | null
   model_provider: string
   provider_transport: string
   model: string
@@ -107,7 +109,7 @@ export async function findAiUsageRecordForPost(
 ): Promise<TestAiUsageRecordRow | null> {
   const { rows } = await read<TestAiUsageRecordRow>(sql`/* findAiUsageRecordForPost */
     SELECT
-      model_provider, provider_transport, model, tier.service_tier AS service_tier_id,
+      prompt_version_id, resolved_model, model_provider, provider_transport, model, tier.service_tier AS service_tier_id,
       input_tokens, cached_input_tokens,
       cache_write_5m_input_tokens, cache_write_1h_input_tokens, output_tokens,
       reasoning_output_tokens, pricing_status, cost_microunits, community_id
@@ -127,7 +129,7 @@ export async function findAiUsageRecordForCommunity(
 ): Promise<TestAiUsageRecordRow | null> {
   const { rows } = await read<TestAiUsageRecordRow>(sql`/* findAiUsageRecordForCommunity */
     SELECT
-      model_provider, provider_transport, model, tier.service_tier AS service_tier_id,
+      prompt_version_id, resolved_model, model_provider, provider_transport, model, tier.service_tier AS service_tier_id,
       input_tokens, cached_input_tokens,
       cache_write_5m_input_tokens, cache_write_1h_input_tokens, output_tokens,
       reasoning_output_tokens, pricing_status, cost_microunits, community_id
@@ -152,7 +154,7 @@ export async function findAiUsageRecordForAgent(
 ): Promise<TestAiUsageRecordRow | null> {
   const { rows } = await read<TestAiUsageRecordRow>(sql`/* findAiUsageRecordForAgent */
     SELECT
-      model_provider, provider_transport, model, tier.service_tier AS service_tier_id,
+      prompt_version_id, resolved_model, model_provider, provider_transport, model, tier.service_tier AS service_tier_id,
       input_tokens, cached_input_tokens,
       cache_write_5m_input_tokens, cache_write_1h_input_tokens, output_tokens,
       reasoning_output_tokens, pricing_status, cost_microunits, community_id

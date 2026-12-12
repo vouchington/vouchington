@@ -6,6 +6,8 @@ import type { BackgroundResponseRegistration } from './record-response-usage-led
 
 interface BackgroundResponseRegistrationParams {
   agentSlug: string
+  promptVersionId?: string
+  resolvedModel?: string
   communityId?: string | null
   postId?: string | null
   createdAt: Date
@@ -24,6 +26,8 @@ export function createBackgroundResponseRegistrationHooks(
         const response = {
           responseId,
           agentSlug: params.agentSlug,
+          promptVersionId: params.promptVersionId,
+          resolvedModel: params.resolvedModel,
           communityId: params.communityId ?? null,
           postId: params.postId ?? null,
           createdAt: params.createdAt.toISOString(),

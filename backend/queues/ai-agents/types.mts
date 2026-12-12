@@ -88,6 +88,8 @@ export type SpendCapDelayedData = {
 
 /** Unsettled direct OpenAI responses owned by an AI worker job. */
 export type JobBackgroundResponse = {
+  promptVersionId?: string
+  resolvedModel?: string
   responseId: string
   agentSlug: string
   communityId: string | null
