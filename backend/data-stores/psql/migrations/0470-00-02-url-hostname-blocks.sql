@@ -39,6 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_url_hostname_blocks__blocked_by_id
   ON url_hostname_blocks (blocked_by_id) WHERE blocked_by_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_url_hostname_blocks__lifted_by_id
   ON url_hostname_blocks (lifted_by_id) WHERE lifted_by_id IS NOT NULL;
+
 CREATE OR REPLACE TRIGGER trigger_url_hostname_blocks_updated_at
   BEFORE UPDATE ON url_hostname_blocks FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 
