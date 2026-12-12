@@ -1,5 +1,7 @@
 import { onGracefulShutdown } from '@data-stores/graceful-shutdown'
-import { afterAll, describe, expect, it } from 'vitest'
+import type { PostType } from '@voucha/types/entities/post'
+import { EXISTING_FINITE_VALUES } from '../../../test-helpers/existing-finite-values.mts'
+import { afterAll, describe, expect, expectTypeOf, it } from 'vitest'
 import {
   CONVERTED_FINITE_COLUMNS,
   getFiniteEnumColumnTypes,
@@ -189,6 +191,13 @@ describe('PostgreSQL finite enums', () => {
         }))
         .toSorted((left, right) => left.column_key.localeCompare(right.column_key)),
     )
+  })
+
+  it('matches PostType to the migrated post_types enum', async () => {
+    const labels = EXISTING_FINITE_VALUES.post_types
+    expectTypeOf<(typeof labels)[number]>().toEqualTypeOf<PostType>()
+
+    expect(await getFiniteEnumLabels(['post_types'])).toEqual([{ type_name: 'post_types', labels }])
   })
 
   it('keeps each finite domain enum label set exact', async () => {
