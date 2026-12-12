@@ -3649,9 +3649,6 @@ importers:
       '@queues/background':
         specifier: workspace:^
         version: link:../queues/background
-      '@queues/vote-aggregation':
-        specifier: workspace:^
-        version: link:../queues/vote-aggregation
       '@services/account-data-requests':
         specifier: workspace:^
         version: link:../services/account-data-requests
