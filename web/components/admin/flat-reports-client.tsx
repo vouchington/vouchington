@@ -94,7 +94,7 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
         ) : (
           <Link
             href={buildReportsPageHref({
-              status: statusFilter,
+              status: statusFilter === 'all' ? undefined : statusFilter,
               sort: sortOrder === 'created_at_asc' ? sortOrder : 'created_at_desc',
               cluster: 'entity',
             })}

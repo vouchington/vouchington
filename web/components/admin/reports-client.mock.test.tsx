@@ -147,6 +147,23 @@ describe('ReportsClient', () => {
     )
   })
 
+  it('drops status=all from the grouped reports link', () => {
+    render(
+      <ReportsClient
+        viewerTier='staff'
+        data={makeReportsResponse()}
+        statusFilter='all'
+        sortOrder='created_at_asc'
+        clusterMode='none'
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: 'Show grouped reports' })).toHaveAttribute(
+      'href',
+      '/reports?sort=created_at_asc&cluster=entity',
+    )
+  })
+
   it.each(['after', 'before'] as const)(
     'updates the URL sort and clears the %s cursor',
     cursorDirection => {
