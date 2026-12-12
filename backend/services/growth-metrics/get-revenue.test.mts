@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { createTestFamilyMembership } from '@voucha/test-helpers/entities/memberships/family'
 import { seedRevenueWindow } from '@voucha/test-helpers/entities/memberships/revenue'
 import { attachTestStripeProductionProviderObservation } from '@voucha/test-helpers/entities/memberships/provider-observations'
-import { createTestMembership, createTestSku } from '@voucha/test-helpers/entities/memberships'
+import {
+  createTestMembership,
+  createTestSku,
+  rejectTestMembershipProviderEvidence,
+} from '@voucha/test-helpers/entities/memberships'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { getRevenue } from './get-revenue.mts'
 
@@ -23,6 +27,76 @@ describe('getRevenue', () => {
     })
     expect((await getRevenue(new Date(0), scope)).upgrades).toBe(1)
   })
+
+  it.each(['past_due', 'paused', 'cancelled', 'expired'] as const)(
+    'excludes a %s direct membership from active count, MRR and churn denominator',
+    async status => {
+      const user = await createTestUser()
+      const applicationId = `revenue-direct-${randomUUID()}`
+      const sku = await createTestSku({
+        plan: 'plus',
+        interval: 'monthly',
+        price_minor_units: 731,
+        provider_application_id: applicationId,
+      })
+      const membership = await createTestMembership({
+        user_id: user.id,
+        status,
+        plan: 'plus',
+        sku_id: sku.id,
+        stripe_subscription_id: `sub_revenue_${randomUUID()}`,
+        provider_environment: 'production',
+        provider_application_id: applicationId,
+      })
+      await attachTestStripeProductionProviderObservation({
+        membership_id: membership.id,
+        membership_provider_product_id: sku.membership_provider_product_id,
+      })
+      await seedRevenueWindow(membership.id, user.id)
+
+      const result = await getRevenue(new Date(0), { userIds: [user.id] }, { applicationId })
+      expect(result).toMatchObject({
+        active_memberships: 0,
+        mrr_by_currency: [],
+        cancellations: 1,
+        churn_rate: 1,
+      })
+    },
+  )
+
+  it.each(['lapsed source', 'rejected evidence'])(
+    'excludes a family membership with %s from active count, MRR and churn denominator',
+    async reason => {
+      const user = await createTestUser()
+      const applicationId = `revenue-family-${randomUUID()}`
+      const sku = await createTestSku({
+        plan: 'plus',
+        interval: 'monthly',
+        provider_application_id: applicationId,
+      })
+      const now = Date.now()
+      const family = await createTestFamilyMembership({
+        applicationId,
+        effectiveAt: new Date(now - 2 * 86_400_000),
+        expiresAt: new Date(now + 86_400_000),
+        sourceExpiresAt:
+          reason === 'lapsed source' ? new Date(now - 86_400_000) : new Date(now + 86_400_000),
+        membershipProductId: sku.id,
+        membershipProviderProductId: sku.membership_provider_product_id,
+        userId: user.id,
+      })
+      if (reason === 'rejected evidence') await rejectTestMembershipProviderEvidence(family.id)
+      await seedRevenueWindow(family.id, user.id)
+
+      const result = await getRevenue(new Date(0), { userIds: [user.id] }, { applicationId })
+      expect(result).toMatchObject({
+        active_memberships: 0,
+        mrr_by_currency: [],
+        cancellations: 1,
+        churn_rate: 1,
+      })
+    },
+  )
 
   it('uses the provider observation, not a newer catalog SKU, for MRR', async () => {
     const user = await createTestUser()
