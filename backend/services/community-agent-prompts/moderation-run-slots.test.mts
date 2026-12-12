@@ -12,7 +12,10 @@ import {
   reserveCommunityModerationFixtureRun,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import { sponsorCommunityModerationFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-sponsorship'
-import { getClassifierRunFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
+import {
+  getClassifierRunFacts,
+  getClassifierRunRequestFacts,
+} from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createCommunityModerationRunAdapter } from './moderation-run-adapter.mts'
 
@@ -36,7 +39,14 @@ describe('community classifier dispatch', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const target = { ...run, leaseSeconds: 60 }
     await expect(claimClassifierRun(adapter, target)).resolves.toEqual({ kind: 'stale' })
+    expect(await getClassifierRunRequestFacts(fixture.postId, adapter.slug)).toMatchObject([
+      { run_identity_id: null, run_settled_at: null, no_work_at: null, stale_at: null },
+    ])
     await claimCommunityClassifierSlot(fixture.creator.id, fixture.community.id)
+    await expect(reserveClassifierRun(adapter, fixture.subject)).resolves.toMatchObject({
+      kind: 'reserved',
+      run: { runId: run.runId },
+    })
     await expect(claimClassifierRun(adapter, target)).resolves.toMatchObject({ kind: 'claimed' })
   })
 
