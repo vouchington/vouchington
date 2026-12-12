@@ -58,9 +58,8 @@ describe('MyPostsFollowingPage', () => {
     mockRequireCurrentUser.mockResolvedValue(baseUser)
     remove.mockResolvedValue(undefined)
     render(await MyPostsFollowingPage())
-    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(
-      'No readable experiences · a1234567',
-    )
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('No readable experiences')
+    expect(screen.queryByText(/a1234567/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Unsubscribe' })).toBeNull())
     expect(remove).toHaveBeenCalledWith('a1234567', 'subscribe')

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
-import { TimeAgo } from '@/components/shared/time-ago'
+import { formatAbsolute } from '@/components/shared/time-ago-format'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ListResponse } from '@/types/api-responses'
 import {
@@ -57,7 +57,7 @@ export function SeriesRelationships({
           className='space-y-2 rounded-md border p-3'
         >
           <h3 className='wrap-anywhere font-medium'>
-            {row.title || t('shared.experienceSeries.unavailable')} · {row.id.slice(0, 8)}
+            {row.title || t('shared.experienceSeries.unavailable')}
           </h3>
           {(['follow', 'subscribe'] as const).map(predicate => {
             const date = predicate === 'follow' ? row.followed_at : row.subscribed_at
@@ -77,7 +77,10 @@ export function SeriesRelationships({
                       ? t('shared.experienceSeries.unfollow')
                       : t('shared.experienceSeries.unsubscribe')}
                   </Button>
-                  <TimeAgo date={date} />
+                  <time dateTime={date}>
+                    {formatAbsolute(Date.parse(date))} {new Date(date).toISOString().slice(11, 16)}{' '}
+                    UTC
+                  </time>
                 </div>
               )
             )
