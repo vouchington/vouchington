@@ -80,16 +80,7 @@ COMMENT ON COLUMN story_posts.initiated_by_id IS 'The user who requested the sto
 
 -- FK for rss_feed_items.story_id (column defined in 0080 without FK due to circular dependency with stories table)
 
-DO $$ BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_constraint
-    WHERE conname = 'fk_rss_feed_items_story_id'
-      AND conrelid = 'rss_feed_items'::regclass
-  ) THEN
-    ALTER TABLE rss_feed_items ADD CONSTRAINT fk_rss_feed_items_story_id FOREIGN KEY (story_id) REFERENCES stories(id) ON DELETE SET NULL NOT VALID;
-  END IF;
-END $$;
+ALTER TABLE rss_feed_items ADD CONSTRAINT fk_rss_feed_items_story_id FOREIGN KEY (story_id) REFERENCES stories(id) ON DELETE SET NULL NOT VALID;
 
 
 ALTER TABLE rss_feed_items VALIDATE CONSTRAINT fk_rss_feed_items_story_id;

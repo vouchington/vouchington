@@ -10,29 +10,23 @@ CREATE TABLE media_placements (
     OR (retired_at IS NOT NULL AND retirement_reason IS NOT NULL)
   ),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_media_placements__retained_image_binding
+    FOREIGN KEY (id) REFERENCES retained_image_placement_bindings (placement_id)
+    ON DELETE RESTRICT
 );
-
-ALTER TABLE media_placements
-ADD CONSTRAINT fk_media_placements__retained_image_binding
-FOREIGN KEY (id) REFERENCES retained_image_placement_bindings (placement_id)
-ON DELETE RESTRICT NOT VALID;
-ALTER TABLE media_placements VALIDATE CONSTRAINT fk_media_placements__retained_image_binding;
 
 CREATE TABLE image_placements (
   placement_id uuid PRIMARY KEY REFERENCES media_placements(id) ON DELETE RESTRICT,
   post_id uuid NOT NULL REFERENCES posts(id) ON DELETE RESTRICT,
   image_id uuid NOT NULL,
   binding_family image_binding_families NOT NULL DEFAULT 'post' CHECK (binding_family = 'post'),
-  UNIQUE (post_id, image_id)
+  UNIQUE (post_id, image_id),
+  CONSTRAINT fk_image_placements__retained_image_binding
+    FOREIGN KEY (placement_id, image_id, binding_family)
+    REFERENCES retained_image_placement_bindings (placement_id, image_id, binding_family)
+    ON DELETE RESTRICT
 );
-
-ALTER TABLE image_placements
-ADD CONSTRAINT fk_image_placements__retained_image_binding
-FOREIGN KEY (placement_id, image_id, binding_family)
-REFERENCES retained_image_placement_bindings (placement_id, image_id, binding_family)
-ON DELETE RESTRICT NOT VALID;
-ALTER TABLE image_placements VALIDATE CONSTRAINT fk_image_placements__retained_image_binding;
 
 CREATE INDEX idx_image_placements__image ON image_placements (image_id, placement_id);
 

@@ -18,16 +18,11 @@ CREATE TABLE copyright_repeat_infringer_incidents (
     (current_disposition IS NULL AND current_disposition_recorded_at IS NULL AND current_disposition_recorded_by_id IS NULL)
     OR (current_disposition IS NOT NULL AND current_disposition_recorded_at IS NOT NULL
       AND current_disposition_recorded_by_id IS NOT NULL AND is_operative IS FALSE)
-  )
+  ),
+  CONSTRAINT copyright_repeat_infringer_incidents_account_user_id_fkey
+    FOREIGN KEY (account_user_id)
+    REFERENCES retained_user_identities(id) ON DELETE RESTRICT
 );
-
-ALTER TABLE copyright_repeat_infringer_incidents
-  ADD CONSTRAINT copyright_repeat_infringer_incidents_account_user_id_fkey
-  FOREIGN KEY (account_user_id)
-  REFERENCES retained_user_identities(id) ON DELETE RESTRICT NOT VALID;
-
-ALTER TABLE copyright_repeat_infringer_incidents
-  VALIDATE CONSTRAINT copyright_repeat_infringer_incidents_account_user_id_fkey;
 
 CREATE OR REPLACE TRIGGER trigger_copyright_repeat_infringer_incidents_updated_at
 BEFORE UPDATE ON copyright_repeat_infringer_incidents
@@ -54,16 +49,11 @@ CREATE TABLE copyright_repeat_infringer_incident_targets (
   PRIMARY KEY (copyright_repeat_infringer_incident_id, copyright_notice_target_id),
   CONSTRAINT fk_copyr_repeat_infringe_incident_targets__incident
     FOREIGN KEY (copyright_repeat_infringer_incident_id, copyright_notice_id)
-    REFERENCES copyright_repeat_infringer_incidents(id, copyright_notice_id) ON DELETE RESTRICT
+    REFERENCES copyright_repeat_infringer_incidents(id, copyright_notice_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyr_repeat_infringe_incident_targets__target
+    FOREIGN KEY (copyright_notice_id, copyright_notice_target_id)
+    REFERENCES copyright_notice_targets(copyright_notice_id, id) ON DELETE RESTRICT
 );
-
-ALTER TABLE copyright_repeat_infringer_incident_targets
-  ADD CONSTRAINT fk_copyr_repeat_infringe_incident_targets__target
-  FOREIGN KEY (copyright_notice_id, copyright_notice_target_id)
-  REFERENCES copyright_notice_targets(copyright_notice_id, id) ON DELETE RESTRICT NOT VALID;
-
-ALTER TABLE copyright_repeat_infringer_incident_targets
-  VALIDATE CONSTRAINT fk_copyr_repeat_infringe_incident_targets__target;
 
 CREATE INDEX idx_copyright_repeat_infringer_incident_targets__target
   ON copyright_repeat_infringer_incident_targets (copyright_notice_target_id);
@@ -145,16 +135,11 @@ CREATE TABLE copyright_repeat_infringer_reviews (
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_copyright_repeat_infringer_reviews__identity
     FOREIGN KEY (account_user_id, copyright_repeat_infringer_review_identity_id)
-    REFERENCES copyright_repeat_infringer_review_identities(account_user_id, id) ON DELETE RESTRICT
+    REFERENCES copyright_repeat_infringer_review_identities(account_user_id, id) ON DELETE RESTRICT,
+  CONSTRAINT copyright_repeat_infringer_reviews_account_user_id_fkey
+    FOREIGN KEY (account_user_id)
+    REFERENCES retained_user_identities(id) ON DELETE RESTRICT
 ) PARTITION BY RANGE (id);
-
-ALTER TABLE copyright_repeat_infringer_reviews
-  ADD CONSTRAINT copyright_repeat_infringer_reviews_account_user_id_fkey
-  FOREIGN KEY (account_user_id)
-  REFERENCES retained_user_identities(id) ON DELETE RESTRICT NOT VALID;
-
-ALTER TABLE copyright_repeat_infringer_reviews
-  VALIDATE CONSTRAINT copyright_repeat_infringer_reviews_account_user_id_fkey;
 
 CREATE OR REPLACE TRIGGER trigger_copyright_repeat_infringer_reviews_updated_at
 BEFORE UPDATE ON copyright_repeat_infringer_reviews

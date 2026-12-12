@@ -383,15 +383,10 @@ CREATE TABLE IF NOT EXISTS notifications (
     ),
 
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT chk_notifications__event_key
+    CHECK (event_key IS NULL OR length(event_key) BETWEEN 1 AND 300)
 ) PARTITION BY RANGE (user_id);
-
-ALTER TABLE notifications
-  ADD CONSTRAINT chk_notifications__event_key
-  CHECK (event_key IS NULL OR length(event_key) BETWEEN 1 AND 300)
-  NOT VALID;
-ALTER TABLE notifications
-  VALIDATE CONSTRAINT chk_notifications__event_key;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__user_id__event_key
 ON notifications (user_id, event_key)

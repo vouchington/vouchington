@@ -45,11 +45,3 @@ CREATE OR REPLACE TRIGGER trigger_membership_provider_evidence_immutable
 BEFORE UPDATE OR DELETE ON membership_provider_evidence_records
 FOR EACH ROW
 EXECUTE FUNCTION fn_reject_membership_provider_evidence_immutability();
-
-ALTER TABLE membership_changes
-ADD CONSTRAINT membership_changes_lifecycle_mutually_exclusive
-CHECK (num_nonnulls(cancelled_at, expired_at, past_due_at, paused_at) <= 1)
-NOT VALID;
-
-ALTER TABLE membership_changes
-VALIDATE CONSTRAINT membership_changes_lifecycle_mutually_exclusive;

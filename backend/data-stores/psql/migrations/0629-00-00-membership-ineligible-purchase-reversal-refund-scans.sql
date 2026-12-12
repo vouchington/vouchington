@@ -26,7 +26,11 @@ CREATE TABLE IF NOT EXISTS membership_ineligible_purchase_reversal_refund_scans 
   CHECK (first_page_seen_at IS NOT NULL OR num_nonnulls(head_stripe_refund_id, cursor_stripe_refund_id, reached_end_at, nonterminal_refund_seen_at, completed_at) = 0),
   CHECK (cursor_stripe_refund_id IS NULL OR first_page_seen_at IS NOT NULL),
   CHECK (reached_end_at IS NULL OR (first_page_seen_at IS NOT NULL AND cursor_stripe_refund_id IS NULL)),
-  CHECK (completed_at IS NULL OR (reached_end_at IS NOT NULL AND nonterminal_refund_seen_at IS NULL))
+  CHECK (completed_at IS NULL OR (reached_end_at IS NOT NULL AND nonterminal_refund_seen_at IS NULL)),
+  CONSTRAINT fk_mipr_refund_scans__case FOREIGN KEY (membership_ineligible_purchase_reversal_case_id)
+    REFERENCES membership_ineligible_purchase_reversal_cases(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_mipr_refund_scans__currency FOREIGN KEY (currency_code)
+    REFERENCES currencies (code) ON DELETE RESTRICT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membershi_ineligible_purchase_reversal_refund_scans__target
@@ -36,16 +40,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_membershi_ineligible_purchase_reversal_ref
   ) NULLS NOT DISTINCT;
 CREATE INDEX IF NOT EXISTS idx_membersh_ineligibl_purchase_reversal_refund_scans__currency
   ON membership_ineligible_purchase_reversal_refund_scans (currency_code);
-ALTER TABLE membership_ineligible_purchase_reversal_refund_scans
-  ADD CONSTRAINT fk_mipr_refund_scans__case FOREIGN KEY (membership_ineligible_purchase_reversal_case_id)
-  REFERENCES membership_ineligible_purchase_reversal_cases(id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_ineligible_purchase_reversal_refund_scans
-  VALIDATE CONSTRAINT fk_mipr_refund_scans__case;
-ALTER TABLE membership_ineligible_purchase_reversal_refund_scans
-  ADD CONSTRAINT fk_mipr_refund_scans__currency FOREIGN KEY (currency_code)
-  REFERENCES currencies (code) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_ineligible_purchase_reversal_refund_scans
-  VALIDATE CONSTRAINT fk_mipr_refund_scans__currency;
 
 CREATE TRIGGER trigger_members_ineligi_purchas_reversa_refund_scans_updated_at
 BEFORE UPDATE ON membership_ineligible_purchase_reversal_refund_scans
@@ -64,17 +58,13 @@ CREATE TABLE IF NOT EXISTS membership_ineligible_purchase_reversal_refund_observ
   CONSTRAINT uq_mipr_succeeded_refund_observations__scan_refund UNIQUE (
     membership_ineligible_purchase_reversal_refund_scan_id, stripe_refund_id
   ),
-  CONSTRAINT chk_member_inelig_purcha_revers_refund_observ__stripe_refund_id CHECK (char_length(stripe_refund_id) BETWEEN 1 AND 255 AND stripe_refund_id = TRIM(stripe_refund_id))
+  CONSTRAINT chk_member_inelig_purcha_revers_refund_observ__stripe_refund_id CHECK (char_length(stripe_refund_id) BETWEEN 1 AND 255 AND stripe_refund_id = TRIM(stripe_refund_id)),
+  CONSTRAINT fk_mipr_succeeded_refund_observations__currency FOREIGN KEY (currency_code)
+    REFERENCES currencies (code) ON DELETE RESTRICT
 );
 
 CREATE INDEX IF NOT EXISTS idx_members_ineligi_purchase_reversal_refund_observat__currency
   ON membership_ineligible_purchase_reversal_refund_observations (currency_code);
-
-ALTER TABLE membership_ineligible_purchase_reversal_refund_observations
-  ADD CONSTRAINT fk_mipr_succeeded_refund_observations__currency FOREIGN KEY (currency_code)
-  REFERENCES currencies (code) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_ineligible_purchase_reversal_refund_observations
-  VALIDATE CONSTRAINT fk_mipr_succeeded_refund_observations__currency;
 
 CREATE OR REPLACE TRIGGER trigger_purchase_reversal_refund_observations_immutable
 BEFORE UPDATE OR DELETE ON membership_ineligible_purchase_reversal_refund_observations

@@ -29,7 +29,11 @@ CREATE TABLE image_surface_placements (
       AND user_id IS NULL AND topic_id IS NULL AND user_profile_link_id IS NULL)
     OR (surface_kind = 'user-profile-link-image'
       AND user_id IS NULL AND topic_id IS NULL AND community_id IS NULL)
-  )
+  ),
+  CONSTRAINT fk_image_surface_placements__retained_image_binding
+    FOREIGN KEY (placement_id, image_id, binding_family)
+    REFERENCES retained_image_placement_bindings (placement_id, image_id, binding_family)
+    ON DELETE RESTRICT
 );
 
 CREATE TABLE image_surface_placement_activations (
@@ -64,14 +68,6 @@ COMMENT ON COLUMN image_surface_placement_activations.bound_by_id IS 'Retained i
 COMMENT ON COLUMN image_surface_placement_activations.uploaded_by_id IS 'Retained identity of the original uploader.';
 COMMENT ON COLUMN image_surface_placement_activations.is_bound_by_administrator IS 'Whether a community image setter was an administrator at activation; null for other surfaces.';
 COMMENT ON COLUMN image_surface_placement_activations.bound_at IS 'Time the application activated the image placement.';
-
-ALTER TABLE image_surface_placements
-ADD CONSTRAINT fk_image_surface_placements__retained_image_binding
-FOREIGN KEY (placement_id, image_id, binding_family)
-REFERENCES retained_image_placement_bindings (placement_id, image_id, binding_family)
-ON DELETE RESTRICT NOT VALID;
-ALTER TABLE image_surface_placements
-VALIDATE CONSTRAINT fk_image_surface_placements__retained_image_binding;
 
 CREATE UNIQUE INDEX idx_image_surface_placements__user_profile
   ON image_surface_placements (user_id, image_id)

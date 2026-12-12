@@ -21,48 +21,33 @@ CREATE TABLE IF NOT EXISTS url_hostname_blocks (
   CONSTRAINT chk_url_hostname_blocks__domain_source CHECK (
     (blocked_source IN ('url_blocklist', 'email_blocklist')) =
       (domain_blocklist_source_id IS NOT NULL)
-  )
+  ),
+  CONSTRAINT fk_url_hostname_blocks__domain_blocklist_source
+    FOREIGN KEY (domain_blocklist_source_id) REFERENCES domain_blocklist_sources(id)
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_url_hostname_blocks__relation_cleanup_root_block
+    FOREIGN KEY (relation_cleanup_root_block_id) REFERENCES url_hostname_blocks(id)
+    ON DELETE SET NULL,
+  CONSTRAINT chk_url_hostname_blocks__relation_cleanup_progress
+    CHECK (relation_cleanup_progress >= 0),
+  CONSTRAINT chk_url_hostname_blocks__relation_cleanup_counts
+    CHECK (
+      relation_cleanup_blocked_hostname_count >= 0
+      AND relation_cleanup_soft_deleted_relation_count >= 0
+      AND relation_cleanup_penalized_user_count >= 0
+    )
 );
 
 CREATE INDEX IF NOT EXISTS idx_url_hostname_blocks__blocked_by_id
   ON url_hostname_blocks (blocked_by_id) WHERE blocked_by_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_url_hostname_blocks__lifted_by_id
   ON url_hostname_blocks (lifted_by_id) WHERE lifted_by_id IS NOT NULL;
-ALTER TABLE url_hostname_blocks
-  ADD CONSTRAINT fk_url_hostname_blocks__domain_blocklist_source
-  FOREIGN KEY (domain_blocklist_source_id) REFERENCES domain_blocklist_sources(id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE url_hostname_blocks VALIDATE CONSTRAINT fk_url_hostname_blocks__domain_blocklist_source;
-
-ALTER TABLE url_hostname_blocks
-  ADD CONSTRAINT fk_url_hostname_blocks__relation_cleanup_root_block
-  FOREIGN KEY (relation_cleanup_root_block_id) REFERENCES url_hostname_blocks(id)
-  ON DELETE SET NULL NOT VALID;
-ALTER TABLE url_hostname_blocks
-  VALIDATE CONSTRAINT fk_url_hostname_blocks__relation_cleanup_root_block;
-
 ALTER TABLE vote_weight_penalties
   ADD CONSTRAINT fk_vote_weight_penalties__source_hostname_block
   FOREIGN KEY (source_hostname_block_id) REFERENCES url_hostname_blocks(id)
   ON DELETE SET NULL NOT VALID;
 ALTER TABLE vote_weight_penalties
   VALIDATE CONSTRAINT fk_vote_weight_penalties__source_hostname_block;
-
-ALTER TABLE url_hostname_blocks
-  ADD CONSTRAINT chk_url_hostname_blocks__relation_cleanup_progress
-  CHECK (relation_cleanup_progress >= 0) NOT VALID;
-ALTER TABLE url_hostname_blocks
-  VALIDATE CONSTRAINT chk_url_hostname_blocks__relation_cleanup_progress;
-
-ALTER TABLE url_hostname_blocks
-  ADD CONSTRAINT chk_url_hostname_blocks__relation_cleanup_counts
-  CHECK (
-    relation_cleanup_blocked_hostname_count >= 0
-    AND relation_cleanup_soft_deleted_relation_count >= 0
-    AND relation_cleanup_penalized_user_count >= 0
-  ) NOT VALID;
-ALTER TABLE url_hostname_blocks
-  VALIDATE CONSTRAINT chk_url_hostname_blocks__relation_cleanup_counts;
 
 CREATE OR REPLACE TRIGGER trigger_url_hostname_blocks_updated_at
   BEFORE UPDATE ON url_hostname_blocks FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();

@@ -65,7 +65,11 @@ CREATE TABLE copyright_notice_delivery_work_items (
   CHECK ((copyright_notice_email_intake_receipt_id IS NOT NULL) = (delivery_kind IN ('email_intake_rejected', 'email_intake_needs_information', 'email_intake_received'))),
   CHECK ((copyright_notice_email_intake_receipt_id IS NOT NULL) = (body_ciphertext IS NOT NULL)),
   CHECK (copyright_notice_email_intake_receipt_id IS NULL OR (recipient_role = 'correspondent' AND channel = 'email'
-    AND copyright_notice_submission_id IS NULL AND copyright_notice_correspondence_message_id IS NULL))
+    AND copyright_notice_submission_id IS NULL AND copyright_notice_correspondence_message_id IS NULL)),
+  -- Email bodies must come from immutable correspondence or a declined intake reply.
+  CONSTRAINT copyright_delivery_intents_email_correspondence
+    CHECK (channel <> 'email' OR copyright_notice_correspondence_message_id IS NOT NULL
+      OR copyright_notice_email_intake_receipt_id IS NOT NULL)
 );
 
 CREATE TABLE copyright_notice_delivery_attempts (

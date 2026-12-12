@@ -197,15 +197,12 @@ CREATE TABLE copyright_notice_email_intakes (
   CONSTRAINT fk_copyright_email_intakes__current_recommendation_identity
     FOREIGN KEY (id, current_recommendation_identity_id)
     REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_receipt_id, id) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_notice_email_intakes__raw_storage_object
+    FOREIGN KEY (raw_storage_object_id) REFERENCES copyright_notice_storage_objects(id)
+    ON DELETE RESTRICT,
   CONSTRAINT chk_copyright_email_intakes__current_recommendation CHECK (
     (current_recommendation_identity_id IS NULL AND current_recommendation_output_ciphertext IS NULL AND recommendation_completed_at IS NULL)
     OR (current_recommendation_identity_id IS NOT NULL AND recommendation_completed_at IS NOT NULL)));
-ALTER TABLE copyright_notice_email_intakes
-  ADD CONSTRAINT fk_copyright_notice_email_intakes__raw_storage_object
-  FOREIGN KEY (raw_storage_object_id) REFERENCES copyright_notice_storage_objects(id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_notice_email_intakes
-  VALIDATE CONSTRAINT fk_copyright_notice_email_intakes__raw_storage_object;
 
 ALTER TABLE copyright_notice_lifecycle_changes
   ADD CONSTRAINT copyright_lifecycle_event_email_intake_fk

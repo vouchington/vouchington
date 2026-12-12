@@ -26,21 +26,14 @@ CREATE TABLE IF NOT EXISTS activitypub_remote_follow_activities (
   CHECK (confirmed_at IS NOT NULL OR undone_at IS NOT NULL),
   CONSTRAINT uq_ap_remote_follow_activities__actor_activity UNIQUE (remote_actor_identity_id, activity_id),
   CONSTRAINT uq_ap_remote_follow_activities__scope_id
-    UNIQUE (remote_actor_identity_id, target_user_id, id)
+    UNIQUE (remote_actor_identity_id, target_user_id, id),
+  CONSTRAINT fk_ap_remote_follow_activities__remote_actor_identity
+    FOREIGN KEY (remote_actor_identity_id) REFERENCES remote_actor_identities(id)
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_ap_remote_follow_activities__target_user_identity
+    FOREIGN KEY (target_user_id) REFERENCES retained_user_identities(id)
+    ON DELETE RESTRICT
 );
-ALTER TABLE activitypub_remote_follow_activities
-  ADD CONSTRAINT fk_ap_remote_follow_activities__remote_actor_identity
-  FOREIGN KEY (remote_actor_identity_id) REFERENCES remote_actor_identities(id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE activitypub_remote_follow_activities
-  VALIDATE CONSTRAINT fk_ap_remote_follow_activities__remote_actor_identity;
-ALTER TABLE activitypub_remote_follow_activities
-  ADD CONSTRAINT fk_ap_remote_follow_activities__target_user_identity
-  FOREIGN KEY (target_user_id) REFERENCES retained_user_identities(id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE activitypub_remote_follow_activities
-  VALIDATE CONSTRAINT fk_ap_remote_follow_activities__target_user_identity;
-
 CREATE UNIQUE INDEX IF NOT EXISTS idx_activitypub_remote_follow_activities__confirmed_activity
   ON activitypub_remote_follow_activities (activity_id) WHERE confirmed_at IS NOT NULL;
 

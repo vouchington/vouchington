@@ -18,7 +18,9 @@ CREATE TABLE membership_pause_collection_work_items (
     OR (lease_token IS NOT NULL AND leased_at IS NOT NULL AND lease_expires_at IS NOT NULL
       AND lease_expires_at > leased_at)),
   CONSTRAINT ck_membership_pause_collection_work_items__failure_pair
-    CHECK ((last_failed_at IS NULL) = (last_failure_message IS NULL))
+    CHECK ((last_failed_at IS NULL) = (last_failure_message IS NULL)),
+  CONSTRAINT fk_membership_pause_collection_work_items__user
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 CREATE UNIQUE INDEX idx_membership_pause_collection_work_items__lease_token
@@ -30,12 +32,6 @@ CREATE INDEX idx_membership_pause_collection_work_items__lease_expiry
 CREATE TRIGGER trigger_membership_pause_collection_work_items_updated_at
   BEFORE UPDATE ON membership_pause_collection_work_items
   FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
-
-ALTER TABLE membership_pause_collection_work_items
-  ADD CONSTRAINT fk_membership_pause_collection_work_items__user
-  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE membership_pause_collection_work_items
-  VALIDATE CONSTRAINT fk_membership_pause_collection_work_items__user;
 
 COMMENT ON TABLE membership_pause_collection_work_items IS 'In-flight sync of Stripe pause_collection to the user''s latest suspension or lift. Completion deletes the row. Granted memberships never become a Stripe update.';
 COMMENT ON COLUMN membership_pause_collection_work_items.user_id IS 'User whose direct Stripe subscription should match the open suspension. One row per user.';

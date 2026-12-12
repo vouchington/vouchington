@@ -546,16 +546,7 @@ COMMENT ON COLUMN community_post_reviews.platform_override_private_note IS 'Priv
 
 -- FK for posts.community_id (column defined in 0010-00-00-posts.sql without FK due to table ordering)
 
-DO $$ BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_constraint
-    WHERE conname = 'fk_posts_community_id'
-      AND conrelid = 'posts'::regclass
-  ) THEN
-    ALTER TABLE posts ADD CONSTRAINT fk_posts_community_id FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE SET NULL NOT VALID;
-  END IF;
-END $$;
+ALTER TABLE posts ADD CONSTRAINT fk_posts_community_id FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE SET NULL NOT VALID;
 ALTER TABLE posts VALIDATE CONSTRAINT fk_posts_community_id;
 
 -- RI-usable index for the community_id FK (existing composite indexes have community_id in a non-leading position)
@@ -821,16 +812,7 @@ COMMENT ON COLUMN communities.list_type IS 'Determines how subscribers interact 
 
 -- FK for conversations.community_id (column defined in 0110-00-00 without FK due to table ordering)
 
-DO $$ BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_constraint
-    WHERE conname = 'fk_conversations_community_id'
-      AND conrelid = 'conversations'::regclass
-  ) THEN
-    ALTER TABLE conversations ADD CONSTRAINT fk_conversations_community_id FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE CASCADE NOT VALID;
-  END IF;
-END $$;
+ALTER TABLE conversations ADD CONSTRAINT fk_conversations_community_id FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE CASCADE NOT VALID;
 ALTER TABLE conversations VALIDATE CONSTRAINT fk_conversations_community_id;
 
 
@@ -879,44 +861,17 @@ COMMENT ON COLUMN community_saved_replies.deleted_at IS 'When set, this saved re
 COMMENT ON COLUMN community_saved_replies.deleted_by_id IS 'The moderator who deleted this saved reply.';
 
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'curated_aside_items'::regclass
-      AND conname = 'fk_curated_aside_items__topic_id'
-  ) THEN
-    ALTER TABLE curated_aside_items
-      ADD CONSTRAINT fk_curated_aside_items__topic_id
-      FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE NOT VALID;
-  END IF;
-END $$;
+ALTER TABLE curated_aside_items
+  ADD CONSTRAINT fk_curated_aside_items__topic_id
+  FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE NOT VALID;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'curated_aside_items'::regclass
-      AND conname = 'fk_curated_aside_items__rss_feed_id'
-  ) THEN
-    ALTER TABLE curated_aside_items
-      ADD CONSTRAINT fk_curated_aside_items__rss_feed_id
-      FOREIGN KEY (rss_feed_id) REFERENCES rss_feeds(id) ON DELETE CASCADE NOT VALID;
-  END IF;
-END $$;
+ALTER TABLE curated_aside_items
+  ADD CONSTRAINT fk_curated_aside_items__rss_feed_id
+  FOREIGN KEY (rss_feed_id) REFERENCES rss_feeds(id) ON DELETE CASCADE NOT VALID;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'curated_aside_items'::regclass
-      AND conname = 'fk_curated_aside_items__community_id'
-  ) THEN
-    ALTER TABLE curated_aside_items
-      ADD CONSTRAINT fk_curated_aside_items__community_id
-      FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE CASCADE NOT VALID;
-  END IF;
-END $$;
+ALTER TABLE curated_aside_items
+  ADD CONSTRAINT fk_curated_aside_items__community_id
+  FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE CASCADE NOT VALID;
 
 ALTER TABLE curated_aside_items
   VALIDATE CONSTRAINT fk_curated_aside_items__topic_id;

@@ -113,14 +113,11 @@ CREATE TABLE IF NOT EXISTS user_deletion_external_works (
   CHECK (last_error_message IS NULL OR char_length(last_error_message) <= 2000),
   UNIQUE (request_id, work_kind, work_key),
   UNIQUE (request_id, work_kind, membership_provider_lineage_id),
-  UNIQUE (request_id, relation_impact_id)
+  UNIQUE (request_id, relation_impact_id),
+  CONSTRAINT fk_user_deletion_external_works__provider_lineage
+    FOREIGN KEY (membership_provider_lineage_id)
+    REFERENCES membership_provider_lineages(id) ON DELETE RESTRICT
 );
-ALTER TABLE user_deletion_external_works
-  ADD CONSTRAINT fk_user_deletion_external_works__provider_lineage
-  FOREIGN KEY (membership_provider_lineage_id)
-  REFERENCES membership_provider_lineages(id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE user_deletion_external_works
-  VALIDATE CONSTRAINT fk_user_deletion_external_works__provider_lineage;
 
 CREATE FUNCTION fn_reject_non_stripe_user_deletion_external_work() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

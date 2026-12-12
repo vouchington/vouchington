@@ -4,8 +4,9 @@
 - Schema docs: [PostgreSQL index](../../../docs/development/postgresql/README.md).
 - Start tables unsplit and reserve automatic monthly partitions for the owner-approved crawl tables in the [partitioning strategy](../../../docs/overview/architecture/partitioning-strategy.md).
 - Keep creators idempotent where possible. Hardcoded UUIDs are UUIDv7 (version nibble `7`).
-- Never add `DROP TABLE` migrations or online index-upgrade migrations. Cross-file FKs use
-  `ALTER TABLE ADD CONSTRAINT`.
+- Never add `DROP TABLE` migrations or online index-upgrade migrations. Declare FKs inline when the
+  parent table already exists; use `ALTER TABLE ADD CONSTRAINT` only when it can't be inline (the
+  parent is created later, or the tables form a cycle).
 - Vote schema uses [`election-schema-config.mts`](config-driven/utils/election-schema-config.mts).
 
 ## Prelaunch storage

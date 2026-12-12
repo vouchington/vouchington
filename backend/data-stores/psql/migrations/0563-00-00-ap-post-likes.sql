@@ -33,20 +33,14 @@ CREATE TABLE IF NOT EXISTS activitypub_post_like_activities (
   confirmed_at TIMESTAMPTZ DEFAULT clock_timestamp(),
   CHECK (confirmed_at IS NOT NULL OR undone_at IS NOT NULL),
   CONSTRAINT uq_ap_post_like_activities__actor_activity UNIQUE (remote_actor_identity_id, activity_id),
-  CONSTRAINT uq_ap_post_like_activities__scope_id UNIQUE (id, post_id, remote_actor_identity_id)
+  CONSTRAINT uq_ap_post_like_activities__scope_id UNIQUE (id, post_id, remote_actor_identity_id),
+  CONSTRAINT fk_ap_post_like_activities__post_identity
+    FOREIGN KEY (post_id) REFERENCES retained_post_identities(id)
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_ap_post_like_activities__remote_actor_identity
+    FOREIGN KEY (remote_actor_identity_id) REFERENCES remote_actor_identities(id)
+    ON DELETE RESTRICT
 );
-ALTER TABLE activitypub_post_like_activities
-  ADD CONSTRAINT fk_ap_post_like_activities__post_identity
-  FOREIGN KEY (post_id) REFERENCES retained_post_identities(id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE activitypub_post_like_activities
-  VALIDATE CONSTRAINT fk_ap_post_like_activities__post_identity;
-ALTER TABLE activitypub_post_like_activities
-  ADD CONSTRAINT fk_ap_post_like_activities__remote_actor_identity
-  FOREIGN KEY (remote_actor_identity_id) REFERENCES remote_actor_identities(id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE activitypub_post_like_activities
-  VALIDATE CONSTRAINT fk_ap_post_like_activities__remote_actor_identity;
 CREATE INDEX IF NOT EXISTS idx_activitypub_post_like_activities__post_id
   ON activitypub_post_like_activities (post_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_activitypub_post_like_activities__confirmed_activity

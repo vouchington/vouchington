@@ -34,7 +34,11 @@ CREATE TABLE media_delivery_registry_records (
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (placement_id, placement_revision, image_id),
-  CHECK (num_nonnulls(completed_at, failed_at) <= 1)
+  CHECK (num_nonnulls(completed_at, failed_at) <= 1),
+  CONSTRAINT fk_media_delivery_registry_records__retained_image_binding
+    FOREIGN KEY (placement_id, image_id)
+    REFERENCES retained_image_placement_bindings (placement_id, image_id)
+    ON DELETE RESTRICT
 );
 
 CREATE TABLE media_delivery_registry_projection_work_items (
@@ -214,14 +218,6 @@ ALTER TABLE copyright_notice_lifecycle_changes
   REFERENCES media_delivery_registry_records(id) ON DELETE RESTRICT NOT VALID;
 ALTER TABLE copyright_notice_lifecycle_changes
   VALIDATE CONSTRAINT copyright_lifecycle_event_media_registry_fk;
-
-ALTER TABLE media_delivery_registry_records
-ADD CONSTRAINT fk_media_delivery_registry_records__retained_image_binding
-FOREIGN KEY (placement_id, image_id)
-REFERENCES retained_image_placement_bindings (placement_id, image_id)
-ON DELETE RESTRICT NOT VALID;
-ALTER TABLE media_delivery_registry_records
-VALIDATE CONSTRAINT fk_media_delivery_registry_records__retained_image_binding;
 
 CREATE SEQUENCE media_delivery_registry_generation_sequence AS bigint;
 

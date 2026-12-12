@@ -124,58 +124,6 @@ CREATE TABLE copyright_notice_target_images (
     REFERENCES retained_image_placement_bindings(placement_id, image_id, binding_family) ON DELETE RESTRICT
 );
 
-CREATE TABLE copyright_restrictions (
-  copyright_notice_id uuid NOT NULL,
-  id uuid PRIMARY KEY DEFAULT uuidv7(),
-  authorizing_assessment_id uuid,
-  copyright_notice_submission_id uuid,
-  is_authorizing_assessment_automated boolean NOT NULL DEFAULT false,
-  copyright_notice_target_id uuid NOT NULL,
-  imposed_at timestamptz NOT NULL,
-  lifted_at timestamptz,
-  imposed_by_id uuid REFERENCES users(id) ON DELETE SET NULL,
-  lifted_by_id uuid REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
-  administrator_lift_decided_at timestamptz,
-  administrator_lift_decided_by_id uuid REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
-  administrator_lift_rationale_ciphertext text,
-  human_reviewed_at timestamptz,
-  human_review_action copyright_restriction_human_review_actions CHECK (human_review_action IN ('confirm', 'reverse')),
-  human_reviewed_by_id uuid REFERENCES users(id) ON DELETE SET NULL,
-  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT chk_copyright_restrictions__authorizing_source CHECK (
-    (authorizing_assessment_id IS NOT NULL AND copyright_notice_submission_id IS NULL)
-    OR (authorizing_assessment_id IS NULL AND copyright_notice_submission_id IS NOT NULL)
-  ),
-  CONSTRAINT chk_copyright_restrictions__filing_assessment_automation CHECK (
-    copyright_notice_submission_id IS NULL OR NOT is_authorizing_assessment_automated
-  ),
-  CHECK (lifted_at IS NULL OR lifted_at >= imposed_at),
-  CONSTRAINT chk_copyright_restrictions__administrator_lift CHECK (
-    (administrator_lift_decided_at IS NULL AND administrator_lift_decided_by_id IS NULL
-      AND administrator_lift_rationale_ciphertext IS NULL)
-    OR (administrator_lift_decided_at IS NOT NULL AND administrator_lift_decided_by_id IS NOT NULL
-      AND (administrator_lift_rationale_ciphertext IS NULL
-        OR char_length(administrator_lift_rationale_ciphertext) BETWEEN 1 AND 1048576))
-  ),
-  CHECK (human_reviewed_at IS NULL OR human_reviewed_at >= imposed_at),
-  CHECK (
-    (human_reviewed_at IS NULL AND human_review_action IS NULL AND human_reviewed_by_id IS NULL)
-    OR
-    (human_reviewed_at IS NOT NULL AND human_review_action IS NOT NULL)
-  ),
-  CONSTRAINT fk_copyright_restrictions__parent_notice
-    FOREIGN KEY (copyright_notice_id, copyright_notice_target_id)
-    REFERENCES copyright_notice_targets(copyright_notice_id, id) ON DELETE CASCADE,
-  UNIQUE (copyright_notice_id, id)
-);
-CREATE TRIGGER trigger_update_copyright_restrictions_scope
-  BEFORE INSERT ON copyright_restrictions FOR EACH ROW
-  EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_targets', 'copyright_notice_target_id');
-COMMENT ON COLUMN copyright_restrictions.copyright_notice_id IS 'Parent notice scope used by concrete composite foreign keys; populated from the owning parent on insertion.';
-
-CREATE UNIQUE INDEX idx_copyright_restrictions__one_active_per_target ON copyright_restrictions(copyright_notice_target_id) WHERE lifted_at IS NULL;
-
 CREATE TABLE copyright_notice_submissions (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   copyright_notice_id uuid NOT NULL REFERENCES copyright_notices(id) ON DELETE CASCADE,
@@ -209,17 +157,6 @@ CREATE TABLE copyright_notice_submissions (
 CREATE INDEX idx_copyright_notice_submissions__unassessed
   ON copyright_notice_submissions (id)
   WHERE current_assessment_identity_id IS NULL;
-
-ALTER TABLE copyright_restrictions
-  ADD CONSTRAINT fk_copyright_restrictions__filing_submission_notice
-  FOREIGN KEY (copyright_notice_id, copyright_notice_submission_id)
-  REFERENCES copyright_notice_submissions(copyright_notice_id, id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_restrictions
-  VALIDATE CONSTRAINT fk_copyright_restrictions__filing_submission_notice;
-CREATE INDEX idx_copyright_restrictions__filing_submission_notice
-  ON copyright_restrictions(copyright_notice_submission_id, copyright_notice_id)
-  WHERE copyright_notice_submission_id IS NOT NULL;
-COMMENT ON COLUMN copyright_restrictions.copyright_notice_submission_id IS 'Immutable court or CCB filing that originated withholding pending its legal-hold assessment; exclusive with assessment-origin restrictions.';
 
 -- A case-level generation fences paged legal-party proof against newly introduced parties.
 CREATE TABLE copyright_notice_thread_party_generations (
@@ -327,6 +264,69 @@ ALTER TABLE copyright_notices
   REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id)
   ON DELETE RESTRICT NOT VALID;
 ALTER TABLE copyright_notices VALIDATE CONSTRAINT fk_copyright_notices__territorial_assessment_identity;
+
+CREATE TABLE copyright_restrictions (
+  copyright_notice_id uuid NOT NULL,
+  id uuid PRIMARY KEY DEFAULT uuidv7(),
+  authorizing_assessment_id uuid,
+  copyright_notice_submission_id uuid,
+  is_authorizing_assessment_automated boolean NOT NULL DEFAULT false,
+  copyright_notice_target_id uuid NOT NULL,
+  imposed_at timestamptz NOT NULL,
+  lifted_at timestamptz,
+  imposed_by_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  lifted_by_id uuid REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
+  administrator_lift_decided_at timestamptz,
+  administrator_lift_decided_by_id uuid REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
+  administrator_lift_rationale_ciphertext text,
+  human_reviewed_at timestamptz,
+  human_review_action copyright_restriction_human_review_actions CHECK (human_review_action IN ('confirm', 'reverse')),
+  human_reviewed_by_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT chk_copyright_restrictions__authorizing_source CHECK (
+    (authorizing_assessment_id IS NOT NULL AND copyright_notice_submission_id IS NULL)
+    OR (authorizing_assessment_id IS NULL AND copyright_notice_submission_id IS NOT NULL)
+  ),
+  CONSTRAINT chk_copyright_restrictions__filing_assessment_automation CHECK (
+    copyright_notice_submission_id IS NULL OR NOT is_authorizing_assessment_automated
+  ),
+  CHECK (lifted_at IS NULL OR lifted_at >= imposed_at),
+  CONSTRAINT chk_copyright_restrictions__administrator_lift CHECK (
+    (administrator_lift_decided_at IS NULL AND administrator_lift_decided_by_id IS NULL
+      AND administrator_lift_rationale_ciphertext IS NULL)
+    OR (administrator_lift_decided_at IS NOT NULL AND administrator_lift_decided_by_id IS NOT NULL
+      AND (administrator_lift_rationale_ciphertext IS NULL
+        OR char_length(administrator_lift_rationale_ciphertext) BETWEEN 1 AND 1048576))
+  ),
+  CHECK (human_reviewed_at IS NULL OR human_reviewed_at >= imposed_at),
+  CHECK (
+    (human_reviewed_at IS NULL AND human_review_action IS NULL AND human_reviewed_by_id IS NULL)
+    OR
+    (human_reviewed_at IS NOT NULL AND human_review_action IS NOT NULL)
+  ),
+  CONSTRAINT fk_copyright_restrictions__parent_notice
+    FOREIGN KEY (copyright_notice_id, copyright_notice_target_id)
+    REFERENCES copyright_notice_targets(copyright_notice_id, id) ON DELETE CASCADE,
+  UNIQUE (copyright_notice_id, id),
+  CONSTRAINT fk_copyright_restrictions__filing_submission_notice
+    FOREIGN KEY (copyright_notice_id, copyright_notice_submission_id)
+    REFERENCES copyright_notice_submissions(copyright_notice_id, id) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_restrictions__authorizing_assessment
+    FOREIGN KEY (copyright_notice_id, authorizing_assessment_id)
+    REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id)
+    ON DELETE RESTRICT
+);
+CREATE TRIGGER trigger_update_copyright_restrictions_scope
+  BEFORE INSERT ON copyright_restrictions FOR EACH ROW
+  EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_targets', 'copyright_notice_target_id');
+COMMENT ON COLUMN copyright_restrictions.copyright_notice_id IS 'Parent notice scope used by concrete composite foreign keys; populated from the owning parent on insertion.';
+
+CREATE UNIQUE INDEX idx_copyright_restrictions__one_active_per_target ON copyright_restrictions(copyright_notice_target_id) WHERE lifted_at IS NULL;
+CREATE INDEX idx_copyright_restrictions__filing_submission_notice
+  ON copyright_restrictions(copyright_notice_submission_id, copyright_notice_id)
+  WHERE copyright_notice_submission_id IS NOT NULL;
+COMMENT ON COLUMN copyright_restrictions.copyright_notice_submission_id IS 'Immutable court or CCB filing that originated withholding pending its legal-hold assessment; exclusive with assessment-origin restrictions.';
 
 CREATE TABLE copyright_notice_submission_assessments (
   copyright_notice_id uuid NOT NULL,
@@ -500,6 +500,42 @@ CREATE TABLE copyright_notice_correspondence_messages (
   CONSTRAINT copyright_notice_correspondence_id_notice_unique UNIQUE (id, copyright_notice_id)
 );
 
+CREATE TABLE copyright_notice_action_work_items (
+  copyright_notice_id uuid NOT NULL,
+  id uuid PRIMARY KEY DEFAULT uuidv7(),
+  state copyright_notice_action_intent_states GENERATED ALWAYS AS (CASE WHEN completed_at IS NOT NULL THEN completed_at_reason WHEN leased_at IS NOT NULL THEN 'claimed'::copyright_notice_action_intent_states ELSE 'pending'::copyright_notice_action_intent_states END) STORED NOT NULL,
+  attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 5),
+  generation bigint NOT NULL DEFAULT 1 CHECK (generation >= 1),
+  lease_token uuid,
+  lease_expires_at timestamptz,
+  leased_at timestamptz,
+  completed_at_reason copyright_notice_action_intent_states CHECK (completed_at_reason IS NULL OR completed_at_reason IN ('completed', 'stale', 'blocked', 'failed')),
+  failure_message text CHECK (failure_message IS NULL OR char_length(failure_message) BETWEEN 1 AND 4096),
+  available_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  copyright_restriction_id uuid NOT NULL,
+  copyright_notice_deadline_id uuid CONSTRAINT fk_copyright_notice_action_work_items__deadline REFERENCES copyright_notice_deadlines(id) ON DELETE RESTRICT,
+  expected_placement_revision integer NOT NULL CONSTRAINT chk_copyrigh_notice_action_intents__expected_placement_revision CHECK (expected_placement_revision >= 0),
+  action copyright_notice_action_intent_actions NOT NULL CHECK (action IN ('withhold', 'restore')),
+  completed_at timestamptz,
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK ((lease_token IS NULL AND leased_at IS NULL AND lease_expires_at IS NULL)
+    OR (lease_token IS NOT NULL AND leased_at IS NOT NULL AND lease_expires_at > leased_at)),
+  CONSTRAINT uq_copyright_action_work__restriction_revision_action UNIQUE (copyright_restriction_id, expected_placement_revision, action),
+  CHECK (copyright_notice_deadline_id IS NULL OR action = 'restore'),
+  CHECK ((completed_at IS NULL) = (completed_at_reason IS NULL)),
+  CONSTRAINT copyright_action_intents_delivery_state CHECK (
+    (state = 'pending' AND completed_at IS NULL AND completed_at_reason IS NULL AND leased_at IS NULL)
+    OR (state = 'claimed' AND completed_at IS NULL AND completed_at_reason IS NULL AND leased_at IS NOT NULL)
+    OR (state IN ('completed', 'stale', 'blocked', 'failed')
+      AND completed_at IS NOT NULL AND completed_at_reason = state )
+  ),
+  CONSTRAINT fk_copyright_action_intents__parent_notice
+    FOREIGN KEY (copyright_notice_id, copyright_restriction_id)
+    REFERENCES copyright_restrictions(copyright_notice_id, id) ON DELETE CASCADE,
+  UNIQUE (copyright_notice_id, id)
+);
+
 CREATE TABLE copyright_notice_lifecycle_changes (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   copyright_notice_id uuid REFERENCES copyright_notices(id) ON DELETE CASCADE,
@@ -598,44 +634,11 @@ CREATE TABLE copyright_notice_lifecycle_changes (
   CONSTRAINT fk_copyright_lifecycle_events__restriction_notice
     FOREIGN KEY (copyright_notice_id, copyright_restriction_id)
     REFERENCES copyright_restrictions(copyright_notice_id, id) ON DELETE RESTRICT,
-  UNIQUE (copyright_notice_id, id)
+  UNIQUE (copyright_notice_id, id),
+  CONSTRAINT copyright_lifecycle_event_action_intent_fk
+    FOREIGN KEY (copyright_notice_id, copyright_notice_action_intent_id)
+    REFERENCES copyright_notice_action_work_items(copyright_notice_id, id) ON DELETE RESTRICT
 ) PARTITION BY RANGE (id);
-
-CREATE TABLE copyright_notice_action_work_items (
-  copyright_notice_id uuid NOT NULL,
-  id uuid PRIMARY KEY DEFAULT uuidv7(),
-  state copyright_notice_action_intent_states GENERATED ALWAYS AS (CASE WHEN completed_at IS NOT NULL THEN completed_at_reason WHEN leased_at IS NOT NULL THEN 'claimed'::copyright_notice_action_intent_states ELSE 'pending'::copyright_notice_action_intent_states END) STORED NOT NULL,
-  attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 5),
-  generation bigint NOT NULL DEFAULT 1 CHECK (generation >= 1),
-  lease_token uuid,
-  lease_expires_at timestamptz,
-  leased_at timestamptz,
-  completed_at_reason copyright_notice_action_intent_states CHECK (completed_at_reason IS NULL OR completed_at_reason IN ('completed', 'stale', 'blocked', 'failed')),
-  failure_message text CHECK (failure_message IS NULL OR char_length(failure_message) BETWEEN 1 AND 4096),
-  available_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  copyright_restriction_id uuid NOT NULL,
-  copyright_notice_deadline_id uuid CONSTRAINT fk_copyright_notice_action_work_items__deadline REFERENCES copyright_notice_deadlines(id) ON DELETE RESTRICT,
-  expected_placement_revision integer NOT NULL CONSTRAINT chk_copyrigh_notice_action_intents__expected_placement_revision CHECK (expected_placement_revision >= 0),
-  action copyright_notice_action_intent_actions NOT NULL CHECK (action IN ('withhold', 'restore')),
-  completed_at timestamptz,
-  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CHECK ((lease_token IS NULL AND leased_at IS NULL AND lease_expires_at IS NULL)
-    OR (lease_token IS NOT NULL AND leased_at IS NOT NULL AND lease_expires_at > leased_at)),
-  CONSTRAINT uq_copyright_action_work__restriction_revision_action UNIQUE (copyright_restriction_id, expected_placement_revision, action),
-  CHECK (copyright_notice_deadline_id IS NULL OR action = 'restore'),
-  CHECK ((completed_at IS NULL) = (completed_at_reason IS NULL)),
-  CONSTRAINT copyright_action_intents_delivery_state CHECK (
-    (state = 'pending' AND completed_at IS NULL AND completed_at_reason IS NULL AND leased_at IS NULL)
-    OR (state = 'claimed' AND completed_at IS NULL AND completed_at_reason IS NULL AND leased_at IS NOT NULL)
-    OR (state IN ('completed', 'stale', 'blocked', 'failed')
-      AND completed_at IS NOT NULL AND completed_at_reason = state )
-  ),
-  CONSTRAINT fk_copyright_action_intents__parent_notice
-    FOREIGN KEY (copyright_notice_id, copyright_restriction_id)
-    REFERENCES copyright_restrictions(copyright_notice_id, id) ON DELETE CASCADE,
-  UNIQUE (copyright_notice_id, id)
-);
 
 CREATE FUNCTION fn_reject_copyright_operational_retention()
 RETURNS trigger LANGUAGE plpgsql AS $$
@@ -739,13 +742,6 @@ CREATE TRIGGER trigger_update_copyright_action_intents_scope
   BEFORE INSERT ON copyright_notice_action_work_items FOR EACH ROW
   EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_restrictions', 'copyright_restriction_id');
 COMMENT ON COLUMN copyright_notice_action_work_items.copyright_notice_id IS 'Parent notice scope used by concrete composite foreign keys; populated from the owning parent on insertion.';
-
-ALTER TABLE copyright_notice_lifecycle_changes
-  ADD CONSTRAINT copyright_lifecycle_event_action_intent_fk
-  FOREIGN KEY (copyright_notice_id, copyright_notice_action_intent_id)
-  REFERENCES copyright_notice_action_work_items(copyright_notice_id, id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_notice_lifecycle_changes
-  VALIDATE CONSTRAINT copyright_lifecycle_event_action_intent_fk;
 
 CREATE OR REPLACE FUNCTION fn_reject_copyright_lifecycle_event_source_notice()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
