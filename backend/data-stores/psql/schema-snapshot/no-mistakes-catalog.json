@@ -136624,7 +136624,7 @@
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": "stored",
-          "generatedExpression": "(OVERLAY(OVERLAY(\"left\"(encode(sha256((uuid_send(subject_id) || uuid_send(object_id))), 'hex'::text), 32) PLACING '8'::text FROM 13 FOR 1) PLACING 'a'::text FROM 17 FOR 1))::uuid",
+          "generatedExpression": "(\"overlay\"(\"overlay\"(\"left\"(encode(sha256((uuid_send(subject_id) || uuid_send(object_id))), 'hex'::text), 32), '8'::text, 13, 1), 'a'::text, 17, 1))::uuid",
           "identity": null,
           "nullable": true,
           "ordinalPosition": 7
@@ -142072,7 +142072,7 @@
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": "stored",
-          "generatedExpression": "(OVERLAY(OVERLAY(\"left\"(encode(sha256((uuid_send(subject_id) || uuid_send(object_id))), 'hex'::text), 32) PLACING '8'::text FROM 13 FOR 1) PLACING 'a'::text FROM 17 FOR 1))::uuid",
+          "generatedExpression": "(\"overlay\"(\"overlay\"(\"left\"(encode(sha256((uuid_send(subject_id) || uuid_send(object_id))), 'hex'::text), 32), '8'::text, 13, 1), 'a'::text, 17, 1))::uuid",
           "identity": null,
           "nullable": true,
           "ordinalPosition": 7
