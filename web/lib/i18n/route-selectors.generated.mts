@@ -147,7 +147,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/feed/videos/friends", selectorId: "web.route.89a2651c67dcf251.58c2142f6fabb17b", hasMembership: true },
   { pattern: "/feed/videos/sources", selectorId: "web.route.22417ae166516c22.58c2142f6fabb17b", hasMembership: true },
   { pattern: "/feed/videos/topics", selectorId: "web.route.b16ebfd860d38954.58c2142f6fabb17b", hasMembership: true },
-  { pattern: "/growth", selectorId: "web.route.333f11362c6d13e5.711026da3becc222", hasMembership: true },
+  { pattern: "/growth", selectorId: "web.route.333f11362c6d13e5.147f6e297008e0f6", hasMembership: true },
   { pattern: "/healthz", selectorId: "web.route.f0511d686b7de4b2.cbf29ce484222325", hasMembership: false },
   { pattern: "/instance/[id]", selectorId: "web.route.cf8219adef1e2901.b2697af4025c4e24", hasMembership: true },
   { pattern: "/instance/[id]/discussions", selectorId: "web.route.01a755c676877033.cea399434bfbaff1", hasMembership: true },

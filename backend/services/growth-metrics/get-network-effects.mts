@@ -1,5 +1,4 @@
 import { read } from '@data-stores/psql'
-import { query } from '@data-stores/analytics'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { GrowthRange, NetworkEffects } from './types.mts'
@@ -37,19 +36,13 @@ export async function getNetworkEffects(
         (SELECT cnt FROM new_users_in_period) AS new_users
     `)
 
-  const [{ rows }, lpVisitRows] = await Promise.all([
-    read(statement),
-    query<{ cnt: number }>(
-      `SELECT COUNT(*)::INT AS cnt FROM web_page_view WHERE page_kind = 'landing_page' AND event_time >= TIMESTAMP '${periodStart.toISOString()}'`,
-    ),
-  ])
+  const { rows } = await read(statement)
 
   const row = rows[0]!
   const referralAttributions = (row.referral_attributions as number) ?? 0
   const referralUniqueLinks = (row.referral_unique_links as number) ?? 0
   const topicsCovered = (row.topics_covered as number) ?? 0
   const topicsTotal = (row.topics_total as number) ?? 0
-  const lpVisits = lpVisitRows[0]?.cnt ?? 0
   const newUsers = (row.new_users as number) ?? 0
 
   // Referral coefficient: attributions per unique referral link
@@ -59,9 +52,7 @@ export async function getNetworkEffects(
   return {
     referral_coefficient: referralCoefficient,
     topic_coverage_rate: topicsTotal > 0 ? topicsCovered / topicsTotal : 0,
-    landing_page_visits: lpVisits,
     new_signups: newUsers,
-    signup_visit_ratio: lpVisits > 0 ? newUsers / lpVisits : 0,
   }
 }
 

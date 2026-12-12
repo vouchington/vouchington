@@ -40,7 +40,7 @@ describe('growth-metrics', () => {
       expect(response.body).toHaveProperty('engagement')
       expect(response.body).toHaveProperty('network_effects')
       expect(response.body).toHaveProperty('revenue')
-      expect(response.body).toHaveProperty('infrastructure')
+      expect(response.body).not.toHaveProperty('infrastructure')
     })
 
     it('returns 200 for investor users', async () => {
@@ -114,8 +114,6 @@ describe('growth-metrics', () => {
       const { network_effects } = response.body
       expect(typeof network_effects.referral_coefficient).toBe('number')
       expect(typeof network_effects.topic_coverage_rate).toBe('number')
-      expect(typeof network_effects.landing_page_visits).toBe('number')
-      expect(typeof network_effects.signup_visit_ratio).toBe('number')
     })
 
     it('revenue has expected fields', async () => {

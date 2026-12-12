@@ -18,7 +18,7 @@ export const Last30Days: Story = {
   ),
 }
 
-export const UnavailableInfrastructure: Story = {
+export const QuietPeriod: Story = {
   render: () => (
     <StoryFrame width='max-w-6xl'>
       <GrowthDashboard metrics={quietGrowthMetrics} />
