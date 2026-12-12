@@ -232,6 +232,7 @@ describe('merge group docs-only classification', () => {
       EVENT_BASE: parent,
       GITHUB_REF: `refs/heads/gh-readonly-queue/main/pr-42-${parent}`,
     })
+    expect(range['combined-base']).toBe(repo.root)
     expect(repo.changed(`${range.base}..${range.head}`)).toEqual(['playwright/tests/page.spec.mts'])
   })
 

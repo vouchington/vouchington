@@ -18,7 +18,8 @@ against the base ref; that range would charge an upper layer with every lower la
   When its only parent matches the event base and queue ref suffix, docs classification, area
   filters, Vitest, Playwright and EXPLAIN all use that parent. This keeps earlier entries from
   enabling unrelated test samples or forcing all EXPLAIN shards. Each entry gets its own run,
-  and the queue rebuilds later entries after an ejection.
+  and the queue rebuilds later entries after an ejection. Image publication and its static
+  prerequisites still cover the combined range because deploys require images for the exact SHA.
 - **Combined queue range:** other area workflows and unverified queue entries compare the queue
   head with its merge base on `origin/main` so they include every outstanding entry.
 - **Queued native stacks:** every enqueued layer runs its own selected suites. Running them only on

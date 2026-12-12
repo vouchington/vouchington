@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 HEAD_SHA="$(git rev-parse HEAD)"
 BASE_SHA="$(git merge-base origin/main "$HEAD_SHA")"
+echo "combined-base=$BASE_SHA" >> "$GITHUB_OUTPUT"
 # A squash entry has one parent. Only narrow the range when both GitHub
 # identifiers agree with that parent. Otherwise retain the combined queue.
 if [[ "${QUEUE_ENTRY_ONLY:-}" == true ]]; then

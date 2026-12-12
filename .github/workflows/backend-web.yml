@@ -139,7 +139,10 @@ jobs:
 
   static-backend:
     needs: [changes]
-    if: needs.changes.outputs.area-backend == 'true'
+    if: >-
+      needs.changes.outputs.area-backend == 'true' ||
+      (github.event_name == 'merge_group' &&
+        (needs.changes.outputs.workflow-action-changes == 'true' || needs.changes.outputs.build-backend == 'true'))
     uses: ./.github/workflows/checks-static.yml
     with:
       backend: true
@@ -593,7 +596,10 @@ jobs:
   # Also builds the shared web runtime that the integration and Playwright suites reuse.
   static-web:
     needs: [changes]
-    if: needs.changes.outputs.area-web == 'true'
+    if: >-
+      needs.changes.outputs.area-web == 'true' ||
+      (github.event_name == 'merge_group' &&
+        (needs.changes.outputs.workflow-action-changes == 'true' || needs.changes.outputs.build-web == 'true'))
     uses: ./.github/workflows/checks-static.yml
     with:
       web: true
@@ -602,10 +608,10 @@ jobs:
       contents: read
 
   test-web:
-    needs: [static-web, plan]
+    needs: [changes, static-web, plan]
     if: >-
       !cancelled() &&
-      needs.static-web.result == 'success' &&
+      needs.static-web.result == 'success' && needs.changes.outputs.area-web == 'true' &&
       needs.plan.outputs.web != '[]'
     uses: ./.github/workflows/tests-web.yml
     with:
@@ -616,10 +622,10 @@ jobs:
       contents: read
 
   test-web-api:
-    needs: [static-web, plan]
+    needs: [changes, static-web, plan]
     if: >-
       !cancelled() &&
-      needs.static-web.result == 'success' &&
+      needs.static-web.result == 'success' && needs.changes.outputs.area-web == 'true' &&
       needs.plan.outputs.web-api != '[]'
     uses: ./.github/workflows/tests-web-api.yml
     with:
@@ -630,10 +636,10 @@ jobs:
       contents: read
 
   test-web-integration:
-    needs: [static-web, plan]
+    needs: [changes, static-web, plan]
     if: >-
       !cancelled() &&
-      needs.static-web.result == 'success' &&
+      needs.static-web.result == 'success' && needs.changes.outputs.area-web == 'true' &&
       needs.plan.outputs.web-integration != '[]'
     uses: ./.github/workflows/tests-web-integration.yml
     with:
@@ -649,7 +655,7 @@ jobs:
     needs: [changes, static-web, plan]
     if: >-
       !cancelled() &&
-      needs.static-web.result == 'success' &&
+      needs.static-web.result == 'success' && needs.changes.outputs.area-web == 'true' &&
       (needs.plan.outputs.storybook-node != '[]' || needs.plan.outputs.storybook-browser != '[]') &&
       (needs.changes.outputs.trusted-secret-context == 'true' ||
         needs.changes.outputs.dependency-bot-test-context == 'true')
@@ -667,10 +673,10 @@ jobs:
       contents: read
 
   test-playwright:
-    needs: [static-web, plan]
+    needs: [changes, static-web, plan]
     if: >-
       !cancelled() &&
-      needs.static-web.result == 'success' &&
+      needs.static-web.result == 'success' && needs.changes.outputs.area-web == 'true' &&
       needs.plan.outputs.playwright != '[]'
     uses: ./.github/workflows/tests-playwright.yml
     with:
@@ -685,7 +691,7 @@ jobs:
   # keeps the Nightly run red, without blocking a pull request or a merge group.
   test-playwright-credentialed:
     needs: [changes, static-web]
-    if: needs.changes.outputs.trusted-secret-context == 'true'
+    if: needs.changes.outputs.area-web == 'true' && needs.changes.outputs.trusted-secret-context == 'true'
     uses: ./.github/workflows/tests-playwright-credentialed.yml
     with:
       trusted_secret_context: ${{ needs.changes.outputs.trusted-secret-context == 'true' }}

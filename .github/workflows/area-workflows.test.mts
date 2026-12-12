@@ -195,6 +195,21 @@ describe('area workflows', () => {
     })
   })
 
+  it('keeps image-only static builds from enabling web suites', () => {
+    const jobs = readWorkflow(`${workflowsDir}/backend-web.yml`).jobs!
+    for (const id of [
+      'test-web',
+      'test-web-api',
+      'test-web-integration',
+      'storybook',
+      'test-playwright',
+      'test-playwright-credentialed',
+    ]) {
+      expect(needsOf(jobs[id]!)).toContain('changes')
+      expect(jobs[id]!.if).toContain("needs.changes.outputs.area-web == 'true'")
+    }
+  })
+
   it.each(selectedAreas)('orders $area as changes, static, suites', ({ area, workflow }) => {
     const jobs = workflow.jobs ?? {}
     const selected = `needs.changes.outputs.area-${area} == 'true'`
@@ -238,8 +253,12 @@ describe('area workflows', () => {
     }
 
     expect(jobs.changes?.uses).toBe(detectChanges)
+    const staticCondition = mainTestsAreas.has(area)
+      ? `${selected} || (github.event_name == 'merge_group' &&
+  (needs.changes.outputs.workflow-action-changes == 'true' || needs.changes.outputs.build-${area} == 'true'))`
+      : selected
     expect(staticJobs.map(id => ({ id, needs: needsOf(jobs[id]!), if: jobs[id]!.if }))).toEqual(
-      staticJobs.map(id => ({ id, needs: ['changes'], if: selected })),
+      staticJobs.map(id => ({ id, needs: ['changes'], if: staticCondition })),
     )
     expect(suites.map(suiteShape)).toEqual(
       suites.map(id => ({ id, waitsOnSelectionAndSetupOnly: true, gated: true })),

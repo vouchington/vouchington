@@ -86,15 +86,15 @@ jobs:
       web-integration: ${{ steps.refine-runtime-web.outputs.runtime-web-integration }}
       postgres-schema: ${{ steps.filter.outputs.postgres-schema }}
       ts-shared: ${{ steps.filter.outputs.ts-shared }}
-      workflow-action-changes: ${{ steps.filter.outputs.workflow-action-changes }}
+      workflow-action-changes: ${{ steps.image-filter.outputs.workflow-action-changes || steps.filter.outputs.workflow-action-changes }}
       tooling: ${{ steps.filter.outputs.tooling }}
       cloudflare-worker: ${{ steps.filter.outputs.cloudflare-worker }}
       lambdas: ${{ steps.filter.outputs.lambdas }}
       explain-analyze: ${{ steps.areas.outputs.explain-analyze }}
       merge-queue-base: ${{ steps.merge-queue-range.outputs.base }}
-      build-backend: ${{ steps.refine-runtime-web.outputs.runtime-build-backend }}
+      build-backend: ${{ steps.image-runtime.outputs.runtime-build-backend || steps.refine-runtime-web.outputs.runtime-build-backend }}
       build-backend-infra: ${{ steps.filter.outputs.build-backend-infra }}
-      build-web: ${{ steps.refine-runtime-web.outputs.runtime-build-web }}
+      build-web: ${{ steps.image-runtime.outputs.runtime-build-web || steps.refine-runtime-web.outputs.runtime-build-web }}
       build-web-infra: ${{ steps.filter.outputs.build-web-infra }}
       shell-scripts: ${{ steps.filter.outputs.shell-scripts }}
       portability: ${{ steps.filter.outputs.portability }}
@@ -169,6 +169,25 @@ jobs:
         if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         with:
           base: ${{ steps.merge-queue-range.outputs.base }}
+          ref: ${{ steps.merge-queue-range.outputs.head }}
+          predicate-quantifier: every
+          filters: .github/ci-path-filters.yml
+      # Deploys require images for this exact SHA even when only an earlier entry
+      # changed a build input. Recheck the combined range only when it differs.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        timeout-minutes: 2
+        id: image-filter
+        if: steps.merge-queue-range.outputs.combined-base != steps.merge-queue-range.outputs.base
+        with:
+          base: ${{ steps.merge-queue-range.outputs.combined-base }}
+          ref: ${{ steps.merge-queue-range.outputs.head }}
+          filters: .github/ci-path-filters.yml
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        timeout-minutes: 2
+        id: image-runtime
+        if: steps.merge-queue-range.outputs.combined-base != steps.merge-queue-range.outputs.base
+        with:
+          base: ${{ steps.merge-queue-range.outputs.combined-base }}
           ref: ${{ steps.merge-queue-range.outputs.head }}
           predicate-quantifier: every
           filters: .github/ci-path-filters.yml
