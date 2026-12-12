@@ -46,7 +46,7 @@ export const workTunableAllowlist: readonly WorkTunableAllowEntry[] = [
     file: 'backend/data-stores/analytics/athena-query.mts',
     ruleId: 'bounded-work-literal',
     identifier: 'RESULTS_PAGE_SIZE',
-    value: '1000',
+    value: '1_000',
     reason:
       'Provider-imposed page size: Athena GetQueryResults accepts MaxResults of at most 1000; 1000 is at that maximum and is not a work bound we tune. Rows per query are bounded by the maxRows option: https://docs.aws.amazon.com/athena/latest/APIReference/API_GetQueryResults.html',
   },
