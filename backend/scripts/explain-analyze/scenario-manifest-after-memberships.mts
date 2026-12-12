@@ -8,8 +8,5 @@ export const AFTER_MEMBERSHIPS_SCENARIO_IDS: readonly string[] = [
   ...CATEGORY_PROJECTION_SCENARIO_IDS,
   'rss-category-reconciliation-first-at-cap',
   'rss-category-reconciliation-after-at-cap',
-  'membership-orphaned-queued-grant-candidates',
-  'membership-orphaned-queued-grant-nil-cursor',
-  'membership-orphaned-queued-grant-activation',
   ...MEMBERSHIP_SCENARIO_IDS,
 ]
