@@ -62,7 +62,7 @@ export async function claimClassifierRun<C, L, E>(
   if (row.lease_is_live) {
     return { kind: 'in_progress', retryAfterSeconds: row.retry_after_seconds ?? 1 }
   }
-  if (!(await admitLockedProviderWork(adapter, query, locked))) {
+  if (!(await admitLockedProviderWork({ adapter, query, locked }))) {
     await query.commit()
     return { kind: 'stale' }
   }
