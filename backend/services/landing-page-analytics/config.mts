@@ -11,7 +11,7 @@ export const LANDING_PAGE_ANALYTICS_RECENT_WINDOW_DAYS = 30
 
 export const LANDING_PAGE_ANALYTICS_MAX_VALUES = {
   cache_ttl_seconds: 86_400,
-  query_deadline_seconds: 600,
+  query_deadline_seconds: 240,
 }
 
 export const LANDING_PAGE_ANALYTICS_DEFAULT_CACHE_TTL_SECONDS = 900

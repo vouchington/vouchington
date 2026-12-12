@@ -3,14 +3,15 @@ import onError from '@modules/on-error'
 import { isUUID } from '@modules/utils'
 import { enqueueComputeLandingPageAnalytics } from '@queues/background/enqueues/landing-page-analytics'
 import { readCachedLandingPageAnalytics } from './cache.mts'
-import { emptyLandingPageAnalytics } from './compute-analytics.mts'
+import { emptyLandingPageAnalytics } from './empty-analytics.mts'
+import { getLocalLandingPageAnalyticsByPageId } from './local-analytics.mts'
 import { isLandingPageAnalyticsAthenaEnabled } from './config.mts'
 import type { LandingPageAnalyticsResult } from './types.mts'
 
 /**
  * Reads a page's cached analytics. Athena is slow, so a miss never waits: it enqueues the worker
  * job (one in flight per page) and returns the zero-valued shape marked `pending` for the client
- * to poll. With the Athena path off, it returns the same zeros marked `ready`.
+ * to poll. With the Athena path off it keeps the previous local read (empty on deployed tasks).
  */
 export async function getLandingPageAnalyticsByPageId(
   landingPageId: string,
@@ -18,7 +19,11 @@ export async function getLandingPageAnalyticsByPageId(
   assert(isUUID(landingPageId), 422, 'Invalid landing page ID')
 
   if (!isLandingPageAnalyticsAthenaEnabled()) {
-    return { ...emptyLandingPageAnalytics(), status: 'ready', computed_at: null }
+    return {
+      ...(await getLocalLandingPageAnalyticsByPageId(landingPageId)),
+      status: 'ready',
+      computed_at: null,
+    }
   }
 
   const cached = await readCachedLandingPageAnalytics(landingPageId)
