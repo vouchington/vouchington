@@ -2,12 +2,12 @@
 // Run with node backend/check-gemini-batch.mts <model> in an initialized backend with
 // gemini-text.enabled on locally. Never submit a paid job from this smoke check.
 import { randomUUID } from 'node:crypto'
-import { installFakeVertex } from '../dev/fake-vertex.mts'
-import { shutdownDataStoresForOneOffCommand } from '@data-stores/graceful-shutdown'
-import { submitGeminiTextBatch, pollGeminiTextBatch } from '@services/embeddings-batch/gemini-text'
+import metadata from './package.json' with { type: 'json' }
 
-export async function checkGeminiBatch(model: string | undefined) {
-  if (!model) throw new Error('Pass the Gemini model to check')
+async function checkGeminiBatch(model: string) {
+  const { installFakeVertex } = await import('../dev/fake-vertex.mts')
+  const { submitGeminiTextBatch, pollGeminiTextBatch } =
+    await import('@services/embeddings-batch/gemini-text')
   const restore = installFakeVertex()
   try {
     const request = {
@@ -35,10 +35,37 @@ export async function checkGeminiBatch(model: string | undefined) {
   }
 }
 
-if (import.meta.main) {
+export async function runGeminiBatchCli(
+  args: string[],
+  output: Pick<Console, 'log' | 'error'>,
+  shutdown: () => Promise<void>,
+) {
+  const flag = args.find(arg => arg.startsWith('-'))
+  if (flag === '--help' || flag === '-h') {
+    output.log(
+      'Usage: check-gemini-batch <model>\nRun a local fake Vertex batch with gemini-text.enabled on.\n  -h, --help  Show usage\n  --version   Show version',
+    )
+    return 0
+  }
+  if (flag === '--version') {
+    output.log(metadata.version)
+    return 0
+  }
+  const [model] = args
+  if (flag || !model || args.length !== 1) {
+    output.error(flag ? 'Unknown option. See --help.' : 'Expected one Gemini model. See --help.')
+    return 1
+  }
   try {
-    console.log(await checkGeminiBatch(process.argv[2]))
+    output.log(await checkGeminiBatch(model))
+    return 0
   } finally {
-    await shutdownDataStoresForOneOffCommand()
+    await shutdown()
   }
 }
+
+if (import.meta.main)
+  process.exitCode = await runGeminiBatchCli(process.argv.slice(2), console, async () => {
+    const { shutdownDataStoresForOneOffCommand } = await import('@data-stores/graceful-shutdown')
+    await shutdownDataStoresForOneOffCommand()
+  })
