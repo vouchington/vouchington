@@ -7212,6 +7212,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../../modules/utils
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination
