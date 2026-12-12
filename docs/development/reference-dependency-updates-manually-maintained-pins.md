@@ -9,5 +9,4 @@
 For `pgvector/pgvector:pg18`, review the upstream multi-architecture OCI digest in the
 [mirror inventory](../../ci/dependency-mirror/images.json), wait for a successful GHCR copy, then update every
 `ghcr.io/vouchington/dependency-pgvector` workflow reference together.
-Then follow the [no-mistakes catalog procedure](dependency-updates.md#no-mistakes-releases) with
-the new digest.
+CI generates the [no-mistakes catalog](dependency-updates.md#no-mistakes-releases) from the migrated database using the updated image.
