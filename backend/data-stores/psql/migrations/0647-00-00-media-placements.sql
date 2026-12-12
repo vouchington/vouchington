@@ -96,7 +96,8 @@ END;
 $$;
 
 ALTER TABLE copyright_notice_targets
-ADD CONSTRAINT fk_copyright_notice_targets__post FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE RESTRICT;
+ADD CONSTRAINT fk_copyright_notice_targets__post FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE RESTRICT NOT VALID;
+ALTER TABLE copyright_notice_targets VALIDATE CONSTRAINT fk_copyright_notice_targets__post;
 CREATE TRIGGER trigger_update_copyright_notice_targets_post
 BEFORE INSERT ON copyright_notice_targets
 FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_target_post();
@@ -104,7 +105,8 @@ CREATE INDEX idx_copyright_notice_targets__post ON copyright_notice_targets(post
 COMMENT ON COLUMN copyright_notice_targets.post_id IS 'Immutable hosting post for indexed dispute preservation checks. NULL for surface placements.';
 
 ALTER TABLE copyright_notice_legal_hold_assessment_targets
-ADD CONSTRAINT fk_copyright_hold_targets__post FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE RESTRICT;
+ADD CONSTRAINT fk_copyright_hold_targets__post FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE RESTRICT NOT VALID;
+ALTER TABLE copyright_notice_legal_hold_assessment_targets VALIDATE CONSTRAINT fk_copyright_hold_targets__post;
 CREATE TRIGGER trigger_update_copyright_hold_targets_post
 BEFORE INSERT ON copyright_notice_legal_hold_assessment_targets
 FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_target_post();

@@ -2366,6 +2366,10 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_submission_party()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.submitted_by_id IS NOT NULL THEN\n    INSERT INTO copyright_notice_party_identities (copyright_notice_id, account_user_id)\n    VALUES (NEW.copyright_notice_id, NEW.submitted_by_id)\n    ON CONFLICT (copyright_notice_id, account_user_id) DO NOTHING;\n    UPDATE copyright_notices SET last_legal_activity_at =\n      GREATEST(last_legal_activity_at, clock_timestamp())\n      WHERE id = NEW.copyright_notice_id;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
+    "fn_update_copyright_target_post()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_target_post()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_TABLE_NAME = 'copyright_notice_targets' THEN\n    SELECT post_id INTO NEW.post_id FROM image_placements WHERE placement_id = NEW.placement_id;\n  ELSE\n    SELECT post_id INTO NEW.post_id FROM copyright_notice_targets WHERE id = NEW.copyright_notice_target_id;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "returnsSet": false
+    },
     "fn_update_copyright_thread_activity_on_correspondence_review()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_thread_activity_on_correspondence_review()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  PERFORM fn_copyright_touch_thread_retention_activity(\n    NEW.copyright_notice_id, COALESCE(NEW.reviewed_at, uuid_extract_timestamp(NEW.id)));\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
@@ -44044,7 +44048,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 1
+          "ordinalPosition": 2
         },
         "copyright_notice_legal_hold_assessment_id": {
           "collation": null,
@@ -44055,7 +44059,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 2
+          "ordinalPosition": 3
         },
         "copyright_notice_target_id": {
           "collation": null,
@@ -44066,7 +44070,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 3
+          "ordinalPosition": 4
         },
         "created_at": {
           "collation": null,
@@ -44077,7 +44081,18 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
+        },
+        "post_id": {
+          "collation": null,
+          "comment": "Immutable hosting post for indexed dispute preservation checks. NULL for surface placements.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
         }
       },
       "comment": "Exact allegation targets covered by a legal-hold assessment; unrelated targets remain independently restorable.",
@@ -44090,6 +44105,16 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["copyright_notice_id", "id"],
           "referencedTable": "copyright_notice_legal_hold_assessments",
+          "validated": true
+        },
+        "fk_copyright_hold_targets__post": {
+          "columns": ["post_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "posts",
           "validated": true
         },
         "fk_copyright_hold_targets__target_notice": {
@@ -44136,6 +44161,39 @@
           "primary": true,
           "ready": true,
           "unique": true,
+          "valid": true
+        },
+        "idx_copyright_hold_targets__post": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_hold_targets__post ON public.copyright_notice_legal_hold_assessment_targets USING btree (post_id, copyright_notice_legal_hold_assessment_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "post_id",
+              "descending": false,
+              "expression": "post_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "copyright_notice_legal_hold_assessment_id",
+              "descending": false,
+              "expression": "copyright_notice_legal_hold_assessment_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
           "valid": true
         },
         "idx_copyright_notice_legal_hold_assessment_targets__notice": {
@@ -44210,6 +44268,9 @@
       "triggers": {
         "trigger_copyright_notice_hold_targets_immutable": {
           "definition": "CREATE TRIGGER trigger_copyright_notice_hold_targets_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_legal_hold_assessment_targets FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
+        },
+        "trigger_update_copyright_hold_targets_post": {
+          "definition": "CREATE TRIGGER trigger_update_copyright_hold_targets_post BEFORE INSERT ON public.copyright_notice_legal_hold_assessment_targets FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_target_post()"
         },
         "trigger_update_copyright_hold_targets_scope": {
           "definition": "CREATE TRIGGER trigger_update_copyright_hold_targets_scope BEFORE INSERT ON public.copyright_notice_legal_hold_assessment_targets FOR EACH ROW EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_legal_hold_assessments', 'copyright_notice_legal_hold_assessment_id')"
@@ -48927,7 +48988,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 2
+          "ordinalPosition": 3
         },
         "created_at": {
           "collation": null,
@@ -48938,7 +48999,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 9
         },
         "hosted_use_url": {
           "collation": null,
@@ -48949,7 +49010,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 7
+          "ordinalPosition": 8
         },
         "id": {
           "collation": null,
@@ -48960,7 +49021,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 1
+          "ordinalPosition": 2
         },
         "placement_id": {
           "collation": null,
@@ -48971,7 +49032,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 3
+          "ordinalPosition": 4
         },
         "placement_revision": {
           "collation": null,
@@ -48982,7 +49043,18 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
+        },
+        "post_id": {
+          "collation": null,
+          "comment": "Immutable hosting post for indexed dispute preservation checks. NULL for surface placements.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
         },
         "surface_activation_revision": {
           "collation": null,
@@ -48993,7 +49065,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 5
+          "ordinalPosition": 6
         },
         "surface_owner_user_id": {
           "collation": null,
@@ -49004,7 +49076,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 6
+          "ordinalPosition": 7
         }
       },
       "comment": "Immutable media-kind-neutral snapshot of each exact hosted use identified by a copyright allegation.",
@@ -49037,6 +49109,16 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "retained_user_identities",
+          "validated": true
+        },
+        "fk_copyright_notice_targets__post": {
+          "columns": ["post_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "posts",
           "validated": true
         }
       },
@@ -49165,6 +49247,39 @@
           "unique": false,
           "valid": true
         },
+        "idx_copyright_notice_targets__post": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_targets__post ON public.copyright_notice_targets USING btree (post_id, copyright_notice_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "post_id",
+              "descending": false,
+              "expression": "post_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "copyright_notice_id",
+              "descending": false,
+              "expression": "copyright_notice_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_copyright_notice_targets__surface_owner_user": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -49252,6 +49367,9 @@
         },
         "trigger_copyright_thread_party_target": {
           "definition": "CREATE TRIGGER trigger_copyright_thread_party_target AFTER INSERT OR UPDATE OF placement_id, surface_owner_user_id, surface_activation_revision ON public.copyright_notice_targets FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_party_generation()"
+        },
+        "trigger_update_copyright_notice_targets_post": {
+          "definition": "CREATE TRIGGER trigger_update_copyright_notice_targets_post BEFORE INSERT ON public.copyright_notice_targets FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_target_post()"
         }
       },
       "uniqueConstraints": {
