@@ -27,10 +27,10 @@ export function validateContributionLimitConfig(
       validateAuthoredPolicy(next, action, window, createValidationError)
     }
   }
-  validateLegacyPlanOrdering(next, createValidationError)
+  validatePlanOrdering(next, createValidationError)
 }
 
-function validateLegacyPlanOrdering(
+function validatePlanOrdering(
   next: ContributionLimitConfigFields,
   createValidationError: (message: string) => Error,
 ): void {
@@ -39,7 +39,7 @@ function validateLegacyPlanOrdering(
   for (const action of contributionLimitActions) {
     if (action === 'article' || action === 'blog_post') continue
     for (const window of ['short', 'daily'] as const) {
-      const improvements = validateLegacyPlanLimitOrder(next, action, window, createValidationError)
+      const improvements = validatePlanLimitOrder(next, action, window, createValidationError)
       plusImprovesCapacity ||= improvements.plus
       proImprovesCapacity ||= improvements.pro
     }
@@ -51,7 +51,7 @@ function validateLegacyPlanOrdering(
   }
 }
 
-function validateLegacyPlanLimitOrder(
+function validatePlanLimitOrder(
   next: ContributionLimitConfigFields,
   action: ContributionLimitAction,
   window: 'short' | 'daily',

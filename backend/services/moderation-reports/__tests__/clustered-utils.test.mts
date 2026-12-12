@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  appendCandidateCursorClause,
   applyDeletedClusterLabel,
   clusterId,
   emptyIndicators,
@@ -8,7 +7,6 @@ import {
   parseReasonBreakdown,
 } from '../clustered-utils.mts'
 import type { ClusterRow } from '../clustered-types.mts'
-import { createTestSqlStatement } from '@voucha/test-helpers/sql-query-inputs'
 
 describe('clustered moderation report utils', () => {
   it('builds default indicators and cluster ids', () => {
@@ -56,21 +54,6 @@ describe('clustered moderation report utils', () => {
       status: 'pending',
       scope: 'staff',
     })
-  })
-
-  it('appends legacy cluster cursor clauses without entity type', () => {
-    const query = createTestSqlStatement()
-
-    appendCandidateCursorClause(
-      query,
-      {
-        createdAt: '2600-07-05T00:00:00.000000Z',
-        id: '11111111-1111-4111-8111-111111111111',
-      },
-      true,
-    )
-
-    expect(query.text).toContain('(c.sort_reported_at, c.entity_id) >')
   })
 })
 

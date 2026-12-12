@@ -14,12 +14,10 @@ import {
  */
 export function resolveUiLocale(params: {
   preferredUiLocale?: string | null
-  sessionUiLocale?: string | null
   acceptLanguage?: string | null
 }): UiLocale {
   return (
     normalizeUiLocale(params.preferredUiLocale) ??
-    normalizeUiLocale(params.sessionUiLocale) ??
     bestAcceptLanguageMatch(params.acceptLanguage) ??
     DEFAULT_UI_LOCALE
   )

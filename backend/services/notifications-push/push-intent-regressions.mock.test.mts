@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as webpush from 'web-push'
 import type { SendResult } from 'web-push'
 import {
-  claimTestLegacyNotificationPush,
+  claimTestNotificationPush,
   createTestDirectConversation,
   createTestManualPostNotification,
   createTestOrphanRssFeedItemNotification,
@@ -59,7 +59,7 @@ describe('durable notification push regressions', () => {
     await expect(getNotificationById(first!.id)).resolves.toMatchObject({
       pushed_at: expect.any(Date),
     })
-    await expect(claimTestLegacyNotificationPush(recipient.id, first!.id)).resolves.toBe(false)
+    await expect(claimTestNotificationPush(recipient.id, first!.id)).resolves.toBe(false)
     await deliverClaimedNotificationPushIntent(firstIntent!)
     await expect(
       claimNotificationPushIntent({ user_id: recipient.id, notification_id: first!.id }, 120),
@@ -149,7 +149,7 @@ describe('durable notification push regressions', () => {
     expect(webpush.sendNotification).not.toHaveBeenCalled()
   })
 
-  it('keeps the legacy claim fence after suppressing ineligible content', async () => {
+  it('keeps the notification claim fence after suppressing ineligible content', async () => {
     const sender = await createTestUserDirect()
     const recipient = await createTestUserDirect()
     const author = await createTestUserDirect()
@@ -168,10 +168,10 @@ describe('durable notification push regressions', () => {
       delivered: 0,
       suppressed: true,
     })
-    await expect(claimTestLegacyNotificationPush(recipient.id, notificationId)).resolves.toBe(false)
+    await expect(claimTestNotificationPush(recipient.id, notificationId)).resolves.toBe(false)
   })
 
-  it('terminalizes an intent completed by a legacy worker', async () => {
+  it('terminalizes an intent completed by a direct notification claim', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
     const [notification] = await createFollowNotification(
@@ -179,7 +179,7 @@ describe('durable notification push regressions', () => {
       follower.id,
       follower.username,
     )
-    await createSubscription(recipient.id, 'legacy-retry')
+    await createSubscription(recipient.id, 'direct-retry')
     await markTestNotificationPushed(notification!.id)
 
     await expect(

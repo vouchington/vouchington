@@ -528,6 +528,7 @@
 {"descriptor":null,"id":"copy.extracted.admin.reportsClusteredClient.reviewed_e4f934f3"},
 {"descriptor":null,"id":"copy.extracted.admin.reportsClusteredClient.shortcutsForTheActiveModerationReport_5d737d33"},
 {"descriptor":null,"id":"copy.extracted.admin.reportsClusteredClient.showAllReports"},
+{"descriptor":null,"id":"copy.extracted.admin.reportsClusteredClient.showIndividualReports"},
 {"descriptor":null,"id":"copy.extracted.admin.reportsClusteredClient.targetRemoved_cbaa90e7"},
 {"descriptor":null,"id":"copy.extracted.admin.reportsClusteredList.duplicateReportClusters_96234e8f"},
 {"descriptor":null,"id":"copy.extracted.admin.reportsClusteredList.reportClusters_030ac133"},

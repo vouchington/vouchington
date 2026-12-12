@@ -78,7 +78,7 @@ export type ListClusteredModerationReportsOptions = {
   sort?: ModerationReportSort
   beforeCursor?: {
     createdAt: string
-    entityType?: string
+    entityType: string
     id: string
     sort?: ModerationReportSort
   } | null
