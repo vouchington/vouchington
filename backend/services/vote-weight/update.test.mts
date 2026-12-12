@@ -5,6 +5,8 @@ import {
   createTestUserDirect,
   deleteTestOAuthAuthorizationFixtures,
   getTestUserRaw,
+  readTestUserVoteWeightColumns,
+  setTestUserExternalVoteWeightMultiplier,
 } from '@voucha/test-helpers'
 import { failOwnedVoteWeightEnqueue } from '@voucha/test-helpers/vote-weight-dirty-marker'
 import { createVoteWeightDispatchUserAt } from '@voucha/test-helpers/vote-weight-dispatch'
@@ -34,46 +36,42 @@ describe('recalculateUserVoteWeight', () => {
     expect(result.weight).toBeGreaterThan(0)
   })
 
-  it('skips recalculation when vote_weight_admin_set_at is set (returns current weight unchanged)', async () => {
+  it('keeps an override while recalculation updates the calculated weight', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
-
     await adminSetVoteWeight(userId, userId, 999)
 
     const result = await recalculateUserVoteWeight(userId)
-    // Should skip and return the current (admin-set) weight
-    expect(result.weight).toBe(999)
-    expect(result.changed).toBe(false)
+    expect(result).toEqual({ weight: 999, changed: false })
 
-    const factors = await gatherVoteWeightFactors(userId)
-    expect(factors?.current_weight).toBe(999)
-    expect(factors?.vote_weight_admin_set_at).not.toBeNull()
+    const columns = await readTestUserVoteWeightColumns(userId)
+    expect(columns.vote_weight).toBe(999)
+    expect(columns.vote_weight_override).toBe(999)
+    const factors = await gatherVoteWeightFactors(userId, { readFromWriter: true })
+    expect(columns.vote_weight_calculated).toBe(calculateVoteWeight(factors!))
+    expect((await getTestUserRaw(userId))?.vote_weight_recalculated_at).toBeInstanceOf(Date)
   })
 
-  it('forceRecalculate clears admin override and calculates new weight', async () => {
+  it('applies the external multiplier on the calculated weight, not on an override', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
+    await setTestUserExternalVoteWeightMultiplier(userId, 0.5)
 
-    await adminSetVoteWeight(userId, userId, 999)
+    const result = await recalculateUserVoteWeight(userId)
+    const columns = await readTestUserVoteWeightColumns(userId)
+    expect(result.weight).toBe(columns.vote_weight_calculated * 0.5)
+    expect(columns.vote_weight).toBe(result.weight)
 
-    const result = await recalculateUserVoteWeight(userId, { forceRecalculate: true })
-    // Should recalculate (not 999) and clear admin_set_at
-    expect(result.weight).not.toBe(999)
-
-    const factors = await gatherVoteWeightFactors(userId)
-    expect(factors?.current_weight).toBe(result.weight)
-    expect(factors?.vote_weight_admin_set_at).toBeNull()
+    await adminSetVoteWeight(userId, userId, 8)
+    expect((await readTestUserVoteWeightColumns(userId)).vote_weight).toBe(8)
   })
 
   it('returns changed=true when weight changes (admin user has elevated weight)', async () => {
     const user = await createTestUserDirect({ username: randomUsername(), administrator: true })
     const userId = user!.id
 
-    // Force weight to 1.0 via admin set then force recalculate
-    await adminSetVoteWeight(userId, userId, 1.0)
-
-    const result = await recalculateUserVoteWeight(userId, { forceRecalculate: true })
-    // Admin multiplier is 10000, so weight >> 1.0
+    const result = await recalculateUserVoteWeight(userId)
+    // Admin multiplier is 10000, so weight >> the default 1.0
     expect(result.weight).toBeGreaterThan(1.0)
     expect(result.changed).toBe(true)
   })
@@ -141,23 +139,21 @@ describe('recalculateUserVoteWeight', () => {
     )
   })
 
-  it('retries a forced recalculation from current facts after a concurrent administrator write', async () => {
+  it('retries a recalculation from current facts after a concurrent administrator write', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     await recalculateUserVoteWeight(user.id)
     const query = createVoteWeightRecalculationRaceQuery(() =>
       adminSetVoteWeight(user.id, user.id, 999),
     )
 
-    await expect(
-      recalculateUserVoteWeight(user.id, { forceRecalculate: true, query }),
-    ).rejects.toThrow(/raced/)
-    const factors = await gatherVoteWeightFactors(user.id, { readFromWriter: true })
-    expect(factors?.current_weight).toBe(999)
-    expect(factors?.vote_weight_admin_set_at).toBeInstanceOf(Date)
+    await expect(recalculateUserVoteWeight(user.id, { query })).rejects.toThrow(/raced/)
+    const raced = await readTestUserVoteWeightColumns(user.id)
+    expect(raced.vote_weight).toBe(999)
+    expect(raced.vote_weight_override).toBe(999)
     expect((await getTestUserRaw(user.id))?.vote_weight_recalculated_at).toBeNull()
-    await recalculateUserVoteWeight(user.id, { forceRecalculate: true })
-    const retried = await gatherVoteWeightFactors(user.id, { readFromWriter: true })
-    expect(retried?.vote_weight_admin_set_at).toBeNull()
+    await recalculateUserVoteWeight(user.id)
+    const retried = await readTestUserVoteWeightColumns(user.id)
+    expect(retried.vote_weight).toBe(999)
     expect((await getTestUserRaw(user.id))?.vote_weight_recalculated_at).toBeInstanceOf(Date)
   })
 })

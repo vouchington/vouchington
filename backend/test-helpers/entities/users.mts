@@ -37,7 +37,11 @@ export {
   unsuspendTestUser,
 } from './users-lifecycle.mts'
 
-export { setTestUserAdminVoteWeight } from './users-admin-vote-weight.mts'
+export {
+  readTestUserVoteWeightColumns,
+  setTestUserAdminVoteWeight,
+  setTestUserExternalVoteWeightMultiplier,
+} from './users-admin-vote-weight.mts'
 
 export { lockTestUserMutation, lockTestUserRowForUpdate } from './users-mutation-locks.mts'
 

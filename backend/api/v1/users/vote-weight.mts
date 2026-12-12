@@ -8,7 +8,6 @@ import {
 } from '../../response-helpers.mts'
 import { adminSetVoteWeight, adminClearVoteWeight } from '@services/vote-weight/admin-set'
 import { currentUserCanSetVoteWeight } from '@services/vote-weight/authorization'
-import { enqueueRecalculateUserVoteWeight } from '@queues/vote-aggregation/enqueues/vote-weight'
 
 type SetVoteWeightRequest = { weight: number }
 
@@ -43,6 +42,5 @@ app
     const userId = validateUUIDParam(ctx, 'userId')
     validateRequestContract(ctx, 'DELETE:/api/v1/users/:userId/vote-weight', { path: ctx.params })
     await adminClearVoteWeight(currentUser.id, userId)
-    await enqueueRecalculateUserVoteWeight(userId, true)
     ctx.setStatus(204)
   })

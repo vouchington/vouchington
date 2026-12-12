@@ -7,7 +7,7 @@ describe('0010-00-01-seed-agents idempotent', () => {
   it('generates SQL with system user upsert', () => {
     const sql = generateSeedAgentsSQL()
     expect(sql).toContain("'system'")
-    expect(sql).toContain('vote_weight_admin_set_at')
+    expect(sql).toContain('vote_weight_override')
   })
 
   it('reclaims agent system usernames from non-system squatters before upserting', () => {
@@ -83,7 +83,7 @@ describe('0010-00-01-seed-agents idempotent', () => {
     expect(sql).not.toContain('review_queue')
   })
 
-  it('seeds each RSS category-source user with vote_weight = 0.01', () => {
+  it('seeds each RSS category-source user with vote_weight_override = 0.01', () => {
     const sql = generateSeedCategorizerSQL()
     expect(sql).toContain("'rss-feed-categorizer'")
     expect(sql).toContain("'rss-feed-collaborative-categorizer'")
@@ -92,7 +92,7 @@ describe('0010-00-01-seed-agents idempotent', () => {
     expect(sql).toContain("platform_account_kind = 'system'")
     // Follow-up statement pins the literal 0.01 weight (not the default-weight 1 used by
     // AGENT_SYSTEM_USERS loop), scoped to the system row only.
-    expect(sql).toContain('SET vote_weight = 0.01')
+    expect(sql).toContain('SET vote_weight_override = 0.01')
     expect(sql).toContain(
       "WHERE username = 'rss-feed-categorizer' AND platform_account_kind = 'system'",
     )

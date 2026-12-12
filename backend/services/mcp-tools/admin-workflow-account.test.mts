@@ -73,7 +73,7 @@ describe('registered account recovery and vote weight tools', () => {
     ).not.toBe(true)
     expect(await readAdminWorkflowVoteWeight(target.id)).toMatchObject({
       vote_weight: 7,
-      vote_weight_admin_set_at: expect.any(Date),
+      vote_weight_override: 7,
     })
     expect(
       (
@@ -84,7 +84,7 @@ describe('registered account recovery and vote weight tools', () => {
       ).isError,
     ).not.toBe(true)
     expect(await readAdminWorkflowVoteWeight(target.id)).toMatchObject({
-      vote_weight_admin_set_at: null,
+      vote_weight_override: null,
     })
     expect(await readStaffActionHistory(admin.id)).toEqual(
       expect.arrayContaining([

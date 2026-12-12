@@ -164,8 +164,16 @@ CREATE TABLE IF NOT EXISTS users (
   direct_messages_audience user_privacy_audiences NOT NULL DEFAULT 'everyone',
 
   -- admin settings
-  vote_weight FLOAT DEFAULT 1,
-  vote_weight_admin_set_at TIMESTAMPTZ,
+  vote_weight_calculated DOUBLE PRECISION NOT NULL DEFAULT 1
+    CONSTRAINT chk_users_vote_weight_calculated CHECK (vote_weight_calculated >= 0),
+  vote_weight_override DOUBLE PRECISION
+    CONSTRAINT chk_users_vote_weight_override CHECK (vote_weight_override >= 0),
+  vote_weight_external_multiplier DOUBLE PRECISION
+    CONSTRAINT chk_users_vote_weight_external_multiplier
+      CHECK (vote_weight_external_multiplier BETWEEN 0 AND 10),
+  vote_weight DOUBLE PRECISION GENERATED ALWAYS AS (
+    COALESCE(vote_weight_override, vote_weight_calculated * COALESCE(vote_weight_external_multiplier, 1))
+  ) STORED,
   vote_weight_recalculated_at TIMESTAMPTZ,
   votes_snapshot_xmax XID8,
   votes_snapshot_xip_count INTEGER,
@@ -253,16 +261,16 @@ CREATE INDEX IF NOT EXISTS idx_users__deleted_at
 CREATE INDEX IF NOT EXISTS idx_users__deleted_user_id
   ON users (id) WHERE deleted_at IS NOT NULL;
 
--- Age-milestone UUIDv7 ranges for users without an admin override.
+-- Age-milestone UUIDv7 ranges; recalculation keeps the calculated weight current under an override.
 CREATE INDEX IF NOT EXISTS idx_users__vote_weight_age_milestone
   ON users (id)
-  WHERE deleted_at IS NULL AND vote_weight_admin_set_at IS NULL;
+  WHERE deleted_at IS NULL;
 
 -- Unrecalculated users, including OAuth links whose post-commit enqueue failed.
 CREATE INDEX IF NOT EXISTS idx_users__vote_weight_dirty_marker
   ON users (id)
   WHERE vote_weight_recalculated_at IS NULL
-    AND deleted_at IS NULL AND vote_weight_admin_set_at IS NULL;
+    AND deleted_at IS NULL;
 
 -- find users pending language detection (bio)
 CREATE INDEX IF NOT EXISTS idx_users__lingua_rs_pending
@@ -298,8 +306,10 @@ COMMENT ON COLUMN users.likes_visibility IS 'Privacy: who can see this user''s l
 COMMENT ON COLUMN users.direct_messages_audience IS 'Privacy: who can send this user direct messages.';
 COMMENT ON COLUMN users.default_post_broadcast IS 'Default audience setting for new posts.';
 COMMENT ON COLUMN users.default_post_privacy IS 'Default privacy setting for new posts.';
-COMMENT ON COLUMN users.vote_weight IS 'Admin-set multiplier for this user''s votes. Default 1.';
-COMMENT ON COLUMN users.vote_weight_admin_set_at IS 'When an admin last manually overrode this user''s vote weight. NULL if never overridden.';
+COMMENT ON COLUMN users.vote_weight_calculated IS 'Vote weight computed from account factors. Written only by recalculation, which keeps it current while an override is set. Default 1.';
+COMMENT ON COLUMN users.vote_weight_override IS 'Administrator-set vote weight that replaces the calculated weight and the external multiplier. NULL when no override is set.';
+COMMENT ON COLUMN users.vote_weight_external_multiplier IS 'Multiplier from the external ML pipeline, applied on top of the calculated weight (0 to 10). NULL means 1. Ignored while an override is set.';
+COMMENT ON COLUMN users.vote_weight IS 'Effective vote weight of this user''s votes: the override when set, otherwise the calculated weight times the external multiplier. Generated; aggregation reads this column.';
 COMMENT ON COLUMN users.vote_weight_recalculated_at IS 'When the vote weight was last recalculated automatically. NULL if never recalculated.';
 COMMENT ON COLUMN users.votes_snapshot_xmax IS 'Upper transaction-ID boundary of the PostgreSQL snapshot used for the persisted vote-stat aggregate.';
 COMMENT ON COLUMN users.votes_snapshot_xip_count IS 'Number of transactions still in progress in that vote-stat snapshot; lower is newer when the snapshot xmax is equal.';

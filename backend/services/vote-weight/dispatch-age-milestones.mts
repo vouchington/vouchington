@@ -27,7 +27,7 @@ export async function dispatchVoteWeightAgeMilestones(
   const query = sql`/* dispatchVoteWeightAgeMilestones */
     SELECT id FROM users
     WHERE id < fn_min_uuidv7(${window.windowEnd}::timestamptz - ${milestone}::interval)
-      AND deleted_at IS NULL AND vote_weight_admin_set_at IS NULL`
+      AND deleted_at IS NULL`
   if (window.windowStart)
     query.append(sql`
     AND id >= fn_min_uuidv7(${window.windowStart}::timestamptz - ${milestone}::interval)`)

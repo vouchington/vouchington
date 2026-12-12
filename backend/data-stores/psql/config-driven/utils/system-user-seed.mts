@@ -27,11 +27,11 @@ WHERE LOWER(username) = LOWER('${username}') AND platform_account_kind IS NULL;
 
 UPDATE users
 SET username = '${username}', platform_account_kind = '${kind}',
-  vote_weight_admin_set_at = COALESCE(users.vote_weight_admin_set_at, CURRENT_TIMESTAMP)
+  vote_weight_override = COALESCE(users.vote_weight_override, 1)
 WHERE LOWER(username) = LOWER('${username}') AND platform_account_kind IS NOT NULL;
 
-INSERT INTO users (username, platform_account_kind, vote_weight_admin_set_at)
-SELECT '${username}', '${kind}', CURRENT_TIMESTAMP
+INSERT INTO users (username, platform_account_kind, vote_weight_override)
+SELECT '${username}', '${kind}', 1
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE LOWER(username) = LOWER('${username}'))
 ON CONFLICT ((LOWER(username))) WHERE username IS NOT NULL DO NOTHING;`
 }

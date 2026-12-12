@@ -1,21 +1,38 @@
 import { describe, it, expect } from 'vitest'
 import { randomBytes } from 'node:crypto'
-import { createTestUserDirect } from '@voucha/test-helpers'
+import {
+  createTestUserDirect,
+  readAllQueueJobs,
+  readTestUserVoteWeightColumns,
+  setTestUserExternalVoteWeightMultiplier,
+} from '@voucha/test-helpers'
+import { background } from '@queues/background/queues'
 import { adminSetVoteWeight, adminClearVoteWeight } from './admin-set.mts'
-import { gatherVoteWeightFactors } from './gather-factors.mts'
+import { recalculateUserVoteWeight } from './update.mts'
 
 const randomUsername = () => `test-vote-weight-admin-${randomBytes(4).toString('hex')}`
 
+async function replayJobCount(userId: string): Promise<number> {
+  const jobs = await readAllQueueJobs(background)
+  return jobs.filter(
+    job =>
+      (job.data as { userId?: string; replayElectionsOnly?: boolean }).userId === userId &&
+      (job.data as { replayElectionsOnly?: boolean }).replayElectionsOnly === true,
+  ).length
+}
+
 describe('adminSetVoteWeight', () => {
-  it('sets vote_weight and vote_weight_admin_set_at on the user', async () => {
+  it('stores the override and leaves the calculated weight', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
 
     await adminSetVoteWeight(userId, userId, 5.5)
 
-    const factors = await gatherVoteWeightFactors(userId)
-    expect(factors?.current_weight).toBe(5.5)
-    expect(factors?.vote_weight_admin_set_at).not.toBeNull()
+    expect(await readTestUserVoteWeightColumns(userId)).toMatchObject({
+      vote_weight: 5.5,
+      vote_weight_calculated: 1,
+      vote_weight_override: 5.5,
+    })
   })
 
   it('overwrites a previously set admin weight', async () => {
@@ -25,38 +42,71 @@ describe('adminSetVoteWeight', () => {
     await adminSetVoteWeight(userId, userId, 3.0)
     await adminSetVoteWeight(userId, userId, 7.25)
 
-    const factors = await gatherVoteWeightFactors(userId)
-    expect(factors?.current_weight).toBe(7.25)
-    expect(factors?.vote_weight_admin_set_at).not.toBeNull()
+    expect(await readTestUserVoteWeightColumns(userId)).toMatchObject({
+      vote_weight: 7.25,
+      vote_weight_override: 7.25,
+    })
+  })
+
+  it('queues an election replay even when the effective weight is unchanged', async () => {
+    const user = await createTestUserDirect({ username: randomUsername() })
+    const userId = user!.id
+
+    // 1 is the current weight, so a before/after comparison would queue nothing.
+    await adminSetVoteWeight(userId, userId, 1)
+    expect(await replayJobCount(userId)).toBe(1)
+  })
+
+  it('wins over the external multiplier', async () => {
+    const user = await createTestUserDirect({ username: randomUsername() })
+    const userId = user!.id
+    await setTestUserExternalVoteWeightMultiplier(userId, 3)
+
+    await adminSetVoteWeight(userId, userId, 2)
+
+    expect(await readTestUserVoteWeightColumns(userId)).toMatchObject({
+      vote_weight: 2,
+      vote_weight_external_multiplier: 3,
+    })
   })
 })
 
 describe('adminClearVoteWeight', () => {
-  it('clears vote_weight_admin_set_at after adminSetVoteWeight', async () => {
+  it('falls back to the calculated weight at once, kept current under the override', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
-
     await adminSetVoteWeight(userId, userId, 5.5)
 
-    const factorsBefore = await gatherVoteWeightFactors(userId)
-    expect(factorsBefore?.vote_weight_admin_set_at).not.toBeNull()
+    // Recalculation updates the calculated weight even while the override is set.
+    await expect(recalculateUserVoteWeight(userId)).resolves.toMatchObject({
+      weight: 5.5,
+      changed: false,
+    })
+    const overridden = await readTestUserVoteWeightColumns(userId)
+    const weight = overridden.vote_weight_calculated
+    expect(overridden.vote_weight).toBe(5.5)
+    expect(weight).not.toBe(5.5)
 
     await adminClearVoteWeight(userId, userId)
 
-    const factorsAfter = await gatherVoteWeightFactors(userId)
-    expect(factorsAfter?.vote_weight_admin_set_at).toBeNull()
-    // vote_weight itself is left as-is; only the lock is cleared
-    expect(factorsAfter?.current_weight).toBe(5.5)
+    expect(await readTestUserVoteWeightColumns(userId)).toMatchObject({
+      vote_weight: weight,
+      vote_weight_calculated: weight,
+      vote_weight_override: null,
+    })
+    expect(await replayJobCount(userId)).toBeGreaterThanOrEqual(1)
   })
 
-  it('is a no-op for a user without an admin weight set', async () => {
+  it('leaves a user without an override unchanged and still queues a replay', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
 
-    // Should not throw
     await expect(adminClearVoteWeight(userId, userId)).resolves.toBeUndefined()
 
-    const factors = await gatherVoteWeightFactors(userId)
-    expect(factors?.vote_weight_admin_set_at).toBeNull()
+    expect(await readTestUserVoteWeightColumns(userId)).toMatchObject({
+      vote_weight: 1,
+      vote_weight_override: null,
+    })
+    expect(await replayJobCount(userId)).toBe(1)
   })
 })
