@@ -8,9 +8,8 @@ runs:
       shell: bash
       run: |
         node --input-type=module -e "
-          import { FAKE_GCS_SERVER_PACKAGE } from './backend/test-helpers/gcs-emulator-package.mts'
-          console.log('version=' + FAKE_GCS_SERVER_PACKAGE.version)
-        " >> "$GITHUB_OUTPUT"
+          const { FAKE_GCS_SERVER_PACKAGE } = await import('./backend/test-helpers/gcs-emulator-package.mts')
+          console.log('version=' + FAKE_GCS_SERVER_PACKAGE.version)" >> "$GITHUB_OUTPUT"
     - name: Cache fake-gcs-server binary
       continue-on-error: true
       env:

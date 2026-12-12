@@ -6,7 +6,6 @@ import { chmod, mkdir, mkdtemp, rename, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { type Dispatcher, EnvHttpProxyAgent, fetch as undiciFetch } from 'undici'
 
@@ -111,7 +110,6 @@ export async function downloadFakeGcsArchive(
         })
       }
     }
-    await delay(250 * attempt)
   }
 }
 
