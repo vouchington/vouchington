@@ -8,7 +8,7 @@ const MERGE_SHA = '${{ github.sha }}'
 
 type PathsFilterStep = OpsWorkflowStep & { with?: Record<string, string> }
 
-const mergeQueueWorkflowFixture = {
+const mergeQueueWorkflowFixture: OpsWorkflow = {
   jobs: {
     'detect-changes': {
       steps: [
@@ -51,7 +51,7 @@ const mergeQueueWorkflowFixture = {
       ],
     },
   },
-} satisfies OpsWorkflow
+}
 
 describe('PR compare revision pairs', () => {
   it('never diffs pull_request.base.sha against github.sha', () => {
