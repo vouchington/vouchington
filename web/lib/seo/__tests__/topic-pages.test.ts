@@ -85,6 +85,19 @@ describe('createTopicSectionMetadata', () => {
     expect(result.title).toContain('Posts')
   })
 
+  it('keeps RSS discovery when indexing is disabled for one section', () => {
+    const rssUrl = '/rss/posts?topics=amex-gold&post_type=experience'
+    const result = createTopicSectionMetadata(topic, 'card', {
+      label: 'Experiences',
+      path: 'experiences',
+      noIndex: true,
+      rssUrl,
+    })
+
+    expect(result.robots).toMatchObject({ index: false })
+    expect(result.alternates?.types).toMatchObject({ 'application/rss+xml': rssUrl })
+  })
+
   it('maps the topic description language into Open Graph locale without a locale-prefixed canonical URL', () => {
     const result = createTopicSectionMetadata(
       {

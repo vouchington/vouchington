@@ -25,13 +25,15 @@ import { PostListEmptyState } from './post-list-empty-state'
 import { joinSearchParamValues } from '@/lib/search-param-values'
 import { hackerNewsPostTimeRange, postTimeRangeParams } from '@/lib/posts/time-range'
 import { HACKER_NEWS_FILTER_PARAM } from '@/components/hacker-news/hacker-news-filter-param'
+import type { ReactNode } from 'react'
 
 interface PostListPageProps {
   config: PostRouteConfig
   searchParams: Promise<Record<string, string | string[] | undefined>>
+  beforePosts?: ReactNode
 }
 
-export async function PostListPage({ config, searchParams }: PostListPageProps) {
+export async function PostListPage({ config, searchParams, beforePosts }: PostListPageProps) {
   const t = await getTranslations()
   const params = await searchParams
 
@@ -108,6 +110,8 @@ export async function PostListPage({ config, searchParams }: PostListPageProps) 
           isAuthenticated={!!currentUser}
           userRoles={currentUser?.roles ?? []}
         />
+
+        {beforePosts}
 
         {data ? (
           <PostList

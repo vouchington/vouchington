@@ -31,6 +31,7 @@ export const EXPERIENCE_CONTEXT_FIELDS = {
 export const FINANCIAL_EXPERIENCE_TEMPLATES = {
   credit_card: defineExperienceTemplate({
     id: 'credit_card',
+    guideSlug: 'credit-cards',
     labelKey: EXPERIENCE_TEMPLATE_LABELS.credit_card,
     attempts: [
       {
@@ -122,6 +123,7 @@ export const FINANCIAL_EXPERIENCE_TEMPLATES = {
   }),
   bank_account: defineExperienceTemplate({
     id: 'bank_account',
+    guideSlug: 'bank-accounts',
     labelKey: EXPERIENCE_TEMPLATE_LABELS.bank_account,
     attempts: [
       { id: 'apply', labelKey: 'shared.experienceTemplate.apply', outcomes: applicationOutcomes },

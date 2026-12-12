@@ -121,15 +121,16 @@ export function ExperienceComposer({
         errors={errors}
         onPrimaryChange={format.handlePrimaryTopicChange}
       />
+      <ExperienceReportFormatSelect
+        templateKey={templateKey}
+        hasPrimaryTopic={tags.length > 0}
+        topicTemplateKey={format.topicTemplateKey}
+        retainedTemplateKey={format.retainedTemplateKey}
+        disabled={disabled}
+        changeReportFormat={format.changeReportFormat}
+      />
       {tags.length > 0 && (
         <>
-          <ExperienceReportFormatSelect
-            templateKey={templateKey}
-            topicTemplateKey={format.topicTemplateKey}
-            retainedTemplateKey={format.retainedTemplateKey}
-            disabled={disabled}
-            changeReportFormat={format.changeReportFormat}
-          />
           <ExperienceTemplateFields
             value={value}
             disabled={disabled}

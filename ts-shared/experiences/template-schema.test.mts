@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { moneyRangeSchema, moneySchema } from './json-schemas.mts'
 import { experienceFieldSchema, type ExperienceField } from './template-schema.mts'
-import { EXPERIENCE_OUTCOME_KEYS, EXPERIENCE_TEMPLATES } from './templates.mts'
 import { toBuiltInExperienceTemplateKey } from './template-labels.mts'
+import {
+  EXPERIENCE_OUTCOME_KEYS,
+  EXPERIENCE_TEMPLATES,
+  findExperienceTemplateForGuide,
+} from './templates.mts'
 
 describe('experience template schema', () => {
   it('accepts a registered template key and rejects missing or inherited values', () => {
@@ -64,5 +68,11 @@ describe('experience template schema', () => {
         template.fields.map(field => field.id),
       )
     }
+  })
+
+  it('resolves guide slugs through the posting template registry', () => {
+    expect(findExperienceTemplateForGuide('credit-cards')).toBe('credit_card')
+    expect(findExperienceTemplateForGuide('universities')).toBe('university')
+    expect(findExperienceTemplateForGuide('unregistered')).toBeUndefined()
   })
 })

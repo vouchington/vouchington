@@ -1,0 +1,63 @@
+import type { ExperienceLandingSlug } from './experience-landings.mts'
+import { experienceLandingTitleKey } from './experience-landing-titles.mts'
+
+const VERTICAL_KEYS = {
+  'credit-cards': {
+    description: 'shared.experienceLanding.creditCards.description',
+    details: 'shared.experienceLanding.creditCards.details',
+    outcome: 'shared.experienceLanding.creditCards.outcome',
+    example: 'shared.experienceLanding.creditCards.example',
+  },
+  'bank-accounts': {
+    description: 'shared.experienceLanding.bankAccounts.description',
+    details: 'shared.experienceLanding.bankAccounts.details',
+    outcome: 'shared.experienceLanding.bankAccounts.outcome',
+    example: 'shared.experienceLanding.bankAccounts.example',
+  },
+  'airline-loyalty': {
+    description: 'shared.experienceLanding.airlineLoyalty.description',
+    details: 'shared.experienceLanding.airlineLoyalty.details',
+    outcome: 'shared.experienceLanding.airlineLoyalty.outcome',
+    example: 'shared.experienceLanding.airlineLoyalty.example',
+  },
+  universities: {
+    description: 'shared.experienceLanding.universities.description',
+    details: 'shared.experienceLanding.universities.details',
+    outcome: 'shared.experienceLanding.universities.outcome',
+    example: 'shared.experienceLanding.universities.example',
+  },
+  employers: {
+    description: 'shared.experienceLanding.employers.description',
+    details: 'shared.experienceLanding.employers.details',
+    outcome: 'shared.experienceLanding.employers.outcome',
+    example: 'shared.experienceLanding.employers.example',
+  },
+  'citizenship-visas': {
+    description: 'shared.experienceLanding.citizenshipVisas.description',
+    details: 'shared.experienceLanding.citizenshipVisas.details',
+    outcome: 'shared.experienceLanding.citizenshipVisas.outcome',
+    example: 'shared.experienceLanding.citizenshipVisas.example',
+  },
+  'property-management': {
+    description: 'shared.experienceLanding.propertyManagement.description',
+    details: 'shared.experienceLanding.propertyManagement.details',
+    outcome: 'shared.experienceLanding.propertyManagement.outcome',
+    example: 'shared.experienceLanding.propertyManagement.example',
+  },
+} satisfies Record<ExperienceLandingSlug, Record<string, string>>
+
+export function experienceLandingCopy(slug: ExperienceLandingSlug, t: (key: string) => string) {
+  const keys = VERTICAL_KEYS[slug]
+  return {
+    title: t(experienceLandingTitleKey(slug)),
+    description: t(keys.description),
+    whatIsExperience: t('shared.experienceLanding.shared.whatIsExperience'),
+    whatToShare: t('shared.experienceLanding.shared.whatToShare'),
+    details: t(keys.details),
+    outcome: t(keys.outcome),
+    privacy: t('shared.experienceLanding.shared.privacy'),
+    exampleHeading: t('shared.experienceLanding.shared.exampleHeading'),
+    example: t(keys.example),
+    browse: t('shared.experienceLanding.shared.browse'),
+  }
+}

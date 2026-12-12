@@ -1,4 +1,6 @@
 import type { MessageKey } from '@ts-shared/ui-messages'
+import { EXPERIENCE_LANDING_SLUGS, experienceLandingPath } from '@ts-shared/route-classification'
+import { experienceLandingTitleKey } from '@ts-shared/route-classification/experience-landing-titles'
 import { NAV_INTENTS, type NavIntentId } from './intents'
 
 const PALETTE_ONLY_INTENT_FEATURE_FLAGS: Partial<Record<NavIntentId, string>> = {
@@ -55,7 +57,6 @@ function deriveShortcuts(): DerivedPageShortcut[] {
 }
 
 // Pages that appear in the Cmd+K palette but have no sidebar entry.
-// All are public and have no feature-flag gate.
 const SUPPLEMENTAL_PAGE_SHORTCUTS: DerivedPageShortcut[] = [
   {
     label: 'extracted.navigation.derivePageShortcuts.plans_dfe8b2f0',
@@ -105,6 +106,15 @@ const SUPPLEMENTAL_PAGE_SHORTCUTS: DerivedPageShortcut[] = [
     dataPw: hrefToDataPw('/vote-integrity/penalties'),
     bucket: 'admin',
   },
+  ...EXPERIENCE_LANDING_SLUGS.map<DerivedPageShortcut>(slug => {
+    const href = experienceLandingPath(slug)
+    return {
+      label: experienceLandingTitleKey(slug),
+      href,
+      dataPw: hrefToDataPw(href),
+      bucket: 'public',
+    }
+  }),
 ]
 
 const derived = deriveShortcuts()

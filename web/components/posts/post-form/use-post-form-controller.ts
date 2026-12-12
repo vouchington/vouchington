@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { ExperienceTemplateKey } from '../experience-fields-state'
 import type { ExperienceFieldErrors } from '../experience-validation'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import { useDiscussionCategoryState } from './discussion-category-state'
 import { usePostImageState } from './image-state'
-import { getInitialStructuredData } from './initial-state'
+import { getInitialExperienceTemplateKey, getInitialStructuredData } from './initial-state'
 import { useMarkdownPreview } from './markdown-preview'
 import { useReviewTopicState } from './review-topic-state'
 import { useTextareaAutoResize } from './textarea-auto-resize'
@@ -16,31 +15,31 @@ import { usePostFormCommunity } from './use-post-form-community'
 
 const emptyRelatedUrls: NonNullable<PostFormProps['initialRelatedUrls']> = []
 
-export function usePostFormController({
-  postType,
-  post,
-  initialRelatedUrls = emptyRelatedUrls,
-  userFinancialProfile,
-  initialFinancialProfileLoadFailed = false,
-  currentUserId,
-  currentUserName,
-  experienceSubjectOptions,
-  canManageExperienceProfile,
-  experienceProfileSubject,
-  isAdmin = false,
-  initialReviewTopic,
-  initialReviewExperiences,
-  initialExperienceTopic,
-  experienceFollowUp,
-  initialDiscussionCategories,
-  communityId,
-  communitySlug,
-  communityVisibility,
-  communityPendingRedirectPath,
-  initialCommunitySlug,
-  communityOptions,
-  onSubmitted,
-}: PostFormProps) {
+export function usePostFormController(props: PostFormProps) {
+  const {
+    postType,
+    post,
+    initialRelatedUrls = emptyRelatedUrls,
+    userFinancialProfile,
+    initialFinancialProfileLoadFailed = false,
+    currentUserId,
+    currentUserName,
+    experienceSubjectOptions,
+    canManageExperienceProfile,
+    experienceProfileSubject,
+    isAdmin = false,
+    initialReviewTopic,
+    initialReviewExperiences,
+    experienceFollowUp,
+    initialDiscussionCategories,
+    communityId,
+    communitySlug,
+    communityVisibility,
+    communityPendingRedirectPath,
+    initialCommunitySlug,
+    communityOptions,
+    onSubmitted,
+  } = props
   const { back, push } = useRouter()
   const isEdit = post !== undefined
   const canManageProfile = canManageExperienceProfile ?? !isEdit
@@ -58,14 +57,10 @@ export function usePostFormController({
   })
   const [title, setTitle] = useState(post?.title ?? '')
   const [markdown, setMarkdown] = useState(post?.markdown ?? '')
-  const [experienceTemplateKey, setExperienceTemplateKey] = useState<ExperienceTemplateKey | null>(
-    post
-      ? ((post.experience_template_key as ExperienceTemplateKey | null) ?? null)
-      : (initialExperienceTopic?.vertical ?? null),
+  const [experienceTemplateKey, setExperienceTemplateKey] = useState(() =>
+    getInitialExperienceTemplateKey(props),
   )
-  const [structuredData, setStructuredData] = useState(() =>
-    getInitialStructuredData({ post, initialExperienceTopic, userFinancialProfile }),
-  )
+  const [structuredData, setStructuredData] = useState(() => getInitialStructuredData(props))
   const [experienceFieldErrors, setExperienceFieldErrors] = useState<ExperienceFieldErrors>({})
   const [isAnonymous, setIsAnonymous] = useState(
     experienceFollowUp?.isAnonymous ?? post?.is_anonymous ?? false,

@@ -181,6 +181,25 @@ describe('experience primary topic replacement', () => {
     expect(changed.mock.lastCall?.[0]).toMatchObject({ attempt: 'apply', result: 'approved' })
     expect(changed.mock.lastCall?.[0]).not.toHaveProperty('outcome_text')
   })
+
+  it('shows the preselected template before a primary topic is chosen', () => {
+    render(
+      <ExperienceComposer
+        templateKey='university'
+        onTemplateChange={() => {}}
+        data={{}}
+        onChange={() => {}}
+        saveToProfile={false}
+        onSaveToProfileChange={() => {}}
+        disabled={false}
+        errors={{}}
+        clearErrors={() => {}}
+      />,
+    )
+    expect(screen.getByText('University')).toBeVisible()
+    expect(screen.queryByLabelText('Attempt')).not.toBeInTheDocument()
+  })
+
   it('keeps a draft and additional tags when the replacement has the same template', () => {
     const changed = renderComposer()
     fireEvent.click(screen.getByText('experience-primary-topic edit'))

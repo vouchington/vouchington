@@ -1,0 +1,113 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
+import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
+import { experienceLandingPath, findExperienceLandingSlug } from '@ts-shared/route-classification'
+import { PageWithAside } from '@/components/page-with-aside'
+import { Breadcrumbs } from '@/components/ui/breadcrumb'
+import { Button } from '@/components/ui/button'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { buildLoginHref } from '@/lib/auth/login-url'
+import { experienceLandingCopy } from '@ts-shared/route-classification/experience-landing-copy'
+import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
+import { getTranslations } from '@/lib/i18n/get-translations'
+import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
+import { createPageMetadata } from '@/lib/seo/metadata'
+
+export const dynamic = 'force-dynamic'
+
+interface PageProps {
+  params: Promise<{ vertical: string }>
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const slug = findExperienceLandingSlug((await params).vertical)
+  if (!slug) notFound()
+
+  const [t, locale] = await Promise.all([getTranslations(), getResolvedUiLocale()])
+  const { title, description } = experienceLandingCopy(slug, t)
+  return createPageMetadata({
+    title,
+    description,
+    path: experienceLandingPath(slug),
+    contentLanguage: locale,
+  })
+}
+
+export default async function ExperienceLandingPage({ params }: PageProps) {
+  const slug = findExperienceLandingSlug((await params).vertical)
+  if (!slug) notFound()
+
+  const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
+  const path = experienceLandingPath(slug)
+  const copy = experienceLandingCopy(slug, t)
+  const breadcrumbs = buildBreadcrumbsForPath(path, {
+    isAuthenticated: !!user,
+    userRoles: user?.roles,
+    tail: [
+      { name: copy.browse, path: '/experiences' },
+      { name: copy.title, path },
+    ],
+  })
+  const templateKey = findExperienceTemplateForGuide(slug)
+  const createHref =
+    templateKey && `/experiences/create?${new URLSearchParams({ template: templateKey })}`
+  const shareHref = createHref && (user ? createHref : buildLoginHref({ next: createHref }))
+
+  return (
+    <PageWithAside>
+      <div className='max-w-4xl space-y-6 pb-10'>
+        <Breadcrumbs items={breadcrumbs} />
+        <header className='space-y-5 rounded-xl border border-border bg-muted/30 p-5 sm:p-8'>
+          <h1 className='text-balance text-3xl font-semibold tracking-tight sm:text-5xl'>
+            {copy.title}
+          </h1>
+          <p className='max-w-prose text-lg text-muted-foreground'>{copy.description}</p>
+          <p className='max-w-prose'>{copy.whatIsExperience}</p>
+          <div className='flex flex-wrap gap-3'>
+            {shareHref && (
+              <Button
+                asChild
+                size='touch'
+              >
+                <Link
+                  href={shareHref}
+                  prefetch={false}
+                >
+                  {t('shared.experienceLanding.shared.share')}
+                </Link>
+              </Button>
+            )}
+            <Button
+              asChild
+              size='touch'
+              variant='outline'
+            >
+              <Link
+                href='/experiences'
+                prefetch={false}
+              >
+                {copy.browse}
+              </Link>
+            </Button>
+          </div>
+        </header>
+
+        <div className='grid gap-4 md:grid-cols-2'>
+          <section className='space-y-3 rounded-xl border border-border p-5'>
+            <h2 className='text-xl font-semibold'>{copy.whatToShare}</h2>
+            <ul className='list-disc space-y-2 pl-5'>
+              <li>{copy.details}</li>
+              <li>{copy.outcome}</li>
+            </ul>
+            <p className='text-sm text-muted-foreground'>{copy.privacy}</p>
+          </section>
+          <section className='space-y-3 rounded-xl border border-border p-5'>
+            <h2 className='text-xl font-semibold'>{copy.exampleHeading}</h2>
+            <p className='text-muted-foreground'>{copy.example}</p>
+          </section>
+        </div>
+      </div>
+    </PageWithAside>
+  )
+}

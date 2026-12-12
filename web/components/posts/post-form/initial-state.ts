@@ -1,5 +1,5 @@
-import { EXPERIENCE_TEMPLATES } from '@ts-shared/experiences'
-import type { AudienceDefaults } from './types'
+import { toBuiltInExperienceTemplateKey } from '@ts-shared/experiences/template-labels'
+import type { AudienceDefaults, PostFormProps } from './types'
 import type { Post } from '@/types/posts'
 import {
   prepareDataForVertical,
@@ -45,23 +45,34 @@ export function toExperienceTopic(
   topic: Pick<Topic, 'id' | 'name' | 'experience_template_key'> &
     Partial<Pick<Topic, 'topic_type'>>,
 ) {
-  const key = topic.experience_template_key
   return {
     id: topic.id,
     name: topic.name,
     ...(topic.topic_type && { topicType: topic.topic_type }),
-    vertical:
-      key && Object.hasOwn(EXPERIENCE_TEMPLATES, key) ? (key as ExperienceTemplateKey) : null,
+    vertical: toBuiltInExperienceTemplateKey(topic.experience_template_key),
   }
+}
+
+export function getInitialExperienceTemplateKey({
+  post,
+  initialExperienceTopic,
+  initialExperienceTemplateKey,
+}: Pick<PostFormProps, 'post' | 'initialExperienceTopic' | 'initialExperienceTemplateKey'>) {
+  if (post) return toBuiltInExperienceTemplateKey(post.experience_template_key)
+  return initialExperienceTopic
+    ? initialExperienceTopic.vertical
+    : (initialExperienceTemplateKey ?? null)
 }
 
 export function getInitialStructuredData({
   post,
   initialExperienceTopic,
+  initialExperienceTemplateKey,
   userFinancialProfile,
 }: {
   post?: Post
   initialExperienceTopic?: ReturnType<typeof toExperienceTopic>
+  initialExperienceTemplateKey?: ExperienceTemplateKey
   userFinancialProfile?: FinancialProfile | null
 }): StructuredDataState {
   if (post?.structured_data) {
@@ -93,7 +104,10 @@ export function getInitialStructuredData({
       ? prepareDataForVertical(key, selectedTopic, userFinancialProfile)
       : selectedTopic
   }
-  return {}
+  return initialExperienceTemplateKey === 'credit_card' ||
+    initialExperienceTemplateKey === 'bank_account'
+    ? prepareDataForVertical(initialExperienceTemplateKey, {}, userFinancialProfile)
+    : {}
 }
 
 export function getInitialReviewTopics({

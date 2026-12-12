@@ -33,6 +33,7 @@ export interface PostFormProps {
     vertical: ExperienceTemplateKey | null
     topicType?: Topic['topic_type']
   }
+  initialExperienceTemplateKey?: ExperienceTemplateKey
   experienceFollowUp?: { id: string; isAnonymous: boolean }
   initialDiscussionCategories?: Array<{ id: string; name: string; hashtag?: string }>
   communityId?: string

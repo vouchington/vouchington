@@ -163,6 +163,22 @@ describe('CreateExperiencePage', () => {
     )
   })
 
+  it.each([
+    ['university', 'university'],
+    ['constructor', undefined],
+  ])('passes the registered template for %s to the form', async (template, expected) => {
+    mockGetCurrentUser.mockResolvedValue(createPostPageUser)
+    mockGetMyContributionStatus.mockResolvedValueOnce({
+      contribution_status: { allowed: true },
+      admission: { allowed: true },
+    })
+    render(await CreateExperiencePage({ searchParams: Promise.resolve({ template }) }))
+    expect(mockPostForm).toHaveBeenCalledWith(
+      expect.objectContaining({ initialExperienceTemplateKey: expected }),
+      undefined,
+    )
+  })
+
   it('allows composing when the profile, member list and requested topic cannot load', async () => {
     mockGetCurrentUser.mockResolvedValue(createPostPageUser)
     mockGetMyContributionStatus.mockResolvedValueOnce({

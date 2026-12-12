@@ -2208,6 +2208,9 @@ importers:
       '@services/entity-fetch':
         specifier: workspace:^
         version: link:../services/entity-fetch
+      '@services/localization':
+        specifier: workspace:^
+        version: link:../services/localization
       '@services/pagination':
         specifier: workspace:^
         version: link:../services/pagination
@@ -2220,6 +2223,12 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../services/users
+      '@ts-shared/languages':
+        specifier: workspace:^
+        version: link:../../ts-shared/languages
+      '@ts-shared/route-classification':
+        specifier: workspace:^
+        version: link:../../ts-shared/route-classification
       '@voucha/api':
         specifier: workspace:^
         version: link:../api
@@ -11385,6 +11394,12 @@ importers:
       '@modules/feed-query-builders':
         specifier: workspace:^
         version: link:../../modules/feed-query-builders
+      '@services/experiences':
+        specifier: workspace:^
+        version: link:../experiences
+      '@ts-shared/route-classification':
+        specifier: workspace:^
+        version: link:../../../ts-shared/route-classification
       '@ts-shared/utils':
         specifier: workspace:^
         version: link:../../../ts-shared/utils

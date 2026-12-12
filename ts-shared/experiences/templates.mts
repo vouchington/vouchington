@@ -11,6 +11,7 @@ export const EXPERIENCE_TEMPLATES = {
   ...FINANCIAL_EXPERIENCE_TEMPLATES,
   airline_loyalty: defineExperienceTemplate({
     id: 'airline_loyalty',
+    guideSlug: 'airline-loyalty',
     labelKey: EXPERIENCE_TEMPLATE_LABELS.airline_loyalty,
     attempts: [
       { id: 'join', labelKey: 'shared.experienceTemplate.join', outcomes: applicationOutcomes },
@@ -26,6 +27,7 @@ export const EXPERIENCE_TEMPLATES = {
   }),
   university: defineExperienceTemplate({
     id: 'university',
+    guideSlug: 'universities',
     labelKey: EXPERIENCE_TEMPLATE_LABELS.university,
     attempts: [
       {
@@ -47,6 +49,7 @@ export const EXPERIENCE_TEMPLATES = {
   }),
   employer: defineExperienceTemplate({
     id: 'employer',
+    guideSlug: 'employers',
     labelKey: EXPERIENCE_TEMPLATE_LABELS.employer,
     attempts: [
       {
@@ -68,6 +71,7 @@ export const EXPERIENCE_TEMPLATES = {
   }),
   citizenship_visa: defineExperienceTemplate({
     id: 'citizenship_visa',
+    guideSlug: 'citizenship-visas',
     labelKey: EXPERIENCE_TEMPLATE_LABELS.citizenship_visa,
     attempts: [
       { id: 'apply', labelKey: 'shared.experienceTemplate.apply', outcomes: applicationOutcomes },
@@ -78,6 +82,7 @@ export const EXPERIENCE_TEMPLATES = {
   }),
   property_management: defineExperienceTemplate({
     id: 'property_management',
+    guideSlug: 'property-management',
     labelKey: EXPERIENCE_TEMPLATE_LABELS.property_management,
     attempts: [
       { id: 'apply', labelKey: 'shared.experienceTemplate.apply', outcomes: applicationOutcomes },
@@ -96,6 +101,14 @@ export const EXPERIENCE_TEMPLATES = {
     typedFields: [],
   }),
 } satisfies Record<BuiltInExperienceTemplateKey, ExperienceTemplate>
+
+export function findExperienceTemplateForGuide(
+  slug: string,
+): BuiltInExperienceTemplateKey | undefined {
+  return (Object.keys(EXPERIENCE_TEMPLATES) as BuiltInExperienceTemplateKey[]).find(
+    key => EXPERIENCE_TEMPLATES[key].guideSlug === slug,
+  )
+}
 
 export const EXPERIENCE_OUTCOME_KEYS = [
   ...new Set(

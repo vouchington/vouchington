@@ -95,8 +95,7 @@ type CacheDispatchInput = {
   ip: string | null
   isProduction: boolean
   isRsc: boolean
-  /** Anon-audience UI locale partition (see edge-ui-locale.mts, #6994); omitted for every
-   * other audience and whenever it resolves to DEFAULT_UI_LOCALE. */
+  /** UI locale for anonymous requests and agent-facing experience Markdown. Omitted at the default. */
   lang?: UiLocale
   method: string
   /** Gateway's own request ID (the one echoed to the client as x-request-id).
@@ -124,7 +123,7 @@ type CacheDispatchInput = {
  */
 export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise<Response> {
   const dispatchHeaders = new Headers()
-  if (input.audience === 'anon') {
+  if (input.audience === 'anon' || input.lang !== undefined) {
     dispatchHeaders.set('accept-language', input.lang ?? 'en')
   }
   dispatchHeaders.set('x-request-id', input.requestId)

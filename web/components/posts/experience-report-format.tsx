@@ -11,18 +11,25 @@ import { NativeSelect } from '@/components/ui/select'
 
 export function ExperienceReportFormatSelect({
   templateKey,
+  hasPrimaryTopic = true,
   topicTemplateKey,
   retainedTemplateKey,
   disabled,
   changeReportFormat,
 }: {
   templateKey: BuiltInExperienceTemplateKey | null
+  hasPrimaryTopic?: boolean
   topicTemplateKey: BuiltInExperienceTemplateKey | null
   retainedTemplateKey: BuiltInExperienceTemplateKey | null
   disabled: boolean
   changeReportFormat: (key: BuiltInExperienceTemplateKey | null) => void
 }) {
   const t = useTranslations()
+  if (!hasPrimaryTopic) {
+    return templateKey ? (
+      <p className='font-medium'>{t(EXPERIENCE_TEMPLATES[templateKey].labelKey)}</p>
+    ) : null
+  }
   if (!topicTemplateKey && !retainedTemplateKey) return null
   return (
     <div className='space-y-1'>

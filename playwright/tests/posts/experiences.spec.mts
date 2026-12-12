@@ -32,6 +32,20 @@ test.beforeAll(async () => {
 })
 
 test.describe('Experiences Page', () => {
+  test('opens a guide from the experience feed', async ({ page }) => {
+    await navigateTo(page, '/experiences')
+    await page.getByRole('link', { name: 'Credit card experiences' }).click()
+
+    await expect(page).toHaveURL('/experiences/credit-cards')
+    await expect(
+      page.getByRole('heading', { name: 'Credit card experiences', level: 1 }),
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Share your experience' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fexperiences%2Fcreate%3Ftemplate%3Dcredit_card',
+    )
+  })
+
   test('should display experiences list page', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/experiences')

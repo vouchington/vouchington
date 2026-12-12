@@ -1,4 +1,9 @@
 import { read, type QueryExecutor } from '@data-stores/psql'
+import {
+  getTopicExperienceIndexMinimum,
+  topicExperienceInsightsConfig,
+} from '@services/experiences/insights-config'
+import { topicPublicExperienceCandidates } from '@services/experiences/topic-indexability'
 import { getTopicTypeSlug, topicTypes } from '@voucha/types/entities/topic'
 import sql from 'sql-template-strings'
 import { buildLandingPagesQuery } from './family-landing-pages-query.mts'
@@ -25,6 +30,7 @@ export async function readSitemapFamilyPage(
   family: SitemapFamilyType,
   options: FamilyPageOptions,
 ): Promise<SitemapFamilyEntry[]> {
+  if (family === 'topics') await topicExperienceInsightsConfig.waitForInitialization()
   const statement = sql`/* readSitemapFamilyPage */ SELECT id, path, updated_at FROM (`
   statement.append(buildSitemapFamilyQuery(family, options)).append(sql`) AS entries WHERE TRUE`)
   if (options.afterId && options.afterPath) {
@@ -70,6 +76,7 @@ function buildUsersQuery(options: FamilyPageOptions) {
 }
 
 function buildTopicsQuery(options: FamilyPageOptions) {
+  const minimum = getTopicExperienceIndexMinimum()
   const query = sql`/* buildSitemapTopicsQuery */
     SELECT topics.id, CONCAT('/', `
   query.append(buildTopicSlugCaseSql())
@@ -77,7 +84,9 @@ function buildTopicsQuery(options: FamilyPageOptions) {
     FROM topics
     CROSS JOIN LATERAL (VALUES
       ('posts', TRUE),
-      ('experiences', TRUE),
+      ('experiences', (SELECT COUNT(*) = ${minimum}::int FROM (`)
+  query.append(topicPublicExperienceCandidates)
+  query.append(sql` LIMIT ${minimum}) public_experiences)),
       ('latest', TRUE),
       ('news', TRUE),
       ('reviews', topics.should_allow_reviews IS TRUE),

@@ -25,6 +25,12 @@ describe('getMatchingShortcuts', () => {
     expect(results.some(s => s.href === '/news')).toBe(true)
   })
 
+  it('finds public experience guides by title', () => {
+    expect(getMatchingShortcuts(t, 'Credit card experiences', false)).toContainEqual(
+      expect.objectContaining({ href: '/experiences/credit-cards' }),
+    )
+  })
+
   it('limits results to 5', () => {
     const results = getMatchingShortcuts(t, 'a', true, true)
     expect(results.length).toBeLessThanOrEqual(5)

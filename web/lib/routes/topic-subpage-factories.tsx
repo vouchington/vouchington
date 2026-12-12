@@ -135,6 +135,7 @@ export function createTopicExperiencesPage(slug: string) {
       return createTopicSectionMetadata(topicData.topic, slug, {
         label: t('extracted.routes.topicSubpageFactories.experiences_1da65e3a'),
         path: 'experiences',
+        noIndex: !topicData.experiences_indexable,
         rssUrl: `/rss/posts?topics=${encodeURIComponent(topicData.topic.slug)}&post_type=experience`,
       })
     } catch {

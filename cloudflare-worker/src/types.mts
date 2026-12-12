@@ -17,10 +17,8 @@ export interface CachedOriginProps {
   audience: CacheAudience
   isRsc: boolean
   /**
-   * UI locale partition (see edge-ui-locale.mts, #6994). Anon-audience only —
-   * static/bot responses don't vary by it — and omitted whenever it resolves
-   * to DEFAULT_UI_LOCALE so the cache key gains no extra fan-out until a
-   * second UI locale ships.
+   * UI locale partition for the anonymous audience and agent-facing experience Markdown.
+   * Omitted at DEFAULT_UI_LOCALE.
    */
   lang?: UiLocale
 }

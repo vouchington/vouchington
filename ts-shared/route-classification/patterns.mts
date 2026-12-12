@@ -2,6 +2,7 @@ import {
   PRIVATE_USER_PROFILE_COLLECTIONS,
   getProfileCollectionRouteSuffix,
 } from '@ts-shared/user-profile-collections'
+import { EXPERIENCE_LANDING_PATHS } from './experience-landings.mts'
 
 /**
  * Canonical route-classification patterns shared across cloudflare-worker, web, and backend.
@@ -124,6 +125,7 @@ export const PUBLIC_STATIC_SITE_NAV_PATHS: ReadonlySet<string> = new Set([
   '/channels',
   '/communities',
   '/experiences',
+  ...EXPERIENCE_LANDING_PATHS,
   '/discussions',
   '/domains',
   '/domains/compare',

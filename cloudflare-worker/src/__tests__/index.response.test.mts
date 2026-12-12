@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import worker from '../index.mts'
 
-import { ROBOTS_DISALLOW_PREFIXES } from '@ts-shared/route-classification'
+import { EXPERIENCE_LANDING_PATHS, ROBOTS_DISALLOW_PREFIXES } from '@ts-shared/route-classification'
 
 import {
   createContext,
@@ -183,6 +183,9 @@ describe('worker fetch handler — response headers and edge behaviors', () => {
     const body = await response.text()
     expect(body).toContain('# Voucha')
     expect(body).toContain('/review/example.md')
+    for (const path of EXPERIENCE_LANDING_PATHS) {
+      expect(body).toContain(`https://voucha.ai/md${path}`)
+    }
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 

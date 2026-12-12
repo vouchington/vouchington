@@ -8,7 +8,7 @@ import { dispatchToCachedOrigin } from './cache-dispatch.mts'
 import { getCacheDispatchUrl } from './cache-dispatch-url.mts'
 import { parseCookies, withHeaders } from '@vouchington/edge'
 import { handleCachePurgeRequest } from './cache-purge-route.mts'
-import { omitAtDefaultLocale, resolveEdgeUiLocale } from './edge-ui-locale.mts'
+import { resolveCacheUiLocale } from './edge-ui-locale.mts'
 import {
   getIdentityRateLimitRejection,
   getUnknownBotRateLimitRejection,
@@ -151,11 +151,6 @@ export async function fetchInner(
 
   if (canDispatchToCache && cachePolicy.audience) {
     const dispatchUrl = getCacheDispatchUrl(canonicalSitemapUrl ?? url)
-    // `lang` partitions only the anon audience — bots/static never vary by UI locale (#6994).
-    const lang =
-      cachePolicy.audience === 'anon'
-        ? omitAtDefaultLocale(resolveEdgeUiLocale(request, sessionCachePayload))
-        : undefined
     const dispatchedResponse = await dispatchToCachedOrigin({
       audience: cachePolicy.audience,
       botTier,
@@ -168,7 +163,7 @@ export async function fetchInner(
       ip,
       isProduction,
       isRsc,
-      lang,
+      lang: resolveCacheUiLocale(request, pathname, cachePolicy.audience, sessionCachePayload),
       method,
       requestId,
       target,

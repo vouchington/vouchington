@@ -97,15 +97,40 @@ describe('topic factory functions', () => {
   })
 
   describe('createTopicExperiencesPage', () => {
-    const { default: ExperiencesPage } = createTopicExperiencesPage('topic')
+    const { default: ExperiencesPage, generateMetadata } = createTopicExperiencesPage('topic')
 
-    it('renders TopicExperiencesPage when topic exists', async () => {
+    it('renders the tab with noindex below the public threshold', async () => {
+      vi.mocked(getTopic).mockResolvedValue({
+        ...baseTopicData,
+        experiences_indexable: false,
+      } as never)
+      const params = Promise.resolve({ id: 'topic-1' })
+      await generateMetadata({ params })
+      expect(createTopicSectionMetadata).toHaveBeenCalledWith(
+        baseTopic,
+        'topic',
+        expect.objectContaining({ path: 'experiences', noIndex: true }),
+      )
       const result = await ExperiencesPage({
-        params: Promise.resolve({ id: 'topic-1' }),
+        params,
         searchParams: Promise.resolve({}),
       })
       render(result)
       expect(screen.getByTestId('topic-experiences-page')).toBeInTheDocument()
+    })
+
+    it('builds indexable section metadata when the topic meets the threshold', async () => {
+      vi.mocked(getTopic).mockResolvedValue({
+        ...baseTopicData,
+        experiences_indexable: true,
+      } as never)
+      await generateMetadata({ params: Promise.resolve({ id: 'topic-1' }) })
+      expect(createNoIndexMetadata).not.toHaveBeenCalled()
+      expect(createTopicSectionMetadata).toHaveBeenCalledWith(
+        baseTopic,
+        'topic',
+        expect.objectContaining({ path: 'experiences', noIndex: false }),
+      )
     })
   })
 

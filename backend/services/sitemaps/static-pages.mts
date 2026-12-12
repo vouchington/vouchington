@@ -3,6 +3,7 @@ import { buildStaticPagesStorageKey } from './generated-paths.mts'
 import { putSitemapObjectFile } from './storage.mts'
 import { buildSitemapUrl } from './url-builder.mts'
 import { iterateUrlsetXml } from './xml-builder.mts'
+import { EXPERIENCE_LANDING_PATHS } from '@ts-shared/route-classification'
 
 /**
  * Static pages included in the sitemap (paths relative to site root).
@@ -35,6 +36,7 @@ const STATIC_PAGE_PATHS = [
   '/rewards-programs',
   '/spending-categories',
   '/rewards-program-statuses',
+  ...EXPERIENCE_LANDING_PATHS,
 ] as const
 
 function buildStaticPageUrlEntries() {

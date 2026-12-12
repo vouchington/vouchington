@@ -5,6 +5,7 @@ import {
   restoreGlobals,
   setupMemoryCaches,
 } from '../../test-helpers/src/mock-env.mts'
+import { requiredMockCall } from '../../test-helpers/src/required-mock-call.mts'
 import type { Env } from '../types.mts'
 
 describe('worker fetch handler - discovery headers and aliases', () => {
@@ -42,6 +43,36 @@ describe('worker fetch handler - discovery headers and aliases', () => {
     expect(capturedUrl.searchParams.get('after')).toBe('cursor')
     expect(capturedUrl.searchParams.get('post_types')).toBe('review')
   })
+
+  it.each(['credit-cards', '%63redit-cards'])(
+    'varies agent-facing experience Markdown for %s by supported language',
+    async slug => {
+      const env: Env = {
+        BACKEND_ORIGIN: 'https://backend.example.com',
+      }
+      const context = createContext(env)
+      const dispatch = vi.spyOn(context.exports.CachedOrigin, 'fetch').mockImplementation(request =>
+        Promise.resolve(
+          new Response(request.headers.get('accept-language'), {
+            headers: { 'content-type': 'text/markdown', vary: 'Accept-Language' },
+          }),
+        ),
+      )
+      const response = await worker.fetch(
+        new Request(`https://voucha.ai/md/experiences/${slug}`, {
+          headers: { 'user-agent': 'ClaudeBot', 'accept-language': 'fr-CA,fr;q=0.8' },
+        }),
+        env,
+        context,
+      )
+
+      expect(response.status).toBe(200)
+      expect(await response.text()).toBe('fr')
+      expect(response.headers.get('vary')).toContain('Accept-Language')
+      const [, init] = requiredMockCall(dispatch.mock.calls, 0)
+      expect(init.props).toMatchObject({ audience: 'bot', lang: 'fr' })
+    },
+  )
 
   it('rewrites markdown alias families to backend markdown routes', async () => {
     const capturedRequests: Request[] = []

@@ -25,10 +25,13 @@
     "@modules/utils": "workspace:^",
     "@services/elections-votes": "workspace:^",
     "@services/entity-fetch": "workspace:^",
+    "@services/localization": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/search-params": "workspace:^",
     "@services/users": "workspace:^",
+    "@ts-shared/languages": "workspace:^",
+    "@ts-shared/route-classification": "workspace:^",
     "@voucha/api": "workspace:^",
     "@voucha/types": "workspace:^"
   },

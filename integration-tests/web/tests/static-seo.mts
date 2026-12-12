@@ -25,6 +25,35 @@ describe('web static SEO tests', () => {
   })
 
   describe('static SEO routes and link contracts', () => {
+    it('serves the same French experience guide in HTML and Markdown through the Worker', async () => {
+      const path = '/experiences/credit-cards'
+      const markdownPath = '/md/experiences/credit-cards'
+      const options = { headers: { 'accept-language': 'fr' } }
+      const [page, markdown, privateMarkdown] = await Promise.all([
+        client.request(path, {
+          ...options,
+          userAgent:
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+        }),
+        client.request(markdownPath, { ...options, userAgent: 'ClaudeBot' }),
+        client.request('/md/experiences/create', options),
+      ])
+
+      expect(page.status).toBe(200)
+      expect(markdown.status).toBe(200)
+      expect(markdown.headers.get('content-type')).toContain('text/markdown')
+      expect(markdown.headers.get('content-language')).toBe('fr')
+      expect(privateMarkdown.status).toBe(404)
+
+      const document = parseHtml(await page.text(), page.url)
+      expect(document.documentElement.lang).toBe('fr')
+      const heading = document.querySelector('h1')?.textContent?.trim()
+      expect(heading).toMatch(/cartes de crédit/i)
+      const alternate = document.querySelector('link[rel="alternate"][type="text/markdown"]')
+      expect(alternate?.getAttribute('href')).toBe(`https://voucha.ai${markdownPath}`)
+      expect(await markdown.text()).toContain(`# ${heading}\n`)
+    })
+
     it('health page exposes the readiness response', async () => {
       const result = await client.loadPage('/healthz', 'route-healthz')
       expect(result.response.status).toBe(200)

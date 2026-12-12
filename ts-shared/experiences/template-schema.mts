@@ -19,6 +19,7 @@ export type ExperienceAttempt = {
 export type ExperienceTemplate = {
   id: string
   labelKey: string
+  guideSlug?: string
   attempts: readonly ExperienceAttempt[]
   /** Optional fields stored in the display-only details column. */
   fields: readonly ExperienceField[]
