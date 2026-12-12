@@ -48,13 +48,15 @@ function scanFindings(
   const cost = Number(planRoot(result)['Total Cost'] ?? 0)
   const alternative = result.no_seq_scan_total_cost
   const findings = new Map<string, number>()
+  // Regular-seed custom plans can switch paths with a probe at 2.07× the chosen cost.
+  if (alternative !== undefined && alternative >= cost / 2 && alternative <= cost * 3)
+    return findings
+
   for (const node of nodes) {
     const name = node['Relation Name']
     const scanned = selectiveScanRows(node)
     if (typeof name !== 'string' || scanned === undefined) continue
     const relation = parentRelationName(name)
-    // A scan can pass when the probe finds a comparable index path.
-    if (alternative !== undefined && alternative >= cost / 2) continue
     const key = `scanned:${relation}`
     findings.set(key, Math.max(findings.get(key) ?? 0, scanned))
   }

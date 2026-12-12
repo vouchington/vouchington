@@ -82,8 +82,11 @@ the timeout as a query-plan failure or rerunning the job.
 
 - The required plan verdict uses two captures on the regular seed. It flags large selective
   sequential scans and full large inputs sorted or hashed for small results, in addition to
-  severe buffer overruns. A finding must appear in both captures. Near-cost access paths and
-  bounded operators can pass. [Scan and operator criteria](../../../../backend/scripts/explain-analyze/excessive-plan-work.mts)
+  severe buffer overruns. A finding must appear in both captures. A selective scan passes when the
+  probe avoids the scan and its total plan cost is between half and three times the chosen
+  plan's total cost, inclusive. This allows ordinary planner variation while keeping expensive
+  full index walks from masking sustained work. Bounded operators can also pass.
+  [Scan and operator criteria](../../../../backend/scripts/explain-analyze/excessive-plan-work.mts)
 - **Shared buffers per returned row.** The check measures execution-root shared hits plus reads
   per returned row. Empty results and writes without `RETURNING` use one row. Both captures must
   exceed four times the greater of 128 buffers per row or the measured bound for that capture.

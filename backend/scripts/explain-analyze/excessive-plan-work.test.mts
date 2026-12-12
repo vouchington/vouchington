@@ -3,6 +3,32 @@ import { describe, expect, it } from 'vitest'
 import { assertNoExcessivePlanWork } from './excessive-plan-work.mts'
 
 describe('paired plan work allowances', () => {
+  it.each(['force_custom_plan', 'force_generic_plan'] as const)(
+    'only excuses sustained selective scans for comparable alternatives in %s',
+    mode => {
+      const capture = (cost: number) => ({
+        ...measuredPlan({
+          ...wholeScan(1),
+          'Rows Removed by Filter': 10_400,
+          'Total Cost': 100,
+        }),
+        name: `boundedPage:${mode}`,
+        plan_cache_mode: mode,
+        no_seq_scan_total_cost: cost,
+      })
+      const replay = (first: number, second: number) =>
+        assertNoExcessivePlanWork([capture(first)], [capture(second)])
+
+      expect(() => replay(105, 105)).not.toThrow()
+      expect(() => replay(50, 50)).not.toThrow()
+      expect(() => replay(300, 300)).not.toThrow()
+      expect(() => replay(301, 301)).toThrow('scanned:posts')
+      expect(() => replay(10_000, 105)).not.toThrow()
+      expect(() => replay(49, 49)).toThrow('scanned:posts')
+      expect(() => replay(10_000, 10_000)).toThrow('scanned:posts')
+    },
+  )
+
   it('does not excuse a newly selective scan from the legacy scan baseline', () => {
     const result = {
       ...measuredPlan({
