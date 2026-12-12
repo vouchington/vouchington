@@ -64908,6 +64908,17 @@
           "nullable": true,
           "ordinalPosition": 2
         },
+        "cursor_released_at": {
+          "collation": null,
+          "comment": "Release time paired with cursor_id for lineage retention, even after deletion.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 3
+        },
         "is_sweep_complete": {
           "collation": null,
           "comment": "Completed pass marker; the next pass may advance its frozen end.",
@@ -64917,18 +64928,18 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 5
+          "ordinalPosition": 6
         },
         "sweep_cutoff_id": {
           "collation": null,
-          "comment": "Exclusive frozen end of the active UUIDv7 pass, or last completed end for monotonic families.",
+          "comment": "Frozen exclusive upper bound for the active pass, or the last completed bound for monotonic families. For lineage retention, the UUIDv7 timestamp is the exclusive upper bound on released_at. Other families use the UUIDv7 as an ID bound.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 3
+          "ordinalPosition": 4
         },
         "sweep_reference_month_on": {
           "collation": null,
@@ -64939,7 +64950,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
         },
         "updated_at": {
           "collation": null,
@@ -64950,7 +64961,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 6
+          "ordinalPosition": 7
         }
       },
       "comment": "Durable UUIDv7 progress for bounded history retention passes.",
@@ -77659,13 +77670,22 @@
           "unique": false,
           "valid": true
         },
-        "idx_membership_lineage_bindings__purged_id": {
+        "idx_membership_lineage_bindings__purged_released_at_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_lineage_bindings__purged_id ON public.membership_lineage_bindings USING btree (id) WHERE ((user_id IS NULL) AND (released_at IS NOT NULL))",
+          "definition": "CREATE INDEX idx_membership_lineage_bindings__purged_released_at_id ON public.membership_lineage_bindings USING btree (released_at, id) WHERE ((user_id IS NULL) AND (released_at IS NOT NULL))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
+            {
+              "collation": null,
+              "column": "released_at",
+              "descending": false,
+              "expression": "released_at",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.timestamptz_ops",
+              "orderingSupported": true
+            },
             {
               "collation": null,
               "column": "id",

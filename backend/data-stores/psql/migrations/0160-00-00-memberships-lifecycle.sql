@@ -125,7 +125,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_lineage_bindings__current_famil
 CREATE INDEX IF NOT EXISTS idx_membership_lineage_bindings__lineage_id ON membership_lineage_bindings (membership_provider_lineage_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_membership_lineage_bindings__user_id ON membership_lineage_bindings (user_id, id DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_lineage_bindings__id_lineage_id ON membership_lineage_bindings (id, membership_provider_lineage_id);
-CREATE INDEX IF NOT EXISTS idx_membership_lineage_bindings__purged_id ON membership_lineage_bindings (id) WHERE user_id IS NULL AND released_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_membership_lineage_bindings__purged_released_at_id ON membership_lineage_bindings (released_at, id) WHERE user_id IS NULL AND released_at IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS membership_provider_evidence_records (
   id UUID PRIMARY KEY DEFAULT uuidv7(), membership_provider_context_id UUID NOT NULL REFERENCES membership_provider_contexts(id) ON DELETE RESTRICT,

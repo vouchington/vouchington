@@ -52,8 +52,9 @@ describe('shared CPU worker paged dispatcher recovery', () => {
         domains: ['crawl'],
         prefix,
         concurrency: 1,
-        blockTimeout: 1_000,
-        promotionInterval: 2_500,
+        // Promote the 1 ms retry promptly and bound the blocking read during teardown.
+        blockTimeout: 100,
+        promotionInterval: 50,
       })
       worker.on('error', error => {
         ordinaryFailed.reject(error)

@@ -43,6 +43,7 @@ export async function positionHistoryCursorForTest(
 }
 
 type HistoryCursorSnapshot = {
+  cursor_released_at: string | null
   cursor_id: string | null
   sweep_cutoff_id: string | null
   is_sweep_complete: boolean
@@ -50,19 +51,19 @@ type HistoryCursorSnapshot = {
 } | null
 
 export async function snapshotHistoryCursorForTest(
-  kind: HistoryKind,
+  kind: CleanupHistoryKind,
 ): Promise<HistoryCursorSnapshot> {
   const { rows } = await write<
     NonNullable<HistoryCursorSnapshot>
   >(sql`/* snapshotHistoryCursorForTest */
-    SELECT cursor_id, sweep_cutoff_id, is_sweep_complete,
+    SELECT cursor_id, cursor_released_at::text, sweep_cutoff_id, is_sweep_complete,
       sweep_reference_month_on::text AS sweep_reference_month_on FROM history_retention_cursors
     WHERE cleanup_name = ${kind}::history_retention_cleanup_names`)
   return rows[0] ?? null
 }
 
 export async function restoreHistoryCursorForTest(
-  kind: HistoryKind,
+  kind: CleanupHistoryKind,
   prior: HistoryCursorSnapshot,
 ): Promise<void> {
   if (prior === null) {
@@ -71,10 +72,11 @@ export async function restoreHistoryCursorForTest(
     return
   }
   await write(sql`/* restoreHistoryCursorForTest */
-    INSERT INTO history_retention_cursors (cleanup_name, cursor_id, sweep_cutoff_id, is_sweep_complete, sweep_reference_month_on)
-    VALUES (${kind}::history_retention_cleanup_names, ${prior.cursor_id}::uuid,
+    INSERT INTO history_retention_cursors (cleanup_name, cursor_id, cursor_released_at, sweep_cutoff_id, is_sweep_complete, sweep_reference_month_on)
+    VALUES (${kind}::history_retention_cleanup_names, ${prior.cursor_id}::uuid, ${prior.cursor_released_at}::timestamptz,
       ${prior.sweep_cutoff_id}::uuid, ${prior.is_sweep_complete}, ${prior.sweep_reference_month_on}::date)
     ON CONFLICT (cleanup_name) DO UPDATE SET cursor_id = EXCLUDED.cursor_id,
+      cursor_released_at = EXCLUDED.cursor_released_at,
       sweep_cutoff_id = EXCLUDED.sweep_cutoff_id, is_sweep_complete = EXCLUDED.is_sweep_complete,
       sweep_reference_month_on = EXCLUDED.sweep_reference_month_on`)
 }
