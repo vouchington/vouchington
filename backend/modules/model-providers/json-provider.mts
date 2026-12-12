@@ -1,0 +1,19 @@
+import type { GenerateJsonRequest } from '@vouchington/ai/providers'
+import { pollJsonBatch, submitJsonBatch, type JsonBatchItem } from './batch.mts'
+import { generateJson, type GenerateJsonOptions } from './generate.mts'
+import type { ModelSelection } from './types.mts'
+
+/** Bind the same model and credential for a direct call or a batch operation. */
+export function createJsonProvider(selection: ModelSelection, apiKey?: string) {
+  return {
+    generate<T>(request: GenerateJsonRequest<T>, options?: Omit<GenerateJsonOptions, 'apiKey'>) {
+      return generateJson(selection, request, { ...options, apiKey })
+    },
+    submit<T>(items: readonly JsonBatchItem<T>[]) {
+      return submitJsonBatch(selection, items, apiKey)
+    },
+    poll<T>(batchId: string, items: readonly JsonBatchItem<T>[]) {
+      return pollJsonBatch(selection, batchId, items, apiKey)
+    },
+  }
+}

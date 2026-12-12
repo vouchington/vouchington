@@ -29,7 +29,19 @@ let cached: { credential: string; client: Anthropic } | undefined
  * the OpenAI client; Node's default happy-eyeballs stays on because the API tasks reach
  * `api.anthropic.com` over IPv6 only.
  */
-export function getAnthropicClient(): Anthropic {
+export function getAnthropicClient(apiKey?: string): Anthropic {
+  if (apiKey !== undefined) {
+    if (!apiKey.trim())
+      throw new ModelProviderError('client-unavailable', 'Missing Anthropic key', {
+        retryClass: 'permanent',
+      })
+    return new Anthropic({
+      apiKey,
+      authToken: null,
+      maxRetries: 0,
+      fetch: getLongRunningExternalFetch(),
+    })
+  }
   const credentials = resolveAnthropicCredentials()
   const credential = credentials.apiKey ?? credentials.authToken
   if (cached?.credential === credential) return cached.client
