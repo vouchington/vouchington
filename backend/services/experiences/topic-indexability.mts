@@ -1,4 +1,6 @@
 // no-mistakes-disable-file postgres-required-predicates: public experiences of any age qualify, and the topic_id index serves each partition.
+// File-wide because the checker cannot attach a disable-next-line comment to the interpolated
+// topicPublicExperienceCandidates fragment; keep this file to that one cross-partition read.
 import { read } from '@data-stores/psql'
 import {
   getTopicExperienceIndexMinimum,
