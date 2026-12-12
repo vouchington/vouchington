@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import * as jose from 'jose'
 import { v4 as uuidv4, v7 as uuidv7 } from 'uuid'
-import { signSessionJwt, verifyDeviceJwt, verifySessionJwt } from '../jwt.mts'
+import { signDeviceJwt, signSessionJwt, verifyDeviceJwt, verifySessionJwt } from '../jwt.mts'
 import { encodeJwkSet as encodeJwkSetForEnv } from '@vouchington/session-jwt'
 import { DEVICE_TOKEN_AUDIENCE, SESSION_JWT_ISSUER, SESSION_TOKEN_AUDIENCE } from '../types.mts'
 
@@ -62,20 +62,38 @@ describe('legacy UUID session JWT verification', () => {
   it('rejects signed session tokens with UUIDv4 device and session ids', async () => {
     const key = await generatePrivateJwk('legacy-session-key')
     const env = { VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: encodeJwkSetForEnv([key]) }
-    const payload = { did: uuidv4(), sid: uuidv4(), uid: uuidv4() }
+    const payload = { did: uuidv4(), sid: uuidv4(), uid: uuidv4(), client: 'native' }
 
     const token = await signRawJwt({ key, payload, audience: SESSION_TOKEN_AUDIENCE })
 
     await expect(verifySessionJwt(token, { env, mode: 'test' })).resolves.toBeNull()
   })
 
-  it('signs session tokens for existing non-v7 user ids', async () => {
-    const key = await generatePrivateJwk('legacy-user-key')
+  it('rejects non-v7 user IDs in session and refresh credentials', async () => {
+    const key = await generatePrivateJwk('user-key')
+    const options = {
+      env: { VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: encodeJwkSetForEnv([key]) },
+      expiresIn: '1h',
+    }
+    const did = uuidv7()
+    const uid = uuidv4()
+    const session = { did, sid: uuidv7(), uid, client: 'native' as const }
+    const device = { did, refresh_uid: uid, refresh_sid: session.sid }
+    await expect(signSessionJwt(session, options)).rejects.toThrow('Invalid UUIDv7')
+    await expect(signDeviceJwt(device, options)).rejects.toThrow('Invalid UUIDv7')
+    const st = await signRawJwt({ key, payload: session, audience: SESSION_TOKEN_AUDIENCE })
+    const dt = await signRawJwt({ key, payload: device, audience: DEVICE_TOKEN_AUDIENCE })
+    expect(await verifySessionJwt(st, options)).toBeNull()
+    expect(await verifyDeviceJwt(dt, options)).toBeNull()
+  })
+  it('requires a client for authenticated sessions', async () => {
+    const key = await generatePrivateJwk('session-key')
     const env = { VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: encodeJwkSetForEnv([key]) }
-    const payload = { did: uuidv7(), sid: uuidv7(), uid: uuidv4() }
-
-    const token = await signSessionJwt(payload, { env, mode: 'test', expiresIn: '1h' })
-
-    await expect(verifySessionJwt(token, { env, mode: 'test' })).resolves.toMatchObject(payload)
+    const payload = { did: uuidv7(), sid: uuidv7(), uid: uuidv7() }
+    await expect(signSessionJwt(payload, { env, expiresIn: '1h' })).rejects.toThrow(
+      'Missing session client',
+    )
+    const token = await signRawJwt({ key, payload, audience: SESSION_TOKEN_AUDIENCE })
+    expect(await verifySessionJwt(token, { env })).toBeNull()
   })
 })

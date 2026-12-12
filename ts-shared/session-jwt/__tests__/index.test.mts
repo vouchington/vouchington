@@ -46,7 +46,7 @@ describe('@ts-shared/session-jwt', () => {
     const { did, sid, uid } = makeIds()
 
     const token = await signSessionJwt(
-      { did, sid, uid },
+      { did, sid, uid, client: 'native' },
       { env, mode: 'production', expiresIn: '2 days' },
     )
 
@@ -58,7 +58,7 @@ describe('@ts-shared/session-jwt', () => {
     const olderKey = await generatePrivateJwk('older-key')
     const { did, sid, uid } = makeIds()
     const olderToken = await signSessionJwt(
-      { did, sid, uid },
+      { did, sid, uid, client: 'native' },
       {
         env: {
           VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: encodeJwkSetForEnv([olderKey]),

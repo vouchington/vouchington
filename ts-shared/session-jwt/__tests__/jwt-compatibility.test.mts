@@ -52,7 +52,7 @@ describe('JWT compatibility', () => {
     await expect(verify()).rejects.toThrow('must be configured in a deployed environment')
   })
 
-  it.each(['device', 'session'] as const)('verifies a legacy empty-kid %s token', async kind => {
+  it.each(['device', 'session'] as const)('rejects an empty-kid %s token', async kind => {
     const { privateKey } = await jose.generateKeyPair('RS512', { extractable: true })
     const key = {
       ...(await jose.exportJWK(privateKey)),
@@ -82,7 +82,7 @@ describe('JWT compatibility', () => {
       kind === 'device'
         ? await verifyDeviceJwt(token, options)
         : await verifySessionJwt(token, options)
-    expect(verified?.did).toBe(payload.did)
+    expect(verified).toBeNull()
   })
 
   it('returns null when a candidate public key cannot be imported', async () => {

@@ -55,7 +55,7 @@ describe('index', () => {
     const { did, sid, uid } = makeIds()
 
     const token = await signSessionJwt(
-      { did, sid, uid },
+      { did, sid, uid, client: 'native' },
       {
         env: {
           VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: encodedKeySet,
@@ -85,7 +85,7 @@ describe('index', () => {
       vi.stubGlobal('process', undefined)
       const { did, sid, uid } = makeIds()
       const tokenPromise = signSessionJwt(
-        { did, sid, uid },
+        { did, sid, uid, client: 'native' },
         {
           env: {
             VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: '',
@@ -111,7 +111,7 @@ describe('index', () => {
       const { did, sid, uid } = makeIds()
       await expect(
         signSessionJwt(
-          { did, sid, uid },
+          { did, sid, uid, client: 'native' },
           {
             env: {
               VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: '',
@@ -132,7 +132,10 @@ describe('index', () => {
           VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: '',
           VOUCHA_SESSION_JWT_PUBLIC_KEYS_B64: '',
         }
-        const token = await signSessionJwt({ did, sid, uid }, { env, expiresIn: '2 days' })
+        const token = await signSessionJwt(
+          { did, sid, uid, client: 'native' },
+          { env, expiresIn: '2 days' },
+        )
         const payload = await verifySessionJwt(token, { env })
         expect(payload?.sid).toBe(sid)
         expect(payload?.uid).toBe(uid)
