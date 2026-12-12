@@ -165,6 +165,8 @@ The right answer changes over time. Your spending patterns shift, issuers modify
 6. If the result is negative, call for a retention offer
 7. If still negative after the retention offer, downgrade or cancel
 
-This isn't a one-time decision. It's an annual check-in that takes 15 minutes and can save you hundreds of dollars. Knowing what retention offers other people with similar spending patterns have received — and what perk utilization rates actually look like — makes this calculation more precise than guessing. On Voucha, you can see that data to benchmark your own situation.
+This isn't a one-time decision. It's an annual check-in that takes 15 minutes and can save you hundreds of dollars. On the card’s topic page on Voucha, open Experiences and look for reports of retention calls. Check what the issuer offered and how much spending it required.
+
+After your call, you can share an experience even if you got no offer. If the card topic has a credit card template, choose the retention call option and record the outcome. You can also describe what happened in your own words using the free-form option.
 
 The answer to "is the annual fee worth it" is never universal. It depends on your spending, your travel, your ability to use the specific perks offered, and whether you call for a retention offer. But with the right information, it's a question with a clear, calculable answer.
