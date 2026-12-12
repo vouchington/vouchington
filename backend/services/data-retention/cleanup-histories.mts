@@ -1,10 +1,6 @@
 import { beginTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { reviewDisputeHistoryRetentionConfig } from './review-dispute-history-config.mts'
-import { getHistoryReferenceMonth, historyCutoffFor } from './cleanup-history-cutoffs.mts'
-import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
-import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
-import { dataRetentionConfig } from './config.mts'
+import { getHistoryReferenceMonth } from './cleanup-history-cutoffs.mts'
 import {
   HISTORY_KINDS,
   hasMonotonicEligibility,
@@ -13,20 +9,15 @@ import {
   type HistoryKind,
 } from './cleanup-histories-candidates.mts'
 import { mutatePage } from './cleanup-histories-queries.mts'
-export type { HistoryKind } from './cleanup-histories-candidates.mts'
-export type HistoryCleanupResult = { scanned: number; changed: number; hasMore: boolean }
-export type HistoryCleanupOptions = {
-  kinds?: readonly HistoryKind[]
-  batchSize?: number
-  maxBatches: number
-  now?: Date
-  /** Isolates a test's synthetic UUIDv7 range without changing the production checkpoint. */
-  lowerBoundDate?: Date
-  upperBoundDate?: Date
-  /** Exercises the durable cursor inside a synthetic, owned range. */
-  persistentCursorForTest?: boolean
-}
 
+import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
+import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
+import {
+  historyRunCutoff,
+  type HistoryCleanupResult,
+  type HistoryCleanupOptions,
+} from './cleanup-history-run.mts'
+export type { HistoryKind } from './cleanup-histories-candidates.mts'
 /** Every family gets an independent persisted raw-row cursor and a fixed end for each pass. */
 export async function cleanupHistories(
   options: HistoryCleanupOptions,
@@ -54,12 +45,8 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   const batchSize = normalizePositiveInteger(options.batchSize, DEFAULT_BATCH_SIZE, 'batchSize')
   const maxBatches = assertPositiveInteger(options.maxBatches, 'maxBatches')
   const now = options.now ?? new Date()
-  if (kind === 'review_dispute_lifecycle_changes') {
-    await reviewDisputeHistoryRetentionConfig.waitForInitialization()
-  } else if (kind === 'ai_usage_records' || kind === 'mcp_call_audit_events') {
-    await dataRetentionConfig.waitForInitialization()
-  }
-  const cutoff = { date: historyCutoffFor(kind, now), now }
+  const cutoff = await historyRunCutoff(kind, now)
+  let deferred = 0
   const lowerBoundId = options.lowerBoundDate ? getMinUuidv7ForDate(options.lowerBoundDate) : null
   const upperBoundId = options.upperBoundDate ? getMinUuidv7ForDate(options.upperBoundDate) : null
   let scanned = 0
@@ -79,23 +66,32 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
     )
     scanned += page.scanned
     changed += page.changed
+    deferred += page.deferred
     hasMore = page.hasMore
     testCursorId = page.cursorId
     if (!hasMore) break
   }
   /* oxlint-enable no-await-in-loop */
-  return { scanned, changed, hasMore }
+  // Continuation jobs discard their return value on completion.
+  if (deferred > 0) {
+    console.info('review_dispute_history_budget_exceeded', { limit: cutoff.noticeBudget, deferred })
+  }
+  return {
+    scanned,
+    changed,
+    hasMore,
+    ...(cutoff.noticeBudget ? { noticeBudget: { limit: cutoff.noticeBudget, deferred } } : {}),
+  }
 }
-
 async function cleanupHistoryPage(
   kind: HistoryKind,
   batchSize: number,
-  cutoff: { date: Date; now: Date },
+  cutoff: { date: Date; now: Date; noticeBudget: number },
   lowerBoundId: string | null,
   upperBoundId: string | null,
   testCursorId: string | null,
   persistentCursorForTest: boolean,
-): Promise<HistoryCleanupResult & { cursorId: string | null }> {
+) {
   await using transaction = await beginTransaction()
   const persistent = lowerBoundId === null || persistentCursorForTest
   let cursorId = testCursorId
@@ -134,7 +130,7 @@ async function cleanupHistoryPage(
       sweepComplete &&
       rows[0].sweep_reference_month_on === referenceMonth
     ) {
-      return { scanned: 0, changed: 0, hasMore: false, cursorId: null }
+      return { scanned: 0, changed: 0, hasMore: false, cursorId: null, deferred: 0 }
     }
     if (!sweepComplete && rows[0].sweep_reference_month_on) {
       sweepMonth = rows[0].sweep_reference_month_on
@@ -167,6 +163,7 @@ async function cleanupHistoryPage(
   // Recheck after a residual hit; an empty probe leaves room for forward work.
   let hasMore = residual.length > 0 || rows.length > forwardBudget
   let scanned = pageIds.length
+  let deferred = 0
   let changed = 0
   if (pageIds.length > 0) {
     // This transaction-local flag is accepted only by the named immutable history
@@ -177,6 +174,7 @@ async function cleanupHistoryPage(
     const result = await mutatePage(transaction, kind, pageIds, cutoff)
     changed = typeof result === 'number' ? result : result.changed
     scanned = typeof result === 'number' ? pageIds.length : result.scanned
+    if (typeof result !== 'number') deferred = result.deferred
     hasMore ||= scanned < pageIds.length
   }
   const nextCursorId = monotonic
@@ -196,5 +194,5 @@ async function cleanupHistoryPage(
     if (rowCount !== 1) throw new Error(`${kind} history retention checkpoint was not saved`)
   }
   await transaction.commit()
-  return { scanned, changed, hasMore, cursorId: nextCursorId }
+  return { scanned, changed, hasMore, deferred, cursorId: nextCursorId }
 }

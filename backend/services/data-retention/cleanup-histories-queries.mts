@@ -20,8 +20,8 @@ export async function mutatePage(
   query: TransactionQuery,
   kind: HistoryKind,
   ids: string[],
-  { date: cutoff, now }: { date: Date; now: Date },
-): Promise<number | { changed: number; scanned: number }> {
+  { date: cutoff, now, noticeBudget }: { date: Date; now: Date; noticeBudget: number },
+): Promise<number | { changed: number; scanned: number; deferred: number }> {
   switch (kind) {
     case 'dynamic_configuration_revisions': {
       const retained = getConfigHistoryRetainedRevisions()
@@ -109,7 +109,7 @@ export async function mutatePage(
       return deleteExpiredContentHistory(query, kind, ids, cutoff)
     case 'membership_changes':
     case 'review_dispute_lifecycle_changes':
-      return deleteExpiredAuditHistory(query, kind, ids, cutoff, now)
+      return deleteExpiredAuditHistory(query, kind, ids, cutoff, now, noticeBudget)
     case 'ai_usage_records':
     case 'mcp_call_audit_events':
     case 'reporting_source_day_events':

@@ -2,7 +2,6 @@ import type { TransactionQuery } from '@data-stores/psql'
 import { lockRetentionPreservationAccounts } from '@data-stores/psql/retention-preservation-lock'
 import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { readDataRetentionField } from './config.mts'
 import {
   deleteCoveredReviewDisputeChanges,
   listReviewDisputeCopyrightNotices,
@@ -90,9 +89,9 @@ async function deleteExpiredReviewDisputeChanges(
   ids: string[],
   cutoff: Date,
   now: Date,
-): Promise<{ changed: number; scanned: number }> {
+  budget: number,
+): Promise<{ changed: number; scanned: number; deferred: number }> {
   const cutoffId = getMinUuidv7ForDate(cutoff)
-  const budget = readDataRetentionField('batch_size')
   const { evaluatedIds, deletableIds, lockedNoticeIds } = await prepareReviewDisputePreservation(
     query,
     ids,
@@ -110,11 +109,18 @@ async function deleteExpiredReviewDisputeChanges(
     lockedNoticeIds,
   )
   const boundary = result.overflow_change_id
-  if (boundary === null) return { changed: result.changed, scanned: evaluatedIds.length }
+  if (boundary === null)
+    return {
+      changed: result.changed,
+      scanned: evaluatedIds.length,
+      deferred: evaluatedIds.length - deletableIds.length,
+    }
   const boundaryIndex = deletableIds.indexOf(boundary)
   if (boundaryIndex === -1) throw new Error('Dispute hold budget boundary is outside the page')
   return {
     changed: result.changed,
+    // An earlier DELETE boundary supersedes any later discovery overflow.
+    deferred: Number(result.overflow_used_full_budget),
     scanned: boundaryIndex + Number(result.overflow_used_full_budget),
   }
 }
@@ -125,11 +131,12 @@ export async function deleteExpiredAuditHistory(
   ids: string[],
   cutoff: Date,
   now: Date,
-): Promise<number | { changed: number; scanned: number }> {
+  budget: number,
+): Promise<number | { changed: number; scanned: number; deferred: number }> {
   switch (kind) {
     case 'membership_changes':
       return deleteExpiredMembershipChanges(query, ids, cutoff)
     case 'review_dispute_lifecycle_changes':
-      return deleteExpiredReviewDisputeChanges(query, ids, cutoff, now)
+      return deleteExpiredReviewDisputeChanges(query, ids, cutoff, now, budget)
   }
 }

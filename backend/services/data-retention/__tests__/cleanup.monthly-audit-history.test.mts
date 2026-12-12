@@ -206,18 +206,19 @@ describe('monthly audit history retention', () => {
     const year = randomInt(3000, 9000)
     const now = new Date(Date.UTC(year, 6, 15))
     const old = new Date(Date.UTC(year - 3, 6, 14))
-    const last = new Date(old.getTime() + 2)
+    const last = new Date(old.getTime() + 3)
     const admin = await createTestUser({ administrator: true })
-    const [held, oversized, expired] = await Promise.all([
+    const [held, oversized, secondOversized, expired] = await Promise.all([
       createCopyrightDisputeFixture(old),
       createCopyrightDisputeFixture(new Date(old.getTime() + 1), 6),
+      createCopyrightDisputeFixture(new Date(old.getTime() + 2), 2),
       createCopyrightDisputeFixture(last),
     ])
-    ids.push(held.historyId, oversized.historyId, expired.historyId)
+    ids.push(held.historyId, oversized.historyId, secondOversized.historyId, expired.historyId)
     await positionHistoryCursorForTest(kind, new Date(old.getTime() - 1))
-    const run = () =>
+    const run = (maxBatches = 1) =>
       runDataRetentionCleanup(
-        { batchSize: 2, maxBatches: 1 },
+        { batchSize: 2, maxBatches },
         {
           families: ['histories'],
           histories: {
@@ -234,11 +235,30 @@ describe('monthly audit history retention', () => {
       held.noticeId,
       held.historyId,
       async () => {
-        expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
+        expect((await run()).histories[kind]).toEqual({
+          scanned: 1,
+          changed: 0,
+          hasMore: true,
+          noticeBudget: { limit: 1, deferred: 0 },
+        })
       },
     )
-    expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
-    expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 1, hasMore: false })
-    expect(await readRemainingHistoryIds(kind, ids)).toEqual([held.historyId, oversized.historyId])
+    expect((await run(2)).histories[kind]).toEqual({
+      scanned: 2,
+      changed: 0,
+      hasMore: true,
+      noticeBudget: { limit: 1, deferred: 2 },
+    })
+    expect((await run()).histories[kind]).toEqual({
+      scanned: 1,
+      changed: 1,
+      hasMore: false,
+      noticeBudget: { limit: 1, deferred: 0 },
+    })
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([
+      held.historyId,
+      oversized.historyId,
+      secondOversized.historyId,
+    ])
   })
 })
