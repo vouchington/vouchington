@@ -27,6 +27,15 @@ const PATHS = [
   '/static/app.css',
   '/static/app.js.map',
   '/page.html',
+  '/a.avif',
+  '/a.bmp',
+  '/a.gif',
+  '/a.jpg',
+  '/a.jpeg',
+  '/a.mjs',
+  '/a.svg',
+  '/a.webp',
+  '/a.woff',
   '/api',
   '/api/',
   '/api/v1/session',
@@ -56,7 +65,7 @@ describe('proxy config.matcher', () => {
   // still reach the proxy, where the runtime bypass skips them.
   it.each(['/images/LOGO.PNG', '/robots.TXT'])('%s is never skipped when it must run', path => {
     const matches = unstable_doesMiddlewareMatch({ config, url: `http://localhost${path}` })
-    expect(matches || shouldBypassProxyPath(path)).toBe(true)
+    expect(shouldBypassProxyPath(path)).toBe(true)
     expect(matches).toBe(true)
   })
 })
