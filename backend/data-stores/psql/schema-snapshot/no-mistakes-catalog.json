@@ -568,8 +568,17 @@
     "eval_case_priorities": {
       "values": ["critical", "high", "medium", "low"]
     },
+    "eval_error_kinds": {
+      "values": ["provider", "invalid_output", "grader", "spend_cap", "timeout", "cancelled"]
+    },
     "eval_grader_kinds": {
       "values": ["classifier", "topics", "story_choice", "story_post"]
+    },
+    "eval_model_providers": {
+      "values": ["typesafe", "openai", "anthropic", "gemini"]
+    },
+    "eval_run_statuses": {
+      "values": ["completed", "failed", "cancelled"]
     },
     "eval_source_visibilities": {
       "values": ["public", "restricted", "private", "custom"]
@@ -59281,6 +59290,388 @@
         }
       }
     },
+    "eval_attempts": {
+      "checkConstraints": {
+        "chk_eval_attempts__cost": {
+          "definition": "CHECK ((cost_microunits >= 0))",
+          "validated": true
+        },
+        "chk_eval_attempts__currency": {
+          "definition": "CHECK ((currency_code = 'usd'::currency_codes))",
+          "validated": true
+        },
+        "chk_eval_attempts__ordinal": {
+          "definition": "CHECK ((attempt_number > 0))",
+          "validated": true
+        },
+        "chk_eval_attempts__outcome": {
+          "definition": "CHECK (((has_passed IS NULL) = (error_kind IS NOT NULL)))",
+          "validated": true
+        },
+        "chk_eval_attempts__scores": {
+          "definition": "CHECK (((jsonb_typeof(candidate_scores) = 'object'::text) AND (NOT jsonb_path_exists(candidate_scores, '$.*?(@.type() != \"number\")'::jsonpath))))",
+          "validated": true
+        }
+      },
+      "columns": {
+        "attempt_number": {
+          "collation": null,
+          "comment": "One-based repetition within this case and arm.",
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 6
+        },
+        "candidate_scores": {
+          "collation": null,
+          "comment": "Raw numeric scores keyed by frozen candidate for offline threshold analysis.",
+          "dataType": "jsonb",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 8
+        },
+        "cost_microunits": {
+          "collation": null,
+          "comment": "Cost attributed to this observation in microunits.",
+          "dataType": "bigint",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 12
+        },
+        "created_at": {
+          "collation": null,
+          "comment": "Insertion time derived from the UUIDv7.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": "virtual",
+          "generatedExpression": "uuid_extract_timestamp(id)",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "currency_code": {
+          "collation": null,
+          "comment": "USD denomination of provider costs, matching AI usage records.",
+          "dataType": "currency_codes",
+          "defaultExpression": "'usd'::currency_codes",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 11
+        },
+        "error_kind": {
+          "collation": null,
+          "comment": "Failure category for ungraded attempts.",
+          "dataType": "eval_error_kinds",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 13
+        },
+        "eval_case_id": {
+          "collation": null,
+          "comment": "Input snapshot graded.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 5
+        },
+        "eval_run_arm_id": {
+          "collation": null,
+          "comment": "Run and prompt that produced the observation.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "eval_set_id": {
+          "collation": null,
+          "comment": "Common set of the case and arm.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "grader_detail": {
+          "collation": null,
+          "comment": "Internal grader explanation and diagnostics.",
+          "dataType": "jsonb",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 10
+        },
+        "has_passed": {
+          "collation": null,
+          "comment": "Grader verdict, null for an execution error.",
+          "dataType": "boolean",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 9
+        },
+        "id": {
+          "collation": null,
+          "comment": "UUIDv7 assigned on insertion.",
+          "dataType": "uuid",
+          "defaultExpression": "uuidv7()",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "raw_output": {
+          "collation": null,
+          "comment": "Unmodified model response for internal grading.",
+          "dataType": "jsonb",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 7
+        }
+      },
+      "comment": "Observations for verdicts and threshold charts. Eval retention deletes them with their run.",
+      "foreignKeys": {
+        "fk_eval_attempts__arm": {
+          "columns": ["eval_run_arm_id", "eval_set_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (eval_run_arm_id, eval_set_id) REFERENCES eval_run_arms(id, eval_set_id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id", "eval_set_id"],
+          "referencedTable": "eval_run_arms",
+          "validated": true
+        },
+        "fk_eval_attempts__case": {
+          "columns": ["eval_set_id", "eval_case_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (eval_set_id, eval_case_id) REFERENCES eval_cases(eval_set_id, id)",
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["eval_set_id", "id"],
+          "referencedTable": "eval_cases",
+          "validated": true
+        },
+        "fk_eval_attempts__currency": {
+          "columns": ["currency_code"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (currency_code) REFERENCES currencies(code) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["code"],
+          "referencedTable": "currencies",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "idx_eval_attempts__arm": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_attempts__arm ON public.eval_attempts USING btree (eval_run_arm_id, eval_set_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "eval_run_arm_id",
+              "descending": false,
+              "expression": "eval_run_arm_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "eval_set_id",
+              "descending": false,
+              "expression": "eval_set_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_attempts__case": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_attempts__case ON public.eval_attempts USING btree (eval_set_id, eval_case_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "eval_set_id",
+              "descending": false,
+              "expression": "eval_set_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "eval_case_id",
+              "descending": false,
+              "expression": "eval_case_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_attempts__currency": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_attempts__currency ON public.eval_attempts USING btree (currency_code)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "currency_code",
+              "descending": false,
+              "expression": "currency_code",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.enum_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "pk_eval_attempts": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX pk_eval_attempts ON public.eval_attempts USING btree (id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_eval_attempts__observation": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX uq_eval_attempts__observation ON public.eval_attempts USING btree (eval_run_arm_id, eval_case_id, attempt_number)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "eval_run_arm_id",
+              "descending": false,
+              "expression": "eval_run_arm_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "eval_case_id",
+              "descending": false,
+              "expression": "eval_case_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "attempt_number",
+              "descending": false,
+              "expression": "attempt_number",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {
+        "trigger_eval_attempts_immutable": {
+          "definition": "CREATE TRIGGER trigger_eval_attempts_immutable BEFORE UPDATE ON public.eval_attempts FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
+        }
+      },
+      "uniqueConstraints": {
+        "uq_eval_attempts__observation": {
+          "columns": ["eval_run_arm_id", "eval_case_id", "attempt_number"]
+        }
+      }
+    },
     "eval_cases": {
       "checkConstraints": {
         "chk_eval_cases__candidates": {
@@ -59635,6 +60026,747 @@
       "uniqueConstraints": {
         "uq_eval_cases__set_id": {
           "columns": ["eval_set_id", "id"]
+        }
+      }
+    },
+    "eval_run_arms": {
+      "checkConstraints": {
+        "chk_eval_run_arms__model": {
+          "definition": "CHECK ((btrim(model) <> ''::text))",
+          "validated": true
+        }
+      },
+      "columns": {
+        "classifier_id": {
+          "collation": null,
+          "comment": "Ensures prompt and run target the same classifier.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 5
+        },
+        "created_at": {
+          "collation": null,
+          "comment": "Insertion time derived from the UUIDv7.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": "virtual",
+          "generatedExpression": "uuid_extract_timestamp(id)",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "eval_run_id": {
+          "collation": null,
+          "comment": "Comparison containing this arm.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "eval_set_id": {
+          "collation": null,
+          "comment": "Ensures attempt cases belong to the same set.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "id": {
+          "collation": null,
+          "comment": "UUIDv7 assigned on insertion.",
+          "dataType": "uuid",
+          "defaultExpression": "uuidv7()",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "model": {
+          "collation": null,
+          "comment": "Concrete resolved model at execution time.",
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 8
+        },
+        "prompt_version_id": {
+          "collation": null,
+          "comment": "Write-once prompt used by this arm.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 6
+        },
+        "provider": {
+          "collation": null,
+          "comment": "Provider that actually served the arm.",
+          "dataType": "eval_model_providers",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 7
+        },
+        "provider_batch_ids": {
+          "collation": null,
+          "comment": "Remote batch receipts, empty for synchronous work.",
+          "dataType": "text[]",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 9
+        }
+      },
+      "comment": "Prompt versions compared in run history. Removed with the owning run by eval retention.",
+      "foreignKeys": {
+        "fk_eval_run_arms__prompt": {
+          "columns": ["prompt_version_id", "classifier_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (prompt_version_id, classifier_id) REFERENCES classifier_prompt_versions(id, classifier_id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id", "classifier_id"],
+          "referencedTable": "classifier_prompt_versions",
+          "validated": true
+        },
+        "fk_eval_run_arms__run": {
+          "columns": ["eval_run_id", "eval_set_id", "classifier_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (eval_run_id, eval_set_id, classifier_id) REFERENCES eval_runs(id, eval_set_id, classifier_id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id", "eval_set_id", "classifier_id"],
+          "referencedTable": "eval_runs",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "idx_eval_run_arms__prompt": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_run_arms__prompt ON public.eval_run_arms USING btree (prompt_version_id, classifier_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "prompt_version_id",
+              "descending": false,
+              "expression": "prompt_version_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "classifier_id",
+              "descending": false,
+              "expression": "classifier_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_run_arms__run": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_run_arms__run ON public.eval_run_arms USING btree (eval_run_id, eval_set_id, classifier_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "eval_run_id",
+              "descending": false,
+              "expression": "eval_run_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "eval_set_id",
+              "descending": false,
+              "expression": "eval_set_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "classifier_id",
+              "descending": false,
+              "expression": "classifier_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "pk_eval_run_arms": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX pk_eval_run_arms ON public.eval_run_arms USING btree (id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_eval_run_arms__scope": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX uq_eval_run_arms__scope ON public.eval_run_arms USING btree (id, eval_set_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "eval_set_id",
+              "descending": false,
+              "expression": "eval_set_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_eval_run_arms__version": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX uq_eval_run_arms__version ON public.eval_run_arms USING btree (eval_run_id, prompt_version_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "eval_run_id",
+              "descending": false,
+              "expression": "eval_run_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "prompt_version_id",
+              "descending": false,
+              "expression": "prompt_version_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {
+        "trigger_eval_run_arms_immutable": {
+          "definition": "CREATE TRIGGER trigger_eval_run_arms_immutable BEFORE UPDATE ON public.eval_run_arms FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
+        }
+      },
+      "uniqueConstraints": {
+        "uq_eval_run_arms__scope": {
+          "columns": ["id", "eval_set_id"]
+        },
+        "uq_eval_run_arms__version": {
+          "columns": ["eval_run_id", "prompt_version_id"]
+        }
+      }
+    },
+    "eval_runs": {
+      "checkConstraints": {
+        "chk_eval_runs__amounts": {
+          "definition": "CHECK (((attempts_per_arm > 0) AND (agent_cost_microunits >= 0) AND (judge_cost_microunits >= 0)))",
+          "validated": true
+        },
+        "chk_eval_runs__currency": {
+          "definition": "CHECK ((currency_code = 'usd'::currency_codes))",
+          "validated": true
+        }
+      },
+      "columns": {
+        "agent_cost_microunits": {
+          "collation": null,
+          "comment": "Total classifier cost in microunits.",
+          "dataType": "bigint",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 11
+        },
+        "attempts_per_arm": {
+          "collation": null,
+          "comment": "Planned repetitions per case for each prompt version.",
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 9
+        },
+        "byo_key_id": {
+          "collation": null,
+          "comment": "Opaque historical key reference, null for platform billing. Never authorizes provider access.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 7
+        },
+        "classifier_id": {
+          "collation": null,
+          "comment": "Binds every arm to the classifier targeted by this set.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "community_id": {
+          "collation": null,
+          "comment": "Owning community copied from the set, null for global history.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5
+        },
+        "created_at": {
+          "collation": null,
+          "comment": "Insertion time derived from the UUIDv7.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": "virtual",
+          "generatedExpression": "uuid_extract_timestamp(id)",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "currency_code": {
+          "collation": null,
+          "comment": "USD denomination of provider costs, matching AI usage records.",
+          "dataType": "currency_codes",
+          "defaultExpression": "'usd'::currency_codes",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 10
+        },
+        "eval_set_id": {
+          "collation": null,
+          "comment": "Set evaluated, also the history and retention scope.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "id": {
+          "collation": null,
+          "comment": "UUIDv7 assigned on insertion.",
+          "dataType": "uuid",
+          "defaultExpression": "uuidv7()",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "judge_cost_microunits": {
+          "collation": null,
+          "comment": "Total grading cost in microunits.",
+          "dataType": "bigint",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 12
+        },
+        "requested_by_id": {
+          "collation": null,
+          "comment": "Requester, cleared on account deletion.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6
+        },
+        "status": {
+          "collation": null,
+          "comment": "Terminal outcome including partial failures.",
+          "dataType": "eval_run_statuses",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 8
+        }
+      },
+      "comment": "Terminal eval history for the comparison screen. Eval service retains the newest configured N per set.",
+      "foreignKeys": {
+        "fk_eval_runs__community": {
+          "columns": ["community_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "communities",
+          "validated": true
+        },
+        "fk_eval_runs__currency": {
+          "columns": ["currency_code"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (currency_code) REFERENCES currencies(code) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["code"],
+          "referencedTable": "currencies",
+          "validated": true
+        },
+        "fk_eval_runs__requester": {
+          "columns": ["requested_by_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (requested_by_id) REFERENCES users(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        },
+        "fk_eval_runs__set": {
+          "columns": ["eval_set_id", "classifier_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (eval_set_id, classifier_id) REFERENCES eval_sets(id, classifier_id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id", "classifier_id"],
+          "referencedTable": "eval_sets",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "idx_eval_runs__community": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_runs__community ON public.eval_runs USING btree (community_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "community_id",
+              "descending": false,
+              "expression": "community_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_runs__currency": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_runs__currency ON public.eval_runs USING btree (currency_code)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "currency_code",
+              "descending": false,
+              "expression": "currency_code",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.enum_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_runs__history": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_runs__history ON public.eval_runs USING btree (eval_set_id, id DESC)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "eval_set_id",
+              "descending": false,
+              "expression": "eval_set_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": true,
+              "expression": "id",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_runs__requester": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_runs__requester ON public.eval_runs USING btree (requested_by_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "requested_by_id",
+              "descending": false,
+              "expression": "requested_by_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_runs__set_classifier": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_runs__set_classifier ON public.eval_runs USING btree (eval_set_id, classifier_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "eval_set_id",
+              "descending": false,
+              "expression": "eval_set_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "classifier_id",
+              "descending": false,
+              "expression": "classifier_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "pk_eval_runs": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX pk_eval_runs ON public.eval_runs USING btree (id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_eval_runs__scope": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX uq_eval_runs__scope ON public.eval_runs USING btree (id, eval_set_id, classifier_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "eval_set_id",
+              "descending": false,
+              "expression": "eval_set_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "classifier_id",
+              "descending": false,
+              "expression": "classifier_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {
+        "trigger_eval_runs_immutable": {
+          "definition": "CREATE TRIGGER trigger_eval_runs_immutable BEFORE UPDATE ON public.eval_runs FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation('requested_by_id')"
+        }
+      },
+      "uniqueConstraints": {
+        "uq_eval_runs__scope": {
+          "columns": ["id", "eval_set_id", "classifier_id"]
         }
       }
     },

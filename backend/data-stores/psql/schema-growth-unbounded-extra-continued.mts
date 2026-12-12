@@ -20,6 +20,10 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   // The number of sets can grow even though each has a case limit.
   'eval_sets',
   'eval_cases',
+  // Retention bounds each set's history. Arms and attempts expire with the run.
+  'eval_runs',
+  'eval_run_arms',
+  'eval_attempts',
   'post_classifier_local_outcomes',
   'post_dispute_annotations',
   'post_locks',
