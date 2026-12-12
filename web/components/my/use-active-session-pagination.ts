@@ -1,26 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { getAuthSessions } from '@/lib/api/client'
 import type { ListResponse } from '@/types/api-responses'
 import type { AuthSession } from '@/types/my'
 
-const EMPTY_SESSIONS: AuthSession[] = []
-
-export function useActiveSessionPagination(
-  initialData?: ListResponse<AuthSession>,
-  initialSessions?: AuthSession[],
-) {
-  const legacySessions = initialSessions ?? EMPTY_SESSIONS
-  const firstPage = useMemo(
-    () =>
-      initialData ?? {
-        results: legacySessions,
-        page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-      },
-    [initialData, legacySessions],
-  )
+export function useActiveSessionPagination(initialData: ListResponse<AuthSession>) {
   const pagination = usePaginatedList(
-    firstPage,
+    initialData,
     '/api/v1/auth/sessions',
     {},
     {

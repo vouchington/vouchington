@@ -3,14 +3,9 @@
 import { Card } from '@/components/ui/card'
 import { ManageTagsDialog } from '@/components/tags/manage-tags-dialog'
 import { UserTagsList } from './user-tags-list'
-import type {
-  EntityRelation,
-  EntityRelationVote,
-  EntityRelationsResponse,
-} from '@/lib/api/entity-relations'
+import type { EntityRelationsResponse } from '@/lib/api/entity-relations'
 import type { EnumOption } from '@/components/tags/types'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { useMemo } from 'react'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { fetchEntityRelations } from '@/lib/api/client/entity-relations'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
@@ -19,38 +14,19 @@ import { mergeEntityRelationPages } from '@/lib/api/merge-entity-relations'
 interface UserTagsAsideViewProps {
   userId: string
   canManageUserTags: boolean
-  initialData?: EntityRelationsResponse
-  relations?: EntityRelation[]
-  electionVotes?: Record<string, EntityRelationVote>
+  initialData: EntityRelationsResponse
   catalog: EnumOption[]
 }
-const EMPTY_RELATIONS: EntityRelation[] = []
 
 export function UserTagsAsideView({
   userId,
   canManageUserTags,
   initialData,
-  relations: legacyRelations = EMPTY_RELATIONS,
-  electionVotes,
   catalog,
 }: UserTagsAsideViewProps) {
   const t = useTranslations()
-  const firstPage = useMemo(
-    () =>
-      initialData ?? {
-        results: legacyRelations.flatMap(relation =>
-          relation.id ? [{ id: relation.id, __entity_type: 'entity_relation' as const }] : [],
-        ),
-        entity_relations: Object.fromEntries(
-          legacyRelations.flatMap(relation => (relation.id ? [[relation.id, relation]] : [])),
-        ),
-        election_votes: electionVotes,
-        page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-      },
-    [electionVotes, initialData, legacyRelations],
-  )
   const pagination = usePaginatedList(
-    firstPage,
+    initialData,
     `/api/v1/entity-relations/user/${encodeURIComponent(userId)}/category/topic`,
     { sort: 'best', positiveNetVoteScore: true },
     {

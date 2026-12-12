@@ -1,4 +1,3 @@
-/* oxlint-disable react-you-might-not-need-an-effect/no-event-handler -- legacy client-only callers load their initial page on mount */
 import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { createApiKey, getApiKeys, revokeApiKey, rotateApiKey } from '@/lib/api/client/api-keys'
@@ -11,13 +10,9 @@ import type { ListResponse } from '@/types/api-responses'
 import { useOptionalAuth } from '@/lib/auth/context'
 import { rotatedKeyState } from './rotated-key-state'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
-const EMPTY_PAGE: ListResponse<ApiKey> = {
-  results: [],
-  page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-}
 export function useApiKeysManager(
   scopeCatalog: ScopeCatalogResponse,
-  initialData?: ListResponse<ApiKey>,
+  initialData: ListResponse<ApiKey>,
 ) {
   const t = useTranslations()
   const auth = useOptionalAuth()
@@ -25,10 +20,8 @@ export function useApiKeysManager(
   const [lifetimeChoice, setLifetimeChoice] = useState<30 | 90 | 365 | null | undefined>()
   const lifetimeDays = lifetimeChoice === undefined ? (isAdministrator ? 30 : 90) : lifetimeChoice
   const [rotatingIds, setRotatingIds] = useState(new Set<string>())
-  const [clientFirstPage, setClientFirstPage] = useState(EMPTY_PAGE)
-  const firstPage = initialData ?? clientFirstPage
   const pagination = usePaginatedList(
-    firstPage,
+    initialData,
     '/api/v1/my/api-keys',
     {},
     {
@@ -46,7 +39,6 @@ export function useApiKeysManager(
     keysById.set(key.id, locallyRevokedAt ? { ...key, revoked_at: locallyRevokedAt } : key)
   }
   const keys = [...keysById.values()]
-  const [loading, setLoading] = useState(!initialData)
   const [loadError, setLoadError] = useState(false)
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [creating, setCreating] = useState(false)
@@ -57,19 +49,6 @@ export function useApiKeysManager(
   const [copied, setCopied] = useState(false)
   const [confirmingRevokeId, setConfirmingRevokeId] = useState<string | null>(null)
   const [revokingIds, setRevokingIds] = useState(new Set<string>())
-  function loadApiKeys() {
-    getApiKeys()
-      .then(data => setClientFirstPage(data))
-      .catch(() => {
-        toast.error(t('extracted.my.apiKeysManager.failedToLoadApiKeys_78bef06b'))
-        setLoadError(true)
-      })
-      .finally(() => setLoading(false))
-  }
-  useEffect(() => {
-    if (!initialData) loadApiKeys() // eslint-disable-line react-you-might-not-need-an-effect/no-initialize-state -- client-only mount fetch when the server supplied no initialData
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- run once on mount; loadApiKeys reads latest state/t via closure
-  }, [])
   async function handleCreate() {
     if (!newLabel.trim()) {
       toast.error(t('extracted.my.apiKeysManager.pleaseEnterALabelForThe_629f978b'))
@@ -124,7 +103,7 @@ export function useApiKeysManager(
             key => key.id !== result.api_key.id && !page.results.some(row => row.id === key.id),
           ),
         ])
-        setClientFirstPage(page)
+        setLoadError(false)
       }
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : t('settings.apiKeys.rotationFailed'))
@@ -177,7 +156,6 @@ export function useApiKeysManager(
     setLifetimeDays: setLifetimeChoice,
     rotatingIds,
     handleRotate,
-    loading,
     loadError,
     creating,
     setCreating,

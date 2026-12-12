@@ -49,7 +49,12 @@ export const Default: Story = {
   render: () => (
     <main className='min-h-screen bg-background p-6 text-foreground'>
       <div className='mx-auto max-w-3xl'>
-        <ActiveSessionsManager initialSessions={sessions} />
+        <ActiveSessionsManager
+          initialData={{
+            results: sessions,
+            page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+          }}
+        />
       </div>
     </main>
   ),

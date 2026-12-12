@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import type { PointValuationPageInput } from '@/components/my/point-valuations-manager/valuations-state'
+import type { ListResponse } from '@/types/api-responses'
+import type { PointValuation } from '@/types/my'
 
 const { getMyRewardsProgramPointValuationsMock } = vi.hoisted(() => ({
   getMyRewardsProgramPointValuationsMock: vi.fn<VitestLooseMock>(),
@@ -13,9 +14,9 @@ vi.mock(import('@/lib/i18n/get-translations'), () => ({
   getTranslations: async () => (key: string) => key,
 }))
 vi.mock(import('@/components/my/point-valuations-manager'), () => ({
-  PointValuationsManager: ({ initialData }: { initialData: PointValuationPageInput }) => (
+  PointValuationsManager: ({ initialData }: { initialData: ListResponse<PointValuation> }) => (
     <div data-testid='point-valuations-page-data'>
-      {`${initialData.results[0]?.rewards_program.name ?? ''}|${initialData.page_info?.end_cursor ?? ''}`}
+      {`${initialData.results[0]?.rewards_program.name ?? ''}|${initialData.page_info.end_cursor ?? ''}`}
     </div>
   ),
 }))

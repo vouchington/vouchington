@@ -1,7 +1,7 @@
 /* oxlint-disable react-doctor/prefer-useReducer -- adding a valuation writes the saved row and clears four draft fields in one success path */
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
@@ -20,28 +20,23 @@ import {
   parsePointValuationInput,
 } from './point-valuations-manager/edit-form'
 import { ValuationList } from './point-valuations-manager/valuation-list'
-import {
-  mergePointValuationPages,
-  normalizePointValuationPage,
-  type PointValuationPageInput,
-} from './point-valuations-manager/valuations-state'
+import { mergePointValuationPages } from './point-valuations-manager/valuations-state'
+import type { ListResponse } from '@/types/api-responses'
 import type { PointValuation } from '@/types/my'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CurrencyCode, ScaledMoney } from '@ts-shared/money'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 
-export function PointValuationsManager({ initialData }: { initialData: PointValuationPageInput }) {
+export function PointValuationsManager({
+  initialData,
+}: {
+  initialData: ListResponse<PointValuation>
+}) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
-  const normalizedInitialData = useMemo(
-    () => normalizePointValuationPage(initialData),
-    [initialData],
-  )
-  const pagination = usePaginatedList(
-    normalizedInitialData,
-    '/api/v1/my/rewards-program-point-valuations',
-    { limit: 25 },
-  )
+  const pagination = usePaginatedList(initialData, '/api/v1/my/rewards-program-point-valuations', {
+    limit: 25,
+  })
   const handleLoadMore = pagination.loadMore
   const [upserts, setUpserts] = useState(new Map<string, PointValuation>())
   const [deletedIds, setDeletedIds] = useState(new Set<string>())

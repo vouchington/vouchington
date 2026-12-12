@@ -69,7 +69,6 @@ export function NewsItemCardMedia({
           <VideoEmbed
             platform={videoPlatform ?? ''}
             playerUrl={selectAuthorizedPlayerUrl(embed, item.data.player_url)}
-            videoId={item.data.video_id}
             thumbnailUrl={renderedThumbnailUrl ?? undefined}
             title={previewTitle ?? undefined}
             itemUrl={outboundUrl}

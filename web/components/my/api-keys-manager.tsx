@@ -15,7 +15,7 @@ export function ApiKeysManager({
   initialData,
   scopeCatalog,
 }: {
-  initialData?: ListResponse<ApiKey>
+  initialData: ListResponse<ApiKey>
   scopeCatalog: ScopeCatalogResponse
 }) {
   const t = useTranslations()
@@ -26,7 +26,6 @@ export function ApiKeysManager({
     setLifetimeDays,
     rotatingIds,
     handleRotate,
-    loading,
     loadError,
     creating,
     setCreating,
@@ -74,77 +73,69 @@ export function ApiKeysManager({
         </p>
       </div>
 
-      {loading ? (
-        <p className='text-sm text-muted-foreground'>
-          {t('extracted.my.apiKeysManager.loading_47d2a515')}
-        </p>
-      ) : (
-        <>
-          <InfiniteScroll
-            hasNextPage={pagination.hasNextPage}
-            endCursor={pagination.endCursor}
-            onLoadMore={handleLoadMore}
-            loadingMore={pagination.loadingMore}
-            fetchError={pagination.fetchError}
-            clearError={pagination.clearError}
-            resetKey={pagination.resetKey}
-            itemCount={activeKeys.length}
-            emptyState={
-              !creating && !loadError ? (
-                <p className='text-sm text-muted-foreground'>
-                  {t('extracted.my.apiKeysManager.noActiveApiKeys_de64e83d')}
-                </p>
-              ) : undefined
-            }
-          >
-            <ActiveApiKeysList
-              confirmingRevokeId={confirmingRevokeId}
-              keys={activeKeys}
-              isAdministrator={isAdministrator}
-              rotatingIds={rotatingIds}
-              onRotate={handleRotate}
-              revokingIds={revokingIds}
-              onCancelRevoke={() => setConfirmingRevokeId(null)}
-              onConfirmRevoke={handleRevoke}
-              onStartRevoke={setConfirmingRevokeId}
-            />
-          </InfiniteScroll>
-
-          {loadError && (
-            <p className='text-sm text-destructive'>
-              {t('extracted.my.apiKeysManager.failedToLoadApiKeysPlease_27bebc7a')}
+      <InfiniteScroll
+        hasNextPage={pagination.hasNextPage}
+        endCursor={pagination.endCursor}
+        onLoadMore={handleLoadMore}
+        loadingMore={pagination.loadingMore}
+        fetchError={pagination.fetchError}
+        clearError={pagination.clearError}
+        resetKey={pagination.resetKey}
+        itemCount={activeKeys.length}
+        emptyState={
+          !creating && !loadError ? (
+            <p className='text-sm text-muted-foreground'>
+              {t('extracted.my.apiKeysManager.noActiveApiKeys_de64e83d')}
             </p>
-          )}
+          ) : undefined
+        }
+      >
+        <ActiveApiKeysList
+          confirmingRevokeId={confirmingRevokeId}
+          keys={activeKeys}
+          isAdministrator={isAdministrator}
+          rotatingIds={rotatingIds}
+          onRotate={handleRotate}
+          revokingIds={revokingIds}
+          onCancelRevoke={() => setConfirmingRevokeId(null)}
+          onConfirmRevoke={handleRevoke}
+          onStartRevoke={setConfirmingRevokeId}
+        />
+      </InfiniteScroll>
 
-          {creating ? (
-            <CreateApiKeyForm
-              label={newLabel}
-              isAdministrator={isAdministrator}
-              lifetimeDays={lifetimeDays}
-              setLifetimeDays={setLifetimeDays}
-              submitting={submitting}
-              selection={selection}
-              onCancel={() => {
-                setCreating(false)
-                setNewLabel('')
-                resetSelection()
-              }}
-              onCreate={handleCreate}
-              setLabel={setNewLabel}
-            />
-          ) : (
-            <Button
-              variant='outline'
-              onClick={() => setCreating(true)}
-              data-pw='api-keys-create-button'
-            >
-              {t('extracted.my.apiKeysManager.createApiKey_e133f431')}
-            </Button>
-          )}
-
-          <RevokedApiKeysList keys={revokedKeys} />
-        </>
+      {loadError && (
+        <p className='text-sm text-destructive'>
+          {t('extracted.my.apiKeysManager.failedToLoadApiKeysPlease_27bebc7a')}
+        </p>
       )}
+
+      {creating ? (
+        <CreateApiKeyForm
+          label={newLabel}
+          isAdministrator={isAdministrator}
+          lifetimeDays={lifetimeDays}
+          setLifetimeDays={setLifetimeDays}
+          submitting={submitting}
+          selection={selection}
+          onCancel={() => {
+            setCreating(false)
+            setNewLabel('')
+            resetSelection()
+          }}
+          onCreate={handleCreate}
+          setLabel={setNewLabel}
+        />
+      ) : (
+        <Button
+          variant='outline'
+          onClick={() => setCreating(true)}
+          data-pw='api-keys-create-button'
+        >
+          {t('extracted.my.apiKeysManager.createApiKey_e133f431')}
+        </Button>
+      )}
+
+      <RevokedApiKeysList keys={revokedKeys} />
     </div>
   )
 }

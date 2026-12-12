@@ -50,7 +50,11 @@ export function UserAsides() {
       <UserTagsAsideView
         userId={profileUser.id}
         canManageUserTags
-        relations={[]}
+        initialData={{
+          results: [],
+          entity_relations: {},
+          page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+        }}
         catalog={[
           { id: 'bot-topic', slug: 'bot', label: 'Bot' },
           { id: 'spammer-topic', slug: 'spammer', label: 'Spammer' },

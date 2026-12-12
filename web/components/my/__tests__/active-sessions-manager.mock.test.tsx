@@ -70,6 +70,11 @@ const initialSessions: AuthSession[] = [
   },
 ]
 
+const initialData = {
+  results: initialSessions,
+  page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+}
+
 describe('ActiveSessionsManager', () => {
   beforeEach(() => {
     mockNav.reset()
@@ -82,7 +87,7 @@ describe('ActiveSessionsManager', () => {
   })
 
   it('renders the active sessions list with the current device badge', () => {
-    render(<ActiveSessionsManager initialSessions={initialSessions} />)
+    render(<ActiveSessionsManager initialData={initialData} />)
 
     expect(screen.getByRole('heading', { name: 'Active sessions' })).toBeInTheDocument()
     expect(screen.getByText('My laptop')).toBeInTheDocument()
@@ -91,7 +96,7 @@ describe('ActiveSessionsManager', () => {
   })
 
   it('signs out a single non-current session without routing away', async () => {
-    render(<ActiveSessionsManager initialSessions={initialSessions} />)
+    render(<ActiveSessionsManager initialData={initialData} />)
 
     const row = screen.getByText('Work browser').closest('li')
     expect(row).toBeTruthy()
@@ -108,7 +113,7 @@ describe('ActiveSessionsManager', () => {
   })
 
   it('routes to login after signing out the current session', async () => {
-    render(<ActiveSessionsManager initialSessions={initialSessions} />)
+    render(<ActiveSessionsManager initialData={initialData} />)
 
     const row = screen.getByText('My laptop').closest('li')
     expect(row).toBeTruthy()
@@ -123,7 +128,7 @@ describe('ActiveSessionsManager', () => {
   })
 
   it('routes to login after signing out all devices', async () => {
-    render(<ActiveSessionsManager initialSessions={initialSessions} />)
+    render(<ActiveSessionsManager initialData={initialData} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign out all devices' }))
     expect(mockRevokeSessions).not.toHaveBeenCalled()
@@ -140,7 +145,7 @@ describe('ActiveSessionsManager', () => {
   })
 
   it('shows each MCP connection under its session and revokes only its grant after confirmation', async () => {
-    render(<ActiveSessionsManager initialSessions={initialSessions} />)
+    render(<ActiveSessionsManager initialData={initialData} />)
 
     const currentRow = screen.getByText('My laptop').closest('li')!
     const otherRow = screen.getByText('Work browser').closest('li')!
@@ -167,7 +172,7 @@ describe('ActiveSessionsManager', () => {
 
   it('keeps the MCP connection visible when grant revocation fails', async () => {
     mockRevokeGrant.mockRejectedValueOnce(new Error('failed'))
-    render(<ActiveSessionsManager initialSessions={initialSessions} />)
+    render(<ActiveSessionsManager initialData={initialData} />)
 
     const row = screen.getByText('My laptop').closest('li')!
     fireEvent.click(within(row).getByRole('button', { name: 'Revoke MCP access' }))

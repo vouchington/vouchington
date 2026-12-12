@@ -65,6 +65,10 @@ export const newsItems = [0, 1, 2, 3].map(index => {
       duration_seconds: feed.feed_type === 'podcast' ? 1800 : undefined,
       video_platform: feed.feed_type === 'video' ? 'youtube' : undefined,
       video_id: feed.feed_type === 'video' ? 'dQw4w9WgXcQ' : undefined,
+      player_url:
+        feed.feed_type === 'video'
+          ? 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'
+          : undefined,
       'media:description':
         feed.feed_type === 'video'
           ? 'YouTube video description with chapters, source links, and production notes.'

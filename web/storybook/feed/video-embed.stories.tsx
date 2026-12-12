@@ -14,7 +14,6 @@ export const YouTube: Story = {
   args: {
     platform: 'youtube',
     playerUrl: 'https://www.youtube-nocookie.com/embed/loungeTour1',
-    videoId: 'loungeTour1',
     title: 'Chase Sapphire lounge walkthrough',
   },
   render: args => (

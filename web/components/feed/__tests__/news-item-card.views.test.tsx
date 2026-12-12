@@ -158,6 +158,7 @@ describe('NewsItemCard summary view (default)', () => {
         media_type: 'video',
         video_platform: 'youtube',
         video_id: 'abc123',
+        player_url: 'https://www.youtube-nocookie.com/embed/abc123',
       },
     }
     const { container } = render(

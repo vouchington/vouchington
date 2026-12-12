@@ -1,26 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { getMyEmailAddressesClient } from '@/lib/api/client'
 import type { ListResponse } from '@/types/api-responses'
 import type { EmailAddress } from '@/types/user'
 
-const EMPTY_EMAIL_ADDRESSES: EmailAddress[] = []
-
-export function useEmailAddressPagination(
-  initialData?: ListResponse<EmailAddress>,
-  initialEmailAddresses?: EmailAddress[],
-) {
-  const legacyEmails = initialEmailAddresses ?? EMPTY_EMAIL_ADDRESSES
-  const firstPage = useMemo(
-    () =>
-      initialData ?? {
-        results: legacyEmails,
-        page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-      },
-    [initialData, legacyEmails],
-  )
+export function useEmailAddressPagination(initialData: ListResponse<EmailAddress>) {
   const pagination = usePaginatedList(
-    firstPage,
+    initialData,
     '/api/v1/my/email-addresses',
     {},
     {
