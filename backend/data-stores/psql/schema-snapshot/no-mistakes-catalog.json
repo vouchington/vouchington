@@ -136748,7 +136748,7 @@
         "idx_relation__user__follow__experience_series__management_key": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_relation__user__follow__experience_series__management_key ON public.relation__user__follow__experience_series USING btree (subject_id, management_key) WHERE (deleted_at IS NULL)",
+          "definition": "CREATE UNIQUE INDEX idx_relation__user__follow__experience_series__management_key ON public.relation__user__follow__experience_series USING btree (subject_id, management_key) WHERE (deleted_at IS NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -136775,7 +136775,7 @@
           "predicate": "(deleted_at IS NULL)",
           "primary": false,
           "ready": true,
-          "unique": false,
+          "unique": true,
           "valid": true
         },
         "idx_relation__user__follow__experience_series__management_page": {
@@ -142232,7 +142232,7 @@
         "idx_relation__user__subscribe__experienc_series__management_key": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_relation__user__subscribe__experienc_series__management_key ON public.relation__user__subscribe__experience_series USING btree (subject_id, management_key) WHERE (deleted_at IS NULL)",
+          "definition": "CREATE UNIQUE INDEX idx_relation__user__subscribe__experienc_series__management_key ON public.relation__user__subscribe__experience_series USING btree (subject_id, management_key) WHERE (deleted_at IS NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -142259,7 +142259,7 @@
           "predicate": "(deleted_at IS NULL)",
           "primary": false,
           "ready": true,
-          "unique": false,
+          "unique": true,
           "valid": true
         },
         "idx_relation__user__subscribe__experience_series__created_by_id": {

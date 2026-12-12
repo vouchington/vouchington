@@ -67,7 +67,7 @@ CREATE INDEX IF NOT EXISTS ${getElectionIndexName(metadata.table_name, 'manageme
 ON "${metadata.table_name}" (subject_id, created_at DESC, management_key DESC)
 WHERE deleted_at IS NULL;
 
-CREATE INDEX IF NOT EXISTS ${getElectionIndexName(metadata.table_name, 'management_key')}
+CREATE UNIQUE INDEX IF NOT EXISTS ${getElectionIndexName(metadata.table_name, 'management_key')}
 ON "${metadata.table_name}" (subject_id, management_key)
 WHERE deleted_at IS NULL;
 `
