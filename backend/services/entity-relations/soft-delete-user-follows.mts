@@ -1,7 +1,7 @@
 import { write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
-import { getDeletedFollowPairs, type DeletedEntityRelation } from './deleted-relation-results.mts'
+import { getDeletedFollowPairs, type DeletedFollow } from './deleted-relation-results.mts'
 import type { DeletedFollowPair } from './enqueue-undo-follow-side-effects.mts'
 
 export async function softDeleteUserFollowRelations(
@@ -23,7 +23,7 @@ export async function softDeleteUserFollowRelations(
     ORDER BY object_id
     FOR UPDATE
   `)
-  const { rows } = await run<DeletedEntityRelation>(sql`/* softDeleteUserFollowRelations */
+  const { rows } = await run<DeletedFollow>(sql`/* softDeleteUserFollowRelations */
     UPDATE relation__user__follow__user
     SET deleted_at = NOW(), deleted_by_id = ${subjectUserId},
       outbound_activitypub_distributed_activity_id = NULL

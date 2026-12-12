@@ -4,7 +4,7 @@ import { softDeleteEntityRelation } from './delete.mts'
 import { entityRelationMetadatum, type EntityRelationMetadata } from './metadata.mts'
 import {
   createTestUser,
-  insertTestLegacyLocalFollow,
+  insertTestLocalFollow,
   readAllQueueJobs,
   removeEnqueuedJobs,
 } from '@voucha/test-helpers'
@@ -131,16 +131,16 @@ describe('softDeleteEntityRelation follow-unfollow retry idempotency', () => {
     expect(undo.activityId).not.toBe(undo.originalActivityId)
   })
 
-  it('reconciles Bluesky without emitting UndoFollow for a deleted legacy Follow', async () => {
+  it('reconciles Bluesky and emits UndoFollow for a Follow with a default activity id', async () => {
     const follower: PrivateUser = await createTestUser()
     const followee = await createTestUser()
-    await insertTestLegacyLocalFollow(follower.id, followee.id)
+    await insertTestLocalFollow(follower.id, followee.id)
 
     await softDeleteEntityRelation(follower, userFollowUserMetadata, follower, [followee])
 
     await settleEnqueues(pendingEnqueues)
     const activityPubJobs = await readAllQueueJobs(activitypub)
-    expect(undoFollowJobsFor(activityPubJobs, follower.id, followee.id)).toEqual([])
+    expect(undoFollowJobsFor(activityPubJobs, follower.id, followee.id)).toHaveLength(1)
 
     const blueskyJobs = await readAllQueueJobs(blueskyFollowPropagation)
     expect(

@@ -36,24 +36,16 @@ describe('deleted relation results', () => {
     expect(muteQuery.text).toContain('RETURNING subject_id, object_id')
     expect(muteQuery.text).not.toContain('outbound_activitypub_follow_activity_id')
     expect(muteQuery.text).not.toContain('undo_activity_id')
+    expect(getDeletedFollowPairs([{ subject_id: 'muter', object_id: 'muted' }])).toEqual([])
   })
 
-  it('preserves every deleted row while retaining only known ActivityPub identities', () => {
+  it('derives the Undo id from the deleted Follow activity id', () => {
     expect(
       getDeletedFollowPairs([
         {
           subject_id: 'follower',
           object_id: 'followee',
           outbound_activitypub_follow_activity_id: 'follow-activity',
-        },
-        {
-          subject_id: 'missing-undo',
-          object_id: 'followee',
-          outbound_activitypub_follow_activity_id: 'follow-activity',
-        },
-        {
-          subject_id: 'missing-original',
-          object_id: 'followee',
         },
       ]),
     ).toEqual([
@@ -64,19 +56,6 @@ describe('deleted relation results', () => {
           originalActivityId: 'follow-activity',
           undoActivityId: getUndoFollowActivityId('follow-activity'),
         },
-      },
-      {
-        subjectId: 'missing-undo',
-        objectId: 'followee',
-        activityPubUndoIdentity: {
-          originalActivityId: 'follow-activity',
-          undoActivityId: getUndoFollowActivityId('follow-activity'),
-        },
-      },
-      {
-        subjectId: 'missing-original',
-        objectId: 'followee',
-        activityPubUndoIdentity: null,
       },
     ])
   })
