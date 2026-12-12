@@ -48,8 +48,8 @@ function createEntityRelationTable(metadata: EntityRelationMetadata) {
   if (metadata.object_type === 'experience_series') {
     query += `,
     management_key UUID GENERATED ALWAYS AS (
-      overlay(overlay(left(encode(sha256(uuid_send(subject_id) || uuid_send(object_id)),
-        'hex'), 32) placing '8' from 13 for 1) placing 'a' from 17 for 1)::uuid
+      pg_catalog.overlay(pg_catalog.overlay(left(encode(sha256(uuid_send(subject_id) || uuid_send(object_id)),
+        'hex'), 32), '8', 13, 1), 'a', 17, 1)::uuid
     ) STORED`
   }
   const storesOutboundFollowActivityId = metadata.table_name === 'relation__user__follow__user'
