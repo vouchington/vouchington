@@ -7,13 +7,13 @@ export async function isCommunityClassifierEnabled(
   communityId: string,
   query: QueryExecutor = write,
 ): Promise<boolean> {
-  return !moderatorEvalsEnabled() || (await readSlotTarget(communityId, query)).active
+  return !moderatorEvalsEnabled() || (await readSlotTarget({ query, communityId })).active
 }
 
 export async function getCommunityClassifierSlot(userId: string, communityId: string) {
   if (!moderatorEvalsEnabled())
     return { enabled: false, active: false, owned: false, limit: 0, slots: [] }
-  const inventory = await readSlotInventory(userId, write)
+  const inventory = await readSlotInventory({ query: write, userId })
   const owned = inventory.rows.some(slot => slot.community_id === communityId)
   return {
     enabled: true,
@@ -42,9 +42,9 @@ export async function claimCommunityClassifierSlot(
     LIMIT 1
   `)
   if (!rowCount) return 'forbidden'
-  const { membership, limit, active, rows } = await readSlotInventory(userId, query)
+  const { membership, limit, active, rows } = await readSlotInventory({ query, userId })
   if (!membership || !limit) return 'forbidden'
-  const target = await readSlotTarget(communityId, query)
+  const target = await readSlotTarget({ query, communityId })
   if (target.active) return 'occupied'
   const source = active.find(slot => slot.slug === fromCommunitySlug)
   if (fromCommunitySlug !== undefined && !source) return 'not_owned'
