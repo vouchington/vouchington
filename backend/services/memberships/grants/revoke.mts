@@ -4,7 +4,6 @@ import { registerEntitlementEffectsAfterCommit } from '../entitlement-effects-af
 import { recordMembershipChange } from '../changes.mts'
 import { restoreFallbackAfterCurrentAccessEndsInTransaction } from '../fallback/restore-after-current-access-ends.mts'
 import { expireElapsedMemberships } from './expire-elapsed.mts'
-import { lockFamilyProjection } from './lock-family-projection.mts'
 import { closeActiveGrant } from './revoke-state.mts'
 
 export class CompletedMembershipGrantError extends Error {
@@ -54,10 +53,9 @@ async function revokeGrantInTransaction(
   | { expired: number; kind: 'result'; result: RevokedMembershipGrant | null }
 > {
   const { rows: userRows } = await query(sql`/* revokeMembershipGrant: find user */
-    SELECT user_id FROM membership_grants WHERE id = ${grantId}`)
+    SELECT user_id, set_config('lock_timeout', '2s', true) FROM membership_grants WHERE id = ${grantId}`)
   const userId = (userRows[0] as { user_id: string } | undefined)?.user_id
   if (!userId) return { expired: 0, kind: 'result', result: null }
-  await lockFamilyProjection(userId, query)
   const { expired } = await expireElapsedMemberships(userId, query, { includeCoveredGrant: true })
   // lock-reason: prevents: account erasure revoking the grant between reading its revocation state and recording the administrator revocation; writer: terminateRetainedMembershipGrants
   const { rows } = await query(sql`/* revokeMembershipGrant: lock grant */
@@ -100,19 +98,6 @@ async function revokeGrantInTransaction(
     SET revoked_at = clock_timestamp(), revoked_by_id = ${currentUserId}, revocation_reason = ${reason}
     WHERE id = ${grant.id} AND revoked_at IS NULL RETURNING revoked_at`)
   const revokedAt = (revocations[0] as { revoked_at: Date }).revoked_at
-  if (!grant.active) {
-    await closeActiveGrant(grant.id, grant.membership_source_id, revokedAt, query)
-    return {
-      expired,
-      kind: 'result',
-      result: {
-        grantId: grant.id,
-        userId: grant.user_id,
-        revokedAt,
-        alreadyRevoked: false,
-      },
-    }
-  }
   const { rows: memberships } = await query(sql`/* revokeMembershipGrant: close projection */
     UPDATE memberships SET cancelled_at = ${revokedAt}, expired_at = NULL, past_due_at = NULL,
       paused_at = NULL, should_cancel_at_period_end = false
@@ -120,7 +105,7 @@ async function revokeGrantInTransaction(
       AND projection_ended_at IS NULL
     RETURNING id, membership_product_id`)
   const membership = memberships[0] as { id: string; membership_product_id: string } | undefined
-  if (!membership) {
+  if (!membership && grant.active) {
     const { rows: supersedingMemberships } = await query(
       sql`/* revokeMembershipGrant: find superseding projection */
         SELECT 1 FROM memberships membership
@@ -133,6 +118,8 @@ async function revokeGrantInTransaction(
     )
     if (supersedingMemberships.length === 0)
       throw new Error('Active membership grant has no live projection')
+  }
+  if (!membership) {
     await closeActiveGrant(grant.id, grant.membership_source_id, revokedAt, query)
     return {
       expired,

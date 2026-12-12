@@ -1,7 +1,6 @@
 import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { recordMembershipChanges, type MembershipChangeInput } from '../changes.mts'
-import { lockFamilyProjection } from '../grants/lock-family-projection.mts'
 import { reprojectPausedGrant } from '../grants/reproject-paused-grant.mts'
 import { pauseOpenGrantActivations } from '../grants/pause-open-activations.mts'
 import {
@@ -10,7 +9,6 @@ import {
 } from './renewal-notification-state.mts'
 import { getHighestPriorityFallbackSource } from './highest-priority-source.mts'
 type CurrentMembership = {
-  is_family: boolean
   access_ended_at: Date
   id: string
   membership_product_id: string
@@ -36,6 +34,13 @@ export async function restoreFallbackAfterCurrentAccessEndsInTransaction(
   )
   if (!change) return false
   await recordMembershipChanges([change], { query })
+  if (change.membershipGrantId) {
+    // The history FK now holds KEY SHARE against revoke's FOR UPDATE. A fresh statement
+    // sees a revoke that committed while the history insert waited. Roll back stale access.
+    const { rows } = await query(sql`/* restoreFallbackAfterCurrentAccessEnds: verify grant */
+      SELECT id FROM membership_grants WHERE id = ${change.membershipGrantId} AND revoked_at IS NULL`)
+    if (!rows.length) throw new Error('Membership grant revoked during fallback')
+  }
   return true
 }
 /** Reprojects a fallback and returns its pending history fact. */
@@ -47,7 +52,6 @@ export async function restoreFallbackAfterCurrentAccessEndsForUser(
 ): Promise<MembershipChangeInput | null> {
   const current = await getTerminalCurrentMembership(userId, membershipId, query)
   if (!current) return null
-  if (current.is_family && (await lockFamilyProjection(userId, query)) !== current.id) return null
   const fallback = await getHighestPriorityFallbackSource(
     userId,
     current.membership_source_id,
@@ -55,7 +59,10 @@ export async function restoreFallbackAfterCurrentAccessEndsForUser(
     options.membershipSourceId,
   )
   if (!fallback) return null
-  if (fallback.source_kind === 'direct')
+  if (
+    fallback.source_kind === 'direct' ||
+    (fallback.source_kind === 'admin_grant' && !fallback.has_open_grant_activation)
+  )
     await pauseOpenGrantActivations(userId, current.access_ended_at, query)
   if (fallback.source_kind === 'admin_grant' && !fallback.has_open_grant_activation)
     return reprojectPausedGrant(userId, current, fallback.membership_source_id, query)
@@ -84,6 +91,7 @@ export async function restoreFallbackAfterCurrentAccessEndsForUser(
     membershipId: restored.id,
     userId,
     membershipSourceId: fallback.membership_source_id,
+    membershipGrantId: fallback.membership_grant_id,
     changeType: 'reactivation',
     fromSkuId: current.membership_product_id,
     toSkuId: fallback.membership_product_id,
@@ -98,7 +106,6 @@ async function getTerminalCurrentMembership(
 ): Promise<CurrentMembership | undefined> {
   const { rows } = await query(sql`/* restoreFallbackAfterCurrentAccessEnds: current */
     SELECT membership.id, membership.membership_product_id, membership.membership_source_id,
-      source.source_kind = 'family' AS is_family,
       COALESCE(
         membership.cancelled_at, membership.expired_at, membership.paused_at,
         source_state.cancelled_at, source_state.expired_at, source_state.paused_at,

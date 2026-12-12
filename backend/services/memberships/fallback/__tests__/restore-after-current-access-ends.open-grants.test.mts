@@ -12,11 +12,91 @@ import {
   getTestMembershipGrantRemainingMilliseconds,
   beginTransaction,
 } from '@voucha/test-helpers'
+import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
+import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
+import { updateTestMembershipExpiresAtRelativeToDatabaseNow } from '@voucha/test-helpers/entities/membership-expiry'
+import { expireExhaustedPausedGrants } from '../../grants/expire-exhausted-paused-grants.mts'
+import { pauseOpenGrantActivations } from '../../grants/pause-open-activations.mts'
+import { revokeMembershipGrant } from '../../grants/revoke.mts'
 import { getMembershipByUserId } from '../../get.mts'
 import { updateMembershipFromEvent } from '../../update.mts'
 import { restoreFallbackAfterCurrentAccessEndsInTransaction } from '../restore-after-current-access-ends.mts'
 
 describe('fallback after a family projection ends over an open grant', () => {
+  async function endFamilyOverGrant(userId: string, elapsed: boolean) {
+    const grant = await createTestMembership({
+      user_id: userId,
+      stripe_subscription_id: null,
+      effective_at: new Date(Date.now() - (elapsed ? 367 : 2) * 86_400_000),
+    })
+    await endTestMembershipProjection(grant.id)
+    if (elapsed) await updateTestMembershipExpiresAtRelativeToDatabaseNow(grant.id, -86_400_000)
+    const sku = await createTestSku({ plan: 'pro', provider_application_id: randomUUID() })
+    const family = await createTestFamilyMembership({
+      applicationId: sku.provider_application_id,
+      expiresAt: new Date(Date.now() + 86_400_000),
+      membershipProductId: sku.id,
+      membershipProviderProductId: sku.membership_provider_product_id,
+      userId,
+    })
+    await updateMembershipFromEvent(
+      { membershipId: family.id, status: 'expired', terminalEffectiveAt: new Date() },
+      async () => false,
+    )
+    return family.id
+  }
+
+  it('closes the spent covered activation before restoring a released grant', async () => {
+    const user = await createTestUser()
+    const released = await createTestMembership({ user_id: user.id, stripe_subscription_id: null })
+    const [releasedId] = (await getTestGrantQueue(user.id)).grant_ids
+    await using handoff = await beginTransaction()
+    await pauseOpenGrantActivations(user.id, new Date(), handoff)
+    await expireExhaustedPausedGrants(user.id, new Date(), handoff)
+    await handoff.commit()
+    await endTestMembershipProjection(released.id)
+    const familyId = await endFamilyOverGrant(user.id, true)
+    const before = await getTestGrantQueue(user.id)
+    expect(before.open_activation_count).toBe(1)
+    expect(before.active_grant_ids).not.toContain(releasedId)
+    await expect(restoreFallbackAfterCurrentAccessEnds(user.id, familyId)).resolves.toBe(true)
+    await expect(getTestGrantQueue(user.id)).resolves.toMatchObject({
+      active_grant_ids: [releasedId],
+      open_activation_count: 1,
+    })
+  })
+
+  it('revokes the restored grant when family fallback commits during revoke', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const user = await createTestUser()
+    const familyId = await endFamilyOverGrant(user.id, false)
+    const [grantId] = (await getTestGrantQueue(user.id)).grant_ids
+    await using fallback = await beginTransaction()
+    const holderProcessId = await getTestPostgresBackendProcessId(fallback)
+    await expect(
+      restoreFallbackAfterCurrentAccessEndsInTransaction(user.id, familyId, fallback),
+    ).resolves.toBe(true)
+    let committed: Promise<void> | undefined
+    const commit = () => (committed ??= fallback.commit())
+    await withTestOwnedPostgresWait(
+      {
+        holderProcessId,
+        pool: 'write',
+        lock: { kind: 'transaction' },
+        queryMarker: 'revokeMembershipGrant: lock grant',
+        releaseHolder: commit,
+      },
+      async waitForLock => {
+        const pending = revokeMembershipGrant(admin.id, grantId!, 'covered grant')
+        await waitForLock(pending)
+        await commit()
+        return pending
+      },
+    )
+    await expect(getMembershipByUserId(user.id)).resolves.toBeNull()
+    await expect(getTestGrantQueue(user.id)).resolves.toMatchObject({ open_activation_count: 0 })
+  })
+
   it('pauses an open grant before restoring a higher-priority direct source', async () => {
     const user = await createTestUser()
     const openSku = await createTestSku({ plan: 'plus' })

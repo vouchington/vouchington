@@ -125,7 +125,7 @@ async function lockPriorProjectionAndCreateSource(
   )
   const prior = priorRows[0] as { id: string } | undefined
   if (!options.stripeSubscriptionId && prior)
-    await retireInactiveProjectionForGrant(options.userId, prior.id, options.grantedById, query)
+    await retireInactiveProjectionForGrant(options.userId, prior.id, query)
   const source = await createSource(options, productId, query)
   const retainedSourceRows =
     source.kind === 'direct' ? await lockRetainedDirectSourceProjection(source.id, query) : []

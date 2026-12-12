@@ -8,6 +8,7 @@ export type ValidFallbackSource = {
   should_auto_renew: boolean
   effective_at: Date
   expires_at: Date | null
+  membership_grant_id: string | null
   has_open_grant_activation: boolean
   membership_product_id: string
   membership_source_id: string
@@ -33,7 +34,7 @@ export async function getHighestPriorityFallbackSource(
         SELECT source.id AS membership_source_id, source_state.membership_product_id,
           source.source_kind, source_state.should_auto_renew, source_state.effective_at,
           source_state.expires_at, source_state.past_due_at, product.plan,
-          activation.id IS NOT NULL AS has_open_grant_activation
+          grant_row.id AS membership_grant_id, activation.id IS NOT NULL AS has_open_grant_activation
         FROM membership_sources source
         INNER JOIN membership_source_states source_state
           ON source_state.membership_source_id = source.id
