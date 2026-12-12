@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getSeriesRelationships } from './experience-series'
 import { getMyExperienceSubjects } from './financial-profile'
 import {
   getMyNotifications,
@@ -35,6 +36,16 @@ describe('my server api helpers', () => {
   beforeEach(() => {
     mockGet.mockReset()
     mockGet.mockResolvedValue({})
+  })
+
+  it('loads the first series relationship page for the authenticated viewer', async () => {
+    const page = {
+      results: [],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    }
+    mockGet.mockResolvedValueOnce(page)
+    await expect(getSeriesRelationships()).resolves.toEqual(page)
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/my/experience-series')
   })
 
   describe('getMyContributionStatus', () => {
