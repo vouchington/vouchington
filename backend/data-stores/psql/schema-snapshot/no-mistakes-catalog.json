@@ -137951,7 +137951,7 @@
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": true,
+          "nullable": false,
           "ordinalPosition": 7
         },
         "subject_id": {
@@ -138014,7 +138014,7 @@
         "idx_relation__user__follow__user__activitypub_pending": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_relation__user__follow__user__activitypub_pending ON public.relation__user__follow__user USING btree (subject_id, object_id) WHERE ((outbound_activitypub_distributed_activity_id IS NULL) AND (outbound_activitypub_follow_activity_id IS NOT NULL))",
+          "definition": "CREATE INDEX idx_relation__user__follow__user__activitypub_pending ON public.relation__user__follow__user USING btree (subject_id, object_id) WHERE (outbound_activitypub_distributed_activity_id IS NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -138038,7 +138038,7 @@
             }
           ],
           "live": true,
-          "predicate": "((outbound_activitypub_distributed_activity_id IS NULL) AND (outbound_activitypub_follow_activity_id IS NOT NULL))",
+          "predicate": "(outbound_activitypub_distributed_activity_id IS NULL)",
           "primary": false,
           "ready": true,
           "unique": false,

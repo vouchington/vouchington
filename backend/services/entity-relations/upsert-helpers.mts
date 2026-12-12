@@ -22,7 +22,7 @@ export type InternalEntityRelationMutationResult = Pick<
   | 'deleted_by_id'
 > & {
   newly_active: boolean
-  outbound_activitypub_follow_activity_id?: string | null
+  outbound_activitypub_follow_activity_id?: string
 }
 
 export function toPublicEntityRelations(

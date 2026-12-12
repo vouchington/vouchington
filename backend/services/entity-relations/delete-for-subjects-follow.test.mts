@@ -4,7 +4,7 @@ import { softDeleteEntityRelationsForSubjects } from './delete.mts'
 import { entityRelationMetadatum, type EntityRelationMetadata } from './metadata.mts'
 import {
   createTestUser,
-  insertTestLegacyLocalFollow,
+  insertTestLocalFollow,
   readAllQueueJobs,
   removeEnqueuedJobs,
 } from '@voucha/test-helpers'
@@ -164,15 +164,15 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
     expect(reconcilePairs(blueskyJobs).has(`${follower.id}__${followee.id}`)).toBe(false)
   })
 
-  it('reconciles Bluesky without emitting UndoFollow for a legacy Follow in a bulk delete', async () => {
+  it('reconciles Bluesky and emits UndoFollow for both default and upserted Follow ids', async () => {
     const followee = await createTestUser()
-    const legacyFollower: PrivateUser = await createTestUser()
-    const knownFollower: PrivateUser = await createTestUser()
-    await insertTestLegacyLocalFollow(legacyFollower.id, followee.id)
+    const defaultFollower: PrivateUser = await createTestUser()
+    const upsertedFollower: PrivateUser = await createTestUser()
+    await insertTestLocalFollow(defaultFollower.id, followee.id)
     await upsertEntityRelationsForSubjects(
       followee,
       userFollowUserMetadata,
-      [knownFollower],
+      [upsertedFollower],
       followee,
     )
     await settleEnqueues(pendingEnqueues)
@@ -181,17 +181,19 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
     await softDeleteEntityRelationsForSubjects(
       followee,
       userFollowUserMetadata,
-      [legacyFollower, knownFollower],
+      [defaultFollower, upsertedFollower],
       followee,
     )
 
     await settleEnqueues(pendingEnqueues)
-    const apJobs = await activityJobsFor(followee.id, [legacyFollower.id, knownFollower.id])
-    expect(undoFollowPairs(apJobs)).toEqual(new Set([`${knownFollower.id}__${followee.id}`]))
+    const apJobs = await activityJobsFor(followee.id, [defaultFollower.id, upsertedFollower.id])
+    expect(undoFollowPairs(apJobs)).toEqual(
+      new Set([`${defaultFollower.id}__${followee.id}`, `${upsertedFollower.id}__${followee.id}`]),
+    )
 
     const blueskyJobs = await readAllQueueJobs(blueskyFollowPropagation)
     expect(reconcilePairs(blueskyJobs)).toEqual(
-      new Set([`${legacyFollower.id}__${followee.id}`, `${knownFollower.id}__${followee.id}`]),
+      new Set([`${defaultFollower.id}__${followee.id}`, `${upsertedFollower.id}__${followee.id}`]),
     )
   })
 })

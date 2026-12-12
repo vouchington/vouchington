@@ -9,7 +9,7 @@ export type DeletedFollowPair = {
   activityPubUndoIdentity: {
     originalActivityId: string
     undoActivityId: string
-  } | null
+  }
 }
 
 // Shared by softDeleteEntityRelation (single subject, many objects) and
@@ -30,30 +30,17 @@ export function enqueueUndoFollowSideEffects(
     return Promise.resolve()
   }
 
-  const activityPubPairs = deletedPairs.flatMap(pair =>
-    pair.activityPubUndoIdentity
-      ? [
-          {
-            activityId: pair.activityPubUndoIdentity.undoActivityId,
-            activityType: 'UndoFollow' as const,
-            originalActivityId: pair.activityPubUndoIdentity.originalActivityId,
-            sourceUserId: pair.subjectId,
-            targetUserId: pair.objectId,
-          },
-        ]
-      : [],
+  const activityPubAdmission = awaitReportedEnqueueAdmission(() =>
+    enqueueBulkDistributeActivity(
+      deletedPairs.map(pair => ({
+        activityId: pair.activityPubUndoIdentity.undoActivityId,
+        activityType: 'UndoFollow' as const,
+        originalActivityId: pair.activityPubUndoIdentity.originalActivityId,
+        sourceUserId: pair.subjectId,
+        targetUserId: pair.objectId,
+      })),
+    ),
   )
-  let activityPubAdmission: Promise<void> | undefined
-  if (activityPubPairs.length > 0) {
-    // Legacy Follow rows may not have the original delivered activity id. Sending an Undo with a
-    // fabricated reference cannot retract that Follow, so only known identity generations are
-    // eligible for ActivityPub distribution.
-    activityPubAdmission = awaitReportedEnqueueAdmission(() =>
-      enqueueBulkDistributeActivity(activityPubPairs),
-    )
-  }
-  // Bluesky reconciliation derives desired state from the relation table, so every locally
-  // deleted Follow remains eligible even when its historic ActivityPub identity is unknown.
   const blueskyAdmission = awaitReportedEnqueueAdmission(() =>
     enqueueBulkReconcileBlueskyFollow(
       deletedPairs.map(pair => ({ followerUserId: pair.subjectId, followeeUserId: pair.objectId })),
