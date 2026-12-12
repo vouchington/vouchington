@@ -3,6 +3,7 @@ import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import { getScenarioContract } from './plan-expectations.mts'
 import { assertBoundedIndexRead } from './plan-max-processed-rows.mts'
+import { summarizePlan } from './plan-summary.mts'
 import { baseRelationName } from './plan-nodes.mts'
 import { OVERSIZED_GATED_TABLES } from './statistics-sample-guard-data.mts'
 import {
@@ -62,7 +63,12 @@ export function gatedRelationReads(result: ExplainResult): RelationRead[] {
   const nodes = collectPlanNodes(result.plan)
   for (const expectation of expectations) {
     if (expectation.kind !== 'boundedIndexRead') continue
-    assertBoundedIndexRead(result, nodes, expectation)
+    try {
+      assertBoundedIndexRead(result, nodes, expectation)
+    } catch (err) {
+      if (err instanceof Error) err.message += `\nPlan it got:\n${summarizePlan(result.plan)}`
+      throw err
+    }
     gated.delete(expectation.relation)
   }
   const reads = new Map<string, { table: string; conditions: string[] }>()

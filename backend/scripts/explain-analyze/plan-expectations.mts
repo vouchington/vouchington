@@ -14,7 +14,7 @@ export type PlanExpectation =
     }
   | { kind: 'maxBitmapIndexRows'; max: number; captureIndex?: number }
   /** Satisfies the sample guard only alongside a relation-wide maxProcessedRows cap. */
-  | { kind: 'boundedIndexRead'; relation: string; index: string }
+  | { kind: 'boundedIndexRead'; relation: string; index: string; keys: readonly string[] }
   | ({
       kind: 'maxInputRows'
       max: number
@@ -150,10 +150,13 @@ function assertExpectationKinds(id: string, contract: ScenarioPlanContract): voi
       throw new Error(`Unknown plan expectation kind: ${expectation.kind} in ${id}`)
     else if (
       expectation.kind === 'boundedIndexRead' &&
-      (!expectation.index.trim() || !relationCaps.has(expectation.relation))
+      (!expectation.index.trim() ||
+        expectation.keys.length === 0 ||
+        expectation.keys.some(key => !/^[a-z_][a-z0-9_]*$/.test(key)) ||
+        !relationCaps.has(expectation.relation))
     )
       throw new Error(
-        `${id} needs a named index and an unscoped maxProcessedRows cap for ${expectation.relation}`,
+        `${id} needs a named index, lookup keys and an unscoped maxProcessedRows cap for ${expectation.relation}`,
       )
     else if (expectation.kind === 'custom' && !isKnownCustomPlanCheck(expectation.name))
       throw new Error(`Unknown custom plan check: ${expectation.name} in ${id}`)
