@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Job } from 'glide-mq'
-import { createTestTopic } from '@voucha/test-helpers'
+import { createTestTopic, createTestUser, softDeleteTopic } from '@voucha/test-helpers'
 import {
   ENTITY_LISTENERS_JOBS,
   ENTITY_LISTENERS_POST_CREATED_JOB,
@@ -52,10 +52,12 @@ describe('entity listener handlers', () => {
   })
 
   it('replays a deleted topic by evicting its owned cache and requesting one hashtag refresh', async () => {
-    const topic = await createTestTopic()
+    const user = await createTestUser({ administrator: true })
+    const topic = await createTestTopic({ user, topic_type: 'rss_feed' })
     const current = await getTopicByAny(topic.id)
     if (!current) throw new Error('Test topic was not persisted')
 
+    await softDeleteTopic(topic.id, user.id)
     const originalAdd = psql.add
     const refreshAttempts: Array<{ name: string; data: unknown; opts: unknown }> = []
     const observedRefresh = Promise.withResolvers<void>()
@@ -76,13 +78,17 @@ describe('entity listener handlers', () => {
 
     try {
       await caches.topics.set(topic.id, current)
+      await caches.topics_with_redirect.set(topic.slug, { topic: current })
+      expect(await caches.topics_with_redirect.get(topic.slug)).toMatchObject({
+        topic: { id: topic.id },
+      })
       expect(await caches.topics.get(topic.id)).toMatchObject({ id: topic.id })
       await run(ENTITY_LISTENERS_TOPIC_DELETED_JOB, {
         id: topic.id,
-        updates: { name: topic.name, slug: topic.slug },
       })
       await observedRefresh.promise
       expect(await caches.topics.get(topic.id)).toBeNull()
+      expect(await caches.topics_with_redirect.get(topic.slug)).toBeNull()
       expect(refreshAttempts).toEqual([
         {
           name: 'refreshMaterializedView',
@@ -93,6 +99,7 @@ describe('entity listener handlers', () => {
     } finally {
       add.mockRestore()
       await caches.topics.delete(topic.id)
+      await caches.topics_with_redirect.delete(topic.slug)
     }
   })
 

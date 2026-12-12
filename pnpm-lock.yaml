@@ -11076,6 +11076,9 @@ importers:
       '@queues/crawler':
         specifier: workspace:^
         version: link:../../queues/crawler
+      '@queues/entity-listeners':
+        specifier: workspace:^
+        version: link:../../queues/entity-listeners
       '@queues/psql':
         specifier: workspace:^
         version: link:../../queues/psql
