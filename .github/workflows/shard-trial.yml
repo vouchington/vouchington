@@ -1,0 +1,32 @@
+name: Shard setup trial
+on:
+  push:
+    branches: [ci-shard-trial-8028]
+permissions:
+  contents: read
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-backend
+        id: setup
+        background: true
+        timeout-minutes: 6
+      - run: date -u
+      - wait: setup
+      - run: pnpm --version
+      - name: Measure cold backend install in a clean copy
+        run: |
+          mkdir "$RUNNER_TEMP/backend-only"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/backend-only"
+          cd "$RUNNER_TEMP/backend-only"
+          time pnpm --filter voucha --filter '@voucha/backend...' --filter '{./backend/**}...' --filter '@email-templates/core...' install --frozen-lockfile --store-dir "$RUNNER_TEMP/fresh-store" --loglevel=warn
+          pnpm --dir email-templates run build
