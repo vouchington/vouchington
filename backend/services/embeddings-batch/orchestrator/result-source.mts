@@ -41,7 +41,7 @@ export async function snapshotVertexOutput(
   outputDirectory: string | undefined,
   records: number,
   endpoint = 'https://storage.googleapis.com',
-  maxLineBytes?: number,
+  { maxLineBytes, allowEmpty = false }: { maxLineBytes?: number; allowEmpty?: boolean } = {},
 ): Promise<BatchResultSource> {
   const originalPrefix = directoryPrefix(parseGcsPrefix(original))
   const prefix = directoryPrefix(parseGcsPrefix(outputDirectory ?? original))
@@ -72,7 +72,7 @@ export async function snapshotVertexOutput(
     }
     token = listing.nextPageToken
     if (!token) {
-      if (!objects.length) throw new Error('Vertex successful batch has no output objects')
+      if (!objects.length && !allowEmpty) throw new Error('Vertex batch has no output objects')
       return Object.freeze({ objects: Object.freeze(objects), records, endpoint, maxLineBytes })
     }
   }

@@ -32,6 +32,7 @@
     "@modules/utils": "workspace:^",
     "@modules/vertex": "workspace:^",
     "@queues/gemini-embeddings-batch": "workspace:^",
+    "@services/ai-usage": "workspace:^",
     "@services/communities": "workspace:^",
     "@services/crawl-chunks": "workspace:^",
     "@services/embeddings": "workspace:^",

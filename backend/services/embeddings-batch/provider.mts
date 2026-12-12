@@ -5,6 +5,7 @@ export type VertexBatch = {
   name: string
   state: string
   outputInfo?: { gcsOutputDirectory?: string }
+  completionStats?: { successfulCount?: string }
 }
 
 function jobUrl(name: string): string {

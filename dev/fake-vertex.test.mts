@@ -12,7 +12,10 @@ import {
   hasSqsCredentials,
 } from '../backend/modules/aws/credentials.mts'
 import { federationCredentialsProvider } from '../backend/modules/aws/federation-credentials.mts'
-import { EMBEDDING_DIMENSION } from '../backend/services/embeddings/config.mts'
+import {
+  EMBEDDING_DIMENSION,
+  GEMINI_EMBEDDING_2_MODEL_ID,
+} from '../backend/services/embeddings/config.mts'
 import { createEmbedding } from '../backend/services/embeddings/single/request.mts'
 import { assertVertexEnvironment } from '../backend/modules/vertex/index.mts'
 import {
@@ -180,6 +183,7 @@ describe('dev fake Vertex', () => {
       'b1',
       `gs://${process.env.VERTEX_BATCH_BUCKET}/gemini-embeddings/b1/input.jsonl`,
       `gs://${process.env.VERTEX_BATCH_BUCKET}/gemini-embeddings/b1/output/`,
+      GEMINI_EMBEDDING_2_MODEL_ID,
     )
     expect(created.state).toBe('JOB_STATE_PENDING')
 
