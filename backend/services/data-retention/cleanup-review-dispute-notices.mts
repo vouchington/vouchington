@@ -9,7 +9,8 @@ type DisputeNoticeCoverage = {
 
 // Both snapshots use the same page-wide budgets. Raw index probes stop before deduplication.
 const copyrightCoverage = `WITH RECURSIVE eligible AS MATERIALIZED (
-       SELECT row_number() OVER (ORDER BY change.id) AS position, change.id, dispute.post_id
+       SELECT row_number() OVER (ORDER BY change.id) AS position, change.id, dispute.post_id,
+         dispute.disputant_user_id, dispute.post_author_user_id
        FROM review_dispute_lifecycle_changes change
        JOIN review_disputes dispute ON dispute.id = change.review_dispute_id
        WHERE change.id = ANY($1::uuid[]) AND change.id < $2::uuid
@@ -17,11 +18,13 @@ const copyrightCoverage = `WITH RECURSIVE eligible AS MATERIALIZED (
          AND GREATEST(dispute.resolved_at, dispute.sent_at) < $3::timestamptz - INTERVAL '6 months'
      ), coverage AS (
        SELECT 0::bigint AS position, NULL::uuid AS change_id,
+         NULL::uuid AS disputant_user_id, NULL::uuid AS post_author_user_id,
          ARRAY[]::uuid[] AS notice_ids, ARRAY[]::uuid[] AS target_ids,
          $4::integer AS remaining_placements, $4::integer AS remaining_targets,
          false AS overflow, false AS used_full_budget
        UNION ALL
-       SELECT eligible.position, eligible.id, targets.notice_ids, targets.ids,
+       SELECT eligible.position, eligible.id, eligible.disputant_user_id, eligible.post_author_user_id,
+         targets.notice_ids, targets.ids,
          coverage.remaining_placements - cardinality(placements.ids),
          coverage.remaining_targets - cardinality(targets.ids),
          cardinality(placements.ids) > coverage.remaining_placements
@@ -96,7 +99,7 @@ export async function deleteCoveredReviewDisputeChanges(
     `/* deleteExpiredReviewDisputeChanges */ ${copyrightCoverage},
      covered AS MATERIALIZED (
        SELECT position, row_number() OVER (ORDER BY position) AS probe_position,
-         change_id, notice_ids, target_ids
+         change_id, disputant_user_id, post_author_user_id, notice_ids, target_ids
        FROM coverage WHERE position > 0 AND NOT overflow AND notice_ids <@ $5::uuid[]
      ), assessment_coverage AS (
        SELECT 0::bigint AS probe_position, 0::bigint AS position, NULL::uuid AS change_id,
@@ -132,14 +135,13 @@ export async function deleteCoveredReviewDisputeChanges(
        ) overflow ORDER BY position LIMIT 1
      ), deleted AS (
        DELETE FROM review_dispute_lifecycle_changes AS change
-       USING review_disputes dispute, covered, assessment_coverage assessments
+       USING covered, assessment_coverage assessments
        WHERE change.id = assessments.change_id AND assessments.change_id = covered.change_id
          AND NOT assessments.overflow AND change.id = ANY($1::uuid[])
-         AND dispute.id = change.review_dispute_id
          AND NOT EXISTS (
            SELECT 1 FROM user_legal_preservation_holds hold
            WHERE hold.account_user_id IN (
-             change.changed_by_id, dispute.disputant_user_id, dispute.post_author_user_id
+             change.changed_by_id, covered.disputant_user_id, covered.post_author_user_id
            ) AND hold.released_at IS NULL
          )
          AND NOT EXISTS (
