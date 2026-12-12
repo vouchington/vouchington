@@ -2,6 +2,7 @@ import { read, write } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { getStoriesWorkLimit } from './work-limits.mts'
+import { activeStoryItemsFrom } from './get.mts'
 
 export async function readPriorStoryPostCategoryTopicIds(
   postId: string,
@@ -75,15 +76,15 @@ export async function readStoryTopicIds(
   const { rows } = await query<{ topic_ids: string[] | null }>(
     sql`/* refreshStoryPostForStory */
     SELECT
-      ARRAY_AGG(DISTINCT c.topic_id) FILTER (WHERE c.topic_id IS NOT NULL) AS topic_ids
-    -- no-mistakes-disable-next-line postgres-required-predicates: story membership can attach already-created items, so item IDs may predate story_id
-    FROM rss_feed_items rfi
-    LEFT JOIN rss_feed_item_categories c
-      ON c.rss_feed_item_id = rfi.id
-      AND c.topic_id IS NOT NULL
-    WHERE rfi.story_id = ${storyId}
-      AND rfi.deleted_at IS NULL
-  `,
+      ARRAY_AGG(DISTINCT c.topic_id) FILTER (WHERE c.topic_id IS NOT NULL) AS topic_ids`.append(
+      activeStoryItemsFrom(
+        storyId,
+        sql`
+        LEFT JOIN rss_feed_item_categories c
+          ON c.rss_feed_item_id = rfi.id
+          AND c.topic_id IS NOT NULL`,
+      ),
+    ),
   )
 
   return rows[0]?.topic_ids ?? []

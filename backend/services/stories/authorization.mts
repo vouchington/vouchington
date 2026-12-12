@@ -5,6 +5,7 @@ import { getRssFeedItemById } from '@services/rss-feed-items/get'
 import { createCodedError } from '@vouchington/sentry'
 import { FEED_NOT_DISCOVERABLE } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@services/users/types'
+import { activeStoryItemsFrom } from './get.mts'
 
 export function currentUserCanCreateStoryPost(currentUser: PrivateUser | null): boolean {
   return currentUser != null
@@ -26,11 +27,7 @@ export async function assertStoryIsDiscoverable(storyId: string): Promise<void> 
       SELECT
         s.id AS story_id,
         (
-          SELECT rfi.id
-          -- no-mistakes-disable-next-line postgres-required-predicates: story membership can attach already-created items, so item IDs may predate story_id
-          FROM rss_feed_items rfi
-          WHERE rfi.story_id = s.id
-            AND rfi.deleted_at IS NULL
+          SELECT rfi.id`.append(activeStoryItemsFrom(storyId)).append(sql`
             AND EXISTS (
               SELECT 1 FROM rss_feed_item_sources rfis
               JOIN rss_feeds rf ON rf.id = rfis.rss_feed_id
@@ -46,7 +43,7 @@ export async function assertStoryIsDiscoverable(storyId: string): Promise<void> 
       WHERE s.id = ${storyId}
         AND s.deleted_at IS NULL
       LIMIT 1
-    `,
+    `),
     { readOnly: false },
   )
   const row = rows[0]
