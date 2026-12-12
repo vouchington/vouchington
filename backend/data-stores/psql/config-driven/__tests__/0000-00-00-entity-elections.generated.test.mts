@@ -80,26 +80,6 @@ describe('0000-00-00-entity-elections', () => {
     expect(sql).toContain('session_id UUID')
   })
 
-  it('keeps the binary moderation vote domain', () => {
-    const sql = idempotent()
-
-    expect(sql).not.toContain('UPDATE agent_moderation_votes SET score = NULL')
-    expect(sql).toContain('CHECK (score IS NULL OR score IN (-1, 0, 1))')
-  })
-
-  it('creates semantic provenance on every sentiment vote table', () => {
-    const sql = idempotent()
-    const sentimentVoteTables = VOTE_SCHEMA_CONFIGS.filter(config => config.tracksSemanticScore)
-
-    expect(sentimentVoteTables).toHaveLength(5)
-    for (const config of sentimentVoteTables) {
-      expect(sql).toContain(`CREATE TABLE IF NOT EXISTS ${config.voteTable}`)
-      expect(sql).toContain('score_is_semantic BOOLEAN NOT NULL DEFAULT FALSE')
-      expect(sql).not.toContain('ADD COLUMN score_is_semantic')
-      expect(sql).toContain(`chk_${config.voteTable}_score_is_semantic`)
-    }
-  })
-
   it('covers every public semantic score in the generated table-domain checks', () => {
     const electionSql = idempotent()
     const relationSql = generateEntityRelationsSql()
@@ -209,11 +189,11 @@ function assertScoresAllowed(schema: string, table: string, scores: Record<strin
   expect(tableStart).toBeGreaterThanOrEqual(0)
   const nextTableStart = schema.indexOf('CREATE TABLE IF NOT EXISTS', tableStart + 1)
   const tableSql = schema.slice(tableStart, nextTableStart === -1 ? undefined : nextTableStart)
-  for (const score of Object.values(scores)) {
-    const isInSentimentRange = tableSql.includes('CHECK (score IS NULL OR score BETWEEN -2 AND 2)')
-    const isInBinaryDomain =
-      tableSql.includes('CHECK (score IS NULL OR score IN (-1, 0, 1))') &&
-      (score === -1 || score === 1)
-    expect(isInSentimentRange || isInBinaryDomain).toBe(true)
-  }
+  // Internal category writers also retract votes with zero after a relation is soft-deleted.
+  const binaryDomain = table.startsWith('relation__') ? 'IN (-1, 0, 1)' : 'IN (-1, 1)'
+  const binary = table.startsWith('relation__') || table === 'agent_moderation_votes'
+  const domain = binary ? binaryDomain : 'BETWEEN -2 AND 2'
+  expect(tableSql).toContain(`CHECK (score IS NULL OR score ${domain})`)
+  const publicScores = binary ? [-1, 1] : [-2, -1, 0, 1, 2]
+  for (const score of Object.values(scores)) expect(publicScores).toContain(score)
 }

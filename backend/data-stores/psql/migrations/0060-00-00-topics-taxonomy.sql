@@ -249,7 +249,6 @@ CREATE TABLE IF NOT EXISTS topic_merge_metric_users (
   cursor_topic_vote_id UUID,
   topic_vote_score SMALLINT,
   topic_vote_score_is_neutral BOOLEAN NOT NULL DEFAULT FALSE,
-  topic_vote_score_is_semantic BOOLEAN NOT NULL DEFAULT FALSE,
   cursor_review_post_id UUID,
   review_rating SMALLINT CHECK (review_rating BETWEEN 1 AND 5),
   PRIMARY KEY (operation_id, user_id)
@@ -267,7 +266,6 @@ COMMENT ON COLUMN topic_merge_metric_users.original_vote_topic_id IS 'Frozen win
 COMMENT ON COLUMN topic_merge_metric_users.cursor_topic_vote_id IS 'Ordering marker for the latest topic vote seen on a page.';
 COMMENT ON COLUMN topic_merge_metric_users.topic_vote_score IS 'Latest topic vote score for the user.';
 COMMENT ON COLUMN topic_merge_metric_users.topic_vote_score_is_neutral IS 'Whether the latest zero score explicitly records a neutral vote.';
-COMMENT ON COLUMN topic_merge_metric_users.topic_vote_score_is_semantic IS 'Whether the latest score uses semantic policy.';
 COMMENT ON COLUMN topic_merge_metric_users.cursor_review_post_id IS 'Ordering marker for the latest eligible review seen on a page.';
 COMMENT ON COLUMN topic_merge_metric_users.review_rating IS 'Rating from the latest eligible review.';
 

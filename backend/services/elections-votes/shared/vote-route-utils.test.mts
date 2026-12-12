@@ -23,13 +23,13 @@ describe('semantic election vote policies', () => {
     expect(isElectionVoteChoice('moderation', 'inaccurate')).toBe(true)
   })
 
-  it('maps clear events, historic scores, and semantic scores to choices', () => {
+  it('maps clear events and scores to choices', () => {
     expect(toElectionVoteChoice('sentiment', null)).toBeNull()
     expect(toElectionVoteChoice('sentiment', 2)).toBe('vouch')
-    expect(toElectionVoteChoice('sentiment', 1, false)).toBe('vouch')
-    expect(toElectionVoteChoice('sentiment', -1, false)).toBe('disavow')
-    expect(toElectionVoteChoice('sentiment', 1, true)).toBe('like')
-    expect(toElectionVoteChoice('sentiment', -1, true)).toBe('dislike')
+    expect(toElectionVoteChoice('sentiment', 1)).toBe('like')
+    expect(toElectionVoteChoice('sentiment', 0)).toBe('neutral')
+    expect(toElectionVoteChoice('sentiment', -1)).toBe('dislike')
+    expect(toElectionVoteChoice('sentiment', -2)).toBe('disavow')
     expect(toElectionVoteChoice('recommendation', -1)).toBe('oppose')
   })
 })

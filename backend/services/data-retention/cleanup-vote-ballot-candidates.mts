@@ -5,7 +5,7 @@ export const POST_VOTE_RETENTION_TALLY_SQL = `, tallied AS (
   INSERT INTO post_vote_retained_daily_counts (day, count)
   SELECT (uuid_extract_timestamp(id) AT TIME ZONE 'UTC')::date, COUNT(*)
   FROM deleted
-  WHERE score IS NOT NULL AND NOT (score IN (-2, 2) AND NOT score_is_semantic)
+  WHERE score IS NOT NULL
   GROUP BY 1
   ORDER BY 1
   ON CONFLICT (day) DO UPDATE

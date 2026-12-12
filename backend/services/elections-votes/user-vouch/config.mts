@@ -7,6 +7,5 @@ export const USER_VOUCH_ELECTION_CONFIG: EntityElectionConfig = {
   entityType: 'user_vouch_election',
   deletedAtFilter: false,
   tracksNeutralScore: true,
-  tracksSemanticScore: true,
   votePolicy: 'sentiment',
 }

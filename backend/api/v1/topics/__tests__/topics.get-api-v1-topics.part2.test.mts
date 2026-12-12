@@ -119,7 +119,7 @@ describe('topics', () => {
           slug: `vote-topic-${random}`,
           createdById: user.id,
         })
-        await insertTopicElectionVote(voter.id, topicId, 1, undefined, false, true)
+        await insertTopicElectionVote(voter.id, topicId, 1)
 
         const request = createRequest()
         await request.authenticateAs(voter)

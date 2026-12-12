@@ -39,11 +39,8 @@ export function getElectionVoteChoiceScore(
 export function toElectionVoteChoice(
   policy: ElectionVotePolicy,
   score: ElectionVoteScore,
-  scoreIsSemantic = false,
 ): ElectionVoteChoice | null {
   if (score === null) return null
-  if (policy === 'sentiment' && score === 1 && !scoreIsSemantic) return 'vouch'
-  if (policy === 'sentiment' && score === -1 && !scoreIsSemantic) return 'disavow'
   return POLICY_CHOICES[policy].find(choice => POLICY_SCORES[policy][choice] === score) ?? null
 }
 

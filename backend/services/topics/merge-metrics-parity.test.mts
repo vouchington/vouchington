@@ -33,33 +33,33 @@ describe('bounded topic merge metric parity', () => {
     const administrator = await createTestUser({ administrator: true })
     const [
       cleared,
-      semanticDown,
-      legacyUp,
-      semanticUp,
+      dislikeVoter,
+      vouchVoter,
+      likeVoter,
       lowReview,
       neutralVote,
-      legacyDown,
+      disavowVoter,
       neutralReview,
     ] = await Promise.all(Array.from({ length: 8 }, () => createTestUser()))
     const source = await createTestTopic({ user: administrator })
     const destination = await createTestTopic({ user: administrator })
     await Promise.all([
       setTestUserAdminVoteWeight(cleared.id, 2),
-      setTestUserAdminVoteWeight(semanticDown.id, 3),
-      setTestUserAdminVoteWeight(legacyUp.id, 4),
-      setTestUserAdminVoteWeight(semanticUp.id, 5),
+      setTestUserAdminVoteWeight(dislikeVoter.id, 3),
+      setTestUserAdminVoteWeight(vouchVoter.id, 4),
+      setTestUserAdminVoteWeight(likeVoter.id, 5),
     ])
 
     const now = Date.now()
     await insertTopicElectionVote(cleared.id, source.id, 1, uuidv7({ msecs: now - 3_000 }))
     await insertTopicElectionVote(cleared.id, source.id, null, uuidv7({ msecs: now - 2_000 }))
-    await insertTopicElectionVote(semanticDown.id, source.id, -1, undefined, false, true)
-    await insertTopicElectionVote(legacyUp.id, destination.id, 1)
-    await insertTopicElectionVote(legacyUp.id, source.id, -1)
-    await insertTopicElectionVote(legacyUp.id, source.id, null)
-    await insertTopicElectionVote(semanticUp.id, source.id, 1, undefined, false, true)
-    await insertTopicElectionVote(neutralVote.id, source.id, 0, undefined, true)
-    await insertTopicElectionVote(legacyDown.id, source.id, -1)
+    await insertTopicElectionVote(dislikeVoter.id, source.id, -1)
+    await insertTopicElectionVote(vouchVoter.id, destination.id, 2)
+    await insertTopicElectionVote(vouchVoter.id, source.id, -1)
+    await insertTopicElectionVote(vouchVoter.id, source.id, null)
+    await insertTopicElectionVote(likeVoter.id, source.id, 1)
+    await insertTopicElectionVote(neutralVote.id, source.id, 0)
+    await insertTopicElectionVote(disavowVoter.id, source.id, -2)
 
     await insertTestReview({
       userId: cleared.id,
@@ -73,16 +73,16 @@ describe('bounded topic merge metric parity', () => {
     })
     await archivePostForTopHashtagTest(ineligibleNewer, cleared.id)
     await insertTestReview({
-      userId: semanticDown.id,
+      userId: dislikeVoter.id,
       topicRatings: [{ topicId: source.id, rating: 3 }],
     })
     await Promise.all([
       insertTestReview({
-        userId: legacyUp.id,
+        userId: vouchVoter.id,
         topicRatings: [{ topicId: source.id, rating: 2 }],
       }),
       insertTestReview({
-        userId: semanticUp.id,
+        userId: likeVoter.id,
         topicRatings: [{ topicId: source.id, rating: 4 }],
       }),
       insertTestReview({
@@ -97,9 +97,9 @@ describe('bounded topic merge metric parity', () => {
     await seedTopicMergeMetricFollows([
       { userId: cleared.id, topicId: source.id, deleted: false },
       { userId: cleared.id, topicId: destination.id, deleted: true },
-      { userId: semanticDown.id, topicId: source.id, deleted: true },
-      { userId: semanticDown.id, topicId: destination.id, deleted: false },
-      { userId: legacyUp.id, topicId: source.id, deleted: false },
+      { userId: dislikeVoter.id, topicId: source.id, deleted: true },
+      { userId: dislikeVoter.id, topicId: destination.id, deleted: false },
+      { userId: vouchVoter.id, topicId: source.id, deleted: false },
     ])
 
     // Capture the old destination vote projection before any source ballot moves.
@@ -131,8 +131,8 @@ describe('bounded topic merge metric parity', () => {
     })
 
     await expect(
-      getTopicMergeVoteHistory(legacyUp.id, [source.id, destination.id]),
-    ).resolves.toEqual([{ topic_id: destination.id, score: 1 }])
+      getTopicMergeVoteHistory(vouchVoter.id, [source.id, destination.id]),
+    ).resolves.toEqual([{ topic_id: destination.id, score: 2 }])
     const merged = await getTopicMergeMetricProjection(destination.id)
     await expect(
       getTopicMergeVoteHistory(cleared.id, [source.id, destination.id]),
@@ -188,7 +188,7 @@ describe('bounded topic merge metric parity', () => {
     await refreshTestTopicBookmarkStats(destination.id)
     expect(await getTopicMergeMetricProjection(destination.id)).toEqual(merged)
 
-    await setTestUserAdminVoteWeight(semanticUp.id, 6)
+    await setTestUserAdminVoteWeight(likeVoter.id, 6)
     const newerAggregate = await aggregateElectionVoteStatsFromPrimary(
       TOPIC_ELECTION_CONFIG,
       destination.id,

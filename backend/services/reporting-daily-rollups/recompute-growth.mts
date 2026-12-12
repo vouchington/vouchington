@@ -23,7 +23,7 @@ export async function recomputeGrowthDay(day: string, query: TransactionQuery) {
       (SELECT count(*)
         -- no-mistakes-disable-next-line postgres-required-predicates: counts votes cast in a time window, which span every target post_id partition.
         FROM post_votes WHERE id >= ${firstId} AND id < ${afterLastId}
-        AND score IS NOT NULL AND NOT (score IN (-2, 2) AND NOT score_is_semantic)),
+        AND score IS NOT NULL),
       COALESCE((SELECT count FROM post_vote_retained_daily_counts WHERE day = ${day}::date), 0)
     FROM posts WHERE id >= ${firstId} AND id < ${afterLastId} AND deleted_at IS NULL
     ON CONFLICT (day) DO UPDATE SET

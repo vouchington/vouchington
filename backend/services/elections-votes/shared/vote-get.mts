@@ -92,7 +92,7 @@ function electionVotesByElectionIdCursorScope(
 /**
  * Paginated current-vote read for every voter on an entity — the admin branch of the public
  * vote-history endpoints. page_info/cursors are derived from the raw rows fetched here, before
- * mapCurrentVotes() below can drop rows (toElectionVoteChoice returns null for legacy/cleared
+ * mapCurrentVotes() below can drop rows (toElectionVoteChoice returns null for cleared
  * ballots) — otherwise a page where every row is dropped would report a null cursor with
  * has_next_page still true.
  */
@@ -125,11 +125,7 @@ export function mapCurrentVotes(
   return rows.flatMap(row => {
     const policy = resolveVotePolicy(config, row)
     const score = readElectionVoteScore(row.score)
-    const choice = toElectionVoteChoice(
-      policy,
-      config.tracksNeutralScore && score === 0 && row.score_is_neutral !== true ? null : score,
-      config.tracksSemanticScore && row.score_is_semantic === true,
-    )
+    const choice = toElectionVoteChoice(policy, score)
     if (choice === null) return []
     return [
       {

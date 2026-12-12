@@ -11,14 +11,12 @@ import sql from 'sql-template-strings'
 export async function insertRssFeedItemVote(
   userId: string,
   rssFeedItemId: string,
-  score: number,
+  score: number | null,
   id?: string,
-  scoreIsNeutral = false,
-  scoreIsSemantic = false,
 ): Promise<void> {
   await write(sql`/* insertRssFeedItemVote */
-    INSERT INTO rss_feed_item_votes (id, user_id, rss_feed_item_id, score, score_is_neutral, score_is_semantic)
-    VALUES (COALESCE(${id}::uuid, uuidv7()), ${userId}, ${rssFeedItemId}, ${score}, ${scoreIsNeutral}, ${scoreIsSemantic})
+    INSERT INTO rss_feed_item_votes (id, user_id, rss_feed_item_id, score, score_is_neutral)
+    VALUES (COALESCE(${id}::uuid, uuidv7()), ${userId}, ${rssFeedItemId}, ${score}, ${score === 0})
   `)
 }
 

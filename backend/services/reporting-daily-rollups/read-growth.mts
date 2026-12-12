@@ -74,7 +74,7 @@ function buildGrowthDayCounts(
       .append(sql` UNION ALL
       SELECT (created_at AT TIME ZONE 'UTC')::date,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, count(*), 0
-      FROM post_votes WHERE score IS NOT NULL AND NOT (score IN (-2, 2) AND NOT score_is_semantic) AND `)
+      FROM post_votes WHERE score IS NOT NULL AND `)
       .append(postPredicate).append(sql`
       GROUP BY 1
       UNION ALL

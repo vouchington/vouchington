@@ -1,11 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest'
 import { randomBytes } from 'node:crypto'
-import {
-  createTestUserDirect,
-  insertPostElectionVote,
-  insertTestPost,
-  insertTestPostVote,
-} from '@voucha/test-helpers'
+import { createTestUserDirect, insertTestPost, insertTestPostVote } from '@voucha/test-helpers'
 import {
   ELECTION_ENTITY_TABLE_IDENTIFIERS,
   VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
@@ -77,49 +72,14 @@ describe('vote-aggregation', () => {
 
       const stats = await aggregateElectionVoteStatsFromReplica(POST_ELECTION_CONFIG, postId)
 
+      expect(stats.votes_score_up).toBe(1)
+      expect(stats.votes_score_down).toBe(1)
       expect(stats.votes_count_up).toBe(1)
       expect(stats.votes_count_down).toBe(1)
       expect(stats.votes_count_none).toBe(0)
     })
 
-    it('keeps historic Vouch strength while leaving topic recommendation support binary', async () => {
-      const voter = await createTestUserDirect({
-        username: `test-va-provenance-${randomBytes(4).toString('hex')}`,
-      })
-      const historicPostId = await insertTestPost({
-        title: 'Historic Vouch aggregation',
-        slug: `historic-vouch-aggregation-${randomBytes(6).toString('hex')}`,
-        createdById: creatorUser.id,
-        markdown: 'test',
-      })
-      const recommendationPostId = await insertTestPost({
-        title: 'Historic recommendation aggregation',
-        slug: `historic-recommendation-aggregation-${randomBytes(6).toString('hex')}`,
-        createdById: creatorUser.id,
-        markdown: 'test',
-        postType: 'topic_recommendation',
-      })
-
-      await Promise.all([
-        insertPostElectionVote(voter.id, historicPostId, 1),
-        insertPostElectionVote(voter.id, recommendationPostId, 1),
-      ])
-
-      await expect(getPostElectionVote(voter.id, historicPostId)).resolves.toMatchObject({
-        choice: 'vouch',
-      })
-      await expect(getPostElectionVote(voter.id, recommendationPostId)).resolves.toMatchObject({
-        choice: 'support',
-      })
-      await expect(
-        aggregateElectionVoteStatsFromReplica(POST_ELECTION_CONFIG, historicPostId),
-      ).resolves.toMatchObject({ votes_score_up: 2, votes_count_up: 1 })
-      await expect(
-        aggregateElectionVoteStatsFromReplica(POST_ELECTION_CONFIG, recommendationPostId),
-      ).resolves.toMatchObject({ votes_score_up: 1, votes_count_up: 1 })
-    })
-
-    it('distinguishes legacy Clear zero rows from explicit Neutral rows and appends their transition', async () => {
+    it('counts Neutral once across repeated votes', async () => {
       const postId = await insertTestPost({
         title: 'Vote zero provenance aggregation',
         slug: `vote-zero-provenance-${randomBytes(6).toString('hex')}`,
@@ -128,14 +88,6 @@ describe('vote-aggregation', () => {
       })
       const voter = await createTestUserDirect({
         username: `test-va-zero-${randomBytes(4).toString('hex')}`,
-      })
-
-      await insertPostElectionVote(voter.id, postId, 0)
-      await expect(getPostElectionVote(voter.id, postId)).resolves.toBeNull()
-      await expect(
-        aggregateElectionVoteStatsFromReplica(POST_ELECTION_CONFIG, postId),
-      ).resolves.toMatchObject({
-        votes_count_none: 0,
       })
 
       await expect(
