@@ -2535,7 +2535,7 @@
           cancel-typecheck-bun,
           changes,
           coverage,
-          explain-shard-selection-shadow-report,
+          explain-shard-selection,
           plan,
           no-mistakes-postgres,
           prepare-postgres,

@@ -58,19 +58,13 @@ describe('EXPLAIN change selection and required result', () => {
     const backend = readWorkflow('backend-web')
     const caller = backend.jobs['test-explain-analyze']!
     expect(backend.on).toHaveProperty(event)
-    expect(caller.needs).toEqual([
-      'changes',
-      'prepare-postgres',
-      'explain-shard-selection-shadow-report',
-    ])
+    expect(caller.needs).toEqual(['changes', 'prepare-postgres', 'explain-shard-selection'])
     expect(caller.if).toContain("needs.prepare-postgres.result == 'skipped'")
-    expect(caller.with?.selected_shards).toBe(
-      '${{ needs.explain-shard-selection-shadow-report.outputs.shards }}',
-    )
+    expect(caller.with?.selected_shards).toBe('${{ needs.explain-shard-selection.outputs.shards }}')
     for (const reason of [
       "needs.changes.outputs.explain-analyze == 'false'",
       "needs.changes.outputs.area-backend != 'true'",
-      "needs.explain-shard-selection-shadow-report.outputs.shards == '[]'",
+      "needs.explain-shard-selection.outputs.shards == '[]'",
     ])
       expect(caller.with?.skip_explain).toContain(reason)
     expect(backend.jobs.backend?.needs).toContain('test-explain-analyze')
@@ -95,7 +89,7 @@ describe('EXPLAIN change selection and required result', () => {
     expect(jobs.plan?.steps?.find(step => step.id === 'range')?.env?.MERGE_BASE).toBe(
       '${{ needs.changes.outputs.merge-queue-base }}',
     )
-    const planner = jobs['explain-shard-selection-shadow-report']!
+    const planner = jobs['explain-shard-selection']!
     const plan = planner.steps?.find(step => step.id === 'plan')
 
     expect(changes.outputs?.['merge-queue-base']).toBe(
