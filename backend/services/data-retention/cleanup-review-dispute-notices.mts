@@ -1,4 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql'
+import { UNRESOLVED_QUALIFYING_COURT_HOLD } from '@services/copyright-notices/retention-case-purge-blockers'
 
 type DisputeNoticeCoverage = {
   change_id: string
@@ -140,17 +141,10 @@ export async function deleteCoveredReviewDisputeChanges(
          AND NOT EXISTS (
            SELECT 1 FROM unnest(assessments.assessment_ids) assessment(id)
            CROSS JOIN LATERAL (
-             SELECT id FROM copyright_notice_legal_hold_assessments hold
-             WHERE hold.id = assessment.id
-               AND hold.is_from_original_claimant AND hold.is_same_material
-               AND hold.proceeding_kind IS NOT NULL AND hold.commenced_at IS NOT NULL
-               AND hold.received_by_designated_agent_at IS NOT NULL
+             SELECT 1 FROM copyright_notice_legal_hold_assessments child
+             WHERE child.id = assessment.id AND ${UNRESOLVED_QUALIFYING_COURT_HOLD}
              LIMIT 1
-           ) hold
-           WHERE (
-             SELECT resolved.id FROM copyright_notice_legal_hold_resolutions resolved
-             WHERE resolved.copyright_notice_legal_hold_assessment_id = hold.id LIMIT 1
-           ) IS NULL
+           ) active_hold
          )
          AND NOT EXISTS (
            SELECT 1 FROM unnest(covered.notice_ids) AS notice(id)

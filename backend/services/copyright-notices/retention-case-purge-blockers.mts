@@ -1,3 +1,13 @@
+/** Both retention probes bind the assessment row as child. */
+export const UNRESOLVED_QUALIFYING_COURT_HOLD = `
+    child.is_from_original_claimant AND child.is_same_material
+    AND child.proceeding_kind IS NOT NULL AND child.commenced_at IS NOT NULL
+    AND child.received_by_designated_agent_at IS NOT NULL
+    AND (
+      SELECT resolution.id FROM copyright_notice_legal_hold_resolutions resolution
+      WHERE resolution.copyright_notice_legal_hold_assessment_id = child.id LIMIT 1
+    ) IS NULL`
+
 /** Static, row-scoped predicates evaluated only on an indexed, materialized child page. */
 export const COPYRIGHT_CASE_CHILD_BLOCKERS: Readonly<Record<string, string>> = {
   copyright_notice_deadlines: 'child.resolved_at IS NULL AND child.cancelled_at IS NULL',
@@ -7,12 +17,7 @@ export const COPYRIGHT_CASE_CHILD_BLOCKERS: Readonly<Record<string, string>> = {
   copyright_notice_action_work_items: "child.state IN ('pending', 'claimed', 'failed')",
   copyright_notice_guest_capabilities: `child.revoked_at IS NULL AND child.expires_at >
     ((clock_timestamp() AT TIME ZONE 'UTC') - make_interval(months => 72)) AT TIME ZONE 'UTC'`,
-  copyright_notice_legal_hold_assessments: `
-    child.is_from_original_claimant AND child.is_same_material
-    AND child.proceeding_kind IS NOT NULL AND child.commenced_at IS NOT NULL
-    AND child.received_by_designated_agent_at IS NOT NULL
-    AND NOT EXISTS (SELECT 1 FROM copyright_notice_legal_hold_resolutions resolution
-      WHERE resolution.copyright_notice_legal_hold_assessment_id = child.id)`,
+  copyright_notice_legal_hold_assessments: UNRESOLVED_QUALIFYING_COURT_HOLD,
   copyright_eu_supervised_complaints: 'child.resolved_at IS NULL',
   copyright_territorial_escalations: 'child.closed_at IS NULL',
   copyright_notice_form_intakes: `
