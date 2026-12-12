@@ -1,6 +1,6 @@
 import { beginTransaction, type OwnedTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { lockHeldClassifierRun } from './run-lock.mts'
+import { admitLockedProviderWork, lockHeldClassifierRun } from './run-lock.mts'
 import { persistRunLocal, validateRunLocal } from './run-local.mts'
 import type {
   ClassifierRunAdapter,
@@ -65,6 +65,10 @@ export async function startClassifierProviderAttempt<C, L, E>(
   const { row } = locked
   if (row.outcomes_persisted_at) return 'replay'
   if (row.decision_batch_id === null && !input.lease.resolved.agent) return 'no_remote'
+  if (!(await admitLockedProviderWork(adapter, query, locked))) {
+    await query.commit()
+    return 'stale'
+  }
   if (row.provider_attempts_started >= input.maxAttempts) {
     await terminateRun(adapter, query, input, 'attempts-exhausted')
     await query.commit()

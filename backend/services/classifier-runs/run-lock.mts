@@ -4,6 +4,7 @@ import type {
   ClassifierRunAdapter,
   ClassifierRunLease,
   ClassifierRunSubject,
+  CurrentClassifierRunInput,
   ResolvedClassifierRun,
 } from './types.mts'
 
@@ -37,6 +38,7 @@ export type ClassifierRunTarget = {
 
 export type LockedClassifierRun<C> = {
   row: ClassifierRunRow
+  current: CurrentClassifierRunInput
   /** Completed receipts replay their stored result without re-resolving a later page. */
   resolved: ResolvedClassifierRun<C> | null
 }
@@ -73,7 +75,7 @@ export async function lockClassifierRun<C, L, E>(
   const row = rows[0]
   if (!row) return null
   assertRunMatchesTarget(adapter.slug, row, target)
-  if (row.completed_at) return { row, resolved: null }
+  if (row.completed_at) return { row, current, resolved: null }
   const resolved = await adapter.resolve(target.subject, current, query)
   if (
     !resolved ||
@@ -84,7 +86,28 @@ export async function lockClassifierRun<C, L, E>(
   ) {
     return null
   }
-  return { row, resolved }
+  return { row, current, resolved }
+}
+
+/** Called only by a new claimant or the lease holder before a provider attempt.
+ * Stop sweep retries when admission closes, without disturbing an already paid result. */
+export async function admitLockedProviderWork<C, L, E>(
+  adapter: ClassifierRunAdapter<C, L, E>,
+  query: OwnedTransaction,
+  { row, current }: LockedClassifierRun<C>,
+): Promise<boolean> {
+  if (
+    row.outcomes_persisted_at ||
+    !adapter.canStartProviderWork ||
+    (await adapter.canStartProviderWork(query, current))
+  )
+    return true
+  await query(sql`/* admitLockedProviderWork */
+    UPDATE classifier_runs SET superseded_at = clock_timestamp(),
+      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL
+    WHERE id = ${row.id} AND superseded_at IS NULL
+  `)
+  return false
 }
 
 /** Locks the run a lease was issued for; null when its identity is no longer current. */

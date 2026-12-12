@@ -10,6 +10,7 @@ import {
   vi,
 } from 'vitest'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
+import { sponsorCommunityModerationFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-sponsorship'
 import { spendCapConfig } from '@services/ai-usage'
 import { communityAgentPromptsConfig } from '@services/community-agent-prompts/config'
 import { getActiveCommunityAgentPromptPage } from '@services/community-agent-prompts/get-active-prompts'
@@ -114,6 +115,21 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     expect(review).toMatchObject({ approved_at: expect.any(Date), unpublished_at: null })
     expect(flag?.automod_action).toBe('review_queue')
     expect(flag?.automod_flagged_content_sha256?.equals(fixture.inputSha256)).toBe(true)
+  })
+
+  it('keeps a paid verdict when the slot is released and dispatch repeats during the call', async () => {
+    const { fixture, flaggedId } = await flaggedFixture('review_queue')
+    const release = await sponsorCommunityModerationFixture(fixture)
+    const run = await reserveCommunityModerationFixtureRun(fixture)
+    provider.mockImplementationOnce(async (_url, init) => {
+      expect(await release()).toBe('ok')
+      expect(await handler.reserve(fixture.subject)).toEqual({ kind: 'no-work' })
+      return answerCommunityQuestions(init, { flagged: new Set([flaggedId]) })
+    })
+
+    expect(await processRun(run)).toEqual({ kind: 'completed' })
+    expect((await stateOf(fixture)).flag?.automod_action).toBe('review_queue')
+    expect(provider).toHaveBeenCalledOnce()
   })
 
   it('unpublishes as the moderation system user under unpublish and records the flag', async () => {

@@ -99,7 +99,7 @@ export async function requestRssFeedItemClassifierRuns(
 
 type ClassifierRunRequestSettlement =
   | { kind: 'run'; runId: string; inputSha256: Buffer }
-  | { kind: 'no-work'; inputSha256: Buffer }
+  | { kind: 'no-work'; inputSha256: Buffer; preserveReservedRun?: boolean }
   /** Settles every unsettled request of the subject, or only the one for `inputSha256` when given. */
   | { kind: 'stale'; inputSha256?: Buffer }
 
@@ -119,6 +119,9 @@ export async function settleClassifierRunRequest(
       : settlement.inputSha256
         ? unsettled.append(sql` AND request.input_sha256 = ${settlement.inputSha256}`)
         : unsettled
+  // A duplicate dispatch after admission closes must not detach an in-flight paid verdict.
+  if (settlement.kind === 'no-work' && settlement.preserveReservedRun)
+    scope.append(sql` AND request.run_identity_id IS NULL`)
   await query(
     sql`/* settleClassifierRunRequest */
     UPDATE classifier_run_requests request
