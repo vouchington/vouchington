@@ -36,7 +36,7 @@ Whether this is deliberate or simply the consequence of cost optimization and fe
 
 ## What Crowd-Sourced Failure Data Reveals
 
-Imagine structured experiences from thousands of appliance owners, each recording:
+Imagine a study that follows thousands of appliances. The fields and figures below illustrate how such a study could work. Voucha has no appliance template or lifespan calculator.
 
 | Field             | Type                 | What It Reveals                         |
 | ----------------- | -------------------- | --------------------------------------- |
@@ -59,7 +59,7 @@ Average and median lifespans by brand, within product categories:
 - "Brand X dishwashers have a median lifespan of 7.2 years across 340 experiences"
 - "Brand Y washing machines have a median lifespan of 5.8 years across 210 experiences"
 
-These numbers, backed by confidence intervals, give consumers something they've never had: comparative reliability data at the brand and model level.
+A study could report confidence intervals alongside these estimates to show how much uncertainty remains.
 
 ### Failure Mode Analysis
 
@@ -95,9 +95,9 @@ Survival analysis across thousands of experiences creates longevity curves — t
 
 This kind of visual, comparative data has never existed for consumer appliances. It's only possible with structured data collection at scale.
 
-## Why Structured Experiences Are Essential
+## What a Lifespan Study Needs
 
-Unstructured reviews don't support this analysis. "My dishwasher broke after 4 years, terrible quality" is an experience buried in free text. Structured experiences with typed fields — purchase date, failure date, failure component, repair outcome — feed directly into the aggregate calculations that produce longevity curves, failure mode analysis, and brand comparisons.
+“My dishwasher broke after four years” tells you how long one unit lasted. To compare brands and plot longevity curves, researchers would need consistent records of purchase dates, failure dates, failed parts and repair outcomes.
 
 Every experience matters. Even reporting that your appliance is still working fine after 6 years is valuable — survival analysis needs working units, not just failures, to calculate accurate rates.
 
@@ -107,6 +107,6 @@ The appliance market is opaque. Prices range from $500 to $3,000 for the same ca
 
 Owner-reported lifespan data cuts through this opacity. When you can see that a $900 dishwasher has an 8-year median lifespan and a $1,400 dishwasher has a 6-year median lifespan (because the expensive one has a more failure-prone electronic control system), you can make a genuinely informed decision.
 
-Voucha is building the infrastructure to collect, aggregate, and display this data — with the same confidence intervals, trust weighting, and contributor verification that power the credit card and hardware verticals. Early contributors who submit their appliance ownership data will help establish the baseline that makes these aggregates possible.
+The figures above illustrate what a lifespan study could show. On Voucha, read individual experiences for the model number, the appliance’s age and what went wrong. The topic summary doesn’t estimate how long a model will last.
 
 Your working dishwasher is an experience. Your broken washing machine is an experience. Both matter.

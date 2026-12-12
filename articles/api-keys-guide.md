@@ -86,6 +86,6 @@ With access to structured, trust-weighted community data via RSS, the natural in
 - **Automated alerts** — poll for new reviews or experiences on topics you're monitoring and trigger notifications
 - **Research pipelines** — pull structured community data into analysis workflows
 
-The data you access reflects Voucha's trust weighting: low-trust accounts' contributions are present but carry appropriate weight in aggregates, and the community's vote-verified content surfaces first.
+If you use the topic experience summary alongside a feed, each report in the summary counts once. The author’s trust score doesn’t change that count.
 
 See also: [Voucha for Developers](for-developers.md) for the broader technical architecture.

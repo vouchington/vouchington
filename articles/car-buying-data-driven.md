@@ -44,7 +44,7 @@ Imagine a car topic page on Voucha with 500 structured experiences from real own
 | Would buy again         | Boolean           | Net satisfaction signal      |
 | Major issues            | Structured text   | Common failure patterns      |
 
-With enough experiences, the aggregates become genuinely useful:
+With enough reports, a database like this could help buyers compare:
 
 - **Real-world fuel economy** — Actual MPG reported by owners across different driving patterns, not EPA test numbers
 - **Repair cost curves** — How maintenance costs change at 30k, 60k, 90k, and 120k miles
@@ -70,18 +70,10 @@ Reports from hundreds of real owners can answer these questions. Individual revi
 
 The most valuable moment for car data is before you buy. Knowing that 15% of owners of a specific model report infotainment system failures within 2 years — before you've committed $45,000 — is worth far more than discovering the same fact after purchase.
 
-Aggregate data with confidence intervals gives you exactly this kind of pre-purchase intelligence. If the sample size is small, the wide confidence interval tells you to be cautious. If it's large, you can make decisions with confidence.
+Treat a percentage like that as an example. Check how many owners reported a problem and how the sample was collected before applying it to the car you’re considering.
 
-## The Automotive Vertical on Voucha
+## Reading Owner Reports on Voucha
 
-Voucha is expanding into automotive data collection because cars represent one of the clearest applications of the trust-based, structured data model.
+On a model’s topic page, open Experiences and read the individual reports. The summary counts free-form posts separately. It doesn’t calculate component failure rates or regional satisfaction scores.
 
-The platform's existing infrastructure — typed experiences, aggregate calculations with confidence intervals, trust-weighted contributions, social graph prioritization — translates directly to automotive use cases. The same trust system that prevents fake credit card experiences prevents fake car reliability reports.
-
-What this means in practice:
-
-- **Before you buy**: Check aggregate reliability data, real-world cost of ownership, and owner satisfaction rates for the models you're considering
-- **After you buy**: Submit your own ownership experiences as your experience accumulates. Report real-world MPG, repair costs, and issues as they arise.
-- **When you're ready**: Access trust-ranked recommendations from your network and the broader community
-
-The automotive vertical is in development, and early contributors will help establish the data foundation that makes the aggregates meaningful. Every car you own is an experience the community needs.
+Look for the model year, mileage and cost of each repair. If you share your own experience, include how long you’ve owned the car and whether the problem came back.

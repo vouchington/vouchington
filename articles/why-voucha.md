@@ -40,15 +40,15 @@ Voucha brings together three things that haven't existed on the same platform be
 
 ### Real numbers from real people
 
-Every contribution on Voucha includes specific, queryable fields — not just free text. When someone reports a credit card application outcome, they submit their credit score range, income bracket, number of recent inquiries, and result. When someone reports on hardware ownership, they log purchase date, failure status, and real-world performance.
+People can describe an experience in their own words or use a template when the topic offers one. For a credit card application, for example, the applicant can record whether the issuer approved or denied it.
 
-That structure is what makes the numbers useful. Instead of reading through 50 comments and tallying approvals yourself, you can see "73% approval rate for applicants with 750+ credit scores" built from actual submissions. The more people contribute, the sharper the picture gets.
+Open Experiences on a topic page to see counts of reported outcomes. A card’s approval count can include both new applications and requests for a higher limit. The summary excludes pending results and counts free-form reports separately.
 
 ### Trust that actually means something
 
 Voucha's trust system reflects how people actually decide who to believe. Votes on posts, reviews, experiences, and sources create layered signals that shape what you see and how it's weighted.
 
-This is fundamentally different from Reddit's karma, where upvotes on a meme count the same as upvotes on a careful product analysis. On Voucha, trust is built by category and by track record. A user who consistently submits accurate credit card data has earned credibility in that domain. Their contributions carry more weight in credit card results than a brand-new account's.
+You might give more credence to a contributor whose card reports you’ve found helpful in the past. Trust can affect vote weight, but the topic summary counts each included report once.
 
 ### Your friends' opinions, first
 
@@ -62,13 +62,13 @@ You're researching a specific travel credit card.
 
 On NerdWallet, you find a glowing review — but the card pays the highest affiliate commission in its category. On Reddit, you find scattered experiences across three different threads from different months. On the card issuer's site, you find a marketing page.
 
-On Voucha, you see the aggregate approval rate broken down by credit score range, built from hundreds of submissions. You see that a friend you follow was approved last month with a similar profile. You see comparison reviews where real cardholders rate this card against alternatives on rewards value, annual fee, customer service, and perks. And if you decide to apply, the referral link that surfaces first belongs to someone in your social graph — not a stranger.
+On Voucha, start with the card’s Experiences tab. An applicant might mention a recent denial after opening several accounts. Another might describe an approval after years of banking with the issuer. Read those details alongside cardholders’ reviews of the rewards and annual fee.
 
 That's the difference between navigating trust manually and having trust built into the infrastructure.
 
 ## Beyond Credit Cards
 
-The same foundation that powers credit card results extends to any category where real-world experience matters. Hardware owners log real-world failure rates and longevity. AI tool users track adoption patterns and what makes them switch. Car buyers share owner-reported reliability.
+Hardware owners can describe when a part failed and how long it lasted. AI tool users can explain why they switched. Car owners can share their repair histories.
 
 Voucha launched with credit cards. Hardware, AI tools, cars, and more are on the same foundation.
 
