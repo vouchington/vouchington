@@ -30,18 +30,18 @@ describe('model-providers', () => {
     )
   })
 
-  it('normalizes the deployed Windows model name to the canonical identity', () => {
+  it('defaults to the Windows system model when omitted', () => {
     expect(normalizeFixedClientGeneratedChatModelName('windows_foundry', undefined)).toBe(
-      'windows-system-language-model',
-    )
-    expect(normalizeFixedClientGeneratedChatModelName('windows_foundry', 'phi-silica')).toBe(
       'windows-system-language-model',
     )
   })
 
   it('rejects model names that do not belong to the fixed provider', () => {
     expect(() =>
-      normalizeFixedClientGeneratedChatModelName('apple_foundation', 'phi-silica'),
+      normalizeFixedClientGeneratedChatModelName(
+        'apple_foundation',
+        'windows-system-language-model',
+      ),
     ).toThrow('model_name must be apple-foundation-system for apple_foundation')
   })
 })

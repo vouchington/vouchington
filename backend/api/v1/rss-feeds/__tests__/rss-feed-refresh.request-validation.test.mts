@@ -8,19 +8,13 @@ const readFetchJobs = (rssFeedId: string) =>
   rssFeedsQueue.searchJobs({ name: RSS_FEEDS_FETCH_JOB.name, data: { rssFeedId } })
 
 describe('RSS feed refresh request validation', () => {
-  it.each([
-    [true, true],
-    ['TRUE', true],
-    ['false', false],
-    [0, false],
-    [2, true],
-  ])('accepts legacy JSON force %j as %s', async (force, expected) => {
+  it.each([true, false])('accepts JSON force %j', async force => {
     const { request, feedId } = await createAdminFeed()
     const response = await request
       .post(`/api/v1/rss-feeds/${feedId}/refreshes`)
       .send({ force })
       .expect(200)
-    expect(response.body.force).toBe(expected)
+    expect(response.body.force).toBe(force)
   })
 
   it('uses query force when a JSON body also supplies force', async () => {
@@ -33,7 +27,7 @@ describe('RSS feed refresh request validation', () => {
     expect(response.body.force).toBe(true)
   })
 
-  it.each([null, [], 'sometimes'])(
+  it.each([null, [], 'sometimes', 'TRUE', 'false', '1', '0', 0, 1, 2])(
     'rejects invalid JSON force %j without enqueueing',
     async force => {
       const { request, feedId } = await createAdminFeed()

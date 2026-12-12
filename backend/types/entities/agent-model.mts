@@ -3,7 +3,6 @@ export type AgentModel =
   | 'openai/gpt-5.4-nano'
   | 'apple-foundation-system'
   | 'claude-sonnet-5'
-  | 'phi-silica'
   | 'windows-system-language-model'
   | 'android-aicore-system'
 

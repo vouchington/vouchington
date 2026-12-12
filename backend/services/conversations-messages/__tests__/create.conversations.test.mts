@@ -134,7 +134,7 @@ describe('conversations-messages service (conversations)', () => {
     })
   })
 
-  it('createClientGeneratedChatTurn stores phi-silica for windows_foundry', async () => {
+  it('createClientGeneratedChatTurn stores windows-system-language-model for windows_foundry', async () => {
     const random = Math.random().toString(36).slice(2, 10)
     const user = await createSystemUser(`test-user-${random}`)
     const conversation = await createConversation(user.id, 'Windows local model')
@@ -142,12 +142,12 @@ describe('conversations-messages service (conversations)', () => {
     const result = await createClientGeneratedChatTurn({
       ...turnParams(user.id, conversation.id),
       modelProvider: 'windows_foundry',
-      modelName: 'phi-silica',
+      modelName: 'windows-system-language-model',
     })
 
     expect(result.assistantMessage.content).toMatchObject({
       model_provider: 'windows_foundry',
-      model_name: 'phi-silica',
+      model_name: 'windows-system-language-model',
     })
   })
 
