@@ -4,10 +4,10 @@ import {
   type PostgresSqlInsert,
   type PostgresSqlTrigger,
 } from 'no-mistakes'
+import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
 import {
   createPostgresReplayContextFromSchema,
   projectGeneratedArbiterInput,
-  type SchemaSnapshot,
 } from 'vouchington-tooling/pg-schema-snapshot'
 import { generatedArbiterViolation } from './on-conflict-generated-arbiter.mts'
 import {

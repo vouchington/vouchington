@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
-import type { SchemaSnapshot } from 'vouchington-tooling/pg-schema-snapshot'
+import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
 
 import { findFirstUnguardedInsertViolation } from './generated-ddl-inserts/generated-ddl-insert-invariants.mts'
 import { loadGeneratedConfigDrivenSql } from './generated-ddl-inserts/load-generated-config-driven-sql.mts'
