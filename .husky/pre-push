@@ -3,10 +3,10 @@
 
 repo_root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd -P) || exit 0
 # Exit 2 means the changed-file runner could not run and must not block.
-node "$repo_root/dev/run-impacted-checks.mts"
-cmd_status=$?
-if [ "$cmd_status" -eq 1 ]; then
-  exit 1
+cmd_status=0
+node "$repo_root/dev/run-impacted-checks.mts" || cmd_status=$?
+if [ "$cmd_status" -ne 0 ] && [ "$cmd_status" -ne 2 ]; then
+  exit "$cmd_status"
 fi
 if ! pnpm --dir "$repo_root" run no-mistakes --catalog-only; then
   echo 'Advisory: local catalog checks did not pass. CI enforces them against a freshly migrated database.' >&2
