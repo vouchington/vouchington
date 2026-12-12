@@ -25,7 +25,7 @@ COMMENT ON COLUMN copyright_notice_email_intake_queue_states.is_awaiting_review 
 COMMENT ON COLUMN copyright_notice_email_intake_queue_states.has_failed_rejection_reply IS 'The rejection delivery work item currently failed or bounced.';
 COMMENT ON COLUMN copyright_notice_email_intake_queue_states.has_failed_information_reply IS 'The request for more information currently failed or bounced.';
 
--- The explain-analyze seed derives starting facts from the live intake records.
+-- The scheduled email_queue reconcile and the explain-analyze seed derive facts from live intakes.
 -- This repeats the writers' eligibility logic and MUST match it: the writers in
 -- staff-email-queue-writes.mts and the services that call them (approval, legal process,
 -- correspondence review, delivery failure and bounce, receipt erasure, evidence unlink) own the
