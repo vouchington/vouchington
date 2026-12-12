@@ -7,14 +7,8 @@ import {
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
 
-import { joinCommunity } from '../join.mts'
-
 import { archiveCommunities } from '../../archive.mts'
 import { getCommunityOrThrow } from '../../get.mts'
-
-import { leaveCommunity } from '../leave.mts'
-
-import { updateMemberRole } from '../update-role.mts'
 
 import { removeMember } from '../remove.mts'
 
@@ -139,8 +133,4 @@ describe('index', () => {
       expect(secondPage.results.every(result => result.role === 'moderator')).toBe(true)
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof joinCommunity)
-  void (0 as unknown as typeof leaveCommunity)
-  void (0 as unknown as typeof updateMemberRole)
 })

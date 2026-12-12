@@ -17,8 +17,6 @@ import {
 } from '@voucha/test-helpers/entities/communities'
 import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
 
-import { getMinUuidv7ForDate } from '@modules/utils/ids'
-
 describe('post', () => {
   describe('Post Individual Routes', () => {
     let creator: PrivateUser
@@ -136,6 +134,4 @@ describe('post', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof getMinUuidv7ForDate)
 })

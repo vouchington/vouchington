@@ -9,20 +9,15 @@ import { getPostByAnyCached } from '@services/entity-fetch'
 
 import type { PrivateUser } from '@voucha/types/entities/user'
 
-import { upsertPostElectionVotes } from '@services/elections-votes/post'
-
 import { getPostByAny } from '@services/posts'
 
 import { createTopicAliases } from '@services/topics/aliases'
 
 import { getTopicByAny } from '@services/topics'
 
-import type { CreateTopicRecommendationInput } from '../types.mts'
-
 import {
   approveTopicRecommendation,
   prepareTopicRecommendation,
-  deletePendingRecommendation,
   rejectTopicRecommendation,
   updateTopicRecommendation,
 } from '../index.mts'
@@ -32,12 +27,10 @@ describe('index.generated', () => {
 
   let admin: PrivateUser
 
-  let otherUser: PrivateUser
-
   beforeAll(async () => {
     user = await createTestUser()
     admin = await createTestUser({ administrator: true })
-    otherUser = await createTestUser()
+    await createTestUser()
   })
 
   describe('topic recommendation services', () => {
@@ -157,10 +150,4 @@ describe('index.generated', () => {
       expect(approvedPost?.topic_recommendation?.topic_slug).toBe(latestSlug)
     })
   })
-  // keep generated shard bindings live for typecheck
-  const keepCreateTopicRecommendationInput: CreateTopicRecommendationInput | null = null
-  void (0 as unknown as typeof keepCreateTopicRecommendationInput)
-  void (0 as unknown as typeof upsertPostElectionVotes)
-  void (0 as unknown as typeof deletePendingRecommendation)
-  void (0 as unknown as typeof otherUser)
 })

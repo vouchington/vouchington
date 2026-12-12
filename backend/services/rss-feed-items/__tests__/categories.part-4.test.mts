@@ -14,7 +14,6 @@ import {
   getTestRssFeedCategories,
   getTopicAliasIdForTest,
   insertTestRssFeedCategory,
-  softDeleteTopic,
   insertTestRssFeedDirect,
   lockTestRssFeedItemCategory,
   setTestEntityRelationIdAndScore,
@@ -294,6 +293,4 @@ describe('categories', () => {
       getRssFeedItemCategoryTopicRelationDeletedAt(testRssFeedItemId, testTopicId),
     ).resolves.toBeNull()
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof softDeleteTopic)
 })

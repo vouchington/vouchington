@@ -27,13 +27,10 @@ describe('posts', () => {
 
     let admin: PrivateUser
 
-    let viewer: PrivateUser
-    void (0 as unknown as typeof viewer)
-
     beforeAll(async () => {
       user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
       admin = await createTestUser({ administrator: true })
-      viewer = await createTestUser()
+      await createTestUser()
     })
 
     describe('GET /api/v1/posts', () => {
@@ -294,5 +291,4 @@ describe('posts', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
 })

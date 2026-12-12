@@ -18,13 +18,7 @@ import { revokeInvite } from '../../invites/revoke.mts'
 
 import { leaveCommunity } from '../leave.mts'
 
-import { updateMemberRole } from '../update-role.mts'
-
-import { removeMember } from '../remove.mts'
-
-import { getCommunityMember, searchCommunityMembers } from '../get.mts'
-
-import { decodeCursor, encodeCursor, isNameCursor } from '@modules/pagination'
+import { getCommunityMember } from '../get.mts'
 
 import type { PrivateUser } from '@services/users/types'
 
@@ -176,12 +170,4 @@ describe('index', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof updateMemberRole)
-  void (0 as unknown as typeof removeMember)
-  void (0 as unknown as typeof searchCommunityMembers)
-  // keep generated shard import bindings live for typecheck
-  void (0 as unknown as typeof decodeCursor)
-  void (0 as unknown as typeof encodeCursor)
-  void (0 as unknown as typeof isNameCursor)
 })

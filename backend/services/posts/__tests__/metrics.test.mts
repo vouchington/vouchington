@@ -1,10 +1,9 @@
 import { it, expect, describe, beforeAll } from 'vitest'
 
-import { getTopicMetricsByAny, getTopicViewerCounts } from '@services/topics/metrics'
+import { getTopicMetricsByAny } from '@services/topics/metrics'
 
 import {
   createTestUser,
-  followUser,
   insertTestTopic,
   insertTestReview,
   createTestTopic,
@@ -219,7 +218,4 @@ describe('metrics', () => {
       expect(metrics?.count.latest).toBe(0)
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof getTopicViewerCounts)
-  void (0 as unknown as typeof followUser)
 })

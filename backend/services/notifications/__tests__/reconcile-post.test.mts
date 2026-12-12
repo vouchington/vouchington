@@ -9,8 +9,6 @@ import { bookmarkEntity, unbookmarkEntity } from '@services/bookmarks/upsert'
 
 import { listNotifications } from '../list.mts'
 
-import { deleteNotification } from '../mutations.mts'
-
 import { reconcileNotificationsForPost } from '../reconcile-post.mts'
 
 import {
@@ -230,6 +228,4 @@ describe('reconcile-post', () => {
     await expect(reconcileNotificationsForPost(replyId)).resolves.toMatchObject({ created: 1 })
     expect((await listNotifications(subscriber.id)).results).toHaveLength(1)
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof deleteNotification)
 })

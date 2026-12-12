@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import worker from '../index.mts'
-import { createSignedDeviceJwt, createSignedSessionJwt } from '../../test-helpers/jwt-fixtures.mts'
 import {
   createContext,
   restoreGlobals,
@@ -257,7 +256,4 @@ describe('worker fetch handler — routing and caching', () => {
     expect(secondResponse.headers.get('x-voucha-cache')).toBe('DISPATCHED')
     expect(fetchSpy).toHaveBeenCalledTimes(2)
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof createSignedDeviceJwt)
-  void (0 as unknown as typeof createSignedSessionJwt)
 })

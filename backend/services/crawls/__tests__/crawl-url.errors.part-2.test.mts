@@ -2,7 +2,6 @@ import {
   createCrawlUrlErrorMocks,
   withRecordedDnsFailure,
 } from '@voucha/test-helpers/services/crawls/crawl-url-error-mocks'
-import { setDomainRateLimitedBackground } from '@voucha/test-helpers/services/crawls/domain-rate-limit'
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 
 import { addUrl } from '@services/urls/upsert'
@@ -21,13 +20,9 @@ import type { PrivateUser } from '@services/users/types'
 const { fetchCrawlerHtml, resolveDnsCanary, resolveSafeCrawlerAddresses, crawlUrlForTest } =
   createCrawlUrlErrorMocks()
 
-import { getDomainRateLimitRemainingMs } from '../domain-rate-limit.mts'
-
 import {
-  CrawlerRateLimitError,
   CrawlerTimeoutError,
   CrawlerNetworkError,
-  CrawlerServerError,
   CrawlerResponseSizeExceededError,
   CrawlerHttpClientError,
 } from '@modules/on-error/errors'
@@ -234,12 +229,4 @@ describe('crawl-url.errors', () => {
       expect(await getLatestCrawlStatusCode(url!.id)).toBe(200)
     })
   })
-
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof CrawlerRateLimitError)
-  void (0 as unknown as typeof CrawlerServerError)
-  void (0 as unknown as typeof countCrawlsForUrl)
-  // keep generated shard import bindings live for typecheck
-  void (0 as unknown as typeof getDomainRateLimitRemainingMs)
-  void (0 as unknown as typeof setDomainRateLimitedBackground)
 })

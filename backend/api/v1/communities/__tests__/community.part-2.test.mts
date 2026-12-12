@@ -2,30 +2,15 @@ import { describe, it, expect, beforeAll } from 'vitest'
 
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
-  createTestPost,
   createTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
-  insertTestCommunityListItem,
-  insertTestRssFeedItem,
-  insertTestUrl,
-  insertTestUrlHostname,
-  createTestRssFeedWithTiming,
-  createTestRssFeedItemWithUrl,
-  createTestTopic,
   createRandomString,
-  createEntityRelationWithElection,
 } from '@voucha/test-helpers'
 
-import type { PrivateUser } from '@services/users/types'
-
-import { createHash } from 'node:crypto'
-
 describe('community', () => {
-  let user: PrivateUser
-
   beforeAll(async () => {
-    user = await createTestUser()
+    await createTestUser()
   })
 
   describe('Community Individual Routes', () => {
@@ -237,16 +222,4 @@ describe('community', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof createTestPost)
-  void (0 as unknown as typeof insertTestCommunityListItem)
-  void (0 as unknown as typeof insertTestRssFeedItem)
-  void (0 as unknown as typeof insertTestUrl)
-  void (0 as unknown as typeof insertTestUrlHostname)
-  void (0 as unknown as typeof createTestRssFeedWithTiming)
-  void (0 as unknown as typeof createTestRssFeedItemWithUrl)
-  void (0 as unknown as typeof createTestTopic)
-  void (0 as unknown as typeof createEntityRelationWithElection)
-  void (0 as unknown as typeof createHash)
-  void (0 as unknown as typeof user)
 })

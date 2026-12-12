@@ -271,7 +271,4 @@ describe('getReferralLinksFeed', () => {
     expect(after.results.some(r => r.id === parentId)).toBe(true)
     expect(after.results.some(r => r.id === childId)).toBe(false)
   })
-
-  // keep encodeCursor import live for typecheck
-  void (0 as unknown as typeof encodeCursor)
 })

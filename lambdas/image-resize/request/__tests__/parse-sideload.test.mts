@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 
 import type { APIGatewayProxyEvent } from 'aws-lambda'
 
@@ -7,11 +7,6 @@ import { parseSideloadRequest } from '../parse-sideload.mts'
 import { RequestParseError } from '../../errors.mts'
 
 import { toBase64Url } from '../../../test-helpers/image-resize/index.mts'
-
-import { signPath } from '@vouchington/server-utils/url-signing'
-import { SIDELOAD_SIGNING_KEYS_ENV } from '@ts-shared/url-signing'
-
-import { TEST_SIDELOAD_SIGNING_KEY } from '@ts-shared/url-signing/test-key'
 
 function createMockEvent(
   base64url: string,
@@ -220,11 +215,4 @@ describe('parseSideloadRequest', () => {
 
     expect(result.progressive).toBe(true)
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof beforeEach)
-  void (0 as unknown as typeof afterEach)
-  void (0 as unknown as typeof RequestParseError)
-  void (0 as unknown as typeof signPath)
-  void (0 as unknown as typeof SIDELOAD_SIGNING_KEYS_ENV)
-  void (0 as unknown as typeof TEST_SIDELOAD_SIGNING_KEY)
 })

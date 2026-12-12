@@ -5,10 +5,6 @@ import {
   createTestUserDirect,
   softDeleteUserAt,
   getTestUserRaw,
-  insertTestOAuthAccount,
-  setOAuthAccountRetentionTime,
-  oauthAccountExistsByProviderUserId,
-  createRandomString,
   createTestRetentionWindow,
   createTestSku,
   hardDeleteTestUser,
@@ -32,11 +28,9 @@ import {
   completeUserDeletionForTest,
   getUserDeletionRequestForTest,
 } from '@voucha/test-helpers/services/user-deletions/user-deletion-lifecycle'
-import { providerTableConfigs } from '@services/oauth/providers'
 
 import { runDataRetentionCleanup } from '../cleanup.mts'
 
-import { deleteOrphanedOAuthAccountBatch } from '../cleanup-batches.mts'
 import { grantMembership } from '../../memberships/create.mts'
 import { cleanupRetainedIdentityRoots } from '../cleanup-retained-identities.mts'
 import { cleanupRetainedRelationIdentities } from '../cleanup-retained-relation-identities.mts'
@@ -255,13 +249,4 @@ describe('cleanupSoftDeletedUsers', () => {
     expect(await getTestUserRaw(firstUser.id)).toBeNull()
     expect(await getTestUserRaw(secondUser.id)).toBeNull()
   })
-
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestOAuthAccount)
-  void (0 as unknown as typeof setOAuthAccountRetentionTime)
-  void (0 as unknown as typeof oauthAccountExistsByProviderUserId)
-  void (0 as unknown as typeof createRandomString)
-  void (0 as unknown as typeof providerTableConfigs)
-  void (0 as unknown as typeof runDataRetentionCleanup)
-  void (0 as unknown as typeof deleteOrphanedOAuthAccountBatch)
 })

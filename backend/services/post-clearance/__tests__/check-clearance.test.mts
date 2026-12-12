@@ -21,7 +21,7 @@ import { reassignPostAuthorWhileClearanceResets } from '@voucha/test-helpers/pos
 import { DELETED_USER_ID } from '@voucha/types/entities/user-constants'
 import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 
-import { checkPostClearance, resetPostClearance, updateClearanceStatus } from '../index.mts'
+import { checkPostClearance, resetPostClearance } from '../index.mts'
 
 const randomSuffix = () => Math.random().toString(36).slice(2, 10)
 
@@ -286,6 +286,4 @@ describe('resetPostClearance', () => {
     expect(await getPostClearanceStatus(postId)).toBe('pending')
     await expect(getPostClearanceChanges(postId)).resolves.toEqual([])
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof updateClearanceStatus)
 })

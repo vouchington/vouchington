@@ -5,13 +5,7 @@ import type { PrivateUser } from '@services/users/types'
 import { createRequest } from '@voucha/test-helpers/api/server'
 // Register this package routes on the shared app singleton for route tests.
 import '../index.mts'
-import {
-  insertTestPost,
-  createTestUser,
-  setMarkdownPostVotesForTest,
-  setPostAiSummaryMarkdownForTest,
-  suspendTestUser,
-} from '@voucha/test-helpers'
+import { insertTestPost, createTestUser, setMarkdownPostVotesForTest } from '@voucha/test-helpers'
 import {
   countCapturedQueriesByAnnotation,
   enableQueryCapture,
@@ -119,7 +113,4 @@ describe('posts', () => {
       await request.get(path).set('If-None-Match', etag).expect(304)
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof setPostAiSummaryMarkdownForTest)
-  void (0 as unknown as typeof suspendTestUser)
 })

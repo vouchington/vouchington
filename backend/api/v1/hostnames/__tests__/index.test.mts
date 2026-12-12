@@ -4,16 +4,11 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
   insertTestUrlHostname,
-  insertTestCrawler,
   insertTestTopic,
   insertTestRssFeed,
 } from '@voucha/test-helpers'
 
-import { createDeviceAndSessionTokens } from '@services/jwt-session'
-
 import type { PrivateUser } from '@services/users/types'
-
-import { v7 } from 'uuid'
 
 describe('index', () => {
   let admin: PrivateUser
@@ -232,8 +227,4 @@ describe('index', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestCrawler)
-  void (0 as unknown as typeof createDeviceAndSessionTokens)
-  void (0 as unknown as typeof v7)
 })

@@ -7,7 +7,6 @@ import {
   createTestUser,
   createTestUserWithAge,
   createTestTopic,
-  getRssFeedImportFollowForTest,
   getTopicImportRequestForTest,
   getTopicImportRequestCountByRecommendationForTest,
   WEB_PROVENANCE,
@@ -15,7 +14,6 @@ import {
 
 import type { PrivateUser } from '@services/users/types'
 
-import { getRssFeedImport } from '@services/user-import-export/rss-feed-imports'
 import { admitImportedTopicRecommendation } from '@services/user-import-export/admit-topic-recommendation'
 import { prepareTopicInput } from '@services/user-import-export/import-topics-queries'
 import {
@@ -271,7 +269,4 @@ describe('GET /api/v1/my/export/topics', () => {
 
     expect(response.text).toBe('')
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof getRssFeedImportFollowForTest)
-  void (0 as unknown as typeof getRssFeedImport)
 })

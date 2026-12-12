@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  createTestPost,
-  createTestUser,
-  createUserProfileFixture,
-  safeUsername,
-} from '@voucha/test-helpers'
-
-import { caches } from '@services/entity-cache/caches'
+import { createTestPost, createTestUser, safeUsername } from '@voucha/test-helpers'
 
 import {
   createDataRequest,
@@ -167,7 +160,4 @@ describe('Users API Routes', () => {
       expect(response.body.user.email_address).toBeUndefined()
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof createUserProfileFixture)
-  void (0 as unknown as typeof caches)
 })

@@ -9,20 +9,12 @@ import {
   readEnqueuedJob,
 } from '@voucha/test-helpers'
 
-import { joinCommunity } from '../join.mts'
-
 import { archiveCommunities } from '../../archive.mts'
 import { getCommunityOrThrow } from '../../get.mts'
 
-import { leaveCommunity } from '../leave.mts'
-
 import { updateMemberRole } from '../update-role.mts'
 
-import { removeMember } from '../remove.mts'
-
-import { getCommunityMember, searchCommunityMembers } from '../get.mts'
-
-import { decodeCursor, encodeCursor, isNameCursor } from '@modules/pagination'
+import { getCommunityMember } from '../get.mts'
 
 import { emails } from '@queues/emails/queues'
 
@@ -238,13 +230,4 @@ describe('index', () => {
       ).toBe(true)
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof joinCommunity)
-  void (0 as unknown as typeof leaveCommunity)
-  void (0 as unknown as typeof removeMember)
-  void (0 as unknown as typeof searchCommunityMembers)
-  // keep generated shard import bindings live for typecheck
-  void (0 as unknown as typeof decodeCursor)
-  void (0 as unknown as typeof encodeCursor)
-  void (0 as unknown as typeof isNameCursor)
 })

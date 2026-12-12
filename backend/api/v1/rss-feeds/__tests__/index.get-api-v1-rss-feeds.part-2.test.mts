@@ -6,20 +6,10 @@ import {
   insertTestTopic,
   insertTestRssFeed,
   createTestUser,
-  addRssFeedTopicPublisherType,
-  insertEntityRelation,
   createTestMembership,
   insertTestRssFeedCrawl,
 } from '@voucha/test-helpers'
 import { updateTestMembershipExpiresAtRelativeToDatabaseNow } from '@voucha/test-helpers/entities/membership-expiry'
-
-import { createTopicAliases } from '@services/topics/aliases'
-
-import { upsertEntityRelation } from '@services/entity-relations'
-
-import { entityRelationMetadatum } from '@services/entity-relations/metadata'
-
-import { upsertTopicElectionVotes } from '@services/elections-votes/topic'
 
 describe('index', () => {
   describe('RSS Feeds Routes', () => {
@@ -252,11 +242,4 @@ describe('index', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof addRssFeedTopicPublisherType)
-  void (0 as unknown as typeof insertEntityRelation)
-  void (0 as unknown as typeof createTopicAliases)
-  void (0 as unknown as typeof upsertEntityRelation)
-  void (0 as unknown as typeof entityRelationMetadatum)
-  void (0 as unknown as typeof upsertTopicElectionVotes)
 })

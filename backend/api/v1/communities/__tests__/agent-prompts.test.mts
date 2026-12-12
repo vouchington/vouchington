@@ -7,7 +7,6 @@ import {
   insertTestCommunityMember,
   insertTestCommunityAgentPrompt,
   createRandomString,
-  createTestMembership,
 } from '@voucha/test-helpers'
 
 describe('Community Agent Prompts Routes', () => {
@@ -219,8 +218,6 @@ describe('Community Agent Prompts Routes', () => {
         .expect(422)
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof createTestMembership)
   describe('PATCH and DELETE /api/v1/communities/:slug/agent-prompts/:promptId', () => {
     it('returns 404 for an unknown prompt on update and delete', async () => {
       const user = await createTestUser()

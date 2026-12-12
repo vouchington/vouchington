@@ -5,8 +5,6 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   insertTestPost,
-  insertTestPostReview,
-  insertTestTopic,
   createTestUser,
   createTestUserWithAge,
   CONTRIBUTING_USER_AGE_MS,
@@ -14,22 +12,17 @@ import {
 
 import type { PrivateUser } from '@services/users/types'
 
-import { createTopicAliases } from '@services/topics/aliases'
-
 const uniqueSlug = (prefix: string) => `${prefix}-${randomUUID()}`
 
 describe('posts', () => {
   describe('Posts Collection Routes', () => {
     let user: PrivateUser
 
-    let admin: PrivateUser
-
     let viewer: PrivateUser
-    void (0 as unknown as typeof admin)
 
     beforeAll(async () => {
       user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
-      admin = await createTestUser({ administrator: true })
+      await createTestUser({ administrator: true })
       viewer = await createTestUser()
     })
 
@@ -185,8 +178,4 @@ describe('posts', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestPostReview)
-  void (0 as unknown as typeof insertTestTopic)
-  void (0 as unknown as typeof createTopicAliases)
 })

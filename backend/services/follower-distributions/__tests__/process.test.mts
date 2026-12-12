@@ -9,16 +9,11 @@ import {
   createTestTopic,
   createTestUser,
   followUser,
-  getFollowerDistributionFailureForTest,
   getFollowerDistributionFailureReasonsForTest,
   getManualSendNotificationRowsForTest,
   getPostShareRecipientIdsForTest,
   getPostShareRowsForTest,
   getRssFeedItemShareRecipientIdsForTest,
-  markFollowerDistributionFailedForTest,
-  markUserFollowDeletedBeforeNowForTest,
-  setPostBroadcastForTest,
-  setPostDeletedForTest,
   insertTestPost,
   softDeleteRssFeedItemsForTest,
   softDeleteUser,
@@ -247,10 +242,4 @@ describe('processFollowerDistributionChunk', () => {
       ]),
     ).toEqual(['RSS feed item not found', 'RSS feed item not found'])
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof getFollowerDistributionFailureForTest)
-  void (0 as unknown as typeof markFollowerDistributionFailedForTest)
-  void (0 as unknown as typeof markUserFollowDeletedBeforeNowForTest)
-  void (0 as unknown as typeof setPostBroadcastForTest)
-  void (0 as unknown as typeof setPostDeletedForTest)
 })

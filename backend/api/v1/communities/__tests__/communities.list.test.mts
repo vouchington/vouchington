@@ -9,7 +9,6 @@ import {
   insertTestCommunityMember,
   insertTestCommunityListItem,
   insertTestImage,
-  insertTestProxyFollowCommunity,
   insertTestTopic,
   createRandomString,
   setTestCommunitySurfaceImages,
@@ -295,6 +294,4 @@ describe('communities', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestProxyFollowCommunity)
 })

@@ -2,20 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { valkeyEvents } from 'valkyries'
 
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  createTestPost,
-  createTestUser,
-  createUserProfileFixture,
-  safeUsername,
-} from '@voucha/test-helpers'
+import { createTestUser, createUserProfileFixture, safeUsername } from '@voucha/test-helpers'
 
 import { caches } from '@services/entity-cache/caches'
-
-import {
-  createDataRequest,
-  markDataRequestProcessing,
-  markDataRequestReady,
-} from '@services/account-data-requests'
 
 function watchCacheSet(cacheName: string, key: string): { done: Promise<void>; stop: () => void } {
   let stop = () => {}
@@ -187,10 +176,4 @@ describe('Users API Routes', () => {
       expect(response.body.user_vouch_election).toBeUndefined()
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof createTestPost)
-  // keep generated shard import bindings live for typecheck
-  void (0 as unknown as typeof createDataRequest)
-  void (0 as unknown as typeof markDataRequestProcessing)
-  void (0 as unknown as typeof markDataRequestReady)
 })

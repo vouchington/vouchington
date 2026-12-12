@@ -1,10 +1,6 @@
 import { it, expect, describe } from 'vitest'
 
-import {
-  getUserCacheKeys,
-  getTopicCacheKeys,
-  getUrlHostnameCacheKeys,
-} from '@services/entity-cache/keys'
+import { getUserCacheKeys, getTopicCacheKeys } from '@services/entity-cache/keys'
 
 import { createTestUser, softDeleteTopic, WEB_PROVENANCE } from '@voucha/test-helpers'
 
@@ -238,6 +234,4 @@ describe('keys.generated (entity cache keys)', () => {
     expect(result).toContain(topic.id)
     expect(result).toContain(topic.slug)
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof getUrlHostnameCacheKeys)
 })

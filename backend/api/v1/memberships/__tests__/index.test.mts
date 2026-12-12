@@ -10,8 +10,6 @@ import {
 import { responseBody } from '@voucha/test-helpers/api-fixtures/static-response-bodies'
 import * as providerCatalog from '@services/memberships/provider-catalog'
 
-import { v7 } from 'uuid'
-
 describe('index', () => {
   let regularUser: PrivateUser
 
@@ -193,7 +191,4 @@ describe('index', () => {
       expect(response.body.management).toBeNull()
     })
   })
-
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof v7)
 })
