@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { listEvalAttempts, listEvalRuns, recordEvalRun } from '@services/evals'
+import {
+  claimEvalJob,
+  checkpointEvalJob,
+  listDueEvalJobs,
+  saveEvalJob,
+} from '@services/evals/job-store'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
@@ -14,6 +20,7 @@ export async function captureEvalHistory(
   rowsPerSet: number,
 ) {
   await seedEvalHistory(setIds, rowsPerSet)
+  const claim = await captureDueEvalJobs(setIds, evalSetId, caseId, rowsPerSet)
   const runId = await recordEvalRun(
     seedUser.id,
     {
@@ -23,14 +30,7 @@ export async function captureEvalHistory(
       byo_key_id: null,
       agent_cost_microunits: 60,
       judge_cost_microunits: 0,
-      arms: [
-        {
-          prompt_version_id: promptVersionId,
-          provider: 'openai',
-          model: 'gpt-6-luna',
-          provider_batch_ids: [],
-        },
-      ],
+      arms: claim.progress.arms,
     },
     [1, 2, 3].map(attempt_number => ({
       prompt_version_id: promptVersionId,
@@ -43,6 +43,7 @@ export async function captureEvalHistory(
       cost_microunits: 20,
       error_kind: null,
     })),
+    claim,
   )
   await write('/* analyzeEvalHistory */ ANALYZE eval_runs, eval_run_arms, eval_attempts')
   const count = setIds.length * rowsPerSet + 1
@@ -92,6 +93,65 @@ export async function captureEvalHistory(
     undefined,
     'listEvalAttempts',
   )
+}
+
+// Exercise the same claim and checkpoint the worker uses before a later delivery publishes.
+async function captureDueEvalJobs(
+  setIds: string[],
+  evalSetId: string,
+  caseId: string,
+  rowsPerSet: number,
+) {
+  const id = await saveEvalJob(seedUser.id, evalSetId, {
+    arms: [
+      {
+        prompt_version_id: promptVersionId,
+        provider: 'openai',
+        model: 'gpt-6-luna',
+        provider_batch_ids: [],
+      },
+    ],
+    caseIds: [caseId],
+    planned: 3,
+    pilot: false,
+    keyId: null,
+    armIndex: 0,
+    round: 1,
+    attempts: [],
+    phase: 'ready',
+  })
+  const first = await claimEvalJob(id)
+  assert(first)
+  assert(await checkpointEvalJob(first, 0))
+  // A ready backlog interleaved with future polls distinguishes a due-index walk from a full sort.
+  await write(
+    `/* seedEvalJobs */
+     INSERT INTO eval_jobs (eval_set_id, requested_by_id, progress, due_at)
+     SELECT s.id, s.created_by_id, j.progress, now() + (n % 2) * interval '1 day'
+     FROM eval_sets s CROSS JOIN generate_series(1, $2::integer) n
+     CROSS JOIN eval_jobs j WHERE s.id = ANY($1::uuid[]) AND j.id = $3`,
+    [setIds, rowsPerSet, id],
+  )
+  await write('/* analyzeEvalJobs */ ANALYZE eval_jobs')
+  registerScenarioContract('eval-job-due-page', {
+    seededRows: { eval_jobs: setIds.length * rowsPerSet + 1, eval_sets: setIds.length },
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['idx_eval_jobs__due'], noSort: true, maxRows: 25 },
+    ],
+  })
+  await runAndCapture(
+    'eval-job-due-page',
+    async () => {
+      const page = await listDueEvalJobs(25)
+      assert.equal(page.length, 25)
+      assert.equal(page[0], id)
+    },
+    undefined,
+    'listDueEvalJobs',
+  )
+  const next = await claimEvalJob(id)
+  assert(next)
+  return next
 }
 
 // One pilot case per historical run. Each suite has its own arm and three observations per run.

@@ -11,6 +11,7 @@ import { createClassifierFixture } from '../../test-helpers/data-stores/psql/cla
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import { deleteUser } from '../users/delete.mts'
 import { addEvalCase, createEvalSet } from './cases.mts'
+import { saveEvalJob, claimEvalJob, checkpointEvalJob, listDueEvalJobs } from './job-store.mts'
 import { evalConfig } from './config.mts'
 import { listEvalAttempts, listEvalRuns, recordEvalRun } from './runs.mts'
 
@@ -63,6 +64,32 @@ async function comparison() {
 }
 
 describe('eval run history', () => {
+  it('fences duplicate deliveries and atomically publishes the claimed comparison once', async () => {
+    const { id, evalSetId, caseId, run, attempt } = await comparison()
+    const jobId = await saveEvalJob(id, evalSetId, {
+      arms: run.arms,
+      caseIds: [caseId],
+      planned: 3,
+      pilot: false,
+      keyId: run.byo_key_id,
+      armIndex: 0,
+      round: 1,
+      attempts: [],
+      phase: 'ready',
+    })
+    expect(await listDueEvalJobs(100)).toContain(jobId)
+    const first = (await claimEvalJob(jobId))!
+    expect(await claimEvalJob(jobId)).toBeUndefined()
+    expect(await checkpointEvalJob(first, 0)).toBe(true)
+    const next = (await claimEvalJob(jobId))!
+    expect(await checkpointEvalJob(first, 0)).toBe(false)
+    await expect(recordEvalRun(id, run, [attempt], first)).rejects.toThrow('claim expired')
+    await recordEvalRun(id, run, [attempt], next)
+    expect(await claimEvalJob(jobId)).toBeUndefined()
+    await expect(recordEvalRun(id, run, [attempt], next)).rejects.toThrow('claim expired')
+    expect((await listEvalRuns(id, evalSetId)).results).toHaveLength(1)
+  })
+
   it('preserves per-candidate scores and errors and retires only history beyond the configured window', async () => {
     const { id, evalSetId, caseId, promptVersionId, run, attempt } = await comparison()
     const first = await recordEvalRun(id, run, [attempt])

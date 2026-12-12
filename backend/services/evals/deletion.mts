@@ -26,6 +26,16 @@ export async function hideDeletedEvalSource(query: TransactionQuery, postId: str
 }
 
 export async function anonymizeEvalActor(query: TransactionQuery, userId: string) {
+  // no-mistakes-disable-next-line query-reached-per-item: each bounded page removes its own matches
+  await scrubMatches(limit =>
+    query(
+      `/* cancelDeletedActorEvalJobs */
+       DELETE FROM eval_jobs WHERE id IN (
+         SELECT id FROM eval_jobs WHERE requested_by_id = $1 LIMIT $2
+       )`,
+      [userId, limit],
+    ),
+  )
   // no-mistakes-disable-next-line query-reached-per-item: one UPDATE per DynamicConfig page (hard max 100) inside the deletion transaction
   await scrubMatches(limit =>
     query(
