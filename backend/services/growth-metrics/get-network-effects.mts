@@ -52,7 +52,9 @@ export async function getNetworkEffects(
   return {
     referral_coefficient: referralCoefficient,
     topic_coverage_rate: topicsTotal > 0 ? topicsCovered / topicsTotal : 0,
+    landing_page_visits: 0,
     new_signups: newUsers,
+    signup_visit_ratio: 0,
   }
 }
 

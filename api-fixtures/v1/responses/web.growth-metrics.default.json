@@ -57,9 +57,17 @@
       }
     ]
   },
+  "infrastructure": {
+    "ai_token_usage": 4800000,
+    "cache_hit_rate": 0.88,
+    "crawler_success_rate": 0.96,
+    "queue_throughput": 14200
+  },
   "network_effects": {
+    "landing_page_visits": 1800,
     "new_signups": 45,
     "referral_coefficient": 2.4,
+    "signup_visit_ratio": 0.025,
     "topic_coverage_rate": 0.38
   },
   "period_end": "2026-07-05T12:00:00.000Z",

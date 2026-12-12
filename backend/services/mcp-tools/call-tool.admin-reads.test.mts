@@ -50,6 +50,7 @@ describe('registered administrative business reads', () => {
       period_end: expect.any(String),
       user_growth: expect.any(Object),
       content_production: expect.any(Object),
+      infrastructure: expect.any(Object),
     })
     const costs = await success(admin, 'read_admin_metrics', {
       option: 'ai_costs',
