@@ -7715,6 +7715,10 @@
         "ai_usage_records_reasoning_output_tokens_check": {
           "definition": "CHECK ((reasoning_output_tokens >= 0))",
           "validated": true
+        },
+        "chk_ai_usage_records__prompt_model": {
+          "definition": "CHECK ((((prompt_version_id IS NULL) AND (resolved_model IS NULL)) OR ((prompt_version_id IS NOT NULL) AND (resolved_model IS NOT NULL) AND (btrim(resolved_model) <> ''::text))))",
+          "validated": true
         }
       },
       "columns": {
@@ -7727,7 +7731,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 5
+          "ordinalPosition": 7
         },
         "cache_write_1h_input_tokens": {
           "collation": null,
@@ -7738,7 +7742,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 13
+          "ordinalPosition": 15
         },
         "cache_write_5m_input_tokens": {
           "collation": null,
@@ -7749,7 +7753,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 12
+          "ordinalPosition": 14
         },
         "cached_input_tokens": {
           "collation": null,
@@ -7760,7 +7764,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 11
+          "ordinalPosition": 13
         },
         "classifier_run_identity_id": {
           "collation": null,
@@ -7771,7 +7775,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 4
+          "ordinalPosition": 6
         },
         "community_id": {
           "collation": null,
@@ -7782,7 +7786,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 2
+          "ordinalPosition": 4
         },
         "cost_microunits": {
           "collation": null,
@@ -7793,7 +7797,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 18
+          "ordinalPosition": 20
         },
         "created_at": {
           "collation": null,
@@ -7804,7 +7808,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 20
+          "ordinalPosition": 22
         },
         "currency_code": {
           "collation": null,
@@ -7815,7 +7819,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 19
+          "ordinalPosition": 21
         },
         "id": {
           "collation": null,
@@ -7826,7 +7830,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 1
+          "ordinalPosition": 3
         },
         "input_tokens": {
           "collation": null,
@@ -7837,7 +7841,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 10
+          "ordinalPosition": 12
         },
         "latency_milliseconds": {
           "collation": null,
@@ -7848,7 +7852,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 16
+          "ordinalPosition": 18
         },
         "model": {
           "collation": null,
@@ -7859,7 +7863,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 8
+          "ordinalPosition": 10
         },
         "model_provider": {
           "collation": null,
@@ -7870,7 +7874,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 6
+          "ordinalPosition": 8
         },
         "output_tokens": {
           "collation": null,
@@ -7881,7 +7885,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 14
+          "ordinalPosition": 16
         },
         "post_id": {
           "collation": null,
@@ -7892,7 +7896,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 3
+          "ordinalPosition": 5
         },
         "pricing_status": {
           "collation": null,
@@ -7903,7 +7907,18 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 17
+          "ordinalPosition": 19
+        },
+        "prompt_version_id": {
+          "collation": null,
+          "comment": "Prompt revision used for this call, when generated from a versioned prompt.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
         },
         "provider_transport": {
           "collation": null,
@@ -7914,7 +7929,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 7
+          "ordinalPosition": 9
         },
         "reasoning_output_tokens": {
           "collation": null,
@@ -7925,7 +7940,18 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 15
+          "ordinalPosition": 17
+        },
+        "resolved_model": {
+          "collation": null,
+          "comment": "Concrete priced model requested for this prompt revision at dispatch.",
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
         },
         "service_tier_id": {
           "collation": null,
@@ -7936,7 +7962,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 9
+          "ordinalPosition": 11
         }
       },
       "comment": "Per-call LLM usage and cost. Bounded row retention folds deleted rows into the cost rollups and preserves usage with an unexpired response key.\nRetention window: Configured raw usage window, at least 180 days. Usage with a response key in its 90-day replay window survives.\nRetention owner: runDataRetentionCleanup.",
@@ -7989,6 +8015,16 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "classifier_run_identities",
+          "validated": true
+        },
+        "fk_ai_usage_records__prompt_version": {
+          "columns": ["prompt_version_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (prompt_version_id) REFERENCES classifier_prompt_versions(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "classifier_prompt_versions",
           "validated": true
         }
       },
@@ -8118,6 +8154,30 @@
           ],
           "live": true,
           "predicate": "(post_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_ai_usage_records__prompt_version_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_ai_usage_records__prompt_version_id ON ONLY public.ai_usage_records USING btree (prompt_version_id) WHERE (prompt_version_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "prompt_version_id",
+              "descending": false,
+              "expression": "prompt_version_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(prompt_version_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -158101,7 +158161,12 @@
       "uniqueConstraints": {}
     },
     "story_posts": {
-      "checkConstraints": {},
+      "checkConstraints": {
+        "chk_story_posts__prompt_model": {
+          "definition": "CHECK ((((prompt_version_id IS NULL) AND (resolved_model IS NULL)) OR ((prompt_version_id IS NOT NULL) AND (resolved_model IS NOT NULL) AND (btrim(resolved_model) <> ''::text))))",
+          "validated": true
+        }
+      },
       "columns": {
         "created_at": {
           "collation": null,
@@ -158112,7 +158177,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
+          "ordinalPosition": 6
         },
         "initiated_by_id": {
           "collation": null,
@@ -158123,7 +158188,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 3
+          "ordinalPosition": 5
         },
         "post_id": {
           "collation": null,
@@ -158134,7 +158199,29 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
+          "ordinalPosition": 3
+        },
+        "prompt_version_id": {
+          "collation": null,
+          "comment": "Prompt revision used for this summary, when generated from a versioned prompt.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
           "ordinalPosition": 1
+        },
+        "resolved_model": {
+          "collation": null,
+          "comment": "Concrete priced model requested for this prompt revision at dispatch.",
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
         },
         "story_id": {
           "collation": null,
@@ -158145,7 +158232,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 2
+          "ordinalPosition": 4
         },
         "updated_at": {
           "collation": null,
@@ -158156,11 +158243,21 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 5
+          "ordinalPosition": 7
         }
       },
       "comment": "Junction table linking story posts to stories. One post per story.",
       "foreignKeys": {
+        "fk_story_posts__prompt_version": {
+          "columns": ["prompt_version_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (prompt_version_id) REFERENCES classifier_prompt_versions(id) ON DELETE RESTRICT",
+          "onDelete": "RESTRICT",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "classifier_prompt_versions",
+          "validated": true
+        },
         "story_posts_initiated_by_id_fkey": {
           "columns": ["initiated_by_id"],
           "deferrable": false,
@@ -158222,6 +158319,30 @@
           ],
           "live": true,
           "predicate": "(initiated_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_story_posts__prompt_version_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_story_posts__prompt_version_id ON public.story_posts USING btree (prompt_version_id) WHERE (prompt_version_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "prompt_version_id",
+              "descending": false,
+              "expression": "prompt_version_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(prompt_version_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,

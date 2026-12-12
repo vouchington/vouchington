@@ -16,6 +16,8 @@ export interface RecordAiUsageOptions {
   /** Milliseconds from the request leaving to the response body being read, when measured. */
   latencyMs?: number | null
   agentSlug: string
+  promptVersionId?: string
+  resolvedModel?: string
   /** `anthropic`, `openai` or `typesafe`; the `ai_model_providers` finite set guards the column. */
   provider: string
   /** How the call reached the provider (direct API, or the typesafe jev transport). */
@@ -83,6 +85,8 @@ async function insertAiUsage(options: RecordAiUsageOptions, tierId: string): Pro
       community_id,
       post_id,
       classifier_run_identity_id,
+      prompt_version_id,
+      resolved_model,
       agent_slug,
       model_provider,
       provider_transport,
@@ -103,6 +107,8 @@ async function insertAiUsage(options: RecordAiUsageOptions, tierId: string): Pro
       ${communityId ?? null},
       ${postId ?? null},
       ${classifierRunId ?? null},
+      ${options.promptVersionId ?? null},
+      ${options.resolvedModel ?? null},
       ${agentSlug},
       ${provider},
       ${transport},

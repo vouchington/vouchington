@@ -15,3 +15,14 @@ export async function insertTestPostStory(
 export async function deleteTestPostStory(postId: string): Promise<void> {
   await write(sql`/* deleteTestPostStory */ DELETE FROM story_posts WHERE post_id = ${postId}`)
 }
+
+export async function readStoryPostGeneration(postId: string) {
+  const { rows } = await write<{
+    prompt_version_id: string | null
+    resolved_model: string | null
+  }>(sql`
+    /* readStoryPostGeneration */
+    SELECT prompt_version_id, resolved_model FROM story_posts WHERE post_id = ${postId}
+  `)
+  return rows[0]
+}

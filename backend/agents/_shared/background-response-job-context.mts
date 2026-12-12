@@ -4,6 +4,8 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 export interface JobBackgroundResponse {
   responseId: string
   agentSlug: string
+  promptVersionId?: string
+  resolvedModel?: string
   communityId: string | null
   postId: string | null
   createdAt: string
