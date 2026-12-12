@@ -610,6 +610,8 @@ CREATE INDEX IF NOT EXISTS idx_post_slugs__post_id__id_desc
 ON post_slugs (post_id, id DESC)
 INCLUDE (slug);
 
+CREATE INDEX IF NOT EXISTS idx_post_slugs__post_id_slug ON post_slugs (post_id, slug);
+
 COMMENT ON TABLE post_slugs IS 'URL slugs for posts. The most recently created slug is canonical; older slugs redirect.';
 COMMENT ON COLUMN post_slugs.post_id IS 'The post this slug belongs to.';
 COMMENT ON COLUMN post_slugs.slug IS 'URL-safe lowercase slug, unique across all posts.';

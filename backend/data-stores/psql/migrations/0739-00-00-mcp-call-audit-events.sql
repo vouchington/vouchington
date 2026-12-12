@@ -101,10 +101,6 @@ CREATE INDEX IF NOT EXISTS idx_copyright_decision_rationales__noncase_retention
 ON copyright_decision_rationales (id)
 WHERE copyright_notice_id IS NULL;
 
-CREATE OR REPLACE TRIGGER trigger_copyright_decision_rationales_immutable
-BEFORE UPDATE OR DELETE ON copyright_decision_rationales
-FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence();
-
 COMMENT ON TABLE copyright_decision_rationales IS 'Encrypted rationale for an admitted legal MCP decision attempt, retained with a concrete legal case, intake, review or account independently of the short security audit. A later tool failure does not turn this attempted decision into a completed one.';
 COMMENT ON COLUMN copyright_decision_rationales.copyright_notice_id IS 'Copyright case whose decision this rationale accompanies.';
 COMMENT ON COLUMN copyright_decision_rationales.copyright_notice_email_intake_receipt_id IS 'Email intake that had not yet been admitted to a copyright case.';

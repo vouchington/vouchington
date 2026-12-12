@@ -6,7 +6,7 @@ import {
   unsuspendTestUser,
   setPostDeletedForTest,
   overrideDynamicConfigFieldsForTest,
-  insertLegacyContributionAdmissionConsumptionForTest,
+  insertContributionAdmissionConsumptionForTest,
 } from '@voucha/test-helpers'
 import { callRejectedMcpTool, callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
 import {
@@ -94,7 +94,7 @@ describe('post MCP write guards — real services', () => {
       discussion_plus_short_limit: 1,
     })
     try {
-      await insertLegacyContributionAdmissionConsumptionForTest({
+      await insertContributionAdmissionConsumptionForTest({
         actorId: user.id,
         source: 'discussion',
       })

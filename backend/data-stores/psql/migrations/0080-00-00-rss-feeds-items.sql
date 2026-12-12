@@ -936,6 +936,17 @@ CREATE INDEX IF NOT EXISTS idx_rss_feed_items__story_id__id__url_id
 ALTER INDEX idx_rss_feed_items__story_id__id__url_id
   ATTACH PARTITION rss_feed_items_default_story_id_id_url_id_idx;
 
+CREATE INDEX IF NOT EXISTS rss_feed_items_default_story_id_deleted_at_id_idx
+  ON rss_feed_items_default (story_id, deleted_at, id)
+  WHERE story_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_rss_feed_items__story_id__deleted_at__id
+  ON ONLY rss_feed_items (story_id, deleted_at, id)
+  WHERE story_id IS NOT NULL;
+
+ALTER INDEX idx_rss_feed_items__story_id__deleted_at__id
+  ATTACH PARTITION rss_feed_items_default_story_id_deleted_at_id_idx;
+
 -- Story suppression compares publication tuples independently of the page cursor.
 -- ID order alone can rescan older siblings for every chronologically ingested member.
 CREATE INDEX IF NOT EXISTS idx_rss_feed_items__story_id__published_at__id

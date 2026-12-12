@@ -7,7 +7,6 @@ import {
   executeTestAdmittedPost,
   getContributionAdmissionConsumptionModeForTest,
   insertContributionAdmissionReservationForTest,
-  insertLegacyContributionAdmissionConsumptionForTest,
   stopTestQueryCapture,
 } from '@voucha/test-helpers'
 import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
@@ -271,23 +270,5 @@ describe('contribution admission capacity status', () => {
         execute: executeTestAdmittedPost,
       }),
     ).rejects.toMatchObject({ code: 'CONTRIBUTION_QUOTA_EXCEEDED', status: 429 })
-  })
-
-  it('treats an old writer row without a mode as all-window consumption', async () => {
-    const user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
-    await insertLegacyContributionAdmissionConsumptionForTest({
-      actorId: user.id,
-      source: 'discussion',
-    })
-
-    await expect(
-      getContributionAdmissionCapacityStatus(user.id, 'discussion', {
-        ...policy(1, -1),
-        global: {
-          short: { limit: 1, windowSeconds: 3_600 },
-          daily: { limit: -1, windowSeconds: 86_400 },
-        },
-      }),
-    ).resolves.toMatchObject({ allowed: false, reason: 'global_limit' })
   })
 })

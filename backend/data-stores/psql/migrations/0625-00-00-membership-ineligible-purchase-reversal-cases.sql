@@ -120,7 +120,6 @@ CREATE TABLE IF NOT EXISTS membership_ineligible_purchase_reversal_cases (
   CHECK (period_ends_at >= period_started_at)
 );
 
-ALTER TABLE moderator_actions DROP CONSTRAINT IF EXISTS fk_moderator_actions__ineligible_purchase_reversal_case_id;
 ALTER TABLE moderator_actions ADD CONSTRAINT fk_moderator_actions__ineligible_purchase_reversal_case_id
   FOREIGN KEY (membership_ineligible_purchase_reversal_case_id)
   REFERENCES membership_ineligible_purchase_reversal_cases (id)

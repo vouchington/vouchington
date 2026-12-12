@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS post_admission_quota_consumptions (
   actor_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   source contribution_policy_sources NOT NULL,
   committed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  consumption_mode post_admission_quota_consumption_modes NOT NULL DEFAULT 'all_windows'
+  consumption_mode post_admission_quota_consumption_modes NOT NULL
     CHECK (consumption_mode IN ('all_windows', 'daily_only'))
 );
 
@@ -21,4 +21,4 @@ COMMENT ON COLUMN post_admission_quota_consumptions.reservation_id IS 'Admission
 COMMENT ON COLUMN post_admission_quota_consumptions.actor_user_id IS 'Actor whose contribution quota was consumed.';
 COMMENT ON COLUMN post_admission_quota_consumptions.source IS 'Contribution-policy source whose quota was consumed.';
 COMMENT ON COLUMN post_admission_quota_consumptions.committed_at IS 'Clock timestamp at which the quota-consuming admission committed.';
-COMMENT ON COLUMN post_admission_quota_consumptions.consumption_mode IS 'Whether this consumption participates in all policy windows or daily windows only; the default preserves old writers as all-window consumption.';
+COMMENT ON COLUMN post_admission_quota_consumptions.consumption_mode IS 'Whether this consumption participates in all policy windows or daily windows only.';

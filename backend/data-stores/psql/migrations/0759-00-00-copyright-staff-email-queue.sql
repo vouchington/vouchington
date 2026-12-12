@@ -25,7 +25,7 @@ COMMENT ON COLUMN copyright_notice_email_intake_queue_states.is_awaiting_review 
 COMMENT ON COLUMN copyright_notice_email_intake_queue_states.has_failed_rejection_reply IS 'The rejection delivery work item currently failed or bounced.';
 COMMENT ON COLUMN copyright_notice_email_intake_queue_states.has_failed_information_reply IS 'The request for more information currently failed or bounced.';
 
--- Bootstrap backfill and the explain-analyze seed derive starting facts from the same relations.
+-- The explain-analyze seed derives starting facts from the live intake records.
 -- This repeats the writers' eligibility logic and MUST match it: the writers in
 -- staff-email-queue-writes.mts and the services that call them (approval, legal process,
 -- correspondence review, delivery failure and bounce, receipt erasure, evidence unlink) own the
@@ -49,16 +49,6 @@ JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
 LEFT JOIN copyright_notice_email_intake_notice_links link ON link.copyright_notice_email_intake_id = intake.id
 WHERE intake_ids IS NULL OR intake.id = ANY(intake_ids)
 $$;
-
--- The fixed migration backfills existing live intakes once. A rolling deploy or rollback leaves
--- instances that do not maintain the projection, so the copyright action reconcile `email_queue`
--- stage re-derives it from this function on a schedule.
-INSERT INTO copyright_notice_email_intake_queue_states (
-  id, received_at, is_visible, is_awaiting_review, has_failed_rejection_reply, has_failed_information_reply
-)
-SELECT id, received_at, is_visible, is_awaiting_review, has_failed_rejection_reply, has_failed_information_reply
-FROM fn_copyright_email_intake_queue_facts(NULL)
-ON CONFLICT (id) DO NOTHING;
 
 CREATE INDEX idx_copyright_notice_email_intake_queue_states__received_id
   ON copyright_notice_email_intake_queue_states (received_at, id)

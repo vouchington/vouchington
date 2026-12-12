@@ -104042,9 +104042,9 @@
         },
         "consumption_mode": {
           "collation": null,
-          "comment": "Whether this consumption participates in all policy windows or daily windows only; the default preserves old writers as all-window consumption.",
+          "comment": "Whether this consumption participates in all policy windows or daily windows only.",
           "dataType": "post_admission_quota_consumption_modes",
-          "defaultExpression": "'all_windows'::post_admission_quota_consumption_modes",
+          "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
           "identity": null,

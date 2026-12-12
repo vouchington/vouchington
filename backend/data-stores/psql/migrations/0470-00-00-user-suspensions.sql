@@ -31,9 +31,6 @@ COMMENT ON COLUMN user_suspensions.lifted_by_id IS 'Who lifted the suspension.';
 
 -- FK from moderation_appeals to user_suspensions: wired here because user_suspensions is created after moderation_appeals.
 ALTER TABLE moderation_appeals
-  DROP CONSTRAINT IF EXISTS fk_moderation_appeals__user_suspension_id;
-
-ALTER TABLE moderation_appeals
   ADD CONSTRAINT fk_moderation_appeals__user_suspension_id
     FOREIGN KEY (user_suspension_id)
     REFERENCES user_suspensions (id)

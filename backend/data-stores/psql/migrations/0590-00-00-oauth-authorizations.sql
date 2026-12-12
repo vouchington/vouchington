@@ -1,7 +1,5 @@
 -- Shared browser/native OAuth authorization broker for Facebook, X, GitHub, LinkedIn, Microsoft, and Google.
 
--- This table was not deployed by an earlier migration. A branch-local database that ran the
--- pre-launch 0582 draft must be rebuilt rather than silently retaining that superseded schema.
 CREATE TABLE oauth_authorizations (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
   provider oauth_authorization_providers NOT NULL CHECK (provider IN ('facebook', 'x', 'github', 'linkedin', 'microsoft', 'google')),
