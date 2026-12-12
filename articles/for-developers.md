@@ -22,9 +22,9 @@ Performance-critical paths run in Rust via the `@jongleberry/vurst-*` N-API pack
 
 ### PostgreSQL + pgvector
 
-PostgreSQL handles the relational data model (users, posts, experiences, trust scores) with RANGE partitioning on UUIDv7 keys for time-series query optimization. pgvector powers similarity search for the AI chat feature, embedding structured experiences and reviews for retrieval-augmented generation.
+PostgreSQL handles the relational data model (users, posts, experiences, trust scores) with RANGE partitioning on UUIDv7 keys for time-series query optimization.
 
-Materialized views handle expensive aggregations (approval rates, failure rates, decay-ranked referral links) with scheduled refreshes rather than real-time computation. This keeps read-heavy pages fast without complex caching logic.
+The topic experience summary groups recent public reports by outcome. It uses a limited sample, so counts may cover only part of a topic’s history.
 
 ### Cloudflare Workers
 
@@ -36,15 +36,9 @@ The project avoids CPU-intensive JavaScript packages where Rust alternatives exi
 
 ## Structured Data via API
 
-Voucha exposes structured data through its API. Credit card approval rates, hardware failure rates, AI tool switch patterns — the aggregate data that powers the consumer-facing product is accessible programmatically.
+Use `GET /api/v1/topics/:idOrSlug/experience-summary` to show reported outcomes for a topic. The response includes `experience_summary.outcome_counts` and `experience_summary.free_form_count`. Pending outcomes are excluded from the counts.
 
-What you can build with it:
-
-- **Comparison widgets** for your own review site or blog
-- **Automated alerts** for approval rate changes on cards you're tracking
-- **Data visualizations** of reliability trends across product categories
-- **Research tools** that combine Voucha data with other data sources
-- **Recommendation engines** that factor in community trust signals
+For example, a card page can show how many reports describe approvals or denials. Label these as counts of reports. They don’t predict an individual applicant’s chances.
 
 ## RSS-First Architecture
 
@@ -70,19 +64,6 @@ The mechanism:
 
 For developers building news aggregation or content curation tools, domain trust scores provide a community-verified quality signal that pure engagement metrics don't offer.
 
-## Trust-Filtered AI
-
-Voucha's AI chat feature is grounded in community-verified data, not raw internet text. The RAG pipeline retrieves structured experiences and trust-scored reviews, filtered by the trust system, to provide responses that reflect what trusted community members have actually experienced.
-
-This is a different approach from general-purpose AI search:
-
-- Responses cite specific experiences with contributor trust levels
-- Aggregate statistics come with confidence intervals
-- The social graph influences which data the AI prioritizes in responses
-- Low-trust content is deprioritized in retrieval
-
-For developers interested in trust-filtered RAG architectures, this is an implementation of the principle that retrieval quality matters more than generation quality. The AI is only as good as the data it retrieves.
-
 ## Open Standards Mindset
 
 Voucha is built on open standards where they exist:
@@ -104,6 +85,6 @@ Beyond using the platform as consumers (hardware and AI tool decisions are the m
 - **Consume RSS feeds** — Follow topics and contributors through standard feed readers
 - **Study the patterns** — The trust-weighted, structured-data approach to aggregating reviews is an interesting engineering problem with applications well beyond product reviews
 
-If you're building anything involving user-generated content, trust systems, or structured data aggregation, the patterns Voucha implements — decay-ranked scoring, social graph prioritization, confidence-interval aggregation, contributor trust tiers — are worth a look.
+If you're building anything involving user-generated content, trust systems, or structured data aggregation, the patterns Voucha implements — decay-ranked scoring, social graph prioritization, contributor trust tiers — are worth a look.
 
 The code reflects real engineering tradeoffs in a production system. The data is real, contributed by real users making real purchase decisions.
