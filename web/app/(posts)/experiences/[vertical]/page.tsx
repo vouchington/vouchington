@@ -54,7 +54,8 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
   })
   const templateKey = findExperienceTemplateForGuide(slug)
   const createHref =
-    templateKey && `/experiences/create?${new URLSearchParams({ template: templateKey })}`
+    copy.cardLinks?.create ??
+    (templateKey && `/experiences/create?${new URLSearchParams({ template: templateKey })}`)
   const shareHref = createHref && (user ? createHref : buildLoginHref({ next: createHref }))
 
   return (
@@ -93,10 +94,10 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
               variant='outline'
             >
               <Link
-                href='/experiences'
+                href={copy.cardLinks?.guide ?? '/experiences'}
                 prefetch={false}
               >
-                {copy.browse}
+                {copy.cardLinks?.label ?? copy.browse}
               </Link>
             </Button>
           </div>

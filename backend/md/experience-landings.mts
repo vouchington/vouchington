@@ -35,6 +35,11 @@ app.route('/md/experiences/:vertical').get((ctx: Context) => {
     url: new URL(experienceLandingPath(slug), siteOrigin).href,
     language: locale,
   })
+  const actions = copy.cardLinks
+    ? `[${copy.cardLinks.label}](${new URL(copy.cardLinks.guide, siteOrigin).href})
+
+[${copy.cardLinks.share}](${new URL(copy.cardLinks.create, siteOrigin).href})`
+    : `[${copy.browse}](${new URL('/experiences', siteOrigin).href})`
   const markdown = `${frontmatter}
 
 # ${copy.title}
@@ -56,7 +61,7 @@ ${copy.privacy}
 
 ${copy.example}
 
-[${copy.browse}](${new URL('/experiences', siteOrigin).href})
+${actions}
 `
 
   ctx.set('Cache-Control', 'public')

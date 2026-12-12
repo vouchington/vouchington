@@ -60,6 +60,7 @@ describe('static pages sitemap', () => {
       '/rewards-program-statuses',
       '/videos',
       '/experiences/credit-cards',
+      '/experiences/credit-card-data-points',
       '/experiences/bank-accounts',
       '/experiences/airline-loyalty',
       '/experiences/universities',

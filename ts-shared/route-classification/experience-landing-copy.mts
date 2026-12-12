@@ -1,9 +1,19 @@
-import type { ExperienceLandingSlug } from './experience-landings.mts'
+import {
+  CREDIT_CARD_DATA_POINTS_SLUG,
+  experienceLandingPath,
+  type ExperienceLandingSlug,
+} from './experience-landings.mts'
 import { experienceLandingTitleKey } from './experience-landing-titles.mts'
 
 export const EXPERIENCE_EXPLAINER_PATH = '/article/experiences-explained'
 
 const VERTICAL_KEYS = {
+  [CREDIT_CARD_DATA_POINTS_SLUG]: {
+    description: 'shared.experienceLanding.creditCardDataPoints.description',
+    details: 'shared.experienceLanding.creditCardDataPoints.details',
+    outcome: 'shared.experienceLanding.creditCardDataPoints.outcome',
+    example: 'shared.experienceLanding.creditCardDataPoints.example',
+  },
   'credit-cards': {
     description: 'shared.experienceLanding.creditCards.description',
     details: 'shared.experienceLanding.creditCards.details',
@@ -51,6 +61,15 @@ const VERTICAL_KEYS = {
 export function experienceLandingCopy(slug: ExperienceLandingSlug, t: (key: string) => string) {
   const keys = VERTICAL_KEYS[slug]
   return {
+    cardLinks:
+      slug === CREDIT_CARD_DATA_POINTS_SLUG
+        ? {
+            guide: experienceLandingPath('credit-cards'),
+            label: t(experienceLandingTitleKey('credit-cards')),
+            create: '/experiences/create?template=credit_card',
+            share: t('shared.experienceLanding.shared.share'),
+          }
+        : undefined,
     title: t(experienceLandingTitleKey(slug)),
     description: t(keys.description),
     whatIsExperience: t('shared.experienceLanding.shared.whatIsExperience'),

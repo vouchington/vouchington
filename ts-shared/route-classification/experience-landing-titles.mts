@@ -1,6 +1,7 @@
-import type { ExperienceLandingSlug } from './experience-landings.mts'
+import { CREDIT_CARD_DATA_POINTS_SLUG, type ExperienceLandingSlug } from './experience-landings.mts'
 
 const TITLE_KEYS = {
+  [CREDIT_CARD_DATA_POINTS_SLUG]: 'shared.experienceLanding.creditCardDataPoints.title',
   'credit-cards': 'shared.experienceLanding.creditCards.title',
   'bank-accounts': 'shared.experienceLanding.bankAccounts.title',
   'airline-loyalty': 'shared.experienceLanding.airlineLoyalty.title',
