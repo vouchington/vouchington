@@ -49,16 +49,26 @@ async function getHierarchyPage(
   const { limit } = topicHierarchyPaginationParser.parse(pagination, getPaginationLimits())
   const parents = direction === 'parents'
   const query = parents
-    ? sql`/* getTopicParentIdPage */ SELECT object_id AS id FROM relation__topic__parent__topic
-        WHERE subject_id = ${topicId} AND deleted_at IS NULL`
-    : sql`/* getTopicChildIdPage */ SELECT subject_id AS id FROM relation__topic__parent__topic
-        WHERE object_id = ${topicId} AND deleted_at IS NULL`
+    ? sql`/* getTopicParentIdPage */ SELECT object_id AS id FROM relation__topic__parent__topic r
+        JOIN topics t ON t.id = r.object_id
+        WHERE r.subject_id = ${topicId} AND r.deleted_at IS NULL
+          AND t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL`
+    : sql`/* getTopicChildIdPage */ SELECT subject_id AS id FROM relation__topic__parent__topic r
+        JOIN topics t ON t.id = r.subject_id
+        WHERE r.object_id = ${topicId} AND r.deleted_at IS NULL
+          AND t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL`
   if (afterId)
     query.append(parents ? sql` AND object_id > ${afterId}` : sql` AND subject_id > ${afterId}`)
   query.append(sql` ORDER BY id ASC LIMIT ${limit + 1}`)
   const count = parents
-    ? sql`/* countTopicParents */ SELECT count(*) AS total FROM relation__topic__parent__topic WHERE subject_id = ${topicId} AND deleted_at IS NULL`
-    : sql`/* countTopicChildren */ SELECT count(*) AS total FROM relation__topic__parent__topic WHERE object_id = ${topicId} AND deleted_at IS NULL`
+    ? sql`/* countTopicParents */ SELECT count(*) AS total FROM relation__topic__parent__topic r
+        JOIN topics t ON t.id = r.object_id
+        WHERE r.subject_id = ${topicId} AND r.deleted_at IS NULL
+          AND t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL`
+    : sql`/* countTopicChildren */ SELECT count(*) AS total FROM relation__topic__parent__topic r
+        JOIN topics t ON t.id = r.subject_id
+        WHERE r.object_id = ${topicId} AND r.deleted_at IS NULL
+          AND t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL`
   const { rows } = await read<{ id: string }>(query, undefined, options)
   const totals = await read<{ total: string }>(count, undefined, options)
   const ids = rows.slice(0, limit).map(row => row.id)

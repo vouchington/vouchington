@@ -1,3 +1,4 @@
+import { softDeleteTopic } from '@voucha/test-helpers/entities/topics/deletion'
 import { createTestTopic, createTestUser } from '@voucha/test-helpers'
 import {
   insertEntityRelation,
@@ -16,22 +17,23 @@ describe('topic hierarchy', () => {
     async direction => {
       const user = await createTestUser()
       const topic = await createTestTopic({ user })
-      const ids = (await Promise.all(Array.from({ length: 3 }, () => createTestTopic({ user }))))
+      const ids = (await Promise.all(Array.from({ length: 4 }, () => createTestTopic({ user }))))
         .map(t => t.id)
         .toSorted()
       const endpoints = (id: string): [string, string] =>
         direction === 'parents' ? [topic.id, id] : [id, topic.id]
       for (const id of ids.toReversed()) await insertEntityRelation(relation, ...endpoints(id))
       await softDeleteEntityRelationTest(relation, ...endpoints(ids[1]!))
+      await softDeleteTopic(ids[0]!, user.id)
       const page = direction === 'parents' ? getTopicParentsPage : getTopicChildrenPage
       const restore = overrideDynamicConfigFieldsForTest(paginationConfig, { max_limit: 1 })
       try {
         const first = await page(topic.id, { limit: 100 })
-        expect(first.results.map(t => t.id)).toEqual([ids[0]])
+        expect(first.results.map(t => t.id)).toEqual([ids[2]])
         expect(first.total_count).toBe(2)
         expect(first.page_info.has_next_page).toBe(true)
         const last = await page(topic.id, { after: first.page_info.end_cursor! })
-        expect(last.results.map(t => t.id)).toEqual([ids[2]])
+        expect(last.results.map(t => t.id)).toEqual([ids[3]])
         expect(last.total_count).toBe(2)
         expect(last.page_info).toMatchObject({ has_next_page: false, end_cursor: null })
       } finally {
