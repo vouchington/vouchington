@@ -1,6 +1,6 @@
 import type http from 'node:http'
 import { assertBackendSessionJwtConfiguration } from '@services/jwt-session/configuration'
-import { assertVertexEnvironment } from '@services/embeddings/vertex'
+import { assertVertexEnvironment } from '@modules/vertex'
 import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 import { shouldRejectPlaywrightTest } from './boot-guards.mts'
 

@@ -14,7 +14,7 @@ import {
 import { federationCredentialsProvider } from '../backend/modules/aws/federation-credentials.mts'
 import { EMBEDDING_DIMENSION } from '../backend/services/embeddings/config.mts'
 import { createEmbedding } from '../backend/services/embeddings/single/request.mts'
-import { assertVertexEnvironment } from '../backend/services/embeddings/vertex.mts'
+import { assertVertexEnvironment } from '../backend/modules/vertex/index.mts'
 import {
   downloadGcsObject,
   listGcsOutputs,
@@ -218,7 +218,7 @@ describe('dev fake Vertex', () => {
   })
 
   it('preloads fake Vertex only in non-deployed unconfigured processes and wires dev/service-window', async () => {
-    const probe = `import { assertVertexEnvironment } from './backend/services/embeddings/vertex.mts';
+    const probe = `import { assertVertexEnvironment } from './backend/modules/vertex/index.mts';
 try { assertVertexEnvironment(); console.log('ok:' + process.env.VERTEX_PROJECT_ID) }
 catch (err) { console.log('err:' + err.message) }`
 

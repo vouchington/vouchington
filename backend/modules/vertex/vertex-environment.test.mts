@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { assertVertexEnvironment } from './vertex.mts'
+import { assertVertexEnvironment } from './index.mts'
 
 const REQUIRED = [
   'VERTEX_PROJECT_ID',

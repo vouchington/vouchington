@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
-import { requireVertexEnvironment } from '@services/embeddings/vertex'
+import { requireVertexEnvironment } from '@modules/vertex'
 import { googleRequest } from './google-http.mts'
 import { gcsUploadTimeoutMs } from './gcs-upload-timeout.mts'
 
