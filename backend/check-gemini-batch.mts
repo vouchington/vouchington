@@ -6,8 +6,7 @@ import { installFakeVertex } from '../dev/fake-vertex.mts'
 import { shutdownDataStoresForOneOffCommand } from '@data-stores/graceful-shutdown'
 import { submitGeminiTextBatch, pollGeminiTextBatch } from '@services/embeddings-batch/gemini-text'
 
-async function main() {
-  const model = process.argv[2]
+export async function checkGeminiBatch(model: string | undefined) {
   if (!model) throw new Error('Pass the Gemini model to check')
   const restore = installFakeVertex()
   try {
@@ -28,8 +27,9 @@ async function main() {
     if (!job.results) throw new Error('Fake Vertex job did not complete')
     for await (const row of job.results) {
       if ('error' in row) throw new Error('Fake Vertex rejected a row', { cause: row.error })
-      console.log(row.key, row.result.output, row.result.serviceTier, row.result.usage)
+      return row.result
     }
+    throw new Error('Fake Vertex returned no rows')
   } finally {
     restore()
   }
@@ -37,7 +37,7 @@ async function main() {
 
 if (import.meta.main) {
   try {
-    await main()
+    console.log(await checkGeminiBatch(process.argv[2]))
   } finally {
     await shutdownDataStoresForOneOffCommand()
   }

@@ -180,6 +180,9 @@ importers:
         specifier: workspace:^
         version: link:api
     devDependencies:
+      '@services/ai-usage':
+        specifier: workspace:^
+        version: link:services/ai-usage
       '@types/bun':
         specifier: ^1.4.5
         version: 1.4.5
