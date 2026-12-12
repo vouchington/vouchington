@@ -56,6 +56,7 @@
   },
   "dependencies": {
     "@data-stores/graceful-shutdown": "workspace:^",
+    "@services/embeddings-batch": "workspace:^",
     "@services/moderation-appeals": "workspace:^",
     "@services/referral-program-link-validations": "workspace:^",
     "@voucha/api": "workspace:^"

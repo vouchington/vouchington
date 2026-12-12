@@ -167,6 +167,9 @@ importers:
       '@data-stores/graceful-shutdown':
         specifier: workspace:^
         version: link:data-stores/graceful-shutdown
+      '@services/embeddings-batch':
+        specifier: workspace:^
+        version: link:services/embeddings-batch
       '@services/moderation-appeals':
         specifier: workspace:^
         version: link:services/moderation-appeals
@@ -6743,6 +6746,9 @@ importers:
       '@queues/gemini-embeddings-batch':
         specifier: workspace:^
         version: link:../../queues/gemini-embeddings-batch
+      '@services/ai-usage':
+        specifier: workspace:^
+        version: link:../ai-usage
       '@services/communities':
         specifier: workspace:^
         version: link:../communities

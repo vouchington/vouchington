@@ -43,6 +43,7 @@
     "backend": {
       "entry": [
         "dev.mts",
+        "check-gemini-batch.mts!",
         // Passed to dependency-cruiser by the Vitest setup reachability test.
         "dependency-cruiser-rules/__tests__/fixtures/setup-reachability/route-setup.mts",
       ],
