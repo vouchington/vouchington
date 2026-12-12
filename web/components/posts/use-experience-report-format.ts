@@ -38,7 +38,7 @@ export function useExperienceReportFormat({
     data.topic_template_key === undefined
       ? templateKey
       : toBuiltInExperienceTemplateKey(data.topic_template_key)
-  const [droppedTemplateTopicId, setDroppedTemplateTopicId] = useState<string | null>(null)
+  const [templateDropped, setTemplateDropped] = useState(false)
   const formatDrafts = useRef(new Map<BuiltInExperienceTemplateKey | null, StructuredDataState>())
   const prefersFreeForm = useRef(savedExperience?.experience_template_key === null)
   const savedData = savedExperience?.structured_data as StructuredDataState | undefined
@@ -85,15 +85,19 @@ export function useExperienceReportFormat({
       profile,
       prefersFreeForm.current,
     )
-    setDroppedTemplateTopicId(id && templateKey && !selected.templateKey ? id : null)
-    if (id) onTemplateChange(selected.templateKey)
+    if (id) {
+      if (selected.data.topic_template_key) setTemplateDropped(false)
+      else if (templateKey) setTemplateDropped(true)
+      onTemplateChange(selected.templateKey)
+    }
     onChange({ ...selected.data, primary_topic_type: topic?.topic_type })
   }
 
   return {
     topicTemplateKey,
     retainedTemplateKey,
-    showFreeFormNotice: droppedTemplateTopicId === tags[0] && !templateKey && !retainedTemplateKey,
+    showFreeFormNotice:
+      templateDropped && tags.length > 0 && !topicTemplateKey && !retainedTemplateKey,
     hideAttempt: sameSavedReport && savedData?.attempt == null,
     hideDate: sameSavedReport && savedData?.application_date == null,
     changeReportFormat,

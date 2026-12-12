@@ -20,40 +20,30 @@ vi.mock(
         onChange: (id: string, name: string, topic?: { experience_template_key: string }) => void
       }) => (
         <div>
-          <button
-            type='button'
-            onClick={() => onChange('', 'New')}
-          >
-            {id} edit
-          </button>
-          <button
-            type='button'
-            onClick={() =>
-              onChange('new-card', 'New card', { experience_template_key: 'credit_card' })
-            }
-          >
-            {id} same
-          </button>
-          <button
-            type='button'
-            onClick={() => onChange('bank', 'Bank', { experience_template_key: 'bank_account' })}
-          >
-            {id} bank
-          </button>
-          <button
-            type='button'
-            onClick={() => onChange('hiking', 'Hiking')}
-          >
-            {id} untemplated
-          </button>
-          <button
-            type='button'
-            onClick={() =>
-              onChange('university', 'University', { experience_template_key: 'university' })
-            }
-          >
-            {id} different
-          </button>
+          {(
+            [
+              ['edit', '', 'New'],
+              ['same', 'new-card', 'New card', 'credit_card'],
+              ['bank', 'bank', 'Bank', 'bank_account'],
+              ['untemplated', 'hiking', 'Hiking'],
+              ['another untemplated', 'cycling', 'Cycling'],
+              ['different', 'university', 'University', 'university'],
+            ] as const
+          ).map(([label, topicId, name, template]) => (
+            <button
+              key={label}
+              type='button'
+              onClick={() =>
+                onChange(
+                  topicId,
+                  name,
+                  template ? { experience_template_key: template } : undefined,
+                )
+              }
+            >
+              {id} {label}
+            </button>
+          ))}
         </div>
       ),
     }) as typeof import('../topic-autocomplete'),
@@ -203,17 +193,21 @@ describe('experience primary topic replacement', () => {
     render(<GuideForm />)
     expect(screen.getByText('University')).toBeVisible()
     expect(screen.queryByLabelText('Attempt')).not.toBeInTheDocument()
+    const notice = screen.getByRole('status')
+    expect(notice).toBeEmptyDOMElement()
     fireEvent.click(screen.getByText('experience-primary-topic untemplated'))
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'This topic only accepts free-form experiences.',
-    )
+    expect(notice).toHaveTextContent('This topic only accepts free-form experiences.')
     expect(screen.getByLabelText('What happened?')).toBeVisible()
+    fireEvent.click(screen.getByText('experience-primary-topic edit'))
+    expect(notice).toBeEmptyDOMElement()
+    fireEvent.click(screen.getByText('experience-primary-topic another untemplated'))
+    expect(screen.getByRole('status')).toBe(notice)
+    expect(notice).toHaveTextContent('This topic only accepts free-form experiences.')
     fireEvent.click(screen.getByText('experience-primary-topic edit'))
     fireEvent.click(screen.getByText('experience-primary-topic different'))
     expect(screen.getByLabelText('Report format')).toHaveValue('university')
-    expect(
-      screen.queryByText('This topic only accepts free-form experiences.'),
-    ).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toBe(notice)
+    expect(notice).toBeEmptyDOMElement()
   })
 
   it('keeps a draft and additional tags when the replacement has the same template', () => {
