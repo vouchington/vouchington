@@ -51,7 +51,6 @@ async function generateContent(
     }
     return await response.json()
   } catch (err) {
-    callerSignal?.throwIfAborted()
     if (err instanceof ModelProviderError) throw err
     if (err instanceof VertexAuthenticationError)
       throw new ModelProviderError('client-unavailable', 'Vertex authentication failed.', {
@@ -65,7 +64,7 @@ async function generateContent(
         cause: err,
       })
     throw new ModelProviderError('connection', 'Gemini request failed.', {
-      retryClass: 'transient',
+      retryClass: 'permanent',
       ambiguousBilled: true,
       cause: err,
     })
@@ -77,7 +76,8 @@ function responseError({ status, headers }: Response): ModelProviderError {
   const retryAfterMs = parseRetryAfter(headers.get('retry-after'))
   return new ModelProviderError(errorCode(status), `Gemini returned HTTP ${status}.`, {
     status,
-    retryClass: ambiguousBilled ? 'transient' : 'permanent',
+    // A consumer may retry solely on retryClass, even when billing is uncertain.
+    retryClass: 'permanent',
     ambiguousBilled,
     ...(ambiguousBilled && retryAfterMs !== null ? { retryAfterMs } : {}),
   })

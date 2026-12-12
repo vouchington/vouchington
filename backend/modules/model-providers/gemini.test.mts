@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { GenerateJsonRequest, ToolTurnRequest } from '@vouchington/ai/providers'
 import { generateJson } from './generate.mts'
 import { generateToolTurn } from './tool-turn.mts'
@@ -8,8 +8,6 @@ import type { GeminiClient } from './google-client.mts'
 // and Chats_Tests_chats_function_calling_Vertex_AI_with_function_calling.json (Apache-2.0).
 import json from './fixtures/gemini-json.json' with { type: 'json' }
 import turn from './fixtures/gemini-function.json' with { type: 'json' }
-
-import * as rollout from './rollout.mts'
 
 const selection = { provider: 'gemini', model: 'gemini-3.5-flash' } as const
 const request: GenerateJsonRequest<unknown> = {
@@ -27,17 +25,14 @@ const request: GenerateJsonRequest<unknown> = {
 }
 
 describe('Gemini generateContent', () => {
-  beforeEach(() => {
-    vi.spyOn(rollout, 'assertGeminiEnabled').mockResolvedValue(undefined)
-  })
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
   it('requests schema-constrained JSON and bills thinking as output', async () => {
     const geminiClient = vi.fn<GeminiClient>().mockResolvedValue(json)
     const signal = new AbortController().signal
-    const result = await generateJson(selection, request, { deps: { geminiClient }, signal })
+    const result = await generateJson(
+      selection,
+      { ...request, effort: 'low' },
+      { deps: { geminiClient }, signal },
+    )
     expect(geminiClient).toHaveBeenCalledExactlyOnceWith(
       selection.model,
       {
@@ -45,6 +40,7 @@ describe('Gemini generateContent', () => {
         contents: [{ role: 'user', parts: [{ text: request.input }] }],
         generationConfig: {
           maxOutputTokens: 1024,
+          thinkingConfig: { thinkingLevel: 'LOW' },
           temperature: 0,
           responseMimeType: 'application/json',
           responseJsonSchema: request.schema,
@@ -130,6 +126,7 @@ describe('Gemini generateContent', () => {
       selection,
       {
         ...toolRequest,
+        effort: 'high',
         messages: [
           ...toolRequest.messages,
           { role: 'assistant', ...output },
@@ -138,7 +135,9 @@ describe('Gemini generateContent', () => {
       },
       { deps: { geminiClient } },
     )
+    expect(geminiClient.mock.calls[0][1]).not.toHaveProperty('generationConfig.thinkingConfig')
     expect(geminiClient.mock.calls[1][1]).toMatchObject({
+      generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH' } },
       contents: [
         { role: 'user' },
         { role: 'model', parts: [signed] },

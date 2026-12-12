@@ -25,7 +25,6 @@
   "scripts": {},
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
-    "@data-stores/valkey": "workspace:^",
     "@modules/api-egress-proxy": "workspace:^",
     "@modules/openai-utils": "workspace:^",
     "@modules/utils": "workspace:^",
