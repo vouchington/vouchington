@@ -1,4 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto'
+import { resolveCopyrightLegalHold } from '@services/copyright-notices'
+import { readCopyrightNoticeTargetIds } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
+import { insertAssessedCopyrightLegalHold } from '@voucha/test-helpers/data-stores/psql/copyright-review-target'
 import {
   createTestMembership,
   createTestUser,
@@ -197,6 +200,59 @@ describe('monthly audit history retention', () => {
     expect(await readRemainingHistoryIds(kind, ids)).not.toContain(current)
   })
 
+  it('keeps dispute history until the court hold on the second target is resolved', async () => {
+    const kind = 'review_dispute_lifecycle_changes'
+    const ids = await reserveHistoryRetentionFixtureIds(kind)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { batch_size: 2 })
+    const year = randomInt(3000, 9000)
+    const lowerBoundDate = new Date(Date.UTC(year - 3, 6, 14))
+    const upperBoundDate = new Date(lowerBoundDate.getTime() + 1)
+    const now = new Date(Date.UTC(year, 6, 15))
+    const { noticeId, historyId } = await createCopyrightDisputeFixture(lowerBoundDate, 1, 2)
+    ids.push(historyId)
+    const currentUser = await createTestUser({ administrator: true })
+    const [first, second] = await readCopyrightNoticeTargetIds(noticeId!)
+    const hold = { noticeId: noticeId!, actorUserId: currentUser.id, receivedAt: new Date() }
+    await insertAssessedCopyrightLegalHold({ ...hold, targetId: first!, resolved: true })
+    const assessmentId = await insertAssessedCopyrightLegalHold({ ...hold, targetId: second! })
+    const histories = { kinds: [kind], now, lowerBoundDate, upperBoundDate } as const
+    const limits = { batchSize: 2, maxBatches: 1 }
+    const run = () => runDataRetentionCleanup(limits, { families: ['histories'], histories })
+    expect((await run()).histories[kind].scanned).toBe(1)
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([historyId])
+    const ruling = { resolutionKind: 'dismissed', resolvedAt: new Date() } as const
+    await resolveCopyrightLegalHold({ currentUser, assessmentId, ...ruling, rationale: 'Ended' })
+    expect((await run()).histories[kind].changed).toBe(1)
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([])
+  })
+
+  it('retires history beyond the placement and target limits when notices fit', async () => {
+    const kind = 'review_dispute_lifecycle_changes'
+    const ids = await reserveHistoryRetentionFixtureIds(kind)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { batch_size: 1 })
+    const year = randomInt(3000, 9000)
+    const old = new Date(Date.UTC(year - 3, 6, 14))
+    const [unreported, multiTarget] = await Promise.all([
+      createCopyrightDisputeFixture(old, 0, 3),
+      createCopyrightDisputeFixture(new Date(old.getTime() + 1), 1, 3),
+    ])
+    ids.push(unreported.historyId, multiTarget.historyId)
+    const result = await runDataRetentionCleanup(
+      { batchSize: 2, maxBatches: 1 },
+      {
+        families: ['histories'],
+        histories: {
+          kinds: [kind],
+          now: new Date(Date.UTC(year, 6, 15)),
+          lowerBoundDate: old,
+          upperBoundDate: new Date(old.getTime() + 2),
+        },
+      },
+    )
+    expect(result.histories[kind].changed).toBe(2)
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([])
+  })
+
   it('preserves a concurrent copyright hold and resumes after the notice budget', async () => {
     const kind = 'review_dispute_lifecycle_changes'
     const ids = await reserveHistoryRetentionFixtureIds(kind)
@@ -231,7 +287,7 @@ describe('monthly audit history retention', () => {
       )
     await runRetentionWithPendingCopyrightHoldForTest(
       admin,
-      held.noticeId,
+      held.noticeId!,
       held.historyId,
       async () => {
         expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
