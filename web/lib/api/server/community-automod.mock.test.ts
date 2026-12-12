@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getCommunityAutomodRecentActions } from './community-automod'
+import { getCommunityAutomodRecentActions, getCommunityClassifierSlot } from './community-automod'
 
 const { mockGet } = vi.hoisted(() => ({
   mockGet: vi.fn<VitestLooseMock>(),
@@ -19,6 +19,14 @@ describe('community-automod server api helpers', () => {
   beforeEach(() => {
     mockGet.mockReset()
     mockGet.mockResolvedValue({ actions: [], next_cursor: null })
+  })
+
+  it('loads the classifier slot with an encoded community slug', async () => {
+    mockGet.mockResolvedValueOnce({ classifier_slot: null })
+    await expect(getCommunityClassifierSlot('my/community')).resolves.toEqual({
+      classifier_slot: null,
+    })
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/communities/my%2Fcommunity/classifier-slot')
   })
 
   it('calls GET /api/v1/communities/:idOrSlug/automod/recent-actions', async () => {

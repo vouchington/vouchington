@@ -550,6 +550,22 @@
     "code": "backend/services/jwt-session/assurance.mts:42"
   },
   {
+    "annotation": "readSlotInventory: assignments",
+    "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"],
+    "maxCount": 2,
+    "reason": "Admission needs the original assignments to choose a position or validate a move. The response reads the committed assignments to report current occupancy and move sources.",
+    "permanent": true,
+    "code": "backend/api/v1/communities/classifier-slot.mts:61-65"
+  },
+  {
+    "annotation": "readSlotInventory: entitlement",
+    "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"],
+    "maxCount": 2,
+    "reason": "The claim checks the paid entitlement in its transaction. The response rechecks after commit so an expired or replaced membership cannot appear to sponsor a community.",
+    "permanent": true,
+    "code": "backend/api/v1/communities/classifier-slot.mts:61-65"
+  },
+  {
     "annotation": "recordMcpCallAudit",
     "maxCount": null,
     "reason": "The write-ahead audit row commits before the MCP call runs and the tool_error or rate_limited follow-up row is written after the call (backend/api/mcp-audit-helpers.mts:40-62)",

@@ -32,6 +32,131 @@
       "statusCodes": [204],
       "statusKnowledge": "explicit"
     },
+    "DELETE:/api/v1/communities/:communitySlug/classifier-slot": {
+      "bodyKind": "content",
+      "hash": "f1793d88faccf75b8ba1e01353f434254ab0cdb36bda4156c759360e561c0eac",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "DELETE",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/classifier-slot",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "classifier_slot": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "active": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "blocked_reason": {
+                        "required": true,
+                        "schema": {
+                          "type": "union",
+                          "variants": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "membership_required"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "limit_reached"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "already_active"
+                            }
+                          ]
+                        }
+                      },
+                      "can_claim": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "can_move": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "can_release": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "limit": {
+                        "required": true,
+                        "schema": {
+                          "type": "number"
+                        }
+                      },
+                      "move_sources": {
+                        "required": true,
+                        "schema": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "name": {
+                                "required": true,
+                                "schema": {
+                                  "type": "string"
+                                }
+                              },
+                              "slug": {
+                                "required": true,
+                                "schema": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "owned": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "used": {
+                        "required": true,
+                        "schema": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/communities/classifier-slot.mts",
+      "statusKnowledge": "default"
+    },
     "DELETE:/api/v1/communities/:idOrSlug/ban-evasion/:userId": {
       "bodyKind": "none",
       "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0",
@@ -10330,6 +10455,131 @@
         }
       },
       "source": "backend/api/v1/communities/bans.mts",
+      "statusKnowledge": "default"
+    },
+    "GET:/api/v1/communities/:communitySlug/classifier-slot": {
+      "bodyKind": "content",
+      "hash": "f1793d88faccf75b8ba1e01353f434254ab0cdb36bda4156c759360e561c0eac",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/classifier-slot",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "classifier_slot": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "active": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "blocked_reason": {
+                        "required": true,
+                        "schema": {
+                          "type": "union",
+                          "variants": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "membership_required"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "limit_reached"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "already_active"
+                            }
+                          ]
+                        }
+                      },
+                      "can_claim": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "can_move": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "can_release": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "limit": {
+                        "required": true,
+                        "schema": {
+                          "type": "number"
+                        }
+                      },
+                      "move_sources": {
+                        "required": true,
+                        "schema": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "name": {
+                                "required": true,
+                                "schema": {
+                                  "type": "string"
+                                }
+                              },
+                              "slug": {
+                                "required": true,
+                                "schema": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "owned": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "used": {
+                        "required": true,
+                        "schema": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/communities/classifier-slot.mts",
       "statusKnowledge": "default"
     },
     "GET:/api/v1/communities/:communitySlug/invites": {
@@ -102228,6 +102478,131 @@
       "source": "backend/api/v1/communities/ai-agents.mts",
       "statusKnowledge": "default"
     },
+    "PUT:/api/v1/communities/:communitySlug/classifier-slot": {
+      "bodyKind": "content",
+      "hash": "f1793d88faccf75b8ba1e01353f434254ab0cdb36bda4156c759360e561c0eac",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "PUT",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/classifier-slot",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "classifier_slot": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "active": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "blocked_reason": {
+                        "required": true,
+                        "schema": {
+                          "type": "union",
+                          "variants": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "membership_required"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "limit_reached"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "already_active"
+                            }
+                          ]
+                        }
+                      },
+                      "can_claim": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "can_move": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "can_release": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "limit": {
+                        "required": true,
+                        "schema": {
+                          "type": "number"
+                        }
+                      },
+                      "move_sources": {
+                        "required": true,
+                        "schema": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "name": {
+                                "required": true,
+                                "schema": {
+                                  "type": "string"
+                                }
+                              },
+                              "slug": {
+                                "required": true,
+                                "schema": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "owned": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
+                      },
+                      "used": {
+                        "required": true,
+                        "schema": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/communities/classifier-slot.mts",
+      "statusKnowledge": "default"
+    },
     "PUT:/api/v1/entity-relations/:id/vote": {
       "bodyKind": "none",
       "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0",
@@ -109244,6 +109619,82 @@
           "communitySlug": "test-community"
         },
         "routeTemplate": "/api/v1/communities/:communitySlug/moderator-vacation"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/classifier-slot",
+      "bodyFile": "responses/web.communities.classifier-slot.default.json",
+      "consumers": ["web", "swift-core", "swift-ui", "dotnet-core"],
+      "id": "web.communities.classifier-slot.default",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/communities/classifier-slot.mts"],
+      "path": "/api/v1/communities/test-community/classifier-slot",
+      "pending": true,
+      "responseSchema": {
+        "hash": "adeac95d1d6397255d49b3ea8665c73457453618f4cfb0840601bb546e1a6264",
+        "key": "web.communities.classifier-slot.default"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/classifier-slot"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "PUT:/api/v1/communities/:communitySlug/classifier-slot",
+      "bodyFile": "responses/web.communities.classifier-slot.claim.json",
+      "consumers": ["web", "swift-core", "swift-ui", "dotnet-core"],
+      "id": "web.communities.classifier-slot.claim",
+      "method": "PUT",
+      "migratedFrom": ["backend/api/v1/communities/classifier-slot.mts"],
+      "path": "/api/v1/communities/test-community/classifier-slot",
+      "pending": true,
+      "requestBody": {},
+      "responseSchema": {
+        "hash": "adeac95d1d6397255d49b3ea8665c73457453618f4cfb0840601bb546e1a6264",
+        "key": "web.communities.classifier-slot.claim"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/classifier-slot"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "DELETE:/api/v1/communities/:communitySlug/classifier-slot",
+      "bodyFile": "responses/web.communities.classifier-slot.release.json",
+      "consumers": ["web", "swift-core", "swift-ui", "dotnet-core"],
+      "id": "web.communities.classifier-slot.release",
+      "method": "DELETE",
+      "migratedFrom": ["backend/api/v1/communities/classifier-slot.mts"],
+      "path": "/api/v1/communities/test-community/classifier-slot",
+      "pending": true,
+      "responseSchema": {
+        "hash": "adeac95d1d6397255d49b3ea8665c73457453618f4cfb0840601bb546e1a6264",
+        "key": "web.communities.classifier-slot.release"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/classifier-slot"
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"

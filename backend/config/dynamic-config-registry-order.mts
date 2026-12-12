@@ -20,6 +20,7 @@ export const REGISTRY_ORDER = [
   'landing-page-limits-config',
   'community-agent-prompts-config',
   'classifier-decision-limits',
+  'moderator-evals',
   'post-related-url-display-config',
   'story-related-items-config',
   'web-search-config',

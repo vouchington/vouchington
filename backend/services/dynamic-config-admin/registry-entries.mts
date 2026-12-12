@@ -40,6 +40,7 @@ import { featureFlagDynamicConfigRegistryEntries } from './registry-feature-flag
 import { operationalDynamicConfigRegistryEntries } from './registry-operational-entries.mts'
 import { policyDynamicConfigRegistryEntries } from './registry-policy-entries.mts'
 import { classifierDecisionLimitsRegistryEntry } from './registry-classifier-decision-limits-entry.mts'
+import { moderatorEvalsRegistryEntry } from './registry-moderator-evals-entry.mts'
 import { tagLimitsDynamicConfigRegistryEntries } from './registry-tag-limits-entries.mts'
 import type { DynamicConfigRegistryEntry } from '@vouchington/dynamic-config'
 import { orderDynamicConfigRegistryEntries } from './registry-order.mts'
@@ -85,6 +86,7 @@ const unorderedRegistryEntries = [
   ...externalProxyDynamicConfigRegistryEntries,
   ...tagLimitsDynamicConfigRegistryEntries,
   classifierDecisionLimitsRegistryEntry,
+  moderatorEvalsRegistryEntry,
   ...aiUsageDynamicConfigRegistryEntries,
 ] satisfies DynamicConfigRegistryEntry[]
 

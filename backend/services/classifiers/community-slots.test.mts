@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest'
+import {
+  createTestMembership,
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityMember,
+  removeTestCommunityMember,
+  updateTestMembershipExpiresAt,
+} from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { moderatorEvalsConfig } from './moderator-evals-config.mts'
+import {
+  claimCommunityClassifierSlot,
+  getCommunityClassifierSlot,
+  isCommunityClassifierEnabled,
+  releaseCommunityClassifierSlot,
+} from './community-slots.mts'
+
+async function moderatedCommunity(userId: string) {
+  const community = await insertTestCommunity({ createdById: userId })
+  await insertTestCommunityMember({ userId, communityId: community.id, role: 'owner' })
+  return community
+}
+
+describe('community classifier slots', () => {
+  it('keeps existing dispatch enabled and rejects slot writes before rollout', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: false }))
+    const user = await createTestUser()
+    const community = await moderatedCommunity(user.id)
+    expect(await isCommunityClassifierEnabled(community.id)).toBe(true)
+    expect(await claimCommunityClassifierSlot(user.id, community.id)).toBe('disabled')
+    expect(await releaseCommunityClassifierSlot(user.id, community.id)).toBe('disabled')
+    expect(await getCommunityClassifierSlot(user.id, community.id)).toMatchObject({
+      enabled: false,
+    })
+  })
+
+  it('only spends the final Plus slot once across concurrent community claims', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true, plus_slots: 1 }),
+    )
+    const user = await createTestUser()
+    await createTestMembership({ user_id: user.id })
+    const communities = [await moderatedCommunity(user.id), await moderatedCommunity(user.id)]
+    const outcomes = await Promise.all(
+      communities.map(c => claimCommunityClassifierSlot(user.id, c.id)),
+    )
+    expect(outcomes.filter(outcome => outcome === 'ok')).toHaveLength(1)
+    expect(await Promise.all(communities.map(c => isCommunityClassifierEnabled(c.id)))).toEqual(
+      outcomes.map(outcome => outcome === 'ok'),
+    )
+    expect((await getCommunityClassifierSlot(user.id, communities[0]!.id)).slots).toHaveLength(1)
+  })
+
+  it('pauses at expiry without waiting for cleanup and allows another moderator to take over', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+    const user = await createTestUser()
+    const other = await createTestUser()
+    const membership = await createTestMembership({ user_id: user.id })
+    await createTestMembership({ user_id: other.id, plan: 'pro' })
+    const community = await moderatedCommunity(user.id)
+    expect(await claimCommunityClassifierSlot(other.id, community.id)).toBe('forbidden')
+    await insertTestCommunityMember({
+      userId: other.id,
+      communityId: community.id,
+      role: 'moderator',
+    })
+    expect(await isCommunityClassifierEnabled(community.id)).toBe(false)
+    expect(await claimCommunityClassifierSlot(user.id, community.id)).toBe('ok')
+    expect(await getCommunityClassifierSlot(user.id, community.id)).toMatchObject({
+      limit: 2,
+      owned: true,
+    })
+    expect(await claimCommunityClassifierSlot(other.id, community.id)).toBe('occupied')
+    expect(await releaseCommunityClassifierSlot(other.id, community.id)).toBe('not_owned')
+    await updateTestMembershipExpiresAt(membership.id, new Date('2020-01-01T00:00:00Z'))
+    expect(await isCommunityClassifierEnabled(community.id)).toBe(false)
+    expect(await getCommunityClassifierSlot(user.id, community.id)).toMatchObject({
+      limit: 0,
+      slots: [],
+    })
+    expect(await claimCommunityClassifierSlot(other.id, community.id)).toBe('ok')
+    expect(await getCommunityClassifierSlot(other.id, community.id)).toMatchObject({
+      limit: 5,
+      owned: true,
+    })
+    expect(await releaseCommunityClassifierSlot(user.id, community.id)).toBe('not_owned')
+    expect(await isCommunityClassifierEnabled(community.id)).toBe(true)
+    await removeTestCommunityMember(community.id, other.id)
+    expect(await isCommunityClassifierEnabled(community.id)).toBe(false)
+  })
+
+  it('moves a slot at the limit, preserves it on stale moves, and releases it', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true, plus_slots: 1 }),
+    )
+    const user = await createTestUser()
+    const first = await moderatedCommunity(user.id)
+    const second = await moderatedCommunity(user.id)
+    expect(await claimCommunityClassifierSlot(user.id, first.id)).toBe('forbidden')
+    await createTestMembership({ user_id: user.id })
+    expect(await claimCommunityClassifierSlot(user.id, first.id)).toBe('ok')
+    expect(await claimCommunityClassifierSlot(user.id, second.id)).toBe('limit')
+    expect(await claimCommunityClassifierSlot(user.id, second.id, second.slug)).toBe('not_owned')
+    expect(await isCommunityClassifierEnabled(first.id)).toBe(true)
+    expect(await claimCommunityClassifierSlot(user.id, second.id, first.slug)).toBe('ok')
+    expect(await isCommunityClassifierEnabled(first.id)).toBe(false)
+    expect(await isCommunityClassifierEnabled(second.id)).toBe(true)
+    expect(await releaseCommunityClassifierSlot(user.id, second.id)).toBe('ok')
+    expect(await isCommunityClassifierEnabled(second.id)).toBe(false)
+  })
+
+  it('keeps the lowest eligible positions after a downgrade and allows paused slots to be released', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+    const user = await createTestUser()
+    await createTestMembership({ user_id: user.id, plan: 'pro' })
+    const first = await moderatedCommunity(user.id)
+    const second = await moderatedCommunity(user.id)
+    const third = await moderatedCommunity(user.id)
+    expect(await claimCommunityClassifierSlot(user.id, first.id)).toBe('ok')
+    expect(await claimCommunityClassifierSlot(user.id, second.id)).toBe('ok')
+    expect(await claimCommunityClassifierSlot(user.id, third.id)).toBe('ok')
+    expect(await releaseCommunityClassifierSlot(user.id, first.id)).toBe('ok')
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { pro_slots: 1 }))
+    expect(await isCommunityClassifierEnabled(second.id)).toBe(true)
+    expect(await isCommunityClassifierEnabled(third.id)).toBe(false)
+    expect(await getCommunityClassifierSlot(user.id, third.id)).toMatchObject({
+      owned: true,
+      active: false,
+      slots: [{ slug: second.slug, name: second.name }],
+    })
+    expect(await releaseCommunityClassifierSlot(user.id, third.id)).toBe('ok')
+    expect(await isCommunityClassifierEnabled(second.id)).toBe(true)
+  })
+})

@@ -1,0 +1,131 @@
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
+import {
+  createTestMembership,
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityMember,
+} from '@voucha/test-helpers'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+
+async function setupModerator(enabled: boolean) {
+  await moderatorEvalsConfig.waitForInitialization()
+  onTestFinished(
+    overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled, plus_slots: 1 }),
+  )
+  const moderator = await createTestUser()
+  const community = await insertTestCommunity({ createdById: moderator.id })
+  await insertTestCommunityMember({
+    communityId: community.id,
+    userId: moderator.id,
+    role: 'owner',
+  })
+  const request = createRequest()
+  await request.authenticateAs(moderator)
+  return {
+    request,
+    moderator,
+    community,
+    path: `/api/v1/communities/${community.slug}/classifier-slot`,
+  }
+}
+
+describe('community classifier slot', () => {
+  it('hides the slot and rejects both writes when moderator evals are off', async () => {
+    const { request, path } = await setupModerator(false)
+    expect((await request.get(path).expect(200)).body).toEqual({ classifier_slot: null })
+    await request.put(path).send({}).expect(404)
+    await request.delete(path).expect(404)
+  })
+
+  it('requires moderation access even for readers and paid members', async () => {
+    const { community, path } = await setupModerator(true)
+    const member = await createTestUser()
+    await createTestMembership({ user_id: member.id, plan: 'pro' })
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: member.id,
+      role: 'member',
+    })
+    const request = createRequest()
+    await request.get(path).expect(401)
+    await request.authenticateAs(member)
+    await request.get(path).expect(403)
+    await request.put(path).send({}).expect(403)
+    await request.delete(path).expect(403)
+  })
+
+  it('does not let platform administrators sponsor communities they do not moderate', async () => {
+    const { path } = await setupModerator(true)
+    const admin = await createTestUser({ administrator: true })
+    await createTestMembership({ user_id: admin.id, plan: 'plus' })
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    expect((await request.get(path).expect(200)).body).toEqual({ classifier_slot: null })
+    await request.put(path).send({}).expect(403)
+    await request.delete(path).expect(403)
+  })
+
+  it('explains why a moderator cannot spend a slot without a membership', async () => {
+    const { request, path } = await setupModerator(true)
+    const response = await request.get(path).expect(200)
+    expect(response.body.classifier_slot).toMatchObject({
+      can_claim: false,
+      can_move: false,
+      can_release: false,
+      blocked_reason: 'membership_required',
+    })
+    await request.put(path).send({}).expect(403)
+  })
+
+  it('claims, moves at capacity, and releases only the viewer’s own slot', async () => {
+    const { request, path, moderator, community } = await setupModerator(true)
+    await createTestMembership({ user_id: moderator.id, plan: 'plus' })
+    const owner = await createTestUser()
+    const target = await insertTestCommunity({ createdById: owner.id })
+    await insertTestCommunityMember({ communityId: target.id, userId: owner.id, role: 'owner' })
+    await insertTestCommunityMember({
+      communityId: target.id,
+      userId: moderator.id,
+      role: 'moderator',
+    })
+    const destination = `/api/v1/communities/${target.slug}/classifier-slot`
+    await request.put(path).send({ from_community_slug: '' }).expect(422)
+    const claim = await request.put(path).send({}).expect(200)
+    expect(claim.body.classifier_slot).toMatchObject({
+      active: true,
+      owned: true,
+      can_release: true,
+    })
+    const available = await request.get(destination).expect(200)
+    expect(available.body.classifier_slot).toMatchObject({
+      used: 1,
+      limit: 1,
+      can_claim: false,
+      blocked_reason: 'limit_reached',
+      can_move: true,
+      move_sources: [{ slug: community.slug, name: community.name }],
+    })
+    await request.put(destination).send({}).expect(409)
+    await request.put(destination).send({ from_community_slug: target.slug }).expect(409)
+    const moved = await request
+      .put(destination)
+      .send({ from_community_slug: community.slug })
+      .expect(200)
+    expect(moved.body.classifier_slot).toMatchObject({ owned: true, used: 1 })
+    expect((await request.get(path).expect(200)).body.classifier_slot.active).toBe(false)
+
+    const other = createRequest()
+    await other.authenticateAs(owner)
+    const occupied = await other.get(destination).expect(200)
+    expect(occupied.body.classifier_slot).toMatchObject({
+      can_release: false,
+      blocked_reason: 'already_active',
+      owned: false,
+    })
+    await other.delete(destination).expect(409)
+    const released = await request.delete(destination).expect(200)
+    expect(released.body.classifier_slot).toMatchObject({ active: false, used: 0, can_claim: true })
+  })
+})

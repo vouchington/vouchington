@@ -2,6 +2,7 @@
 
 import { clientApi } from './instance'
 import type {
+  CommunityClassifierSlotResponseBody,
   CommunityAutomodActionSetting,
   CommunityAutomodFeedbackInput,
   CommunityAutomodFeedbackResponseBody,
@@ -34,5 +35,18 @@ export function updateCommunityAutomodSettings(
   return clientApi.patch<CommunityAutomodSettingsResponseBody>(
     `/api/v1/communities/${encodeURIComponent(idOrSlug)}/automod-settings`,
     input,
+  )
+}
+
+export function claimCommunityClassifierSlot(idOrSlug: string, fromCommunitySlug?: string) {
+  return clientApi.put<CommunityClassifierSlotResponseBody>(
+    `/api/v1/communities/${encodeURIComponent(idOrSlug)}/classifier-slot`,
+    fromCommunitySlug ? { from_community_slug: fromCommunitySlug } : {},
+  )
+}
+
+export function releaseCommunityClassifierSlot(idOrSlug: string) {
+  return clientApi.delete<CommunityClassifierSlotResponseBody>(
+    `/api/v1/communities/${encodeURIComponent(idOrSlug)}/classifier-slot`,
   )
 }

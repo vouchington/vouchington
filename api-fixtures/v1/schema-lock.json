@@ -8,6 +8,10 @@
       "fixtureIds": ["native.auth.bluesky.unlink.default"],
       "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0"
     },
+    "DELETE:/api/v1/communities/:communitySlug/classifier-slot": {
+      "fixtureIds": ["web.communities.classifier-slot.release"],
+      "hash": "f1793d88faccf75b8ba1e01353f434254ab0cdb36bda4156c759360e561c0eac"
+    },
     "DELETE:/api/v1/communities/:idOrSlug/ban-evasion/:userId": {
       "fixtureIds": ["native.moderation.ban-evasion.dismiss"],
       "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0"
@@ -235,6 +239,10 @@
     "GET:/api/v1/communities/:communitySlug/bans": {
       "fixtureIds": ["web.communities.bans.default"],
       "hash": "ae6205eeafb4e73ab314ce85acb34f97886fcf46f5adfa8db1d814e577d7f302"
+    },
+    "GET:/api/v1/communities/:communitySlug/classifier-slot": {
+      "fixtureIds": ["web.communities.classifier-slot.default"],
+      "hash": "f1793d88faccf75b8ba1e01353f434254ab0cdb36bda4156c759360e561c0eac"
     },
     "GET:/api/v1/communities/:communitySlug/invites": {
       "fixtureIds": ["web.communities.invites.default"],
@@ -1793,6 +1801,10 @@
     "PUT:/api/v1/communities/:communitySlug/ai-agents/:agentSlug": {
       "fixtureIds": ["web.communities.ai-agent.default"],
       "hash": "874fe50d1a0390a29de33d122cfebcf0ba8bbf0f117906d77ffdb6edf79835e4"
+    },
+    "PUT:/api/v1/communities/:communitySlug/classifier-slot": {
+      "fixtureIds": ["web.communities.classifier-slot.claim"],
+      "hash": "f1793d88faccf75b8ba1e01353f434254ab0cdb36bda4156c759360e561c0eac"
     },
     "PUT:/api/v1/entity-relations/:id/vote": {
       "fixtureIds": ["native.entity-relations.post.category.topic.vote.default"],
@@ -3663,6 +3675,18 @@
     "web.communities.bans.default": {
       "fixtureIds": ["web.communities.bans.default"],
       "hash": "c66170a7bbe1844050055806dc5a56fd729211c7c5be80f8a739f2de96a544e5"
+    },
+    "web.communities.classifier-slot.claim": {
+      "fixtureIds": ["web.communities.classifier-slot.claim"],
+      "hash": "adeac95d1d6397255d49b3ea8665c73457453618f4cfb0840601bb546e1a6264"
+    },
+    "web.communities.classifier-slot.default": {
+      "fixtureIds": ["web.communities.classifier-slot.default"],
+      "hash": "adeac95d1d6397255d49b3ea8665c73457453618f4cfb0840601bb546e1a6264"
+    },
+    "web.communities.classifier-slot.release": {
+      "fixtureIds": ["web.communities.classifier-slot.release"],
+      "hash": "adeac95d1d6397255d49b3ea8665c73457453618f4cfb0840601bb546e1a6264"
     },
     "web.communities.invites.default": {
       "fixtureIds": ["web.communities.invites.default"],
