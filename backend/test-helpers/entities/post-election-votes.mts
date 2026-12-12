@@ -11,14 +11,12 @@ import sql from 'sql-template-strings'
 export async function insertPostElectionVote(
   userId: string,
   postId: string,
-  score: number,
+  score: number | null,
   id?: string,
-  scoreIsNeutral = false,
-  scoreIsSemantic = false,
 ): Promise<void> {
   await write(sql`/* insertPostElectionVote */
-    INSERT INTO post_votes (id, user_id, post_id, score, score_is_neutral, score_is_semantic)
-    VALUES (COALESCE(${id}::uuid, uuidv7()), ${userId}, ${postId}, ${score}, ${scoreIsNeutral}, ${scoreIsSemantic})
+    INSERT INTO post_votes (id, user_id, post_id, score, score_is_neutral)
+    VALUES (COALESCE(${id}::uuid, uuidv7()), ${userId}, ${postId}, ${score}, ${score === 0})
   `)
 }
 
@@ -74,14 +72,14 @@ export async function lockTestPostAndWaitBeforeCommit(
 export async function insertPostElectionVoteAt(
   userId: string,
   postId: string,
-  score: number,
+  score: number | null,
   createdAt: Date,
 ): Promise<void> {
   await write(sql`/* insertPostElectionVoteAt */
-    INSERT INTO post_votes (id, user_id, post_id, score, score_is_neutral, score_is_semantic)
+    INSERT INTO post_votes (id, user_id, post_id, score, score_is_neutral)
     VALUES (
       uuidv7(to_timestamp(${createdAt.getTime()} / 1000.0) - clock_timestamp()),
-      ${userId}, ${postId}, ${score}, FALSE, FALSE
+      ${userId}, ${postId}, ${score}, ${score === 0}
     )
   `)
 }
@@ -142,7 +140,7 @@ async function insertPostElectionVoteWithQuery(
   },
 ): Promise<void> {
   await query(sql`/* insertPostElectionVoteAndWaitBeforeCommit */
-    INSERT INTO post_votes (id, user_id, post_id, score, score_is_neutral, score_is_semantic)
-    VALUES (${options.id}, ${options.userId}, ${options.postId}, ${options.score}, FALSE, FALSE)
+    INSERT INTO post_votes (id, user_id, post_id, score, score_is_neutral)
+    VALUES (${options.id}, ${options.userId}, ${options.postId}, ${options.score}, ${options.score === 0})
   `)
 }

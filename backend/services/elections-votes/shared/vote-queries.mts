@@ -40,7 +40,6 @@ export function buildElectionVoteRowsByUserQuery(
   query.append(
     sql` AS entity_id, election_vote.user_id, election_vote.score, election_vote.created_at`,
   )
-  appendScoreProvenanceFields(config, query)
   appendVotePolicyEntityField(config, query)
   query.append(sql`
     FROM `)
@@ -88,7 +87,6 @@ export async function fetchElectionVoteRowsByEntityId(
   query.append(
     sql` AS entity_id, election_vote.user_id, election_vote.score, election_vote.created_at`,
   )
-  appendScoreProvenanceFields(config, query)
   appendVotePolicyEntityField(config, query)
   query.append(sql`
     FROM `)
@@ -116,11 +114,6 @@ function appendVotePolicyEntityField(config: EntityElectionConfig, query: SQLSta
   query.append(sql`, election_entity.`)
   query.append(config.votePolicyByEntityField.field)
   query.append(sql` AS vote_policy_entity_field`)
-}
-
-function appendScoreProvenanceFields(config: EntityElectionConfig, query: SQLStatement): void {
-  if (config.tracksNeutralScore) query.append(sql`, election_vote.score_is_neutral`)
-  if (config.tracksSemanticScore) query.append(sql`, election_vote.score_is_semantic`)
 }
 
 function appendVotePolicyEntityJoin(config: EntityElectionConfig, query: SQLStatement): void {

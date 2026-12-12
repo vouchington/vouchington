@@ -98,7 +98,7 @@ describe('vote-aggregation domain through the production background worker', () 
     })
     const post = await createTestPost({ user })
     await insertTestReview({ userId: user.id, topicRatings: [{ topicId: topic.id, rating: 4 }] })
-    await insertPostElectionVote(user.id, post.id, 1, undefined, false, true)
+    await insertPostElectionVote(user.id, post.id, 1)
 
     const jobs = [
       job(VOTE_AGGREGATION_UPDATE_ELECTION_JOB, { electionId: post.id, orderingKey: 'post' }),

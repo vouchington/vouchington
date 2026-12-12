@@ -24,7 +24,7 @@ import { getUserTagTopics } from '@services/topics/user-tag-topics'
 import { streamVotes } from '@services/account-data-requests/stream'
 
 describe('account-data vote export', () => {
-  it('exports legacy binary zero relation and moderation votes as Clear', async () => {
+  it('exports Clear events for relation and moderation votes', async () => {
     const voter = await createTestUser()
     const target = await createTestUser()
     const [tag] = await getUserTagTopics()
@@ -38,10 +38,10 @@ describe('account-data vote export', () => {
     const agent = await createTestAgent({ agentType: 'moderator', activated: true })
     const promptId = await insertTestAgentPrompt({ agentId: agent.id, activated: true })
     const postId = await insertTestPost({
-      title: `Legacy moderation export ${crypto.randomUUID()}`,
-      slug: `legacy-moderation-export-${crypto.randomUUID()}`,
+      title: `Cleared moderation export ${crypto.randomUUID()}`,
+      slug: `cleared-moderation-export-${crypto.randomUUID()}`,
       createdById: voter.id,
-      markdown: 'Legacy binary vote export fixture.',
+      markdown: 'Cleared vote export fixture.',
     })
     const moderationId = await insertTestAgentModeration({
       postId,
@@ -57,7 +57,8 @@ describe('account-data vote export', () => {
       undefined,
       relationMetadata,
     )
-    await upsertAgentModerationElectionVotes(voter.id, [{ entityId: moderationId, score: 0 }])
+    await upsertAgentModerationElectionVotes(voter.id, [{ entityId: moderationId, score: 1 }])
+    await upsertAgentModerationElectionVotes(voter.id, [{ entityId: moderationId, score: null }])
 
     const votes = await collectRows(streamVotes(voter.id))
 
@@ -77,7 +78,7 @@ describe('account-data vote export', () => {
     )
   })
 
-  it('exports legacy Clear zero history and explicit Neutral zero history', async () => {
+  it('exports Clear and Neutral as distinct choices for every sentiment vote', async () => {
     const voter = await createTestUser()
     const target = await createTestUser()
     const random = crypto.randomUUID()
@@ -92,11 +93,6 @@ describe('account-data vote export', () => {
       slug: `sentiment-export-topic-${random}`,
       createdById: voter.id,
     })
-    const nullClearTopicId = await insertTestTopic({
-      name: `Sentiment null Clear export ${random}`,
-      slug: `sentiment-null-clear-export-topic-${random}`,
-      createdById: voter.id,
-    })
     const hostnameId = await insertTestUrlHostname({ hostname: `sentiment-${random}.example.com` })
     const rssFeed = await insertTestRssFeedDirect({})
     const rssFeedItemId = await insertTestRssFeedItem({
@@ -109,39 +105,37 @@ describe('account-data vote export', () => {
     const oldVoteId = uuidv7({ msecs: Date.UTC(2020, 0, 1), seq: 0 })
 
     await Promise.all([
-      insertPostElectionVote(voter.id, postId, 0, oldVoteId),
-      insertTopicElectionVote(voter.id, topicId, 0, oldVoteId),
-      upsertHostnameVote(hostnameId, voter.id, 0, oldVoteId),
-      insertRssFeedItemVote(voter.id, rssFeedItemId, 0, oldVoteId),
-      insertUserVouchElectionVote(voter.id, target.id, 0, oldVoteId),
+      insertPostElectionVote(voter.id, postId, null, oldVoteId),
+      insertTopicElectionVote(voter.id, topicId, null, oldVoteId),
+      upsertHostnameVote(hostnameId, voter.id, null, oldVoteId),
+      insertRssFeedItemVote(voter.id, rssFeedItemId, null, oldVoteId),
+      insertUserVouchElectionVote(voter.id, target.id, null, oldVoteId),
     ])
     await Promise.all([
-      insertPostElectionVote(voter.id, postId, 0, undefined, true),
-      insertTopicElectionVote(voter.id, topicId, 0, undefined, true),
-      upsertHostnameVote(hostnameId, voter.id, 0, undefined, true),
-      insertRssFeedItemVote(voter.id, rssFeedItemId, 0, undefined, true),
-      insertUserVouchElectionVote(voter.id, target.id, 0, undefined, true),
+      insertPostElectionVote(voter.id, postId, 0),
+      insertTopicElectionVote(voter.id, topicId, 0),
+      upsertHostnameVote(hostnameId, voter.id, 0),
+      insertRssFeedItemVote(voter.id, rssFeedItemId, 0),
+      insertUserVouchElectionVote(voter.id, target.id, 0),
     ])
-    await insertTopicElectionVote(voter.id, nullClearTopicId, null)
 
     const votes = await collectRows(streamVotes(voter.id))
-    expectSentimentVoteHistory(votes, [
+    for (const [entityType, entityId] of [
       ['post', postId],
       ['topic', topicId],
       ['hostname', hostnameId],
       ['rss_feed_item', rssFeedItemId],
       ['user_vouch', target.id],
-    ])
-    expect(votes).toContainEqual(
-      expect.objectContaining({
-        entity_type: 'topic',
-        entity_id: nullClearTopicId,
-        choice: 'clear',
-      }),
-    )
+    ] as const) {
+      expect(
+        votes
+          .filter(vote => vote.entity_type === entityType && vote.entity_id === entityId)
+          .map(vote => vote.choice),
+      ).toEqual(['clear', 'neutral'])
+    }
   })
 
-  it('preserves historic Vouch and Disavow intent alongside semantic Like and Dislike', async () => {
+  it('exports sentiment strengths and recommendation choices', async () => {
     const voter = await createTestUser()
     const target = await createTestUser()
     const random = crypto.randomUUID()
@@ -157,12 +151,6 @@ describe('account-data vote export', () => {
       createdById: voter.id,
       markdown: 'Recommendation provenance export fixture.',
       postType: 'topic_recommendation',
-    })
-    const semanticVouchPostId = await insertTestPost({
-      title: `Semantic Vouch export ${random}`,
-      slug: `semantic-vouch-export-${random}`,
-      createdById: voter.id,
-      markdown: 'Semantic Vouch export fixture.',
     })
     const topicId = await insertTestTopic({
       name: `Semantic provenance export ${random}`,
@@ -180,32 +168,16 @@ describe('account-data vote export', () => {
     })
 
     await Promise.all([
-      insertPostElectionVote(voter.id, postId, 1),
-      insertPostElectionVote(voter.id, recommendationPostId, 1),
-      insertPostElectionVote(voter.id, semanticVouchPostId, 2, undefined, false, true),
-      insertTopicElectionVote(voter.id, topicId, 1, undefined, false, true),
-      upsertHostnameVote(hostnameId, voter.id, -1),
-      insertRssFeedItemVote(voter.id, rssFeedItemId, -1, undefined, false, true),
-      insertUserVouchElectionVote(voter.id, target.id, 1),
-    ])
-    await Promise.all([
       insertPostElectionVote(voter.id, postId, 2),
-      insertTopicElectionVote(voter.id, topicId, 2),
+      insertPostElectionVote(voter.id, recommendationPostId, 1),
+      insertTopicElectionVote(voter.id, topicId, 1),
       upsertHostnameVote(hostnameId, voter.id, -2),
-      insertRssFeedItemVote(voter.id, rssFeedItemId, -2),
+      insertRssFeedItemVote(voter.id, rssFeedItemId, -1),
       insertUserVouchElectionVote(voter.id, target.id, 2),
     ])
-
     const votes = await collectRows(streamVotes(voter.id))
     expect(votes).toContainEqual(
       expect.objectContaining({ entity_type: 'post', entity_id: postId, choice: 'vouch' }),
-    )
-    expect(votes).toContainEqual(
-      expect.objectContaining({
-        entity_type: 'post',
-        entity_id: semanticVouchPostId,
-        choice: 'vouch',
-      }),
     )
     expect(votes).toContainEqual(
       expect.objectContaining({
@@ -234,17 +206,6 @@ describe('account-data vote export', () => {
     expect(votes).toContainEqual(
       expect.objectContaining({ entity_type: 'user_vouch', entity_id: target.id, choice: 'vouch' }),
     )
-    for (const [entityType, entityId] of [
-      ['post', postId],
-      ['topic', topicId],
-      ['hostname', hostnameId],
-      ['rss_feed_item', rssFeedItemId],
-      ['user_vouch', target.id],
-    ]) {
-      expect(
-        votes.filter(vote => vote.entity_type === entityType && vote.entity_id === entityId),
-      ).toHaveLength(1)
-    }
   })
 })
 
@@ -252,17 +213,4 @@ async function collectRows(rows: AsyncGenerator<Record<string, unknown>>) {
   const collected: Record<string, unknown>[] = []
   for await (const row of rows) collected.push(row)
   return collected
-}
-
-function expectSentimentVoteHistory(
-  votes: Record<string, unknown>[],
-  entities: Array<[entityType: string, entityId: string]>,
-) {
-  for (const [entityType, entityId] of entities) {
-    expect(
-      votes
-        .filter(vote => vote.entity_type === entityType && vote.entity_id === entityId)
-        .map(vote => vote.choice),
-    ).toEqual(['clear', 'neutral'])
-  }
 }

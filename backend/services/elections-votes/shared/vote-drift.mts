@@ -58,19 +58,18 @@ export async function reconcilePostVoteDrift(
       SELECT
         s.id AS post_id,
         COALESCE(MAX(cv.inspected_votes), 0) > ${voteLimit} AS votes_capped,
-        COALESCE(SUM(CASE WHEN cv.score > 0 THEN (CASE WHEN cv.score = 1 AND NOT cv.score_is_semantic AND p.post_type <> 'topic_recommendation' THEN 2 ELSE cv.score END) * u.vote_weight ELSE 0 END), 0)::double precision AS rs_up,
+        COALESCE(SUM(CASE WHEN cv.score > 0 THEN cv.score * u.vote_weight ELSE 0 END), 0)::double precision AS rs_up,
         COALESCE(SUM(CASE WHEN cv.score = 0 AND cv.score_is_neutral THEN u.vote_weight ELSE 0 END), 0)::double precision AS rs_none,
-        COALESCE(-SUM(CASE WHEN cv.score < 0 THEN (CASE WHEN cv.score = -1 AND NOT cv.score_is_semantic AND p.post_type <> 'topic_recommendation' THEN -2 ELSE cv.score END) * u.vote_weight ELSE 0 END), 0)::double precision AS rs_down,
+        COALESCE(-SUM(CASE WHEN cv.score < 0 THEN cv.score * u.vote_weight ELSE 0 END), 0)::double precision AS rs_down,
         COUNT(*) FILTER (WHERE cv.score > 0 AND u.id IS NOT NULL)::int AS rc_up,
         COUNT(*) FILTER (WHERE cv.score = 0 AND cv.score_is_neutral AND u.id IS NOT NULL)::int AS rc_none,
         COUNT(*) FILTER (WHERE cv.score < 0 AND u.id IS NOT NULL)::int AS rc_down
       FROM sample s
-      JOIN posts p ON p.id = s.id
       LEFT JOIN LATERAL (
-        SELECT DISTINCT ON (user_id) user_id, score, score_is_neutral, score_is_semantic,
+        SELECT DISTINCT ON (user_id) user_id, score, score_is_neutral,
           COUNT(*) OVER () AS inspected_votes
         FROM (
-          SELECT id, user_id, score, score_is_neutral, score_is_semantic
+          SELECT id, user_id, score, score_is_neutral
           FROM post_votes
           WHERE post_id = s.id
           ORDER BY id DESC
@@ -79,7 +78,7 @@ export async function reconcilePostVoteDrift(
         ORDER BY user_id, id DESC
       ) cv ON TRUE
       LEFT JOIN users u ON u.id = cv.user_id AND u.deleted_at IS NULL
-      GROUP BY s.id, p.post_type
+      GROUP BY s.id
     ),
     drift AS (
       SELECT p.id

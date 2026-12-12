@@ -40,7 +40,6 @@ export async function upsertElectionVotesShared(
       entityId: string
       score: ElectionVoteScore
       scoreIsNeutral: boolean
-      scoreIsSemantic: boolean
     }
   >()
   for (const v of votes) {
@@ -49,7 +48,6 @@ export async function upsertElectionVotesShared(
       entityId: v.entityId,
       score: v.score,
       scoreIsNeutral: config.tracksNeutralScore === true && v.score === 0,
-      scoreIsSemantic: config.tracksSemanticScore === true && v.score !== null,
     })
   }
   const values = [...seen.values()]

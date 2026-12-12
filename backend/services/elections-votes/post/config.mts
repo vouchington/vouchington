@@ -8,9 +8,7 @@ export const POST_ELECTION_CONFIG: EntityElectionConfig = {
   deletedAtFilter: true,
   tracksOutboundActivityPubLike: true,
   tracksNeutralScore: true,
-  tracksSemanticScore: true,
   rejectsPlatformAccountVotes: true,
-  legacySentimentEntityFilter: { field: 'post_type', excludedValues: ['topic_recommendation'] },
   votePolicy: 'sentiment',
   votePolicyByEntityField: {
     field: 'post_type',

@@ -20,7 +20,7 @@ describe('enqueues.generated', () => {
       markdown: 'Post election inline invalidation markdown',
     })
 
-    await insertPostElectionVote(user.id, postId, 1, undefined, false, true)
+    await insertPostElectionVote(user.id, postId, 1)
 
     const before = await getPostElectionById(postId)
     expect(before).toBeTruthy()

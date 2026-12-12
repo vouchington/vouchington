@@ -72,14 +72,14 @@ export async function insertTestPostVote(
   postId: string,
   userId: string,
   ipAddress: string,
-  score: number,
+  score: number | null,
   id?: string,
   query?: TransactionQuery,
 ): Promise<void> {
   await write(
     sql`/* insertTestPostVote */
-    INSERT INTO post_votes (id, post_id, user_id, score, ip_address)
-    VALUES (COALESCE(${id}::uuid, uuidv7()), ${postId}, ${userId}, ${score}, ${ipAddress}::inet)
+    INSERT INTO post_votes (id, post_id, user_id, score, score_is_neutral, ip_address)
+    VALUES (COALESCE(${id}::uuid, uuidv7()), ${postId}, ${userId}, ${score}, ${score === 0}, ${ipAddress}::inet)
   `,
     { query },
   )

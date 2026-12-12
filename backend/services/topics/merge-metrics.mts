@@ -34,7 +34,7 @@ export async function processTopicMergeMetricsPage(
       const { rows } = await query<{ id: string }>(
         `/* processTopicMergeMetricsPage votes */
         WITH page AS MATERIALIZED (
-          SELECT id, user_id, score, score_is_neutral, score_is_semantic
+          SELECT id, user_id, score, score_is_neutral
           FROM topic_votes
           WHERE topic_id = $2::uuid
             AND id > COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
@@ -42,21 +42,20 @@ export async function processTopicMergeMetricsPage(
           LIMIT $4::integer
         ), latest AS (
           SELECT DISTINCT ON (user_id)
-            id, user_id, score, score_is_neutral, score_is_semantic
+            id, user_id, score, score_is_neutral
           FROM page
           ORDER BY user_id, id DESC
         ), applied AS (
           INSERT INTO topic_merge_metric_users (
             operation_id, user_id, cursor_topic_vote_id, topic_vote_score,
-            topic_vote_score_is_neutral, topic_vote_score_is_semantic
+            topic_vote_score_is_neutral
           )
-          SELECT $1::uuid, user_id, id, score, score_is_neutral, score_is_semantic FROM latest
+          SELECT $1::uuid, user_id, id, score, score_is_neutral FROM latest
           WHERE TRUE ORDER BY user_id
           ON CONFLICT (operation_id, user_id) DO UPDATE SET
             cursor_topic_vote_id = EXCLUDED.cursor_topic_vote_id,
             topic_vote_score = EXCLUDED.topic_vote_score,
-            topic_vote_score_is_neutral = EXCLUDED.topic_vote_score_is_neutral,
-            topic_vote_score_is_semantic = EXCLUDED.topic_vote_score_is_semantic
+            topic_vote_score_is_neutral = EXCLUDED.topic_vote_score_is_neutral
           WHERE topic_merge_metric_users.cursor_topic_vote_id IS NULL
              OR topic_merge_metric_users.cursor_topic_vote_id < EXCLUDED.cursor_topic_vote_id
           RETURNING 1
@@ -81,7 +80,7 @@ export async function processTopicMergeMetricsPage(
         `/* processTopicMergeMetricsPage users */
         WITH page AS MATERIALIZED (
           SELECT user_id, topic_vote_score, topic_vote_score_is_neutral,
-            topic_vote_score_is_semantic, review_rating
+            review_rating
           FROM topic_merge_metric_users
           WHERE operation_id = $1::uuid
             AND user_id > COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000'::uuid)

@@ -6,12 +6,12 @@ export async function insertTestPostVoteWithUserAgent(
   postId: string,
   userId: string,
   userAgentStringId: string,
-  score: number,
+  score: number | null,
   id?: string,
 ): Promise<void> {
   await write(sql`/* insertTestPostVoteWithUserAgent */
-    INSERT INTO post_votes (id, post_id, user_id, score, user_agent_string_id)
-    VALUES (COALESCE(${id}::uuid, uuidv7()), ${postId}, ${userId}, ${score}, ${userAgentStringId}::uuid)
+    INSERT INTO post_votes (id, post_id, user_id, score, score_is_neutral, user_agent_string_id)
+    VALUES (COALESCE(${id}::uuid, uuidv7()), ${postId}, ${userId}, ${score}, ${score === 0}, ${userAgentStringId}::uuid)
   `)
 }
 

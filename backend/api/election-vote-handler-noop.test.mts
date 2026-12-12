@@ -27,7 +27,7 @@ describe('election vote no-op reconciliation', () => {
   it('joins both no-op repair admissions without appending another vote', async () => {
     const user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
     const topicId = await createTopicForNoopRetry()
-    await insertTopicElectionVote(user.id, topicId, 1, undefined, false, true)
+    await insertTopicElectionVote(user.id, topicId, 1)
     expect(await getTopicElectionVoteEventCount(user.id, topicId)).toBe(1)
     const statsJobName = VOTE_AGGREGATION_UPDATE_ELECTION_JOB.name
     const ratingJobName = VOTE_AGGREGATION_TOPIC_RATING_STATS_JOB.name
@@ -101,10 +101,10 @@ describe('election vote no-op reconciliation', () => {
     }
   })
 
-  it('records a semantic like after a legacy vouch and refreshes aggregate stats', async () => {
+  it('records a Like after a Vouch and refreshes aggregate stats', async () => {
     const user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
     const topicId = await createTopicForNoopRetry()
-    await insertTopicElectionVote(user.id, topicId, 1)
+    await insertTopicElectionVote(user.id, topicId, 2)
 
     const request = createRequest()
     await request.authenticateAs(user)
@@ -121,7 +121,7 @@ describe('election vote no-op reconciliation', () => {
   it('reconciles missing stats after a same-choice retry without appending an event', async () => {
     const user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
     const topicId = await createTopicForNoopRetry()
-    await insertTopicElectionVote(user.id, topicId, 1, undefined, false, true)
+    await insertTopicElectionVote(user.id, topicId, 1)
 
     const request = createRequest()
     await request.authenticateAs(user)
@@ -154,23 +154,11 @@ describe('election vote no-op reconciliation', () => {
     ])
   })
 
-  it('does not append a Clear event for an official retry of a legacy zero ballot', async () => {
-    const user = await createTestUser({ administrator: true })
-    const topicId = await createTopicForNoopRetry()
-    await insertTopicElectionVote(user.id, topicId, 0)
-
-    const request = createRequest()
-    await request.authenticateAs(user)
-    await request.delete(`/api/v1/topics/${topicId}/vote`).expect(204)
-
-    await expect(getTopicElectionVoteEventCount(user.id, topicId)).resolves.toBe(1)
-  })
-
   it.each([
     { choice: 'vouch', score: 2 },
     { choice: 'disavow', score: -2 },
   ] as const)(
-    'does not append a semantic event for a migrated $choice ballot',
+    'does not append an event for a repeated $choice ballot',
     async ({ choice, score }) => {
       const user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
       const topicId = await createTopicForNoopRetry()

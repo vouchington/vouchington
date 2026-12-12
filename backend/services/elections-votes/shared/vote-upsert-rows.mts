@@ -32,7 +32,6 @@ export async function insertElectionVoteRows(
     entityId: string
     score: ElectionVoteScore
     scoreIsNeutral: boolean
-    scoreIsSemantic: boolean
   }>,
   context: VoteEventContext,
   userAgentId: string | null,
@@ -52,9 +51,8 @@ export async function insertElectionVoteRows(
         ${values.map(() => context.deviceId)}::uuid[],
         ${values.map(() => context.sessionId)}::uuid[],
         ${values.map(() => userAgentId)}::uuid[],
-        ${values.map(v => v.scoreIsNeutral)}::boolean[],
-        ${values.map(v => v.scoreIsSemantic)}::boolean[]
-      ) AS raw(user_id, entity_id, score, ip_address, device_id, session_id, user_agent_string_id, score_is_neutral, score_is_semantic)
+        ${values.map(v => v.scoreIsNeutral)}::boolean[]
+      ) AS raw(user_id, entity_id, score, ip_address, device_id, session_id, user_agent_string_id, score_is_neutral)
     ), previous_votes AS (
       SELECT DISTINCT ON (`
 
@@ -67,11 +65,6 @@ export async function insertElectionVoteRows(
     query.append(sql`, score_is_neutral AS previous_score_is_neutral`)
   } else {
     query.append(sql`, FALSE AS previous_score_is_neutral`)
-  }
-  if (config.tracksSemanticScore) {
-    query.append(sql`, score_is_semantic AS previous_score_is_semantic`)
-  } else {
-    query.append(sql`, FALSE AS previous_score_is_semantic`)
   }
   query.append(sql`
       FROM `)
@@ -91,7 +84,6 @@ export async function insertElectionVoteRows(
   query.append(config.entityIdColumn)
   query.append(sql`, id, score, ip_address, device_id, session_id, user_agent_string_id`)
   if (config.tracksNeutralScore) query.append(sql`, score_is_neutral`)
-  if (config.tracksSemanticScore) query.append(sql`, score_is_semantic`)
   if (config.tracksOutboundActivityPubLike) {
     query.append(
       sql`, outbound_activitypub_like_activity_id, outbound_activitypub_original_like_activity_id`,
@@ -102,7 +94,6 @@ export async function insertElectionVoteRows(
              input_data.ip_address, input_data.device_id, input_data.session_id,
              input_data.user_agent_string_id`)
   if (config.tracksNeutralScore) query.append(sql`, input_data.score_is_neutral`)
-  if (config.tracksSemanticScore) query.append(sql`, input_data.score_is_semantic`)
   if (config.tracksOutboundActivityPubLike) {
     // Only a non-Like to Like transition mints a Like identity, derived from the ballot it follows:
     // concurrent requests read the same previous ballot in their statement snapshots and so mint
@@ -129,7 +120,6 @@ export async function insertElectionVoteRows(
   query.append(sql`
       WHERE input_data.score IS DISTINCT FROM previous_votes.previous_score
          OR input_data.score_is_neutral IS DISTINCT FROM COALESCE(previous_votes.previous_score_is_neutral, FALSE)
-         OR input_data.score_is_semantic IS DISTINCT FROM COALESCE(previous_votes.previous_score_is_semantic, FALSE)
       RETURNING `)
   query.append(config.entityIdColumn)
   query.append(sql` AS entity_id, id, user_id, score, created_at`)

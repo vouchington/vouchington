@@ -155,7 +155,7 @@ async function cleanupOrdinarySupersededVoteBallotTable(
          AND old.id = ANY($3::uuid[])
          AND EXISTS (SELECT 1 FROM ${table} newer WHERE newer.id = $4::uuid
            AND newer.${entityColumn} = old.${entityColumn} AND newer.user_id = old.user_id)
-       RETURNING old.id${voteTable === 'post_votes' ? ', old.score, old.score_is_semantic' : ''}
+       RETURNING old.id${voteTable === 'post_votes' ? ', old.score' : ''}
      )${tallySql}
      SELECT COUNT(*)::int AS deleted FROM deleted`,
     [

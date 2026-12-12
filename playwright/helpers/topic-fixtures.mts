@@ -16,8 +16,8 @@ export async function linkTopicToReferralProgram(
 
 export async function insertSemanticTopicLikeVote(userId: string, topicId: string): Promise<void> {
   await write(
-    allowUnannotatedQuery(`INSERT INTO topic_votes (user_id, topic_id, score, score_is_semantic)
-     VALUES ($1, $2, 1, TRUE)`),
+    allowUnannotatedQuery(`INSERT INTO topic_votes (user_id, topic_id, score)
+     VALUES ($1, $2, 1)`),
     [userId, topicId],
   )
 }
