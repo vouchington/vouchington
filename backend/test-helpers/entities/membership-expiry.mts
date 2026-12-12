@@ -79,7 +79,6 @@ export async function readTestMembershipAtExpiryOffset(
 export async function expireTestMembershipsThrough(userId: string, expiresThrough: Date) {
   await using transaction = await beginTransaction()
   const result = await expireElapsedMemberships(userId, transaction, {
-    activateQueuedGrants: false,
     expiresThrough,
   })
   await transaction.commit()

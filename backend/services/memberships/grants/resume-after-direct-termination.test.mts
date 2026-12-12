@@ -6,8 +6,8 @@ import {
   createTestUser,
   getTestGrantQueue,
   getTestMembershipGrantRemainingMilliseconds,
-  insertQueuedMembershipGrant,
-  updateTestMembershipExpiresAt,
+  getTestMembershipRaw,
+  setTestMembershipGrantRemainingMilliseconds,
 } from '@voucha/test-helpers'
 import { createMembership } from '../create.mts'
 import { getMembershipByUserId } from '../get.mts'
@@ -15,35 +15,6 @@ import { resumeGrantAfterDirectAccessSuspensionInTransaction as resumeDirect } f
 import { updateMembershipFromEvent } from '../update.mts'
 
 describe('direct terms', () => {
-  it('queues an admin grant behind a live direct term', async () => {
-    const admin = await createTestUser({ administrator: true })
-    const directUser = await createTestUser()
-    const directSku = await createTestSku({ plan: 'plus' })
-    const direct = await createMembership({
-      userId: directUser.id,
-      plan: 'plus',
-      skuId: directSku.id,
-      expiresAt: new Date('2030-01-01T00:00:00.000Z'),
-      stripeSubscriptionId: `sub_grant_precedence_${directUser.id}`,
-    })
-    const grantSku = await createTestSku({ plan: 'pro', interval: 'yearly' })
-    const queuedGrantId = await insertQueuedMembershipGrant({
-      grantedById: admin.id,
-      productId: grantSku.id,
-      userId: directUser.id,
-      durationDays: 30,
-    })
-
-    await expect(getMembershipByUserId(directUser.id)).resolves.toMatchObject({
-      id: direct.id,
-      plan: 'plus',
-    })
-    await expect(getTestGrantQueue(directUser.id)).resolves.toMatchObject({
-      grant_ids: expect.arrayContaining([queuedGrantId]),
-      open_activation_count: 0,
-    })
-  })
-
   it('pauses an active grant before projecting a new direct term', async () => {
     const admin = await createTestUser({ administrator: true })
     const member = await createTestUser()
@@ -116,7 +87,7 @@ describe('direct terms', () => {
     const admin = await createTestUser({ administrator: true })
     const member = await createTestUser()
     const grantSku = await createTestSku({ plan: 'plus' })
-    await activeGrant(admin, member, grantSku)
+    const { grantId } = await activeGrant(admin, member, grantSku)
     const directSku = await createTestSku({ plan: 'pro', interval: 'yearly' })
     const direct = await createMembership({
       userId: member.id,
@@ -125,37 +96,23 @@ describe('direct terms', () => {
       stripeSubscriptionId: `sub_active_to_paused_direct_${member.id}`,
     })
 
+    await setTestMembershipGrantRemainingMilliseconds(grantId, 3 * 86_400_000)
+    const remaining = await getTestMembershipGrantRemainingMilliseconds(grantId)
+
     await updateMembershipFromEvent(
       { membershipId: direct.id, status: 'paused' },
       async () => false,
     )
 
-    await expect(getMembershipByUserId(member.id)).resolves.toMatchObject({
+    const resumed = await getMembershipByUserId(member.id)
+    expect(resumed).toMatchObject({
       plan: 'plus',
       status: 'active',
     })
-  })
-
-  it('normalizes an elapsed grant and preserves its promoted queued successor for a terminal direct source', async () => {
-    const admin = await createTestUser({ administrator: true })
-    const member = await createTestUser()
-    const elapsedSku = await createTestSku({ plan: 'plus' })
-    const elapsed = await activeGrant(admin, member, elapsedSku)
-    const successorSku = await createTestSku({ plan: 'plus', interval: 'yearly' })
-    await queuedGrant(admin, member, successorSku, 30)
-    await updateTestMembershipExpiresAt(elapsed.id, new Date('2020-01-01T00:00:00.000Z'))
-    const terminalSku = await createTestSku({ plan: 'pro', interval: 'yearly' })
-    await createMembership({
-      userId: member.id,
-      plan: 'pro',
-      skuId: terminalSku.id,
-      stripeSubscriptionId: `sub_terminal_elapsed_${member.id}`,
-      status: 'cancelled',
-      effectiveAt: new Date('2020-01-01T00:00:00.000Z'),
-      terminalEffectiveAt: new Date('2020-01-02T00:00:00.000Z'),
-    })
-
-    await expect(getMembershipByUserId(member.id)).resolves.toMatchObject({ plan: 'plus' })
+    const projection = await getTestMembershipRaw(resumed!.id)
+    expect(projection!.expires_at!.getTime() - projection!.source_effective_at!.getTime()).toBe(
+      remaining,
+    )
   })
 
   it('resumes the paused grant at the supplied direct termination time', async () => {
@@ -222,19 +179,5 @@ function activeGrant(admin: { id: string }, member: { id: string }, sku: { id: s
     grantedById: admin.id,
     productId: sku.id,
     userId: member.id,
-  })
-}
-
-function queuedGrant(
-  admin: { id: string },
-  member: { id: string },
-  sku: { id: string },
-  durationDays: number,
-) {
-  return insertQueuedMembershipGrant({
-    grantedById: admin.id,
-    productId: sku.id,
-    userId: member.id,
-    durationDays,
   })
 }

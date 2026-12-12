@@ -2,14 +2,12 @@ import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { MembershipPlanSlug } from '../types.mts'
 import { getMembershipWorkLimits } from '../work-limits.mts'
-import { retainOldestQueuedGrantPerPlan } from './retain-oldest-queued-grant-per-plan.mts'
 import { selectHighestPriorityMembershipSource } from './select-highest-priority-source.mts'
 
 export type ValidFallbackSource = {
   should_auto_renew: boolean
   effective_at: Date
   expires_at: Date | null
-  grant_created_at: Date | null
   has_open_grant_activation: boolean
   membership_product_id: string
   membership_source_id: string
@@ -25,18 +23,17 @@ export async function getHighestPriorityFallbackSource(
   membershipSourceId?: string,
 ): Promise<ValidFallbackSource | undefined> {
   const { batchSize } = getMembershipWorkLimits()
-  let bestNonQueued: ValidFallbackSource | undefined
-  let oldestQueuedByPlan: ValidFallbackSource[] = []
+  let best: ValidFallbackSource | undefined
   let afterSourceId: string | null = null
   while (true) {
     const cursorSourceId: string | null = afterSourceId
     // oxlint-disable-next-line no-await-in-loop -- keyset page advances sequentially through this user's fallback sources
-    const result: { rows: ValidFallbackSource[] } = await query<ValidFallbackSource>( // no-mistakes-disable-line query-reached-per-item: each capped page advances by source ID and folds into one best non-queued source plus one oldest queued grant per plan.
+    const result: { rows: ValidFallbackSource[] } = await query<ValidFallbackSource>( // no-mistakes-disable-line query-reached-per-item: each capped page advances by source ID and folds into the best source so far.
       sql`/* restoreFallbackAfterCurrentAccessEnds: sources */
         SELECT source.id AS membership_source_id, source_state.membership_product_id,
           source.source_kind, source_state.should_auto_renew, source_state.effective_at,
           source_state.expires_at, source_state.past_due_at, product.plan,
-          grant_row.created_at AS grant_created_at, activation.id IS NOT NULL AS has_open_grant_activation
+          activation.id IS NOT NULL AS has_open_grant_activation
         FROM membership_sources source
         INNER JOIN membership_source_states source_state
           ON source_state.membership_source_id = source.id
@@ -69,7 +66,11 @@ export async function getHighestPriorityFallbackSource(
               source.source_kind = 'admin_grant'
               AND source_state.cancelled_at IS NULL AND source_state.expired_at IS NULL
               AND source_state.past_due_at IS NULL AND source_state.paused_at IS NULL
-              AND (source_state.expires_at IS NULL OR source_state.expires_at > CURRENT_TIMESTAMP)
+              AND (activation.id IS NULL OR source_state.expires_at IS NULL OR source_state.expires_at > CURRENT_TIMESTAMP)
+              AND EXISTS (
+                SELECT 1 FROM membership_grant_activation_periods previous
+                WHERE previous.membership_grant_id = grant_row.id
+              )
               AND grant_row.revoked_at IS NULL
               AND fn_membership_grant_remaining_duration(grant_row.id) >= INTERVAL '1 millisecond'
             )
@@ -78,22 +79,9 @@ export async function getHighestPriorityFallbackSource(
         LIMIT ${batchSize}
       `,
     )
-    const pageNonQueued: ValidFallbackSource[] = []
-    const pageQueued: ValidFallbackSource[] = []
-    for (const row of result.rows) {
-      if (row.source_kind === 'admin_grant' && !row.has_open_grant_activation) pageQueued.push(row)
-      else pageNonQueued.push(row)
-    }
-    bestNonQueued = selectHighestPriorityMembershipSource(
-      bestNonQueued ? [bestNonQueued, ...pageNonQueued] : pageNonQueued,
-    )
-    if (pageQueued.length > 0) {
-      oldestQueuedByPlan = retainOldestQueuedGrantPerPlan([...oldestQueuedByPlan, ...pageQueued])
-    }
+    best = selectHighestPriorityMembershipSource(best ? [best, ...result.rows] : result.rows)
     if (result.rows.length < batchSize) break
     afterSourceId = result.rows.at(-1)!.membership_source_id
   }
-  return selectHighestPriorityMembershipSource(
-    bestNonQueued ? [bestNonQueued, ...oldestQueuedByPlan] : oldestQueuedByPlan,
-  )
+  return best
 }

@@ -107,7 +107,6 @@ export async function createSource(
   bindingId: string | null
   lineageId: string | null
   grantId: string | null
-  queued: boolean
   expiresAt: Date | null
 }> {
   if (!options.stripeSubscriptionId)
@@ -129,7 +128,6 @@ export async function createSource(
       query,
     )),
     grantId: null,
-    queued: false,
     expiresAt: null,
   }
 }

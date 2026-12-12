@@ -8,7 +8,7 @@ export async function grantMembership(
   skuId: string,
   durationDays = 365,
   options?: { note?: string },
-): Promise<{ id: string; grantId: string; queued: boolean }> {
+): Promise<{ id: string; grantId: string }> {
   const created = await createMembership({
     userId: targetUserId,
     plan,
@@ -18,5 +18,5 @@ export async function grantMembership(
     note: options?.note,
   })
   if (!created.grantId) throw new Error('Administrator membership has no grant')
-  return { id: created.id, grantId: created.grantId, queued: !created.projected }
+  return { id: created.id, grantId: created.grantId }
 }

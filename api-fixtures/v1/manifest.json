@@ -95019,7 +95019,7 @@
     },
     "POST:/api/v1/membership-grants": {
       "bodyKind": "content",
-      "hash": "326f11c4b4a7bbc3cffc0b9dda5e5cb800ff1d6540da8a285474d4555fd498bc",
+      "hash": "f95d61304fcfd26ee4cb06d68c72c4cc636b59931d7f98fdd6b6364af88835b1",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -95027,86 +95027,47 @@
       "schema": {
         "definitions": {},
         "root": {
-          "type": "union",
-          "variants": [
-            {
-              "additionalProperties": false,
-              "properties": {
-                "grant": {
-                  "required": true,
-                  "schema": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "id": {
-                        "required": true,
-                        "schema": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "type": "object"
+          "additionalProperties": false,
+          "properties": {
+            "grant": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
                   }
                 },
-                "membership": {
-                  "required": true,
-                  "schema": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "id": {
-                        "required": true,
-                        "schema": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "type": "object"
-                  }
-                },
-                "queued": {
-                  "required": true,
-                  "schema": {
-                    "type": "literal",
-                    "value": false
-                  }
-                }
-              },
-              "type": "object"
+                "type": "object"
+              }
             },
-            {
-              "additionalProperties": false,
-              "properties": {
-                "grant": {
-                  "required": true,
-                  "schema": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "id": {
-                        "required": true,
-                        "schema": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "type": "object"
+            "membership": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
                   }
                 },
-                "membership": {
-                  "required": true,
-                  "schema": {
-                    "type": "null"
-                  }
-                },
-                "queued": {
-                  "required": true,
-                  "schema": {
-                    "type": "literal",
-                    "value": true
-                  }
-                }
-              },
-              "type": "object"
+                "type": "object"
+              }
+            },
+            "queued": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": false
+              }
             }
-          ]
+          },
+          "type": "object"
         }
       },
       "source": "backend/api/v1/memberships/grant.mts",

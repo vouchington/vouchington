@@ -1,45 +1,58 @@
-import { getMembershipWorkLimits } from '../work-limits.mts'
-import createError from 'http-errors'
 import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { runBoundedPages } from '@modules/utils/run-bounded-pages'
-import { expireElapsedMembershipPage } from './expire-elapsed-page.mts'
-
+import { recordMembershipChanges, type MembershipChangeInput } from '../changes.mts'
+import { restoreFallbackAfterCurrentAccessEndsForUser } from '../fallback/restore-after-current-access-ends.mts'
 export type MembershipExpiryResult = { expired: number; hasMore: boolean }
 
+/** Only one current projection can expire for a user. */
 export async function expireElapsedMemberships(
   userId: string,
   query: QueryExecutor,
-  options: {
-    activateQueuedGrants?: boolean
-    expiresThrough?: Date
-    requireComplete?: boolean
-    limits?: ReturnType<typeof getMembershipWorkLimits>
-    onPage?: () => void
-  } = {},
+  options: { expiresThrough?: Date } = {},
 ): Promise<MembershipExpiryResult> {
-  const { maxBatches } = options.limits ?? getMembershipWorkLimits()
-  // Each page expires one current projection before considering its queued replacement.
-  // no-mistakes-disable-next-line query-reached-per-item: each step expires the current projection and may activate its replacement, which determines eligibility for the next step.
-  const { processed: expired, hasMore: reachedPageLimit } = await runBoundedPages(
-    { batchSize: 1, maxBatches },
-    () => expireElapsedMembershipPage(userId, query, options),
-  )
-  if (!reachedPageLimit) return { expired, hasMore: false }
-
-  const { rows } = await query(sql`/* expireElapsedMemberships:hasMore */
-    SELECT 1 FROM memberships membership
-    JOIN membership_sources source ON source.id = membership.membership_source_id
-    WHERE membership.user_id = ${userId} AND source.source_kind = 'admin_grant'
-      AND membership.projection_ended_at IS NULL AND membership.cancelled_at IS NULL
-      AND membership.expired_at IS NULL AND membership.expires_at IS NOT NULL
+  const { rows } = await query(sql`/* expireElapsedMemberships */
+    UPDATE memberships membership
+    SET expired_at = membership.expires_at, cancelled_at = NULL, past_due_at = NULL,
+      paused_at = NULL, should_cancel_at_period_end = false
+    FROM membership_sources source
+    WHERE source.id = membership.membership_source_id AND source.source_kind = 'admin_grant'
+      AND membership.user_id = ${userId} AND membership.projection_ended_at IS NULL
+      AND membership.cancelled_at IS NULL AND membership.expired_at IS NULL
+      AND membership.expires_at IS NOT NULL
       AND membership.expires_at <= COALESCE(${options.expiresThrough ?? null}::timestamptz, CURRENT_TIMESTAMP)
-    LIMIT 1`)
-  const hasMore = rows.length > 0
-  if (hasMore && options.requireComplete !== false)
-    throw createError(
-      409,
-      'Membership expiry is still in progress; retry after background reconciliation',
-    )
-  return { expired, hasMore }
+    RETURNING membership.id, membership.membership_source_id, membership.membership_product_id, membership.expires_at`)
+  // The unique current-projection index permits at most one membership for this user.
+  const membership = rows[0] as
+    | {
+        expires_at: Date
+        id: string
+        membership_product_id: string
+        membership_source_id: string
+      }
+    | undefined
+  if (!membership) return { expired: 0, hasMore: false }
+  await query(sql`/* expireElapsedMemberships: close source */
+    UPDATE membership_source_states
+    SET cancelled_at = NULL, expired_at = ${membership.expires_at},
+      past_due_at = NULL, paused_at = NULL, should_auto_renew = false
+    WHERE membership_source_id = ${membership.membership_source_id}`)
+  await query(sql`/* expireElapsedMemberships: close activation */
+    UPDATE membership_grant_activation_periods activation
+    SET ended_at = ${membership.expires_at}
+    FROM membership_grants grant_row
+    WHERE grant_row.membership_source_id = ${membership.membership_source_id}
+      AND activation.membership_grant_id = grant_row.id AND activation.ended_at IS NULL`)
+  const changes: MembershipChangeInput[] = [
+    {
+      membershipId: membership.id,
+      userId,
+      changeType: 'expiration',
+      fromSkuId: membership.membership_product_id,
+      expiredAt: membership.expires_at,
+    },
+  ]
+  const fallback = await restoreFallbackAfterCurrentAccessEndsForUser(userId, membership.id, query)
+  if (fallback) changes.push(fallback)
+  await recordMembershipChanges(changes, { query })
+  return { expired: 1, hasMore: false }
 }

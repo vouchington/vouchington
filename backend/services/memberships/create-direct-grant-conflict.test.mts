@@ -1,0 +1,64 @@
+import { randomUUID } from 'node:crypto'
+import { describe, expect, it } from 'vitest'
+import {
+  createTestFamilyMembership,
+  createTestSku,
+  createTestUser,
+  getTestGrantQueue,
+  getTestMembershipRaw,
+} from '@voucha/test-helpers'
+import { updateTestMembershipExpiresAtRelativeToDatabaseNow } from '@voucha/test-helpers/entities/membership-expiry'
+import { createMembership, grantMembership } from './create.mts'
+import { getMembershipByUserId } from './get.mts'
+
+describe('administrator grant conflicts', () => {
+  it('refuses a grant during family access and accepts it after expiry', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const user = await createTestUser()
+    const sku = await createTestSku({ plan: 'plus', provider_application_id: randomUUID() })
+    const family = await createTestFamilyMembership({
+      applicationId: sku.provider_application_id,
+      expiresAt: new Date(Date.now() + 86_400_000),
+      membershipProductId: sku.id,
+      membershipProviderProductId: sku.membership_provider_product_id,
+      userId: user.id,
+    })
+    await expect(grantMembership(admin.id, user.id, 'plus', sku.id, 30)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'MEMBERSHIP_GRANT_CONFLICT',
+    })
+    await updateTestMembershipExpiresAtRelativeToDatabaseNow(family.id, -60_000)
+    await expect(grantMembership(admin.id, user.id, 'plus', sku.id, 30)).resolves.toMatchObject({
+      grantId: expect.any(String),
+    })
+  })
+
+  it('refuses the grant without replacing the paid projection', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const user = await createTestUser()
+    const directSku = await createTestSku({ plan: 'plus' })
+    const direct = await createMembership({
+      userId: user.id,
+      plan: 'plus',
+      skuId: directSku.id,
+      expiresAt: new Date('2020-01-01T00:00:00.000Z'),
+      stripeSubscriptionId: `sub_direct_${randomUUID()}`,
+    })
+    const grantSku = await createTestSku({ plan: 'pro' })
+
+    await expect(grantMembership(admin.id, user.id, 'pro', grantSku.id, 30)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'MEMBERSHIP_GRANT_CONFLICT',
+    })
+    await expect(getMembershipByUserId(user.id)).resolves.toMatchObject({
+      id: direct.id,
+      plan: 'plus',
+      status: 'active',
+    })
+    await expect(getTestMembershipRaw(direct.id)).resolves.toMatchObject({ expired_at: null })
+    await expect(getTestGrantQueue(user.id)).resolves.toMatchObject({
+      grant_ids: null,
+      open_activation_count: 0,
+    })
+  })
+})

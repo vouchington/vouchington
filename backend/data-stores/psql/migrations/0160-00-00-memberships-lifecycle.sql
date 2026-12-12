@@ -1220,7 +1220,7 @@ COMMENT ON COLUMN membership_source_states.past_due_at IS 'Projected past-due en
 COMMENT ON COLUMN membership_source_states.paused_at IS 'When this projected source state was paused for a higher-precedence entitlement.';
 COMMENT ON COLUMN membership_source_states.should_auto_renew IS 'Projected provider automatic-renewal setting.';
 
-COMMENT ON TABLE membership_grants IS 'Administrator-issued calendar-day grants, activated in FIFO order.';
+COMMENT ON TABLE membership_grants IS 'Administrator-issued calendar-day grants.';
 COMMENT ON COLUMN membership_grants.membership_source_id IS 'Dedicated administrator source for this grant.';
 COMMENT ON COLUMN membership_grants.source_kind IS 'Invariant discriminator proving this is an administrator grant source.';
 COMMENT ON COLUMN membership_grants.user_id IS 'Recipient user retained as an audit snapshot after final purge.';

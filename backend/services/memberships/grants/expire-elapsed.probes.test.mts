@@ -2,6 +2,8 @@ import {
   createTestAdminGrantMembership,
   createTestSku,
   createTestUser,
+  getTestMembershipGrant,
+  readTestMembershipExpirationChanges,
   updateTestMembershipExpiresAt,
 } from '@voucha/test-helpers'
 import { describe, expect, it } from 'vitest'
@@ -26,13 +28,22 @@ describe('expireElapsedMemberships database boundary', () => {
     await updateTestMembershipExpiresAt(grant.id, new Date(Date.now() + 30 * 24 * 60 * 60 * 1000))
     const cutoff = (await getMembershipByUserId(member.id))?.expires_at
     if (!cutoff) throw new Error('Expected the owned grant to have a persisted expiry')
-    await updateTestMembershipExpiresAt(grant.id, new Date(cutoff.getTime() + expiryOffset))
+    const expiresAt = new Date(cutoff.getTime() + expiryOffset)
+    await updateTestMembershipExpiresAt(grant.id, expiresAt)
 
     await expect(expireTestMembershipsThrough(member.id, cutoff)).resolves.toMatchObject({
       expired: expectedExpired,
       hasMore: false,
     })
 
+    const endedAt = expectedExpired ? expiresAt : null
+    await expect(getTestMembershipGrant(grant.grantId)).resolves.toMatchObject({
+      source_expired_at: endedAt,
+      activation_ended_at: endedAt,
+    })
+    await expect(readTestMembershipExpirationChanges([grant.grantId])).resolves.toEqual(
+      expectedExpired ? [{ latest: true, expired: true, effects: 1 }] : [],
+    )
     const history = (await getMembershipHistory(member.id)).results
     expect(history.filter(change => change.change_type === 'expiration')).toHaveLength(
       expectedExpired,

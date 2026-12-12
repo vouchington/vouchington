@@ -1,18 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { v7 } from 'uuid'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  createTestSku,
-  createTestUser,
-  getTestMembershipGrant,
-  setTestMembershipGrantRemainingMilliseconds,
-} from '@voucha/test-helpers'
-import { updateTestMembershipExpiresAtRelativeToDatabaseNow } from '@voucha/test-helpers/entities/membership-expiry'
-import {
-  expireElapsedMembershipsForUsers,
-  getLatestMembershipByUserId,
-  grantMembership,
-} from '@services/memberships'
+import { createTestSku, createTestUser, getTestMembershipGrant } from '@voucha/test-helpers'
+import { expireTestMembershipsThrough } from '@voucha/test-helpers/entities/membership-expiry'
+import { getLatestMembershipByUserId, grantMembership } from '@services/memberships'
 import type { PrivateUser } from '@services/users/types'
 
 describe('DELETE /api/v1/membership-grants/:grantId', () => {
@@ -85,13 +76,9 @@ describe('DELETE /api/v1/membership-grants/:grantId', () => {
 
   it('rejects revoking a fully consumed grant', async () => {
     const member = await createTestUser()
-    const activeSku = await createTestSku({ plan: 'plus' })
-    const active = await grantMembership(admin.id, member.id, 'plus', activeSku.id, 30)
-    const queuedSku = await createTestSku({ plan: 'pro', interval: 'yearly' })
-    const completed = await grantMembership(admin.id, member.id, 'pro', queuedSku.id, 1)
-    await setTestMembershipGrantRemainingMilliseconds(completed.grantId, 0.5)
-    await updateTestMembershipExpiresAtRelativeToDatabaseNow(active.id, -24 * 60 * 60 * 1000)
-    await expireElapsedMembershipsForUsers([member.id])
+    const sku = await createTestSku({ plan: 'pro', interval: 'yearly' })
+    const completed = await grantMembership(admin.id, member.id, 'pro', sku.id, 1)
+    await expireTestMembershipsThrough(member.id, new Date(Date.now() + 2 * 86_400_000))
     const request = createRequest()
     await request.authenticateAs(admin)
 

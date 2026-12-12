@@ -2,7 +2,8 @@ import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { expireExhaustedPausedGrants } from './expire-exhausted-paused-grants.mts'
 import { restoreFallbackAfterCurrentAccessEndsInTransaction } from '../fallback/restore-after-current-access-ends.mts'
-import { activateOldestQueuedGrant } from './activate-queued.mts'
+import { recordMembershipChange } from '../changes.mts'
+import { reprojectPausedGrant } from './reproject-paused-grant.mts'
 import { getCurrentMembershipProjection } from './current-projection.mts'
 import { expireElapsedMemberships } from './expire-elapsed.mts'
 import { resumePausedGrantProjection } from './resume-paused-grant.mts'
@@ -70,22 +71,23 @@ export async function resumeGrantAfterDirectAccessSuspensionInTransaction(
           query,
         )
       : false
-  const activated = resumedActiveGrant
-    ? false
-    : replacement?.source_kind === 'admin_grant' &&
-      (await activateOldestQueuedGrant(
-        userId,
-        {
-          id: membershipId,
-          membership_source_id: direct.membership_source_id,
-          membership_product_id: direct.membership_product_id,
-          expires_at: direct.access_suspended_at,
-        },
-        query,
-        direct.access_suspended_at,
-        replacement.membership_source_id,
-      ))
-  if (activated) await expireElapsedMemberships(userId, query)
+  const reprojected =
+    !resumedActiveGrant && replacement?.source_kind === 'admin_grant'
+      ? await reprojectPausedGrant(
+          userId,
+          {
+            id: membershipId,
+            membership_product_id: direct.membership_product_id,
+            access_ended_at: direct.access_suspended_at,
+          },
+          replacement.membership_source_id,
+          query,
+        )
+      : null
+  if (reprojected) {
+    await recordMembershipChange({ ...reprojected, query })
+    await expireElapsedMemberships(userId, query)
+  }
   const currentProjection = await getCurrentMembershipProjection(userId, query)
   const currentIsCoveringFallback =
     currentProjection?.active === true && currentProjection.source_kind !== 'direct'
@@ -103,7 +105,7 @@ export async function resumeGrantAfterDirectAccessSuspensionInTransaction(
   return {
     activeGrant: finalProjection?.active === true && finalProjection.source_kind === 'admin_grant',
     activeFamily: finalProjection?.active === true && finalProjection.source_kind === 'family',
-    changed: expiredCount > 0 || resumedActiveGrant || activated || restoredFallback,
+    changed: expiredCount > 0 || resumedActiveGrant || !!reprojected || restoredFallback,
     retainsPaidAccess: finalProjection?.active === true,
   }
 }
