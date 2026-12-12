@@ -9,6 +9,7 @@ the decision boundary and the order of steps.
 | [deployed-error-investigation.md](deployed-error-investigation.md)             | Read-only investigation boundary for staging and production errors                          |
 | [cloudflare-worker-staging-auth.md](cloudflare-worker-staging-auth.md)         | Staging Basic Auth gate behavior, exempt paths, and verification                            |
 | [fediverse-staging-interop.md](fediverse-staging-interop.md)                   | Validate ActivityPub discovery, follow lifecycle, Accept delivery, and transport on staging |
+| [launch-security.md](launch-security.md)                                       | Verify private reporting, required checks, regression results, and deployment evidence      |
 | [oauth-authorization-broker-rollout.md](oauth-authorization-broker-rollout.md) | Switch the shared OAuth broker by provider and client mode                                  |
 | [staging-turnstile-always-approve.md](staging-turnstile-always-approve.md)     | Staging Turnstile always-approve kill switch for MCP QA                                     |
 | [valkey-memory-recovery.md](valkey-memory-recovery.md)                         | Decision boundary for Valkey memory-pressure diagnosis and recovery                         |
