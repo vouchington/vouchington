@@ -12,7 +12,9 @@ flowchart TD
   row --> dispatcher[classifier-run-dispatcher after commit]
   dispatcher --> eligible{Still approved, unrejected and published with text?}
   eligible -- No --> stop[Skip]
-  eligible -- Yes --> prompts[Pin the community's active prompts]
+  eligible -- Yes --> covered{Slot gate off or active community slot?}
+  covered -- No --> stop
+  covered -- Yes --> prompts[Pin the community's active prompts]
   prompts --> any{Any prompts?}
   any -- No --> stop
   any -- Yes --> run[One provider call over every prompt]
@@ -24,6 +26,22 @@ flowchart TD
   action -- review_queue --> review[Flag the review for moderators]
   action -- unpublish --> unpublish[Unpublish as automod unless platform_override_at is set]
 ```
+
+### Classifier slots
+
+The moderator evals rollout owner enables `moderator-evals.enabled` only after community evals
+(#7866), slots (#7869) and quotas (#7870) are deployed together. Announce the change to moderators
+first. No community gets a slot automatically. The default is off, so deploying the table leaves
+existing dispatch unchanged and hides slot controls.
+
+When enabled, one moderator spends one slot for the whole community. Plus includes two and Pro
+includes five by default. The dispatcher checks the allocation before selecting prompts. A worker
+checks again when claiming a queued run. A lapsed membership stops covering the community and
+another eligible moderator can take over. Global classifiers remain independent.
+
+To roll back, turn the same flag off and allow cached configuration to refresh. Existing allocations
+remain stored. Verify that a new publication without a slot can run again. Once the rollout is
+stable everywhere, the moderator evals owner removes the flag and the ungated dispatch path.
 
 ### When community moderation runs
 
