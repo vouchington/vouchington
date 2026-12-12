@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { listEvalAttempts, listEvalRuns, recordEvalRun } from '@services/evals'
+import { evalThresholds } from '@services/evals/thresholds'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
@@ -83,6 +84,15 @@ export async function captureEvalHistory(
         caseId,
         limit: 2,
       })
+      // A page of exclusively positive examples cannot calibrate a negative bound.
+      const chart = evalThresholds(
+        promptVersionId,
+        [{ id: caseId, expected_labels: ['technology'] }],
+        page.results,
+        1,
+      )
+      assert.equal(chart.upper[0]?.correct, 2)
+      assert.equal(chart.reason, 'insufficient_evidence')
       assert.equal(page.has_next_page, true)
       assert.deepEqual(
         page.results.map(row => row.attempt_number),
