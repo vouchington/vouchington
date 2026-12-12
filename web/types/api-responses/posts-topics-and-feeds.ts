@@ -109,6 +109,10 @@ export interface TopicResponseBody {
   topic_categories: string[]
   topic_parents?: Topic[]
   topic_children?: Topic[]
+  topic_children_page_info: Api.PageInfo
+  topic_parents_page_info: Api.PageInfo
+  topic_children_total_count: number
+  topic_parents_total_count: number
   bookmarks?: Record<string, Record<string, boolean>>
 }
 

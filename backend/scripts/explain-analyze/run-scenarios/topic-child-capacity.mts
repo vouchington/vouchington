@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beginTransaction, write } from '@data-stores/psql'
 import { decodeScopedUuidCursor } from '@modules/pagination'
-import { getTopicChildrenPage, topicChildrenPaginationParser } from '@services/topics/children-page'
+import { getTopicChildrenPage, topicHierarchyPaginationParser } from '@services/topics/hierarchy'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
@@ -45,7 +45,7 @@ export async function runTopicChildCapacityScenario(): Promise<void> {
       async () => {
         const page = await getTopicChildrenPage(
           parentId,
-          topicChildrenPaginationParser.parse({ limit: '100' }),
+          topicHierarchyPaginationParser.parse({ limit: '100' }),
           { query: transaction },
         )
         assert.deepEqual(
@@ -58,7 +58,7 @@ export async function runTopicChildCapacityScenario(): Promise<void> {
         assert.equal(decodeScopedUuidCursor(cursor, scope, 'Invalid cursor').id, children[99])
         const next = await getTopicChildrenPage(
           parentId,
-          topicChildrenPaginationParser.parse({ limit: '100', after: cursor }),
+          topicHierarchyPaginationParser.parse({ limit: '100', after: cursor }),
           { query: transaction },
         )
         assert.deepEqual(
@@ -73,8 +73,10 @@ export async function runTopicChildCapacityScenario(): Promise<void> {
       {
         exactCapturedNames: [
           'getTopicChildIdPage',
+          'countTopicChildren',
           'getTopicsByAnyBatch',
           'getTopicChildIdPage',
+          'countTopicChildren',
           'getTopicsByAnyBatch',
         ],
         transaction,

@@ -2972,7 +2972,16 @@
                         "hierarchy": {
                           "type": "string",
                           "enum": ["parents", "children", "both"],
-                          "description": "Parents, paged children or both."
+                          "description": "Paged parents, children or both."
+                        },
+                        "parents_after": {
+                          "type": "string",
+                          "description": "parents_page_info.end_cursor (parents/both)."
+                        },
+                        "parents_limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Parents/both: default 25, clamped to 100."
                         },
                         "children_after": {
                           "type": "string",
@@ -3187,27 +3196,27 @@
                               "type": "null"
                             },
                             {
-                              "$ref": "#/$defs/S4"
+                              "$ref": "#/$defs/S5"
                             }
                           ]
                         },
                         "bank_name": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S6"
                         },
                         "brand_name": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S6"
                         },
                         "rewards_program_company": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S6"
                         },
                         "company_topic_id": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S6"
                         },
                         "enabled_at": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S6"
                         },
                         "disabled_at": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S6"
                         },
                         "parents": {
                           "$ref": "#/$defs/S2"
@@ -3215,21 +3224,19 @@
                         "children": {
                           "$ref": "#/$defs/S2"
                         },
+                        "parents_total_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "children_total_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "parents_page_info": {
+                          "$ref": "#/$defs/S4"
+                        },
                         "children_page_info": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "end_cursor": {
-                              "$ref": "#/$defs/S5"
-                            },
-                            "has_next_page": {
-                              "type": "boolean"
-                            },
-                            "start_cursor": {
-                              "$ref": "#/$defs/S5"
-                            }
-                          },
-                          "required": ["end_cursor", "has_next_page", "start_cursor"],
-                          "type": "object"
+                          "$ref": "#/$defs/S4"
                         }
                       },
                       "required": [
@@ -3354,7 +3361,7 @@
                           "minimum": 0
                         },
                         "outcome_counts": {
-                          "$ref": "#/$defs/S6"
+                          "$ref": "#/$defs/S7"
                         },
                         "approval_rate": {
                           "anyOf": [
@@ -3371,11 +3378,11 @@
                         "median_credit_limits": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/$defs/S4"
+                            "$ref": "#/$defs/S5"
                           }
                         },
                         "credit_score_distribution": {
-                          "$ref": "#/$defs/S6"
+                          "$ref": "#/$defs/S7"
                         }
                       },
                       "required": [
@@ -3532,6 +3539,36 @@
                 "S4": {
                   "additionalProperties": false,
                   "properties": {
+                    "end_cursor": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "has_next_page": {
+                      "type": "boolean"
+                    },
+                    "start_cursor": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["end_cursor", "has_next_page", "start_cursor"],
+                  "type": "object"
+                },
+                "S5": {
+                  "additionalProperties": false,
+                  "properties": {
                     "amount": {
                       "maximum": 9007199254740991,
                       "minimum": 0,
@@ -3545,7 +3582,7 @@
                   "required": ["amount", "currency"],
                   "type": "object"
                 },
-                "S5": {
+                "S6": {
                   "anyOf": [
                     {
                       "type": "null"
@@ -3555,7 +3592,7 @@
                     }
                   ]
                 },
-                "S6": {
+                "S7": {
                   "type": "object",
                   "additionalProperties": {
                     "type": "integer",

@@ -1,3 +1,6 @@
+import { apiQuery } from '../../../api-query-contract.mts'
+import { defineQueryContract, queryString } from '@vouchington/pagination'
+import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import { experienceTopicWire } from '../../../native-experience-response.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 // Side-effect import: registers the image-exists guard consulted when updateTopic
@@ -18,9 +21,9 @@ import { getLatestTopicContentUpdate } from '@services/topic-revisions'
 import {
   getReferralProgramAttributes,
   getTopicByAny,
-  getTopicChildren,
+  getTopicChildrenPage,
   getTopicMetricsByAny,
-  getTopicParents,
+  getTopicParentsPage,
   getTopicViewerCounts,
   updateTopic,
   type CreateTopicUpdates,
@@ -36,11 +39,20 @@ import {
 } from '../../../response-helpers.mts'
 import { currentUserCanUpdateTopic } from '@services/topics/authorization'
 
+const hierarchyQuery = defineQueryContract({
+  parents_after: queryString(),
+  children_after: queryString(),
+})
+
 app
   .route('/api/v1/topics/:idOrSlug')
   .get(async (ctx: Context) => {
     const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/topics/:idOrSlug')
-    validateRequestContract(ctx, 'GET:/api/v1/topics/:idOrSlug', { path: ctx.params })
+    apiQuery('GET:/api/v1/topics/:idOrSlug', hierarchyQuery)
+    validateRequestContract(ctx, 'GET:/api/v1/topics/:idOrSlug', {
+      path: ctx.params,
+      query: ctx.query,
+    })
     const topicResult = await getTopicByAnyWithRedirectCached(ctx.params.idOrSlug!)
     if (!topicResult) ctx.throw(404, 'Topic not found')
     const { topic, topic_redirect } = topicResult
@@ -48,6 +60,19 @@ app
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
     const html = topic.markdown ? await renderMarkdown(topic.markdown) : ''
+    const limit = currentUser
+      ? getPaginationLimits().default
+      : clampAnonLimit(getPaginationLimits().default)
+    const [parents, children] = await Promise.all([
+      getTopicParentsPage(topic.id, {
+        after: ctx.query.parents_after as string | undefined,
+        limit,
+      }),
+      getTopicChildrenPage(topic.id, {
+        after: ctx.query.children_after as string | undefined,
+        limit,
+      }),
+    ])
     const topicMetricsPromise = getTopicMetricsByAnyCached(topic.id).then(
       topicMetrics => topicMetrics ?? getTopicMetricsByAny(topic.id),
     )
@@ -83,8 +108,12 @@ app
           return typeof slug === 'string' ? [slug] : []
         }),
       ),
-      topic_parents: getTopicParents(topic.id),
-      topic_children: getTopicChildren(topic.id),
+      topic_parents: parents.results,
+      topic_parents_page_info: parents.page_info,
+      topic_parents_total_count: parents.total_count,
+      topic_children: children.results,
+      topic_children_page_info: children.page_info,
+      topic_children_total_count: children.total_count,
       topic_content_update: getLatestTopicContentUpdate(topic.id),
       ...(topic.topic_type === 'referral_program'
         ? {

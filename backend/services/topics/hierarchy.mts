@@ -1,59 +1,76 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
+import {
+  createPaginationParser,
+  decodeScopedUuidCursor,
+  encodeScopedUuidCursor,
+} from '@modules/pagination'
+import { getPaginationLimits } from '@services/pagination'
+import type { PageInfo } from '@voucha/types/pagination'
+import sql from 'sql-template-strings'
 import { getTopicsByAnyBatch } from './get-batch.mts'
 import type { Topic } from './types.mts'
-import { getEntityRelationTableNameOrThrow } from '@services/entity-relations/metadata'
 
-const TOPIC_PARENT_RELATION_TABLE = getEntityRelationTableNameOrThrow({
-  subjectType: 'topic',
-  predicate: 'parent',
-  objectType: 'topic',
+export const topicHierarchyPaginationParser = createPaginationParser({
+  cursor: { type: 'simple' },
+  limit: { min: 1, max: 100, default: 25 },
 })
 
-const TOPIC_PARENT_IDS_QUERY = `/* getTopicParentIds */
-    SELECT object_id
-    FROM ${TOPIC_PARENT_RELATION_TABLE}
-    WHERE subject_id = $1
-      AND deleted_at IS NULL
-    ORDER BY created_at ASC
-    `
+type Pagination = { after?: string | undefined; limit?: number | undefined }
+type HierarchyPage = { results: Topic[]; page_info: PageInfo; total_count: number }
 
-const TOPIC_CHILD_IDS_QUERY = `/* getTopicChildIds */
-    SELECT subject_id
-    FROM ${TOPIC_PARENT_RELATION_TABLE}
-    WHERE object_id = $1
-      AND deleted_at IS NULL
-    ORDER BY created_at ASC
-    `
-
-async function getTopicParentIds(topicId: string, options: QueryOptions = {}): Promise<string[]> {
-  const { rows } = await read(TOPIC_PARENT_IDS_QUERY, [topicId], options)
-
-  return rows.map(row => row.object_id as string)
-}
-
-async function getTopicChildIds(topicId: string, options: QueryOptions = {}): Promise<string[]> {
-  const { rows } = await read(TOPIC_CHILD_IDS_QUERY, [topicId], options)
-
-  return rows.map(row => row.subject_id as string)
-}
-
-export async function getTopicParents(
+export function getTopicParentsPage(
   topicId: string,
+  pagination: Pagination = {},
   options: QueryOptions = {},
-): Promise<Topic[]> {
-  const ids = await getTopicParentIds(topicId, options)
-  if (ids.length === 0) return []
-  const topics = await getTopicsByAnyBatch(ids, options)
-  return topics.filter((topic): topic is Topic => topic != null)
+) {
+  return getHierarchyPage('parents', topicId, pagination, options)
 }
 
-export async function getTopicChildren(
+export function getTopicChildrenPage(
   topicId: string,
+  pagination: Pagination = {},
   options: QueryOptions = {},
-): Promise<Topic[]> {
-  const ids = await getTopicChildIds(topicId, options)
-  if (ids.length === 0) return []
-  const topics = await getTopicsByAnyBatch(ids, options)
-  return topics.filter((topic): topic is Topic => topic != null)
+) {
+  return getHierarchyPage('children', topicId, pagination, options)
+}
+
+async function getHierarchyPage(
+  direction: 'parents' | 'children',
+  topicId: string,
+  pagination: Pagination,
+  options: QueryOptions,
+): Promise<HierarchyPage> {
+  const scope = `topic-${direction}:${topicId}:id-asc`
+  const afterId =
+    pagination.after !== undefined
+      ? decodeScopedUuidCursor(pagination.after, scope, 'Invalid cursor format').id
+      : null
+  const { limit } = topicHierarchyPaginationParser.parse(pagination, getPaginationLimits())
+  const parents = direction === 'parents'
+  const query = parents
+    ? sql`/* getTopicParentIdPage */ SELECT object_id AS id FROM relation__topic__parent__topic
+        WHERE subject_id = ${topicId} AND deleted_at IS NULL`
+    : sql`/* getTopicChildIdPage */ SELECT subject_id AS id FROM relation__topic__parent__topic
+        WHERE object_id = ${topicId} AND deleted_at IS NULL`
+  if (afterId)
+    query.append(parents ? sql` AND object_id > ${afterId}` : sql` AND subject_id > ${afterId}`)
+  query.append(sql` ORDER BY id ASC LIMIT ${limit + 1}`)
+  const count = parents
+    ? sql`/* countTopicParents */ SELECT count(*) AS total FROM relation__topic__parent__topic WHERE subject_id = ${topicId} AND deleted_at IS NULL`
+    : sql`/* countTopicChildren */ SELECT count(*) AS total FROM relation__topic__parent__topic WHERE object_id = ${topicId} AND deleted_at IS NULL`
+  const { rows } = await read<{ id: string }>(query, undefined, options)
+  const totals = await read<{ total: string }>(count, undefined, options)
+  const ids = rows.slice(0, limit).map(row => row.id)
+  const topics = ids.length ? await getTopicsByAnyBatch(ids, options) : []
+  const hasNextPage = rows.length > limit
+  return {
+    results: topics.filter((topic): topic is Topic => topic != null),
+    total_count: Number(totals.rows[0]!.total),
+    page_info: {
+      has_next_page: hasNextPage,
+      start_cursor: ids[0] ? encodeScopedUuidCursor(ids[0], scope) : null,
+      end_cursor: hasNextPage ? encodeScopedUuidCursor(ids.at(-1)!, scope) : null,
+    },
+  }
 }

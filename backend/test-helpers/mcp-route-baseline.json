@@ -1215,7 +1215,16 @@
       ]
     ],
     "I095": [["topic_id"]],
-    "I096": [["children_after", "children_limit", "hierarchy", "topic_id"]],
+    "I096": [
+      [
+        "children_after",
+        "children_limit",
+        "hierarchy",
+        "parents_after",
+        "parents_limit",
+        "topic_id"
+      ]
+    ],
     "I097": [["topic_id_a", "topic_id_b", "vertical"]],
     "I099": [["after", "limit", "time_range"]],
     "I100": [["after", "limit", "q"]],

@@ -34,6 +34,15 @@ slot or moves one from `from_community_slug`. DELETE releases the viewer’s slo
 Swift and .NET adoption is pending (`pending: true`). Released clients keep their existing
 moderation settings and do not call these endpoints.
 
+## Topic hierarchy
+
+Swift and .NET adoption is pending for both directions of `GET /api/v1/topics/:idOrSlug`
+and MCP `read_topic(details)`. Released clients keep reading the first `topic_parents` and
+`topic_children` arrays. Web types and fixtures include the additive fields. Display each
+`_total_count` and follow the corresponding `_page_info.end_cursor` while `has_next_page`
+is true, passing `parents_after` or `children_after` independently. MCP omits the `topic_`
+prefix and also accepts `parents_limit` and `children_limit`.
+
 ## Experience series
 
 Web can create a follow-up using `follow_up_to_post_id` and shows the latest five members on

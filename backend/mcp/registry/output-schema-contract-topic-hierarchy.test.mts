@@ -85,6 +85,10 @@ describe('read_topic.details hierarchy — real DB', () => {
   it('returns the parents of a child topic and leaves the children out', async () => {
     const result = await details({ topic_id: card, hierarchy: 'parents' })
 
+    expect(result).toMatchObject({
+      parents_total_count: 1,
+      parents_page_info: { has_next_page: false },
+    })
     expect(result.parents).toEqual([
       {
         id: bank,
@@ -143,6 +147,7 @@ describe('read_topic.details hierarchy — real DB', () => {
   it('pages the children with no overlap by following children_page_info.end_cursor', async () => {
     const first = await details({ topic_id: bank, hierarchy: 'children', children_limit: 2 })
     expect(first.children).toHaveLength(2)
+    expect(first).toMatchObject({ children_total_count: 3 })
     expect(first.children_page_info!.has_next_page).toBe(true)
     expect(first.children_page_info!.end_cursor).toEqual(expect.any(String))
 

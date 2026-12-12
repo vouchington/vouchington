@@ -40,6 +40,12 @@
   },
   "topic_categories": [],
   "topic_children": [],
+  "topic_children_page_info": {
+    "end_cursor": null,
+    "has_next_page": false,
+    "start_cursor": null
+  },
+  "topic_children_total_count": 0,
   "topic_content_update": null,
   "topic_election": {
     "__entity_type": "topic_election",
@@ -83,5 +89,11 @@
       "reviews": true
     }
   },
-  "topic_parents": []
+  "topic_parents": [],
+  "topic_parents_page_info": {
+    "end_cursor": null,
+    "has_next_page": false,
+    "start_cursor": null
+  },
+  "topic_parents_total_count": 0
 }
