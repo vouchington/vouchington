@@ -46,7 +46,6 @@ export const BACKGROUND_ORDERING_CAPS = {
   'sitemaps:post_day_past': 1,
   'sitemaps:indexes': 1,
   'sitemaps:dispatcher': 1,
-  'cache-purge': 5,
   'email-digests': 5,
   'email-digests:moderation-summary': 1,
   imports: 10,

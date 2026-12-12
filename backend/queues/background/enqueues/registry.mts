@@ -9,7 +9,6 @@ import {
   BLUESKY_FOLLOW_PROPAGATION_DOMAIN,
   BLUESKY_FOLLOW_PROPAGATION_JOBS,
 } from './bluesky-follow-propagation-jobs.mts'
-import { CACHE_PURGE_DOMAIN, CACHE_PURGE_JOBS } from './cache-purge-jobs.mts'
 import { COMMUNITIES_DOMAIN, COMMUNITIES_JOBS } from './communities-jobs.mts'
 import { EMAIL_DIGESTS_DOMAIN } from './email-digests-domain.mts'
 import { EMAIL_DIGESTS_JOBS } from './email-digests-jobs.mts'
@@ -70,7 +69,6 @@ const BACKGROUND_DOMAIN_DEFINITIONS: readonly BackgroundDomainDefinition[] = [
   FEDIVERSE_INSTANCES_DOMAIN,
   URLS_DOMAINS_BLACKLIST_DOMAIN,
   SITEMAPS_DOMAIN,
-  CACHE_PURGE_DOMAIN,
   EMAIL_DIGESTS_DOMAIN,
   IMPORTS_DOMAIN,
   MODERATION_SIGNALS_DOMAIN,
@@ -99,7 +97,6 @@ export const BACKGROUND_JOBS: readonly BackgroundJobDefinition[] = [
   ...FEDIVERSE_INSTANCES_JOBS,
   ...URLS_DOMAINS_BLACKLIST_JOBS,
   ...SITEMAPS_JOBS,
-  ...CACHE_PURGE_JOBS,
   ...EMAIL_DIGESTS_JOBS,
   ...IMPORTS_JOBS,
   ...MODERATION_SIGNALS_JOBS,

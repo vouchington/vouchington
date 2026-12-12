@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
 import * as cachePurgeRequest from '@services/entity-cache/purge'
-import { backgroundQueue as cachePurge } from '@voucha/test-helpers/shared-background-queue'
 import { caches } from '@services/entity-cache/caches'
 import { getPostByAny } from '@services/posts/get'
 import { getPublicUserByAny } from '@services/users/get'
@@ -170,17 +169,6 @@ async function publicImageIsProjected(fixture: SurfaceFixture): Promise<boolean>
   }
 }
 
-async function communityPurgeWasQueued(id: string): Promise<boolean> {
-  const jobs = await Promise.all(
-    (['waiting', 'active', 'delayed', 'completed', 'failed'] as const).map(state =>
-      cachePurge.getJobs(state),
-    ),
-  )
-  return jobs
-    .flat()
-    .some(job => (job.data as { tags?: string[] }).tags?.includes(`community:${id}`))
-}
-
 describe('copyright surface target lifecycle', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -217,7 +205,6 @@ describe('copyright surface target lifecycle', () => {
       if (cache) await seedOwnerCache(fixture)
       expect(cache ? (await cache.get(fixture.ownerId)) !== null : true).toBe(true)
       // Community owners have no origin entity cache; the legal-removal tag is their only purge.
-      await expect(communityPurgeWasQueued(fixture.ownerId)).resolves.toBe(false)
       expect(legalPurge).toHaveBeenCalledExactlyOnceWith(['legal-removal'])
       expect(await publicImageIsProjected(fixture)).toBe(false)
       const withheld = await getImagePlacementForCopyright(fixture.placementId)
@@ -241,7 +228,6 @@ describe('copyright surface target lifecycle', () => {
       const restoreIntent = aggregate?.actionIntents.find(intent => intent.action === 'restore')
       if (!restoreIntent) throw new Error('Copyright restore intent missing')
       await expect(processCopyrightActionIntent(restoreIntent.id)).resolves.toBe('applied')
-      await expect(communityPurgeWasQueued(fixture.ownerId)).resolves.toBe(false)
       expect(legalPurge).toHaveBeenCalledExactlyOnceWith(['legal-removal'])
       expect(cache ? (await cache.get(fixture.ownerId)) === null : true).toBe(true)
       expect(await publicImageIsProjected(fixture)).toBe(true)

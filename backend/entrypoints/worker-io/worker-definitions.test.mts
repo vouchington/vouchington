@@ -55,7 +55,6 @@ describe('worker-io WORKER_DEFINITIONS load functions', () => {
       'rss-feeds',
       'urls-domains-blacklist',
       'sitemaps',
-      'cache-purge',
     ]) {
       expect(queueNames).not.toContain(moved)
     }
