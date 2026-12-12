@@ -22,7 +22,6 @@ type EmailAddressTokenBody = {
   cf_turnstile_response?: string
   dt?: string
   st?: string
-  uiLocale?: string | null
   ui_locale?: string | null
   hp_website?: string
   hp_phone?: string
@@ -32,7 +31,6 @@ type EmailAddressLoginBody = {
   emailAddress?: string
   email_address?: string
   token?: string
-  otp?: string
   dt?: string
   st?: string
   hp_website?: string
@@ -72,7 +70,6 @@ async function requestEmailToken(ctx: Context, routeKey: string, native: boolean
 
   const emailAddress = body.emailAddress || body.email_address
   ctx.assert(emailAddress, 422, 'emailAddress is required')
-  const rawUiLocale = body.uiLocale ?? body.ui_locale
 
   // ast-grep-ignore: no-three-sequential-awaits -- captcha or attestation rejection must prevent session recovery credential rotation and login-token creation
   await verifyCaptchaOrAttestation(ctx, body, {
@@ -86,7 +83,7 @@ async function requestEmailToken(ctx: Context, routeKey: string, native: boolean
     ip: ctx.ip,
     deviceId: sessionData.did,
     sessionId: sessionData.sid,
-    uiLocale: rawUiLocale,
+    uiLocale: body.ui_locale,
   })
   ctx.json({
     email_address: result.emailAddress,
@@ -121,9 +118,9 @@ async function loginWithEmailToken(ctx: Context, routeKey: string, native: boole
 
   validateRequestContract(ctx, routeKey, { body })
   const emailAddress = body.emailAddress || body.email_address
-  const token = body.token || body.otp
+  const { token } = body
   ctx.assert(emailAddress, 422, 'emailAddress is required')
-  ctx.assert(token, 422, 'otp is required')
+  ctx.assert(token, 422, 'token is required')
 
   const sessionData = await ctx.getSessionTokenData(body.st, body.dt)
   const deviceClass = 'dc' in sessionData ? sessionData.dc : undefined

@@ -20453,9 +20453,6 @@
         "hp_website": {
           "type": "string"
         },
-        "otp": {
-          "type": "string"
-        },
         "st": {
           "type": "string"
         },
@@ -20491,16 +20488,6 @@
         },
         "st": {
           "type": "string"
-        },
-        "uiLocale": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
         },
         "ui_locale": {
           "anyOf": [

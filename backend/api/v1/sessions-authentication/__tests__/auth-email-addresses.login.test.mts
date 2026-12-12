@@ -72,7 +72,7 @@ describe('Email Address Authentication Routes', () => {
       }
     })
 
-    it('logs in with token or otp field and returns session payload', async () => {
+    it('logs in with the token field and returns session payload', async () => {
       const req = createRequest()
       const emailAddress = createUniqueTestEmail('login')
       const { token } = await createEmailAddressLoginToken(emailAddress)
@@ -96,21 +96,15 @@ describe('Email Address Authentication Routes', () => {
       expect(withToken.body.st.payload.uid).toBe(withToken.body.uid)
       expect(withToken.body.sid).toBe(withToken.body.st.payload.sid)
       expect(withToken.body.st.payload.sid).not.toBe(anonymousSessionId)
+    })
 
-      const otpEmail = createUniqueTestEmail('otp')
-      const otpToken = await createEmailAddressLoginToken(otpEmail)
-
-      const withOtp = await createRequest()
+    it('rejects otp as a login field', async () => {
+      const response = await createRequest()
         .post('/api/v1/auth/email-address/login')
-        .send({
-          emailAddress: otpEmail,
-          otp: otpToken.token,
-          dt: deviceToken,
-          st: sessionToken,
-        })
-        .expect(200)
+        .send({ emailAddress: createUniqueTestEmail('otp'), otp: 'ABCDEFGHJK' })
+        .expect(422)
 
-      expect(withOtp.body.user).toBeDefined()
+      expect(response.body.message).toContain('Invalid request body')
     })
 
     it('creates a new user on first login', async () => {
@@ -173,7 +167,7 @@ describe('Email Address Authentication Routes', () => {
         .post('/api/v1/auth/email-address/login')
         .send({ emailAddress: 'tests@voucha.ai', dt: deviceToken, st: sessionToken })
         .expect(422)
-      expect(missingToken.body.message).toContain('otp is required')
+      expect(missingToken.body.message).toContain('token is required')
     })
 
     it('rejects invalid credentials and invalid content type', async () => {
