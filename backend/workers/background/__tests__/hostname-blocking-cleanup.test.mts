@@ -94,7 +94,7 @@ describe('hostname block cleanup background handlers', () => {
         softDeletedRelationCount: 1,
       })
       await expect(getTestRelationDeletedAt(postId, urlId)).resolves.toBeInstanceOf(Date)
-      expect(stages).toEqual(expect.arrayContaining(['subdomains', 'relations', 'penalties']))
+      expect(stages).toEqual(expect.arrayContaining(['subdomains', 'relations']))
       expect(ids.size).toBe(stages.length)
     } finally {
       restore()

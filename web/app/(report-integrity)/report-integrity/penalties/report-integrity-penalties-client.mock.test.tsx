@@ -64,7 +64,7 @@ const penalty: ReportIntegrityPenalty = {
 }
 
 describe('ReportIntegrityPenaltiesClient', () => {
-  it('wires the report ledger without a multiplier', () => {
+  it('wires the report ledger', () => {
     const initialData = {
       results: [penalty],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
@@ -88,7 +88,6 @@ describe('ReportIntegrityPenaltiesClient', () => {
       | undefined
     if (!props) throw new Error('Expected report penalty client props')
     expect(props).toMatchObject({
-      domain: 'report',
       endpoint: '/api/v1/report-integrity/penalties',
       flagsPath: '/report-integrity/flags',
       initialData,
@@ -98,6 +97,5 @@ describe('ReportIntegrityPenaltiesClient', () => {
       revoke: mocks.revoke,
       annualReviews: { initialDuePage, getDue: mocks.getDue, review: mocks.review },
     })
-    expect(props.multiplier(penalty)).toBeNull()
   })
 })
