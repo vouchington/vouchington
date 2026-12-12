@@ -7570,9 +7570,6 @@ importers:
       '@services/urls-hostnames':
         specifier: workspace:^
         version: link:../urls-hostnames
-      '@services/users':
-        specifier: workspace:^
-        version: link:../users
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -7805,9 +7802,6 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
-      '@modules/topic-labels':
-        specifier: workspace:^
-        version: link:../../modules/topic-labels
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -12041,9 +12035,6 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
-      '@services/hostname-blocking':
-        specifier: workspace:^
-        version: link:../hostname-blocking
       '@services/memberships':
         specifier: workspace:^
         version: link:../memberships
@@ -13573,9 +13564,6 @@ importers:
       '@queues/ses-inbound':
         specifier: workspace:^
         version: link:../../queues/ses-inbound
-      '@queues/vote-aggregation':
-        specifier: workspace:^
-        version: link:../../queues/vote-aggregation
       '@services/communities':
         specifier: workspace:^
         version: link:../../services/communities
@@ -15263,9 +15251,6 @@ importers:
       '@data-stores/valkey-core':
         specifier: workspace:^
         version: link:../../data-stores/valkey-core
-      '@modules/utils':
-        specifier: workspace:^
-        version: link:../../modules/utils
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../../services/entity-cache
@@ -15275,9 +15260,6 @@ importers:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
-      uuid:
-        specifier: ^14.0.3
-        version: 14.0.3
 
   ci:
     dependencies:
