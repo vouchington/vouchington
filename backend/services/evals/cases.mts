@@ -1,0 +1,145 @@
+import { write } from '@data-stores/psql'
+import assert from 'http-assert'
+import sql from 'sql-template-strings'
+import { authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
+import { getEvalConfig } from './config.mts'
+import { evalPage, evalPageSize } from './pagination.mts'
+
+type SetInput = {
+  classifierId: string
+  communityId: string | null
+  graderKind: 'classifier' | 'topics' | 'story_choice' | 'story_post'
+}
+type Snapshot = { title: string; body: string }
+type CaseInput = {
+  evalSetId: string
+  source: ({ kind: 'custom' } & Snapshot) | { kind: 'post' | 'rss'; id: string }
+  expectedLabels: readonly string[]
+  priority: 'critical' | 'high' | 'medium' | 'low'
+  required: boolean
+  candidates?: (Snapshot & { key: string })[]
+}
+type EvalCase = {
+  id: string
+  input_snapshot: Snapshot
+  frozen_candidates: NonNullable<CaseInput['candidates']>
+  expected_labels: string[]
+  priority: CaseInput['priority']
+  required: boolean
+  source_visibility: 'public' | 'restricted' | 'private' | 'custom'
+}
+
+export async function createEvalSet(currentUserId: string, input: SetInput) {
+  await authorizeEvalScope(currentUserId, input.communityId)
+  // lock-reason: prevents: restoring creator identity after deletion; writer: deleteUser.
+  const { rows } = await write<{ id: string }>(sql`/* createEvalSet */
+    INSERT INTO eval_sets (classifier_id, community_id, grader_kind, created_by_id)
+    SELECT id, ${input.communityId}, ${input.graderKind}, ${currentUserId}
+    FROM classifiers CROSS JOIN fn_lock_active_user_for_mutation(${currentUserId})
+    WHERE id = ${input.classifierId} AND deleted_at IS NULL
+    RETURNING id`)
+  assert(rows[0], 404, 'Classifier unavailable')
+  return rows[0].id
+}
+
+// Project classifier inputs explicitly. In particular, never serialize a post, RSS payload,
+// candidate object or user-supplied snapshot wholesale.
+function caseSource(source: CaseInput['source']) {
+  if (source.kind === 'custom') {
+    return sql`SELECT ${source.title}::text, ${source.body}::text, 'custom'::eval_source_visibilities,
+      NULL::uuid, NULL::uuid, NULL::uuid`
+  }
+  if (source.kind === 'rss') {
+    return sql`SELECT COALESCE(data->>'title', ''),
+      COALESCE(data->>'content:encodedSnippet', data->>'contentSnippet', data->>'content:encoded',
+        data->>'content', data->>'description', data->>'summary', ''),
+      'public'::eval_source_visibilities, NULL::uuid, id, NULL::uuid
+      FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL`
+  }
+  return sql`SELECT p.title, p.markdown,
+    CASE WHEN c.visibility = 'private' THEN 'private'
+         WHEN p.privacy <> 'public' OR p.broadcast <> 'everyone' OR p.approved_at IS NULL
+           OR root.privacy <> 'public' OR root.broadcast <> 'everyone' OR root.approved_at IS NULL
+         THEN 'restricted' ELSE 'public' END::eval_source_visibilities,
+    p.id, NULL::uuid, c.id
+    FROM posts p JOIN posts root ON root.id = COALESCE(p.root_post_id, p.id)
+    LEFT JOIN communities c ON c.id = COALESCE(p.community_id, root.community_id)
+    WHERE p.id = ${source.id} AND p.deleted_at IS NULL AND root.deleted_at IS NULL
+      AND c.deleted_at IS NULL`
+}
+
+export async function addEvalCase(currentUserId: string, input: CaseInput) {
+  const { community_id } = await authorizeEvalSet(currentUserId, input.evalSetId)
+  const { maxCases } = getEvalConfig()
+  const candidates = (input.candidates ?? []).map(({ key, title, body }) => ({ key, title, body }))
+  // Best-effort admission. Concurrent additions can each see room under the same limit.
+  // lock-reason: prevents: restoring curator identity after deletion; writer: deleteUser.
+  const statement = sql`/* addEvalCase */
+    WITH source(title, body, visibility, post_id, item_id, community_id) AS (`
+  statement.append(caseSource(input.source))
+  statement.append(sql`)
+    INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, source_post_id,
+      source_rss_feed_item_id, expected_labels, priority, is_required, added_by_id, frozen_candidates)
+    SELECT ${input.evalSetId}, jsonb_build_object('title', title, 'body', body),
+      visibility, post_id, item_id, ${input.expectedLabels}, ${input.priority}, ${input.required},
+      ${currentUserId}, ${JSON.stringify(candidates)}::jsonb
+    FROM source CROSS JOIN fn_lock_active_user_for_mutation(${currentUserId})
+    WHERE (${community_id}::uuid IS NULL OR visibility IN ('public', 'custom')
+      OR community_id = ${community_id})
+      AND (SELECT count(*) FROM (SELECT 1 FROM eval_cases
+        WHERE eval_set_id = ${input.evalSetId} LIMIT ${maxCases}) existing) < ${maxCases}
+    RETURNING id`)
+  const { rows } = await write<{ id: string }>(statement)
+  assert(rows[0], 409, 'Source unavailable for this set or case limit reached')
+  return rows[0].id
+}
+
+// This projection is also the export boundary. Check live deletion on the primary in case
+// admission overlapped the delete transaction and missed its UPDATE of existing cases.
+export async function listEvalCases(
+  currentUserId: string,
+  evalSetId: string,
+  options: { before?: string; limit?: number } = {},
+) {
+  await authorizeEvalSet(currentUserId, evalSetId)
+  const limit = evalPageSize(options.limit)
+  const { rows } = await write<EvalCase & { source_deleted_at: Date | null }>(
+    `/* listEvalCases */
+     SELECT e.id, e.priority, e.is_required AS required, e.expected_labels, e.source_visibility,
+       COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) AS source_deleted_at,
+       CASE WHEN COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) IS NULL
+         THEN e.input_snapshot
+         ELSE jsonb_build_object('title', '[source deleted]', 'body', '[source deleted]')
+       END AS input_snapshot,
+       CASE WHEN COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) IS NULL
+         THEN e.frozen_candidates ELSE '[]'::jsonb END AS frozen_candidates
+     FROM eval_cases e
+     LEFT JOIN posts p ON p.id = e.source_post_id
+     LEFT JOIN rss_feed_items item ON item.id = e.source_rss_feed_item_id
+     WHERE e.eval_set_id = $1 AND e.id < $2
+     ORDER BY e.id DESC LIMIT $3`,
+    [evalSetId, options.before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1],
+  )
+  return evalPage(rows, limit)
+}
+
+/** Trusted runner only. Never use this projection for a display or export. */
+export async function getEvalCaseForRun(
+  evalSetId: string,
+  caseId: string,
+  keySource: 'platform' | 'byo',
+) {
+  const config = getEvalConfig()
+  const { rows } = await write<EvalCase>(
+    `/* getEvalCaseForRun */
+     SELECT e.id, e.input_snapshot, e.frozen_candidates, e.expected_labels,
+       e.priority, e.is_required AS required, e.source_visibility
+     FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
+     WHERE e.eval_set_id = $1 AND e.id = $2
+       AND ($3 = 'platform' OR e.source_visibility IN ('public', 'custom'))
+       AND CASE WHEN s.community_id IS NULL THEN $4::boolean ELSE $5::boolean END`,
+    [evalSetId, caseId, keySource, config.adminEnabled, config.moderatorEnabled],
+  )
+  assert(rows[0], 403, 'Case unavailable for this run')
+  return rows[0]
+}

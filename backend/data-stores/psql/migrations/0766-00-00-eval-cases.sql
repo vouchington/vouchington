@@ -1,0 +1,98 @@
+CREATE TYPE eval_grader_kinds AS ENUM ('classifier', 'topics', 'story_choice', 'story_post');
+CREATE TYPE eval_case_priorities AS ENUM ('critical', 'high', 'medium', 'low');
+CREATE TYPE eval_source_visibilities AS ENUM ('public', 'restricted', 'private', 'custom');
+
+CREATE TABLE eval_sets (
+  id uuid DEFAULT uuidv7() CONSTRAINT pk_eval_sets PRIMARY KEY,
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  classifier_id uuid NOT NULL,
+  community_id uuid,
+  grader_kind eval_grader_kinds NOT NULL,
+  created_by_id uuid,
+  CONSTRAINT uq_eval_sets__id_classifier UNIQUE (id, classifier_id)
+);
+ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__classifier
+  FOREIGN KEY (classifier_id) REFERENCES classifiers (id) ON DELETE CASCADE;
+ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__community
+  FOREIGN KEY (community_id) REFERENCES communities (id) ON DELETE CASCADE;
+ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__creator
+  FOREIGN KEY (created_by_id) REFERENCES users (id) ON DELETE SET NULL;
+CREATE INDEX idx_eval_sets__classifier ON eval_sets (classifier_id);
+CREATE INDEX idx_eval_sets__community ON eval_sets (community_id);
+CREATE INDEX idx_eval_sets__creator ON eval_sets (created_by_id) WHERE created_by_id IS NOT NULL;
+
+COMMENT ON TABLE eval_sets IS 'Eval library for administrators and community moderators, removed with its classifier or community.';
+COMMENT ON COLUMN eval_sets.id IS 'UUIDv7 assigned when the suite is created.';
+COMMENT ON COLUMN eval_sets.created_at IS 'Suite creation time from its UUIDv7.';
+COMMENT ON COLUMN eval_sets.classifier_id IS 'Classifier whose prompt versions can compete in this suite.';
+COMMENT ON COLUMN eval_sets.community_id IS 'Owning community. NULL identifies an administrator-only global suite.';
+COMMENT ON COLUMN eval_sets.grader_kind IS 'How to compare attempt output with the expected labels.';
+COMMENT ON COLUMN eval_sets.created_by_id IS 'Suite creator, cleared at account deletion.';
+
+CREATE TABLE eval_cases (
+  id uuid DEFAULT uuidv7() CONSTRAINT pk_eval_cases PRIMARY KEY,
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  eval_set_id uuid NOT NULL CONSTRAINT fk_eval_cases__set REFERENCES eval_sets (id) ON DELETE CASCADE,
+  input_snapshot jsonb NOT NULL,
+  source_post_id uuid,
+  source_rss_feed_item_id uuid,
+  source_deleted_at timestamptz,
+  source_visibility eval_source_visibilities NOT NULL,
+  expected_labels text[] NOT NULL,
+  priority eval_case_priorities NOT NULL,
+  is_required boolean NOT NULL,
+  added_by_id uuid,
+  frozen_candidates jsonb NOT NULL DEFAULT '[]',
+  CONSTRAINT uq_eval_cases__set_id UNIQUE (eval_set_id, id),
+  CONSTRAINT chk_eval_cases__source CHECK (
+    CASE WHEN source_visibility = 'custom' THEN
+      source_post_id IS NULL AND source_rss_feed_item_id IS NULL AND source_deleted_at IS NULL
+    ELSE num_nonnulls(source_post_id, source_rss_feed_item_id) <= 1
+      AND (source_deleted_at IS NOT NULL OR source_post_id IS NOT NULL OR source_rss_feed_item_id IS NOT NULL)
+    END
+  ),
+  CONSTRAINT chk_eval_cases__input CHECK (
+    jsonb_typeof(input_snapshot) = 'object' AND input_snapshot ?& ARRAY['title', 'body']
+    AND input_snapshot - 'title' - 'body' = '{}'
+    AND jsonb_typeof(input_snapshot->'title') = 'string' AND jsonb_typeof(input_snapshot->'body') = 'string'
+  ),
+  CONSTRAINT chk_eval_cases__candidates CHECK (jsonb_typeof(frozen_candidates) = 'array')
+);
+ALTER TABLE eval_cases ADD CONSTRAINT fk_eval_cases__post
+  FOREIGN KEY (source_post_id) REFERENCES posts (id) ON DELETE SET NULL;
+ALTER TABLE eval_cases ADD CONSTRAINT fk_eval_cases__item
+  FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE SET NULL;
+ALTER TABLE eval_cases ADD CONSTRAINT fk_eval_cases__added_by
+  FOREIGN KEY (added_by_id) REFERENCES users (id) ON DELETE SET NULL;
+CREATE INDEX idx_eval_cases__post ON eval_cases (source_post_id) WHERE source_post_id IS NOT NULL;
+CREATE INDEX idx_eval_cases__item ON eval_cases (source_rss_feed_item_id) WHERE source_rss_feed_item_id IS NOT NULL;
+CREATE INDEX idx_eval_cases__added_by ON eval_cases (added_by_id) WHERE added_by_id IS NOT NULL;
+
+COMMENT ON TABLE eval_cases IS 'Frozen classifier inputs for the eval runner and case browser. The owning set retains them until set removal, including after source deletion.';
+COMMENT ON COLUMN eval_cases.id IS 'UUIDv7 cursor for case creation order.';
+COMMENT ON COLUMN eval_cases.created_at IS 'Case creation time from its UUIDv7.';
+COMMENT ON COLUMN eval_cases.eval_set_id IS 'Suite owning this case and its expected answer.';
+COMMENT ON COLUMN eval_cases.input_snapshot IS 'Only title and body, without author metadata. Only the runner can read deleted source text.';
+COMMENT ON COLUMN eval_cases.source_post_id IS 'Optional source post, cleared on physical removal.';
+COMMENT ON COLUMN eval_cases.source_rss_feed_item_id IS 'Optional source feed item, cleared on physical removal.';
+COMMENT ON COLUMN eval_cases.source_deleted_at IS 'Time the source text became hidden from displays and exports.';
+COMMENT ON COLUMN eval_cases.source_visibility IS 'Frozen audience for community isolation and bring-your-own-key eligibility.';
+COMMENT ON COLUMN eval_cases.expected_labels IS 'Expected classifier labels, including an empty set for a negative case.';
+COMMENT ON COLUMN eval_cases.priority IS 'Weight and pass target used by the suite grader.';
+COMMENT ON COLUMN eval_cases.is_required IS 'Whether failure prevents the suite from passing.';
+COMMENT ON COLUMN eval_cases.added_by_id IS 'Curator, cleared at account deletion. Never inferred from source authorship.';
+COMMENT ON COLUMN eval_cases.frozen_candidates IS 'Ordered story choices at capture time, independent of later retrieval.';
+
+-- A physical purge can also detach an item that never went through post soft deletion.
+CREATE FUNCTION fn_update_eval_case_detached_source() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.source_deleted_at := COALESCE(OLD.source_deleted_at, CURRENT_TIMESTAMP);
+  RETURN NEW;
+END $$;
+COMMENT ON FUNCTION fn_update_eval_case_detached_source IS 'Keep the first redaction timestamp when a source foreign key is cleared.';
+CREATE TRIGGER trigger_eval_cases_detached_source
+  BEFORE UPDATE OF source_post_id, source_rss_feed_item_id ON eval_cases
+  FOR EACH ROW WHEN (
+    (OLD.source_post_id IS NOT NULL AND NEW.source_post_id IS NULL)
+    OR (OLD.source_rss_feed_item_id IS NOT NULL AND NEW.source_rss_feed_item_id IS NULL)
+  ) EXECUTE FUNCTION fn_update_eval_case_detached_source();
