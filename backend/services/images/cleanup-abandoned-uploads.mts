@@ -24,7 +24,7 @@ export async function cleanupAbandonedUploads(
   for (const phase of UPLOAD_CLEANUP_PHASES) {
     if (state.windows[phase].done) continue
     // oxlint-disable-next-line no-await-in-loop -- phase order preserves source cleanup before recovery and abandonment
-    const { page, abandoned } = await readPhase(state, phase, batchSize) // no-mistakes-disable-line query-reached-per-item: three fixed phases use bounded transactions and ordered checkpoints
+    const { page, abandoned } = await readPhase(state, phase, batchSize) // no-mistakes-disable-line query-reached-per-item: each of three phases reads its own bounded cursor only after the preceding storage or queue effects are checkpointed
     const rows = page.slice(0, batchSize)
     if (phase === 'staged') {
       for (let offset = 0; offset < rows.length; offset += STAGED_SOURCE_CLEANUP_CONCURRENCY) {
@@ -53,7 +53,7 @@ export async function cleanupAbandonedUploads(
         result.status === 'fulfilled' && result.value ? [result.value] : [],
       )
       // oxlint-disable-next-line no-await-in-loop -- acknowledge one successful bounded phase before checkpointing
-      await markImageUploadSourcesDeleted(deletedIds) // no-mistakes-disable-line query-reached-per-item: one bounded acknowledgement batch per fixed phase preserves checkpoint ordering
+      await markImageUploadSourcesDeleted(deletedIds) // no-mistakes-disable-line query-reached-per-item: only the abandonment phase acknowledges one batch of successful storage deletions before advancing its cursor
       counts.cleaned += abandoned.length
     }
     const last = rows.at(-1)
