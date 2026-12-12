@@ -1702,25 +1702,7 @@
     },
     {
       "file": "backend/services/classifier-runs/run-attempt.mts",
-      "key": "4ff95ea2492920f8065fdc76566cf18d#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/classifier-runs/run-attempt.mts",
       "key": "ba9e0959f4a0b1f5457543adc9ab6d8a#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/classifier-runs/run-claim.mts",
-      "key": "47fb6816090b77b755af852675a35ac3#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/classifier-runs/run-claim.mts",
-      "key": "589eb5571535bfc411271d4311106d06#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

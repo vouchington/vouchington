@@ -65,7 +65,7 @@ export async function startClassifierProviderAttempt<C, L, E>(
   const { row } = locked
   if (row.outcomes_persisted_at) return 'replay'
   if (row.decision_batch_id === null && !input.lease.resolved.agent) return 'no_remote'
-  if (!(await admitLockedProviderWork(adapter, query, locked))) {
+  if (!(await admitLockedProviderWork({ adapter, query, locked }))) {
     await query.commit()
     return 'stale'
   }

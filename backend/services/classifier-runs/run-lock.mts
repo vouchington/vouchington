@@ -92,11 +92,15 @@ export async function lockClassifierRun<C, L, E>(
 
 /** Called only by a new claimant or the lease holder before a provider attempt.
  * Stop sweep retries when admission closes, without disturbing an already paid result. */
-export async function admitLockedProviderWork<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
-  query: OwnedTransaction,
-  { row, current }: LockedClassifierRun<C>,
-): Promise<boolean> {
+export async function admitLockedProviderWork<C, L, E>({
+  adapter,
+  query,
+  locked: { row, current },
+}: {
+  adapter: ClassifierRunAdapter<C, L, E>
+  query: OwnedTransaction
+  locked: LockedClassifierRun<C>
+}): Promise<boolean> {
   if (
     row.outcomes_persisted_at ||
     !adapter.canStartProviderWork ||
