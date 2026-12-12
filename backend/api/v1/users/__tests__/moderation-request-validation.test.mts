@@ -97,7 +97,7 @@ describe('user moderation route request contracts', () => {
     await request.put(url).send({ weight: 'abc' }).expect(422)
     await request.put(url).send({ weight: -1 }).expect(400)
     await request.put(url).send({ weight: 1_000_001 }).expect(400)
-    expect((await gatherVoteWeightFactors(subject.id))?.vote_weight_admin_set_at).toBeNull()
+    expect((await gatherVoteWeightFactors(subject.id))?.current_weight).toBe(1)
 
     await request.put(url).send({ weight: 2.5 }).expect(204)
     expect((await gatherVoteWeightFactors(subject.id))?.current_weight).toBe(2.5)

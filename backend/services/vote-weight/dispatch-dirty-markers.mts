@@ -14,8 +14,7 @@ export async function dispatchVoteWeightDirtyMarkers(
   const query = sql`/* dispatchVoteWeightDirtyMarkers */
     SELECT id FROM users
     WHERE vote_weight_recalculated_at IS NULL
-      AND deleted_at IS NULL
-      AND vote_weight_admin_set_at IS NULL`
+      AND deleted_at IS NULL`
   if (data.afterId) query.append(sql` AND id > ${data.afterId}::uuid`)
   query.append(sql` ORDER BY id LIMIT ${cap}`)
 

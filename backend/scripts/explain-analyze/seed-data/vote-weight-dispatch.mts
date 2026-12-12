@@ -28,13 +28,13 @@ async function seedAgeMilestoneUsers(): Promise<void> {
     values.push(
       id,
       index % 6 === 0 ? VOTE_WEIGHT_DISPATCH_WINDOW_START : null,
-      index % 6 === 1 ? VOTE_WEIGHT_DISPATCH_WINDOW_START : null,
+      index % 6 === 1 ? 2 : null,
     )
     const offset = values.length - 2
-    rows.push(`($${offset}::uuid, $${offset + 1}::timestamptz, $${offset + 2}::timestamptz)`)
+    rows.push(`($${offset}::uuid, $${offset + 1}::timestamptz, $${offset + 2}::double precision)`)
   }
   await write(
-    `/* seedVoteWeightDispatch */ INSERT INTO users (id, deleted_at, vote_weight_admin_set_at)
+    `/* seedVoteWeightDispatch */ INSERT INTO users (id, deleted_at, vote_weight_override)
      VALUES ${rows.join(', ')} ON CONFLICT (id) DO NOTHING`,
     values,
   )

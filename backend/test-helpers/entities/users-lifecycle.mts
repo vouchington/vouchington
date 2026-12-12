@@ -60,7 +60,7 @@ export async function hardDeleteTestUserWithLockTimeout(
 
 export async function setTestUserVoteWeight(userId: string, voteWeight: number): Promise<void> {
   await write(sql`/* setTestUserVoteWeight */
-    UPDATE users SET vote_weight = ${voteWeight} WHERE id = ${userId}
+    UPDATE users SET vote_weight_calculated = ${voteWeight} WHERE id = ${userId}
   `)
 }
 

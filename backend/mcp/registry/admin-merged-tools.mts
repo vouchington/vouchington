@@ -47,6 +47,7 @@ const groups = [
     'configure_user_vote_weight',
     ['set', 'set_user_vote_weight'],
     ['clear', 'clear_user_vote_weight'],
+    ['external_multipliers', 'set_user_vote_weight_external_multipliers'],
   ),
   group(
     'read_report_integrity',
@@ -191,10 +192,6 @@ const title = (name: string): string =>
     .map(word => word[0]!.toUpperCase() + word.slice(1))
     .join(' ')
 
-export const adminMergedTools = adminMergedGroups.map(entry =>
-  createMergedTool(
-    entry.name,
-    title(entry.name),
-    entry.options.map(option => ({ option: option.option, source: option.source })),
-  ),
+export const adminMergedTools = adminMergedGroups.map(({ name, options }) =>
+  createMergedTool(name, title(name), options),
 )

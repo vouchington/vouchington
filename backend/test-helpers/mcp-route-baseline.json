@@ -1470,7 +1470,8 @@
     "I204": [["after", "q"]],
     "I205": [["after", "claimant_user_id"]],
     "I206": [["banId", "community"]],
-    "I207": [["after", "community", "limit", "userId"]]
+    "I207": [["after", "community", "limit", "userId"]],
+    "I208": [["multipliers"]]
   },
   "routes": {
     "DELETE:/api/v1/agent-moderations/:id/vote": [
@@ -2911,6 +2912,19 @@
         "operation": {
           "tool": "configure_user_vote_weight",
           "option": "set"
+        },
+        "decision": false
+      }
+    ],
+    "PUT:/api/v1/vote-weight/external-multipliers": [
+      {
+        "audience": "admin",
+        "facts": "F06",
+        "inputFields": "I208",
+        "requestBodyFields": null,
+        "operation": {
+          "tool": "configure_user_vote_weight",
+          "option": "external_multipliers"
         },
         "decision": false
       }

@@ -28,9 +28,9 @@ export async function readAdminWorkflowLifecycle(kind: 'appeal' | 'dispute', id:
 export async function readAdminWorkflowVoteWeight(userId: string) {
   const { rows } = await read<{
     vote_weight: number
-    vote_weight_admin_set_at: Date | null
+    vote_weight_override: number | null
   }>(sql`/* readAdminWorkflowVoteWeight */
-    SELECT vote_weight, vote_weight_admin_set_at FROM users WHERE id = ${userId}
+    SELECT vote_weight, vote_weight_override FROM users WHERE id = ${userId}
   `)
   return rows[0]!
 }

@@ -15,7 +15,7 @@ describe('vote weight dispatcher processor', () => {
     const user = await createTestUser()
     await adminSetVoteWeight(user.id, user.id, 7.25)
     const before = await readAdminWorkflowVoteWeight(user.id)
-    expect(before.vote_weight_admin_set_at).not.toBeNull()
+    expect(before.vote_weight_override).toBe(7.25)
     await processRecalculateUserVoteWeight({ userId: user.id, replayElectionsOnly: true })
     await expect(readAdminWorkflowVoteWeight(user.id)).resolves.toEqual(before)
   })

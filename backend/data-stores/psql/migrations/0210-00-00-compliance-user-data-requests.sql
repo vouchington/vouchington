@@ -10,13 +10,12 @@
 -- The username is effectively reserved by its presence in the database.
 -- ID is UUIDv7 at Unix epoch 0 (all timestamp bits zero) so uuid_extract_timestamp() returns
 -- 1970-01-01 rather than NULL, allowing vote-weight recalculation to skip it gracefully.
-INSERT INTO users (id, username, markdown, vote_weight, vote_weight_admin_set_at)
-VALUES ('00000000-0000-7000-8000-000000000000', 'deleted', '', 0, CURRENT_TIMESTAMP)
+INSERT INTO users (id, username, markdown, vote_weight_override)
+VALUES ('00000000-0000-7000-8000-000000000000', 'deleted', '', 0)
 ON CONFLICT (id) DO UPDATE SET
   username = EXCLUDED.username,
   markdown = EXCLUDED.markdown,
-  vote_weight = EXCLUDED.vote_weight,
-  vote_weight_admin_set_at = COALESCE(users.vote_weight_admin_set_at, CURRENT_TIMESTAMP);
+  vote_weight_override = EXCLUDED.vote_weight_override;
 
 -- Track data export requests. Lifecycle is encoded as timestamp columns; status is derived in
 -- application code (see backend/services/account-data-requests/derive-status.mts).

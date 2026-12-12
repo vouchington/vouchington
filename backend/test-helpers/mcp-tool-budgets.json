@@ -1151,12 +1151,12 @@
       },
       "configure_user_vote_weight": {
         "measured": {
-          "list": 1241,
-          "core": 877
+          "list": 1993,
+          "core": 1629
         },
         "max": {
-          "list": 2000,
-          "core": 1000
+          "list": 3000,
+          "core": 2000
         }
       },
       "read_report_integrity": {

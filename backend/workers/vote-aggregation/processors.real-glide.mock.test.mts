@@ -19,7 +19,6 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { uuidBefore } from '@voucha/test-helpers/uuid-before'
 import { caches } from '@services/entity-cache/caches'
 import { getPostElectionById } from '@services/elections-votes/post/get-election'
-import { adminSetVoteWeight } from '@services/vote-weight/admin-set'
 import { gatherVoteWeightFactors } from '@services/vote-weight/gather-factors'
 import { getVoteIntegrityFlags } from '@services/vote-integrity/get-flags'
 import { VELOCITY_SPIKE_THRESHOLD } from '@services/vote-integrity/config'
@@ -130,18 +129,13 @@ describe('vote-aggregation domain through the production background worker', () 
 
   it('recalculates a user vote weight and dispatches a later eligible user', async () => {
     const privileged = await createTestUser({ administrator: true })
-    await adminSetVoteWeight(privileged.id, privileged.id, 1)
     await runJobs([
-      job(VOTE_AGGREGATION_RECALCULATE_USER_VOTE_WEIGHT_JOB, {
-        userId: privileged.id,
-        forceRecalculate: true,
-      }),
+      job(VOTE_AGGREGATION_RECALCULATE_USER_VOTE_WEIGHT_JOB, { userId: privileged.id }),
     ])
     await expect(
       gatherVoteWeightFactors(privileged.id, { readFromWriter: true }),
     ).resolves.toMatchObject({
       current_weight: expect.any(Number),
-      vote_weight_admin_set_at: null,
     })
     const factors = await gatherVoteWeightFactors(privileged.id, { readFromWriter: true })
     expect(factors?.current_weight).toBeGreaterThan(1)

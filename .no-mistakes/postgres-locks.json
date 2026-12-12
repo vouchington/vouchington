@@ -12,16 +12,6 @@
       "category": "for-update"
     },
     {
-      "key": "0278759f0dec1a146acdef9e2b9bebf9#1",
-      "file": "backend/services/vote-weight/admin-set.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "0278759f0dec1a146acdef9e2b9bebf9#2",
-      "file": "backend/services/vote-weight/admin-set.mts",
-      "category": "for-update"
-    },
-    {
       "key": "039e03232b3b080aebae6fb758b6c408#1",
       "file": "backend/services/crawlers/update-crawler.mts",
       "category": "for-update"
