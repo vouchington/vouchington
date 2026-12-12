@@ -1,4 +1,4 @@
-import { beginBoundedTransaction, type QueryExecutor } from '@data-stores/psql'
+import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
 import { registerEntitlementEffectsAfterCommit } from '../entitlement-effects-after-commit.mts'
@@ -43,11 +43,7 @@ export async function revokeMembershipGrant(
 }
 
 async function runRevocation(currentUserId: string, grantId: string, revocationReason: string) {
-  // Let the two-second lock timeout fire before the statement deadline.
-  await using query = await beginBoundedTransaction({
-    connectionTimeoutMs: 2_000,
-    statementTimeoutMs: 3_000,
-  })
+  await using query = await beginTransaction()
   const outcome = await revokeGrantInTransaction(currentUserId, grantId, revocationReason, query)
   if (
     outcome.expired > 0 ||
@@ -70,8 +66,10 @@ async function revokeGrantInTransaction(
   | { expired: number; kind: 'completed' }
   | { expired: number; kind: 'result'; result: RevokedMembershipGrant | null }
 > {
+  // Let the lock timeout fire before the statement deadline. Both settings are transaction-local.
   const { rows: userRows } = await query(sql`/* revokeMembershipGrant: find user */
-    SELECT user_id, set_config('lock_timeout', '2s', true) FROM membership_grants WHERE id = ${grantId}`)
+    SELECT user_id, set_config('lock_timeout', '2s', true), set_config('statement_timeout', '3s', true)
+    FROM membership_grants WHERE id = ${grantId}`)
   const userId = (userRows[0] as { user_id: string } | undefined)?.user_id
   if (!userId) return { expired: 0, kind: 'result', result: null }
   const { expired } = await expireElapsedMemberships(userId, query, { includeCoveredGrant: true })
