@@ -6,8 +6,9 @@ import { chmod, mkdir, mkdtemp, rename, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
-import { EnvHttpProxyAgent, fetch as undiciFetch } from 'undici'
+import { type Dispatcher, EnvHttpProxyAgent, fetch as undiciFetch } from 'undici'
 
 const execFileAsync = promisify(execFile)
 
@@ -49,7 +50,10 @@ export async function ensureFakeGcsServerBinary(
   const [os, cpu] = target.split('/') as ['Darwin' | 'Linux', 'amd64' | 'arm64']
   const dir = join(fakeGcsServerCacheDir(), `${os}-${cpu}`)
   const binary = join(dir, 'fake-gcs-server')
-  if (existsSync(binary)) return binary
+  if (existsSync(binary)) {
+    if (process.env.CI) process.stdout.write(`Using cached ${binary}, skipping release download\n`)
+    return binary
+  }
 
   await mkdir(dir, { recursive: true })
   const staging = await mkdtemp(join(dir, 'staging-'))
@@ -58,15 +62,7 @@ export async function ensureFakeGcsServerBinary(
     const asset = `fake-gcs-server_${FAKE_GCS_SERVER_PACKAGE.version}_${os}_${cpu}.tar.gz`
     const archive = join(staging, asset)
     const url = `https://github.com/fsouza/fake-gcs-server/releases/download/v${FAKE_GCS_SERVER_PACKAGE.version}/${asset}`
-    const response = await undiciFetch(url, {
-      dispatcher,
-      signal: AbortSignal.timeout(DOWNLOAD_DEADLINE_MS),
-    })
-    if (!response.ok || !response.body) {
-      await response.body?.cancel()
-      throw new Error(`fake-gcs-server download failed: ${response.status} ${url}`)
-    }
-    await pipeline(Readable.fromWeb(response.body), createWriteStream(archive))
+    await downloadFakeGcsArchive(url, archive, dispatcher)
 
     const digest = await sha256File(archive)
     const expected = FAKE_GCS_SERVER_PACKAGE.sha256[target]
@@ -84,6 +80,38 @@ export async function ensureFakeGcsServerBinary(
   } finally {
     await dispatcher.close()
     await rm(staging, { recursive: true, force: true })
+  }
+}
+
+/* no-mistakes: integration=github */
+export async function downloadFakeGcsArchive(
+  url: string,
+  archive: string,
+  dispatcher: Dispatcher,
+): Promise<void> {
+  const signal = AbortSignal.timeout(DOWNLOAD_DEADLINE_MS)
+  const maxAttempts = 3
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let status: number | undefined
+    try {
+      const response = await undiciFetch(url, { dispatcher, signal })
+      status = response.status
+      if (!response.ok || !response.body) {
+        await response.body?.cancel()
+        throw new Error(`Unexpected release response ${status}`)
+      }
+      await pipeline(Readable.fromWeb(response.body), createWriteStream(archive))
+      return
+    } catch (err) {
+      // A connection can also drop while streaming a successful response.
+      const retryable = status === undefined || status >= 500 || (status >= 200 && status < 300)
+      if (!retryable || attempt === maxAttempts || signal.aborted) {
+        throw new Error(`fake-gcs-server download failed: ${status ?? 'network error'} ${url}`, {
+          cause: err,
+        })
+      }
+    }
+    await delay(250 * attempt)
   }
 }
 
