@@ -138,3 +138,17 @@ describe('Gemini text generation', () => {
     expect(calcCostMicrounits('gemini', 'gemini-3.5-flash', 'batch', call)).toBe(5783)
   })
 })
+
+describe('Gemini API key pricing', () => {
+  it('prices the whole Pro prompt and answer in the band selected by total input', () => {
+    const model = 'gemini-3.1-pro-preview'
+    const short = usage({ inputTokens: 200_000, cacheReadTokens: 10_000, outputTokens: 1000 })
+    expect(calcCostMicrounits('gemini', model, 'gemini-api', short)).toBe(394_000)
+    expect(
+      calcCostMicrounits('gemini', model, 'gemini-api', { ...short, inputTokens: 200_001 }),
+    ).toBe(782_004)
+    expect(calcCostMicrounits('gemini', model, 'standard', short)).toBeNull()
+    expect(calcCostMicrounits('gemini', model, 'batch', short)).toBeNull()
+    expect(getPricedModels('gemini')).toEqual(['gemini-3.5-flash'])
+  })
+})

@@ -21,7 +21,45 @@ const ANY_PROMPT = Number.POSITIVE_INFINITY
 export const MODEL_PRICES = {
   // https://cloud.google.com/model-garden/pricing (2026-12-12), non-global Vertex US.
   gemini: {
+    // Gemini API prices are for user keys only. Only models with a standard row
+    // can run on Vertex US. https://ai.google.dev/gemini-api/docs/pricing (2026-12-12)
+    'gemini-3.1-pro-preview': {
+      'gemini-api': [
+        {
+          maxPromptTokens: 200_000,
+          rates: {
+            input: 2_000_000,
+            cacheRead: 200_000,
+            cacheWrite5m: null,
+            cacheWrite1h: null,
+            output: 12_000_000,
+          },
+        },
+        {
+          maxPromptTokens: ANY_PROMPT,
+          rates: {
+            input: 4_000_000,
+            cacheRead: 400_000,
+            cacheWrite5m: null,
+            cacheWrite1h: null,
+            output: 18_000_000,
+          },
+        },
+      ],
+    },
     'gemini-3.5-flash': {
+      'gemini-api': [
+        {
+          maxPromptTokens: ANY_PROMPT,
+          rates: {
+            input: 1_500_000,
+            cacheRead: 150_000,
+            cacheWrite5m: null,
+            cacheWrite1h: null,
+            output: 9_000_000,
+          },
+        },
+      ],
       standard: [
         {
           maxPromptTokens: ANY_PROMPT,

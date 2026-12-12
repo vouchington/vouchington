@@ -230,6 +230,17 @@ describe('Gemini text batches', () => {
     })
   })
 
+  it('rejects Pro before uploading a platform batch', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    await expect(
+      submitGeminiTextBatch({
+        id: 'no-pro',
+        model: 'gemini-3.1-pro-preview',
+        requests: new Map([['one', request]]),
+      }),
+    ).rejects.toMatchObject({ code: 'unsupported-parameter' })
+  })
+
   it('refuses new submissions before contacting Google while disabled', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: false }))
     await expect(
