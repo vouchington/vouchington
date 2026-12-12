@@ -82,3 +82,31 @@ COMMENT ON COLUMN image_placements.placement_id IS 'Stable media placement ident
 COMMENT ON COLUMN image_placements.post_id IS 'Hosting post for this immutable image use; retained with the placement so delivery authorization is scoped to the use.';
 COMMENT ON COLUMN image_placements.image_id IS 'Immutable byte asset bound to this post placement; an asset can have multiple separately authorized placements.';
 COMMENT ON COLUMN image_placements.binding_family IS 'Literal post family checked by the retained image placement triple foreign key.';
+
+-- Both bindings are immutable. Surface targets have no hosting post.
+CREATE FUNCTION fn_update_copyright_target_post() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'copyright_notice_targets' THEN
+    SELECT post_id INTO NEW.post_id FROM image_placements WHERE placement_id = NEW.placement_id;
+  ELSE
+    SELECT post_id INTO NEW.post_id FROM copyright_notice_targets WHERE id = NEW.copyright_notice_target_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER TABLE copyright_notice_targets
+ADD CONSTRAINT fk_copyright_notice_targets__post FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE RESTRICT;
+CREATE TRIGGER trigger_update_copyright_notice_targets_post
+BEFORE INSERT ON copyright_notice_targets
+FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_target_post();
+CREATE INDEX idx_copyright_notice_targets__post ON copyright_notice_targets(post_id, copyright_notice_id);
+COMMENT ON COLUMN copyright_notice_targets.post_id IS 'Immutable hosting post for indexed dispute preservation checks. NULL for surface placements.';
+
+ALTER TABLE copyright_notice_legal_hold_assessment_targets
+ADD CONSTRAINT fk_copyright_hold_targets__post FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE RESTRICT;
+CREATE TRIGGER trigger_update_copyright_hold_targets_post
+BEFORE INSERT ON copyright_notice_legal_hold_assessment_targets
+FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_target_post();
+CREATE INDEX idx_copyright_hold_targets__post ON copyright_notice_legal_hold_assessment_targets(post_id, copyright_notice_legal_hold_assessment_id);
+COMMENT ON COLUMN copyright_notice_legal_hold_assessment_targets.post_id IS 'Immutable hosting post for indexed dispute preservation checks. NULL for surface placements.';

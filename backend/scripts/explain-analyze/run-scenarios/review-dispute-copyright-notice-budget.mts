@@ -42,28 +42,28 @@ async function captureTargetBudget(topicId: string): Promise<void> {
   registerScenarioContract(TARGET_SCENARIO, {
     seededRows: { [TARGET_RELATION]: LARGE_COHORT },
     expectations: [
-      { kind: 'usesIndexes', indexes: ['idx_copyright_notice_targets__placement'] },
+      { kind: 'usesIndexes', indexes: ['idx_copyright_notice_targets__post'] },
       { kind: 'maxProcessedRows', relation: TARGET_RELATION, max: budget + 1 },
     ],
   })
   await captureCoverage(query, TARGET_SCENARIO, async () => {
     const rows = await readCoverage(query, ids, budget)
     assert.equal(rows.length, 1)
-    assert.equal(rows[0]?.overflow, true)
-    assert.equal(rows[0]?.notice_ids.length, budget + 1)
+    assert.equal(rows[0]?.overflow, false)
+    assert.equal(rows[0]?.notice_ids.length, 1)
   })
 }
 
 async function capturePlacementBudget(topicId: string): Promise<void> {
   await using query = await beginTransaction()
   const { ids } = await seedDisputeCopyrightCoverage(query, topicId, {
-    placements: 2,
+    placements: LARGE_COHORT,
     targets: 0,
     history: 3,
   })
   const budget = 3
   registerScenarioContract(PLACEMENT_SCENARIO, {
-    expectations: [{ kind: 'maxProcessedRows', relation: 'image_placements', max: budget + 1 }],
+    expectations: [{ kind: 'maxProcessedRows', relation: TARGET_RELATION, max: 0 }],
   })
   await captureCoverage(query, PLACEMENT_SCENARIO, async () => {
     const rows = await readCoverage(query, ids, budget)
@@ -71,7 +71,8 @@ async function capturePlacementBudget(topicId: string): Promise<void> {
       rows.map(row => [row.change_id, row.overflow, row.used_full_budget, row.notice_ids]),
       [
         [ids[0], false, true, []],
-        [ids[1], true, false, []],
+        [ids[1], false, true, []],
+        [ids[2], false, true, []],
       ],
     )
   })
@@ -96,7 +97,7 @@ async function captureAssessmentBudget(topicId: string): Promise<void> {
     expectations: [
       {
         kind: 'usesIndexes',
-        indexes: ['idx_copyright_notice_legal_hold_assessment_targets__target'],
+        indexes: ['idx_copyright_hold_targets__post'],
       },
       { kind: 'maxProcessedRows', relation: ASSESSMENT_LINKS, max: budget + 1 },
       {

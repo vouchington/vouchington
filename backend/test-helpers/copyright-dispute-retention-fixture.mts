@@ -9,10 +9,10 @@ import { insertTestTopic } from './entities/topics.mts'
 import { createTestUser } from './entities/users.mts'
 import { createCopyrightNoticeAggregate } from './services/copyright-notices/create-notice-aggregate.mts'
 
-export async function createCopyrightDisputeFixture(at: Date, noticeCount = 1) {
+export async function createCopyrightDisputeFixture(at: Date, noticeCount = 1, placementCount = 1) {
   const [author, claimant] = await Promise.all([createTestUser(), createTestUser()])
   const suffix = randomUUID()
-  const [postId, topicId, imageId] = await Promise.all([
+  const [postId, topicId] = await Promise.all([
     insertTestPost({
       title: 'Review with a copyright hold',
       slug: `review-hold-${suffix}`,
@@ -25,15 +25,19 @@ export async function createCopyrightDisputeFixture(at: Date, noticeCount = 1) {
       slug: `review-hold-${suffix}`,
       createdById: author.id,
     }),
-    insertTestImage(author.id),
   ])
-  await insertTestPostImage({ postId, imageId })
-  const target = await resolveCopyrightImagePlacement({
-    surfaceKind: 'post-image',
-    postId,
-    imageId,
-    hostedUseUrl: `https://voucha.ai/unused/${suffix}`,
-  })
+  const targets = await Promise.all(
+    Array.from({ length: placementCount }, async () => {
+      const imageId = await insertTestImage(author.id)
+      await insertTestPostImage({ postId, imageId })
+      return resolveCopyrightImagePlacement({
+        surfaceKind: 'post-image',
+        postId,
+        imageId,
+        hostedUseUrl: `https://voucha.ai/unused/${suffix}`,
+      })
+    }),
+  )
   const noticeInput = {
     jurisdiction: 'us_dmca',
     receivedAt: at,
@@ -46,7 +50,7 @@ export async function createCopyrightDisputeFixture(at: Date, noticeCount = 1) {
   } as const
   const notices = await Promise.all(
     Array.from({ length: noticeCount }, () =>
-      createCopyrightNoticeAggregate({ ...noticeInput, targets: [target] }),
+      createCopyrightNoticeAggregate({ ...noticeInput, targets }),
     ),
   )
   await insertTestPostReview(postId, topicId)
@@ -60,5 +64,5 @@ export async function createCopyrightDisputeFixture(at: Date, noticeCount = 1) {
   await resolveTestRetentionDispute(disputeId, at)
   const [retainedId] = await readTestReviewDisputeHistory(disputeId)
   if (!retainedId) throw new Error('Expected the dispute fixture to write history')
-  return { noticeId: notices[0]!.id, historyId: retainedId }
+  return { noticeId: notices[0]?.id, historyId: retainedId }
 }

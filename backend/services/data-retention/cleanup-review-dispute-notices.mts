@@ -7,7 +7,7 @@ type DisputeNoticeCoverage = {
   used_full_budget: boolean
 }
 
-// Both snapshots use the same page-wide budgets. Raw index probes stop before deduplication.
+// Both snapshots use the same page-wide budgets. Each seek skips all remaining targets for the previous ID.
 const copyrightCoverage = `WITH RECURSIVE eligible AS MATERIALIZED (
        SELECT row_number() OVER (ORDER BY change.id) AS position, change.id, dispute.post_id,
          dispute.disputant_user_id, dispute.post_author_user_id
@@ -19,49 +19,36 @@ const copyrightCoverage = `WITH RECURSIVE eligible AS MATERIALIZED (
      ), coverage AS (
        SELECT 0::bigint AS position, NULL::uuid AS change_id,
          NULL::uuid AS disputant_user_id, NULL::uuid AS post_author_user_id,
-         ARRAY[]::uuid[] AS notice_ids, ARRAY[]::uuid[] AS target_ids,
-         $4::integer AS remaining_placements, $4::integer AS remaining_targets,
+         NULL::uuid AS post_id, ARRAY[]::uuid[] AS notice_ids,
+         $4::integer AS remaining,
          false AS overflow, false AS used_full_budget
        UNION ALL
        SELECT eligible.position, eligible.id, eligible.disputant_user_id, eligible.post_author_user_id,
-         targets.notice_ids, targets.ids,
-         coverage.remaining_placements - cardinality(placements.ids),
-         coverage.remaining_targets - cardinality(targets.ids),
-         cardinality(placements.ids) > coverage.remaining_placements
-           OR cardinality(targets.ids) > coverage.remaining_targets,
-         CASE WHEN cardinality(placements.ids) > coverage.remaining_placements
-           THEN coverage.remaining_placements = $4 ELSE coverage.remaining_targets = $4 END
+         eligible.post_id, notices.ids, coverage.remaining - cardinality(notices.ids),
+         cardinality(notices.ids) > coverage.remaining, coverage.remaining = $4
        FROM coverage
        JOIN eligible ON eligible.position = coverage.position + 1
        CROSS JOIN LATERAL (
          SELECT ARRAY(
-           SELECT placement_id FROM (
-             SELECT placement_id FROM image_placements
-             WHERE post_id = eligible.post_id ORDER BY image_id LIMIT ($4 + 1)
-           ) placement_page LIMIT (coverage.remaining_placements + 1)
-         ) AS ids
-         LIMIT 1
-       ) placements
-       CROSS JOIN LATERAL (
-         SELECT COALESCE(array_agg(bound.id), ARRAY[]::uuid[]) AS ids,
-           COALESCE(array_agg(bound.copyright_notice_id), ARRAY[]::uuid[]) AS notice_ids
-         FROM (
-           SELECT limited.id, limited.copyright_notice_id
-           FROM (
-             SELECT target.id, target.copyright_notice_id
-             FROM unnest(placements.ids) AS placement(id)
+           WITH RECURSIVE distinct_ids AS (
+             (SELECT copyright_notice_id AS id, 1 AS depth
+              FROM copyright_notice_targets
+              WHERE post_id = eligible.post_id
+              ORDER BY copyright_notice_id LIMIT 1)
+             UNION ALL
+             SELECT next_id.id, previous.depth + 1
+             FROM distinct_ids previous
              CROSS JOIN LATERAL (
-               SELECT id, copyright_notice_id FROM copyright_notice_targets
-               WHERE placement_id = placement.id
-               ORDER BY placement_revision LIMIT ($4 + 1)
-             ) target
-             WHERE cardinality(placements.ids) <= coverage.remaining_placements
-             LIMIT ($4 + 1)
-           ) limited
-           LIMIT (coverage.remaining_targets + 1)
-         ) bound
-         LIMIT 1
-       ) targets
+               SELECT copyright_notice_id AS id
+               FROM copyright_notice_targets
+               WHERE post_id = eligible.post_id AND copyright_notice_id > previous.id
+               ORDER BY copyright_notice_id LIMIT 1
+             ) next_id
+             WHERE previous.depth <= coverage.remaining
+           )
+           SELECT id FROM distinct_ids
+         ) AS ids LIMIT 1
+       ) notices
        WHERE NOT coverage.overflow
      )`
 
@@ -99,7 +86,7 @@ export async function deleteCoveredReviewDisputeChanges(
     `/* deleteExpiredReviewDisputeChanges */ ${copyrightCoverage},
      covered AS MATERIALIZED (
        SELECT position, row_number() OVER (ORDER BY position) AS probe_position,
-         change_id, disputant_user_id, post_author_user_id, notice_ids, target_ids
+         change_id, disputant_user_id, post_author_user_id, notice_ids, post_id
        FROM coverage WHERE position > 0 AND NOT overflow AND notice_ids <@ $5::uuid[]
      ), assessment_coverage AS (
        SELECT 0::bigint AS probe_position, 0::bigint AS position, NULL::uuid AS change_id,
@@ -113,17 +100,23 @@ export async function deleteCoveredReviewDisputeChanges(
        JOIN covered ON covered.probe_position = prior.probe_position + 1
        CROSS JOIN LATERAL (
          SELECT ARRAY(
-           SELECT page.copyright_notice_legal_hold_assessment_id FROM (
-             SELECT link.copyright_notice_legal_hold_assessment_id
-             FROM unnest(covered.target_ids) target(id)
+           WITH RECURSIVE distinct_ids AS (
+             (SELECT copyright_notice_legal_hold_assessment_id AS id, 1 AS depth
+              FROM copyright_notice_legal_hold_assessment_targets
+              WHERE post_id = covered.post_id
+              ORDER BY copyright_notice_legal_hold_assessment_id LIMIT 1)
+             UNION ALL
+             SELECT next_id.id, previous.depth + 1
+             FROM distinct_ids previous
              CROSS JOIN LATERAL (
-               SELECT copyright_notice_legal_hold_assessment_id
+               SELECT copyright_notice_legal_hold_assessment_id AS id
                FROM copyright_notice_legal_hold_assessment_targets
-               WHERE copyright_notice_target_id = target.id
-               ORDER BY copyright_notice_legal_hold_assessment_id LIMIT ($4 + 1)
-             ) link
-             LIMIT ($4 + 1)
-           ) page LIMIT (prior.remaining + 1)
+               WHERE post_id = covered.post_id AND copyright_notice_legal_hold_assessment_id > previous.id
+               ORDER BY copyright_notice_legal_hold_assessment_id LIMIT 1
+             ) next_id
+             WHERE previous.depth <= prior.remaining
+           )
+           SELECT id FROM distinct_ids
          ) AS ids LIMIT 1
        ) assessments
        WHERE NOT prior.overflow
