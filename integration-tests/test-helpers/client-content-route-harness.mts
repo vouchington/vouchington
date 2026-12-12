@@ -21,9 +21,9 @@ import {
 import {
   closeWebApiClientRuntime,
   createLoopbackClientFetch,
-  listenOnFetchSafeLoopback,
   withWebApiClientRuntime,
 } from 'vouchington-tooling/integration-test-helpers'
+import { listenOnTestLoopback } from './loopback.mts'
 
 const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000
 
@@ -81,7 +81,7 @@ export function installClientContentRouteHarness(
 
   beforeAll(async () => {
     backendServer = createWebApiTestServer(serverApp.callback())
-    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
+    backendBaseUrl = await listenOnTestLoopback(backendServer)
     vi.stubEnv('API_BASE_URL', backendBaseUrl)
     vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', backendBaseUrl)
     vi.stubEnv('PLAYWRIGHT_TEST', 'true')

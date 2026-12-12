@@ -144,6 +144,7 @@
     "@vouchington/localization-compiler": "^0.3.1",
     "@vouchington/postgres": "^0.6.3",
     "@vouchington/session-jwt": "^0.0.3",
+    "@vouchington/utils": "^0.15.0",
     "@vouchington/worker-runtime": "^0.3.2",
     "coverage-check": "^0.18.1",
     "dependency-cruiser": "^18.9.0",

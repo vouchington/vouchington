@@ -27,9 +27,9 @@ import {
 import {
   closeWebApiClientRuntime,
   createLoopbackClientFetch,
-  listenOnFetchSafeLoopback,
   withWebApiClientRuntime,
 } from 'vouchington-tooling/integration-test-helpers'
+import { listenOnTestLoopback } from './loopback.mts'
 
 export type UserAdminRouteHarness = {
   userCookieHeader: Record<string, string>
@@ -52,7 +52,7 @@ export function installUserAdminRouteHarness(): UserAdminRouteHarness {
 
   beforeAll(async () => {
     backendServer = createWebApiTestServer(serverApp.callback())
-    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
+    backendBaseUrl = await listenOnTestLoopback(backendServer)
     vi.stubEnv('API_BASE_URL', backendBaseUrl)
     vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', backendBaseUrl)
 

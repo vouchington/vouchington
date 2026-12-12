@@ -25,9 +25,9 @@ import type { CookieHeader } from '../routes-extended.mts'
 import {
   closeWebApiClientRuntime,
   createLoopbackClientFetch,
-  listenOnFetchSafeLoopback,
   withWebApiClientRuntime,
 } from 'vouchington-tooling/integration-test-helpers'
+import { listenOnTestLoopback } from '../../test-helpers/loopback.mts'
 
 const integrationClientReads = createIntegrationClientReads(clientRoutes.clientApi)
 
@@ -52,7 +52,7 @@ describe('routes-extended', () => {
 
   beforeAll(async () => {
     backendServer = createWebApiTestServer(serverApp.callback())
-    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
+    backendBaseUrl = await listenOnTestLoopback(backendServer)
     vi.stubEnv('API_BASE_URL', backendBaseUrl)
     vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', backendBaseUrl)
 

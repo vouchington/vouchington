@@ -8,7 +8,7 @@ import {
   getSessionReferralAttributionsWithUtm,
 } from '../../../backend/test-helpers/index.mts'
 import { createWebApiTestCookieHeader } from '../routes.mts'
-import { listenOnFetchSafeLoopback } from 'vouchington-tooling/integration-test-helpers'
+import { listenOnTestLoopback } from '../../test-helpers/loopback.mts'
 import type { CookieHeader } from '../routes-extended.mts'
 
 describe('routes-extended', () => {
@@ -37,7 +37,7 @@ describe('routes-extended', () => {
     previousPublicApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
 
     backendServer = http.createServer(serverApp.callback())
-    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
+    backendBaseUrl = await listenOnTestLoopback(backendServer)
     process.env.API_BASE_URL = backendBaseUrl
     process.env.NEXT_PUBLIC_API_BASE_URL = backendBaseUrl
 
