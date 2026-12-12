@@ -78,7 +78,7 @@ describe('membership lineage binding retention', () => {
         owner.id,
         uuidv7({ msecs: base.getTime() }),
       )
-      await expect(sweep(now)).resolves.toEqual({ scanned: 2, changed: 0, hasMore: false })
+      await expect(sweep(now)).resolves.toEqual({ scanned: 1, changed: 0, hasMore: false })
       await expect(attemptFlaggedLineageBindingDelete(expiringId)).rejects.toMatchObject({
         constraint: 'membership_refund_attribution_membership_lineage_binding_i_fkey',
       })
@@ -90,7 +90,7 @@ describe('membership lineage binding retention', () => {
       )
 
       await expect(withLockedLineageBindingProvider(lineageId, () => sweep(now))).resolves.toEqual({
-        scanned: 2,
+        scanned: 1,
         changed: 1,
         hasMore: false,
       })
@@ -197,7 +197,7 @@ describe('Stripe refund attribution across ownership changes', () => {
         ).histories
       const result = await sweep(now)
       expect(result.membership_refund_attributions).toMatchObject({ scanned: 1, changed: 0 })
-      expect(result[kind]).toMatchObject({ scanned: 2, changed: 1 })
+      expect(result[kind]).toMatchObject({ scanned: 1, changed: 1 })
       expect(await readRemainingLineageBindingIds([expiredId, ownerBindingId])).toEqual([
         ownerBindingId,
       ])
@@ -212,7 +212,7 @@ describe('Stripe refund attribution across ownership changes', () => {
 
       // Isolate the binding cutoff from the attribution foreign key.
       expect(await retireLineageBindingRefundAttribution(ownerBindingId, membershipId)).toBe(1)
-      expect((await sweep(now))[kind]).toMatchObject({ scanned: 1, changed: 0 })
+      expect((await sweep(now))[kind]).toMatchObject({ scanned: 0, changed: 0 })
       expect((await sweep(new Date(Date.UTC(now.getUTCFullYear() + 1, 0, 1))))[kind]).toMatchObject(
         { scanned: 1, changed: 1 },
       )

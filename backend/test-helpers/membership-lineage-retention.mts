@@ -1,13 +1,14 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { advisoryLockPool, beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export async function seedReleasedLineageBindings(
   sourceId: string,
-  userId: string,
+  userId: string | null,
   boundAt: Date,
   expiringId: string,
   recentId: string,
   cutoff: Date,
+  tiedId: string | null = null,
 ): Promise<string> {
   const { rows } = await write<{ membership_provider_lineage_id: string }>(
     sql`/* seedReleasedLineageBindings */
@@ -17,9 +18,10 @@ export async function seedReleasedLineageBindings(
       SELECT fixture.id, source.membership_provider_lineage_id, ${userId}, ${boundAt},
         fixture.released_at, 'retention_fixture'
       FROM membership_sources source
-      CROSS JOIN (VALUES (${expiringId}::uuid, ${boundAt}::timestamptz),
+      CROSS JOIN (VALUES (${expiringId}::uuid, ${boundAt}::timestamptz + interval '1 microsecond'),
+        (${tiedId}::uuid, ${boundAt}::timestamptz + interval '1 microsecond'),
         (${recentId}::uuid, ${cutoff}::timestamptz)) AS fixture(id, released_at)
-      WHERE source.id = ${sourceId}
+      WHERE source.id = ${sourceId} AND fixture.id IS NOT NULL
       RETURNING membership_provider_lineage_id`,
   )
   return rows[0]!.membership_provider_lineage_id
@@ -64,7 +66,7 @@ export async function withLockedLineageBindingProvider<T>(
   lineageId: string,
   operation: () => Promise<T>,
 ): Promise<T> {
-  await using provider = await beginTransaction()
+  await using provider = await beginTransaction({ client: advisoryLockPool })
   await provider(sql`/* lockTestLineageBindingProviderLineage */
     SELECT id FROM membership_provider_lineages WHERE id = ${lineageId}
     -- lock-reason: the binding retention integration test holds the lineage through the sweep.
