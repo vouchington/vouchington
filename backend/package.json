@@ -42,6 +42,7 @@
   ],
   "type": "module",
   "scripts": {
+    "check:gemini-batch": "node check-gemini-batch.mts",
     "postinstall": "pnpm --dir ../email-templates run build",
     "test:smoke": "./scripts/tests/smoke-test-server.sh && ./scripts/tests/smoke-test-worker.sh",
     "test:smoke:docker": "./scripts/tests/smoke-test-docker.sh",
