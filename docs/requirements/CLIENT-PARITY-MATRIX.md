@@ -468,7 +468,7 @@ role, and admin MCP reaches it with the `external_multipliers` option of
 Swift, and .NET have no consumers of this machine route and render no multiplier, so no native
 adoption is pending. A user's effective `vote_weight` stays one value on every existing
 read: the administrator override when set, otherwise the calculated weight times the multiplier.
-Clearing an override now queues an election recompute only when the effective weight changes.
+Setting or clearing an override always queues an election recompute.
 
 ## Topic merge operations
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest'
+import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -78,7 +78,7 @@ describe('PUT /api/v1/vote-weight/external-multipliers', () => {
     })
   })
 
-  it('queues no replay for an overridden user or an unchanged multiplier', async () => {
+  it('queues no replay for an overridden user and replays an unchanged multiplier', async () => {
     const [same, overridden, clearedAlready] = await Promise.all([
       createTestUser(),
       createTestUser(),
@@ -88,8 +88,6 @@ describe('PUT /api/v1/vote-weight/external-multipliers', () => {
     const request = createRequest()
     await request.authenticateAs(admin)
 
-    // An override ignores the multiplier; null on a null is a no-op. A stored 1 on a null changes
-    // the column, so it may replay even though the weight stays 1.
     await request
       .put(URL)
       .send({
@@ -101,19 +99,41 @@ describe('PUT /api/v1/vote-weight/external-multipliers', () => {
       })
       .expect(204)
 
+    // An override ignores the multiplier, so it queues nothing. Any other listed user replays,
+    // even one whose stored multiplier did not change (null on a null).
     expect(await replayJobCount(overridden.id)).toBe(0)
-    expect(await replayJobCount(clearedAlready.id)).toBe(0)
+    expect(await replayJobCount(same.id)).toBe(1)
+    expect(await replayJobCount(clearedAlready.id)).toBe(1)
     expect(await readTestUserVoteWeightColumns(overridden.id)).toMatchObject({
       vote_weight: 4,
       vote_weight_external_multiplier: 3,
     })
-    // The same call again changes no column and queues nothing more.
-    const before = await replayJobCount(same.id)
-    await request
-      .put(URL)
-      .send({ multipliers: [{ user_id: same.id, multiplier: 1 }] })
-      .expect(204)
-    expect(await replayJobCount(same.id)).toBe(before)
+  })
+
+  it('replays on a retry after the first enqueue failed', async () => {
+    const user = await createTestUser()
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    const body = { multipliers: [{ user_id: user.id, multiplier: 0.25 }] }
+
+    const failure = new Error('simulated replay enqueue failure')
+    const add = vi.spyOn(background, 'add').mockRejectedValueOnce(failure)
+    const addBulk = vi.spyOn(background, 'addBulk').mockRejectedValueOnce(failure)
+    try {
+      await request.put(URL).send(body).expect(500)
+    } finally {
+      add.mockRestore()
+      addBulk.mockRestore()
+    }
+    // The write committed before the enqueue failed, and nothing was queued.
+    expect(await readTestUserVoteWeightColumns(user.id)).toMatchObject({
+      vote_weight_external_multiplier: 0.25,
+    })
+    expect(await replayJobCount(user.id)).toBe(0)
+
+    // The same request finds the column already set, and still queues the replay.
+    await request.put(URL).send(body).expect(204)
+    expect(await replayJobCount(user.id)).toBe(1)
   })
 
   it('skips unknown and deleted users', async () => {

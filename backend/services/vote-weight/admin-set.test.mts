@@ -4,6 +4,7 @@ import {
   createTestUserDirect,
   readAllQueueJobs,
   readTestUserVoteWeightColumns,
+  setTestUserAdminVoteWeight,
   setTestUserExternalVoteWeightMultiplier,
 } from '@voucha/test-helpers'
 import { background } from '@queues/background/queues'
@@ -12,14 +13,16 @@ import { recalculateUserVoteWeight } from './update.mts'
 
 const randomUsername = () => `test-vote-weight-admin-${randomBytes(4).toString('hex')}`
 
-async function replayJobCount(userId: string): Promise<number> {
+async function jobCount(userId: string, replay: boolean): Promise<number> {
   const jobs = await readAllQueueJobs(background)
-  return jobs.filter(
-    job =>
-      (job.data as { userId?: string; replayElectionsOnly?: boolean }).userId === userId &&
-      (job.data as { replayElectionsOnly?: boolean }).replayElectionsOnly === true,
-  ).length
+  return jobs.filter(job => {
+    const data = job.data as { userId?: string; replayElectionsOnly?: boolean }
+    return data.userId === userId && (data.replayElectionsOnly === true) === replay
+  }).length
 }
+const replayJobCount = (userId: string) => jobCount(userId, true)
+// Direct recalculation jobs have a unique id per enqueue, so each clear adds exactly one.
+const recalculationJobCount = (userId: string) => jobCount(userId, false)
 
 describe('adminSetVoteWeight', () => {
   it('stores the override and leaves the calculated weight', async () => {
@@ -75,7 +78,10 @@ describe('adminClearVoteWeight', () => {
   it('falls back to the calculated weight at once, kept current under the override', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
-    await adminSetVoteWeight(userId, userId, 5.5)
+    // Set the override without the service, so the replay below can only come from the clear.
+    await setTestUserAdminVoteWeight(userId, 5.5)
+    expect(await replayJobCount(userId)).toBe(0)
+    const recalculationsBefore = await recalculationJobCount(userId)
 
     // Recalculation updates the calculated weight even while the override is set.
     await expect(recalculateUserVoteWeight(userId)).resolves.toMatchObject({
@@ -94,12 +100,14 @@ describe('adminClearVoteWeight', () => {
       vote_weight_calculated: weight,
       vote_weight_override: null,
     })
-    expect(await replayJobCount(userId)).toBeGreaterThanOrEqual(1)
+    expect(await replayJobCount(userId)).toBe(1)
+    expect(await recalculationJobCount(userId)).toBe(recalculationsBefore + 1)
   })
 
-  it('leaves a user without an override unchanged and still queues a replay', async () => {
+  it('leaves a user without an override unchanged, replays, and queues no recalculation', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
+    const recalculationsBefore = await recalculationJobCount(userId)
 
     await expect(adminClearVoteWeight(userId, userId)).resolves.toBeUndefined()
 
@@ -108,5 +116,6 @@ describe('adminClearVoteWeight', () => {
       vote_weight_override: null,
     })
     expect(await replayJobCount(userId)).toBe(1)
+    expect(await recalculationJobCount(userId)).toBe(recalculationsBefore)
   })
 })

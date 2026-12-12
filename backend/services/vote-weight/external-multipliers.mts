@@ -11,9 +11,9 @@ export type ExternalMultiplierInput = { userId: string; multiplier: number | nul
 
 /**
  * Stores the external pipeline's multipliers in one statement and queues the election recompute of
- * each user whose multiplier changed and who has no override (an override keeps its weight). A null
- * multiplier clears the user's value; unknown and deleted users are skipped. Returns the ids
- * queued for replay.
+ * each listed user who has no override (an override keeps its weight), changed or not, so a retry
+ * repairs a failed enqueue. A null multiplier clears the user's value; unknown and deleted users
+ * are skipped. Returns the ids queued for replay.
  */
 export async function setVoteWeightExternalMultipliers(
   rawEntries: readonly ExternalMultiplierInput[],
@@ -44,31 +44,31 @@ export async function setVoteWeightExternalMultipliers(
       'Invalid multiplier',
     )
   }
-  // Every row the UPDATE changes and that has no override is replayed. Comparing the weight before
-  // and after would use the statement snapshot, while the UPDATE re-reads the row after a
-  // concurrent commit, so that comparison could drop a replay the aggregates still need. An extra
-  // replay is harmless (it reads the current weight when it runs) and the batch is capped.
+  // Every listed user that exists, is not deleted and has no override is replayed, whether or not
+  // the column changed: the write commits before the enqueue, so a retry after a failed enqueue
+  // must still replay. Comparing weights would use the statement snapshot, which a concurrent
+  // commit can invalidate. An extra replay is harmless (it reads the current weight when it runs,
+  // and its job id is per user) and the batch is capped.
   const { rows } = await write<{ id: string }>(sql`/* setVoteWeightExternalMultipliers */
     WITH input AS (
       SELECT user_id, multiplier
       FROM unnest(${entries.map(e => e.userId)}::uuid[], ${entries.map(e => e.multiplier)}::double precision[])
         AS input(user_id, multiplier)
-    ), target AS (
-      SELECT u.id
-      FROM users u
-      JOIN input ON input.user_id = u.id
-      WHERE u.deleted_at IS NULL
-        AND u.vote_weight_external_multiplier IS DISTINCT FROM input.multiplier
     ), updated AS (
       UPDATE users u
       SET vote_weight_external_multiplier = input.multiplier
-      FROM input, target
-      WHERE input.user_id = u.id AND target.id = u.id
-      RETURNING u.id, u.vote_weight_override
+      FROM input
+      WHERE input.user_id = u.id
+        AND u.deleted_at IS NULL
+        AND u.vote_weight_external_multiplier IS DISTINCT FROM input.multiplier
+      RETURNING u.id
     )
-    SELECT id FROM updated WHERE vote_weight_override IS NULL
+    SELECT u.id -- the UPDATE CTE runs to completion even though nothing reads it
+    FROM users u
+    JOIN input ON input.user_id = u.id
+    WHERE u.deleted_at IS NULL AND u.vote_weight_override IS NULL
   `)
-  const changedIds = rows.map(row => row.id)
-  if (changedIds.length > 0) await enqueueBulkElectionUpdateReplay(changedIds)
-  return changedIds
+  const replayIds = rows.map(row => row.id)
+  if (replayIds.length > 0) await enqueueBulkElectionUpdateReplay(replayIds)
+  return replayIds
 }
