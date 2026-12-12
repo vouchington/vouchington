@@ -6,6 +6,8 @@ import type { PrivateUser } from '@services/users/types'
 import sql from 'sql-template-strings'
 import type { ImportType, ImportBatch, ImportRow } from './types.mts'
 
+const MAX_INSERT_CHUNK = 10_000
+
 type CreateBatchResult = {
   batch: ImportBatch
   rows: ImportRow[]
@@ -23,7 +25,7 @@ export async function createImportBatch(
 
   const limit = getAdminImportsWorkLimit('max_rows_per_batch')
   assert(totalRows <= limit, 400, `Batch must not exceed ${limit} rows`)
-  const CHUNK_SIZE = getAdminImportsWorkLimit('insert_chunk_size')
+  const CHUNK_SIZE = Math.min(getAdminImportsWorkLimit('insert_chunk_size'), MAX_INSERT_CHUNK)
 
   return runWithTransaction(undefined, async query => {
     const { rows: batchRows } = await write(

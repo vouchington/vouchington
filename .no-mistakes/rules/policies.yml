@@ -361,7 +361,7 @@
           callee: 'softDeleteScoredPostTopicCategoryRelation',
         }
       # Chunk loop: advances chunks of insert_chunk_size (getAdminImportsWorkLimit) rows, one INSERT per chunk.
-      - { file: backend/services/admin-imports/create-batch.mts, callee: 'write', line: 57 }
+      - { file: backend/services/admin-imports/create-batch.mts, callee: 'write', line: 59 }
       # Chunk loop: Promise.all over chunkArray chunks of sql_batch_size (getRssFeedItemsWorkLimit) guids, one SELECT per chunk.
       - { file: backend/services/rss-feed-items/upsert-existing.mts, callee: 'read', line: 16 }
       # Closed set: loops the fixed literal statements array of processUserDeletionCredentialsBatch; each statement deletes at most batchSize rows and the first non-empty one ends the page.
