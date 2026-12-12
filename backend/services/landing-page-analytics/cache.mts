@@ -22,7 +22,3 @@ export async function writeCachedLandingPageAnalytics(
 ): Promise<void> {
   await cache.set(landingPageId, analytics, getLandingPageAnalyticsCacheTtlSeconds())
 }
-
-export async function deleteCachedLandingPageAnalytics(landingPageId: string): Promise<void> {
-  await cache.delete(landingPageId)
-}
