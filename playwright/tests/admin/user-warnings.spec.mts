@@ -195,7 +195,9 @@ test.describe('User Warnings — Report Warn Button', () => {
 
   test('report row shows warn button for user reports', async ({ page }) => {
     await navigateTo(page, '/reports')
-    await page.getByTestId('reports-individual-link').click()
+    const individualReports = page.getByTestId('reports-individual-link')
+    await expect(individualReports).toBeEnabled()
+    await individualReports.click()
     await expect(page).toHaveURL(/[?&]cluster=none(?:&|$)/)
 
     const userReport = page.getByTestId('report-row').filter({ hasText: targetUsername })
