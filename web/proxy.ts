@@ -13,11 +13,11 @@ import { VOUCHA_BOT_SCORE_HEADER } from '@ts-shared/utils/bot-challenge'
 async function proxy(request: NextRequest) {
   const backendUrl =
     process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:2900'
-  const isBotRequest = isbot(request.headers.get('user-agent'))
-  // Skip Next internals and static assets entirely to avoid extra session validation.
+  // Defensive duplicate of `config.matcher`: skip Next internals and static assets entirely.
   if (shouldBypassProxyPath(request.nextUrl.pathname)) {
     return NextResponse.next()
   }
+  const isBotRequest = isbot(request.headers.get('user-agent'))
 
   // Check for referrer param early so we can create a session for anonymous visitors
   const routeLandingUsername = request.nextUrl.pathname.match(LANDING_PAGE_HANDLE_RE)?.[1] ?? null
@@ -155,3 +155,16 @@ async function proxy(request: NextRequest) {
 }
 
 export default proxy
+
+// Next.js reads the matcher statically, so it cannot import the bypass lists from routes.ts.
+// It must select exactly the paths where `shouldBypassProxyPath` is false; proxy.matcher.test.ts
+// pins the two together (the extension list is case-sensitive here, so an uppercase asset still
+// reaches the proxy and the runtime bypass skips it). Backend paths with an asset extension still
+// run the proxy.
+export const config = {
+  matcher: [
+    '/((?!_next/|favicon\\.ico$|storybook(?:/|$)|.*\\.(?:avif|bmp|css|gif|ico|jpe?g|js|json|map|mjs|png|svg|txt|webmanifest|webp|woff2?)$).*)',
+    '/(api|infra|sitemaps)/:path*',
+    '/sitemap.xml',
+  ],
+}
