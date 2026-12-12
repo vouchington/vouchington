@@ -55,6 +55,7 @@ case "$url" in
     n=$(( $(cat "${root}/zip.count" 2>/dev/null || echo 0) + 1 )); echo $n > "${root}/zip.count"
     status=$(sed -n "\${n}p" "${root}/zip.statuses" 2>/dev/null); status=\${status:-$(tail -n 1 "${root}/zip.statuses" 2>/dev/null)}; status=\${status:-200}
     zip="${root}/\${id##*/}.zip"
+    [ -e "${root}/zip-\${id##*/}.status" ] && status=$(cat "${root}/zip-\${id##*/}.status")
     case "$status" in
       stall)
         if [ "$resume" = true ]; then printf 206; else head -c 64 "$zip" > "$out"; printf 200; fi
@@ -251,6 +252,23 @@ describe('download-artifact composite action', () => {
     expect(result.status).toBe(1)
     expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('2')
     expect(result.stderr).toMatch(/checksum mismatch on 2 attempts: expected [0-9a-f]{64}, got /)
+  })
+
+  it.each([
+    ['name', { ARTIFACT_NAME: 'lcov' }, 'out/file.txt'],
+    ['pattern', { ARTIFACT_PATTERN: 'lcov*' }, 'out/lcov/file.txt'],
+  ] as const)('downloads only the newest of two same-named artifacts by %s', (_mode, env, path) => {
+    // Older attempt listed first, so a script that downloads every match hits its 500 first.
+    const { root, bin } = setup([
+      { id: 16615895813, name: 'lcov', content: 'stale' },
+      { id: 16617498409, name: 'lcov', content: 'current' },
+    ])
+    writeFileSync(join(root, 'zip-16615895813.status'), '500')
+    const result = run(root, bin, env)
+
+    expect(result.status).toBe(0)
+    expect(readFileSync(join(root, path), 'utf8')).toBe('current')
+    expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('1')
   })
 
   it('warns instead of failing when a pattern matches nothing, and rejects both selectors', () => {

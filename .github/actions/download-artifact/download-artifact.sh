@@ -83,6 +83,11 @@ if [[ -n "$expected_names" ]]; then
   fi
 fi
 
+# A rerun leaves the earlier attempt's artifact in the listing under the same name. Keep only the
+# newest per name, by highest id: ids rise monotonically with creation, and unlike created_at they
+# never tie. The stale copy can be permanently unservable (HTTP 500) while the current one is fine.
+artifacts="$(jq -c 'group_by(.name) | map(max_by(.id))' <<<"$artifacts")"
+
 matched=0
 while IFS= read -r artifact; do
   artifact_name="$(jq -r .name <<<"$artifact")"
