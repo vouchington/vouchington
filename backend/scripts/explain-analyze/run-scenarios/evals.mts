@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import { write } from '@data-stores/psql'
+import { addEvalCase, createEvalSet, getEvalCaseForRun, listEvalCases } from '@services/evals'
+import { evalConfig } from '@services/evals/config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { registerScenarioContract } from '../plan-expectations.mts'
+import { runAndCapture, seedUser } from '../run-support.mts'
+import {
+  classifierComparisonClassifiers,
+  classifierComparisonCommunityId,
+  loadClassifierComparisonRssFeedItemId,
+} from '../seed-data/classifier-human-vote-comparison.mts'
+
+const SET_COUNT = 128
+const ROWS_PER_SET = 50
+const PAGE_SIZE = 10
+
+export async function runEvalScenarios(): Promise<void> {
+  const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
+    moderator_enabled: true,
+    max_cases: ROWS_PER_SET + 1,
+  })
+  const setIds: string[] = []
+  try {
+    const evalSetId = await createEvalSet(seedUser.id, {
+      classifierId: classifierComparisonClassifiers.community,
+      communityId: classifierComparisonCommunityId,
+      graderKind: 'classifier',
+    })
+    setIds.push(evalSetId)
+    await seedEvalCases(setIds)
+    const caseId = await addEvalCase(seedUser.id, {
+      evalSetId,
+      source: { kind: 'rss', id: await loadClassifierComparisonRssFeedItemId() },
+      expectedLabels: ['technology'],
+      priority: 'high',
+      required: true,
+    })
+    await write('/* analyzeEvalCases */ ANALYZE eval_sets, eval_cases')
+    await captureEvalCases(evalSetId, caseId)
+  } finally {
+    restore()
+    await write('/* clearEvalScenarios */ DELETE FROM eval_sets WHERE id = ANY($1::uuid[])', [
+      setIds,
+    ])
+  }
+}
+
+// Interleave unrelated suites so a reverse primary-key walk cannot cheaply serve a single suite.
+async function seedEvalCases(setIds: string[]) {
+  const { rows } = await write<{ id: string }>(
+    `/* seedEvalSets */
+     INSERT INTO eval_sets (classifier_id, community_id, grader_kind, created_by_id)
+     SELECT $1, $2, 'classifier', $3 FROM generate_series(1, $4::integer)
+     RETURNING id`,
+    [
+      classifierComparisonClassifiers.community,
+      classifierComparisonCommunityId,
+      seedUser.id,
+      SET_COUNT - 1,
+    ],
+  )
+  setIds.push(...rows.map(row => row.id))
+  await write(
+    `/* seedEvalCases */
+     INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, expected_labels,
+       priority, is_required, added_by_id)
+     SELECT suite.id, jsonb_build_object('title', 'Release ' || n, 'body', 'Community news'),
+       'custom', ARRAY['technology'], 'medium', false, $3
+     FROM generate_series(1, $2::integer) n CROSS JOIN unnest($1::uuid[]) suite(id)
+     ORDER BY n, suite.id`,
+    [setIds, ROWS_PER_SET, seedUser.id],
+  )
+}
+
+async function captureEvalCases(evalSetId: string, caseId: string) {
+  const seededRows = { eval_sets: SET_COUNT, eval_cases: SET_COUNT * ROWS_PER_SET + 1 }
+  registerScenarioContract('eval-case-page', {
+    seededRows,
+    expectations: [
+      {
+        kind: 'usesIndexes',
+        indexes: ['uq_eval_cases__set_id'],
+        noSort: true,
+        maxRows: PAGE_SIZE + 1,
+      },
+    ],
+  })
+  await runAndCapture(
+    'eval-case-page',
+    async () => {
+      const page = await listEvalCases(seedUser.id, evalSetId, { before: caseId, limit: PAGE_SIZE })
+      assert.equal(page.results.length, PAGE_SIZE)
+      assert.equal(page.has_next_page, true)
+    },
+    undefined,
+    'listEvalCases',
+  )
+  registerScenarioContract('eval-runner-case', {
+    seededRows,
+    expectations: [{ kind: 'maxProcessedRows', relation: 'eval_cases', max: 1 }],
+  })
+  await runAndCapture(
+    'eval-runner-case',
+    () => getEvalCaseForRun(evalSetId, caseId, 'platform'),
+    undefined,
+    'getEvalCaseForRun',
+  )
+}

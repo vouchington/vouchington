@@ -19,6 +19,8 @@ export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
   'classifier-human-vote-comparison-community',
   'classifier-human-vote-comparison-post',
   'classifier-human-vote-comparison-rss-feed-item',
+  'eval-case-page',
+  'eval-runner-case',
   'classifier-range-retirement-completed',
   'copyright-stuck-email-runs-at-cap',
   'copyright-stuck-appeal-runs-at-cap',
