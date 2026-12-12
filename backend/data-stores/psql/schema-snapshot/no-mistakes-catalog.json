@@ -237,6 +237,7 @@
     },
     "contribution_policy_sources": {
       "values": [
+        "vote_or_relation",
         "discussion",
         "review",
         "comment",

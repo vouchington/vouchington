@@ -5,14 +5,13 @@ import {
   getUserVouchElectionVote,
   upsertUserVouchElectionVotes,
 } from '@services/elections-votes/user-vouch'
-import { assertWithinContributionQuota } from '@services/contribution-gating/quota'
+import { consumeVoteRelationQuota } from '@services/contribution-gating/vote-relation-admission'
 import { deleteUser } from '@services/users'
 import {
   createTestUser,
   createTestUsersDirect,
   insertTestTopic,
   getEntityRelation,
-  resetContributionQuota,
 } from '@voucha/test-helpers'
 
 // Each test uses a fresh user to avoid bloom filter backfill races between tests
@@ -175,15 +174,14 @@ describe('Follow -> trust-vote coupling (issue #7257)', () => {
   })
 
   it('a follower who has exhausted their daily contribution quota does not cast a vouch', async () => {
-    // Quota is deliberately read-only here (getContributionQuota, not
-    // assertWithinContributionQuota) -- exhaust it via the explicit-vote path's own
+    // Quota is deliberately read-only here (getVoteRelationQuota, not
+    // consumeVoteRelationQuota) -- exhaust it via the explicit-vote path's own
     // assertion, matching how a real user would hit the cap before following anyone.
     const user = await createTestUser()
     const target = await createTestUser()
 
-    await resetContributionQuota(user.id)
     for (let i = 0; i < 10; i++) {
-      await assertWithinContributionQuota(user.id, false, null)
+      await consumeVoteRelationQuota(user.id, false, null)
     }
 
     await expect(bookmarkEntity(user, 'user', { id: target.id }, 'follow')).resolves.toBeDefined()

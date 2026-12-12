@@ -8,7 +8,6 @@ import {
   createTestUserDirect,
   createTestUserWithAge,
   insertTestTopic,
-  resetContributionQuota,
   CONTRIBUTING_USER_AGE_MS,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
@@ -18,7 +17,11 @@ import {
   OFFICIAL_ACCOUNT_TRUST_SIGNAL_FORBIDDEN,
 } from '@modules/on-error/error-codes'
 import { createVoteHandler } from './election-vote-handler.mts'
-import { getContributionQuota } from '@services/contribution-gating/quota'
+import { getUserTagTopics } from '@services/topics/user-tag-topics'
+import {
+  consumeVoteRelationQuota,
+  getVoteRelationQuota,
+} from '@services/contribution-gating/vote-relation-admission'
 import { getTopicElectionVote } from '@services/elections-votes/topic'
 
 describe('election-vote-handler', () => {
@@ -50,7 +53,6 @@ describe('election-vote-handler', () => {
       createdById: adminUser.id,
     })
   })
-  // Tests createVoteHandler via the topic route (simplest: no extra access check)
   describe('createVoteHandler (via PUT /api/v1/topics/:id/vote)', () => {
     it('returns 415 when Content-Type is not JSON', async () => {
       const request = createRequest()
@@ -170,40 +172,51 @@ describe('election-vote-handler', () => {
       await request.put(`/api/v1/topics/${topicId}/vote`).send({ choice: 'like' }).expect(204)
     })
 
+    it('shares the final two daily slots between a vote and a user tag', async () => {
+      ownedWork.requireAdmission('elections')
+      const target = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+      const [first, second] = await getUserTagTopics()
+      const request = createRequest()
+      await request.authenticateAs(user)
+      for (let i = 0; i < 8; i++) await consumeVoteRelationQuota(user.id, false, null)
+      await request.put(`/api/v1/topics/${topicId}/vote`).send({ choice: 'vouch' }).expect(204)
+      const path = `/api/v1/entity-relations/user/${target.id}/category/topic`
+      await request.post(path).send({ objectId: first!.id }).expect(201)
+      const denied = await request.post(path).send({ objectId: second!.id }).expect(429)
+      expect(denied.body.code).toBe('CONTRIBUTION_QUOTA_EXCEEDED')
+      expect(Number(denied.headers['retry-after'])).toBeGreaterThan(0)
+      const status = await request.get('/api/v1/my/contribution-status').expect(200)
+      expect(status.body.daily_quota).toEqual({ used: 10, limit: 10 })
+    })
+
     it('does not consume contribution quota for an immediate same-choice retry', async () => {
       ownedWork.requireAdmission('elections')
-      const retryUser = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
       const request = createRequest()
-      await request.authenticateAs(retryUser)
-      await resetContributionQuota(retryUser.id)
+      await request.authenticateAs(user)
 
       await request.put(`/api/v1/topics/${topicId}/vote`).send({ choice: 'vouch' }).expect(204)
-      const afterFirstVote = await getContributionQuota(retryUser.id, false, null)
-
+      const afterFirstVote = await getVoteRelationQuota(user.id, false, null)
       await request.put(`/api/v1/topics/${topicId}/vote`).send({ choice: 'vouch' }).expect(204)
-      const afterRetry = await getContributionQuota(retryUser.id, false, null)
-
+      const afterRetry = await getVoteRelationQuota(user.id, false, null)
       expect(afterFirstVote.used).toBe(1)
       expect(afterRetry.used).toBe(afterFirstVote.used)
     })
 
     it('keeps the effective vote correct for concurrent identical votes', async () => {
       ownedWork.requireAdmission('elections')
-      const concurrentUser = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
       const [firstRequest, secondRequest] = [createRequest(), createRequest()]
       await settleVoteRouteOperations([
-        firstRequest.authenticateAs(concurrentUser),
-        secondRequest.authenticateAs(concurrentUser),
+        firstRequest.authenticateAs(user),
+        secondRequest.authenticateAs(user),
       ])
-      await resetContributionQuota(concurrentUser.id)
       await settleVoteRouteOperations([
         firstRequest.put(`/api/v1/topics/${topicId}/vote`).send({ choice: 'disavow' }).expect(204),
         secondRequest.put(`/api/v1/topics/${topicId}/vote`).send({ choice: 'disavow' }).expect(204),
       ])
-      await expect(getTopicElectionVote(concurrentUser.id, topicId)).resolves.toMatchObject({
+      await expect(getTopicElectionVote(user.id, topicId)).resolves.toMatchObject({
         choice: 'disavow',
       })
-      const { used } = await getContributionQuota(concurrentUser.id, false, null)
+      const { used } = await getVoteRelationQuota(user.id, false, null)
       expect([1, 2]).toContain(used) // best effort: an overlapping duplicate may be charged too
     })
 

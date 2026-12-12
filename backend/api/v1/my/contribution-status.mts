@@ -6,7 +6,7 @@ import { requireAuth, validateRequestContract } from '../../response-helpers.mts
 import { isAdminUser } from '@services/users'
 import { getContributionStatus } from '@services/contribution-gating/assert'
 import { canUpgradeContributionLimit } from '@services/contribution-gating/can-upgrade'
-import { getContributionQuota } from '@services/contribution-gating/quota'
+import { getVoteRelationQuota } from '@services/contribution-gating/vote-relation-admission'
 import { getContributionActionLimitStatus } from '@services/contribution-gating/limits'
 import { getContributionAdmissionCapacityStatus } from '@services/contribution-gating/admission-capacity-status'
 import { getContributionPolicyConfigSnapshot } from '@services/contribution-gating/limits-config'
@@ -44,12 +44,13 @@ app.route('/api/v1/my/contribution-status').get(async (ctx: Context) => {
   const actionLimit = action
     ? getContributionActionLimitStatus(currentUser, membershipPlan, action)
     : null
-  const [contribution_status, legacyQuota, action_limit] = await Promise.all([
+  const [contribution_status, daily_quota, action_limit] = await Promise.all([
     getContributionStatus(currentUser, { membershipPlan }),
-    getContributionQuota(currentUser.id, isAdmin, membershipPlan),
+    actionLimit
+      ? actionLimit.then(status => status.daily_window)
+      : getVoteRelationQuota(currentUser.id, isAdmin, membershipPlan),
     actionLimit,
   ])
-  const daily_quota = action_limit?.daily_window ?? legacyQuota
   const admission =
     !contribution_status.allowed || isAdmin
       ? { allowed: contribution_status.allowed }

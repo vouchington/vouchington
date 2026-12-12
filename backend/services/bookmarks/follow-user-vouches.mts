@@ -2,7 +2,7 @@ import type { PrivateUser } from '@voucha/types/entities/user'
 import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { isAdminUser, isPlatformAccount } from '@services/users'
 import { getContributionStatus } from '@services/contribution-gating/assert'
-import { getContributionQuota } from '@services/contribution-gating/quota'
+import { getVoteRelationQuota } from '@services/contribution-gating/vote-relation-admission'
 import { upsertUserVouchElectionVotes } from '@services/elections-votes/user-vouch'
 import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 import onError from '@modules/on-error'
@@ -24,7 +24,7 @@ export async function castFollowUserVouches(
     const membershipPlan = user.membership_plan ?? null
     const [status, quota, targets] = await Promise.all([
       getContributionStatus(user, { membershipPlan, skipAccountAgeGate: true }),
-      getContributionQuota(user.id, isAdminUser(user), membershipPlan),
+      getVoteRelationQuota(user.id, isAdminUser(user), membershipPlan),
       getPublicUsersByAnyBatch(ids, { readOnly: false }),
     ])
     // Incidental casts never consume contribution quota, but an exhausted quota still blocks them.
