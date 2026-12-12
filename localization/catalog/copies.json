@@ -973,6 +973,7 @@
 {"descriptor":null,"id":"copy.extracted.communities.classifierSlot.moveWarning"},
 {"descriptor":null,"id":"copy.extracted.communities.classifierSlot.moved"},
 {"descriptor":null,"id":"copy.extracted.communities.classifierSlot.paused"},
+{"descriptor":null,"id":"copy.extracted.communities.classifierSlot.pausedOwned"},
 {"descriptor":null,"id":"copy.extracted.communities.classifierSlot.release"},
 {"descriptor":null,"id":"copy.extracted.communities.classifierSlot.releaseWarning"},
 {"descriptor":null,"id":"copy.extracted.communities.classifierSlot.released"},

@@ -5592,6 +5592,7 @@
 {"alias":"extracted.communities.classifierSlot.moveWarning","consumer":"web","copyId":"copy.extracted.communities.classifierSlot.moveWarning"},
 {"alias":"extracted.communities.classifierSlot.moved","consumer":"web","copyId":"copy.extracted.communities.classifierSlot.moved"},
 {"alias":"extracted.communities.classifierSlot.paused","consumer":"web","copyId":"copy.extracted.communities.classifierSlot.paused"},
+{"alias":"extracted.communities.classifierSlot.pausedOwned","consumer":"web","copyId":"copy.extracted.communities.classifierSlot.pausedOwned"},
 {"alias":"extracted.communities.classifierSlot.release","consumer":"web","copyId":"copy.extracted.communities.classifierSlot.release"},
 {"alias":"extracted.communities.classifierSlot.releaseWarning","consumer":"web","copyId":"copy.extracted.communities.classifierSlot.releaseWarning"},
 {"alias":"extracted.communities.classifierSlot.released","consumer":"web","copyId":"copy.extracted.communities.classifierSlot.released"},

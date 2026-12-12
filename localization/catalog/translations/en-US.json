@@ -973,6 +973,7 @@
 {"id":"copy.extracted.communities.classifierSlot.moveWarning","value":"Moving a slot here pauses classifiers in the community it comes from."},
 {"id":"copy.extracted.communities.classifierSlot.moved","value":"Slot moved"},
 {"id":"copy.extracted.communities.classifierSlot.paused","value":"Community classifiers are paused until a moderator assigns a slot."},
+{"id":"copy.extracted.communities.classifierSlot.pausedOwned","value":"Community classifiers are paused because your current plan does not cover this slot."},
 {"id":"copy.extracted.communities.classifierSlot.release","value":"Release my slot"},
 {"id":"copy.extracted.communities.classifierSlot.releaseWarning","value":"Releasing your slot pauses classifiers here."},
 {"id":"copy.extracted.communities.classifierSlot.released","value":"Slot released"},

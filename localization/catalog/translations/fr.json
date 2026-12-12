@@ -967,6 +967,7 @@
 {"id":"copy.extracted.communities.classifierSlot.moveWarning","value":"Déplacer un emplacement ici met en pause les classificateurs de la communauté d’origine."},
 {"id":"copy.extracted.communities.classifierSlot.moved","value":"Emplacement déplacé"},
 {"id":"copy.extracted.communities.classifierSlot.paused","value":"Les classificateurs de la communauté sont en pause tant qu’un modérateur n’a pas attribué d’emplacement."},
+{"id":"copy.extracted.communities.classifierSlot.pausedOwned","value":"Les classificateurs de la communauté sont en pause car votre abonnement actuel ne couvre pas cet emplacement."},
 {"id":"copy.extracted.communities.classifierSlot.release","value":"Libérer mon emplacement"},
 {"id":"copy.extracted.communities.classifierSlot.releaseWarning","value":"Libérer votre emplacement met les classificateurs en pause ici."},
 {"id":"copy.extracted.communities.classifierSlot.released","value":"Emplacement libéré"},
