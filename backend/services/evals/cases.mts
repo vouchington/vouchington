@@ -25,7 +25,7 @@ type CaseInput = {
   required: boolean
   candidates?: (Snapshot & { key: string })[]
 }
-type EvalCase = {
+export type EvalCase = {
   id: string
   input_snapshot: Snapshot & { rss_media_type?: string; moderation_texts?: string[] }
   candidate_snapshot: NonNullable<CaseInput['candidates']>

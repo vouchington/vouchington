@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import { passesNeeded, scoreEvalRun } from './scoring.mts'
+
+const run = { status: 'completed', attempts_per_arm: 3 } as const
+const priorities = ['critical', 'high', 'medium', 'low', 'medium'] as const
+const cases = priorities.map((priority, i) => ({ id: String(i), priority, required: false }))
+function observations(passes: number[], planned = 3, arm = 'test') {
+  return passes.flatMap((count, i) =>
+    Array.from({ length: planned }, (_, j) => ({
+      prompt_version_id: arm,
+      eval_case_id: String(i),
+      attempt_number: j + 1,
+      passed: j < count,
+    })),
+  )
+}
+
+describe('eval scoring', () => {
+  it.each([
+    [2, 0, 0, 66],
+    [2, 1, 9, 91],
+    [2, 2, 34, 100],
+    [3, 0, 0, 56],
+    [3, 1, 6, 79],
+    [3, 2, 21, 94],
+    [3, 3, 44, 100],
+  ])('matches Wilson for %i attempts with %i passes', (planned, passes, low, high) => {
+    const score = scoreEvalRun(
+      { ...run, attempts_per_arm: planned },
+      ['test'],
+      cases,
+      observations([passes], planned),
+    )
+    const bounds = score.arms[0]!.cases[0]!.measurement!.confidence95
+    expect([bounds.low, bounds.high].map(value => Math.round(100 * value))).toEqual([low, high])
+  })
+
+  it('uses integer ceilings including exact multiples', () => {
+    expect(passesNeeded(28, 25)).toBe(7)
+    expect([80, 70, 60, 50].map(target => passesNeeded(target, 10))).toEqual([8, 7, 6, 5])
+  })
+
+  it('matches the five-case example and reference posterior within sampling error', () => {
+    const rows = observations([1, 3, 3, 3, 2])
+    const score = scoreEvalRun(run, ['test'], cases, rows)
+    const arm = score.arms[0]!
+    expect(arm.cases.map(row => row.needed)).toEqual([3, 3, 2, 2, 2])
+    expect(arm.rates!.plain).toMatchObject({ passes: 12, attempts: 15, rate: 0.8 })
+    expect(arm.rates!.weighted).toMatchObject({ passes: 26, attempts: 36, rate: 26 / 36 })
+    const { plain, weighted } = arm.rates!
+    expect(plain.credible95.low).toBeCloseTo(0.475, 1)
+    expect(plain.credible95.high).toBeCloseTo(0.931, 1)
+    expect(weighted.credible95.low).toBeCloseTo(0.392, 1)
+    expect(weighted.credible95.high).toBeCloseTo(0.932, 1)
+    expect(scoreEvalRun(run, ['test'], cases.toReversed(), rows.toReversed())).toEqual(score)
+  })
+
+  it('keeps early verdicts, required failures and unrun cases without quoting partial rates', () => {
+    const roster = cases.map(row => ({ ...row, required: row.id === '3' }))
+    const score = scoreEvalRun(run, ['test', 'control'], roster, observations([1, 2, 2, 1], 2))
+    expect(score.arms[0]!.cases.map(row => row.verdict)).toEqual([
+      'missed',
+      'undecided',
+      'met',
+      'missed',
+      'undecided',
+    ])
+    expect(score.arms[0]!.cases[3]).toMatchObject({ weight: 4, needed: 3, measurement: null })
+    expect(score.targets).toContainEqual({ priority: 'required', total: 1, met: 0 })
+    expect(score.arms.map(arm => arm.rates)).toEqual([null, null])
+    expect(score.gap).toBeNull()
+  })
+
+  it('labels pilots with counts and compares the test arm against the baseline', () => {
+    const score = scoreEvalRun(
+      { ...run, attempts_per_arm: 1 },
+      ['test', 'baseline'],
+      cases.slice(0, 1),
+      [...observations([1], 1), ...observations([0], 1, 'baseline')],
+    )
+    expect(score.pilot).toBe(true)
+    expect(score.arms[0]!.rates!.plain).toMatchObject({ passes: 1, attempts: 1, rate: 1 })
+    expect(score.arms[0]!.rates!.plain.credible95.high).toBeLessThan(1)
+    expect(score.gap!.difference).toBe(1)
+    expect(score.gap!.credible95.low).toBeLessThan(0)
+    expect(score.gap!.credible95.high).toBeGreaterThan(0)
+  })
+  it('withholds both rates and the gap when only the baseline lacks a grade', () => {
+    const rows = [...observations([3]), ...observations([3], 3, 'baseline')]
+    const score = scoreEvalRun(run, ['test', 'baseline'], cases.slice(0, 1), [
+      ...rows.slice(0, -1),
+      { ...rows[5]!, passed: null },
+    ])
+    expect(score.arms[1]!.cases[0]).toMatchObject({ verdict: null, attempts: 2, measurement: null })
+    expect(score.arms[0]!.rates).toBeNull()
+    expect(score.gap).toBeNull()
+  })
+  it('rejects repeated observations and suppresses rates on a cancelled run', () => {
+    const rows = observations([3])
+    expect(() => scoreEvalRun(run, ['test'], cases, [...rows, rows[0]!])).toThrow('ordinal')
+    const score = scoreEvalRun({ ...run, status: 'cancelled' }, ['test'], cases.slice(0, 1), rows)
+    expect(score.arms[0]!.rates).toBeNull()
+  })
+})
