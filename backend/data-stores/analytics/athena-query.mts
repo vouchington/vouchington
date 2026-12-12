@@ -71,7 +71,7 @@ export function toAthenaParameter(value: AthenaParameter): string {
  * Converts one Athena result cell by its column type. Athena returns every value as text:
  * integers and floats become numbers, everything else (date, varchar, uuid, ...) stays a string.
  */
-export function convertAthenaValue(type: string | undefined, value: string | undefined) {
+export function convertAthenaValue(type: string, value: string | undefined) {
   if (value === undefined) return null
   switch (type) {
     case 'tinyint':
@@ -94,7 +94,7 @@ function convertRow(columns: ColumnInfo[], data: Datum[] | undefined): Record<st
   const row: Record<string, unknown> = {}
   columns.forEach((column, index) => {
     row[column.Label ?? column.Name ?? String(index)] = convertAthenaValue(
-      column.Type,
+      column.Type ?? 'varchar',
       data?.[index]?.VarCharValue,
     )
   })
