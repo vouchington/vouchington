@@ -9,6 +9,9 @@ import {
   onTestFinished,
   vi,
 } from 'vitest'
+import { claimClassifierRun } from '@services/classifier-runs'
+import { sponsorCommunityModerationFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-sponsorship'
+import { createCommunityModerationRegistration } from './classifier-run-community-moderation.mts'
 import { spendCapConfig } from '@services/ai-usage'
 import { communityAgentPromptsConfig } from '@services/community-agent-prompts/config'
 import { getActiveCommunityAgentPromptPage } from '@services/community-agent-prompts/get-active-prompts'
@@ -38,7 +41,10 @@ import {
   reserveCommunityModerationFixtureRun,
   reviseCommunityModerationFixturePost,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
-import { getClassifierRunFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
+import {
+  expireClassifierRunLeaseForTest,
+  getClassifierRunFacts,
+} from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { listAiUsageRecordsForClassifierRun } from '@voucha/test-helpers/entities/ai-usage'
 import { withCurrentClassifierUsage } from '@voucha/test-helpers/classifier-current-usage'
@@ -172,6 +178,32 @@ describe('C8 replayed final page action (real PG, mocked provider)', () => {
     provider.mockReset()
   })
   afterAll(() => restoreSpendCap?.())
+
+  it('reclaims a saved verdict after slot release without another provider call', async () => {
+    const fixture = await createCommunityModerationFixture({ automodAction: 'unpublish' })
+    const release = await sponsorCommunityModerationFixture(fixture)
+    const run = await reserveCommunityModerationFixtureRun(fixture)
+    const registration = createCommunityModerationRegistration()
+    const claim = await claimClassifierRun(registration.adapter, { ...run, leaseSeconds: 60 })
+    if (claim.kind !== 'claimed') throw new Error(`Unexpected claim: ${claim.kind}`)
+    provider.mockImplementationOnce(async (_url, init) =>
+      answerCommunityQuestions(init, { flagged: new Set([fixture.prompts[0]!.id]) }),
+    )
+    expect(
+      await registration.execute(claim.lease, {
+        maxAttempts: 2,
+        signal: new AbortController().signal,
+      }),
+    ).toBe('persisted')
+    expect(await release()).toBe('ok')
+    await expireClassifierRunLeaseForTest(run.runId)
+
+    expect(await deliverRun(SLUG, run)).toBe('completed')
+    expect(await getCommunityPostReviewStatus(fixture.community.id, fixture.postId)).toMatchObject({
+      unpublished_at: expect.any(Date),
+    })
+    expect(provider).toHaveBeenCalledOnce()
+  })
 
   it('applies a new earlier-page flag when the final page replays, then leaves a restored post alone', async () => {
     await communityAgentPromptsConfig.waitForInitialization()
