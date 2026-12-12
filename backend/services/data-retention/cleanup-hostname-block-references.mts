@@ -20,7 +20,7 @@ export async function hasIncompleteHostnameCleanupRoot(
 }
 
 /**
- * Mirrors the two SET NULL foreign keys before deleting a lifted hostname block. The root's own
+ * Mirrors the SET NULL foreign key before deleting a lifted hostname block. The root's own
  * self-reference stays until its final deletion so later block requests still find their root.
  */
 export async function detachHostnameBlockReferences(
@@ -40,35 +40,16 @@ export async function detachHostnameBlockReferences(
      WHERE child.id = ANY(ARRAY(SELECT id FROM page))`,
     [blockId, batchSize],
   )
-  const remainingBudget = batchSize - (descendants.rowCount ?? 0)
-  const penalties =
-    remainingBudget > 0
-      ? await query(
-          `/* detachHostnameBlockPenaltyPage */
-       WITH page AS (
-         SELECT id FROM vote_weight_penalties
-         WHERE source_hostname_block_id = $1::uuid
-         ORDER BY user_id LIMIT $2 FOR UPDATE SKIP LOCKED
-       )
-       UPDATE vote_weight_penalties penalty
-       SET source_hostname_block_id = NULL
-       WHERE penalty.id = ANY(ARRAY(SELECT id FROM page))
-         AND penalty.source_hostname_block_id = $1::uuid`,
-          [blockId, remainingBudget],
-        )
-      : { rowCount: 0 }
   const { rows } = await query<{ remains: boolean }>(
     `/* hasHostnameBlockReferences */
      SELECT EXISTS (
        SELECT 1 FROM url_hostname_blocks
        WHERE relation_cleanup_root_block_id = $1::uuid AND id <> $1::uuid
-     ) OR EXISTS (
-       SELECT 1 FROM vote_weight_penalties WHERE source_hostname_block_id = $1::uuid
      ) AS remains`,
     [blockId],
   )
   return {
     remain: rows[0]!.remains,
-    progressed: (descendants.rowCount ?? 0) + (penalties.rowCount ?? 0) > 0,
+    progressed: (descendants.rowCount ?? 0) > 0,
   }
 }

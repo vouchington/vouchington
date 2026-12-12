@@ -6,7 +6,6 @@ const DAY_MS = 24 * 60 * 60 * 1_000
 const BATCH_SIZE = 2_000
 const SYSTEM_USER_ID = seedUuid(0, '01')
 const FEEDBACK_ID = seedUuid(2_000_000, '48')
-const VOTE_FLAG_ID = seedUuid(2_000_000, '49')
 const ACTION_ID = seedUuid(2_000_000, '4a')
 const VOTE_ID = seedUuid(2_000_000, '4b')
 
@@ -36,16 +35,6 @@ export async function insertAgentModerationRetentionReferenceNoise(
          (id, source_type, event_type, label, human_action, post_id, agent_moderation_id)
        SELECT input.id, 'agent_moderation', 'automod_reviewed', 'true_positive', 'keep_removed',
          input.post_id, input.moderation_id
-       FROM unnest($1::uuid[], $2::uuid[], $3::uuid[])
-         AS input(id, post_id, moderation_id)
-       ON CONFLICT (id) DO NOTHING`,
-      [ids, postIds, moderationIds],
-    )
-    await write(
-      `/* seedAgentModerationRetentionReferenceNoise */
-       INSERT INTO vote_integrity_flags
-         (id, agent_moderation_post_id, agent_moderation_id, flag_type)
-       SELECT input.id, input.post_id, input.moderation_id, 'ip_correlation'
        FROM unnest($1::uuid[], $2::uuid[], $3::uuid[])
          AS input(id, post_id, moderation_id)
        ON CONFLICT (id) DO NOTHING`,
@@ -94,14 +83,6 @@ export async function insertAgentModerationRetentionReferences(
        $2::uuid, $3::uuid)
      ON CONFLICT (id) DO NOTHING`,
     [FEEDBACK_ID, reference.postId, reference.id],
-  )
-  await write(
-    `/* seedAgentModerationRetentionReferences */
-     INSERT INTO vote_integrity_flags
-       (id, agent_moderation_post_id, agent_moderation_id, flag_type)
-     VALUES ($1::uuid, $2::uuid, $3::uuid, 'ip_correlation')
-     ON CONFLICT (id) DO NOTHING`,
-    [VOTE_FLAG_ID, reference.postId, reference.id],
   )
   await write(
     `/* seedAgentModerationRetentionReferences */

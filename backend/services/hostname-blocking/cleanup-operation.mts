@@ -18,13 +18,11 @@ export type HostnameBlockCleanupOperation = {
   hostname: string
   blockedById: string | null
   blockedSource: string
-  penalizeCreators: boolean
   progress: number
   stage: HostnameBlockCleanupCursor['stage']
   resumeAfter: string | null
   blockedHostnameCount: number
   softDeletedRelationCount: number
-  penalizedUserCount: number
   completedAt: Date | null
 }
 
@@ -36,7 +34,6 @@ export async function ensureHostnameBlockCleanupOperation(
   hostname: string,
   blockedById: string,
   blockedSource: string,
-  penalizeCreators: boolean,
 ): Promise<HostnameBlockCleanupOperation> {
   // The target hostname UPDATE already serializes admissions for this hostname.
   // Read the linked root in the same snapshot in case retention retires a lifted root.
@@ -60,11 +57,7 @@ export async function ensureHostnameBlockCleanupOperation(
   )
   const existing = existingRows[0]
   const ancestor = await lockPendingAncestorHostnameBlockCleanup(query, hostname)
-  if (
-    ancestor &&
-    ancestor.stage === 'subdomains' &&
-    ancestor.penalizeCreators === penalizeCreators
-  ) {
+  if (ancestor && ancestor.stage === 'subdomains') {
     await attachHostnameBlockToAncestorCleanup(query, {
       existingBlockId: existing?.id ?? null,
       hostnameId,
@@ -89,7 +82,6 @@ export async function ensureHostnameBlockCleanupOperation(
       sql`/* ensureHostnameBlockCleanupOperation:attachExisting */
         UPDATE url_hostname_blocks AS block
         SET relation_cleanup_root_block_id = id,
-          should_penalize_relation_creators = ${penalizeCreators},
           relation_cleanup_blocked_hostname_count = 1
         WHERE id = ${existing.id} AND relation_cleanup_root_block_id IS NULL
         RETURNING `.append(cleanupOperationFields(sql`${hostname}::text`)),
@@ -103,11 +95,11 @@ export async function ensureHostnameBlockCleanupOperation(
     sql`/* ensureHostnameBlockCleanupOperation:insert */
       INSERT INTO url_hostname_blocks AS block (
         id, url_hostname_id, blocked_by_id, blocked_source,
-        relation_cleanup_root_block_id, should_penalize_relation_creators,
+        relation_cleanup_root_block_id,
         relation_cleanup_blocked_hostname_count
       ) VALUES (
         ${blockId}, ${hostnameId}, ${blockedById}, ${blockedSource},
-        ${blockId}, ${penalizeCreators}, 1
+        ${blockId}, 1
       )
       RETURNING `.append(cleanupOperationFields(sql`${hostname}::text`)),
   )

@@ -35,7 +35,6 @@ describe('gatherVoteWeightFactors', () => {
     expect(factors!.accountCreatedAt).toBeInstanceOf(Date)
     expect(typeof factors!.distinctAuthMethodCount).toBe('number')
     expect(typeof factors!.current_weight).toBe('number')
-    expect(factors!.penaltyMultiplier).toBe(1.0)
   })
 
   it('returns a valid Date for accountCreatedAt when user has a non-UUIDv7 id (COALESCE regression)', async () => {

@@ -18,7 +18,6 @@ export async function seedBoundedTopicMergeRelations(
     requesterId: string
     deletedDestination?: boolean
     votes?: VoteInput[]
-    conflictingFlags?: boolean
   },
 ): Promise<TopicMergeRelationFixture> {
   const { rows } = await query<{ id: string; subject_id: string }>(
@@ -52,14 +51,6 @@ export async function seedBoundedTopicMergeRelations(
     )
     voteIds.push(events[0]!.id)
   }
-  if (input.conflictingFlags)
-    await query(
-      `/* seedBoundedTopicMergeRelations flags */
-      INSERT INTO vote_integrity_flags (relation__topic__related__topic_subject_id,
-        relation__topic__related__topic_id, flag_type)
-      VALUES ($1::uuid, $2::uuid, 'velocity_spike'), ($3::uuid, $4::uuid, 'velocity_spike')`,
-      [input.sourceId, sourceRelationId, input.destinationId, destinationRelationId],
-    )
   const { rows: operations } = await query<{ id: string }>(
     `/* seedBoundedTopicMergeRelations operation */
     INSERT INTO topic_merge_operations (source_topic_id, destination_topic_id, requested_by_id)

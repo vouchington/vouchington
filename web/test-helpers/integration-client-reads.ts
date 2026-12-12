@@ -1,7 +1,6 @@
 'use client'
 
 import type { ClientRequest } from '@vouchington/api-client'
-import type { IntegrityFlagStatusFilter } from '@ts-shared/utils/moderation-catalogs'
 import type { PostsResponseBody, ReferralClickLogResponseBody } from '@/types/api-responses'
 import type { RssFeedImportStatus } from '@/lib/api/client/import-export'
 
@@ -11,16 +10,6 @@ export function createIntegrationClientReads(clientApi: Pick<ClientRequest, 'get
       searchParams?: Record<string, string | number | boolean | undefined>,
     ): Promise<T> {
       return clientApi.get<T>('/api/v1/my/friend-recommendations', { searchParams })
-    },
-
-    getVoteIntegrityFlagsClient<T>(params?: {
-      status?: IntegrityFlagStatusFilter
-      after?: string
-    }): Promise<T> {
-      const searchParams: Record<string, string | undefined> = {}
-      if (params?.status) searchParams.status = params.status
-      if (params?.after) searchParams.after = params.after
-      return clientApi.get<T>('/api/v1/vote-integrity/flags', { searchParams })
     },
 
     getMyReferralClicksClient(after?: string): Promise<ReferralClickLogResponseBody> {

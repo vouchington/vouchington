@@ -178,7 +178,6 @@ async function blockWebRiskDomain(
   if (!hostnameId) throw new Error(`Failed to upsert Web Risk hostname ${hostname}`)
   await blockHostname(systemUser.id, hostnameId, {
     blockedSource: 'google_web_risk',
-    penalizeCreators: false,
     webRiskCheckedUrl: checkedUrl,
     webRiskThreatTypes: [...threat.threatTypes],
     webRiskExpireAt: threat.expireTime,

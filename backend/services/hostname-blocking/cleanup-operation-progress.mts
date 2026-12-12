@@ -4,14 +4,13 @@ import sql from 'sql-template-strings'
 import type { HostnameBlockCleanupOperation } from './cleanup-operation.mts'
 
 export function cursorResumeAfter(cursor: HostnameBlockCleanupCursor): string | null {
-  return (cursor.stage === 'penalties' ? cursor.afterUserId : cursor.afterReversedHostname) ?? null
+  return cursor.afterReversedHostname ?? null
 }
 
 export function resumeCursor(
   operation: Pick<HostnameBlockCleanupOperation, 'stage' | 'resumeAfter'>,
 ): HostnameBlockCleanupCursor {
   const { stage, resumeAfter } = operation
-  if (stage === 'penalties') return { stage, ...(resumeAfter ? { afterUserId: resumeAfter } : {}) }
   return { stage, ...(resumeAfter ? { afterReversedHostname: resumeAfter } : {}) }
 }
 
@@ -22,8 +21,8 @@ export async function advanceHostnameBlockCleanupProgress(
   deltas: {
     blockedHostnameCount?: number
     softDeletedRelationCount?: number
-    penalizedUserCount?: number
     next?: HostnameBlockCleanupCursor
+    complete?: boolean
   } = {},
 ): Promise<HostnameBlockCleanupOperation | null> {
   const { rows } = await query<HostnameBlockCleanupOperation>(
@@ -39,8 +38,8 @@ export async function advanceHostnameBlockCleanupProgress(
           relation_cleanup_blocked_hostname_count + ${deltas.blockedHostnameCount ?? 0},
         relation_cleanup_soft_deleted_relation_count =
           relation_cleanup_soft_deleted_relation_count + ${deltas.softDeletedRelationCount ?? 0},
-        relation_cleanup_penalized_user_count =
-          relation_cleanup_penalized_user_count + ${deltas.penalizedUserCount ?? 0}
+        relation_cleanup_completed_at = CASE WHEN ${deltas.complete === true}::boolean
+          THEN CURRENT_TIMESTAMP ELSE relation_cleanup_completed_at END
       FROM url_hostnames hostname
       WHERE block.id = ${blockId}
         AND block.relation_cleanup_progress = ${expectedProgress}
@@ -49,13 +48,11 @@ export async function advanceHostnameBlockCleanupProgress(
       RETURNING block.id AS "blockId", block.url_hostname_id AS "hostnameId",
         hostname.hostname, block.blocked_by_id AS "blockedById",
         block.blocked_source AS "blockedSource",
-        block.should_penalize_relation_creators AS "penalizeCreators",
         block.relation_cleanup_progress AS progress,
         block.relation_cleanup_stage AS stage,
         block.relation_cleanup_resume_after AS "resumeAfter",
         block.relation_cleanup_blocked_hostname_count AS "blockedHostnameCount",
         block.relation_cleanup_soft_deleted_relation_count AS "softDeletedRelationCount",
-        block.relation_cleanup_penalized_user_count AS "penalizedUserCount",
         block.relation_cleanup_completed_at AS "completedAt"
     `,
   )

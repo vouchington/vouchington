@@ -29,7 +29,7 @@ See [What is an experience?](./experiences-explained.md) and [Why You Can Trust 
 
 ## Trust weighting
 
-Each report in the topic summary counts once. Votes have different weights depending on who cast them. Account age, verified sign-in methods, identity verification and penalties for abuse all feed in. A day-old account carries little weight. See [How Trust Works on Voucha](./trust-signals-explained.md).
+Each report in the topic summary counts once. Votes have different weights depending on who cast them. Account age, verified sign-in methods and identity verification all feed in. A day-old account carries little weight. See [How Trust Works on Voucha](./trust-signals-explained.md).
 
 ## Where to sign up
 

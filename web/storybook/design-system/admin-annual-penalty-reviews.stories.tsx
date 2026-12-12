@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 import { AnnualPenaltyReviews } from '@/components/admin/annual-penalty-reviews'
-import type { VoteIntegrityPenaltyReviewsDueResponse } from '@/types/vote-integrity'
-type VoteIntegrityPenaltyReviewDue = VoteIntegrityPenaltyReviewsDueResponse['results'][number]
+import type { ReportIntegrityPenaltyReviewsDueResponse } from '@/types/report-integrity'
+type ReportIntegrityPenaltyReviewDue = ReportIntegrityPenaltyReviewsDueResponse['results'][number]
 
 const meta = {
   title: 'Design System/Components/Admin Annual Penalty Reviews',
@@ -11,7 +11,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const ring: VoteIntegrityPenaltyReviewDue = {
+const ring: ReportIntegrityPenaltyReviewDue = {
   id: '018f6763-0a71-752d-b657-a06cf00dd401',
   user_id: '018f6763-0a71-752d-b657-a06cf00dd402',
   user_display_name: null,
@@ -21,8 +21,7 @@ const ring: VoteIntegrityPenaltyReviewDue = {
   revoker_display_name: null,
   source_flag_type: null,
   user_username: 'review-recipient',
-  penalty_multiplier: 0.25,
-  reason: 'voting_ring',
+  reason: 'mass_report_campaign',
   source_flag_id: '018f6763-0a71-752d-b657-a06cf00dd403',
   created_by_id: null,
   revoked_at: null,
@@ -31,9 +30,10 @@ const ring: VoteIntegrityPenaltyReviewDue = {
   reviewed_by_id: null,
   review_due_at: '2026-01-01T00:00:00Z',
   created_at: '2025-01-01T00:00:00Z',
+  updated_at: '2025-01-01T00:00:00Z',
 }
 
-const referral: VoteIntegrityPenaltyReviewDue = {
+const referral: ReportIntegrityPenaltyReviewDue = {
   ...ring,
   id: '018f6763-0a71-752d-b657-a06cf00dd404',
   reason: 'referral_link_in_post',
@@ -48,7 +48,7 @@ const reconcile = fn<(id: string) => Promise<boolean>>(async () => true)
 const review = fn(async (id: string) => ({ penalty: id === ring.id ? ring : referral }))
 const revoke = fn(async (id: string) => ({ penalty: id === ring.id ? ring : referral }))
 
-export const DueVotePenalties: Story = {
+export const DuePenalties: Story = {
   render: () => (
     <main className='min-h-screen bg-background p-6 text-foreground'>
       <AnnualPenaltyReviews
@@ -67,7 +67,7 @@ export const DueVotePenalties: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('referral_link_in_post')).toBeVisible()
-    await expect(canvas.getByText('voting_ring')).toBeVisible()
+    await expect(canvas.getByText('mass_report_campaign')).toBeVisible()
     const revokeButtons = canvas.getAllByRole('button', { name: 'Revoke' })
     await userEvent.click(revokeButtons[1]!)
     await expect(canvas.getByRole('button', { name: 'Confirm revoke' })).toBeVisible()

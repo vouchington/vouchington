@@ -49,8 +49,6 @@ const families: [string, Record<string, unknown>][] = [
   ['read_user_moderation', optionArgs('context', { userId: id })],
   ['read_report_integrity', optionArgs('flags', {})],
   ['read_report_integrity', optionArgs('penalties', {})],
-  ['read_vote_integrity', optionArgs('flags', {})],
-  ['read_vote_integrity', optionArgs('penalties', {})],
   ['get_moderation_analytics', {}],
   ['get_copyright_notice', { id }],
   ['read_admin_metrics', optionArgs('growth', {})],

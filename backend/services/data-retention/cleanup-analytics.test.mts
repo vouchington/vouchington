@@ -92,7 +92,6 @@ describe('cleanupAnalyticsLocalFiles', () => {
       runDataRetentionCleanup(limits, {
         voteBallotIdsByTable: {},
         userAgentStringIds: [],
-        voteIntegrityFlagIds: [],
         retainedIdentityRootIds: {},
         retainedRelationIdentityKeys: {},
         retainedMediaBindingIds: [],
@@ -198,11 +197,6 @@ describe('cleanupAnalyticsLocalFiles', () => {
       orphanedUserAgentStrings: expect.objectContaining({
         scanned: expect.any(Number),
         deleted: expect.any(Number),
-        hasMore: expect.any(Boolean),
-      }),
-      voteIntegrityDetails: expect.objectContaining({
-        scanned: expect.any(Number),
-        redacted: expect.any(Number),
         hasMore: expect.any(Boolean),
       }),
     })

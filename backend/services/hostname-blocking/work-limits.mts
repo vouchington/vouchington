@@ -5,7 +5,6 @@ const defaultFields = {
   relation_delete_batch_size: 500,
   hostname_scan_batch_size: 500,
   url_scan_batch_size: 500,
-  penalty_enqueue_batch_size: 500,
   recovery_batch_size: 100,
 }
 
@@ -14,7 +13,6 @@ export const hostnameBlockingWorkMaxValues = {
   relation_delete_batch_size: 5000,
   hostname_scan_batch_size: 5000,
   url_scan_batch_size: 5000,
-  penalty_enqueue_batch_size: 5000,
   recovery_batch_size: 1000,
 }
 
@@ -24,7 +22,6 @@ export const hostnameBlockingWorkConfig = new DynamicConfig({
     relation_delete_batch_size: 'number',
     hostname_scan_batch_size: 'number',
     url_scan_batch_size: 'number',
-    penalty_enqueue_batch_size: 'number',
     recovery_batch_size: 'number',
   },
   defaultFields,

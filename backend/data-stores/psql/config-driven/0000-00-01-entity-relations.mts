@@ -15,7 +15,6 @@ import {
   getElectionIndexName,
   getElectionForeignKeyName,
 } from './utils/election-sql-identifiers.mts'
-import { createEntityRelationVoteIntegrityTargets } from './utils/entity-relation-vote-integrity-targets.mts'
 import { createRetainedEntityRelationImpacts } from './utils/retained-entity-relation-impacts.mts'
 
 /** loaded by path by the config-driven migration runner */
@@ -24,11 +23,8 @@ export default function generateEntityRelationSchemaSql(): string {
   const electionRelations = entityRelationMetadatum.filter(metadata => metadata.election)
   const relationType = createElectedEntityRelationType(electionRelations)
   const relationVoteTables = electionRelations.map(createEntityRelationVoteTable).join('\n\n')
-  const integrityTargets = createEntityRelationVoteIntegrityTargets(electionRelations)
   const retainedImpacts = createRetainedEntityRelationImpacts(electionRelations)
-  return [tableCreation, relationVoteTables, relationType, integrityTargets, retainedImpacts].join(
-    '\n\n',
-  )
+  return [tableCreation, relationVoteTables, relationType, retainedImpacts].join('\n\n')
 }
 
 function createEntityRelationTable(metadata: EntityRelationMetadata) {

@@ -111,22 +111,6 @@
     "measured": 1981,
     "reason": "Most execution buffers came from CTE Scan"
   },
-  "community-raid-mode-suggestion|0|getRaidModeSuggestion:force_custom_plan|force_custom_plan": {
-    "measured": 4187,
-    "reason": "Existing nested loop rescans the community-post index for each of 1,041 pending flags"
-  },
-  "community-raid-mode-suggestion|0|getRaidModeSuggestion:force_generic_plan|force_generic_plan": {
-    "measured": 4187,
-    "reason": "Existing nested loop rescans the community-post index for each of 1,041 pending flags"
-  },
-  "community-raid-mode-suggestion|1|getRaidModeSuggestion:force_custom_plan|force_custom_plan": {
-    "measured": 3147,
-    "reason": "Most execution buffers came from Index Only Scan posts__default"
-  },
-  "community-raid-mode-suggestion|1|getRaidModeSuggestion:force_generic_plan|force_generic_plan": {
-    "measured": 3147,
-    "reason": "Most execution buffers came from Index Only Scan posts__default"
-  },
   "copyright-action-attempt-retention-at-cap|1|deleteExpiredCopyrightExecutionResults:force_custom_plan|force_custom_plan": {
     "measured": 256,
     "reason": "Most execution buffers came from ModifyTable copyright_notice_action_attempt_results"

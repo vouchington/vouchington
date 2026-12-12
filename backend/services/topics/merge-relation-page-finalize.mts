@@ -1,10 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import { relationReferences } from './merge-relations.mts'
-import {
-  applyRelationMetrics,
-  settleRelationFlags,
-  settleRelationVotes,
-} from './merge-relation-children.mts'
+import { applyRelationMetrics, settleRelationVotes } from './merge-relation-children.mts'
 import {
   initialTopicMergeRelationCursor,
   type TopicMergeRelationCursor,
@@ -24,7 +20,7 @@ export async function processTopicMergeRelationFinalizationPage(
   limit: number,
 ): Promise<{ cursor: TopicMergeRelationCursor; hasMore: boolean }> {
   const anchor = parents[0]!
-  if (cursor.phase === 4) {
+  if (cursor.phase === 3) {
     // Every child was independently drained before deleting a parent. Retained old FKs survive.
     const losers = parents.slice(1)
     await query(
@@ -39,7 +35,7 @@ export async function processTopicMergeRelationFinalizationPage(
         DELETE FROM ${table} WHERE subject_id = $1::uuid AND id = $2::uuid`,
         [anchor.old_subject_id, anchor.old_relation_id],
       )
-      return { cursor: { ...initialTopicMergeRelationCursor, phase: 8 }, hasMore: true }
+      return { cursor: { ...initialTopicMergeRelationCursor, phase: 6 }, hasMore: true }
     }
     await createFinalRelationParent(
       query,
@@ -50,39 +46,40 @@ export async function processTopicMergeRelationFinalizationPage(
       sourceId,
       destinationId,
     )
-    return { cursor: { ...initialTopicMergeRelationCursor, phase: 5 }, hasMore: true }
+    return { cursor: { ...initialTopicMergeRelationCursor, phase: 4 }, hasMore: true }
   }
-  if (cursor.phase === 5 || cursor.phase === 6) {
-    const page =
-      cursor.phase === 5
-        ? await settleRelationVotes(query, table, operationId, anchor, cursor.rowId, limit, true)
-        : await settleRelationFlags(query, table, anchor, cursor.rowId, limit)
+  if (cursor.phase === 4) {
+    const page = await settleRelationVotes(
+      query,
+      table,
+      operationId,
+      anchor,
+      cursor.rowId,
+      limit,
+      true,
+    )
     return {
-      cursor: {
-        ...cursor,
-        phase: cursor.phase + Number(!page.hasMore),
-        rowId: page.hasMore ? page.cursor : null,
-      },
+      cursor: { ...cursor, phase: page.hasMore ? 4 : 5, rowId: page.hasMore ? page.cursor : null },
       hasMore: true,
     }
   }
-  if (cursor.phase === 7) {
+  if (cursor.phase === 5) {
     const page = await applyRelationMetrics(query, table, operationId, anchor, cursor.rowId, limit)
     return {
-      cursor: { ...cursor, phase: page.hasMore ? 7 : 8, rowId: page.hasMore ? page.cursor : null },
+      cursor: { ...cursor, phase: page.hasMore ? 5 : 6, rowId: page.hasMore ? page.cursor : null },
       hasMore: true,
     }
   }
-  if (cursor.phase === 8) {
+  if (cursor.phase === 6) {
     if (anchor.old_relation_id !== anchor.next_relation_id)
       await query(
         `/* processTopicMergeRelationPage old anchor */ DELETE FROM ${table}
         WHERE subject_id = $1::uuid AND id = $2::uuid`,
         [anchor.old_subject_id, anchor.old_relation_id],
       )
-    return { cursor: { ...initialTopicMergeRelationCursor, phase: 9 }, hasMore: true }
+    return { cursor: { ...initialTopicMergeRelationCursor, phase: 7 }, hasMore: true }
   }
-  if (cursor.phase !== 9) throw new Error('Invalid topic relation merge phase')
+  if (cursor.phase !== 7) throw new Error('Invalid topic relation merge phase')
   // The owner scratch is empty after metric pages. Four mapping rows are the finite control set.
   await query(
     `/* processTopicMergeRelationPage cleanup */ DELETE FROM ${work} WHERE operation_id = $1::uuid`,

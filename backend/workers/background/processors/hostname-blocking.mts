@@ -12,15 +12,10 @@ import {
   type HostnameBlockCleanupData,
   type HostnameBlockRecoveryData,
 } from '@queues/background/enqueues/hostname-blocking-jobs'
-import { enqueueRecalculateVoteWeightEvents } from '@queues/vote-aggregation/enqueues/vote-weight'
 import {
   getHostnameBlockCleanupOperation,
   type HostnameBlockCleanupOperation,
 } from '@services/hostname-blocking/cleanup-operation'
-import {
-  advanceHostnameBlockPenaltyPage,
-  getHostnameBlockPenaltyPage,
-} from '@services/hostname-blocking/cleanup-penalties'
 import { resumeCursor } from '@services/hostname-blocking/cleanup-operation-progress'
 import { searchPendingHostnameBlockCleanups } from '@services/hostname-blocking/cleanup-recovery'
 import { projectNextHostnameBlockSubdomainPage } from '@services/hostname-blocking/cleanup-subdomains'
@@ -63,39 +58,7 @@ async function processHostnameBlockCleanup(data: HostnameBlockCleanupData): Prom
     if (relationPage.operation && !relationPage.operation.completedAt) {
       await enqueueContinuation(relationPage.operation, relationPage.cursor)
     }
-    return
   }
-
-  const { updated, userIds } = await processHostnameBlockPenaltyPage(operation, cursor.afterUserId)
-  if (updated && !updated.completedAt) {
-    await enqueueContinuation(updated, {
-      stage: 'penalties',
-      afterUserId: userIds.at(-1)!,
-    })
-  }
-}
-
-async function processHostnameBlockPenaltyPage(
-  operation: HostnameBlockCleanupOperation,
-  afterUserId: string | undefined,
-): Promise<{ updated: HostnameBlockCleanupOperation | null; userIds: string[] }> {
-  const penaltyLimit = getHostnameBlockingWorkLimit('penalty_enqueue_batch_size')
-  const userIds = await getHostnameBlockPenaltyPage(operation, afterUserId, penaltyLimit)
-  await enqueueRecalculateVoteWeightEvents(
-    userIds.map(userId => ({
-      userId,
-      jobId: `voteWeight__${userId}__force`,
-      forceRecalculate: true,
-    })),
-  )
-  // ast-grep-ignore: no-three-sequential-awaits -- stable force-recalculation jobs must finish enqueue admission before CAS advances the penalty cursor, so recovery never checkpoints unqueued user ids
-  const updated = await advanceHostnameBlockPenaltyPage(
-    operation.blockId,
-    operation.progress,
-    userIds.length < penaltyLimit,
-    userIds.at(-1),
-  )
-  return { updated, userIds }
 }
 
 async function recoverHostnameBlockCleanups(data: HostnameBlockRecoveryData): Promise<void> {

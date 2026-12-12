@@ -12,7 +12,6 @@ export const MODERATION_CLEANUP_KINDS = [
   'actions',
   'integrity_flags',
   'report_penalties',
-  'vote_penalties',
   'notes',
   'applications',
 ] as const

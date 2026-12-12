@@ -19,9 +19,9 @@ export async function assertUrlObjectsAreValid(
 
   const urlIds = objects.map(getEntityId)
   if (!options?.skipBlockedHostnameGuard) {
-    await getRegisteredBlockedHostnameGuard()(urlIds, userId, options)
+    await getRegisteredBlockedHostnameGuard()(urlIds, options)
   }
   if (relation.predicate === 'related') {
-    await getRegisteredReferralLinkGuard()(urlIds, userId, options)
+    await getRegisteredReferralLinkGuard()(urlIds, options)
   }
 }

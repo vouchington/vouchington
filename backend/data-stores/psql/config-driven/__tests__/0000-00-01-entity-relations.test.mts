@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   entityRelationMetadatum,
-  getEntityRelationIntegritySubjectColumn,
-  getEntityRelationIntegrityTargetColumn,
   getEntityRelationVoteTableName,
 } from '@voucha/types/entities/entity-relations-metadata'
 import { createLocalTestUser } from '../../../../test-helpers/data-stores/psql/users.mts'
@@ -65,36 +63,6 @@ describe('user-subject entity relation tables', () => {
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS relation__user__category__topic')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS relation__user__category__topic__votes')
     expect(sql).not.toContain('CREATE OR REPLACE VIEW entity_relation_votes AS')
-  })
-
-  it('generates concrete vote-integrity targets for every election relation', () => {
-    const sql = generateEntityRelationsSql()
-    const electionRelations = entityRelationMetadatum.filter(metadata => metadata.election)
-
-    for (const metadata of electionRelations) {
-      const targetColumn = getEntityRelationIntegrityTargetColumn(metadata)
-      const subjectColumn = getEntityRelationIntegritySubjectColumn(metadata)
-      const shortName = metadata.table_name.replace(/^relation__/, '')
-
-      expect(sql).toContain(`COMMENT ON COLUMN vote_integrity_flags."${targetColumn}"`)
-      expect(sql).toContain(`COMMENT ON COLUMN vote_integrity_flags."${subjectColumn}"`)
-      expect(sql).toContain(
-        `FOREIGN KEY (${subjectColumn}, ${targetColumn}) REFERENCES ${metadata.table_name} (subject_id, id) ON DELETE CASCADE NOT VALID`,
-      )
-      expect(sql).toContain(`CHECK ((${subjectColumn} IS NULL) = (${targetColumn} IS NULL))`)
-      expect(sql).toContain(`VALIDATE CONSTRAINT vif_${shortName}_target_fkey`)
-    }
-    const targetColumns = [
-      'post_id',
-      'topic_id',
-      'hostname_id',
-      'rss_feed_item_id',
-      'agent_moderation_id',
-      ...electionRelations.map(getEntityRelationIntegrityTargetColumn),
-    ]
-    expect(sql).toContain(`CHECK (num_nonnulls(${targetColumns.join(', ')}) = 1) NOT VALID`)
-    expect(sql).toContain('VALIDATE CONSTRAINT chk_vote_integrity_flags__one_target')
-    expect(sql).not.toContain('ADD COLUMN')
   })
 
   it('preserves historic binary Neutral relation audit rows without rewriting them', () => {

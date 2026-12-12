@@ -99,12 +99,8 @@ describe('AppSidebar Admin section visibility', () => {
     setMockPathname('/reports')
     renderSidebar({ id: 'u1', roles: ['administrator'] } as User)
     expect(screen.getByText('Review Queue')).toBeInTheDocument()
-    expect(screen.getByText('Vote Integrity')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Review Queue/i }).getAttribute('href')).toBe(
       '/posts/review-queue',
-    )
-    expect(screen.getByRole('link', { name: /Vote Integrity/i }).getAttribute('href')).toBe(
-      '/vote-integrity/flags',
     )
     expect(screen.getByRole('link', { name: /Mod Log/i }).getAttribute('data-pw')).toBe(
       'sidebar-link-mod-log',

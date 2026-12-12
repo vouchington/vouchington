@@ -14,7 +14,6 @@ import {
   testModerationRetentionWrite,
 } from '@voucha/test-helpers/entities/moderation-retention'
 import { insertTestReportAbusePenalty } from '@voucha/test-helpers/entities/report-integrity'
-import { insertTestVoteWeightPenaltyRecord } from '@voucha/test-helpers/entities/vote-integrity'
 import { deleteExpiredModerationSanctions } from './cleanup-moderation-delete-sanctions.mts'
 
 const now = new Date('2026-10-23T12:00:00.000Z')
@@ -30,37 +29,11 @@ describe('terminal moderation sanction expiry', () => {
       revokedAt: expiredAt,
       revokedById: staff.id,
     })
-    const revokedVotePenalty = await insertTestVoteWeightPenaltyRecord({
-      userId: member.id,
-      createdById: staff.id,
-      revokedAt: expiredAt,
-      revokedById: staff.id,
-    })
-    const activeVotePenalty = await insertTestVoteWeightPenaltyRecord({
-      userId: member.id,
-      createdById: staff.id,
-    })
     expect(
       await deleteExpiredModerationSanctions(
         'report_penalties',
         testModerationRetentionWrite,
         [revokedReportPenalty],
-        now,
-      ),
-    ).toBe(1)
-    expect(
-      await deleteExpiredModerationSanctions(
-        'vote_penalties',
-        testModerationRetentionWrite,
-        [activeVotePenalty],
-        now,
-      ),
-    ).toBe(0)
-    expect(
-      await deleteExpiredModerationSanctions(
-        'vote_penalties',
-        testModerationRetentionWrite,
-        [revokedVotePenalty],
         now,
       ),
     ).toBe(1)

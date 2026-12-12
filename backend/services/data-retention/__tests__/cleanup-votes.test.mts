@@ -8,18 +8,15 @@ import {
   getTestVoteBallotCleanupCursor,
   getTestPostVoteIds,
   getTestRetainedPostVoteCount,
-  getTestVoteIntegrityFlagDetails,
   hasTestUserAgentString,
   insertTestPostVote,
   insertTestPostVoteWithUserAgent,
   insertTestUserSession,
-  insertTestVoteIntegrityFlag,
   resetTestVoteBallotCleanupCursor,
 } from '@voucha/test-helpers'
 import { createTestVoteRetentionPost } from '@voucha/test-helpers/vote-retention-post'
 import { cleanupSupersededVoteBallots } from '../cleanup-vote-ballots.mts'
 import { cleanupOrphanedUserAgentStrings } from '../cleanup-user-agent-strings.mts'
-import { cleanupVoteIntegrityDetails } from '../cleanup-vote-integrity-details.mts'
 import { runVoteRetentionCleanupPage } from '../cleanup-vote-retention.mts'
 import { getEngagement } from '@services/growth-metrics/get-engagement'
 import { deleteTestUserSession } from '../../../test-helpers/entities/user-sessions.mts'
@@ -43,12 +40,11 @@ describe('vote and user-agent retention', () => {
   it('does no retention work when every family has completed', async () => {
     const page = await runVoteRetentionCleanupPage(
       { batchSize: 1, maxBatches: 1 },
-      { voteTables: [], userAgentStrings: false, voteIntegrityDetails: false },
+      { voteTables: [], userAgentStrings: false },
     )
     expect(page).toEqual({
       supersededVoteBallots: [],
       orphanedUserAgentStrings: { scanned: 0, deleted: 0, hasMore: false },
-      voteIntegrityDetails: { scanned: 0, redacted: 0, hasMore: false },
     })
   })
 
@@ -58,12 +54,10 @@ describe('vote and user-agent retention', () => {
       cleanupSupersededVoteBallots(5_001, undefined, undefined, ['post_votes']),
     ).rejects.toThrow(RangeError)
     await expect(cleanupOrphanedUserAgentStrings(5_001)).rejects.toThrow(RangeError)
-    await expect(cleanupVoteIntegrityDetails(5_001)).rejects.toThrow(RangeError)
     await expect(
       cleanupSupersededVoteBallots(1, NOW, { post_votes: scopedIds }, ['post_votes']),
     ).rejects.toThrow(RangeError)
     await expect(cleanupOrphanedUserAgentStrings(1, scopedIds)).rejects.toThrow(RangeError)
-    await expect(cleanupVoteIntegrityDetails(1, NOW, scopedIds)).rejects.toThrow(RangeError)
   })
 
   it('deletes only ballots superseded for 90 days and keeps the newest ballot', async () => {
@@ -262,22 +256,5 @@ describe('vote and user-agent retention', () => {
       deleted: 1,
     })
     expect(await hasTestUserAgentString(agentId)).toBe(false)
-  })
-
-  it('redacts identifying details after 180 days while retaining the flag', async () => {
-    const { postId } = await createTestVoteRetentionPost()
-    const flagId = await insertTestVoteIntegrityFlag({
-      postId,
-      flagType: 'ip_correlation',
-      id: uuidv7({ msecs: Date.parse('2026-01-01T00:00:00.000Z') }),
-      details: {
-        correlated_ips: [{ ip_address: '203.0.113.99', distinct_user_count: 3 }],
-        device_id: randomUUID(),
-        threshold: 3,
-      },
-    })
-    const page = await cleanupVoteIntegrityDetails(1, NOW, [flagId])
-    expect(page).toMatchObject({ scanned: 1, redacted: 1, hasMore: true })
-    expect(await getTestVoteIntegrityFlagDetails(flagId)).toEqual({ threshold: 3 })
   })
 })

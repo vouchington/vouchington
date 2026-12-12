@@ -20,7 +20,6 @@ export type BlockHostnameResult = HostnameBlockOperationResult
 
 export type BlockHostnameOptions = QueryOptions & {
   blockedSource?: string
-  penalizeCreators?: boolean
   webRiskCheckedUrl?: string
   webRiskThreatTypes?: string[]
   webRiskExpireAt?: string | null
@@ -62,7 +61,6 @@ export async function blockHostnameInTransaction(
     target.hostname,
     adminUserId,
     options.blockedSource ?? 'admin',
-    options.penalizeCreators !== false,
   )
 
   if (

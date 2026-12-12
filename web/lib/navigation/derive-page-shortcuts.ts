@@ -100,12 +100,6 @@ const SUPPLEMENTAL_PAGE_SHORTCUTS: DerivedPageShortcut[] = [
     dataPw: hrefToDataPw('/report-integrity/penalties'),
     bucket: 'admin',
   },
-  {
-    label: 'extracted.flags.integrityPenalties.voteTitle_3a621e8c',
-    href: '/vote-integrity/penalties',
-    dataPw: hrefToDataPw('/vote-integrity/penalties'),
-    bucket: 'admin',
-  },
   ...EXPERIENCE_LANDING_SLUGS.map<DerivedPageShortcut>(slug => {
     const href = experienceLandingPath(slug)
     return {

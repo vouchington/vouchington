@@ -76,7 +76,6 @@ export const expectedDirectiveInventory = [
   'backend/services/media-delivery-safety/delivery-registry-reconciliation.mts:1',
   'backend/services/notifications/create-moderation-report-reviewed-notification.mts:1',
   'backend/services/oauth-authorization-server/retention-tokens.mts:2',
-  'backend/services/vote-integrity/create-flag.mts:3',
 ] as const
 
 export function scopedOrderingPaths(paths: readonly string[], options: RuleOptions): string[] {

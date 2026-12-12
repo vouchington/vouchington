@@ -4,11 +4,11 @@ Moderation automation uses seeded system users so audit trails show a stable act
 
 ## Users
 
-| Username              | Purpose                                                                                                                                                  |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `automod`             | Platform automation for post clearance rejection, automated review-queue moves, agent unpublish, image auto-removal, and automated vote-weight penalties |
-| `ban-evasion`         | Ban-evasion detector reports; this identity drives report redaction                                                                                      |
-| Moderator agent slugs | Per-agent authorship for configured moderator agents                                                                                                     |
+| Username              | Purpose                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `automod`             | Platform automation for post clearance rejection, automated review-queue moves, agent unpublish, image auto-removal |
+| `ban-evasion`         | Ban-evasion detector reports; this identity drives report redaction                                                 |
+| Moderator agent slugs | Per-agent authorship for configured moderator agents                                                                |
 
 `automod` is a plain system user, not an administrator, and must not be routed through moderator authorization gates.
 

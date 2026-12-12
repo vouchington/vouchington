@@ -144,9 +144,7 @@ describe('annual review reconciliation with the active table', () => {
               {state.penalties.map(row => (
                 <IntegrityPenaltyRow
                   key={row.id}
-                  domain='report'
                   initialStatus='active'
-                  multiplier={null}
                   penalty={row}
                   state={state}
                 />
@@ -183,12 +181,10 @@ describe('annual review reconciliation with the active table', () => {
     const getDue = vi.fn<() => Promise<typeof initialDuePage>>()
     const action = vi.fn<(id: string) => Promise<{ penalty: typeof penalty }>>()
     const props = {
-      domain: 'report' as const,
       endpoint: '/api/v1/report-integrity/penalties',
       initialData,
       flagsPath: '/report-integrity/flags',
       penaltiesPath: '/report-integrity/penalties',
-      multiplier: () => null,
       getById: action,
       revoke: action,
     }
@@ -237,13 +233,11 @@ describe('annual review reconciliation with the active table', () => {
       const getDue = vi.fn<() => Promise<typeof initialDuePage>>()
       render(
         <IntegrityPenaltiesClient
-          domain='report'
           endpoint='/api/v1/report-integrity/penalties'
           initialData={initialDuePage}
           initialStatus='active'
           flagsPath='/report-integrity/flags'
           penaltiesPath='/report-integrity/penalties'
-          multiplier={() => null}
           getById={getById}
           revoke={revoke}
           annualReviews={{ initialDuePage, getDue, review: revoke }}

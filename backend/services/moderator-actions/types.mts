@@ -20,8 +20,6 @@ export interface ModeratorAction {
   topic_claim_id: string | null
   report_integrity_flag_id: string | null
   report_abuse_penalty_id: string | null
-  vote_integrity_flag_id: string | null
-  vote_weight_penalty_id: string | null
   agent_moderation_id: string | null
   agent_moderation_post_id: string | null
   oauth_client_id: string | null

@@ -3,7 +3,6 @@
   "status": "completed",
   "totals": {
     "blocked_hostname_count": 3,
-    "penalized_user_count": 2,
     "soft_deleted_relation_count": 7
   }
 }

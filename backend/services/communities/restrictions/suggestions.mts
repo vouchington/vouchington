@@ -1,30 +1,13 @@
-import { read, type QueryOptions } from '@data-stores/psql'
-import sql from 'sql-template-strings'
+import type { QueryOptions } from '@data-stores/psql'
 import type { RaidModeSuggestion } from './types.mts'
 
+/**
+ * Vote-integrity velocity-spike flags were the only raid signal and no longer exist; the
+ * response shape stays until the clients and the raid-mode panel drop the suggestion.
+ */
 export async function getRaidModeSuggestion(
-  communityId: string,
-  options: QueryOptions = {},
+  _communityId: string,
+  _options: QueryOptions = {},
 ): Promise<RaidModeSuggestion> {
-  const { rows } = await read(
-    sql`/* getRaidModeSuggestion */
-    SELECT
-      COUNT(vif.id)::int AS flag_count,
-      MAX(vif.created_at) AS latest_flagged_at
-    FROM vote_integrity_flags vif
-    JOIN posts p ON p.id = vif.post_id
-    WHERE vif.flag_type = 'velocity_spike'
-      AND vif.resolved_at IS NULL
-      AND p.community_id = ${communityId}
-      AND p.deleted_at IS NULL
-  `,
-    options,
-  )
-  const row = rows[0] as { flag_count?: number; latest_flagged_at?: Date | null } | undefined
-  const flagCount = row?.flag_count ?? 0
-  return {
-    velocity_spike: flagCount > 0,
-    flag_count: flagCount,
-    latest_flagged_at: row?.latest_flagged_at ?? null,
-  }
+  return { velocity_spike: false, flag_count: 0, latest_flagged_at: null }
 }

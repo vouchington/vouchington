@@ -31,7 +31,6 @@ describe('gatherVoteWeightFactors', () => {
         await expect(gatherVoteWeightFactors(user.id, { readFromWriter })).resolves.toMatchObject({
           oauthCount: 0,
           isAdmin: false,
-          penaltyMultiplier: 1,
         })
       } finally {
         restoreUnselected()

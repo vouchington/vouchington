@@ -69,6 +69,5 @@ export const ANCILLARY_SEEDED_ROWS_BY_RELATION: Readonly<Record<string, number>>
   user_role_types: ANCILLARY_SEED_ROW_UPPER_BOUND,
   user_roles: ANCILLARY_SEED_ROW_UPPER_BOUND,
   user_suspensions: ANCILLARY_SEED_ROW_UPPER_BOUND,
-  vote_weight_penalties: ANCILLARY_SEED_ROW_UPPER_BOUND,
   x_friends: ANCILLARY_SEED_ROW_UPPER_BOUND,
 }

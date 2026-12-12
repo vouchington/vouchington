@@ -18,14 +18,9 @@ import type { PrivateUser } from '@voucha/types/entities/user'
 import { v7 as uuidv7 } from 'uuid'
 import {
   ensureHostnameBlockCleanupOperation,
-  getHostnameBlockCleanupOperation,
   type HostnameBlockCleanupOperation,
 } from './cleanup-operation.mts'
 import { toHostnameBlockOperationResult } from './cleanup-operation-result.mts'
-import {
-  advanceHostnameBlockPenaltyPage,
-  getHostnameBlockPenaltyPage,
-} from './cleanup-penalties.mts'
 import { projectNextHostnameBlockSubdomainPage } from './cleanup-subdomains.mts'
 import { deleteUrlRelationPage } from './delete-url-relation-page.mts'
 import { getHostnameCleanupPage } from './relation-cleanup-pages.mts'
@@ -40,8 +35,8 @@ describe('bounded hostname block relation cleanup', () => {
       insertTestUrlHostname({ hostname: rootHostname }),
       insertTestUrlHostname({ hostname: childHostname }),
     ])
-    const child = await createOperation(childId, childHostname, administrator.id, false)
-    const root = await createOperation(rootId, rootHostname, administrator.id, true)
+    const child = await createOperation(childId, childHostname, administrator.id)
+    const root = await createOperation(rootId, rootHostname, administrator.id)
 
     const projection = await projectNextHostnameBlockSubdomainPage(
       root.blockId,
@@ -49,20 +44,19 @@ describe('bounded hostname block relation cleanup', () => {
       undefined,
       10,
     )
-    const repeatedChild = await createOperation(childId, childHostname, administrator.id, true)
+    const repeatedChild = await createOperation(childId, childHostname, administrator.id)
     await using query = await beginTransaction()
     const ownership = await getHostnameCleanupPage(query, projection.operation!, undefined, 10)
     await query.commit()
 
     expect(repeatedChild.blockId).toBe(child.blockId)
-    expect((await getHostnameBlockCleanupOperation(child.blockId))?.penalizeCreators).toBe(false)
     expect(ownership).toEqual([
       expect.objectContaining({ id: rootId, owned: true }),
       expect.objectContaining({ id: childId, owned: false }),
     ])
   })
 
-  it('deletes a bounded relation page and durably attributes its penalty to the block event', async () => {
+  it('deletes a bounded relation page and completes the cleanup operation', async () => {
     const [administrator, creator] = await Promise.all([
       createAdministrator('pipeline'),
       createTestUserDirect({ username: `hostname-creator-${randomToken()}` }),
@@ -88,7 +82,7 @@ describe('bounded hostname block relation cleanup', () => {
       createdById: creator.id,
     })
 
-    const initialOperation = await createOperation(rootId, rootHostname, administrator.id, true)
+    const initialOperation = await createOperation(rootId, rootHostname, administrator.id)
     const projection = await projectNextHostnameBlockSubdomainPage(
       initialOperation.blockId,
       initialOperation.progress,
@@ -99,28 +93,18 @@ describe('bounded hostname block relation cleanup', () => {
     const jobs = await captureAddedPublicationEffectsForScopes([postId], async () => {
       processed = await processRelations(projection.operation!, projection.cursor)
     })
-    expect(processed.cursor).toEqual({ stage: 'penalties' })
+    expect(processed.operation.completedAt).toBeInstanceOf(Date)
     expect(await getTestRelationDeletedAt(postId, urlId)).toBeInstanceOf(Date)
     expect(
       jobs.filter(job => job.reason === 'post_related_urls_changed' && job.postId === postId),
     ).toHaveLength(1)
-    await expect(getHostnameBlockPenaltyPage(processed.operation, undefined, 10)).resolves.toEqual([
-      creator.id,
-    ])
 
-    const completed = await advanceHostnameBlockPenaltyPage(
-      processed.operation.blockId,
-      processed.operation.progress,
-      true,
-    )
-    expect(completed?.completedAt).toBeInstanceOf(Date)
-    expect(toHostnameBlockOperationResult(completed!)).toEqual({
+    expect(toHostnameBlockOperationResult(processed.operation)).toEqual({
       operation_id: initialOperation.blockId,
       status: 'completed',
       totals: {
         blocked_hostname_count: 2,
         soft_deleted_relation_count: 1,
-        penalized_user_count: 1,
       },
     })
   })
@@ -178,7 +162,7 @@ describe('bounded hostname block relation cleanup', () => {
     ).resolves.toEqual([expect.any(Date), expect.any(Date)])
   })
 
-  it('continues an exact-limit ordinary relation page without repeating a creator penalty', async () => {
+  it('continues an exact-limit ordinary relation page without repeating a relation', async () => {
     const [administrator, creator] = await Promise.all([
       createAdministrator('ordinary-page'),
       createTestUserDirect({ username: `hostname-ordinary-creator-${randomToken()}` }),
@@ -197,7 +181,7 @@ describe('bounded hostname block relation cleanup', () => {
       createdById: creator.id,
     })
 
-    const operation = await createOperation(url.hostname.id, hostname, administrator.id, true)
+    const operation = await createOperation(url.hostname.id, hostname, administrator.id)
     const tableIndex = getEntityRelationUrlTables().indexOf('relation__topic__landing_page__url')
     expect(tableIndex).toBeGreaterThanOrEqual(0)
     const cursor: Extract<HostnameBlockCleanupCursor, { stage: 'relations' }> = {
@@ -224,7 +208,7 @@ describe('bounded hostname block relation cleanup', () => {
     )
     expect(first).toMatchObject({
       deleted: 1,
-      operation: { softDeletedRelationCount: 1, penalizedUserCount: 1 },
+      operation: { softDeletedRelationCount: 1 },
       cursor: { stage: 'relations', tableIndex, relationAfter: expect.any(Object) },
     })
     const firstCursor = first.cursor
@@ -237,19 +221,14 @@ describe('bounded hostname block relation cleanup', () => {
     )
     expect(second).toMatchObject({
       deleted: 1,
-      operation: { softDeletedRelationCount: 2, penalizedUserCount: 1 },
+      operation: { softDeletedRelationCount: 2 },
       cursor: { stage: 'relations', tableIndex, relationAfter: expect.any(Object) },
     })
     expect(second.cursor).not.toEqual(first.cursor)
   })
 })
 
-async function createOperation(
-  hostnameId: string,
-  hostname: string,
-  administratorId: string,
-  penalizeCreators: boolean,
-) {
+async function createOperation(hostnameId: string, hostname: string, administratorId: string) {
   await using query = await beginTransaction()
   const operation = await ensureHostnameBlockCleanupOperation(
     query,
@@ -257,7 +236,6 @@ async function createOperation(
     hostname,
     administratorId,
     'admin',
-    penalizeCreators,
   )
   await query.commit()
   return operation
@@ -270,7 +248,11 @@ async function processRelations(
   let operation = initialOperation
   let cursor = initialCursor
   const maximumPages = getEntityRelationUrlTables().length + 8
-  for (let page = 0; page < maximumPages && cursor.stage === 'relations'; page += 1) {
+  for (
+    let page = 0;
+    page < maximumPages && !operation.completedAt && cursor.stage === 'relations';
+    page += 1
+  ) {
     const result = await softDeleteNextBlockedHostnameRelationPage(
       operation.blockId,
       operation.progress,
@@ -280,7 +262,6 @@ async function processRelations(
     operation = result.operation!
     cursor = result.cursor
   }
-  expect(cursor.stage).toBe('penalties')
   return { operation, cursor }
 }
 

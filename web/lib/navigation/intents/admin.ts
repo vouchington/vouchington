@@ -48,11 +48,6 @@ export const ADMIN_INTENTS: readonly NavIntent[] = [
             dataPw: 'sidebar-link-mod-analytics',
           },
           {
-            label: 'extracted.intents.admin.voteIntegrity_c05b33b5',
-            href: '/vote-integrity/flags',
-            dataPw: 'sidebar-link-vote-integrity',
-          },
-          {
             label: 'extracted.intents.admin.reportIntegrity_7d7661b2',
             href: '/report-integrity/flags',
             dataPw: 'sidebar-link-report-integrity',

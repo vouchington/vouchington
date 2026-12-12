@@ -49,9 +49,10 @@ export async function getHostnameUrlPage(
   return rows.map(row => row.id)
 }
 
+/** A null cursor means every hostname of the operation is processed. */
 export function advancePastHostname(
   cursor: Extract<HostnameBlockCleanupCursor, { stage: 'relations' }>,
-): HostnameBlockCleanupCursor {
+): HostnameBlockCleanupCursor | null {
   const hostnames = cursor.hostnames!
   const hostnameIndex = cursor.hostnameIndex ?? 0
   if (hostnameIndex + 1 < hostnames.length) {
@@ -68,14 +69,12 @@ export function advancePastHostname(
     }
   }
   const afterReversedHostname = hostnames.at(-1)!.reversedHostname
-  return cursor.hostnamesExhausted
-    ? { stage: 'penalties' }
-    : { stage: 'relations', afterReversedHostname }
+  return cursor.hostnamesExhausted ? null : { stage: 'relations', afterReversedHostname }
 }
 
 export function advancePastUrlPage(
   cursor: Extract<HostnameBlockCleanupCursor, { stage: 'relations' }>,
-): HostnameBlockCleanupCursor {
+): HostnameBlockCleanupCursor | null {
   if (cursor.urlsExhausted) return advancePastHostname(cursor)
   return {
     stage: 'relations',

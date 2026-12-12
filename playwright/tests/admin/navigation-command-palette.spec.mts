@@ -101,13 +101,6 @@ test.describe('Admin command palette navigation', () => {
     await expectPageHeading(page, 'Memberships Admin')
   })
 
-  test('Vote Integrity → /vote-integrity/flags', async ({ page }) => {
-    await navigateTo(page, '/')
-    await openPaletteAndNavigate(page, 'Vote Integrity')
-    await expect(page).toHaveURL(/\/vote-integrity\/flags/)
-    await expectPageHeading(page, 'Vote Integrity Flags')
-  })
-
   test('Topic Aliases → /topics/aliases', async ({ page }) => {
     await navigateTo(page, '/')
     await openPaletteAndNavigate(page, 'Topic Aliases')

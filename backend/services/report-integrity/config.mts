@@ -4,7 +4,7 @@ export const MASS_REPORT_THRESHOLD = 5
 // Time window for counting reports.
 export const MASS_REPORT_WINDOW_MINUTES = 60
 
-// Account age cutoff for "new" accounts — matches YOUNG_ACCOUNT_AGE_DAYS in vote-integrity.
+// Account age cutoff for "new" accounts — for report-integrity flags.
 export const NEW_ACCOUNT_AGE_DAYS = 30
 
 export {

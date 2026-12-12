@@ -27,12 +27,6 @@ const reportLabels = {
   title: 'Report Integrity Flags',
 } satisfies IntegrityFlagsHeaderProps['labels']
 
-const voteLabels = {
-  ...reportLabels,
-  description: 'Review and resolve suspicious voting patterns',
-  title: 'Vote Integrity Flags',
-} satisfies IntegrityFlagsHeaderProps['labels']
-
 export const Report: Story = {
   render: () => (
     <main className='min-h-screen bg-background p-6 text-foreground'>
@@ -59,30 +53,5 @@ export const Report: Story = {
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Refresh flags' }))
     await expect(onRefresh).toHaveBeenCalled()
-  },
-}
-
-export const Vote: Story = {
-  render: () => (
-    <main className='min-h-screen bg-background p-6 text-foreground'>
-      <IntegrityFlagsHeader
-        flagsHref='/vote-integrity/flags'
-        headingPw='vote-integrity-flags-heading'
-        isPending={false}
-        labels={voteLabels}
-        onRefresh={onRefresh}
-        onStatusChange={onStatusChange}
-        penaltiesHref='/vote-integrity/penalties'
-        penaltiesPw='vote-integrity-penalties-tab'
-        selectedStatus='pending'
-        statusFilterPw='vote-integrity-flags-status-filter'
-      />
-    </main>
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await expect(canvas.getByRole('heading', { name: 'Vote Integrity Flags' })).toBeVisible()
-    await expect(canvas.getByRole('combobox', { name: 'Filter flags by status' })).toBeVisible()
   },
 }

@@ -144,48 +144,6 @@ describe('server-misc-routes', () => {
     })
   })
 
-  describe('vote-integrity server routes', () => {
-    type VoteIntegrityListResponse = { results: unknown[]; page_info: unknown }
-
-    it('getVoteIntegrityFlags returns 200 with admin auth', async () => {
-      const response = await serverRoutes.getVoteIntegrityFlags<VoteIntegrityListResponse>({
-        headers: adminCookieHeader,
-      })
-
-      expect(response.results).toEqual(expect.any(Array))
-      expect(response.page_info).toEqual(expect.any(Object))
-    })
-
-    it('getVoteIntegrityFlags returns 200 with searchParams', async () => {
-      const response = await serverRoutes.getVoteIntegrityFlags<VoteIntegrityListResponse>({
-        headers: adminCookieHeader,
-        searchParams: { limit: 10 },
-      })
-
-      expect(response.results).toEqual(expect.any(Array))
-      expect(response.page_info).toEqual(expect.any(Object))
-    })
-
-    it('getVoteIntegrityPenalties returns 200 with admin auth', async () => {
-      const response = await serverRoutes.getVoteIntegrityPenalties<VoteIntegrityListResponse>({
-        headers: adminCookieHeader,
-      })
-
-      expect(response.results).toEqual(expect.any(Array))
-      expect(response.page_info).toEqual(expect.any(Object))
-    })
-
-    it('getVoteIntegrityPenalties returns 200 with searchParams', async () => {
-      const response = await serverRoutes.getVoteIntegrityPenalties<VoteIntegrityListResponse>({
-        headers: adminCookieHeader,
-        searchParams: { limit: 10 },
-      })
-
-      expect(response.results).toEqual(expect.any(Array))
-      expect(response.page_info).toEqual(expect.any(Object))
-    })
-  })
-
   describe('psql server routes', () => {
     it('getMigrationStatus returns 200 with admin auth', async () => {
       const response = await serverRoutes.serverApi.get<MigrationStatusResponse>(

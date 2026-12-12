@@ -139,7 +139,7 @@ app.route('/api/v1/hostnames/:id').patch(async (ctx: Context) => {
   ctx.assert(Object.keys(changes).length > 0, 422, 'No valid fields to update')
 
   // Blocking a hostname triggers the full blocking flow: soft-delete URL entity relations
-  // and apply vote weight penalties to users who linked content from this hostname.
+  // under the hostname and its subdomains.
   // Combining is_blocked:true with other fields is not allowed — it would silently ignore them.
   if (changes.is_blocked === true) {
     ctx.assert(

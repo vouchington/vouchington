@@ -66,7 +66,7 @@ COMMENT ON COLUMN moderation_cases.resolved_by_id IS 'The staff user who trigger
 DO $$ BEGIN
   CREATE TYPE moderation_record_cleanup_kinds AS ENUM (
     'reports', 'cases', 'appeals', 'disputes', 'actions', 'training_feedbacks',
-    'judgements', 'integrity_flags', 'report_penalties', 'vote_penalties',
+    'judgements', 'integrity_flags', 'report_penalties',
     'warnings', 'suspensions', 'bans', 'notes', 'applications'
   );
 EXCEPTION WHEN duplicate_object THEN NULL;
