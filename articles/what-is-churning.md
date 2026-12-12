@@ -93,9 +93,7 @@ This is where experiences come in. An experience is a report from someone who ap
 - How long it takes for bonuses to post after meeting the MSR
 - Whether retention offers are available and what they look like
 
-The difference between a churner who reads experiences and one who doesn't is the difference between applying strategically and applying blind. When you can see that 87% of applicants with a 740+ score and fewer than 3 recent inquiries were approved for a specific card, you can make informed decisions instead of guessing.
-
-On Voucha, people share these outcomes as structured, searchable records — so you can filter by card, issuer, credit score range, and result. The more people contribute their own experiences, the more accurate and useful the picture becomes for everyone.
+On Voucha, open Experiences on the card’s topic page. The summary counts reported outcomes and lists free-form reports separately. Read the individual accounts for context, such as recent inquiries. The counts can’t predict whether the issuer will approve you.
 
 ## Getting Started
 
