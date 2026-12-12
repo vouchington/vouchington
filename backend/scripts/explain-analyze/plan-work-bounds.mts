@@ -39,10 +39,6 @@ export const PLAN_WORK_BOUNDS: Readonly<Record<string, Readonly<Record<string, n
   'ai-usage-totals-page|0|getCommunityAiCostTotals:force_generic_plan|force_generic_plan': {
     'hashed:ai_usage_records': 100_000,
   },
-  'search-communities-has-list-items|0|searchCommunities:has-list-items:force_custom_plan|force_custom_plan':
-    { 'scanned:community_list_topics': 25_000 },
-  'search-communities-has-list-items|0|searchCommunities:has-list-items:force_generic_plan|force_generic_plan':
-    { 'scanned:community_list_topics': 25_000 },
   'community-pending-reports-cap-severity|0|listCommunityPendingModerationReports:force_custom_plan|force_custom_plan':
     { 'scanned:communities': 50_000 },
   'community-pending-reports-cap-severity|2|listCommunityPendingModerationReports:force_custom_plan|force_custom_plan':
