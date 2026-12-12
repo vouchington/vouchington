@@ -2,6 +2,7 @@
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PROOF_ACCEPT, validateProofFile } from '@/lib/api/client/post-proof-file'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ImagesFieldset } from './post-form-images-fieldset'
 import { AdvancedOptions } from './post-form/advanced-options'
@@ -24,6 +25,7 @@ export function PostForm(props: PostFormProps) {
   const savedReviewExperiences =
     props.initialReviewExperiences?.[form.isAnonymous ? 'anonymous' : 'named']
   const t = useTranslations()
+  const proofFileProblem = validateProofFile(form.proofFile)
   return (
     <>
       <form
@@ -83,15 +85,10 @@ export function PostForm(props: PostFormProps) {
               key={form.experienceProfile.selectedSubjectId}
               id='post-proof-file'
               type='file'
-              accept='image/png,image/jpeg,application/pdf'
+              accept={PROOF_ACCEPT}
               onChange={event => form.setProofFile(event.target.files?.[0] ?? null)}
             />
-            {form.proofFile &&
-              (form.proofFile.size === 0 ||
-                form.proofFile.size > 1024 * 1024 ||
-                !['image/png', 'image/jpeg', 'application/pdf'].includes(form.proofFile.type)) && (
-                <p role='alert'>{t('shared.proof.invalidFile')}</p>
-              )}
+            {proofFileProblem && <p role='alert'>{t('shared.proof.invalidFile')}</p>}
           </div>
         )}
         {form.postType === 'review' &&
@@ -164,10 +161,7 @@ export function PostForm(props: PostFormProps) {
             form.submit.isSubmitting ||
             form.experienceProfile.loading ||
             form.imageState.isUploading ||
-            (form.proofFile !== null &&
-              (form.proofFile.size === 0 ||
-                form.proofFile.size > 1024 * 1024 ||
-                !['image/png', 'image/jpeg', 'application/pdf'].includes(form.proofFile.type))) ||
+            proofFileProblem !== null ||
             !form.reviewMetrics.valid ||
             (!form.isEdit && !form.turnstile.token)
           }
