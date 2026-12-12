@@ -539,14 +539,6 @@
     "measured": 906,
     "reason": "Most execution buffers came from Index Only Scan membership_source_states"
   },
-  "membership-orphaned-queued-grant-activation|0|repairOrphanedQueuedGrant:force_custom_plan|force_custom_plan": {
-    "measured": 160,
-    "reason": "Most execution buffers came from CTE Scan"
-  },
-  "membership-orphaned-queued-grant-activation|0|repairOrphanedQueuedGrant:force_generic_plan|force_generic_plan": {
-    "measured": 154,
-    "reason": "Most execution buffers came from CTE Scan"
-  },
   "membership-pending-state-at-default|0|getMembershipPendingState.grants:force_custom_plan|force_custom_plan": {
     "measured": 2680,
     "reason": "Most execution buffers came from Bitmap Heap Scan membership_grants"

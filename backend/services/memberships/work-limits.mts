@@ -20,7 +20,6 @@ export const membershipAdditionalWorkDefaults = {
   stripe_dispute_max_pages: 10,
   refund_reconciliation_batch_size: 100,
   refund_reconciliation_inspected_rows: 2000,
-  outstanding_grants_per_user: 10,
   active_provider_mappings: 5,
   local_stripe_refund_issuances_per_charge: 10,
 }
@@ -44,7 +43,6 @@ export const membershipAdditionalWorkMaxValues = {
   stripe_dispute_max_pages: 100,
   refund_reconciliation_batch_size: 1000,
   refund_reconciliation_inspected_rows: 5000,
-  outstanding_grants_per_user: 100,
   active_provider_mappings: 50,
   local_stripe_refund_issuances_per_charge: 100,
 }
@@ -72,7 +70,6 @@ export const membershipWorkConfig = new DynamicConfig({
     stripe_dispute_max_pages: 'number',
     refund_reconciliation_batch_size: 'number',
     refund_reconciliation_inspected_rows: 'number',
-    outstanding_grants_per_user: 'number',
     active_provider_mappings: 'number',
     local_stripe_refund_issuances_per_charge: 'number',
   },

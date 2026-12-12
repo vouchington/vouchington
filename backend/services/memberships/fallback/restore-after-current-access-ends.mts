@@ -1,7 +1,7 @@
 import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { recordMembershipChanges, type MembershipChangeInput } from '../changes.mts'
-import { activateOldestQueuedGrantForUser } from '../grants/activate-queued.mts'
+import { reprojectPausedGrant } from '../grants/reproject-paused-grant.mts'
 import { pauseOpenGrantActivations } from '../grants/pause-open-activations.mts'
 import {
   moveRenewalPriceIncreaseNotificationState,
@@ -52,24 +52,10 @@ export async function restoreFallbackAfterCurrentAccessEndsForUser(
     options.membershipSourceId,
   )
   if (!fallback) return null
-  if (
-    fallback.source_kind === 'direct' ||
-    (fallback.source_kind === 'admin_grant' && !fallback.has_open_grant_activation)
-  )
+  if (fallback.source_kind === 'direct')
     await pauseOpenGrantActivations(userId, current.access_ended_at, query)
   if (fallback.source_kind === 'admin_grant' && !fallback.has_open_grant_activation)
-    return activateOldestQueuedGrantForUser(
-      userId,
-      {
-        id: current.id,
-        membership_product_id: current.membership_product_id,
-        membership_source_id: current.membership_source_id,
-        expires_at: current.access_ended_at,
-      },
-      query,
-      current.access_ended_at,
-      fallback.membership_source_id,
-    )
+    return reprojectPausedGrant(userId, current, fallback.membership_source_id, query)
   const renewalNotification =
     fallback.source_kind === 'direct'
       ? await moveRenewalPriceIncreaseNotificationState(fallback.membership_source_id, query)

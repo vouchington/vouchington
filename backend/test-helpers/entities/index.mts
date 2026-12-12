@@ -102,11 +102,6 @@ export * from './oauth-token-ciphertexts.mts'
 export * from './follows.mts'
 export * from './friends.mts'
 export * from './memberships.mts'
-export {
-  commitMembershipGrantTransaction,
-  holdUncommittedQueuedMembershipGrant,
-  insertQueuedMembershipGrant,
-} from '../membership-queued-grant-hold.mts'
 export { createTestAdminGrantMembership } from './membership-admin-grant.mts'
 export * from './membership-change-references.mts'
 export * from './memberships/provider-lineages.mts'

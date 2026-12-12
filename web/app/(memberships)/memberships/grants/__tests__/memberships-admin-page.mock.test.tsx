@@ -238,9 +238,9 @@ describe('MembershipsAdminPage', () => {
     expect((screen.getByLabelText('Search users') as unknown as HTMLInputElement).value).toBe('')
   })
 
-  it('shows translated guidance when the outstanding grant cap is reached', async () => {
+  it('shows translated guidance when the user already has an active membership', async () => {
     mockGrantMembership.mockRejectedValueOnce(
-      new ApiError('backend capacity detail', 409, { code: 'MEMBERSHIP_GRANT_LIMIT_REACHED' }),
+      new ApiError('backend conflict detail', 409, { code: 'MEMBERSHIP_GRANT_CONFLICT' }),
     )
     render(<MembershipsAdminPage />)
     fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'owned-user' } })
@@ -252,37 +252,11 @@ describe('MembershipsAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /grant/i }))
     expect(
       await screen.findByText(
-        'This user has reached the outstanding membership grant limit. Review their existing grants before issuing another.',
+        'This user already has an active membership. Wait until it ends or revoke the existing grant first.',
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByText('backend capacity detail')).not.toBeInTheDocument()
-  })
-
-  it('shows a pending confirmation when the grant is queued', async () => {
-    mockGrantMembership.mockResolvedValueOnce({
-      membership: null,
-      grant: { id: 'grant-id' },
-      queued: true,
-    })
-    render(<MembershipsAdminPage />)
-    fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'user-abc' } })
-    const [planSelect, skuSelect] = screen.getAllByRole('combobox')
-    fireEvent.change(planSelect!, { target: { value: 'plus' } })
-    await waitFor(() => expect(mockFetchPlans).toHaveBeenCalled())
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('option', { name: /Plus · Monthly · \$9\.99 USD/i }),
-      ).not.toBeNull(),
-    )
-    fireEvent.change(skuSelect!, { target: { value: 'sku-plus-monthly' } })
-    fireEvent.change(screen.getByLabelText(/duration \(days\)/i), { target: { value: '30' } })
-    fireEvent.click(screen.getByRole('button', { name: /grant/i }))
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(/grant queued.*activate when the current membership ends/i),
-      ).toBeInTheDocument()
-    })
+    expect(screen.queryByText('backend conflict detail')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Search users')).toHaveValue('owned-user')
     expect(screen.queryByText(/granted successfully/i)).toBeNull()
   })
 })

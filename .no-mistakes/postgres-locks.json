@@ -4960,25 +4960,7 @@
     },
     {
       "file": "backend/services/memberships/grants/expire-elapsed-batch.mts",
-      "key": "e6ad3d3e97a7530dc47b53f968ab6a30#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/memberships/grants/repair-orphaned-queued.mts",
-      "key": "2848eda0484198e4c7165b803312770c#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/memberships/grants/repair-orphaned-queued.mts",
-      "key": "b5c90021fca2b28d8c93ebfda1966e80#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/memberships/grants/repair-orphaned-queued.mts",
-      "key": "c183d76c9fbabaea3b1d8418e468fa1a#1",
+      "key": "eacb1361afb76732e3a44c359fb60865#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

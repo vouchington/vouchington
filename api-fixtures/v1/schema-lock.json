@@ -1545,7 +1545,7 @@
     },
     "POST:/api/v1/membership-grants": {
       "fixtureIds": ["native.memberships.grant.default"],
-      "hash": "326f11c4b4a7bbc3cffc0b9dda5e5cb800ff1d6540da8a285474d4555fd498bc"
+      "hash": "f95d61304fcfd26ee4cb06d68c72c4cc636b59931d7f98fdd6b6364af88835b1"
     },
     "POST:/api/v1/membership-purchase-intents": {
       "fixtureIds": [

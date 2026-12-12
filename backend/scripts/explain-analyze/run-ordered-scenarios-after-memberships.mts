@@ -5,8 +5,7 @@ import { runExistenceFilterScenarios } from './run-scenarios/existence-filters.m
 import { runAiUsageLookupScenarios } from './run-scenarios/ai-usage-lookups.mts'
 import { seedVoteWeightDispatch } from './seed-data/vote-weight-dispatch.mts'
 import { runMembershipScenarios } from './run-scenarios/memberships.mts'
-import { runMembershipExpiryPageScenarios } from './run-scenarios/membership-expiry-pages.mts'
-import { runMembershipOrphanedQueuedGrantScenarios } from './run-scenarios/membership-orphaned-queued-grants.mts'
+import { runMembershipExpiryCandidateScenario } from './run-scenarios/membership-expiry-candidate.mts'
 import { runMembershipReadCapacityScenarios } from './run-scenarios/membership-read-capacity.mts'
 import { runMembershipPendingStateCapacity } from './run-scenarios/membership-pending-state-capacity.mts'
 import { runMembershipEntitlementEffectCapacityScenarios } from './run-scenarios/membership-entitlement-effect-capacity.mts'
@@ -19,12 +18,11 @@ export const AFTER_MEMBERSHIPS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   seedVoteScorePublisherAndPostFixture,
   runExistenceFilterScenarios,
   runAiUsageLookupScenarios,
-  // Membership refund-target and orphaned-grant plans need the mixed membership corpus.
+  // Membership refund-target plans need the mixed membership corpus.
   seedVoteWeightDispatch,
   runMembershipScenarios,
   // Expiry fixtures come after the shared membership writer's corpus and all ordinary plans.
-  runMembershipExpiryPageScenarios,
-  runMembershipOrphanedQueuedGrantScenarios,
+  runMembershipExpiryCandidateScenario,
   runMembershipReadCapacityScenarios,
   runMembershipPendingStateCapacity,
   runMembershipRefundDispatchScenario,

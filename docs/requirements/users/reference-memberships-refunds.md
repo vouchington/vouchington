@@ -65,9 +65,9 @@ SES remains a historical delivery fact even if the membership changes immediatel
 Administrators can grant memberships without Stripe billing. Admin grants:
 
 - Have an explicit, bounded duration
-- Activate immediately when no membership currently owns the entitlement projection
-- Queue in FIFO order while another membership is active
-- Promote automatically when the active membership ends
+- Activate immediately if the user has no active membership
+- Return HTTP 409 (`MEMBERSHIP_GRANT_CONFLICT`) without creating a grant if the user already has an active membership. Staff can try again when it ends or revoke an existing grant first.
+- Keep their unused time when a paid plan pauses them. The remaining time resumes when paid access ends.
 - Record each activation and revocation in the audit log
 - Do not require a Stripe subscription
 

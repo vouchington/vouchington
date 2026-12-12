@@ -1,8 +1,10 @@
 import type { MembershipPurchaseProvider } from './memberships'
 
-export type GrantMembershipResponseBody =
-  | { membership: null; grant: { id: string }; queued: true }
-  | { membership: { id: string }; grant: { id: string }; queued: false }
+export interface GrantMembershipResponseBody {
+  membership: { id: string }
+  grant: { id: string }
+  queued: false
+}
 
 export interface MembershipPurchaseIntentResponseBody {
   purchase_intent: {
