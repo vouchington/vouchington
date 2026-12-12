@@ -511,6 +511,7 @@
 {"descriptor":null,"id":"copy.extracted.admin.reportsClient.select_2a78025d"},
 {"descriptor":null,"id":"copy.extracted.admin.reportsClient.severity_5e9f9812"},
 {"descriptor":null,"id":"copy.extracted.admin.reportsClient.shortcutsForTheActiveModerationReport_e3dca514"},
+{"descriptor":null,"id":"copy.extracted.admin.reportsClient.showGroupedReports"},
 {"descriptor":null,"id":"copy.extracted.admin.reportsClient.sortReports_87711bde"},
 {"descriptor":null,"id":"copy.extracted.admin.reportsClient.statusActioned"},
 {"descriptor":null,"id":"copy.extracted.admin.reportsClient.statusAll"},

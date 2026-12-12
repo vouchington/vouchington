@@ -505,6 +505,7 @@
 {"id":"copy.extracted.admin.reportsClient.select_2a78025d","value":"Sélectionner"},
 {"id":"copy.extracted.admin.reportsClient.severity_5e9f9812","value":"Sévérité"},
 {"id":"copy.extracted.admin.reportsClient.shortcutsForTheActiveModerationReport_e3dca514","value":"Raccourcis pour le rapport de modération actif."},
+{"id":"copy.extracted.admin.reportsClient.showGroupedReports","value":"Afficher les signalements groupés"},
 {"id":"copy.extracted.admin.reportsClient.sortReports_87711bde","value":"Trier les rapports"},
 {"id":"copy.extracted.admin.reportsClient.statusActioned","value":"Mesure prise"},
 {"id":"copy.extracted.admin.reportsClient.statusAll","value":"Tous les statuts"},

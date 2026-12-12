@@ -124,6 +124,29 @@ describe('ReportsClient', () => {
     expect(screen.getByText('3 reports')).toBeVisible()
   })
 
+  it.each([
+    ['created_at_asc', 'created_at_asc'],
+    ['created_at_desc', 'created_at_desc'],
+    ['severity', 'created_at_desc'],
+    ['most_reported', 'created_at_desc'],
+  ] as const)('links from %s to the first grouped page with %s', (sortOrder, groupedSort) => {
+    render(
+      <ReportsClient
+        viewerTier='staff'
+        data={makeReportsResponse()}
+        statusFilter='reviewed'
+        sortOrder={sortOrder}
+        currentAfter='flat-cursor'
+        clusterMode='none'
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: 'Show grouped reports' })).toHaveAttribute(
+      'href',
+      `/reports?status=reviewed&sort=${groupedSort}&cluster=entity`,
+    )
+  })
+
   it.each(['after', 'before'] as const)(
     'updates the URL sort and clears the %s cursor',
     cursorDirection => {
