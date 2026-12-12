@@ -10,7 +10,7 @@ type DeletedPair = {
 
 export type DeletedEntityRelation = DeletedPair | DeletedFollow
 
-export type DeletedFollow = DeletedPair & {
+type DeletedFollow = DeletedPair & {
   outbound_activitypub_follow_activity_id: string
 }
 
