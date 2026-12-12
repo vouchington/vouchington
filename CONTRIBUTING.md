@@ -10,7 +10,9 @@ requests from people outside the project are closed unreviewed. Everything
 below describes how work is done _inside_ the project; it is kept public
 because the source is public, not as an invitation.
 
-Bug reports and questions are welcome as issues.
+Bug reports and questions are welcome as issues. For suspected vulnerabilities,
+follow the [private reporting instructions](SECURITY.md) and keep details out
+of public issues.
 
 ## Pull requests
 

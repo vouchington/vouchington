@@ -2,14 +2,12 @@
 
 ## Reporting a Vulnerability
 
-If you believe you've found a security vulnerability in Voucha, please report
-it privately through GitHub's built-in reporting flow rather than filing a
-public issue:
-
-1. Go to the [Security tab](https://github.com/vouchington/vouchington/security) of this repository.
-2. Click **Report a vulnerability**.
-3. Fill in as much detail as you can: affected component, reproduction steps,
-   and potential impact.
+If you suspect a security vulnerability in Voucha,
+[report it privately on GitHub](https://github.com/vouchington/vouchington/security/advisories/new).
+Sign in if prompted. You can also open the form from the repository's
+[Security tab](https://github.com/vouchington/vouchington/security) by clicking
+**Report a vulnerability**. Describe the affected component, how to reproduce
+the problem, and its potential impact. Leave out credentials and personal data.
 
 **Please do not open a public issue for a suspected vulnerability.** Private
 reporting lets us investigate and ship a fix before the details are public.
