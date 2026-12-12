@@ -63,11 +63,11 @@ export async function markTestNotificationPushed(notificationId: string): Promis
   `)
 }
 
-export async function claimTestLegacyNotificationPush(
+export async function claimTestNotificationPush(
   userId: string,
   notificationId: string,
 ): Promise<boolean> {
-  const { rowCount } = await write(sql`/* claimTestLegacyNotificationPush */
+  const { rowCount } = await write(sql`/* claimTestNotificationPush */
     UPDATE notifications
     SET pushed_at = CURRENT_TIMESTAMP
     WHERE user_id = ${userId}

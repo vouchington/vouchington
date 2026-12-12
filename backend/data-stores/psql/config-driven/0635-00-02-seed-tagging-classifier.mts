@@ -21,7 +21,7 @@ const PROMPT = `Does the content above genuinely discuss "${CANDIDATE_PLACEHOLDE
 /**
  * Seeds the global `tagging` Noul classifier and its only prompt version, plus the
  * dedicated `autotagger-classifier` system user recorded as classifier_prompt_versions'
- * created_by_id. This user is distinct from the legacy 'autotagger' username (which keeps
+ * created_by_id. This user is distinct from the 'autotagger' username (which keeps
  * its own `agents` row for C7) and intentionally gets no `agents` row of its own: C6 reads
  * classifier configuration directly, not through the retired agent-prompt framework.
  *

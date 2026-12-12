@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as webpush from 'web-push'
 import type { SendResult } from 'web-push'
 import {
-  claimTestLegacyNotificationPush,
+  claimTestNotificationPush,
   createTestUserDirect,
   getNotificationById,
   getTestWebPushSubscription,
@@ -224,7 +224,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
     })
   })
 
-  it('releases the durable lease without reopening the legacy delivery path', async () => {
+  it('releases the durable lease without reopening the notification claim', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
     const [notification] = await createFollowNotification(
@@ -250,9 +250,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
     await expect(getNotificationById(notification!.id)).resolves.toMatchObject({
       pushed_at: expect.any(Date),
     })
-    await expect(claimTestLegacyNotificationPush(recipient.id, notification!.id)).resolves.toBe(
-      false,
-    )
+    await expect(claimTestNotificationPush(recipient.id, notification!.id)).resolves.toBe(false)
 
     vi.mocked(webpush.sendNotification).mockResolvedValueOnce(createSuccessfulSendResult())
     await expect(deliverNotificationIntent(recipient.id, notification!.id)).resolves.toEqual({

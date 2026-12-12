@@ -56,7 +56,7 @@ describe('automatic report judgement eligibility', () => {
         limit: 100,
         sort: 'created_at_desc',
         cursorScope: crypto.randomUUID(),
-        beforeCursor,
+        beforeCursor: { ...beforeCursor, entityType: 'post' },
       })
     const restore = overrideDynamicConfigFieldsForTest(moderationAiConfig, {
       community_judgement_enabled: false,

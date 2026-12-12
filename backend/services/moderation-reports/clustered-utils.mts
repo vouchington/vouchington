@@ -25,28 +25,20 @@ export function appendUuidList(query: SQLStatement, ids: string[]) {
 
 export function appendCandidateCursorClause(
   query: SQLStatement,
-  beforeCursor: { createdAt: string; entityType?: string; id: string },
+  beforeCursor: { createdAt: string; entityType: string; id: string },
   sortAsc: boolean,
   direction: 'after' | 'before' = 'after',
 ) {
   const forward = direction === 'after'
-  if (beforeCursor.entityType) {
-    query.append(
-      sortAsc === forward
-        ? sql` AND (c.sort_reported_at, c.entity_id) >= (${beforeCursor.createdAt}::timestamptz, ${beforeCursor.id}::uuid)`
-        : sql` AND (c.sort_reported_at, c.entity_id) <= (${beforeCursor.createdAt}::timestamptz, ${beforeCursor.id}::uuid)`,
-    )
-    query.append(
-      sortAsc === forward
-        ? sql` AND (c.sort_reported_at, c.entity_id, c.entity_type) > (${beforeCursor.createdAt}::timestamptz, ${beforeCursor.id}::uuid, ${beforeCursor.entityType})`
-        : sql` AND (c.sort_reported_at, c.entity_id, c.entity_type) < (${beforeCursor.createdAt}::timestamptz, ${beforeCursor.id}::uuid, ${beforeCursor.entityType})`,
-    )
-    return
-  }
   query.append(
     sortAsc === forward
-      ? sql` AND (c.sort_reported_at, c.entity_id) > (${beforeCursor.createdAt}::timestamptz, ${beforeCursor.id}::uuid)`
-      : sql` AND (c.sort_reported_at, c.entity_id) < (${beforeCursor.createdAt}::timestamptz, ${beforeCursor.id}::uuid)`,
+      ? sql` AND (c.sort_reported_at, c.entity_id) >= (${beforeCursor.createdAt}::timestamptz, ${beforeCursor.id}::uuid)`
+      : sql` AND (c.sort_reported_at, c.entity_id) <= (${beforeCursor.createdAt}::timestamptz, ${beforeCursor.id}::uuid)`,
+  )
+  query.append(
+    sortAsc === forward
+      ? sql` AND (c.sort_reported_at, c.entity_id, c.entity_type) > (${beforeCursor.createdAt}::timestamptz, ${beforeCursor.id}::uuid, ${beforeCursor.entityType})`
+      : sql` AND (c.sort_reported_at, c.entity_id, c.entity_type) < (${beforeCursor.createdAt}::timestamptz, ${beforeCursor.id}::uuid, ${beforeCursor.entityType})`,
   )
 }
 

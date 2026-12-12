@@ -522,6 +522,7 @@
 {"id":"copy.extracted.admin.reportsClusteredClient.reviewed_e4f934f3","value":"examiné"},
 {"id":"copy.extracted.admin.reportsClusteredClient.shortcutsForTheActiveModerationReport_5d737d33","value":"Raccourcis pour le cluster de rapport de modération actif."},
 {"id":"copy.extracted.admin.reportsClusteredClient.showAllReports","value":"Afficher tous les signalements"},
+{"id":"copy.extracted.admin.reportsClusteredClient.showIndividualReports","value":"Afficher les signalements individuels"},
 {"id":"copy.extracted.admin.reportsClusteredClient.targetRemoved_cbaa90e7","value":"Cible supprimée"},
 {"id":"copy.extracted.admin.reportsClusteredList.duplicateReportClusters_96234e8f","value":"Clusters de rapport en doublon"},
 {"id":"copy.extracted.admin.reportsClusteredList.reportClusters_030ac133","value":"Clusters de rapport"},

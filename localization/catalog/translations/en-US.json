@@ -528,6 +528,7 @@
 {"id":"copy.extracted.admin.reportsClusteredClient.reviewed_e4f934f3","value":"reviewed"},
 {"id":"copy.extracted.admin.reportsClusteredClient.shortcutsForTheActiveModerationReport_5d737d33","value":"Shortcuts for the active moderation report cluster."},
 {"id":"copy.extracted.admin.reportsClusteredClient.showAllReports","value":"Show all reports"},
+{"id":"copy.extracted.admin.reportsClusteredClient.showIndividualReports","value":"Show individual reports"},
 {"id":"copy.extracted.admin.reportsClusteredClient.targetRemoved_cbaa90e7","value":"Target removed"},
 {"id":"copy.extracted.admin.reportsClusteredList.duplicateReportClusters_96234e8f","value":"Duplicate report clusters"},
 {"id":"copy.extracted.admin.reportsClusteredList.reportClusters_030ac133","value":"Report clusters"},

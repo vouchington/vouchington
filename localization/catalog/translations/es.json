@@ -522,6 +522,7 @@
 {"id":"copy.extracted.admin.reportsClusteredClient.reviewed_e4f934f3","value":"revisado"},
 {"id":"copy.extracted.admin.reportsClusteredClient.shortcutsForTheActiveModerationReport_5d737d33","value":"Atajos para el clúster de informe de moderación activo."},
 {"id":"copy.extracted.admin.reportsClusteredClient.showAllReports","value":"Mostrar todos los informes"},
+{"id":"copy.extracted.admin.reportsClusteredClient.showIndividualReports","value":"Mostrar informes individuales"},
 {"id":"copy.extracted.admin.reportsClusteredClient.targetRemoved_cbaa90e7","value":"Objetivo eliminado"},
 {"id":"copy.extracted.admin.reportsClusteredList.duplicateReportClusters_96234e8f","value":"Clústeres de informe duplicados"},
 {"id":"copy.extracted.admin.reportsClusteredList.reportClusters_030ac133","value":"Clústeres de informe"},

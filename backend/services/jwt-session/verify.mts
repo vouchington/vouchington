@@ -103,11 +103,11 @@ async function verifyEdgeAnonymousDeviceAndSessionTokens({
   sessionToken: string
 }): Promise<VerifyDeviceAndSessionTokenResult | false> {
   const edgePublicKeys = process.env.VOUCHA_EDGE_ANON_SESSION_JWT_PUBLIC_KEYS_B64
-  const legacyPublicKeys = process.env.VOUCHA_SESSION_JWT_PUBLIC_KEYS_B64
-  if (!edgePublicKeys && !legacyPublicKeys && isDeployedEnvironment()) {
+  const sessionPublicKeys = process.env.VOUCHA_SESSION_JWT_PUBLIC_KEYS_B64
+  if (!edgePublicKeys && !sessionPublicKeys && isDeployedEnvironment()) {
     logMissingEdgeAnonPublicKeys(sessionToken)
   }
-  const publicKeyCandidates = [edgePublicKeys, legacyPublicKeys].filter((keys): keys is string =>
+  const publicKeyCandidates = [edgePublicKeys, sessionPublicKeys].filter((keys): keys is string =>
     Boolean(keys),
   )
   if (publicKeyCandidates.length === 0) {

@@ -23,9 +23,6 @@ export const getResolvedUiLocale = cache(async () => {
   // locale partition the Worker cached it under.
   return resolveUiLocale({
     preferredUiLocale: user?.ui_locale,
-    // The session `uil` claim is not read here or by the Worker, whose cache partition
-    // uses only Accept-Language and the default locale.
-    sessionUiLocale: null,
     acceptLanguage,
   })
 })

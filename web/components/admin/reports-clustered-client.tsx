@@ -56,6 +56,12 @@ export function ClusteredReportsClient({
     clearRerunTimeout,
     markRerun,
   } = useReportsAiPolling(visibleReports, true)
+  const pageOptions = {
+    status: statusFilter,
+    sort: sortOrder,
+    cluster: 'entity',
+    aboutCommunityModerator,
+  } as const
   const isPendingFilter = !statusFilter || statusFilter === 'pending'
   const actions = useClusteredReportActions({
     canBulkRemove,
@@ -88,11 +94,19 @@ export function ClusteredReportsClient({
         <p className='text-sm text-muted-foreground'>
           {t('shared.countLabel.format', { count: clusters.length, unit: 'queueItem' })}
         </p>
+        {!aboutCommunityModerator && (
+          <Link
+            href={buildReportsPageHref({ ...pageOptions, cluster: 'none' })}
+            className='text-sm underline'
+            data-pw='reports-individual-link'
+            prefetch={false}
+          >
+            {t('extracted.admin.reportsClusteredClient.showIndividualReports')}
+          </Link>
+        )}
         <Link
           href={buildReportsPageHref({
-            status: statusFilter,
-            sort: sortOrder,
-            cluster: 'entity',
+            ...pageOptions,
             aboutCommunityModerator: !aboutCommunityModerator,
           })}
           className='text-sm underline'
@@ -147,10 +161,7 @@ export function ClusteredReportsClient({
           <Link
             href={buildReportsPageHref({
               before: data.page_info.start_cursor,
-              status: statusFilter,
-              sort: sortOrder,
-              cluster: 'entity',
-              aboutCommunityModerator,
+              ...pageOptions,
             })}
             className='text-sm underline'
             prefetch={false}
@@ -162,10 +173,7 @@ export function ClusteredReportsClient({
           <Link
             href={buildReportsPageHref({
               after: data.page_info.end_cursor,
-              status: statusFilter,
-              sort: sortOrder,
-              cluster: 'entity',
-              aboutCommunityModerator,
+              ...pageOptions,
             })}
             className='text-sm underline'
             prefetch={false}

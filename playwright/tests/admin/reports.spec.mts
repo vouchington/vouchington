@@ -185,7 +185,11 @@ test.describe('Admin moderation reports', () => {
     await using cleanup = new AsyncDisposableStack()
     const reportedPost = await seedReportedPost(cleanup)
     await loginAsAdmin(page)
-    await navigateTo(page, '/reports?cluster=none&sort=created_at_desc&limit=100')
+    await navigateTo(page, '/reports')
+    const individualReports = page.getByTestId('reports-individual-link')
+    await expect(individualReports).toBeEnabled()
+    await individualReports.click()
+    await expect(page).toHaveURL(/[?&]cluster=none(?:&|$)/)
 
     const reportRow = page
       .getByTestId('report-row')

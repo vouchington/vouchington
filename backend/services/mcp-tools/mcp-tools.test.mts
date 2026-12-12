@@ -43,7 +43,7 @@ describe('listMcpToolsForUser', () => {
     expect(writeNames).toContain('manage_my_cards')
   })
 
-  it('keeps legacy broad grants compatible', () => {
+  it('accepts broad grants', () => {
     const readOnly = listMcpToolsForUser(plusUser, ['mcp.user:read'], USER_MCP_SERVER_CONFIG)
     const withWrite = listMcpToolsForUser(
       plusUser,
