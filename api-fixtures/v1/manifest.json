@@ -4516,6 +4516,20 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "computed_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
                   "conversion_funnel": {
                     "required": true,
                     "schema": {
@@ -4573,6 +4587,22 @@
                         "type": "ref"
                       },
                       "type": "array"
+                    }
+                  },
+                  "status": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "literal",
+                          "value": "pending"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "ready"
+                        }
+                      ]
                     }
                   },
                   "total_clicks": {
@@ -38027,6 +38057,20 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "computed_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
                   "conversion_funnel": {
                     "required": true,
                     "schema": {
@@ -38084,6 +38128,22 @@
                         "type": "ref"
                       },
                       "type": "array"
+                    }
+                  },
+                  "status": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "literal",
+                          "value": "pending"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "ready"
+                        }
+                      ]
                     }
                   },
                   "total_clicks": {
@@ -112036,7 +112096,7 @@
       "migratedFrom": ["web/lib/api/client/my.ts"],
       "path": "/api/v1/my/landing-pages/landing-page-1/analytics",
       "responseSchema": {
-        "hash": "0ff6ef43102964cf45c4e8f8bba19f2667fa4a732591ede71b5694846b0052b1",
+        "hash": "dd677a87134bccd741eacc75c7677e1f6ce549f31cdc4d5f962b62a02a2b21b9",
         "key": "native.landing-page-analytics.default"
       },
       "route": {
@@ -112084,7 +112144,7 @@
       "migratedFrom": ["backend/api/v1/admin/landing-pages.mts"],
       "path": "/api/v1/admin/users/fixture-user/landing-pages/links/analytics",
       "responseSchema": {
-        "hash": "b76d93376d8d1afb70afc2cfc9120007b7ec62e0b0590732d133f3fd676f991a",
+        "hash": "607c4ce6c22befeb362d919f97dd082cad9cdaa1469308c9f7b74d34a039ec17",
         "key": "native.admin-landing-page-analytics.default"
       },
       "route": {

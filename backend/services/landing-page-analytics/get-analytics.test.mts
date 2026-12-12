@@ -1,108 +1,102 @@
-import { beforeAll, describe, expect, it } from 'vitest'
-import {
-  createTestUserDirect,
-  createTestLandingPage,
-  createTestLandingPageProfileLinkItem,
-} from '@voucha/test-helpers'
-import { getLandingPageAnalyticsByPageId } from './get-analytics.mts'
-import { recordLandingPageVisit } from './record-visit.mts'
-import { recordLandingPageItemClick } from './record-click.mts'
-import { flush } from '@data-stores/analytics/backend-local'
-import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { v7 } from 'uuid'
+import { background } from '@queues/background/queues'
+import { landingPageAnalyticsComputeJobId } from '@queues/background/enqueues/landing-page-analytics'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { writeCachedLandingPageAnalytics } from './cache.mts'
+import { refreshLandingPageAnalytics } from './compute-analytics.mts'
+import { emptyLandingPageAnalytics } from './empty-analytics.mts'
+import { landingPageAnalyticsConfig } from './config.mts'
+import { getLandingPageAnalyticsByPageId } from './get-analytics.mts'
 
-describe('get-analytics', () => {
-  let userId: string
+describe('getLandingPageAnalyticsByPageId', () => {
   let landingPageId: string
-  let landingPageItemId: string
-  let tmpDir: string
+  let restoreConfig: (() => void) | undefined
 
-  beforeAll(async () => {
-    tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'analytics-lpa-'))
-    process.env.ANALYTICS_BACKEND = 'local'
-    process.env.ANALYTICS_LOCAL_DIR = tmpDir
-
-    const user = await createTestUserDirect()
-    userId = user!.id
-
-    const { landingPageId: pageId } = await createTestLandingPage(userId, 'Get Analytics Test')
-    landingPageId = pageId
-    const { landingPageItemId: itemId } = await createTestLandingPageProfileLinkItem(
-      userId,
-      landingPageId,
-    )
-    landingPageItemId = itemId
-
-    // Record some visits and clicks
-    await recordLandingPageVisit({ landingPageId, sessionId: v7() })
-    await recordLandingPageVisit({ landingPageId, sessionId: v7() })
-    await recordLandingPageItemClick({ landingPageId, landingPageItemId, sessionId: v7() })
-    await flush()
-
-    return async () => {
-      await fs.promises.rm(tmpDir, { recursive: true, force: true })
-      delete process.env.ANALYTICS_BACKEND
-      delete process.env.ANALYTICS_LOCAL_DIR
-    }
+  beforeEach(() => {
+    landingPageId = v7()
   })
 
-  describe('getLandingPageAnalyticsByPageId', () => {
-    it('returns aggregated analytics', async () => {
-      const analytics = await getLandingPageAnalyticsByPageId(landingPageId)
-      expect(analytics.total_visits).toBeGreaterThanOrEqual(2)
-      expect(analytics.total_clicks).toBeGreaterThanOrEqual(1)
-      expect(analytics.ctr).toBeGreaterThan(0)
-      expect(analytics.unique_visitors).toBeGreaterThanOrEqual(2)
-      expect(analytics.item_clicks).toHaveLength(1)
-      expect(analytics.item_clicks[0]!.item_id).toBe(landingPageItemId)
-      expect(analytics.item_clicks[0]!.click_count).toBeGreaterThanOrEqual(1)
-      expect(Array.isArray(analytics.utm_sources)).toBe(true)
+  afterEach(async () => {
+    restoreConfig?.()
+    restoreConfig = undefined
+    await (await background.getJob(landingPageAnalyticsComputeJobId(landingPageId)))?.remove()
+  })
+
+  it('rejects an id that is not a UUID', async () => {
+    await expect(getLandingPageAnalyticsByPageId('not-a-uuid')).rejects.toMatchObject({
+      status: 422,
+    })
+  })
+
+  it('returns zeros marked ready and enqueues nothing while the Athena path is off', async () => {
+    await expect(getLandingPageAnalyticsByPageId(landingPageId)).resolves.toEqual({
+      ...emptyLandingPageAnalytics(),
+      status: 'ready',
+      computed_at: null,
+    })
+    await expect(
+      background.getJob(landingPageAnalyticsComputeJobId(landingPageId)),
+    ).resolves.toBeNull()
+  })
+
+  describe('with the Athena path on', () => {
+    beforeEach(() => {
+      restoreConfig = overrideDynamicConfigFieldsForTest(landingPageAnalyticsConfig, {
+        athena_enabled: true,
+      })
     })
 
-    it('counts unique visitors by distinct session IDs', async () => {
-      const analyticsBefore = await getLandingPageAnalyticsByPageId(landingPageId)
+    it('answers a miss with zeros marked pending and one job per page', async () => {
+      const first = await getLandingPageAnalyticsByPageId(landingPageId)
+      const second = await getLandingPageAnalyticsByPageId(landingPageId)
 
-      const sharedSession = v7()
-      await recordLandingPageVisit({ landingPageId, sessionId: sharedSession })
-      await recordLandingPageVisit({ landingPageId, sessionId: sharedSession })
-      await recordLandingPageVisit({ landingPageId, sessionId: v7() })
-      await flush()
-
-      const analyticsAfter = await getLandingPageAnalyticsByPageId(landingPageId)
-
-      const addedTotalVisits = analyticsAfter.total_visits - analyticsBefore.total_visits
-      const addedUniqueVisitors = analyticsAfter.unique_visitors - analyticsBefore.unique_visitors
-
-      expect(addedTotalVisits).toBe(3)
-      expect(addedUniqueVisitors).toBe(2)
-      expect(analyticsAfter.unique_visitors).toBeLessThanOrEqual(analyticsAfter.total_visits)
-    })
-
-    it('returns UTM source breakdown', async () => {
-      await recordLandingPageVisit({ landingPageId, sessionId: v7(), utmSource: 'twitter' })
-      await recordLandingPageVisit({ landingPageId, sessionId: v7(), utmSource: 'linkedin' })
-      await recordLandingPageVisit({ landingPageId, sessionId: v7() })
-      await flush()
-
-      const analytics = await getLandingPageAnalyticsByPageId(landingPageId)
-      expect(analytics.utm_sources).toBeDefined()
-      expect(Array.isArray(analytics.utm_sources)).toBe(true)
-      expect(analytics.utm_sources.length).toBeGreaterThanOrEqual(1)
-      for (const source of analytics.utm_sources) {
-        expect(typeof source.utm_source).toBe('string')
-        expect(typeof source.visits).toBe('number')
-        expect(source.visits).toBeGreaterThan(0)
+      for (const result of [first, second]) {
+        expect(result).toEqual({
+          ...emptyLandingPageAnalytics(),
+          status: 'pending',
+          computed_at: null,
+        })
       }
+      const job = await background.getJob(landingPageAnalyticsComputeJobId(landingPageId))
+      expect(job?.name).toBe('landing-page-analytics.compute')
+      expect(job?.data).toEqual({ landingPageId })
+      expect(job?.opts.ordering).toMatchObject({ key: 'landing-page-analytics' })
     })
 
-    it('includes unique_visitors in daily_stats', async () => {
-      const analytics = await getLandingPageAnalyticsByPageId(landingPageId)
-      for (const day of analytics.daily_stats) {
-        expect(typeof day.unique_visitors).toBe('number')
-        expect(day.unique_visitors).toBeLessThanOrEqual(day.visits)
-      }
+    it('returns a cached result marked ready without enqueueing', async () => {
+      await writeCachedLandingPageAnalytics(landingPageId, {
+        total_visits: 12,
+        total_clicks: 4,
+        ctr: 1 / 3,
+        unique_visitors: 9,
+        item_clicks: [{ item_id: v7(), item_type: 'link', click_count: 4 }],
+        daily_stats: [{ date: '2026-12-01', visits: 12, clicks: 4, unique_visitors: 9 }],
+        utm_sources: [{ utm_source: 'direct', visits: 12 }],
+        computed_at: '2026-12-11T10:00:00.000Z',
+      })
+
+      const result = await getLandingPageAnalyticsByPageId(landingPageId)
+
+      expect(result).toMatchObject({
+        status: 'ready',
+        computed_at: '2026-12-11T10:00:00.000Z',
+        total_visits: 12,
+        unique_visitors: 9,
+      })
+      await expect(
+        background.getJob(landingPageAnalyticsComputeJobId(landingPageId)),
+      ).resolves.toBeNull()
+    })
+
+    it('turns ready after the worker job caches a result (no Athena configured: zeros)', async () => {
+      const computed = await refreshLandingPageAnalytics(landingPageId)
+
+      const result = await getLandingPageAnalyticsByPageId(landingPageId)
+
+      expect(result.status).toBe('ready')
+      expect(result.computed_at).toBe(computed.computed_at)
+      expect(result.total_visits).toBe(0)
     })
   })
 })

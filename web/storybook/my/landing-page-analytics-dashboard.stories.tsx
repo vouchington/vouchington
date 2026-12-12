@@ -14,6 +14,8 @@ type Story = StoryObj<typeof meta>
 const items = landingPageWithItems.items
 
 const analytics: LandingPageAnalytics = {
+  status: 'ready',
+  computed_at: '2026-12-11T10:00:00.000Z',
   total_visits: 1280,
   total_clicks: 342,
   ctr: 0.267,
@@ -56,11 +58,35 @@ export const WithTraffic: Story = {
   ),
 }
 
+export const Computing: Story = {
+  render: () => (
+    <StoryFrame width='max-w-3xl'>
+      <LandingPageAnalyticsDashboard
+        analytics={{
+          ...analytics,
+          status: 'pending',
+          computed_at: null,
+          total_visits: 0,
+          total_clicks: 0,
+          ctr: 0,
+          unique_visitors: 0,
+          item_clicks: [],
+          daily_stats: [],
+          utm_sources: [],
+        }}
+        items={items}
+      />
+    </StoryFrame>
+  ),
+}
+
 export const NoTrafficYet: Story = {
   render: () => (
     <StoryFrame width='max-w-3xl'>
       <LandingPageAnalyticsDashboard
         analytics={{
+          status: 'ready',
+          computed_at: null,
           total_visits: 0,
           total_clicks: 0,
           ctr: 0,

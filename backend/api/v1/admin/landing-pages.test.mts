@@ -134,6 +134,7 @@ describe('admin landing pages', () => {
           `/api/v1/admin/users/${regularUser.username}/landing-pages/${landingPageSlug}/analytics`,
         )
         .expect(200)
+      expect(before.body.analytics).toMatchObject({ status: 'ready', computed_at: null })
 
       const referredA = await createTestUserDirect()
       const referredB = await createTestUserDirect()

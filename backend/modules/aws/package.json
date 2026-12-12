@@ -23,6 +23,7 @@
   },
   "scripts": {},
   "dependencies": {
+    "@aws-sdk/client-athena": "^3.1184.0",
     "@aws-sdk/client-cloudfront": "^3.1184.0",
     "@aws-sdk/client-cloudwatch": "^3.1184.0",
     "@aws-sdk/client-dynamodb": "^3.1184.0",

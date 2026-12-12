@@ -87,6 +87,11 @@ Drain moderation-summary jobs with the old release and schema before applying th
 
 ### Decisions
 
+- **Landing-page analytics are a cache, not a record.** A read that misses Valkey enqueues one
+  `landing-page-analytics.compute` job per page and answers `pending`; the worker queries Athena
+  and writes the result with a TTL. A lost or failed job leaves the page pending until the next
+  read enqueues it again, so no row or sweep backs it. Only workers have Athena access, and the
+  `athena_enabled` flag in `landing-page-analytics-config` starts off.
 - **Topic-alias unlink is durable PostgreSQL state.** The alias is already detached, and the queue
   only delivers bounded deletion pages. A lost page is resumed from the aliases that are still
   marked, so the queue is not a second source of truth.

@@ -1,5 +1,6 @@
 export { emit } from './emit.mts'
 export { query } from './query.mts'
+export * from './athena-query.mts'
 export { onGracefulShutdown } from './graceful-shutdown.mts'
 export * from './tables.mts'
 export * from './config.mts'

@@ -44,6 +44,7 @@ export const BACKGROUND_DOMAINS = [
   'hostname-blocking',
   'topic-merge',
   'communities',
+  'landing-page-analytics',
 ] as const
 
 export type BackgroundDomain = (typeof BACKGROUND_DOMAINS)[number]

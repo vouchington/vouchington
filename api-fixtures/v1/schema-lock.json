@@ -1898,7 +1898,7 @@
     },
     "native.admin-landing-page-analytics.default": {
       "fixtureIds": ["native.admin-landing-page-analytics.default"],
-      "hash": "b76d93376d8d1afb70afc2cfc9120007b7ec62e0b0590732d133f3fd676f991a"
+      "hash": "607c4ce6c22befeb362d919f97dd082cad9cdaa1469308c9f7b74d34a039ec17"
     },
     "native.admin-user-landing-pages.default": {
       "fixtureIds": ["native.admin-user-landing-pages.default"],
@@ -2422,7 +2422,7 @@
     },
     "native.landing-page-analytics.default": {
       "fixtureIds": ["native.landing-page-analytics.default"],
-      "hash": "0ff6ef43102964cf45c4e8f8bba19f2667fa4a732591ede71b5694846b0052b1"
+      "hash": "dd677a87134bccd741eacc75c7677e1f6ce549f31cdc4d5f962b62a02a2b21b9"
     },
     "native.landing-page-candidates.default": {
       "fixtureIds": ["native.landing-page-candidates.default"],
