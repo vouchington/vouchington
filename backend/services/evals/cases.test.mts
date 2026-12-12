@@ -1,3 +1,4 @@
+import { isPostInPublicEligibilityView } from '../../test-helpers/post-publication.mts'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createClassifierFixtureData } from '../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
@@ -9,6 +10,10 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
 } from '../../test-helpers/entities/communities.mts'
+import {
+  insertTestPendingCommunityPostReview,
+  updateTestCommunityPostReviewState,
+} from '../../test-helpers/entities/community-post-reviews.mts'
 import { insertTestPost } from '../../test-helpers/entities/posts.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import { deletePost } from '../posts/delete.mts'
@@ -79,6 +84,41 @@ describe('eval cases', () => {
     expect(stored?.fixture).toMatchObject({ added_by_id: null, source_post_id: source.id })
     expect(JSON.stringify(stored)).not.toContain(admin.id)
   })
+
+  it.each(['pending', 'rejected', 'unpublished', 'approved', 'missing'])(
+    'checks a public community post before sharing it (review %s)',
+    async state => {
+      const { admin, evalSetId, classifierId, communityId } = await createSuite()
+      const community = await insertTestCommunity({ createdById: admin.id, visibility: 'public' })
+      const source = await postSource(admin.id, community.id)
+      const review = { communityId: community.id, postId: source.id }
+      if (state !== 'missing') await insertTestPendingCommunityPostReview(review)
+      if (state === 'rejected')
+        await updateTestCommunityPostReviewState({ ...review, rejectedAt: new Date() })
+      if (state === 'approved' || state === 'unpublished') {
+        await updateTestCommunityPostReviewState({
+          ...review,
+          approvedAt: new Date(),
+          unpublishedAt: state === 'unpublished' ? new Date() : null,
+        })
+      }
+      const other = await createEvalSet(admin.id, {
+        communityId,
+        classifierId,
+        graderKind: 'classifier',
+      })
+      const id = await addEvalCase(admin.id, { evalSetId, source, ...grading })
+      const eligible = await isPostInPublicEligibilityView(source.id)
+      expect(eligible).toBe(state === 'approved')
+      const runnable = await getEvalCaseForRun(evalSetId, id, 'platform')
+      expect(runnable.source_visibility).toBe(eligible ? 'public' : 'restricted')
+      if (eligible) return
+      await expect(
+        addEvalCase(admin.id, { evalSetId: other, source, ...grading }),
+      ).rejects.toMatchObject({ status: 409 })
+      await expect(getEvalCaseForRun(evalSetId, id, 'byo')).rejects.toMatchObject({ status: 403 })
+    },
+  )
 
   it('restricts private sources to their own community or an admin-only global set', async () => {
     const { admin, evalSetId, classifierId, communityId } = await createSuite()
