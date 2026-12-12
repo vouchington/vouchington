@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
 import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
 import {
+  beginTransaction,
   createTestFamilyMembership,
   createTestSku,
   createTestUser,
