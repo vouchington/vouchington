@@ -1,9 +1,11 @@
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { addEmbeddingHashesToBloomFilter } from '@services/embeddings/bloom-filter/bloom-filter'
 import { from as copyFrom } from 'pg-copy-streams'
 import type { BatchUpdateItem } from '@services/embeddings/batch/types'
+import { updateBatchTopics } from './topic-embedding-writes.mts'
+import { updateBatchPostEmbeddings, updateBatchFeedItems } from './reconcile-existing-writes.mts'
 import { csvEscape } from './csv.mts'
 
 // Crawl chunks use a composite key and their own batch writer.
@@ -66,59 +68,16 @@ export async function applyBatchUpdates(
   let rows: { id: string }[]
   switch (tableName) {
     case 'topics':
-      ;({ rows } = await write<{ id: string }>(
-        `/* applyBatchUpdates */ UPDATE topics
-      SET gemini_embedding_2_input_sha256 = u.content_sha256,
-        gemini_embedding_2_embedding = cache.embedding,
-        gemini_embedding_2_embedding_created_at = NOW(),
-        gemini_embedding_2_input_token_count = cache.input_token_count
-      FROM temp_embedding_updates u
-      JOIN gemini_embedding_2_embeddings cache ON cache.content_sha256 = u.content_sha256
-      WHERE topics.id = ANY($1::uuid[])
-        AND topics.id = u.entity_id::uuid
-        AND topics.gemini_embedding_2_content_sha256 = u.content_sha256
-        AND topics.deleted_at IS NULL AND topics.merged_into_topic_id IS NULL
-      RETURNING topics.id`,
-        [entityIds],
-        { query },
-      ))
+      rows = await updateBatchTopics(entityIds, { query })
       break
     case 'posts':
-      ;({ rows } = await write<{ id: string }>(
-        `/* applyBatchUpdates */ UPDATE posts
-      SET gemini_embedding_2_input_sha256 = u.content_sha256,
-        gemini_embedding_2_embedding = cache.embedding,
-        gemini_embedding_2_embedding_created_at = NOW(),
-        gemini_embedding_2_input_token_count = cache.input_token_count
-      FROM temp_embedding_updates u
-      JOIN gemini_embedding_2_embeddings cache ON cache.content_sha256 = u.content_sha256
-      WHERE posts.id = ANY($1::uuid[])
-        AND posts.id = u.entity_id::uuid
-        AND posts.gemini_embedding_2_content_sha256 = u.content_sha256
-      RETURNING posts.id`,
-        [entityIds],
-        { query },
-      ))
+      rows = await updateBatchPostEmbeddings(entityIds, { query })
       break
     case 'rss_feed_items':
-      ;({ rows } = await write<{ id: string }>(
-        `/* applyBatchUpdates */ UPDATE rss_feed_items
-      SET gemini_embedding_2_input_sha256 = u.content_sha256,
-        gemini_embedding_2_embedding = cache.embedding,
-        gemini_embedding_2_embedding_created_at = NOW(),
-        gemini_embedding_2_input_token_count = cache.input_token_count
-      FROM temp_embedding_updates u
-      JOIN gemini_embedding_2_embeddings cache ON cache.content_sha256 = u.content_sha256
-      WHERE rss_feed_items.id = ANY($1::uuid[])
-        AND rss_feed_items.id = u.entity_id::uuid
-        AND rss_feed_items.gemini_embedding_2_content_sha256 = u.content_sha256
-      RETURNING rss_feed_items.id`,
-        [entityIds],
-        { query },
-      ))
+      rows = await updateBatchFeedItems(entityIds, { query })
       break
   }
-  const updatedIds = rows.map((r: { id: string }) => r.id)
+  const updatedIds = rows.map(row => row.id)
 
   await query.commit()
 
