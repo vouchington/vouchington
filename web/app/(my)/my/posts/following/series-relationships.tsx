@@ -1,5 +1,12 @@
 'use client'
 import { useState } from 'react'
+import {
+  getPaginatedQueryKey,
+  useQueryScopedRemovals,
+} from '@vouchington/api-client/paginated-list'
+import { mergePageResultsById } from '@ts-shared/utils/collections'
+import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
+import { usePaginatedList } from '@/hooks/use-paginated-list'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
 import { formatAbsolute } from '@/components/shared/time-ago-format'
@@ -11,43 +18,40 @@ import {
   type SeriesRelationship,
 } from '@/lib/api/client/experience-series'
 
+const endpoint = '/api/v1/my/experience-series'
+
 export function SeriesRelationships({
   initialData,
 }: {
   initialData: ListResponse<SeriesRelationship>
 }) {
   const t = useTranslations()
-  const [rows, setRows] = useState(initialData.results)
-  const [page, setPage] = useState(initialData.page_info)
-  const [busy, setBusy] = useState(false)
+  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError } =
+    usePaginatedList(initialData, endpoint, {}, { loadPage: loadSeriesRelationships })
+  const { remove: markRemoved, removedIds } = useQueryScopedRemovals(
+    getPaginatedQueryKey(endpoint, {}),
+  )
+  const [removing, setRemoving] = useState(false)
+  const rows = mergePageResultsById(pages).filter(
+    row =>
+      (row.followed_at && !removedIds.has(`${row.id}:follow`)) ||
+      (row.subscribed_at && !removedIds.has(`${row.id}:subscribe`)),
+  )
 
-  async function run(action: () => Promise<void>) {
-    setBusy(true)
-
+  async function remove(id: string, predicate: 'follow' | 'subscribe') {
+    setRemoving(true)
     try {
-      await action()
+      await removeSeriesRelationship(id, predicate)
+      markRemoved(`${id}:${predicate}`)
+      onSuccess(t('extracted.referralLinkValidations.validationsListTable.updated_3a5ecca1'))
     } catch (err) {
       onError(err, { fallback: t('extracted.app.error.somethingWentWrong_ab827e3f') })
     } finally {
-      setBusy(false)
+      setRemoving(false)
     }
   }
-  function remove(id: string, predicate: 'follow' | 'subscribe') {
-    return run(async () => {
-      await removeSeriesRelationship(id, predicate)
-      onSuccess(t('extracted.referralLinkValidations.validationsListTable.updated_3a5ecca1'))
-      const field = predicate === 'follow' ? 'followed_at' : 'subscribed_at'
-      setRows(previous =>
-        previous.flatMap(row => {
-          if (row.id !== id) return [row]
-          const updated = { ...row, [field]: null }
-          return updated.followed_at || updated.subscribed_at ? [updated] : []
-        }),
-      )
-    })
-  }
-  const after = page.has_next_page && page.end_cursor
-  if (!rows.length && !after) return null
+  const canLoadMore = hasNextPage && !!endCursor
+  if (!rows.length && !canLoadMore) return null
   return (
     <section className='space-y-3'>
       <h2 className='text-lg font-semibold'>{t('shared.experienceSeries.management')}</h2>
@@ -66,7 +70,8 @@ export function SeriesRelationships({
           {(['follow', 'subscribe'] as const).map(predicate => {
             const date = predicate === 'follow' ? row.followed_at : row.subscribed_at
             return (
-              date && (
+              date &&
+              !removedIds.has(`${row.id}:${predicate}`) && (
                 <div
                   key={predicate}
                   className='flex flex-wrap items-center gap-2 text-sm'
@@ -74,7 +79,7 @@ export function SeriesRelationships({
                   <Button
                     variant='outline'
                     size='sm'
-                    disabled={busy}
+                    disabled={removing}
                     onClick={() => remove(row.id, predicate)}
                   >
                     {predicate === 'follow'
@@ -91,21 +96,15 @@ export function SeriesRelationships({
           })}
         </article>
       ))}
-      {after && (
-        <Button
-          disabled={busy}
-          variant='outline'
-          onClick={() =>
-            run(async () => {
-              const next = await loadSeriesRelationships(after)
-              setRows(previous => [...previous, ...next.results])
-              setPage(next.page_info)
-            })
-          }
-        >
-          {t('extracted.shared.paginatedListFooter.loadMore_ac8991ef')}
-        </Button>
-      )}
+      <PaginatedListFooter
+        canLoadMore={canLoadMore}
+        loadingMore={loadingMore}
+        fetchError={fetchError}
+        clearError={clearError}
+        loadMore={async () => {
+          await loadMore()
+        }}
+      />
     </section>
   )
 }

@@ -4,14 +4,18 @@ import type { Context } from '@jongleberry/api-server'
 import { listSeriesRelationships } from '@services/posts/experience-series-relationships'
 import { removeSeriesRelationship } from '@services/entity-relation-actions/experience-series-bookmark'
 import { assertNotSuspended } from '@services/users'
-import { buildPageInfo, createPaginationParser, decodeScopedUuidCursor } from '@modules/pagination'
+import {
+  buildPageInfo,
+  createPaginationParser,
+  decodeScopedPreciseTimestampCursor,
+} from '@modules/pagination'
 import { requireAuth, validateRequestContract, validateUUIDParam } from '../../response-helpers.mts'
 import { apiResponse } from '@vouchington/utils/api-response-contract'
 import { apiQuery } from '../../api-query-contract.mts'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const seriesParser = createPaginationParser({
-  cursor: { type: 'simple' },
+  cursor: { type: 'precise_timestamp' },
   limit: { min: 1, max: 100, default: 25 },
 })
 
@@ -24,17 +28,20 @@ app.route('/api/v1/my/experience-series').get(async (ctx: Context) => {
   if (ctx.query.limit !== undefined) query.limit = options.limit
   validateRequestContract(ctx, 'GET:/api/v1/my/experience-series', { query })
   const scope = `my-experience-series:${currentUser.id}`
-  const afterId = options.after
-    ? decodeScopedUuidCursor(options.after, scope, 'Invalid cursor format').id
+  const after = options.after
+    ? decodeScopedPreciseTimestampCursor(options.after, scope, 'Invalid cursor format')
     : undefined
   const { results, hasNextPage } = await listSeriesRelationships(currentUser.id, {
     limit: options.limit,
-    afterId,
+    after,
   })
   ctx.json(
     apiResponse('GET:/api/v1/my/experience-series', {
-      results,
-      page_info: buildPageInfo(results, { hasNextPage, getCursor: row => ({ id: row.id, scope }) }),
+      results: results.map(({ cursor_date: _, ...row }) => row),
+      page_info: buildPageInfo(results, {
+        hasNextPage,
+        getCursor: row => ({ timestamp: row.cursor_date, id: row.id, scope }),
+      }),
     }),
   )
 })

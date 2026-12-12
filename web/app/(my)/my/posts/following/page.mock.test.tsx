@@ -15,10 +15,13 @@ vi.mock(import('@/lib/api/server/experience-series'), () => ({
     page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
   }),
 }))
+const loadPage = vi.hoisted(() =>
+  vi.fn<typeof import('@/lib/api/client/experience-series').loadSeriesRelationships>(),
+)
 const remove = vi.hoisted(() => vi.fn<() => Promise<void>>())
 vi.mock(import('@/lib/api/client/experience-series'), () => ({
   removeSeriesRelationship: remove,
-  loadSeriesRelationships: vi.fn<VitestLooseMock>(),
+  loadSeriesRelationships: loadPage,
 }))
 const { mockRequireCurrentUser } = vi.hoisted(() => ({
   mockRequireCurrentUser: vi.fn<VitestLooseMock>(),
@@ -67,6 +70,27 @@ describe('MyPostsFollowingPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unfollow' }))
     await waitFor(() => expect(screen.queryByRole('article')).toBeNull())
     expect(remove).toHaveBeenCalledWith('a1234567', 'follow')
+  })
+
+  it('appends the next series page and hides Load more at the end', async () => {
+    const relationship = { followed_at: '2026-10-02T01:02:03Z', subscribed_at: null }
+    loadPage.mockResolvedValueOnce({
+      results: [{ ...relationship, id: 'second', title: 'Older series' }],
+      page_info: { has_next_page: false, start_cursor: 'older', end_cursor: 'older' },
+    })
+    render(
+      <SeriesRelationships
+        initialData={{
+          results: [{ ...relationship, id: 'first', title: 'Latest series' }],
+          page_info: { has_next_page: true, start_cursor: 'latest', end_cursor: 'next-page' },
+        }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(await screen.findByRole('article', { name: '2. Older series' })).toBeVisible()
+    expect(loadPage).toHaveBeenCalledWith('next-page')
+    expect(screen.getByRole('article', { name: '1. Latest series' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
   })
 
   it('distinguishes unavailable subscriptions made in the same minute', async () => {

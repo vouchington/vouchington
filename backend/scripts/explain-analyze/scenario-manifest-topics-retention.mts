@@ -15,6 +15,7 @@ export const TOPICS_RETENTION_SCENARIO_IDS: readonly string[] = [
   'collection-hidden-posts-at-cap',
   'collection-following-posts-at-cap',
   'collection-subscribed-posts-at-cap',
+  'series-relationship-pages',
   'moderation-undispatched-judgements-at-cap',
   'moderation-judgement-backfill-continuation-at-cap',
   'post-embedding-ban-evasion-recovery-at-cap',

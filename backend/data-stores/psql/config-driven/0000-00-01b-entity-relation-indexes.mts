@@ -61,6 +61,18 @@ ON "${metadata.table_name}" (${ACTIVE_SUBJECT_NEWEST_INDEX_COLUMNS})
 WHERE deleted_at IS NULL;
 `
 
+  if (metadata.object_type === 'experience_series') {
+    query += `
+CREATE INDEX IF NOT EXISTS ${getElectionIndexName(metadata.table_name, 'management_page')}
+ON "${metadata.table_name}" (subject_id, created_at DESC, management_key DESC)
+WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS ${getElectionIndexName(metadata.table_name, 'management_key')}
+ON "${metadata.table_name}" (subject_id, management_key)
+WHERE deleted_at IS NULL;
+`
+  }
+
   // Create reverse lookup index (for all tables)
   query += `
 CREATE INDEX IF NOT EXISTS ${getElectionIndexName(metadata.table_name, 'reverse_index')}
