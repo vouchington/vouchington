@@ -223,9 +223,6 @@ COMMENT ON COLUMN review_dispute_resolution_runs.status IS 'Outcome derived from
 COMMENT ON COLUMN review_dispute_resolution_runs.updated_at IS 'Last mutation timestamp maintained by the shared trigger.';
 
 ALTER TABLE notifications
-  DROP CONSTRAINT IF EXISTS fk_notifications__review_dispute_id;
-
-ALTER TABLE notifications
   ADD CONSTRAINT fk_notifications__review_dispute_id
     FOREIGN KEY (review_dispute_id)
     REFERENCES review_disputes(id)

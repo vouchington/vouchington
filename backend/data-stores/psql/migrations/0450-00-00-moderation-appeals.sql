@@ -213,9 +213,6 @@ CREATE OR REPLACE TRIGGER trigger_moderation_appeals_updated_at
   EXECUTE FUNCTION fn_update_updated_at();
 
 ALTER TABLE moderation_training_feedbacks
-  DROP CONSTRAINT IF EXISTS fk_moderation_training_feedbacks__moderation_appeal_id;
-
-ALTER TABLE moderation_training_feedbacks
   ADD CONSTRAINT fk_moderation_training_feedbacks__moderation_appeal_id
     FOREIGN KEY (moderation_appeal_id)
     REFERENCES moderation_appeals (id)
@@ -273,9 +270,6 @@ CREATE INDEX IF NOT EXISTS idx_moderation_appeals__ai_draft_run_id
 -- Wire FK from notifications.moderation_appeal_id → moderation_appeals(id)
 -- The column was added to notifications in place in 0120; this migration adds the FK.
 ALTER TABLE notifications
-  DROP CONSTRAINT IF EXISTS fk_notifications__moderation_appeal_id;
-
-ALTER TABLE notifications
   ADD CONSTRAINT fk_notifications__moderation_appeal_id
     FOREIGN KEY (moderation_appeal_id)
     REFERENCES moderation_appeals (id)
@@ -296,9 +290,6 @@ CREATE INDEX IF NOT EXISTS idx_notifications__moderation_appeal
   WHERE moderation_appeal_id IS NOT NULL AND deleted_at IS NULL;
 
 -- Wire FK from notifications.community_ban_id → community_bans(id)
-ALTER TABLE notifications
-  DROP CONSTRAINT IF EXISTS fk_notifications__community_ban_id;
-
 ALTER TABLE notifications
   ADD CONSTRAINT fk_notifications__community_ban_id
     FOREIGN KEY (community_ban_id)
@@ -321,9 +312,6 @@ CREATE INDEX IF NOT EXISTS idx_notifications__community_ban
 
 -- Wire FK from moderator_actions.moderation_appeal_id → moderation_appeals(id)
 -- The column was added to moderator_actions in place in 0420; this migration adds the FK.
-ALTER TABLE moderator_actions
-  DROP CONSTRAINT IF EXISTS fk_moderator_actions__moderation_appeal_id;
-
 ALTER TABLE moderator_actions
   ADD CONSTRAINT fk_moderator_actions__moderation_appeal_id
     FOREIGN KEY (moderation_appeal_id)

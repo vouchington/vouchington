@@ -3,7 +3,7 @@ import {
   createTestUser,
   getTestPrivateUserById,
   executeTestAdmittedPost,
-  insertLegacyContributionAdmissionConsumptionForTest,
+  insertContributionAdmissionConsumptionForTest,
   overrideDynamicConfigFieldsForTest,
 } from '@voucha/test-helpers'
 import { closeScopedDynamicConfigContext } from '@voucha/test-helpers/dynamic-config'
@@ -77,7 +77,7 @@ describe('delegated contribution admission — real store', () => {
     overrideDynamicConfigFieldsForTest(contributionLimitConfig, {
       topic_recommendation_plus_short_limit: 1,
     })
-    await insertLegacyContributionAdmissionConsumptionForTest({
+    await insertContributionAdmissionConsumptionForTest({
       actorId: args.currentUser.id,
       source: args.source,
     })

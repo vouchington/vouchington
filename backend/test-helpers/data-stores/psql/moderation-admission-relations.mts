@@ -94,7 +94,7 @@ export async function insertTestAdmissionConsumption(
 ): Promise<void> {
   await write(
     `/* insertTestAdmissionConsumption */ INSERT INTO post_admission_quota_consumptions
-      (reservation_id, actor_user_id, source) VALUES ($1, $2, 'discussion')`,
+      (reservation_id, actor_user_id, source, consumption_mode) VALUES ($1, $2, 'discussion', 'all_windows')`,
     [reservationId, actorId],
   )
 }

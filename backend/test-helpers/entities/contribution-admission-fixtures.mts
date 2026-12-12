@@ -34,14 +34,14 @@ export async function insertContributionAdmissionReservationForTest(input: {
   return reservationId
 }
 
-export async function insertLegacyContributionAdmissionConsumptionForTest(input: {
+export async function insertContributionAdmissionConsumptionForTest(input: {
   actorId: string
   source: string
 }): Promise<void> {
   const reservationId = await insertContributionAdmissionReservationForTest(input)
-  await write(sql`/* insertLegacyContributionAdmissionConsumptionForTest */
-    INSERT INTO post_admission_quota_consumptions (reservation_id, actor_user_id, source)
-    VALUES (${reservationId}, ${input.actorId}, ${input.source})`)
+  await write(sql`/* insertContributionAdmissionConsumptionForTest */
+    INSERT INTO post_admission_quota_consumptions (reservation_id, actor_user_id, source, consumption_mode)
+    VALUES (${reservationId}, ${input.actorId}, ${input.source}, 'all_windows')`)
 }
 
 /**

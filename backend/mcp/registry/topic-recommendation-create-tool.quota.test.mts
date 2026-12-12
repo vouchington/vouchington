@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   createTestUser,
   createTestMembership,
-  insertLegacyContributionAdmissionConsumptionForTest,
+  insertContributionAdmissionConsumptionForTest,
   overrideDynamicConfigFieldsForTest,
 } from '@voucha/test-helpers'
 import { closeScopedDynamicConfigContext } from '@voucha/test-helpers/dynamic-config'
@@ -23,7 +23,7 @@ describe('MCP recommendation capacity envelope', () => {
     overrideDynamicConfigFieldsForTest(contributionLimitConfig, {
       topic_recommendation_plus_short_limit: 1,
     })
-    await insertLegacyContributionAdmissionConsumptionForTest({
+    await insertContributionAdmissionConsumptionForTest({
       actorId: user.id,
       source: 'topic_recommendation',
     })
