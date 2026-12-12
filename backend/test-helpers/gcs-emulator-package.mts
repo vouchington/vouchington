@@ -22,6 +22,7 @@ export const FAKE_GCS_SERVER_PACKAGE = {
 } as const
 
 const DOWNLOAD_DEADLINE_MS = 180_000
+const DOWNLOAD_ATTEMPT_TIMEOUT_MS = 30_000
 type PackagePlatform = keyof typeof FAKE_GCS_SERVER_PACKAGE.sha256
 
 const repoRoot = resolve(import.meta.dirname, '..', '..')
@@ -88,11 +89,12 @@ export async function downloadFakeGcsArchive(
   archive: string,
   dispatcher: Dispatcher,
 ): Promise<void> {
-  const signal = AbortSignal.timeout(DOWNLOAD_DEADLINE_MS)
+  const deadline = AbortSignal.timeout(DOWNLOAD_DEADLINE_MS)
   const maxAttempts = 3
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let status: number | undefined
     try {
+      const signal = AbortSignal.any([deadline, AbortSignal.timeout(DOWNLOAD_ATTEMPT_TIMEOUT_MS)])
       const response = await undiciFetch(url, { dispatcher, signal })
       status = response.status
       if (!response.ok || !response.body) {
@@ -103,8 +105,13 @@ export async function downloadFakeGcsArchive(
       return
     } catch (err) {
       // A connection can also drop while streaming a successful response.
-      const retryable = status === undefined || status >= 500 || (status >= 200 && status < 300)
-      if (!retryable || attempt === maxAttempts || signal.aborted) {
+      const retryable =
+        status === undefined ||
+        status === 408 ||
+        status === 429 ||
+        status >= 500 ||
+        (status >= 200 && status < 300)
+      if (!retryable || attempt === maxAttempts || deadline.aborted) {
         throw new Error(`fake-gcs-server download failed: ${status ?? 'network error'} ${url}`, {
           cause: err,
         })
