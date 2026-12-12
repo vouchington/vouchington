@@ -1,5 +1,4 @@
 import { requireVertexEnvironment, VERTEX_API_BASE_URL } from '@modules/vertex'
-import { GEMINI_EMBEDDING_2_MODEL_ID } from '@services/embeddings/config'
 import { googleRequest } from './google-http.mts'
 
 export type VertexBatch = {
@@ -25,6 +24,7 @@ export async function createVertexBatch(
   batchId: string,
   inputUri: string,
   outputUri: string,
+  model: string,
 ): Promise<VertexBatch> {
   const project = requireVertexEnvironment('VERTEX_PROJECT_ID')
   const response = await googleRequest(
@@ -34,7 +34,7 @@ export async function createVertexBatch(
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         displayName: `voucha-${batchId}`,
-        model: `publishers/google/models/${GEMINI_EMBEDDING_2_MODEL_ID}`,
+        model: `publishers/google/models/${model}`,
         inputConfig: { instancesFormat: 'jsonl', gcsSource: { uris: [inputUri] } },
         outputConfig: {
           predictionsFormat: 'jsonl',

@@ -1,0 +1,3 @@
+{"key":"failed","status":"Bad Request","response":{}}
+{"key":"bad-answer","status":"","response":{"usageMetadata":{"promptTokenCount":5,"candidatesTokenCount":2},"candidates":[{"finishReason":"STOP","content":{"role":"model","parts":[{"text":"{}"}]}}]}}
+{"key":"ok","status":"","response":{"usageMetadata":{"promptTokenCount":6,"candidatesTokenCount":3},"candidates":[{"finishReason":"STOP","content":{"role":"model","parts":[{"text":"{\"match\":true}"}]}}]}}
