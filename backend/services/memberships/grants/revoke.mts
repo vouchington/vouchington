@@ -1,4 +1,5 @@
-import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
+import { beginBoundedTransaction, type QueryExecutor } from '@data-stores/psql'
+import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
 import { registerEntitlementEffectsAfterCommit } from '../entitlement-effects-after-commit.mts'
 import { recordMembershipChange } from '../changes.mts'
@@ -29,7 +30,24 @@ export async function revokeMembershipGrant(
   const revocationReason = reason.trim()
   if (revocationReason.length < 1 || revocationReason.length > 1000)
     throw new RangeError('Revocation reason must be 1-1000 characters')
-  await using query = await beginTransaction()
+  try {
+    return await runRevocation(currentUserId, grantId, revocationReason)
+  } catch (err) {
+    if (err instanceof Error && 'code' in err && err.code === '55P03')
+      throw createHttpError(409, 'The membership grant is being updated. Try again.', {
+        code: 'MEMBERSHIP_GRANT_BUSY',
+        cause: err,
+      })
+    throw err
+  }
+}
+
+async function runRevocation(currentUserId: string, grantId: string, revocationReason: string) {
+  // Let the two-second lock timeout fire before the statement deadline.
+  await using query = await beginBoundedTransaction({
+    connectionTimeoutMs: 2_000,
+    statementTimeoutMs: 3_000,
+  })
   const outcome = await revokeGrantInTransaction(currentUserId, grantId, revocationReason, query)
   if (
     outcome.expired > 0 ||
@@ -57,7 +75,8 @@ async function revokeGrantInTransaction(
   const userId = (userRows[0] as { user_id: string } | undefined)?.user_id
   if (!userId) return { expired: 0, kind: 'result', result: null }
   const { expired } = await expireElapsedMemberships(userId, query, { includeCoveredGrant: true })
-  // lock-reason: prevents: account erasure revoking the grant between reading its revocation state and recording the administrator revocation; writer: terminateRetainedMembershipGrants
+  // lock-reason: prevents: account erasure revoking the grant between reading its revocation state and recording the administrator revocation; writer: terminateRetainedMembershipGrants and family fallback restore and reprojection.
+  // FOR UPDATE must conflict with the fallback foreign key’s key-share lock so fallback cannot restore a revoked grant.
   const { rows } = await query(sql`/* revokeMembershipGrant: lock grant */
     SELECT grant_row.id, grant_row.user_id, grant_row.membership_source_id,
       grant_row.membership_product_id, grant_row.revoked_at,

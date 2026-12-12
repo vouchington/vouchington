@@ -23,6 +23,7 @@ import {
   buildApiErrorEnvelope,
   normalizeErrorForLogging,
 } from '@vouchington/server-utils/api-errors'
+import { MembershipGrantConflict } from '@services/memberships'
 import { isBotChallengeRequiredError } from './bot-challenge.mts'
 
 type HttpListener = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
@@ -113,7 +114,9 @@ app.errorHandler((ctx, error: unknown) => {
     ctx.set('Retry-After', String(retryAfterSeconds))
   }
   ctx.setStatus(status)
-  if (isBotChallengeRequiredError(error)) {
+  if (error instanceof MembershipGrantConflict) {
+    ctx.json({ ...body, details: error.details })
+  } else if (isBotChallengeRequiredError(error)) {
     ctx.json({ ...body, action: error.action })
   } else if (status === 429 && contributionRetryCodes.has(body.code ?? '')) {
     ctx.json({

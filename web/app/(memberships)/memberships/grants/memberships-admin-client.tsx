@@ -20,6 +20,20 @@ export default function MembershipsAdminPage() {
   const [state, dispatch] = useReducer(membershipGrantReducer, initialMembershipGrantState)
   const latestPlanRef = useRef('') // discard stale fetchPlans responses
 
+  function conflictMessage(data: unknown) {
+    const details = data && typeof data === 'object' && 'details' in data ? data.details : null
+    if (details && typeof details === 'object' && 'kind' in details) {
+      if (details.kind === 'paid_subscription') return t('shared.membershipGrantPaidConflict')
+      if (
+        details.kind === 'staff_grant' &&
+        'grant_id' in details &&
+        typeof details.grant_id === 'string'
+      )
+        return t('shared.membershipGrantStaffConflict', { id: details.grant_id })
+    }
+    return t('shared.membershipGrantConflict')
+  }
+
   async function handlePlanChange(selectedPlan: string) {
     latestPlanRef.current = selectedPlan
     dispatch({ plan: selectedPlan, skuId: '', skuOptions: [], errorMessage: '' })
@@ -61,7 +75,7 @@ export default function MembershipsAdminPage() {
       dispatch({
         errorMessage:
           err instanceof ApiError && err.code === 'MEMBERSHIP_GRANT_CONFLICT'
-            ? t('shared.membershipGrantConflict')
+            ? conflictMessage(err.data)
             : err instanceof Error
               ? err.message
               : t('extracted.grants.membershipsAdminClient.unknownError_2c3d4e5f'),

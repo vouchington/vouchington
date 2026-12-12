@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
+  withTestMembershipGrantLocked,
   createTestAdminGrantMembership,
   createTestSku,
   createTestUser,
@@ -17,6 +18,25 @@ import { getMembershipByUserId, getMembershipHistory } from '../get.mts'
 import { CompletedMembershipGrantError, revokeMembershipGrant } from './revoke.mts'
 
 describe('revokeMembershipGrant', () => {
+  it('returns a retryable conflict when the grant row stays locked', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const member = await createTestUser()
+    const sku = await createTestSku({ plan: 'plus' })
+    const { grantId } = await activeGrant(admin, member, sku)
+    await withTestMembershipGrantLocked(grantId, async () => {
+      await expect(
+        revokeMembershipGrant(admin.id, grantId, 'incorrect grant'),
+      ).rejects.toMatchObject({
+        statusCode: 409,
+        code: 'MEMBERSHIP_GRANT_BUSY',
+        cause: { code: '55P03' },
+      })
+    })
+    await expect(
+      revokeMembershipGrant(admin.id, grantId, 'incorrect grant'),
+    ).resolves.toMatchObject({ alreadyRevoked: false })
+  })
+
   it.each([
     ['empty', ''],
     ['reason longer than 1000 characters', 'x'.repeat(1001)],

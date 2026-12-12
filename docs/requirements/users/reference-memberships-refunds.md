@@ -66,7 +66,7 @@ Administrators can grant memberships without Stripe billing. Admin grants:
 
 - Have an explicit, bounded duration
 - Activate immediately if the user has no active membership
-- Return HTTP 409 (`MEMBERSHIP_GRANT_CONFLICT`) without creating a grant if the user already has an active membership. Staff can try again when it ends or revoke an existing grant first.
+- Return HTTP 409 (`MEMBERSHIP_GRANT_CONFLICT`) without creating a grant if the user already has an active membership. For a staff grant, the response includes the grant ID so staff can revoke it or wait for expiry. For a paid subscription, staff must wait until it ends.
 - Family coverage does not pause a staff grant’s clock. If coverage lapses while the grant still has time left, a new grant returns HTTP 409 (`MEMBERSHIP_GRANT_CONFLICT`) and leaves the old grant intact. Staff can revoke the covered grant to forfeit its unused time and issue a new one, or wait for it to expire.
 - Keep their unused time when a paid plan pauses them. The remaining time resumes when paid access ends.
 - Record each activation and revocation in the audit log

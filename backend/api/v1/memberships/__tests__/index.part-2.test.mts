@@ -175,7 +175,10 @@ describe('index', () => {
       const first = await request.post('/api/v1/membership-grants').send(body).expect(201)
       const second = await request.post('/api/v1/membership-grants').send(body).expect(409)
 
-      expect(second.body).toMatchObject({ code: 'MEMBERSHIP_GRANT_CONFLICT' })
+      expect(second.body).toMatchObject({
+        code: 'MEMBERSHIP_GRANT_CONFLICT',
+        details: { kind: 'staff_grant', grant_id: first.body.grant.id },
+      })
       await expect(getTestGrantQueue(member.id)).resolves.toMatchObject({
         grant_ids: [first.body.grant.id],
         active_grant_ids: [first.body.grant.id],
@@ -199,7 +202,10 @@ describe('index', () => {
         .send({ user_id: otherUser.id, plan: 'pro', sku_id: sku.id, duration_days: 30 })
         .expect(409)
 
-      expect(response.body).toMatchObject({ code: 'MEMBERSHIP_GRANT_CONFLICT' })
+      expect(response.body).toMatchObject({
+        code: 'MEMBERSHIP_GRANT_CONFLICT',
+        details: { kind: 'paid_subscription' },
+      })
       await expect(getTestGrantQueue(otherUser.id)).resolves.toMatchObject({
         grant_ids: null,
         open_activation_count: 0,

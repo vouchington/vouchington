@@ -6738,6 +6738,8 @@
 {"descriptor":null,"id":"copy.shared.hackerNews.seenOnHeading"},
 {"descriptor":null,"id":"copy.shared.hackerNews.storySummary"},
 {"descriptor":null,"id":"copy.shared.membershipGrantConflict"},
+{"descriptor":null,"id":"copy.shared.membershipGrantPaidConflict"},
+{"descriptor":null,"id":"copy.shared.membershipGrantStaffConflict"},
 {"descriptor":null,"id":"copy.shared.membershipRefundLimit"},
 {"descriptor":null,"id":"copy.shared.moderation.deletedCommunity"},
 {"descriptor":null,"id":"copy.shared.moderation.deletedContent"},

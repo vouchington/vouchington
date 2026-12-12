@@ -89,7 +89,10 @@ describe('administrator grant conflicts', () => {
     const conflict = { statusCode: 409, code: 'MEMBERSHIP_GRANT_CONFLICT' }
     await expect(issue()).rejects.toMatchObject(conflict)
     await updateTestMembershipExpiresAtRelativeToDatabaseNow(family.id, -60_000)
-    await expect(issue()).rejects.toMatchObject(conflict)
+    await expect(issue()).rejects.toMatchObject({
+      ...conflict,
+      details: { kind: 'staff_grant', grant_id: coveredGrantId },
+    })
     await expect(getTestMembershipGrant(coveredGrantId!)).resolves.toMatchObject({
       activation_ended_at: null,
       revoked_at: null,
