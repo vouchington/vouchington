@@ -1,4 +1,10 @@
-import type { PoolClient, QueryMethod, TransactionQuery, WriteQueryMethod } from './types.mts'
+import type {
+  PoolClient,
+  QueryExecutor,
+  QueryMethod,
+  TransactionQuery,
+  WriteQueryMethod,
+} from './types.mts'
 import {
   createBoundedCursorApi,
   resolveCursorOptionsFromQueryOptions,
@@ -57,6 +63,16 @@ export const jobSerializationPool = new Pool({
   max: poolConfiguration.advisoryLockMax,
 })
 jobSerializationPool.on('error', onError)
+// Admission holds a writer while checking committed lease state. Keep these short,
+// independent updates off the writer pool so saturated admissions cannot wait on themselves.
+const admissionLeaseMax = 2
+const admissionLeasePool = new Pool({
+  ...poolConfiguration.common,
+  connectionString,
+  max: admissionLeaseMax,
+})
+admissionLeasePool.on('error', onError)
+
 const runtimeQuery = normalizeTopicReferenceQuery(psql.query)
 const runtimeRead = normalizeTopicReferenceQuery(psql.read)
 const runtimeWrite = normalizeTopicReferenceQuery(psql.write)
@@ -93,15 +109,19 @@ export const write: WriteQueryMethod = (input, valuesOrOptions, options) =>
     }
   })
 
+export const writeAdmissionLease: QueryExecutor = (input, values) =>
+  write(input, values, { client: admissionLeasePool })
+
 export const { createAsyncGeneratorFromCursor, executeHandlerWithCursorInBatches } =
   createBoundedCursorApi(psql)
 export { resolveCursorOptionsFromQueryOptions }
 export const close: Psql['close'] = async () => {
-  await Promise.all([psql.close(), jobSerializationPool.end()])
+  await Promise.all([psql.close(), jobSerializationPool.end(), admissionLeasePool.end()])
 }
 
 // Created when this module loads; the sampler no-ops while analytics is disabled.
 startPoolStatsTelemetry({
+  'admission-lease': { pool: admissionLeasePool, max: admissionLeaseMax },
   write: { pool: psql.writePool, max: poolConfiguration.writeMax },
   read: { pool: psql.readPool, max: poolConfiguration.readMax },
   'advisory-lock': { pool: psql.advisoryLockPool, max: poolConfiguration.advisoryLockMax },

@@ -4,7 +4,7 @@ import { emitAnalytics } from './analytics-emit.mts'
 
 const DEFAULT_INTERVAL_MS = 60_000
 
-type PoolName = 'advisory-lock' | 'job-serialization' | 'read' | 'write'
+type PoolName = 'admission-lease' | 'advisory-lock' | 'job-serialization' | 'read' | 'write'
 type SamplerPools = Parameters<typeof createPoolStatsSampler>[0]['pools']
 
 /** One `pg_pool_stats` gauge record per pool, all stamped with the same sample time. */

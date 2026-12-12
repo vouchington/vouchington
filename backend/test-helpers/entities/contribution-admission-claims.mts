@@ -42,3 +42,20 @@ export async function getContributionAdmissionClaimExpiryForTest(input: {
     WHERE r.actor_user_id = ${input.actorId} AND r.idempotency_key = ${input.idempotencyKey}`)
   return result.rows[0]?.lease_expires_at ?? null
 }
+
+export async function getContributionAdmissionClaimForTest(
+  query: TransactionQuery,
+  input: { actorId: string; idempotencyKey: string },
+) {
+  const result = await query<{
+    reservation_id: string
+    lease_token: string
+  }>(sql`/* getContributionAdmissionClaimForTest */
+    SELECT c.reservation_id, c.lease_token
+    FROM post_admission_claims c
+    JOIN post_admission_reservations r ON r.id = c.reservation_id
+    WHERE r.actor_user_id = ${input.actorId} AND r.idempotency_key = ${input.idempotencyKey}`)
+  const claim = result.rows[0]
+  if (!claim) throw new Error('Expected a claimed admission')
+  return claim
+}
