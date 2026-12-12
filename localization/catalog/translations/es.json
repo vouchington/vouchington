@@ -6626,6 +6626,7 @@
 {"id":"copy.settings.membership.activation.title","value":"Pago recibido"},
 {"id":"copy.settings.notificationSettings.loadError","value":"No se pudieron actualizar tus ajustes de notificaciones. Se muestran tus ajustes guardados."},
 {"id":"copy.settings.notificationSettings.loadErrorFallback","value":"No se pudieron cargar los ajustes de notificaciones"},
+{"id":"copy.settings.notificationSettings.manageSeriesSubscriptions","value":"Gestionar suscripciones a series de experiencias"},
 {"id":"copy.settings.passkeyLimit","value":"Puedes guardar hasta 10 claves de acceso. Elimina una antes de añadir otra."},
 {"id":"copy.shared.accountType.aiAgent","value":"Agente de IA"},
 {"id":"copy.shared.accountType.official","value":"Oficial"},

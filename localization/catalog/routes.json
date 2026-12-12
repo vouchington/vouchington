@@ -40801,6 +40801,7 @@
 {"alias":"extracted.my.settingsRoutes.yourData_0fdcada4","consumer":"web","pattern":"/my/notification-settings"},
 {"alias":"settings.notificationSettings.loadError","consumer":"web","pattern":"/my/notification-settings"},
 {"alias":"settings.notificationSettings.loadErrorFallback","consumer":"web","pattern":"/my/notification-settings"},
+{"alias":"settings.notificationSettings.manageSeriesSubscriptions","consumer":"web","pattern":"/my/notification-settings"},
 {"alias":"settings.notificationSettings.retry","consumer":"web","pattern":"/my/notification-settings"},
 {"alias":"extracted.asides.aboutVouchaAside.aboutVoucha_693dc277","consumer":"web","pattern":"/my/notifications"},
 {"alias":"extracted.asides.aboutVouchaAside.realDataFromRealPeopleBrowse_94b6ed2c","consumer":"web","pattern":"/my/notifications"},

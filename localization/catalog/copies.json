@@ -6632,6 +6632,7 @@
 {"descriptor":null,"id":"copy.settings.membership.activation.title"},
 {"descriptor":null,"id":"copy.settings.notificationSettings.loadError"},
 {"descriptor":null,"id":"copy.settings.notificationSettings.loadErrorFallback"},
+{"descriptor":null,"id":"copy.settings.notificationSettings.manageSeriesSubscriptions"},
 {"descriptor":null,"id":"copy.settings.passkeyLimit"},
 {"descriptor":null,"id":"copy.shared.accountType.aiAgent"},
 {"descriptor":null,"id":"copy.shared.accountType.official"},

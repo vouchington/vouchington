@@ -9822,6 +9822,7 @@
 {"alias":"settings.membership.activation.title","consumer":"web","copyId":"copy.settings.membership.activation.title"},
 {"alias":"settings.notificationSettings.loadError","consumer":"web","copyId":"copy.settings.notificationSettings.loadError"},
 {"alias":"settings.notificationSettings.loadErrorFallback","consumer":"web","copyId":"copy.settings.notificationSettings.loadErrorFallback"},
+{"alias":"settings.notificationSettings.manageSeriesSubscriptions","consumer":"web","copyId":"copy.settings.notificationSettings.manageSeriesSubscriptions"},
 {"alias":"settings.notificationSettings.retry","consumer":"web","copyId":"copy.extracted.contactid.adminSupportContactDetailClient.retry_942087cc"},
 {"alias":"settings.oauthApps.redirectUriErrors.duplicate","consumer":"web","copyId":"copy.my.oauthAppsManager.redirectUriErrors.duplicate"},
 {"alias":"settings.oauthApps.redirectUriErrors.invalidCount","consumer":"web","copyId":"copy.my.oauthAppsManager.redirectUriErrors.invalidCount"},

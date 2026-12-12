@@ -6626,6 +6626,7 @@
 {"id":"copy.settings.membership.activation.title","value":"Paiement reçu"},
 {"id":"copy.settings.notificationSettings.loadError","value":"Nous n’avons pas pu actualiser vos paramètres de notification. Vos paramètres enregistrés sont affichés."},
 {"id":"copy.settings.notificationSettings.loadErrorFallback","value":"Échec du chargement des paramètres de notification"},
+{"id":"copy.settings.notificationSettings.manageSeriesSubscriptions","value":"Gérer les abonnements aux séries d’expériences"},
 {"id":"copy.settings.passkeyLimit","value":"Vous pouvez enregistrer jusqu’à 10 clés d’accès. Supprimez-en une avant d’en ajouter une autre."},
 {"id":"copy.shared.accountType.aiAgent","value":"Agent IA"},
 {"id":"copy.shared.accountType.official","value":"Officiel"},

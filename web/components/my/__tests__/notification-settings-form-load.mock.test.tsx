@@ -65,6 +65,14 @@ describe('NotificationSettingsForm loading', () => {
     vi.clearAllMocks()
   })
 
+  it('links to experience series subscriptions from notification settings', async () => {
+    vi.mocked(getMyEmailPreferences).mockResolvedValueOnce(response())
+    renderForm()
+    expect(
+      await screen.findByRole('link', { name: 'Manage experience series subscriptions' }),
+    ).toHaveAttribute('href', '/my/posts/following')
+  })
+
   it('keeps server settings visible and retries when the client refresh fails', async () => {
     vi.mocked(getMyEmailPreferences)
       .mockRejectedValueOnce(new Error('network'))

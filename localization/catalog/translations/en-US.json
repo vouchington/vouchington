@@ -6632,6 +6632,7 @@
 {"id":"copy.settings.membership.activation.title","value":"Payment received"},
 {"id":"copy.settings.notificationSettings.loadError","value":"We could not refresh your notification settings. Your saved settings are shown."},
 {"id":"copy.settings.notificationSettings.loadErrorFallback","value":"Failed to load notification settings"},
+{"id":"copy.settings.notificationSettings.manageSeriesSubscriptions","value":"Manage experience series subscriptions"},
 {"id":"copy.settings.passkeyLimit","value":"You can save up to 10 passkeys. Remove one before adding another."},
 {"id":"copy.shared.accountType.aiAgent","value":"AI Agent"},
 {"id":"copy.shared.accountType.official","value":"Official"},
