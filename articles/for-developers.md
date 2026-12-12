@@ -80,8 +80,8 @@ If the standard exists and works, use it. Don't reinvent protocols. Don't build 
 
 Beyond using the platform as consumers (hardware and AI tool decisions are the most common), developers engage with Voucha in specific ways:
 
-- **Contribute to AI tool data** — Developer-specific tools (IDEs, hosting platforms, CI/CD, monitoring) benefit from structured experiences and comparison reviews from actual practitioners
-- **Build on the API** — Integrate structured consumer data into your own projects
+- **Share an experience with a tool.** Describe what you tried and what happened in a free-form post. Use a review to explain whether you recommend the tool.
+- **Build a topic summary.** Show the count for each reported outcome and list free-form reports separately.
 - **Consume RSS feeds** — Follow topics and contributors through standard feed readers
 - **Study the patterns** — The trust-weighted, structured-data approach to aggregating reviews is an interesting engineering problem with applications well beyond product reviews
 
