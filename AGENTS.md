@@ -5,7 +5,8 @@
   canonical schema together and remove replaced paths. Keep external protocols, security key
   rotation, exact replay envelopes where those contracts actually require them, and fresh-bootstrap
   safety. Native clients are prelaunch too: API changes need not stay compatible with them, and
-  they catch up after the API changes.
+  they catch up after the API changes. Add fields, codes and copy with pending native claims
+  ([parity matrix](docs/requirements/CLIENT-PARITY-MATRIX.md)).
 - Non-main databases and Valkey are disposable; main's shared database is guarded.
 - Tests and Playwright seeds create at most 100 rows of any one kind (items, story members,
   followers); that covers pagination. To test a cap or boundary, lower the cap in the test with a
