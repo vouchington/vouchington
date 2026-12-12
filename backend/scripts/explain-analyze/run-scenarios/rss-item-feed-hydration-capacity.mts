@@ -52,6 +52,11 @@ export async function runRssItemFeedHydrationCapacityScenario(): Promise<void> {
         relation: 'rss_feed_item_guids',
         max: Math.ceil(inputCount * 1.2),
       },
+      {
+        kind: 'boundedIndexRead',
+        relation: 'rss_feed_item_guids',
+        index: 'rss_feed_item_guids_pkey',
+      },
     ],
   })
   await runAndCapture(

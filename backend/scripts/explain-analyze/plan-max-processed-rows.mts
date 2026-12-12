@@ -9,6 +9,26 @@ import type { PlanExpectation } from './plan-expectations.mts'
 
 type MaxProcessedRows = Extract<PlanExpectation, { kind: 'maxProcessedRows' }>
 type UsesIndexes = Extract<PlanExpectation, { kind: 'usesIndexes' }>
+type BoundedIndexRead = Extract<PlanExpectation, { kind: 'boundedIndexRead' }>
+
+/** Require every read of the relation to use the named index with an index condition. */
+export function assertBoundedIndexRead(
+  result: ExplainResult,
+  nodes: readonly PlanNode[],
+  { relation, index }: BoundedIndexRead,
+): void {
+  const reads = nodes.filter(node => baseRelationName(node) === relation)
+  if (
+    reads.length === 0 ||
+    reads.some(
+      node =>
+        (node['Node Type'] !== 'Index Scan' && node['Node Type'] !== 'Index Only Scan') ||
+        !planNodeUsesIndex(node, index) ||
+        !node['Index Cond'],
+    )
+  )
+    throw new Error(`${result.name} must read ${relation} through constrained scans of ${index}`)
+}
 
 /** Caps the rows read from one relation, optionally only in the capture at `captureIndex`. */
 export function assertMaxProcessedRows(

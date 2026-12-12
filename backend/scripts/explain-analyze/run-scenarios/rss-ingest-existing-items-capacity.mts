@@ -73,6 +73,11 @@ export async function runRssIngestExistingItemsCapacity(): Promise<void> {
       },
       expectations: [
         { kind: 'maxProcessedRows', relation: 'rss_feed_item_guids', max: chunkSize },
+        {
+          kind: 'boundedIndexRead',
+          relation: 'rss_feed_item_guids',
+          index: 'rss_feed_item_guids_url_hostname_id_guid_id_key',
+        },
         { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: chunkSize },
         { kind: 'maxProcessedRows', relation: 'rss_feed_item_sources', max: chunkSize * 2 },
         { kind: 'maxProcessedRows', relation: 'rss_feeds', max: chunkSize },
