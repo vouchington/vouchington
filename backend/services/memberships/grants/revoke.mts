@@ -66,9 +66,11 @@ async function revokeGrantInTransaction(
   | { expired: number; kind: 'completed' }
   | { expired: number; kind: 'result'; result: RevokedMembershipGrant | null }
 > {
-  // Let the lock timeout fire before the statement deadline. Both settings are transaction-local.
+  // Leave time for a lock conflict before shorter statement deadlines. Zero means no deadline.
   const { rows: userRows } = await query(sql`/* revokeMembershipGrant: find user */
-    SELECT user_id, set_config('lock_timeout', '2s', true), set_config('statement_timeout', '3s', true)
+    SELECT user_id, set_config('lock_timeout',
+      GREATEST(1, LEAST(2000, (EXTRACT(EPOCH FROM
+        NULLIF(current_setting('statement_timeout')::interval, INTERVAL '0')) * 750)::integer))::text, true)
     FROM membership_grants WHERE id = ${grantId}`)
   const userId = (userRows[0] as { user_id: string } | undefined)?.user_id
   if (!userId) return { expired: 0, kind: 'result', result: null }
