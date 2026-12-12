@@ -104,10 +104,21 @@ describe('daily AI spend-cap coordination with real GlideMQ', () => {
     await disableSpendCapForTest()
     const queued = await ai_agents.add('report-judgement', {} as AIAgentJobData, {
       delay: 60 * 60 * 1000,
+      jobId: randomUUID(),
     })
     if (!queued) throw new Error('Expected the delayed spend-cap job')
     try {
       const registration = await registerSpendCapDelayedJob(queued, day)
+      expect(registration.accepted).toBe(true)
+      await expect(queued.getState()).resolves.toBe('delayed')
+      const eventsKey = `${workerQueuePrefix ?? 'glide'}:{${ai_agents.name}}:events`
+      const tail = await workerQueueCommandClient.xrevrange(
+        eventsKey,
+        { value: '+' },
+        { value: '-' },
+        { count: 1 },
+      )
+      const lastEventId = Object.keys(tail ?? {})[0] ?? '0-0'
       const job = {
         data: { day, generation: registration.generation },
         moveToDelayed: async () => undefined,
@@ -117,7 +128,18 @@ describe('daily AI spend-cap coordination with real GlideMQ', () => {
       await expect(processSpendCapRecheckJob(job)).resolves.toBeUndefined()
 
       await expect(workerQueueCommandClient.hlen(registryKey)).resolves.toBe(0)
-      await expect(queued.getState()).resolves.toBe('prioritized')
+      // The release script records the delay being cleared even if another worker has
+      // already advanced the job from prioritized to waiting.
+      const events = await workerQueueCommandClient.xrange(
+        eventsKey,
+        { value: lastEventId, isInclusive: false },
+        { value: '+' },
+      )
+      expect(Object.values(events ?? {}).map(fields => Object.fromEntries(fields))).toContainEqual({
+        event: 'delay-changed',
+        jobId: queued.id,
+        delay: '0',
+      })
     } finally {
       await workerQueueCommandClient.unlink([registryKey])
       await queued.remove().catch(() => undefined)
