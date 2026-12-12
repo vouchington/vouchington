@@ -1,3 +1,4 @@
+import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
 import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { configure, render } from '@testing-library/react'
 import Link from 'next/link'
@@ -5,7 +6,6 @@ import { vi } from 'vitest'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { AuthProvider } from '@/lib/auth/auth-provider'
 import { toClientAuthUser } from '@/lib/auth/client-auth-user'
-import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
 import type { User } from '@/types/user'
 
 configure({ testIdAttribute: 'data-pw' })
