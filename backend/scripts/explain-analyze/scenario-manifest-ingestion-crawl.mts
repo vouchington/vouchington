@@ -52,9 +52,7 @@ export const INGESTION_CRAWL_SCENARIO_IDS: readonly string[] = [
   'mv-platform-stats-refresh',
   'mv-trending-rss-feeds-refresh',
   'mv-trending-communities-refresh',
-  'mv-revenue-changes-refresh',
   'mv-community-search-counts-refresh',
-  'mv-revenue-memberships-refresh',
   'mv-trending-topics-refresh',
   ...INGESTION_PAGE_SCENARIO_IDS,
 ]

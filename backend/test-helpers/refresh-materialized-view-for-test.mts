@@ -66,16 +66,6 @@ function refreshQueryForView(viewName: string): (client: PoolClient) => Promise<
         client.query(
           '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_trending_topics"',
         )
-    case 'mv_revenue_memberships':
-      return (client: PoolClient) =>
-        client.query(
-          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_revenue_memberships"',
-        )
-    case 'mv_revenue_changes':
-      return (client: PoolClient) =>
-        client.query(
-          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_revenue_changes"',
-        )
     default:
       throw new Error(`Invalid materialized view: ${viewName}`)
   }

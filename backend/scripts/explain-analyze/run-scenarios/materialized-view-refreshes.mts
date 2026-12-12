@@ -32,8 +32,7 @@ export async function runMaterializedViewRefreshScenarios(): Promise<void> {
     if (!definition) throw new Error(`Missing materialized view ${view}`)
     await runAndCapture(scenarioId, async () => {
       const result = await read(`/* ${scenarioId} */ ${definition}`)
-      if (result.rows.length === 0 && view !== 'mv_revenue_changes')
-        throw new Error(`Empty ${view} defining query`)
+      if (result.rows.length === 0) throw new Error(`Empty ${view} defining query`)
       if (
         view === 'mv_top_hashtags' &&
         !result.rows.some(
@@ -118,18 +117,5 @@ function registerMaterializedViewContracts(): void {
       'relation__rss_feed_item__category__topic',
     ].map(relation => ({ kind: 'maxProcessedRows' as const, relation, max: 200000 })),
     crossPartition: { relation__post__category__topic: TREND_WINDOW },
-  })
-  registerScenarioContract('mv-revenue-memberships-refresh', {
-    expectations: [
-      { kind: 'maxProcessedRows', relation: 'memberships', max: 1000 },
-      { kind: 'maxProcessedRows', relation: 'membership_source_states', max: 1000 },
-    ],
-  })
-  registerScenarioContract('mv-revenue-changes-refresh', {
-    crossPartition: {
-      membership_changes: 'The all-time revenue change rollup counts all retained history.',
-    },
-    expectations: [{ kind: 'maxProcessedRows', relation: 'membership_changes', max: 3000 }],
-    seededRows: { membership_changes: 1 },
   })
 }
