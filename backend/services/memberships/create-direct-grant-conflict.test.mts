@@ -12,7 +12,7 @@ import {
 } from '@voucha/test-helpers'
 import { updateTestMembershipExpiresAtRelativeToDatabaseNow } from '@voucha/test-helpers/entities/membership-expiry'
 import { createMembership, grantMembership } from './create.mts'
-import { revokeMembershipGrant } from './grants/revoke.mts'
+import { CompletedMembershipGrantError, revokeMembershipGrant } from './grants/revoke.mts'
 import { getMembershipByUserId } from './get.mts'
 
 describe('administrator grant conflicts', () => {
@@ -23,7 +23,7 @@ describe('administrator grant conflicts', () => {
     const covered = await createTestMembership({
       user_id: user.id,
       stripe_subscription_id: null,
-      effective_at: new Date(Date.now() - 2 * 86_400_000),
+      effective_at: new Date(Date.now() - (scenario === 'elapsed' ? 367 : 2) * 86_400_000),
     })
     const [coveredGrantId] = (await getTestGrantQueue(user.id)).grant_ids
     await endTestMembershipProjection(covered.id)
@@ -36,8 +36,27 @@ describe('administrator grant conflicts', () => {
       membershipProviderProductId: sku.membership_provider_product_id,
       userId: user.id,
     })
-    return { admin, user, sku, family, coveredGrantId }
+    return { admin, user, sku, family, coveredGrantId, covered }
   }
+  it('expires a spent covered grant at its deadline and rejects revocation', async () => {
+    const { admin, user, family, coveredGrantId, covered } =
+      await coverGrantWithFamilyAccess('elapsed')
+    const deadline = (await getTestMembershipRaw(covered.id))!.expires_at
+    expect(deadline).toBeInstanceOf(Date)
+    await expect(
+      revokeMembershipGrant(admin.id, coveredGrantId!, 'too late'),
+    ).rejects.toBeInstanceOf(CompletedMembershipGrantError)
+    await expect(getTestMembershipGrant(coveredGrantId!)).resolves.toMatchObject({
+      activation_ended_at: deadline,
+      source_expired_at: deadline,
+      revoked_at: null,
+    })
+    await expect(getMembershipByUserId(user.id)).resolves.toMatchObject({
+      id: family.id,
+      status: 'active',
+    })
+  })
+
   it('revokes a covered grant without ending family access', async () => {
     const { admin, user, family, coveredGrantId } = await coverGrantWithFamilyAccess('remaining')
     await revokeMembershipGrant(admin.id, coveredGrantId!, 'incorrect grant')

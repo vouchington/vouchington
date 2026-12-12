@@ -4,6 +4,7 @@ import { registerEntitlementEffectsAfterCommit } from '../entitlement-effects-af
 import { recordMembershipChange } from '../changes.mts'
 import { restoreFallbackAfterCurrentAccessEndsInTransaction } from '../fallback/restore-after-current-access-ends.mts'
 import { expireElapsedMemberships } from './expire-elapsed.mts'
+import { lockFamilyProjection } from './lock-family-projection.mts'
 import { closeActiveGrant } from './revoke-state.mts'
 
 export class CompletedMembershipGrantError extends Error {
@@ -56,7 +57,8 @@ async function revokeGrantInTransaction(
     SELECT user_id FROM membership_grants WHERE id = ${grantId}`)
   const userId = (userRows[0] as { user_id: string } | undefined)?.user_id
   if (!userId) return { expired: 0, kind: 'result', result: null }
-  const { expired } = await expireElapsedMemberships(userId, query)
+  await lockFamilyProjection(userId, query)
+  const { expired } = await expireElapsedMemberships(userId, query, { includeCoveredGrant: true })
   // lock-reason: prevents: account erasure revoking the grant between reading its revocation state and recording the administrator revocation; writer: terminateRetainedMembershipGrants
   const { rows } = await query(sql`/* revokeMembershipGrant: lock grant */
     SELECT grant_row.id, grant_row.user_id, grant_row.membership_source_id,
