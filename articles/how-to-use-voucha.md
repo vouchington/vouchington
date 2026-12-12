@@ -63,10 +63,10 @@ Open Experiences on a topic page. The summary counts outcomes such as approvals 
 
 ## Step 7: Submit Your First Experience
 
-1. Start an Experience post and choose the topic it concerns.
-2. If the topic offers a template, choose what you tried and the outcome. For example, you can report a credit card application and whether the issuer approved it.
-3. For a free-form report, describe the outcome in your own words.
-4. Add any context you’re comfortable sharing, then publish the post.
+1. Start an Experience post and choose a topic.
+2. If you’re reporting for a household member, select them under **Experience subject** before filling in the report. Changing the subject clears the report fields and any attached proof.
+3. If the topic offers a template, use **Report format** to choose between the template and a free-form experience. With a template, select what you tried and the outcome, then enter the date. For a free-form experience, describe the outcome in **What happened?**
+4. Write your post with any context you’re comfortable sharing. Proof is optional. Select **Post** to publish.
 
 ## Step 8: Create Your Landing Page
 
