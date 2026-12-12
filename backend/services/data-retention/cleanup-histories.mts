@@ -1,4 +1,8 @@
-import { readHistoryRetentionCursor } from './cleanup-history-cursor.mts'
+import type {
+  HistoryCursor,
+  HistoryCheckpoint,
+  HistoryCleanupOptions,
+} from './cleanup-history-cursor.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { reviewDisputeHistoryRetentionConfig } from './review-dispute-history-config.mts'
@@ -15,17 +19,7 @@ import {
 import { mutatePage } from './cleanup-histories-queries.mts'
 export type { HistoryKind } from './cleanup-histories-candidates.mts'
 export type HistoryCleanupResult = { scanned: number; changed: number; hasMore: boolean }
-export type HistoryCleanupOptions = {
-  kinds?: readonly HistoryKind[]
-  batchSize?: number
-  maxBatches: number
-  now?: Date
-  /** Isolates a test's synthetic UUIDv7 range without changing the production checkpoint. */
-  lowerBoundDate?: Date
-  upperBoundDate?: Date
-  /** Exercises the durable cursor inside a synthetic, owned range. */
-  persistentCursorForTest?: boolean
-}
+export type { HistoryCleanupOptions } from './cleanup-history-cursor.mts'
 
 /** Every family gets an independent persisted raw-row cursor and a fixed end for each pass. */
 export async function cleanupHistories(
@@ -68,6 +62,7 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   let testCursor: HistoryCursor = { cursorId: null, releasedAt: null }
   /* oxlint-disable no-await-in-loop -- each page commits its mutation with its checkpoint */
   for (let batch = 0; batch < maxBatches; batch++) {
+    // no-mistakes-disable-next-line query-reached-per-item: each bounded page commits its deletes and checkpoint before the next keyset read.
     const page = await cleanupHistoryPage(
       kind,
       batchSize,
@@ -87,8 +82,6 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   return { scanned, changed, hasMore }
 }
 
-type HistoryCursor = { cursorId: string | null; releasedAt: string | null }
-
 async function cleanupHistoryPage(
   kind: HistoryKind,
   batchSize: number,
@@ -105,25 +98,38 @@ async function cleanupHistoryPage(
   if (kind !== 'membership_lineage_bindings' && upperBoundId && upperBoundId < sweepCutoffId)
     sweepCutoffId = upperBoundId
   const referenceMonth = getHistoryReferenceMonth(kind, cutoff.now)
-  const monthly = referenceMonth !== null
   let sweepMonth = referenceMonth
   if (persistent) {
-    const checkpoint = await readHistoryRetentionCursor(transaction, kind)
+    await transaction(
+      `/* ensureHistoryRetentionCursor */
+       INSERT INTO history_retention_cursors (cleanup_name)
+       VALUES ($1::history_retention_cleanup_names) ON CONFLICT DO NOTHING`,
+      [kind],
+    )
+    const { rows } = await transaction<HistoryCheckpoint>(
+      `/* readHistoryRetentionCursor */
+       SELECT cursor_id, cursor_released_at::text, sweep_cutoff_id, is_sweep_complete,
+         sweep_reference_month_on::text AS sweep_reference_month_on
+       FROM history_retention_cursors
+       WHERE cleanup_name = $1::history_retention_cleanup_names`,
+      [kind],
+    )
+    const [checkpoint] = rows
+    if (!checkpoint) throw new Error(`${kind} history retention cursor is missing`)
     cursorId = checkpoint.cursor_id
     releasedAt = checkpoint.cursor_released_at
-    const sweepComplete = checkpoint.is_sweep_complete
-    if (
-      referenceMonth !== null &&
-      sweepComplete &&
-      checkpoint.sweep_reference_month_on === referenceMonth
-    ) {
+    const { is_sweep_complete: sweepComplete, sweep_reference_month_on: month } = checkpoint
+    if (referenceMonth !== null && sweepComplete && month === referenceMonth) {
       return { scanned: 0, changed: 0, hasMore: false, cursorId: null, releasedAt: null }
     }
-    if (!sweepComplete && checkpoint.sweep_reference_month_on) {
-      sweepMonth = checkpoint.sweep_reference_month_on
+    if (!sweepComplete && month) {
+      sweepMonth = month
     }
     const priorCutoffId = checkpoint.sweep_cutoff_id
-    if (priorCutoffId && (!sweepComplete || (!monthly && priorCutoffId > sweepCutoffId))) {
+    if (
+      priorCutoffId &&
+      (!sweepComplete || (referenceMonth === null && priorCutoffId > sweepCutoffId))
+    ) {
       sweepCutoffId = priorCutoffId
     }
   }
@@ -136,16 +142,16 @@ async function cleanupHistoryPage(
   const forwardBudget = batchSize - residual.length
   const rows =
     forwardBudget > 0
-      ? await listRawCandidates(
-          transaction,
+      ? await listRawCandidates({
+          query: transaction,
           kind,
           cursorId,
-          sweepCutoffId,
+          cutoffId: sweepCutoffId,
           lowerBoundId,
-          forwardBudget + 1,
+          limit: forwardBudget + 1,
           releasedAt,
           upperBoundId,
-        )
+        })
       : []
   const forwardIds = rows.slice(0, forwardBudget).map(row => row.id)
   const pageIds = [...residual.map(row => row.id), ...forwardIds]

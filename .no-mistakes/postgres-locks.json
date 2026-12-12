@@ -3580,18 +3580,6 @@
     },
     {
       "file": "backend/services/data-retention/cleanup-histories.mts",
-      "key": "072b05170872563947d16b609b5efd68#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/data-retention/cleanup-histories.mts",
-      "key": "8b26b8f2a5341a8786564b9194166033#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/data-retention/cleanup-histories.mts",
       "key": "f00802b8c3e6fbd364bed2fe44f5c34e#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
