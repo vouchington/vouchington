@@ -1,6 +1,7 @@
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { beginTransaction } from '@data-stores/psql'
+import { EMBEDDING_TABLES as embeddingTables } from '@services/embeddings/config'
 import { addEmbeddingHashesToBloomFilter } from '@services/embeddings/bloom-filter/bloom-filter'
 import { from as copyFrom } from 'pg-copy-streams'
 import type { BatchUpdateItem } from '@services/embeddings/batch/types'
@@ -9,7 +10,7 @@ import { updateBatchPostEmbeddings, updateBatchFeedItems } from './reconcile-exi
 import { csvEscape } from './csv.mts'
 
 // Crawl chunks use a composite key and their own batch writer.
-const EMBEDDING_TABLES = ['topics', 'posts', 'rss_feed_items'] as const
+const EMBEDDING_TABLES = embeddingTables.filter(table => table !== 'crawl_chunks')
 type EmbeddingTable = (typeof EMBEDDING_TABLES)[number]
 
 export async function applyBatchUpdates(
