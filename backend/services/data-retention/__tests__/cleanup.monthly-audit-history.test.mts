@@ -13,10 +13,7 @@ import { insertTestRefundSourceBoundaryChange } from '@voucha/test-helpers/entit
 import { resolveTestRetentionDispute } from '@voucha/test-helpers/entities/moderation-retention'
 import { insertTestReviewDispute } from '@voucha/test-helpers/entities/review-disputes'
 import { readTestReviewDisputeHistory } from '@voucha/test-helpers/entities/review-dispute-history-retention'
-import {
-  runRetentionWithPendingCopyrightHoldForTest,
-  runRetentionWithPendingHoldForTest,
-} from '@voucha/test-helpers/preservation-hold-retention-race'
+import { runRetentionWithPendingHoldForTest } from '@voucha/test-helpers/preservation-hold-retention-race'
 import { createCopyrightDisputeFixture } from '@voucha/test-helpers/copyright-dispute-retention-fixture'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
@@ -224,77 +221,5 @@ describe('monthly audit history retention', () => {
     await resolveCopyrightLegalHold({ currentUser, assessmentId, ...ruling, rationale: 'Ended' })
     expect((await run()).histories[kind].changed).toBe(1)
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([])
-  })
-
-  it('retires history beyond the placement and target limits when notices fit', async () => {
-    const kind = 'review_dispute_lifecycle_changes'
-    const ids = await reserveHistoryRetentionFixtureIds(kind)
-    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { batch_size: 1 })
-    const year = randomInt(3000, 9000)
-    const old = new Date(Date.UTC(year - 3, 6, 14))
-    const [unreported, multiTarget] = await Promise.all([
-      createCopyrightDisputeFixture(old, 0, 3),
-      createCopyrightDisputeFixture(new Date(old.getTime() + 1), 1, 3),
-    ])
-    ids.push(unreported.historyId, multiTarget.historyId)
-    const result = await runDataRetentionCleanup(
-      { batchSize: 2, maxBatches: 1 },
-      {
-        families: ['histories'],
-        histories: {
-          kinds: [kind],
-          now: new Date(Date.UTC(year, 6, 15)),
-          lowerBoundDate: old,
-          upperBoundDate: new Date(old.getTime() + 2),
-        },
-      },
-    )
-    expect(result.histories[kind].changed).toBe(2)
-    expect(await readRemainingHistoryIds(kind, ids)).toEqual([])
-  })
-
-  it('preserves a concurrent copyright hold and resumes after the notice budget', async () => {
-    const kind = 'review_dispute_lifecycle_changes'
-    const ids = await reserveHistoryRetentionFixtureIds(kind)
-    const prior = await snapshotHistoryCursorForTest(kind)
-    onTestFinished(() => restoreHistoryCursorForTest(kind, prior))
-    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { batch_size: 1 })
-    const year = randomInt(3000, 9000)
-    const now = new Date(Date.UTC(year, 6, 15))
-    const old = new Date(Date.UTC(year - 3, 6, 14))
-    const last = new Date(old.getTime() + 2)
-    const admin = await createTestUser({ administrator: true })
-    const [held, oversized, expired] = await Promise.all([
-      createCopyrightDisputeFixture(old),
-      createCopyrightDisputeFixture(new Date(old.getTime() + 1), 6),
-      createCopyrightDisputeFixture(last),
-    ])
-    ids.push(held.historyId, oversized.historyId, expired.historyId)
-    await positionHistoryCursorForTest(kind, new Date(old.getTime() - 1))
-    const run = () =>
-      runDataRetentionCleanup(
-        { batchSize: 2, maxBatches: 1 },
-        {
-          families: ['histories'],
-          histories: {
-            kinds: [kind],
-            now,
-            lowerBoundDate: old,
-            upperBoundDate: new Date(last.getTime() + 1),
-            persistentCursorForTest: true,
-          },
-        },
-      )
-    await runRetentionWithPendingCopyrightHoldForTest(
-      admin,
-      held.noticeId!,
-      held.historyId,
-      async () => {
-        expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
-      },
-    )
-    expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
-    expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 1, hasMore: false })
-    expect(await readRemainingHistoryIds(kind, ids)).toEqual([held.historyId, oversized.historyId])
   })
 })

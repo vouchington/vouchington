@@ -3,7 +3,7 @@ import type { AiRerunOutcomeCleanupOptions } from './cleanup-ai-rerun-outcomes.m
 import type { MembershipOperationalCleanupOptions } from './cleanup-membership-operational.mts'
 import type { PaymentOperationCleanupOptions } from './cleanup-payment-operations.mts'
 import type { NotificationEmailCleanupOptions } from './cleanup-notification-email.mts'
-import type { HistoryCleanupOptions } from './cleanup-histories.mts'
+import type { HistoryCleanupOptions } from './cleanup-history-run.mts'
 import type { OptionalRetentionLimits } from './cleanup-options.mts'
 import type { DataRetentionLimits } from './config.mts'
 import type { PostModerationRetentionKind } from './cleanup-post-moderation-ledger.mts'
