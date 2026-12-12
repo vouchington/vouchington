@@ -327,11 +327,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "3449e0e430263c7be57ae13df7d97ed0#1",
-      "file": "backend/services/memberships/grants/lock-family-projection.mts",
-      "category": "for-no-key-update"
-    },
-    {
       "key": "348943a959406bda9e9d70703f7077ff#1",
       "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
       "category": "skip-locked"
