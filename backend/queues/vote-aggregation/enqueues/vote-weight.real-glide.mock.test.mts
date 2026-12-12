@@ -1,96 +1,126 @@
-import { fork } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { Queue } from 'glide-mq'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { Worker } from 'glide-mq'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
-import type { ReplayResult, ReplayScenario } from '@voucha/test-helpers/vote-weight-replay-child'
-import { BACKGROUND_QUEUE_NAME } from '@queues/background/config'
-import { buildWorkerQueueSettings } from '../../../data-stores/valkey-core/glide-mq-client.mts'
+import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
+import {
+  workerQueueConnection,
+  workerQueuePrefix,
+} from '../../../data-stores/valkey-core/glide-mq-client.mts'
+import { onGracefulShutdown } from '../../../data-stores/valkey-core/shutdown.mts'
+import { BACKGROUND_QUEUE_NAME } from '../../background/config.mts'
+import { background } from '../../background/queues.mts'
+import {
+  enqueueRecalculateUserVoteWeight,
+  enqueueRecalculateVoteWeightEvents,
+  enqueueVoteWeightDirtyMarkers,
+} from './vote-weight.mts'
 
-// The dedicated project uses native GlideMQ; the child keeps its queue namespace private.
+// This project isolates each file in a fork. Set the private prefix before the
+// production queue and its reactivation code read their shared configuration.
+const isolatedPrefix = vi.hoisted(() => {
+  const url = new URL(process.env.VALKEY_WORKER_QUEUE_URL ?? process.env.VALKEY_URL!)
+  url.pathname = `/${BigInt(`0x${crypto.randomUUID().replaceAll('-', '')}`)}`
+  vi.stubEnv('VALKEY_WORKER_QUEUE_URL', url.toString())
+  return `voucha_qdb_${url.pathname.slice(1)}`
+})
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), importOriginal => importOriginal())
 
-async function runIsolatedReplay(scenario: ReplayScenario, userId: string): Promise<ReplayResult> {
-  const url = new URL(process.env.VALKEY_WORKER_QUEUE_URL ?? process.env.VALKEY_URL!)
-  // A numeric URL path maps to a unique GlideMQ key prefix on the same server, never SELECT/new DB.
-  url.pathname = `/${BigInt(`0x${randomUUID().replaceAll('-', '')}`).toString()}`
-  const isolatedQueueSettings = buildWorkerQueueSettings(url.toString())
-  const child = fork(
-    new URL('../../../test-helpers/vote-weight-replay-child.mts', import.meta.url),
-    [scenario, userId],
-    {
-      env: { ...process.env, VALKEY_WORKER_QUEUE_URL: url.toString() },
-      stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
-    },
-  )
-  let result: ReplayResult | undefined
-  let failure: Error | undefined
-  child.on('message', message => {
-    if (!message || typeof message !== 'object' || !('type' in message)) {
-      failure = new Error('Malformed vote-weight child receipt')
-    } else if (message.type === 'error') {
-      failure = new Error(String('message' in message ? message.message : 'Child failed'))
-    } else if (message.type === 'result' && 'result' in message) {
-      result = message.result as ReplayResult
-    } else {
-      failure = new Error('Unexpected vote-weight child receipt')
-    }
-  })
-  child.on('error', error => {
-    failure = error
-  })
-  const closed = new Promise<ReplayResult>((resolve, reject) => {
-    child.once('close', (code, signal) => {
-      if (failure) return reject(failure)
-      if (code !== 0 || signal)
-        return reject(new Error(`Vote-weight child exited (${code}, ${signal})`))
-      if (!result) return reject(new Error('Vote-weight child exited without a result'))
-      resolve(result)
-    })
-  })
-  onTestFinished(async () => {
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM')
-    const [childOutcome] = await Promise.allSettled([closed])
-    // The parent owns cleanup even when SIGTERM prevents the child's finally block from running.
-    const queue = new Queue(BACKGROUND_QUEUE_NAME, isolatedQueueSettings)
-    let cleanupError: Error | undefined
-    try {
-      await queue.obliterate({ force: true })
-    } catch (err) {
-      cleanupError = err instanceof Error ? err : new Error('Queue removal failed', { cause: err })
-    } finally {
-      try {
-        await queue.close()
-      } catch (err) {
-        const closeError =
-          err instanceof Error ? err : new Error('Queue close failed', { cause: err })
-        cleanupError = cleanupError
-          ? new AggregateError([cleanupError, closeError], 'Isolated queue cleanup failed')
-          : closeError
-      }
-    }
-    if (!cleanupError) return
-    if (childOutcome?.status === 'rejected')
-      throw new AggregateError([childOutcome.reason, cleanupError], 'Child and cleanup failed', {
-        cause: childOutcome.reason,
-      })
-    throw cleanupError
-  })
-  return closed
+let worker: Worker
+
+function singleJob(input: unknown): { id: string } {
+  const job = Array.isArray(input) ? (input.length === 1 ? input[0] : null) : input
+  if (!job || typeof job !== 'object' || typeof job.id !== 'string')
+    throw new Error('Expected exactly one native vote-weight job')
+  return job
+}
+
+async function runIsolatedReplay(enqueue: () => Promise<unknown>) {
+  const first = await enqueueAndComplete(enqueue)
+  const firstState = await (await background.getJob(first.id))?.getState()
+  const replay = await enqueueAndComplete(enqueue)
+  const persisted = await background.getJob(replay.id)
+  return {
+    firstId: first.id,
+    replayId: replay.id,
+    firstState,
+    replayState: await persisted?.getState(),
+    replayData: persisted?.data,
+  }
+}
+
+async function enqueueAndComplete(enqueue: () => Promise<unknown>) {
+  const completed = Promise.withResolvers<void>()
+  const seen = new Set<string>()
+  let expectedId: string | undefined
+  const onCompleted = (job: { id: string }) => {
+    seen.add(job.id)
+    if (job.id === expectedId) completed.resolve()
+  }
+  const onFailed = (_job: unknown, error: Error) => completed.reject(error)
+  worker.on('completed', onCompleted)
+  worker.on('failed', onFailed)
+  worker.on('error', completed.reject)
+  try {
+    const job = singleJob(await enqueue())
+    expectedId = job.id
+    if (seen.has(job.id)) completed.resolve()
+    await waitForRealGlideEvent(completed.promise, `Vote-weight job ${job.id} completion`)
+    return job
+  } finally {
+    worker.off('completed', onCompleted)
+    worker.off('failed', onFailed)
+    worker.off('error', completed.reject)
+  }
 }
 
 describe('vote-weight event replay through isolated real GlideMQ', () => {
+  beforeAll(async () => {
+    if (workerQueuePrefix !== isolatedPrefix)
+      throw new Error('Vote-weight replay requires an isolated queue prefix')
+    worker = new Worker(BACKGROUND_QUEUE_NAME, async () => undefined, {
+      connection: workerQueueConnection,
+      prefix: workerQueuePrefix,
+      blockTimeout: 100,
+      // Poll fixture priority work promptly; production scheduling defaults remain unchanged.
+      promotionInterval: 100,
+    })
+
+    const cleanup = async () => {
+      try {
+        await worker.close()
+      } finally {
+        try {
+          await background.obliterate({ force: true })
+        } finally {
+          await onGracefulShutdown()
+        }
+      }
+    }
+
+    try {
+      await worker.waitUntilReady()
+      return cleanup
+    } catch (err) {
+      await cleanup()
+      throw err
+    }
+  })
+
   it('reactivates a retained completed event when an overlap reads it again', async () => {
     const userId = (await createTestUser()).id
-    const result = await runIsolatedReplay('event', userId)
-    expect(result.firstId).toMatch(new RegExp(`^voteWeight__${userId}__membershipExpired__`))
+    const jobId = `voteWeight__${userId}__membershipExpired__${randomUUID()}`
+    const result = await runIsolatedReplay(() =>
+      enqueueRecalculateVoteWeightEvents([{ userId, jobId }]),
+    )
+    expect(result.firstId).toBe(jobId)
     expect(result.replayId).toBe(result.firstId)
     expect([result.firstState, result.replayState]).toEqual(['completed', 'completed'])
   })
 
   it('reactivates the stable force id for a later administrator recalculation', async () => {
     const userId = (await createTestUser()).id
-    const result = await runIsolatedReplay('force', userId)
+    const result = await runIsolatedReplay(() => enqueueRecalculateUserVoteWeight(userId, true))
     expect(result.firstId).toBe(`voteWeight__${userId}__force`)
     expect(result.replayId).toBe(result.firstId)
     expect([result.firstState, result.replayState]).toEqual(['completed', 'completed'])
@@ -98,8 +128,8 @@ describe('vote-weight event replay through isolated real GlideMQ', () => {
   })
 
   it('reactivates a finished dispatcher continuation with the same stable id', async () => {
-    const userId = (await createTestUser()).id
-    const result = await runIsolatedReplay('continuation', userId)
+    const afterId = `ffffffff-ffff-4fff-8fff-${randomUUID().slice(24)}`
+    const result = await runIsolatedReplay(() => enqueueVoteWeightDirtyMarkers({ afterId }))
     expect(result.firstId).toMatch(/^voteWeightDispatch__dirty__/)
     expect(result.replayId).toBe(result.firstId)
     expect([result.firstState, result.replayState]).toEqual(['completed', 'completed'])
