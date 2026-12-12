@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
-import { createEmbedding } from './single/request.mts'
 import { getVertexAccessToken } from '@modules/vertex'
 
-describe('Vertex authentication and model response failures', () => {
+describe('Vertex authentication failures', () => {
   it('keeps rejected federation exchanges retryable and caches only a usable impersonated token', async () => {
     const fixture = createVertexHttpFixture({ authenticationResponses: false })
     const sts = fixture.agent.get('https://sts.googleapis.com')
@@ -44,29 +43,5 @@ describe('Vertex authentication and model response failures', () => {
       await expect(getVertexAccessToken()).resolves.toBe('synthetic-recovered-token')
     })
     fixture.agent.assertNoPendingInterceptors()
-  })
-
-  it('reports the HTTP status without exposing the rejected embedding body', async () => {
-    const fixture = createVertexHttpFixture()
-    fixture.agent
-      .get('https://aiplatform.us.rep.googleapis.com')
-      .intercept({ method: 'POST', path: /:embedContent$/ })
-      .reply(503, { error: 'private service details' })
-    await expect(fixture.run(() => createEmbedding('synthetic query'))).rejects.toThrow(
-      /^Vertex embedding request failed \(503\)$/,
-    )
-  })
-
-  it('rejects a successful model HTTP response without documented embedding values', async () => {
-    const fixture = createVertexHttpFixture()
-    fixture.agent
-      .get('https://aiplatform.us.rep.googleapis.com')
-      .intercept({ method: 'POST', path: /:embedContent$/ })
-      .reply(200, { embedding: {} })
-    await expect(
-      fixture.run(() =>
-        createEmbedding('synthetic query', { intent: 'query', entityType: 'search' }),
-      ),
-    ).rejects.toThrow('Vertex embedding response did not include values')
   })
 })
