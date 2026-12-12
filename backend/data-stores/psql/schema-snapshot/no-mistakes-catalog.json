@@ -59284,7 +59284,7 @@
     "eval_cases": {
       "checkConstraints": {
         "chk_eval_cases__candidates": {
-          "definition": "CHECK ((jsonb_typeof(frozen_candidates) = 'array'::text))",
+          "definition": "CHECK ((jsonb_typeof(candidate_snapshot) = 'array'::text))",
           "validated": true
         },
         "chk_eval_cases__input": {
@@ -59307,6 +59307,17 @@
           "identity": null,
           "nullable": true,
           "ordinalPosition": 12
+        },
+        "candidate_snapshot": {
+          "collation": null,
+          "comment": "Ordered story choices at capture time, independent of later retrieval.",
+          "dataType": "jsonb",
+          "defaultExpression": "'[]'::jsonb",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 13
         },
         "created_at": {
           "collation": null,
@@ -59340,17 +59351,6 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 9
-        },
-        "frozen_candidates": {
-          "collation": null,
-          "comment": "Ordered story choices at capture time, independent of later retrieval.",
-          "dataType": "jsonb",
-          "defaultExpression": "'[]'::jsonb",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 13
         },
         "id": {
           "collation": null,

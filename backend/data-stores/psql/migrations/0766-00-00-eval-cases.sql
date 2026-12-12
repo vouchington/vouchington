@@ -12,11 +12,11 @@ CREATE TABLE eval_sets (
   CONSTRAINT uq_eval_sets__id_classifier UNIQUE (id, classifier_id)
 );
 ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__classifier
-  FOREIGN KEY (classifier_id) REFERENCES classifiers (id) ON DELETE CASCADE;
+  FOREIGN KEY (classifier_id) REFERENCES classifiers (id) ON DELETE CASCADE NOT VALID;
 ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__community
-  FOREIGN KEY (community_id) REFERENCES communities (id) ON DELETE CASCADE;
+  FOREIGN KEY (community_id) REFERENCES communities (id) ON DELETE CASCADE NOT VALID;
 ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__creator
-  FOREIGN KEY (created_by_id) REFERENCES users (id) ON DELETE SET NULL;
+  FOREIGN KEY (created_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
 CREATE INDEX idx_eval_sets__classifier ON eval_sets (classifier_id);
 CREATE INDEX idx_eval_sets__community ON eval_sets (community_id);
 CREATE INDEX idx_eval_sets__creator ON eval_sets (created_by_id) WHERE created_by_id IS NOT NULL;
@@ -42,7 +42,7 @@ CREATE TABLE eval_cases (
   priority eval_case_priorities NOT NULL,
   is_required boolean NOT NULL,
   added_by_id uuid,
-  frozen_candidates jsonb NOT NULL DEFAULT '[]',
+  candidate_snapshot jsonb NOT NULL DEFAULT '[]',
   CONSTRAINT uq_eval_cases__set_id UNIQUE (eval_set_id, id),
   CONSTRAINT chk_eval_cases__source CHECK (
     CASE WHEN source_visibility = 'custom' THEN
@@ -56,14 +56,14 @@ CREATE TABLE eval_cases (
     AND input_snapshot - 'title' - 'body' = '{}'
     AND jsonb_typeof(input_snapshot->'title') = 'string' AND jsonb_typeof(input_snapshot->'body') = 'string'
   ),
-  CONSTRAINT chk_eval_cases__candidates CHECK (jsonb_typeof(frozen_candidates) = 'array')
+  CONSTRAINT chk_eval_cases__candidates CHECK (jsonb_typeof(candidate_snapshot) = 'array')
 );
 ALTER TABLE eval_cases ADD CONSTRAINT fk_eval_cases__post
-  FOREIGN KEY (source_post_id) REFERENCES posts (id) ON DELETE SET NULL;
+  FOREIGN KEY (source_post_id) REFERENCES posts (id) ON DELETE SET NULL NOT VALID;
 ALTER TABLE eval_cases ADD CONSTRAINT fk_eval_cases__item
-  FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE SET NULL;
+  FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE SET NULL NOT VALID;
 ALTER TABLE eval_cases ADD CONSTRAINT fk_eval_cases__added_by
-  FOREIGN KEY (added_by_id) REFERENCES users (id) ON DELETE SET NULL;
+  FOREIGN KEY (added_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
 CREATE INDEX idx_eval_cases__post ON eval_cases (source_post_id) WHERE source_post_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__item ON eval_cases (source_rss_feed_item_id) WHERE source_rss_feed_item_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__added_by ON eval_cases (added_by_id) WHERE added_by_id IS NOT NULL;
@@ -81,7 +81,7 @@ COMMENT ON COLUMN eval_cases.expected_labels IS 'Expected classifier labels, inc
 COMMENT ON COLUMN eval_cases.priority IS 'Weight and pass target used by the suite grader.';
 COMMENT ON COLUMN eval_cases.is_required IS 'Whether failure prevents the suite from passing.';
 COMMENT ON COLUMN eval_cases.added_by_id IS 'Curator, cleared at account deletion. Never inferred from source authorship.';
-COMMENT ON COLUMN eval_cases.frozen_candidates IS 'Ordered story choices at capture time, independent of later retrieval.';
+COMMENT ON COLUMN eval_cases.candidate_snapshot IS 'Ordered story choices at capture time, independent of later retrieval.';
 
 -- A physical purge can also detach an item that never went through post soft deletion.
 CREATE FUNCTION fn_update_eval_case_detached_source() RETURNS trigger LANGUAGE plpgsql AS $$

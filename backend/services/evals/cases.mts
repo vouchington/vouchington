@@ -22,7 +22,7 @@ type CaseInput = {
 type EvalCase = {
   id: string
   input_snapshot: Snapshot
-  frozen_candidates: NonNullable<CaseInput['candidates']>
+  candidate_snapshot: NonNullable<CaseInput['candidates']>
   expected_labels: string[]
   priority: CaseInput['priority']
   required: boolean
@@ -79,7 +79,7 @@ export async function addEvalCase(currentUserId: string, input: CaseInput) {
   statement.append(caseSource(input.source))
   statement.append(sql`)
     INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, source_post_id,
-      source_rss_feed_item_id, expected_labels, priority, is_required, added_by_id, frozen_candidates)
+      source_rss_feed_item_id, expected_labels, priority, is_required, added_by_id, candidate_snapshot)
     SELECT ${input.evalSetId}, jsonb_build_object('title', title, 'body', body),
       visibility, post_id, item_id, ${input.expectedLabels}, ${input.priority}, ${input.required},
       ${currentUserId}, ${JSON.stringify(candidates)}::jsonb
@@ -112,7 +112,7 @@ export async function listEvalCases(
          ELSE jsonb_build_object('title', '[source deleted]', 'body', '[source deleted]')
        END AS input_snapshot,
        CASE WHEN COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) IS NULL
-         THEN e.frozen_candidates ELSE '[]'::jsonb END AS frozen_candidates
+         THEN e.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot
      FROM eval_cases e
      LEFT JOIN posts p ON p.id = e.source_post_id
      LEFT JOIN rss_feed_items item ON item.id = e.source_rss_feed_item_id
@@ -132,7 +132,7 @@ export async function getEvalCaseForRun(
   const config = getEvalConfig()
   const { rows } = await write<EvalCase>(
     `/* getEvalCaseForRun */
-     SELECT e.id, e.input_snapshot, e.frozen_candidates, e.expected_labels,
+     SELECT e.id, e.input_snapshot, e.candidate_snapshot, e.expected_labels,
        e.priority, e.is_required AS required, e.source_visibility
      FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
      WHERE e.eval_set_id = $1 AND e.id = $2

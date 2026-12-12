@@ -52,6 +52,8 @@ export const COPYRIGHT_RECOVERY_SCENARIO_IDS: readonly string[] = [
   'classifier-human-vote-comparison-community',
   'classifier-human-vote-comparison-post',
   'classifier-human-vote-comparison-rss-feed-item',
+  'eval-case-page',
+  'eval-runner-case',
   'classifier-range-retirement-completed',
   'feed-posts-batch-at-cap',
   ...RELATION_READ_BATCH_SCENARIO_IDS,

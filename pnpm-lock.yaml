@@ -3739,6 +3739,9 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../services/entity-relations
+      '@services/evals':
+        specifier: workspace:^
+        version: link:../services/evals
       '@services/experiences':
         specifier: workspace:^
         version: link:../services/experiences

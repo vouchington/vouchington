@@ -138,7 +138,7 @@ describe('eval cases', () => {
       results: [{ id: first }],
     })
     const runnable = await getEvalCaseForRun(evalSetId, second, 'byo')
-    expect(runnable.frozen_candidates).toEqual([{ key: 'a', title: 'Story', body: 'Summary' }])
+    expect(runnable.candidate_snapshot).toEqual([{ key: 'a', title: 'Story', body: 'Summary' }])
     expect(JSON.stringify(runnable)).not.toContain(admin.id)
   })
 })

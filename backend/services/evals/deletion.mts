@@ -1,22 +1,44 @@
 import type { TransactionQuery } from '@data-stores/psql'
+import { getEvalConfig } from './config.mts'
 
-// Privacy changes apply even while an eval rollout is paused.
+// Privacy changes apply even during rollout pauses. Each batch removes its own matches.
+// Finish before the caller commits so a partial scrub never becomes visible.
+async function scrubMatches(update: (limit: number) => Promise<{ rowCount: number | null }>) {
+  const { maxPageSize } = getEvalConfig()
+  let count
+  do {
+    // oxlint-disable-next-line no-await-in-loop -- the next batch depends on the previous update
+    count = (await update(maxPageSize)).rowCount
+  } while (count === maxPageSize)
+}
+
 export async function hideDeletedEvalSource(query: TransactionQuery, postId: string) {
-  await query(
-    `/* hideDeletedEvalSource */
+  await scrubMatches(limit =>
+    query(
+      `/* hideDeletedEvalSource */
      UPDATE eval_cases SET source_deleted_at = CURRENT_TIMESTAMP
-     WHERE source_post_id = $1 AND source_deleted_at IS NULL`,
-    [postId],
+     WHERE id IN (SELECT id FROM eval_cases
+       WHERE source_post_id = $1 AND source_deleted_at IS NULL LIMIT $2)`,
+      [postId, limit],
+    ),
   )
 }
 
 export async function anonymizeEvalActor(query: TransactionQuery, userId: string) {
-  await query(
-    `/* anonymizeEvalActor */
-     WITH cleared_sets AS (
-       UPDATE eval_sets SET created_by_id = NULL WHERE created_by_id = $1
-     )
-     UPDATE eval_cases SET added_by_id = NULL WHERE added_by_id = $1`,
-    [userId],
+  await scrubMatches(limit =>
+    query(
+      `/* anonymizeEvalCreator */
+     UPDATE eval_sets SET created_by_id = NULL
+     WHERE id IN (SELECT id FROM eval_sets WHERE created_by_id = $1 LIMIT $2)`,
+      [userId, limit],
+    ),
+  )
+  await scrubMatches(limit =>
+    query(
+      `/* anonymizeEvalCurator */
+     UPDATE eval_cases SET added_by_id = NULL
+     WHERE id IN (SELECT id FROM eval_cases WHERE added_by_id = $1 LIMIT $2)`,
+      [userId, limit],
+    ),
   )
 }
