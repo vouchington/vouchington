@@ -1,0 +1,88 @@
+import { nextStep } from './rounds.mts'
+import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
+import assert from 'http-assert'
+import { write } from '@data-stores/psql'
+import type { getEvalCaseForRun } from '@services/evals/cases'
+import { recordEvalRun } from '@services/evals/runs'
+type Snapshot = Awaited<ReturnType<typeof getEvalCaseForRun>>
+
+export async function loadCases(job: EvalJob, partial = false) {
+  const { caseIds, keyId } = job.progress
+  const { rows } = await write<Snapshot>(
+    `/* loadFrozenEvalCases */
+     SELECT id, input_snapshot, candidate_snapshot, expected_labels, priority,
+       is_required AS required, source_visibility
+     FROM eval_cases WHERE eval_set_id = $1 AND id = ANY($2::uuid[])
+       AND ($3::boolean OR source_visibility IN ('custom','public'))
+     ORDER BY id LIMIT $4`,
+    [job.eval_set_id, caseIds, keyId === null, caseIds.length],
+  )
+  assert(partial || rows.length === caseIds.length, 403, 'Eval cases unavailable')
+  return rows
+}
+
+export async function publish(job: EvalJob) {
+  const { attempts, arms, keyId, planned } = job.progress
+  await recordEvalRun(
+    job.requested_by_id,
+    {
+      eval_set_id: job.eval_set_id,
+      arms,
+      byo_key_id: keyId,
+      attempts_per_arm: planned,
+      agent_cost_microunits: attempts.reduce((sum, a) => sum + a.cost_microunits, 0),
+      judge_cost_microunits: 0,
+      status: job.progress.refusal
+        ? 'cancelled'
+        : attempts.some(a => a.error_kind !== null)
+          ? 'failed'
+          : 'completed',
+    },
+    attempts,
+    job,
+  )
+}
+
+export async function closeRefusedJob(job: EvalJob) {
+  const p = job.progress
+  const cases = await loadCases(job, true)
+  const ids = new Set(cases.map(c => c.id))
+  p.attempts = p.attempts.filter(a => ids.has(a.eval_case_id))
+  const arm = p.arms[p.armIndex]!
+  const first = cases[0]
+  if (
+    first &&
+    !p.attempts.some(
+      a => a.prompt_version_id === arm.prompt_version_id && a.eval_case_id === first.id,
+    )
+  ) {
+    p.attempts.push({
+      prompt_version_id: arm.prompt_version_id,
+      eval_case_id: first.id,
+      attempt_number: 1,
+      cost_microunits: 0,
+      passed: null,
+      error_kind: 'cancelled',
+      raw_output: null,
+      candidate_scores: {},
+      grader_detail: { reason: p.refusal },
+    })
+  }
+  await publish(job)
+}
+
+export async function advanceRound(job: EvalJob, cases: Awaited<ReturnType<typeof loadCases>>) {
+  const p = job.progress
+  if (nextStep(p, cases)) {
+    await checkpointEvalJob(job, 0)
+    return
+  }
+  if (!p.pilot && p.round === 1 && !p.attempts.some(a => a.error_kind === 'spend_cap')) {
+    p.round = 2
+    if (nextStep(p, cases)) {
+      await checkpointEvalJob(job, 0)
+      return
+    }
+  }
+  return publish(job)
+}

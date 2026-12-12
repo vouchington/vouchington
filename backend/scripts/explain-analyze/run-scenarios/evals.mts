@@ -37,6 +37,9 @@ export async function runEvalScenarios(): Promise<void> {
       evalSetId,
       source: { kind: 'rss', id: await loadClassifierComparisonRssFeedItemId() },
       expectedLabels: ['technology'],
+      candidates: [
+        { key: 'technology', title: 'Technology', body: 'Does the article discuss technology?' },
+      ],
       priority: 'high',
       required: true,
     })
@@ -57,7 +60,7 @@ export async function runEvalScenarios(): Promise<void> {
       () =>
         processEvalJob(jobId, {
           checkCap: async () => null,
-          pilot: async () => {
+          decide: async () => {
             throw new Error('Offline plan capture')
           },
         }),

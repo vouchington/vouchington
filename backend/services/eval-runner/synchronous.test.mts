@@ -1,0 +1,146 @@
+import { describe, expect, it, vi } from 'vitest'
+import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
+import { addEvalCase } from '@services/evals'
+import { claimEvalJob, checkpointEvalJob } from '@services/evals/job-store'
+import {
+  createEvalPrompt,
+  makeEvalDue,
+  productionEffects,
+} from '../../test-helpers/data-stores/psql/eval-runner.mts'
+import { processEvalJob, requestEvalRun } from './index.mts'
+import type { runEvalDecision } from './decisions.mts'
+
+function decisions() {
+  return vi.fn<typeof runEvalDecision>(async () => ({ result: response('openai') }))
+}
+
+describe('synchronous Decisions arms', () => {
+  it('refuses a pilot with no frozen predicates before persisting the request', async () => {
+    const { id, request } = await setup(false, 'openai')
+    const pilotCaseId = await addEvalCase(id, {
+      evalSetId: request.evalSetId,
+      source: { kind: 'custom', title: 'title', body: 'body' },
+      required: true,
+      priority: 'medium',
+      expectedLabels: ['private'],
+    })
+    await expect(requestEvalRun(id, { ...request, pilotCaseId })).rejects.toMatchObject({
+      status: 400,
+    })
+  })
+
+  it('uses one Decisions request for a pilot and never submits a JSON batch', async () => {
+    const { id, caseId, request, history, postId } = await setup(false, 'openai')
+    const before = await productionEffects(postId)
+    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    const decide = decisions()
+    const submit = vi.fn<() => Promise<string>>()
+    await processEvalJob(job, { decide, submit, checkCap: async () => null })
+    expect(submit).not.toHaveBeenCalled()
+    expect(decide).toHaveBeenCalledExactlyOnceWith(
+      'gpt-6-luna',
+      expect.objectContaining({ questions: [expect.objectContaining({ id: 'a', type: 'noul' })] }),
+    )
+    const { run, attempts } = await history()
+    expect(run.is_production_equivalent).toBe(true)
+    expect(run.arms).toMatchObject([{ is_production_equivalent: true, provider_batch_ids: [] }])
+    expect(attempts).toMatchObject([
+      { is_production_equivalent: true, candidate_scores: { a: 0.9 }, passed: true },
+    ])
+    expect(await productionEffects(postId)).toEqual(before)
+  })
+
+  it('continues a split verdict without a batch receipt and rechecks spend for each call', async () => {
+    const { id, request, history } = await setup(false, 'openai')
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const decide = decisions().mockResolvedValueOnce({
+      result: { ...response('openai'), output: { scores: [{ key: 'a', probability: 0.1 }] } },
+    })
+    const checkCap = vi.fn<() => Promise<null>>(async () => null)
+    await processEvalJob(job, { decide, checkCap })
+    expect(decide).toHaveBeenCalledTimes(2)
+    await processEvalJob(job, { decide, checkCap })
+    expect(checkCap).toHaveBeenCalledTimes(3)
+    expect((await history()).attempts.map(a => a.passed)).toEqual([true, true, false])
+  })
+
+  it('stops synchronous calls as soon as the verdict is decided in round two', async () => {
+    const { id, request, history } = await setup(false, 'openai')
+    const job = await requestEvalRun(id, { ...request, attempts: 5 })
+    const decide = decisions()
+    const checkCap = async () => null
+    await processEvalJob(job, { decide, checkCap })
+    await processEvalJob(job, { decide, checkCap })
+    expect(decide).toHaveBeenCalledTimes(3)
+    expect((await history()).attempts).toHaveLength(3)
+  })
+
+  it('resumes a page without repeating finished Decisions requests', async () => {
+    const { id, request, history } = await setup(false, 'openai')
+    for (const title of ['A', 'B', 'C', 'D']) {
+      await addEvalCase(id, {
+        evalSetId: request.evalSetId,
+        source: { kind: 'custom', title, body: 'text' },
+        required: true,
+        priority: 'medium',
+        expectedLabels: ['a'],
+        candidates: [{ key: 'a', title, body: 'Question?' }],
+      })
+    }
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const decide = decisions()
+    const checkCap = async () => null
+    await processEvalJob(job, { decide, checkCap })
+    expect(decide).toHaveBeenCalledTimes(8)
+    await processEvalJob(job, { decide, checkCap })
+    expect(decide).toHaveBeenCalledTimes(10)
+    expect((await history()).run.status).toBe('completed')
+  })
+
+  it('reconciles mixed arms and keeps self-reported probabilities separate', async () => {
+    const { id, request, history, classifierId } = await setup()
+    const second = await createEvalPrompt(classifierId, 'openai')
+    const job = await requestEvalRun(id, {
+      ...request,
+      promptVersionIds: [...request.promptVersionIds, second],
+      attempts: 3,
+    })
+    const decide = decisions()
+    const checkCap = async () => null
+    await processEvalJob(job, { checkCap, submit: async () => 'messages' })
+    await processEvalJob(job, { checkCap, decide })
+    await makeEvalDue(job)
+    await processEvalJob(job, {
+      poll: async (_, __, items) =>
+        new Map(items.map(({ id: key }) => [key, { result: response() }])),
+    })
+    expect(decide).toHaveBeenCalledTimes(2)
+    const { run, attempts } = await history()
+    expect(run.arms).toMatchObject([
+      { provider: 'anthropic', is_production_equivalent: false },
+      { provider: 'openai', is_production_equivalent: true },
+    ])
+    expect(run.is_production_equivalent).toBe(false)
+    expect(attempts.every(a => a.passed && !a.is_production_equivalent)).toBe(true)
+  })
+
+  it('never resends an ambiguous synchronous attempt and stops when spend is refused', async () => {
+    const { id, request, history } = await setup(false, 'openai')
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const claim = (await claimEvalJob(job))!
+    claim.progress.phase = 'submitting'
+    await checkpointEvalJob(claim, 0)
+    const decide = decisions()
+    await processEvalJob(job, {
+      decide,
+      checkCap: async () => ({
+        reason: 'cap_exceeded',
+        totalMicrounits: 2,
+        dailyCapMicrounits: 1,
+        day: '2026-12-01',
+      }),
+    })
+    expect(decide).not.toHaveBeenCalled()
+    expect((await history()).attempts.map(a => a.error_kind)).toEqual(['spend_cap', 'provider'])
+  })
+})

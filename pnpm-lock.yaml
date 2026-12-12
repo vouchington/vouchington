@@ -7276,6 +7276,9 @@ importers:
 
   backend/services/eval-runner:
     dependencies:
+      '@agents/_shared':
+        specifier: workspace:^
+        version: link:../../agents/_shared
       '@agents/classifiers':
         specifier: workspace:^
         version: link:../../agents/classifiers
@@ -7285,9 +7288,12 @@ importers:
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
-      '@queues/background':
+      '@modules/on-error':
         specifier: workspace:^
-        version: link:../../queues/background
+        version: link:../../modules/on-error
+      '@modules/structured-decisions':
+        specifier: workspace:^
+        version: link:../../modules/structured-decisions
       '@services/ai-usage':
         specifier: workspace:^
         version: link:../ai-usage

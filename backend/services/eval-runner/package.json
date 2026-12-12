@@ -20,10 +20,12 @@
     "./*/__tests__/*": null
   },
   "dependencies": {
+    "@agents/_shared": "workspace:^",
     "@agents/classifiers": "workspace:^",
     "@data-stores/psql": "workspace:^",
     "@modules/model-providers": "workspace:^",
-    "@queues/background": "workspace:^",
+    "@modules/on-error": "workspace:^",
+    "@modules/structured-decisions": "workspace:^",
     "@services/ai-usage": "workspace:^",
     "@services/evals": "workspace:^",
     "@vouchington/ai": "^0.5.0",

@@ -67,16 +67,46 @@ describe('eval execution', () => {
     }
   })
 
-  it('renders a production classifier question for every frozen candidate in the user turn', async () => {
+  it('keeps rendered questions in the policy and captured content in the user turn', async () => {
     const { snapshot } = example()
     const request = await prepareEvalRequest('Does it discuss {{candidate}}?', snapshot)
-    expect(request.input).toContain('Does it discuss First title?')
-    expect(request.input).toContain('Does it discuss Next title?')
-    expect(request.instructions).not.toContain('First title')
+    expect(request.instructions).toContain('Candidate a: Does it discuss First title?')
+    expect(request.instructions).toContain('Candidate b: Does it discuss Next title?')
+    expect(request.instructions).not.toContain('Captured body')
+    expect(request.instructions).not.toContain('First body')
+    expect(request.input).toContain('Captured body')
+    expect(request.input).toContain('First body')
+    expect(request.input).not.toContain('Does it discuss')
     expect(request.instructions).not.toContain('{{candidate}}')
     await expect(
       prepareEvalRequest('Does it discuss {{candidate}}?', { ...snapshot, candidate_snapshot: [] }),
     ).rejects.toThrow(TypeError)
+  })
+
+  it('rejects malformed candidates and repeated placeholders as case-level validation errors', async () => {
+    const { snapshot } = example()
+    await expect(
+      prepareEvalRequest('Compare {{candidate}} and {{candidate}}', snapshot),
+    ).rejects.toThrow(TypeError)
+    snapshot.candidate_snapshot[0]!.key = 'machine learning'
+    await expect(prepareEvalRequest('Discusses {{candidate}}?', snapshot)).rejects.toThrow(
+      TypeError,
+    )
+  })
+
+  it('budgets enough room to return every candidate key and score', async () => {
+    const { snapshot } = example()
+    snapshot.candidate_snapshot = Array.from({ length: 90 }, () => ({
+      key: randomUUID(),
+      title: 'Candidate',
+      body: '',
+    }))
+    const request = await prepareEvalRequest('Classify', snapshot)
+    const output = {
+      scores: snapshot.candidate_snapshot.map(({ key }) => ({ key, probability: 0.123456 })),
+    }
+    expect(request.maxOutputTokens).toBeGreaterThan(JSON.stringify(output).length)
+    expect(request.parse(output)).toEqual(output)
   })
 
   it('grades the exact selected set, retaining all probabilities and community billing', async () => {
@@ -111,6 +141,44 @@ describe('eval execution', () => {
       result: { result: { ...response(), output } },
     })
     expect(extra.passed).toBe(false)
+  })
+
+  it('retains batch error coordinates and codes on a failed attempt', async () => {
+    const diagnostic = {
+      batchId: 'batch-id',
+      customId: 'case-id',
+      errors: [{ line: 3, code: 'invalid_request' }],
+    }
+    const attempt = await finishEvalAttempt({
+      ...example(),
+      result: { error: 'provider', diagnostic },
+    })
+    expect(attempt).toMatchObject({
+      passed: null,
+      error_kind: 'provider',
+      grader_detail: { diagnostic },
+      raw_output: null,
+    })
+  })
+
+  it('keeps unpriced billing visible alongside failure details', async () => {
+    const attempt = await finishEvalAttempt({
+      ...example(),
+      detail: { reason: 'retired' },
+      result: { error: 'cancelled', billed: { ...response(), model: 'unknown-price' } },
+    })
+    expect(attempt.grader_detail).toEqual({ reason: 'retired', unpriced: true })
+  })
+
+  it('classifies unbilled pilot errors without persisting provider text', () => {
+    const refusal = new ModelProviderError('refusal', 'private response', {
+      retryClass: 'permanent',
+    })
+    expect(evalPilotFailure(refusal)).toEqual({ error: 'invalid_output' })
+    const timeout = new Error('private request')
+    timeout.name = 'TimeoutError'
+    expect(evalPilotFailure(timeout)).toEqual({ error: 'timeout' })
+    expect(evalPilotFailure(new Error('private transport details'))).toEqual({ error: 'provider' })
   })
 
   it('accounts for billed unusable pilot answers without storing error messages', async () => {

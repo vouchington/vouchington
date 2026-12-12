@@ -1,12 +1,15 @@
 import { write } from '@data-stores/psql'
 
-export async function createEvalPrompt(classifierId: string) {
+export async function createEvalPrompt(
+  classifierId: string,
+  provider: 'anthropic' | 'openai' = 'anthropic',
+) {
   const { rows } = await write<{ id: string }>(
     `/* createEvalPrompt */
      INSERT INTO classifier_prompt_versions
        (classifier_id,prompt,model_name,model_provider,default_lower_threshold,default_upper_threshold)
-     VALUES ($1,'Select matching topics.','gpt-6-luna','openai',0.25,0.75) RETURNING id`,
-    [classifierId],
+     VALUES ($1,'Select matching topics.',$2,$3,0.25,0.75) RETURNING id`,
+    [classifierId, provider === 'openai' ? 'gpt-6-luna' : 'claude-haiku-5-5', provider],
   )
   return rows[0]!.id
 }
@@ -25,4 +28,11 @@ export async function productionEffects(postId: string) {
     [postId],
   )
   return rows[0]
+}
+
+export async function retireEvalPrompt(id: string) {
+  await write(
+    '/* retireEvalPrompt */ UPDATE classifier_prompt_versions SET deleted_at=now() WHERE id=$1',
+    [id],
+  )
 }

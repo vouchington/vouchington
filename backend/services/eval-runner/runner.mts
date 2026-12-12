@@ -1,5 +1,5 @@
+import { advanceRound, closeRefusedJob, loadCases, publish } from './history.mts'
 import type { submitJsonBatch, pollJsonBatch } from '@modules/model-providers/batch'
-import { write } from '@data-stores/psql'
 import {
   createJsonProvider,
   type generateJson,
@@ -8,16 +8,16 @@ import {
 } from '@modules/model-providers'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { authorizeEvalSet } from '@services/evals/authorization'
-import type { getEvalCaseForRun } from '@services/evals/cases'
 import { claimEvalJob, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
-import { recordEvalRun } from '@services/evals/runs'
+import { reportFailure, reconcileRefusal } from './failures.mts'
 import assert from 'http-assert'
-import { planRequests } from './rounds.mts'
+import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from './admission.mts'
 import { evalPilotFailure, finishEvalAttempt, prepareEvalRequest } from './execution.mts'
 
-type Snapshot = Awaited<ReturnType<typeof getEvalCaseForRun>>
-type Dependencies = {
+import { scoreDecisions, type DecisionDependencies } from './synchronous.mts'
+
+type Dependencies = DecisionDependencies & {
   resolveKey?: (
     actor: string,
     keyId: string,
@@ -26,40 +26,6 @@ type Dependencies = {
   submit?: typeof submitJsonBatch<unknown>
   poll?: typeof pollJsonBatch<unknown>
   pilot?: typeof generateJson<unknown>
-  checkCap?: typeof assertDailySpendCapNotBreached
-}
-
-async function loadCases(job: EvalJob) {
-  const { caseIds, keyId } = job.progress
-  const { rows } = await write<Snapshot>(
-    `/* loadFrozenEvalCases */
-     SELECT id, input_snapshot, candidate_snapshot, expected_labels, priority,
-       is_required AS required, source_visibility
-     FROM eval_cases WHERE eval_set_id = $1 AND id = ANY($2::uuid[])
-       AND ($3::boolean OR source_visibility IN ('custom','public'))
-     ORDER BY id LIMIT $4`,
-    [job.eval_set_id, caseIds, keyId === null, caseIds.length],
-  )
-  assert(rows.length === caseIds.length, 403, 'Eval cases unavailable')
-  return rows
-}
-
-async function publish(job: EvalJob) {
-  const { attempts, arms, keyId, planned } = job.progress
-  await recordEvalRun(
-    job.requested_by_id,
-    {
-      eval_set_id: job.eval_set_id,
-      arms,
-      byo_key_id: keyId,
-      attempts_per_arm: planned,
-      agent_cost_microunits: attempts.reduce((sum, a) => sum + a.cost_microunits, 0),
-      judge_cost_microunits: 0,
-      status: attempts.some(a => a.error_kind !== null) ? 'failed' : 'completed',
-    },
-    attempts,
-    job,
-  )
 }
 
 async function advance(job: EvalJob, deps: Dependencies) {
@@ -76,6 +42,11 @@ async function advance(job: EvalJob, deps: Dependencies) {
   const selection = { provider: prompt.provider, model: prompt.model }
   const cases = await loadCases(job)
   const planned = planRequests(p, cases)
+  if (prompt.provider === 'openai') {
+    assert(p.keyId === null, 403, 'Eval key unavailable')
+    if (await scoreDecisions(job, prompt, planned, deps)) await advanceRound(job, cases)
+    return
+  }
   const requests = new Map<string, Awaited<ReturnType<typeof prepareEvalRequest>>>()
   const active = new Set(planned.map(item => item.snapshot.id))
   for (const snapshot of cases) {
@@ -96,6 +67,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
   assert(p.keyId === null || key, 403, 'Eval key unavailable')
   const provider = createJsonProvider(selection, key)
   let results = new Map<string, JsonBatchResult<unknown>>()
+  let failure: ReturnType<typeof reportFailure> | undefined
   if (p.phase === 'polling') {
     const receipt = arm.provider_batch_ids.at(-1)!
     const polled = await (deps.poll
@@ -106,6 +78,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
       return
     }
     results = polled
+    if (p.pending) p.pending[arm.prompt_version_id] = []
   } else if (p.phase === 'ready' && items.length) {
     if (!key && (await (deps.checkCap ?? assertDailySpendCapNotBreached)('eval'))) {
       for (const { snapshot, ordinal } of planned)
@@ -120,7 +93,10 @@ async function advance(job: EvalJob, deps: Dependencies) {
           candidate_scores: {},
           grader_detail: null,
         })
-      return publish(job)
+      // Reconcile any already submitted arms before closing a capped comparison.
+      if (nextStep(p, cases)) await checkpointEvalJob(job, 0)
+      else await publish(job)
+      return
     }
     // A lost response is ambiguous. Fence the paid call first and never resubmit it on replay.
     p.phase = 'submitting'
@@ -131,6 +107,10 @@ async function advance(job: EvalJob, deps: Dependencies) {
           ? deps.submit(selection, items, key)
           : provider.submit(items))
         arm.provider_batch_ids.push(receipt)
+        p.pending ??= {}
+        p.pending[arm.prompt_version_id] = planned.flatMap(({ id, snapshot, ordinal }) =>
+          requests.has(snapshot.id) ? [{ id, caseId: snapshot.id, ordinal }] : [],
+        )
         p.phase = 'polling'
       } else {
         const item = items[0]!
@@ -141,46 +121,60 @@ async function advance(job: EvalJob, deps: Dependencies) {
         })
       }
     } catch (err) {
+      failure = reportFailure(job, p.pilot ? 'pilot' : 'submit', err)
       for (const item of items) results.set(item.id, evalPilotFailure(err))
     }
     if (p.phase === 'polling') {
-      await checkpointEvalJob(job, 60)
+      nextStep(p, cases)
+      await checkpointEvalJob(job, job.progress.phase === 'ready' ? 0 : 60)
       return
     }
   }
   /* oxlint-disable no-await-in-loop -- bound usage writes to one connection at a time */
   for (const { snapshot, ordinal, id } of planned) {
-    p.attempts.push(
-      // no-mistakes-disable-next-line query-reached-per-item: each billed response has an independent idempotent usage claim, serialized within the bounded case and attempt limits
-      await finishEvalAttempt({
-        snapshot,
-        promptVersionId: arm.prompt_version_id,
-        attemptNumber: ordinal,
-        communityId: set.community_id,
-        byo: key !== undefined,
-        threshold: prompt.threshold,
-        result: results.get(id) ?? {
-          error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
-        },
-      }),
-    )
+    // no-mistakes-disable-next-line query-reached-per-item: each billed response has an independent idempotent usage claim, serialized within the bounded case and attempt limits
+    const attempt = await finishEvalAttempt({
+      snapshot,
+      promptVersionId: arm.prompt_version_id,
+      attemptNumber: ordinal,
+      communityId: set.community_id,
+      byo: key !== undefined,
+      threshold: prompt.threshold,
+      detail: requests.has(snapshot.id) ? failure : undefined,
+      result: results.get(id) ?? {
+        error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
+      },
+    })
+    p.attempts.push(attempt)
   }
   /* oxlint-enable no-await-in-loop */
-  p.phase = 'ready'
-  if (p.verdictPromptId === arm.prompt_version_id) {
-    p.round++
-    if (planRequests(p, cases).length) {
-      await checkpointEvalJob(job, 0)
-      return
-    }
-  }
-  p.round = 1
-  p.armIndex++
-  if (p.armIndex === p.arms.length) return publish(job)
-  await checkpointEvalJob(job, 0)
+  return advanceRound(job, cases)
 }
 
 export async function processEvalJob(id: string, deps: Dependencies = {}) {
   const job = await claimEvalJob(id)
-  if (job) await advance(job, deps)
+  if (!job) return
+  const p = job.progress
+  if (!p.refusal) {
+    try {
+      assert(!job.timed_out, 408, 'Eval deadline exceeded')
+      return await advance(job, deps)
+    } catch (err) {
+      // Only local admission failures are permanent. SDK and database errors
+      // remain retryable and must not be mistaken for an authorization refusal.
+      if (!(
+        err instanceof Error &&
+        'expose' in err &&
+        'status' in err &&
+        typeof err.status === 'number' &&
+        err.status >= 400 &&
+        err.status < 500
+      ))
+        throw err
+      p.refusal = err.message
+      reportFailure(job, 'refusal', err)
+    }
+  }
+  if (!(await reconcileRefusal(job, deps.poll))) return
+  await closeRefusedJob(job)
 }

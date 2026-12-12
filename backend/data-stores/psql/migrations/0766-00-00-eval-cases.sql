@@ -53,7 +53,9 @@ CREATE TABLE eval_cases (
   ),
   CONSTRAINT chk_eval_cases__input CHECK (
     jsonb_typeof(input_snapshot) = 'object' AND input_snapshot ?& ARRAY['title', 'body']
-    AND input_snapshot - 'title' - 'body' = '{}'
+    AND input_snapshot - ARRAY['title','body','rss_media_type','moderation_texts'] = '{}'
+    AND (NOT input_snapshot ? 'rss_media_type' OR jsonb_typeof(input_snapshot->'rss_media_type') = 'string')
+    AND (NOT input_snapshot ? 'moderation_texts' OR jsonb_typeof(input_snapshot->'moderation_texts') = 'array')
     AND jsonb_typeof(input_snapshot->'title') = 'string' AND jsonb_typeof(input_snapshot->'body') = 'string'
   ),
   CONSTRAINT chk_eval_cases__candidates CHECK (jsonb_typeof(candidate_snapshot) = 'array')

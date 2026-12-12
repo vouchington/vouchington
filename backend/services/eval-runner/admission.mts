@@ -14,17 +14,22 @@ type Request = {
   | {
       pilotCaseId?: never
       attempts: number
-      measurement: { kind: 'rate' } | { kind: 'verdict'; promptVersionId: string }
     }
 )
 
-type Prompt = ModelSelection & { id: string; prompt: string; threshold: number }
+export type Prompt = ModelSelection & {
+  community_prompt: boolean
+  id: string
+  prompt: string
+  threshold: number
+}
 
 export async function loadPrompts(classifierId: string, ids: string[]) {
   const { rows } = await write<Prompt>(
     `/* evalRunnerPrompts */
      SELECT id, prompt, model_provider AS provider, model_name AS model,
-       default_upper_threshold::float8 AS threshold
+       default_upper_threshold::float8 AS threshold,
+       EXISTS(SELECT 1 FROM classifiers WHERE id = $1 AND candidate_kind = 'community_prompt') AS community_prompt
      FROM classifier_prompt_versions
      WHERE classifier_id = $1 AND id = ANY($2::uuid[]) AND deleted_at IS NULL
        AND model_provider IN ('openai', 'anthropic')
@@ -42,6 +47,8 @@ export async function loadPrompts(classifierId: string, ids: string[]) {
 export async function requestEvalRun(actor: string, request: Request) {
   const { evalSetId, promptVersionIds, pilotCaseId, byoKeyId } = request
   const set = await authorizeEvalSet(actor, evalSetId)
+  // #7871 supplies the worker's call-time key resolver. Never persist an unserviceable request.
+  assert(byoKeyId === undefined, 400, 'Personal eval keys unavailable')
   const { maxCases, maxArms, maxAttempts } = getEvalConfig()
   const pilot = pilotCaseId !== undefined
   const planned = pilot ? 1 : request.attempts
@@ -54,19 +61,10 @@ export async function requestEvalRun(actor: string, request: Request) {
   if (pilot || set.community_id !== null) {
     assert(promptVersionIds.length === 1 && planned === (pilot ? 1 : 3), 400, 'Invalid eval scope')
   }
-  const verdictPromptId =
-    !pilot && request.measurement.kind === 'verdict'
-      ? request.measurement.promptVersionId
-      : undefined
-  assert(
-    verdictPromptId === undefined || promptVersionIds.includes(verdictPromptId),
-    400,
-    'Invalid verdict arm',
-  )
   const prompts = await loadPrompts(set.classifier_id, promptVersionIds)
-  const { rows } = await write<{ id: string; eligible: boolean }>(
+  const { rows } = await write<{ id: string; has_questions: boolean }>(
     `/* evalRunnerCases */
-     SELECT c.id, c.source_visibility IN ('custom','public') AS eligible
+     SELECT c.id, jsonb_array_length(c.candidate_snapshot)>0 AS has_questions
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
      WHERE c.eval_set_id = $1 AND s.grader_kind = 'classifier'
        AND ($2::uuid IS NULL OR c.id = $2)
@@ -74,23 +72,25 @@ export async function requestEvalRun(actor: string, request: Request) {
     [evalSetId, pilotCaseId ?? null, maxCases + 1],
   )
   assert(rows.length && rows.length <= maxCases, 400, 'No eligible eval suite')
-  assert(
-    byoKeyId === undefined || (byoKeyId && rows.every(row => row.eligible)),
-    403,
-    'Private BYO input',
-  )
+  if (prompts.some(prompt => prompt.provider === 'openai')) {
+    assert(
+      rows.every(row => row.has_questions),
+      400,
+      'Supply frozen candidate questions for every Decisions case',
+    )
+  }
   const jobId = await saveEvalJob(actor, evalSetId, {
     arms: prompts.map(({ id, provider, model }) => ({
       prompt_version_id: id,
       provider,
       model,
+      is_production_equivalent: provider === 'openai',
       provider_batch_ids: [],
     })),
     caseIds: rows.map(row => row.id),
-    verdictPromptId,
     planned,
     pilot,
-    keyId: byoKeyId ?? null,
+    keyId: null,
     armIndex: 0,
     round: 1,
     attempts: [],

@@ -5,13 +5,14 @@ import type { Attempt, Run } from './run-types.mts'
 export type Progress = {
   arms: Run['arms']
   caseIds: string[]
-  verdictPromptId?: string
   planned: number
   pilot: boolean
   keyId: string | null
   armIndex: number
   round: number
   attempts: Attempt[]
+  pending?: Record<string, { id: string; caseId: string; ordinal: number }[]>
+  refusal?: string
   phase: 'ready' | 'submitting' | 'polling'
 }
 
@@ -20,6 +21,8 @@ export type EvalJob = {
   requested_by_id: string
   eval_set_id: string
   revision: number
+  community_id: string | null
+  timed_out: boolean
   progress: Progress
 }
 
@@ -66,7 +69,8 @@ export async function claimEvalJob(id: string) {
      UPDATE eval_jobs j SET revision = revision + 1, due_at = now() + interval '10 minutes'
      FROM eval_sets s WHERE j.id = $1 AND j.eval_set_id = s.id AND j.due_at <= now()
        AND CASE WHEN s.community_id IS NULL THEN $2::boolean ELSE $3::boolean END
-     RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.progress`,
+     RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.progress, s.community_id,
+       j.id < fn_min_uuidv7(now() - interval '6 days') AS timed_out`,
     [id, adminEnabled, moderatorEnabled],
   )
   return rows[0]
