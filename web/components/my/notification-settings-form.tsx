@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import {
   DigestFrequencyField,
   EngagementEmailsSwitchRow,
@@ -35,6 +36,12 @@ export function NotificationSettingsForm({
 
   return (
     <div className='space-y-8'>
+      <Link
+        className='inline-block text-primary underline underline-offset-4'
+        href='/my/posts/following'
+      >
+        {t('settings.notificationSettings.manageSeriesSubscriptions')}
+      </Link>
       {loadError ? (
         <Alert variant='destructive'>
           <AlertDescription className='flex flex-wrap items-center justify-between gap-3'>

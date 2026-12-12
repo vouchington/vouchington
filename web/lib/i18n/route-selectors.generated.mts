@@ -218,7 +218,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/my/news-sources/import-export", selectorId: "web.route.3b6747124295c5d8.5518c7f2c26e5381", hasMembership: true },
   { pattern: "/my/news-sources/muted", selectorId: "web.route.ef025c4add2d2501.5296508644c4d43d", hasMembership: true },
   { pattern: "/my/news-sources/viewed", selectorId: "web.route.4a8853f12155049e.5296508644c4d43d", hasMembership: true },
-  { pattern: "/my/notification-settings", selectorId: "web.route.261f5e76931b4ad4.6fec067cad9d1d91", hasMembership: true },
+  { pattern: "/my/notification-settings", selectorId: "web.route.261f5e76931b4ad4.d1748f3183ab61b8", hasMembership: true },
   { pattern: "/my/notifications", selectorId: "web.route.3397123a11f4af97.7235b0d2958d8efc", hasMembership: true },
   { pattern: "/my/podcast-episodes/hidden", selectorId: "web.route.81a68437405a4ea5.5296508644c4d43d", hasMembership: true },
   { pattern: "/my/podcast-episodes/saved", selectorId: "web.route.321e8a1c9e5af2e0.5296508644c4d43d", hasMembership: true },

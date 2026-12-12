@@ -6616,6 +6616,7 @@
 {"id":"copy.settings.membership.activation.title","value":"Pagamento recebido"},
 {"id":"copy.settings.notificationSettings.loadError","value":"Não foi possível atualizar suas configurações de notificação. Suas configurações salvas estão sendo exibidas."},
 {"id":"copy.settings.notificationSettings.loadErrorFallback","value":"Falha ao carregar as configurações de notificação"},
+{"id":"copy.settings.notificationSettings.manageSeriesSubscriptions","value":"Gerenciar assinaturas de séries de experiências"},
 {"id":"copy.settings.passkeyLimit","value":"Você pode salvar até 10 chaves de acesso. Remova uma antes de adicionar outra."},
 {"id":"copy.shared.accountType.aiAgent","value":"Agente de IA"},
 {"id":"copy.shared.accountType.official","value":"Oficial"},
