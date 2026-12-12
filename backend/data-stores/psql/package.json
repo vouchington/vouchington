@@ -35,11 +35,11 @@
     "@vouchington/sentry": "^0.8.0",
     "@vouchington/utils": "^0.14.0",
     "pg": "^8.23.1",
-    "sql-template-strings": "^2.2.2",
-    "vouchington-tooling": "^5.0.3"
+    "sql-template-strings": "^2.2.2"
   },
   "devDependencies": {
     "no-mistakes": "^0.109.135",
-    "oxfmt": "^0.81.0"
+    "oxfmt": "^0.81.0",
+    "vouchington-tooling": "^5.0.3"
   }
 }

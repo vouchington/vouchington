@@ -21,7 +21,6 @@ import {
 } from './migration-runner/migrations.mts'
 import { refreshMaterializedView } from './migration-runner/refresh-materialized-view.mts'
 import { createCrawlTiersSyncTransactionRunner } from './migration-runner/sync-rss-feed-fetch-state-tiers.mts'
-import { initSqlAst } from 'vouchington-tooling/sql-ast'
 import { psql, withTransactionOptions, write } from './setup.mts'
 import type { PoolClient } from './types.mts'
 import { buildGeneratedViewSources } from './views/generated-view-sources.mts'
@@ -54,7 +53,7 @@ export async function runMigrations(platform: Pick<Psql, 'runMigrations'> = psql
 }
 
 export async function runViews(options: RunViewsOptions = {}) {
-  if (options.forced) await initializeMigrationSql()
+  if (options.forced) await loadSqlParserModule()
   const folder = path.resolve(options.folder ?? DEFAULT_VIEWS_FOLDER)
   const writer = options.writer ?? write
   const logger = options.logger ?? console
@@ -122,7 +121,7 @@ async function applyMigrationsInSession(
   logger: Pick<Console, 'error' | 'log'>,
   platform: MigrationPlatform,
 ): Promise<void> {
-  await initializeMigrationSql()
+  await loadSqlParserModule()
   await platform.withMigrationSession(async client => {
     const writer: NonNullable<RunConfigDrivenOptions['writer']> = (input, values) =>
       platform.write(input, values, { client })
@@ -133,23 +132,6 @@ async function applyMigrationsInSession(
     await runConfigDrivenFromFolder(rootDir, { logger, writer })
     return applyViewsAndSyncTiers(rootDir, forced, logger, writer, client)
   })
-}
-
-async function initializeMigrationSql(): Promise<void> {
-  const settled = await Promise.allSettled([
-    Promise.resolve().then(() => loadSqlParserModule()),
-    Promise.resolve().then(() => initSqlAst()),
-  ])
-  const failures = settled.flatMap((result): unknown[] => {
-    if (result.status !== 'rejected') return []
-    const reason: unknown = result.reason
-    return [reason]
-  })
-  if (failures.length === 1) throw failures[0]
-  if (failures.length > 1) {
-    const cause = failures[0]
-    throw new AggregateError(failures, 'Migration SQL initialization failed', { cause })
-  }
 }
 
 export async function runAllMigrations(

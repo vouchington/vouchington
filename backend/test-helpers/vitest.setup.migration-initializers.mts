@@ -6,11 +6,3 @@ vi.mock<typeof import('@vouchington/postgres')>(import('@vouchington/postgres'),
     await import('@voucha/test-helpers/migration-initialization-mocks')
   return mockMigrationPostgres(original)
 })
-vi.mock<typeof import('vouchington-tooling/sql-ast')>(
-  import('vouchington-tooling/sql-ast'),
-  async original => {
-    const { mockMigrationSqlAst } =
-      await import('@voucha/test-helpers/migration-initialization-mocks')
-    return mockMigrationSqlAst(original)
-  },
-)

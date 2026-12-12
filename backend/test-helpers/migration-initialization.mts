@@ -1,10 +1,13 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { onTestFinished } from 'vitest'
 import type { runViews } from '@data-stores/psql/migrate'
 
-/** The real entry may initialize parsers, but even an unapplied mock cannot execute view SQL. */
+/**
+ * The folder holds one view, so running views before the parser loads reaches the writer and the
+ * test sees an SQL attempt.
+ */
 export async function createMigrationInitializationFixture() {
   const acquired = Promise.withResolvers<string | undefined>()
   onTestFinished(async () => {
@@ -14,6 +17,10 @@ export async function createMigrationInitializationFixture() {
   try {
     const directory = await mkdtemp(join(tmpdir(), 'voucha-migration-initialization-'))
     acquired.resolve(directory)
+    await writeFile(
+      join(directory, 'initialization_probe.sql'),
+      'CREATE OR REPLACE VIEW initialization_probe AS SELECT 1;\n',
+    )
     let sqlAttempts = 0
     const options: NonNullable<Parameters<typeof runViews>[0]> = {
       forced: true,
