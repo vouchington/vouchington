@@ -163,13 +163,9 @@ describe('scheduled job manifest catalog', () => {
     }
   })
 
-  it('uses only live queues or empty tombstones', () => {
+  it('uses only live queues', () => {
     const queues = new Set(allLiveWorkerQueueNames())
-    expect(
-      SCHEDULED_JOB_MANIFESTS.every(
-        manifest => queues.has(manifest.queueName) || manifest.jobs.length === 0,
-      ),
-    ).toBe(true)
+    expect(SCHEDULED_JOB_MANIFESTS.every(manifest => queues.has(manifest.queueName))).toBe(true)
   })
 
   it('references only live operator inputs', () => {

@@ -155,7 +155,7 @@ describe('community list item, list membership and membership plan read tools ov
   )
 
   it.each(KINDS)(
-    '%s lists the four tools with their schemas and nothing without the scopes',
+    '%s lists the tools with their schemas and nothing without the scopes',
     async kind => {
       const user = await createTestUser()
       const listTools = async (token: string) => {
