@@ -4,6 +4,7 @@ on:
     branches: [ci-shard-trial-8028]
 permissions:
   contents: read
+  actions: read
 jobs:
   trial:
     strategy:
@@ -12,21 +13,88 @@ jobs:
         os: [ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    services:
+      postgres:
+        image: ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          # Lock diagnostics name both sides of a deadlock; deadlock_timeout stays at its 1s default,
+          # which is also when log_lock_waits reports a wait. The prefix has no spaces because the
+          # image entrypoint word-splits (and evals) this value, so no spaces or shell metacharacters.
+          # Tests rapidly grow the empty restored baseline; refresh estimates during that growth.
+          POSTGRES_INITDB_ARGS: >-
+            -c max_connections=300 -c log_min_messages=error
+            -c autovacuum_naptime=1s -c autovacuum_analyze_threshold=0
+            -c autovacuum_analyze_scale_factor=0
+            -c log_lock_waits=on -c log_min_error_statement=error
+            -c log_line_prefix=%m_pid%p_app%a_xid%x_
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+          --health-start-period 30s
+          --health-start-interval 1s
+          --tmpfs /var/lib/postgresql:rw,size=1g
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Snapshot clean workspace
+        run: tar --exclude=.git -cf "$RUNNER_TEMP/source.tar" .
       - uses: ./.github/actions/setup-backend
         id: setup
         background: true
         timeout-minutes: 6
-      - run: date -u
-      - wait: setup
-      - run: pnpm --version
-      - name: Measure cold backend install in a clean copy
+      - name: Download prepared database
+        uses: ./.github/actions/download-artifact
+        timeout-minutes: 1
+        with:
+          name: backend-postgres-49031867723
+          path: ${{ runner.temp }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: '49031867723'
+      - name: Set service ports
+        timeout-minutes: 1
         run: |
-          mkdir "$RUNNER_TEMP/backend-only"
-          git archive HEAD | tar -x -C "$RUNNER_TEMP/backend-only"
-          cd "$RUNNER_TEMP/backend-only"
-          time pnpm --filter voucha --filter '@voucha/backend...' --filter '{./backend/**}...' --filter '@email-templates/core...' install --frozen-lockfile --store-dir "$RUNNER_TEMP/fresh-store" --loglevel=warn
-          pnpm --dir email-templates run build
+          echo "DATABASE_URL=postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/postgres" >> "$GITHUB_ENV"
+      - name: Restore prepared PostgreSQL database
+        timeout-minutes: 3
+        run: |
+          docker run --rm --network host -i \
+            ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782 \
+            pg_restore --dbname="$DATABASE_URL" --exit-on-error --no-owner --no-privileges \
+            < "$RUNNER_TEMP/backend-postgres.dump"
+          # The prepared dump omits planner statistics; analyze its populated baseline before tests.
+          docker run --rm --network host \
+            ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782 \
+            psql --dbname="$DATABASE_URL" --no-psqlrc --set=ON_ERROR_STOP=1 --command=ANALYZE
+      - wait: setup
+      - name: Confirm setup environment
+        run: pnpm --version
+      - name: Compare clean installs
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: bash
+        run: |
+          for variant in full filtered filtered full full filtered; do
+            dir=$(mktemp -d "$RUNNER_TEMP/install.XXXXXX")
+            tar xf "$RUNNER_TEMP/source.tar" -C "$dir"
+            (
+              cd "$dir"
+              filters=()
+              if [[ "$variant" == filtered ]]; then
+                filters=(--filter voucha --filter '@voucha/backend...' --filter '{./backend/**}...' --filter '@email-templates/core...')
+              fi
+              start=$(date +%s%3N)
+              pnpm "${filters[@]}" install --frozen-lockfile --store-dir "$dir/store" --loglevel=warn
+              echo "trial-ms $variant $(($(date +%s%3N) - start))"
+              pnpm --dir email-templates run build
+            )
+            rm -rf -- "${dir:?}"
+          done
