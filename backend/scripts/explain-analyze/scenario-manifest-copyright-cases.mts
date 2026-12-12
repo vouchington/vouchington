@@ -24,6 +24,7 @@ export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
   'eval-job-due-page',
   'eval-run-page',
   'eval-attempt-page',
+  'eval-frozen-input',
   'classifier-range-retirement-completed',
   'copyright-stuck-email-runs-at-cap',
   'copyright-stuck-appeal-runs-at-cap',

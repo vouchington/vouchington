@@ -70,6 +70,18 @@ export const aiUsageDynamicConfigRegistryEntries = [
         minValue: 1,
         maxValue: evalLimits.job_retention_days.maxValue,
       },
+      max_arms: {
+        description: 'Maximum prompt versions per admin comparison.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.max_arms.maxValue,
+      },
+      max_attempts: {
+        description: 'Maximum repetitions per case and arm.',
+        integer: true,
+        minValue: 3,
+        maxValue: evalLimits.max_attempts.maxValue,
+      },
       runs_per_set: {
         description:
           'Number of newest runs to keep per set. Older runs and their attempts are deleted.',
