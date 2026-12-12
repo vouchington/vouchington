@@ -40,6 +40,28 @@ export async function seedMembershipBoundReads(): Promise<Date> {
       ON product.plan = CASE WHEN input.ordinal % 2 = 0 THEN 'pro' ELSE 'plus' END::membership_plan_slugs
       AND product.billing_interval = 'monthly' AND product.retired_at IS NULL
     ON CONFLICT DO NOTHING`)
+  // Direct termination releases one paused grant with time left among spent grants.
+  await query(sql`/* seedMembershipBoundReads:grantPeriods */
+    WITH periods AS (
+      INSERT INTO membership_grant_activation_periods
+        (id, membership_grant_id, user_id, started_at, ended_at)
+      SELECT grant_row.id, grant_row.id, grant_row.user_id,
+        CURRENT_TIMESTAMP - INTERVAL '30 days',
+        CASE WHEN grant_row.membership_source_id = ${membershipBoundReadFixture.grantWinnerSourceId}
+          THEN CURRENT_TIMESTAMP - INTERVAL '29 days' ELSE CURRENT_TIMESTAMP END
+      FROM membership_grants grant_row
+      WHERE grant_row.user_id = ${membershipBoundReadFixture.grantUserId}
+      ON CONFLICT DO NOTHING
+      RETURNING membership_grant_id, started_at, ended_at
+    )
+    INSERT INTO membership_source_states
+      (membership_source_id, source_kind, membership_product_id, effective_at, expires_at, expired_at)
+    SELECT grant_row.membership_source_id, 'admin_grant', grant_row.membership_product_id,
+      periods.started_at, periods.started_at + INTERVAL '30 days',
+      CASE WHEN grant_row.membership_source_id <> ${membershipBoundReadFixture.grantWinnerSourceId}
+        THEN periods.ended_at END
+    FROM periods JOIN membership_grants grant_row ON grant_row.id = periods.membership_grant_id
+    ON CONFLICT DO NOTHING`)
   const { rows: clock } = await query<{ at: Date }>(sql`/* seedMembershipBoundReads:clock */
     SELECT uuid_extract_timestamp(${seedUuid(0, '3b')}::uuid) AS at`)
   const at = clock[0]!.at
