@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import http from 'node:http'
 import serverApp from '../../backend/entrypoints/api/index.mts'
 import { createWebApiTestServer } from './routes.mts'
-import { listenOnFetchSafeLoopback } from 'vouchington-tooling/integration-test-helpers'
+import { listenOnTestLoopback } from '../test-helpers/loopback.mts'
 import { recordProxyReferralAttribution } from '@/lib/api/server/proxy'
 import { createTestUser } from '../../backend/test-helpers/index.mts'
 import { createDeviceAndSessionTokens } from '../../backend/services/jwt-session/index.mts'
@@ -20,7 +20,7 @@ describe('web/lib/api/server/proxy — integration', () => {
     previousPublicApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
 
     backendServer = createWebApiTestServer(serverApp.callback())
-    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
+    backendBaseUrl = await listenOnTestLoopback(backendServer)
     process.env.API_BASE_URL = backendBaseUrl
     process.env.NEXT_PUBLIC_API_BASE_URL = backendBaseUrl
   })

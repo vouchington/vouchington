@@ -13,7 +13,7 @@ import {
   insertTestUrlHostname,
 } from '../../../backend/test-helpers/index.mts'
 import { createWebApiTestServer } from '../routes.mts'
-import { listenOnFetchSafeLoopback } from 'vouchington-tooling/integration-test-helpers'
+import { listenOnTestLoopback } from '../../test-helpers/loopback.mts'
 
 describe('routes — public and direct', () => {
   let backendServer: http.Server
@@ -31,7 +31,7 @@ describe('routes — public and direct', () => {
     previousPublicApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
 
     backendServer = createWebApiTestServer(serverApp.callback())
-    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
+    backendBaseUrl = await listenOnTestLoopback(backendServer)
     process.env.API_BASE_URL = backendBaseUrl
     process.env.NEXT_PUBLIC_API_BASE_URL = backendBaseUrl
 
