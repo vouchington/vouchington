@@ -42,8 +42,8 @@ export async function claimCommunityClassifierSlot(
     LIMIT 1
   `)
   if (!rowCount) return 'forbidden'
-  const { membership, limit, active, rows } = await readSlotInventory({ query, userId })
-  if (!membership || !limit) return 'forbidden'
+  const { limit, active, rows } = await readSlotInventory({ query, userId })
+  if (!limit) return 'forbidden'
   const target = await readSlotTarget({ query, communityId })
   if (target.active) return 'occupied'
   const source = active.find(slot => slot.slug === fromCommunitySlug)
@@ -60,7 +60,7 @@ export async function claimCommunityClassifierSlot(
       /* claimCommunityClassifierSlot: move or reuse */
       DELETE FROM community_classifier_slots
       WHERE community_id = ${previous.community_id} AND user_id = ${userId}
-        AND membership_id = ${previous.membership_id} AND slot_number = ${position}
+        AND slot_number = ${position}
     `)
     if (!deleted.rowCount) return 'not_owned'
   }
@@ -69,14 +69,13 @@ export async function claimCommunityClassifierSlot(
       /* claimCommunityClassifierSlot: replace a lapsed allocation */
       DELETE FROM community_classifier_slots
       WHERE community_id = ${communityId} AND user_id = ${target.owner.user_id}
-        AND membership_id = ${target.owner.membership_id}
         AND slot_number = ${target.owner.slot_number}
     `)
   }
   const inserted = await query(sql`
     /* claimCommunityClassifierSlot */
-    INSERT INTO community_classifier_slots (community_id, membership_id, user_id, slot_number)
-    VALUES (${communityId}, ${membership.id}, ${userId}, ${position})
+    INSERT INTO community_classifier_slots (community_id, user_id, slot_number)
+    VALUES (${communityId}, ${userId}, ${position})
     ON CONFLICT DO NOTHING
   `)
   // Disposal rolls back both deletes when either unique key lost a race.

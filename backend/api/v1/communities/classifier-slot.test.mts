@@ -107,13 +107,24 @@ describe('community classifier slot', () => {
       can_move: true,
       move_sources: [{ slug: community.slug, name: community.name }],
     })
-    await request.put(destination).send({}).expect(409)
+    const blocked = await request.put(destination).send({}).expect(409)
+    expect(blocked.body).toMatchObject({ message: 'Classifier slot unavailable' })
     await request.put(destination).send({ from_community_slug: target.slug }).expect(409)
     const moved = await request
       .put(destination)
       .send({ from_community_slug: community.slug })
       .expect(200)
-    expect(moved.body.classifier_slot).toMatchObject({ owned: true, used: 1 })
+    expect(moved.body.classifier_slot).toEqual({
+      active: true,
+      owned: true,
+      limit: 1,
+      used: 1,
+      can_claim: false,
+      can_move: false,
+      can_release: true,
+      blocked_reason: null,
+      move_sources: [],
+    })
     expect((await request.get(path).expect(200)).body.classifier_slot.active).toBe(false)
 
     const other = createRequest()

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createTestFamilyMembership,
+  createTestSku,
   createTestMembership,
   createTestUser,
+  endTestMembershipProjection,
   insertTestCommunity,
   insertTestCommunityMember,
   removeTestCommunityMember,
@@ -55,6 +58,45 @@ describe('community classifier slots', () => {
     )
     expect((await getCommunityClassifierSlot(user.id, communities[0]!.id)).slots).toHaveLength(1)
   })
+
+  it.for(['plus', 'pro'] as const)(
+    'keeps sponsorship when a new %s source replaces the membership',
+    async (plan, { onTestFinished }) => {
+      onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+      const user = await createTestUser()
+      const sku = await createTestSku({ plan: 'plus' })
+      const original = await createTestFamilyMembership({
+        applicationId: sku.provider_application_id,
+        expiresAt: new Date(Date.now() + 86_400_000),
+        membershipProductId: sku.id,
+        membershipProviderProductId: sku.membership_provider_product_id,
+        userId: user.id,
+      })
+      const first = await moderatedCommunity(user.id)
+      const second = await moderatedCommunity(user.id)
+      expect(await claimCommunityClassifierSlot(user.id, first.id)).toBe('ok')
+      expect(await claimCommunityClassifierSlot(user.id, second.id)).toBe('ok')
+
+      await endTestMembershipProjection(original.id)
+      const replacement = await createTestMembership({ user_id: user.id, plan })
+      expect(replacement.id).not.toBe(original.id)
+      expect(await isCommunityClassifierEnabled(first.id)).toBe(true)
+      expect(await getCommunityClassifierSlot(user.id, second.id)).toMatchObject({
+        active: true,
+        owned: true,
+        limit: plan === 'plus' ? 2 : 5,
+        slots: [{ slug: first.slug }, { slug: second.slug }],
+      })
+      const other = await createTestUser()
+      await createTestMembership({ user_id: other.id })
+      await insertTestCommunityMember({
+        communityId: first.id,
+        userId: other.id,
+        role: 'moderator',
+      })
+      expect(await claimCommunityClassifierSlot(other.id, first.id)).toBe('occupied')
+    },
+  )
 
   it('pauses at expiry without waiting for cleanup and allows another moderator to take over', async ({
     onTestFinished,
