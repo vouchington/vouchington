@@ -184,3 +184,41 @@ describe('Gemini generateContent', () => {
     })
   })
 })
+
+describe('Gemini billing on unusable responses', () => {
+  it.each([
+    { ...json, responseId: '' },
+    { ...json, usageMetadata: { promptTokenCount: -1 } },
+  ])('prevents retries on incomplete or invalid billing metadata %#', async response => {
+    const geminiClient = vi.fn<GeminiClient>().mockResolvedValue(response)
+    await expect(
+      generateJson(selection, request, { deps: { geminiClient } }),
+    ).rejects.toMatchObject({
+      code: 'invalid-response',
+      retryClass: 'permanent',
+      ambiguousBilled: true,
+    })
+  })
+
+  it.each([
+    ['refusal', { finishReason: 'SAFETY' }],
+    ['invalid-response', {}],
+    ['invalid-response', { finishReason: 'STOP' }],
+    ['invalid-response', { finishReason: 'STOP', content: { parts: [] } }],
+    [
+      'invalid-response',
+      { finishReason: 'STOP', content: { parts: [{ functionCall: { name: 'bad', args: [] } }] } },
+    ],
+    ['invalid-response', turn.candidates[0]],
+  ] as const)('retains usage for %s candidate %#', async (code, candidate) => {
+    const geminiClient = vi
+      .fn<GeminiClient>()
+      .mockResolvedValue({ ...json, candidates: [candidate] })
+    await expect(
+      generateJson(selection, request, { deps: { geminiClient } }),
+    ).rejects.toMatchObject({
+      code,
+      billedResponse: { responseId: json.responseId, usage: { inputTokens: 4, outputTokens: 902 } },
+    })
+  })
+})
