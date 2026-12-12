@@ -1,7 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
 import type { HistoryKind } from './cleanup-histories-candidates.mts'
-
-export type HistoryCursor = { cursorId: string | null; releasedAt: string | null }
 
 export type HistoryCheckpoint = {
   cursor_id: string | null
@@ -9,15 +6,6 @@ export type HistoryCheckpoint = {
   sweep_cutoff_id: string | null
   is_sweep_complete: boolean
   sweep_reference_month_on: string | null
-}
-
-export type HistoryCandidatePage = HistoryCursor & {
-  query: TransactionQuery
-  kind: HistoryKind
-  cutoffId: string
-  lowerBoundId: string | null
-  upperBoundId: string | null
-  limit: number
 }
 
 export type HistoryCleanupOptions = {

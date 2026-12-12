@@ -1,8 +1,4 @@
-import type {
-  HistoryCursor,
-  HistoryCheckpoint,
-  HistoryCleanupOptions,
-} from './cleanup-history-cursor.mts'
+import type { HistoryCheckpoint, HistoryCleanupOptions } from './cleanup-history-cursor.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { reviewDisputeHistoryRetentionConfig } from './review-dispute-history-config.mts'
@@ -15,6 +11,7 @@ import {
   listRawCandidates,
   listResidualCandidate,
   type HistoryKind,
+  type HistoryCursor,
 } from './cleanup-histories-candidates.mts'
 import { mutatePage } from './cleanup-histories-queries.mts'
 export type { HistoryKind } from './cleanup-histories-candidates.mts'
