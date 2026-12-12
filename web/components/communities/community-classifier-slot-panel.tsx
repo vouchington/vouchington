@@ -40,11 +40,14 @@ export function CommunityClassifierSlotPanel({
     <section className='space-y-3 rounded-md border bg-card p-4 text-sm text-card-foreground shadow-sm dark:shadow-none'>
       <div>
         <h3 className='text-lg font-semibold'>{t('extracted.communities.classifierSlot.title')}</h3>
-        <p>
-          {slot.active
-            ? t('extracted.communities.classifierSlot.active')
-            : t('extracted.communities.classifierSlot.paused')}
-        </p>
+        {slot.active && <p>{t('extracted.communities.classifierSlot.active')}</p>}
+        {!slot.active && (
+          <p>
+            {slot.owned
+              ? t('extracted.communities.classifierSlot.pausedOwned')
+              : t('extracted.communities.classifierSlot.paused')}
+          </p>
+        )}
         <p className='text-muted-foreground'>
           {t('extracted.communities.classifierSlot.usage', { used: slot.used, limit: slot.limit })}
         </p>

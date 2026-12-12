@@ -67,6 +67,9 @@ describe('Community classifier slot', () => {
       ],
     })
     expect(screen.getByText('All your slots are in use.')).toBeVisible()
+    expect(
+      screen.getByText('Community classifiers are paused until a moderator assigns a slot.'),
+    ).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Use a slot' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Move slot here from music' }))
     await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
@@ -82,9 +85,38 @@ describe('Community classifier slot', () => {
     expect(success).toHaveBeenCalledWith('Slot released')
   })
 
-  it('allows release after expiry without warning that already paused classifiers will stop', () => {
+  it('explains a paused slot after a downgrade and keeps both release and move available', () => {
+    panel({
+      owned: true,
+      used: 2,
+      can_release: true,
+      can_move: true,
+      blocked_reason: 'limit_reached',
+      move_sources: [
+        { name: 'Travel', slug: 'travel' },
+        { name: 'Music', slug: 'music' },
+      ],
+    })
+    expect(
+      screen.getByText(
+        'Community classifiers are paused because your current plan does not cover this slot.',
+      ),
+    ).toBeVisible()
+    expect(screen.queryByText(/until a moderator assigns a slot/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Release my slot' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Move slot here from music' })).toBeEnabled()
+  })
+
+  it('explains why an expired slot is paused and lets the owner release it', () => {
     panel({ owned: true, can_release: true, limit: 0, blocked_reason: 'membership_required' })
-    expect(screen.getByRole('button', { name: 'Release my slot' })).toBeVisible()
+    expect(
+      screen.getByText(
+        'Community classifiers are paused because your current plan does not cover this slot.',
+      ),
+    ).toBeVisible()
+    expect(screen.queryByText(/until a moderator assigns a slot/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Release my slot' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: /Move slot here/ })).toBeNull()
     expect(screen.queryByText('Releasing your slot pauses classifiers here.')).toBeNull()
   })
 
