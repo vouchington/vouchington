@@ -9,11 +9,9 @@ import { recordPostPublicationChanges } from '@services/post-publication'
 import sql from 'sql-template-strings'
 import { acknowledgeDeletionPage, admitDeletionEffect } from './delete-page-acknowledge.mts'
 import { retireDeletedImagePlacementPage } from './delete-placement-retirement.mts'
-import { writeImageDeletionPostRevisions } from './delete-revisions.mts'
+import { prepareImageDeletionPostRevisions } from './delete-revisions.mts'
 import { cleanupDeletedImageStorage } from './delete-storage-cleanup.mts'
 import { getImagesWorkLimit } from './work-limits.mts'
-
-const MAX_DELETION_PAGE_SIZE = 1000
 
 export type ImageDeletionOptions = {
   beginTransaction?: typeof beginTransaction
@@ -39,7 +37,7 @@ export async function processImageDeletionPage(
   options: ImageDeletionOptions = {},
 ): Promise<void> {
   const startTransaction = options.beginTransaction ?? beginTransaction
-  const limit = Math.min(MAX_DELETION_PAGE_SIZE, getImagesWorkLimit('deletion_page_size'))
+  const limit = Math.min(getImagesWorkLimit('deletion_page_size'), 1000)
   await using transaction = await startTransaction()
   const { rows: images } = await transaction<DeletionImage>(sql`/* processImageDeletionPage:image */
     SELECT id, s3_key, sha_256, upload_staged_at, upload_promoted_at,
@@ -103,9 +101,12 @@ export async function processImageDeletionPage(
       ORDER BY post_id LIMIT ${limit}`)
     postIds = lockedPending.map(row => row.post_id)
     if (postIds.length === 0) {
-      const pageQuery = sql`/* processImageDeletionPage:posts */ SELECT post_id FROM post_images WHERE image_id = ${imageId}`
+      const pageQuery = sql`/* processImageDeletionPage:posts */ SELECT post_id
+        FROM post_images JOIN posts ON posts.id = post_images.post_id
+        WHERE image_id = ${imageId}`
       if (cursor) pageQuery.append(sql` AND post_id > ${cursor}`)
-      pageQuery.append(sql` ORDER BY post_id LIMIT ${limit}`)
+      // lock-reason: prevents: stale hashes and attachment revisions on pending posts skipped by clearance reset; writer: updatePost and setPostImages lock posts before editing attachments.
+      pageQuery.append(sql` ORDER BY post_id LIMIT ${limit} FOR NO KEY UPDATE OF posts`)
       const { rows } = await transaction<{ post_id: string }>(pageQuery)
       postIds = rows.map(row => row.post_id)
       if (postIds.length === 0) {
@@ -159,13 +160,25 @@ async function resetDeletionPostPage(
   const changed = new Set<string>()
   /* oxlint-disable no-await-in-loop -- acquire clearance versions in ascending post ID order */
   for (const postId of postIds) {
-    // no-mistakes-disable-next-line query-reached-per-item: reset in page order so overlapping deletion pages acquire post versions in the same order and capture only successful clearance transitions
+    // no-mistakes-disable-next-line query-reached-per-item: each locked post in the capped page needs its conditional version advance before the reset receipt and publication capture. Proof-expiry rejections must stay in force
     const clearanceChanged = await resetPostClearance(postId, null, { query: transaction })
     if (clearanceChanged) changed.add(postId)
   }
   /* oxlint-enable no-await-in-loop */
-  const revised = await writeImageDeletionPostRevisions(transaction, postIds, imageId)
-  const unchanged = revised.filter(postId => !changed.has(postId))
+  const { ids, hashes, changes } = await prepareImageDeletionPostRevisions(
+    transaction,
+    postIds,
+    imageId,
+  )
+  if (!ids.length) return
+  await transaction(sql`/* processImageDeletionPage:rehash */
+    UPDATE posts SET llm_moderation_content_sha256 = input.hash
+    FROM unnest(${ids}::uuid[], ${hashes}::bytea[]) AS input(id, hash)
+    WHERE posts.id = input.id`)
+  await transaction(sql`/* processImageDeletionPage:revisions */
+    INSERT INTO post_revisions (post_id, revision_type, revised_by_id, changes)
+    SELECT id, 'update', NULL, changes FROM unnest(${ids}::uuid[], ${changes}::jsonb[]) AS input(id, changes)`)
+  const unchanged = ids.filter(postId => !changed.has(postId))
   if (unchanged.length > 0)
     await recordPostPublicationChanges(
       transaction,

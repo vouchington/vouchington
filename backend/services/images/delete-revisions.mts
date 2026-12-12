@@ -9,11 +9,11 @@ type DeletionPost = PostViewRow & {
 }
 
 /** One deletion page. History includes retired attachments, moderation only live placements. */
-export async function writeImageDeletionPostRevisions(
+export async function prepareImageDeletionPostRevisions(
   transaction: TransactionQuery,
   postIds: readonly string[],
   deletedImageId: string,
-): Promise<string[]> {
+) {
   const { rows } = await transaction<DeletionPost>(sql`/* processImageDeletionPage:inputs */
     WITH page_images AS (
       SELECT attachment.post_id, json_agg(json_build_object('image_id', attachment.image_id, 'order_index', attachment.order_index,
@@ -31,7 +31,6 @@ export async function writeImageDeletionPostRevisions(
     FROM view_posts post
     LEFT JOIN page_images ON page_images.post_id = post.id
     WHERE post.id = ANY(${postIds}::uuid[])`)
-  if (!rows.length) return []
   const ids = rows.map(row => row.id)
   const hashes = rows.map(
     row =>
@@ -46,12 +45,5 @@ export async function writeImageDeletionPostRevisions(
       post_images: { before, after: before.filter(id => id !== deletedImageId) },
     } satisfies PostRevisionChanges)
   })
-  await transaction(sql`/* processImageDeletionPage:rehash */
-    UPDATE posts SET llm_moderation_content_sha256 = input.hash
-    FROM unnest(${ids}::uuid[], ${hashes}::bytea[]) AS input(id, hash)
-    WHERE posts.id = input.id`)
-  await transaction(sql`/* processImageDeletionPage:revisions */
-    INSERT INTO post_revisions (post_id, revision_type, revised_by_id, changes)
-    SELECT id, 'update', NULL, changes FROM unnest(${ids}::uuid[], ${changes}::jsonb[]) AS input(id, changes)`)
-  return ids
+  return { ids, hashes, changes }
 }
