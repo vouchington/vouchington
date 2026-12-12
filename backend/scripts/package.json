@@ -68,6 +68,7 @@
     "@services/entity-fetch": "workspace:^",
     "@services/entity-listener-reconciliation": "workspace:^",
     "@services/entity-relations": "workspace:^",
+    "@services/evals": "workspace:^",
     "@services/experiences": "workspace:^",
     "@services/feeds": "workspace:^",
     "@services/follower-distributions": "workspace:^",

@@ -3239,6 +3239,8 @@
     neverAllowElementTypes: [uuid]
     allowEnumElements: true
     allow:
+      - object: 'column:eval_cases.expected_labels'
+        reason: 'Frozen expected model labels are literal answers, independent of any live entity.'
       - object: 'column:hostname_crawler_configurations.content_selectors'
         reason: 'Decision 12 allowed protocol, search, or numeric array: CSS selectors that narrow HTML parsing to specific content areas.'
       - object: 'column:hostname_crawler_configurations.css_selectors_to_remove'
