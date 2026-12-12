@@ -71,7 +71,8 @@ export async function runAppealResolutionAgent(
     }
   } else if (appeal.post_id) {
     const entityContent = await fetchEntityContent('post', appeal.post_id)
-    const postRemovalAction = getPostRemovalActionLabel(appeal.post_removal_kind)
+    const postRemovalAction =
+      appeal.post_removal_kind === 'community' ? 'Community post removal' : 'Platform post removal'
     if (entityContent) {
       const sanitizedContent = await sanitizePromptInjection(entityContent.text)
       const wrappedContent = wrapExternalContent(sanitizedContent, {
@@ -119,10 +120,4 @@ export async function runAppealResolutionAgent(
     model: result.model,
   })
   if (!savedDraft) await markAppealResolutionRunExpired(appealId, runId)
-}
-
-function getPostRemovalActionLabel(kind: 'platform' | 'community' | null): string {
-  if (kind === 'community') return 'Community post removal'
-  if (kind === 'platform') return 'Platform post removal'
-  return 'Post removal'
 }

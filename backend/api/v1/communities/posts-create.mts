@@ -128,7 +128,7 @@ app.route('/api/v1/communities/:idOrSlug/posts').post(async (ctx: Context) => {
       assessRecaptchaToken({
         currentUser,
         token: body.recaptcha_token,
-        expectedAction: body.post_type === 'comment' ? 'create_comment' : 'create_post',
+        expectedAction: 'create_post',
         ip: ctx.ip,
       }),
     execute: query =>

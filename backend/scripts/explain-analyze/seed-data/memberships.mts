@@ -77,7 +77,7 @@ export async function seedMembershipProducts(): Promise<void> {
   await transaction.commit()
 }
 
-// One active membership per seeded user: idx_memberships__user_active is a unique
+// One active membership per seeded user: idx_memberships__effective_user is a unique
 // partial index on user_id, so each row here must use a distinct user_id.
 export async function seedMemberships(count = MEMBERSHIP_SEED_COUNT): Promise<void> {
   console.log(`Seeding ${count} memberships...`)

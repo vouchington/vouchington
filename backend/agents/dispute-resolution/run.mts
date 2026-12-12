@@ -1,7 +1,6 @@
 import { callAgentModel } from '@agents/_shared'
 import type { ModelSelection } from '@modules/model-providers/types'
 import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst-prompt'
-import { moderationAiConfig } from '@services/moderation-ai-config'
 import {
   getReviewDisputeByIdFromPrimary,
   createReviewDisputeDraft,
@@ -46,12 +45,6 @@ export async function runDisputeResolutionAgent(
 
   // Manual reruns bypass only existing-draft idempotency.
   if (!rerunById && dispute.ai_drafted_at != null) return
-
-  // Community feature gate
-  if (!moderationAiConfig.getFields().community_judgement_enabled) {
-    // Disputes are not community-scoped but respect the gate as a general AI-enabled flag
-    // Only skip if the config explicitly disables all AI judgement
-  }
 
   // Fetch the review post content
   const { fetchEntityContent } = await import('@services/moderation')

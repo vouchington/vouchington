@@ -7,14 +7,6 @@
     "measured": 2532,
     "reason": "Most execution buffers came from ModifyTable user_data_requests"
   },
-  "ai-usage-retention-monthly-fold|0|retireAiUsagePartition:fold:force_custom_plan|force_custom_plan": {
-    "measured": 664,
-    "reason": "Most execution buffers came from CTE Scan"
-  },
-  "ai-usage-retention-monthly-fold|0|retireAiUsagePartition:fold:force_generic_plan|force_generic_plan": {
-    "measured": 664,
-    "reason": "Most execution buffers came from CTE Scan"
-  },
   "autotagger-agent-candidate-topics|0|captureAutotaggerAgentCandidateTopics:force_custom_plan|force_custom_plan": {
     "measured": 405,
     "reason": "Most execution buffers came from Merge Join"
@@ -690,22 +682,6 @@
   "post-create-images-at-cap|0|createPost:images:force_generic_plan|force_generic_plan": {
     "measured": 402,
     "reason": "Most execution buffers came from ModifyTable post_images"
-  },
-  "post-data-point-topics-insert-at-cap|0|insertPostDataPointTopics:force_custom_plan|force_custom_plan": {
-    "measured": 220,
-    "reason": "Most execution buffers came from ModifyTable post_data_point_topics"
-  },
-  "post-data-point-topics-insert-at-cap|0|insertPostDataPointTopics:force_generic_plan|force_generic_plan": {
-    "measured": 220,
-    "reason": "Most execution buffers came from ModifyTable post_data_point_topics"
-  },
-  "post-data-point-topics-replace-at-cap|0|updatePost:syncDataPointTopics:force_custom_plan|force_custom_plan": {
-    "measured": 144,
-    "reason": "Most execution buffers came from ModifyTable post_data_point_topics"
-  },
-  "post-data-point-topics-replace-at-cap|0|updatePost:syncDataPointTopics:force_generic_plan|force_generic_plan": {
-    "measured": 144,
-    "reason": "Most execution buffers came from ModifyTable post_data_point_topics"
   },
   "post-discovery-community-best-sparse|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
     "measured": 254,
@@ -1694,14 +1670,6 @@
   "topic-by-slug|0|getTopicByAny:force_generic_plan|force_generic_plan": {
     "measured": 510,
     "reason": "Most execution buffers came from Index Scan topics"
-  },
-  "topic-data-point-insights|0|getTopicDataPointInsights:force_custom_plan|force_custom_plan": {
-    "measured": 150,
-    "reason": "Most execution buffers came from CTE Scan"
-  },
-  "topic-data-point-insights|0|getTopicDataPointInsights:force_generic_plan|force_generic_plan": {
-    "measured": 150,
-    "reason": "Most execution buffers came from CTE Scan"
   },
   "topic-merge-alias-move-at-cap|1|processTopicMergeAliasPage move:force_custom_plan|force_custom_plan": {
     "measured": 3209,

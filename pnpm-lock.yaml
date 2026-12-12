@@ -528,9 +528,6 @@ importers:
       '@services/moderation':
         specifier: workspace:^
         version: link:../../services/moderation
-      '@services/moderation-ai-config':
-        specifier: workspace:^
-        version: link:../../services/moderation-ai-config
       '@services/review-disputes':
         specifier: workspace:^
         version: link:../../services/review-disputes

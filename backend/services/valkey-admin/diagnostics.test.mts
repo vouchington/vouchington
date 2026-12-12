@@ -118,7 +118,7 @@ describe('Valkey diagnostics', () => {
     const suffix = randomUUID()
     const queuePrefix = `owned-diag:${suffix}:`
     const keys = [
-      `cache:topics_with_redirect:v2:${suffix}`,
+      `cache:topics_with_redirect:v3:${suffix}`,
       `recently-viewed:${suffix}`,
       `bloom-filter:${suffix}`,
       `rate-limiter:test:{${suffix}}`,

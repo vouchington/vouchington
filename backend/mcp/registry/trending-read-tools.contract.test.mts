@@ -1,3 +1,4 @@
+import type { McpCommunityEntry } from '../mcp-community-output.mts'
 import { optionArgs, callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
 import { encodeCursor } from '@modules/pagination'
 import {
@@ -13,10 +14,10 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { refreshMaterializedViewForTest } from '../../test-helpers/refresh-materialized-view-for-test.mts'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-type Entry = { id: string; trending_score: number } & Record<string, unknown>
-type Page = {
+type Entry = { id: string }
+type Page<Row = Entry> = {
   success: true
-  results: Entry[]
+  results: Row[]
   page_info: { has_next_page: boolean; end_cursor: string | null }
 }
 type PageOf = (after: string) => Promise<Page>
@@ -59,13 +60,13 @@ describe('discover_communities.search sort trending — real DB', () => {
       'discover_communities',
       optionArgs('search', { sort: 'trending', ...args }),
       ['communities:read'],
-    ) as Promise<Page>
+    ) as Promise<Page<McpCommunityEntry>>
   /** Community entries nest the community; the REST rows carry the id directly. */
-  const withId = (page: Page): Page => ({
+  const withId = (page: Page<McpCommunityEntry>): Page => ({
     ...page,
     results: page.results.map(entry => ({
       ...entry,
-      id: (entry as { community?: { id: string } }).community?.id ?? entry.id,
+      id: entry.community.id,
     })),
   })
   const viaTool: PageOf = async after => withId(await trending({ limit: 25, after }))

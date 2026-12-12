@@ -1,7 +1,5 @@
 import { assertDailySpendCapNotBreached, SpendCapBreachError } from '@services/ai-usage'
-import type { OpenAIResponseAttemptHooks } from './create-response.mts'
-
-export type { OpenAIResponseAttemptHooks } from './create-response.mts'
+import type { OpenAIResponseAttemptHooks } from '@modules/openai-utils/create-response'
 
 /** A later physical attempt was refused after only positively unbilled capacity failures. */
 export class UnbilledRetrySpendCapBreachError extends SpendCapBreachError {}

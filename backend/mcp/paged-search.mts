@@ -60,7 +60,7 @@ export const EMPTY_PAGE_INFO: SearchPageInfo = {
 export function pagedSearchSchemaProperties(qDescription: string): Record<string, unknown> {
   return {
     q: { type: 'string', description: qDescription },
-    ...buildSearchToolSchemaProperties({ includeLimit: false }),
+    ...buildSearchToolSchemaProperties(),
     after: {
       type: 'string',
     },
