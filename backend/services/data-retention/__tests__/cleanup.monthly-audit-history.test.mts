@@ -197,6 +197,33 @@ describe('monthly audit history retention', () => {
     expect(await readRemainingHistoryIds(kind, ids)).not.toContain(current)
   })
 
+  it('retires history beyond the placement and target limits when notices fit', async () => {
+    const kind = 'review_dispute_lifecycle_changes'
+    const ids = await reserveHistoryRetentionFixtureIds(kind)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { batch_size: 1 })
+    const year = randomInt(3000, 9000)
+    const old = new Date(Date.UTC(year - 3, 6, 14))
+    const [unreported, multiTarget] = await Promise.all([
+      createCopyrightDisputeFixture(old, 0, 3),
+      createCopyrightDisputeFixture(new Date(old.getTime() + 1), 1, 3),
+    ])
+    ids.push(unreported.historyId, multiTarget.historyId)
+    const result = await runDataRetentionCleanup(
+      { batchSize: 2, maxBatches: 1 },
+      {
+        families: ['histories'],
+        histories: {
+          kinds: [kind],
+          now: new Date(Date.UTC(year, 6, 15)),
+          lowerBoundDate: old,
+          upperBoundDate: new Date(old.getTime() + 2),
+        },
+      },
+    )
+    expect(result.histories[kind].changed).toBe(2)
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([])
+  })
+
   it('preserves a concurrent copyright hold and resumes after the notice budget', async () => {
     const kind = 'review_dispute_lifecycle_changes'
     const ids = await reserveHistoryRetentionFixtureIds(kind)
@@ -206,15 +233,14 @@ describe('monthly audit history retention', () => {
     const year = randomInt(3000, 9000)
     const now = new Date(Date.UTC(year, 6, 15))
     const old = new Date(Date.UTC(year - 3, 6, 14))
-    const last = new Date(old.getTime() + 3)
+    const last = new Date(old.getTime() + 2)
     const admin = await createTestUser({ administrator: true })
-    const [held, oversized, multiTarget, unreported] = await Promise.all([
+    const [held, oversized, expired] = await Promise.all([
       createCopyrightDisputeFixture(old),
       createCopyrightDisputeFixture(new Date(old.getTime() + 1), 6),
-      createCopyrightDisputeFixture(new Date(old.getTime() + 2), 1, 3),
-      createCopyrightDisputeFixture(last, 0, 3),
+      createCopyrightDisputeFixture(last),
     ])
-    ids.push(held.historyId, oversized.historyId, multiTarget.historyId, unreported.historyId)
+    ids.push(held.historyId, oversized.historyId, expired.historyId)
     await positionHistoryCursorForTest(kind, new Date(old.getTime() - 1))
     const run = () =>
       runDataRetentionCleanup(
@@ -239,7 +265,7 @@ describe('monthly audit history retention', () => {
       },
     )
     expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
-    expect((await run()).histories[kind]).toEqual({ scanned: 2, changed: 2, hasMore: false })
+    expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 1, hasMore: false })
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([held.historyId, oversized.historyId])
   })
 })
