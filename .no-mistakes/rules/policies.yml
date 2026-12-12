@@ -2019,7 +2019,18 @@
   options:
     sqlInclude:
       - backend/data-stores/psql/migrations/**/*.sql
-    allowedMigrations: []
+    # These two tables already exist on staging. The creator still defines the column.
+    allowedMigrations:
+      - path: backend/data-stores/psql/migrations/0766-00-00-experience-series-relation-management-key.sql
+        table: relation__user__follow__experience_series
+        column: management_key
+        type: UUID
+        nullable: true
+      - path: backend/data-stores/psql/migrations/0766-00-00-experience-series-relation-management-key.sql
+        table: relation__user__subscribe__experience_series
+        column: management_key
+        type: UUID
+        nullable: true
 
 - name: tests must not eval markdown shell fences
   rule: markdown-eval-tests

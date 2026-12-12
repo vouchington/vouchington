@@ -10,8 +10,10 @@
 
 ## Prelaunch storage
 
-- The `postgres-no-add-column` exception list stays empty: fold a new column into its original
-  creator.
+- Fold a new column into its original creator. `postgres-no-add-column` allows only
+  `management_key` on `relation__user__follow__experience_series` and
+  `relation__user__subscribe__experience_series`: those tables already exist, and
+  `CREATE TABLE IF NOT EXISTS` does not add a column. The creator still defines it.
 
 ## Relational storage
 
