@@ -17,7 +17,7 @@ export type ModelProviderAlarmContext = {
   kind: 'client-unavailable' | 'credit-balance-too-low' | 'provider-rejected'
   /** The service (ledger agent slug) whose call failed. */
   service: string
-  provider: 'anthropic' | 'openai'
+  provider: 'anthropic' | 'openai' | 'gemini'
   status?: number | undefined
 }
 

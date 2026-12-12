@@ -2421,15 +2421,28 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.16.0
         version: 1.16.0(zod@4.6.7)
+      '@data-stores/valkey':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey
+      '@modules/api-egress-proxy':
+        specifier: workspace:^
+        version: link:../api-egress-proxy
       '@modules/openai-utils':
         specifier: workspace:^
         version: link:../openai-utils
       '@modules/utils':
         specifier: workspace:^
         version: link:../utils
+      '@modules/vertex':
+        specifier: workspace:^
+        version: link:../vertex
       '@vouchington/ai':
         specifier: ^0.5.0
         version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7))
+    devDependencies:
+      '@voucha/test-helpers':
+        specifier: workspace:^
+        version: link:../../test-helpers
 
   backend/modules/on-error:
     dependencies:

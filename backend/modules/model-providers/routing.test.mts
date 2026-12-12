@@ -16,6 +16,7 @@ describe('describeInvalidModelSelection', () => {
       ),
     ).toBeNull()
     expect(describeInvalidModelSelection('openai', 'gpt-6-luna')).toBeNull()
+    expect(describeInvalidModelSelection('gemini', 'gemini-3.5-flash')).toBeNull()
   })
 
   it('rejects an unknown provider, a model of the other provider and an unpriced model', () => {

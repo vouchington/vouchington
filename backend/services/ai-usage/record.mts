@@ -16,7 +16,7 @@ export interface RecordAiUsageOptions {
   /** Milliseconds from the request leaving to the response body being read, when measured. */
   latencyMs?: number | null
   agentSlug: string
-  /** `anthropic`, `openai` or `typesafe`; the `ai_model_providers` finite set guards the column. */
+  /** `anthropic`, `openai`, `gemini` or `typesafe`; the `ai_model_providers` finite set guards the column. */
   provider: string
   /** How the call reached the provider (direct API, or the typesafe jev transport). */
   transport: string

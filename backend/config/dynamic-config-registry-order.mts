@@ -131,6 +131,7 @@ export const REGISTRY_ORDER = [
   'moderation-ai-dispatch-config',
   'ai-spend-cap',
   'ai-model-routing',
+  'gemini-text',
   'manual-tag-limits',
   'autotagger-paid-limits',
   'app-attestation-config',
