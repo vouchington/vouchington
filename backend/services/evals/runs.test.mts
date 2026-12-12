@@ -9,27 +9,47 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
+import { setEvalRssSource } from '../../test-helpers/data-stores/psql/eval-cases.mts'
+import { insertTestPost } from '../../test-helpers/entities/posts.mts'
+import { softDeleteTestRssFeedItem } from '../../test-helpers/entities/url-ranking.mts'
+import { deletePost } from '../posts/delete.mts'
+import { getPostByAny } from '../posts/get.mts'
 import { deleteUser } from '../users/delete.mts'
 import { addEvalCase, createEvalSet } from './cases.mts'
 import { saveEvalJob, claimEvalJob, checkpointEvalJob, listDueEvalJobs } from './job-store.mts'
 import { evalConfig } from './config.mts'
 import { listEvalAttempts, listEvalRuns, recordEvalRun } from './runs.mts'
 
-async function comparison() {
+const quote = 'Quoted source text'
+
+async function comparison(kind: 'post' | 'rss' | 'custom' = 'custom') {
   onTestFinished(
     overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, runs_per_set: 2 }),
   )
   const admin = await createTestUser({ administrator: true })
   const { id } = admin
-  const { classifierId, promptVersionId, storyPromptVersionId } = await createClassifierFixture()
+  const { classifierId, promptVersionId, storyPromptVersionId, rssFeedItemId } =
+    await createClassifierFixture()
   const evalSetId = await createEvalSet(id, {
     classifierId,
     communityId: null,
     graderKind: 'classifier',
   })
+  if (kind === 'rss') await setEvalRssSource(rssFeedItemId, { title: quote })
+  const sourceId =
+    kind === 'post'
+      ? await insertTestPost({
+          createdById: id,
+          slug: randomUUID(),
+          title: quote,
+          markdown: quote,
+          privacy: 'private',
+          broadcast: 'followers',
+        })
+      : rssFeedItemId
   const caseId = await addEvalCase(id, {
     evalSetId,
-    source: { kind: 'custom', title: 'Example', body: 'Input' },
+    source: kind === 'custom' ? { kind, title: 'Example', body: 'Input' } : { kind, id: sourceId },
     expectedLabels: ['yes'],
     priority: 'critical',
     required: true,
@@ -63,7 +83,18 @@ async function comparison() {
     grader_detail: { match: true },
     cost_microunits: 14,
   }
-  return { admin, id, evalSetId, caseId, promptVersionId, storyPromptVersionId, run, arm, attempt }
+  return {
+    admin,
+    sourceId,
+    id,
+    evalSetId,
+    caseId,
+    promptVersionId,
+    storyPromptVersionId,
+    run,
+    arm,
+    attempt,
+  }
 }
 
 describe('eval run history', () => {
@@ -94,6 +125,36 @@ describe('eval run history', () => {
     await expect(recordEvalRun(id, run, [attempt], next)).rejects.toMatchObject({ status: 409 })
     expect((await listEvalRuns(id, evalSetId)).results).toHaveLength(1)
   })
+
+  it('rejects a restricted post in a global set with BYO but accepts it with a platform key', async () => {
+    const { id, evalSetId, run, attempt } = await comparison('post')
+    await expect(recordEvalRun(id, run, [attempt])).rejects.toMatchObject({ status: 400 })
+    expect((await listEvalRuns(id, evalSetId)).results).toEqual([])
+    const runId = await recordEvalRun(id, { ...run, byo_key_id: null }, [attempt])
+    expect((await listEvalRuns(id, evalSetId)).results).toMatchObject([{ id: runId }])
+  })
+
+  it.each(['post', 'rss'] as const)(
+    'redacts attempt text after %s deletion but retains scores and verdict',
+    async kind => {
+      const { admin, id, sourceId, evalSetId, caseId, promptVersionId, run, attempt } =
+        await comparison(kind)
+      const text = { raw_output: { quote }, grader_detail: { evidence: quote } }
+      const runId = await recordEvalRun(id, { ...run, byo_key_id: null }, [{ ...attempt, ...text }])
+      const input = { evalSetId, caseId, promptVersionId, runId }
+      expect((await listEvalAttempts(id, input)).results).toMatchObject([text])
+      if (kind === 'post') await deletePost(admin, (await getPostByAny(sourceId))!)
+      else await softDeleteTestRssFeedItem(sourceId)
+      expect((await listEvalAttempts(id, input)).results).toMatchObject([
+        {
+          raw_output: '[source deleted]',
+          grader_detail: '[source deleted]',
+          candidate_scores: attempt.candidate_scores,
+          passed: true,
+        },
+      ])
+    },
+  )
 
   it('preserves per-candidate scores and errors and retires only history beyond the configured window', async () => {
     const { id, evalSetId, caseId, promptVersionId, run, attempt } = await comparison()
