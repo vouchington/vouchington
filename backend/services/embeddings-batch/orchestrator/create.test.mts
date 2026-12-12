@@ -182,21 +182,29 @@ describe('Vertex batch submission', () => {
       ).rejects.toThrow('synthetic receipt failure')
       expect(await getTestBatchIdByJobName(jobName)).toBeNull()
       expect(await getTestBatchEntities(candidate)).toHaveLength(1)
-      fixture.agent
-        .get('https://aiplatform.us.rep.googleapis.com')
+      const vertex = fixture.agent.get('https://aiplatform.us.rep.googleapis.com')
+      vertex
         .intercept({ method: 'GET', path: /batchPredictionJobs\?/ })
-        .reply(200, {
-          batchPredictionJobs: [
-            {
-              name: jobName,
-              displayName: `voucha-${candidate}`,
-              state: 'JOB_STATE_RUNNING',
-              model: 'publishers/google/models/gemini-embedding-2',
-              jobName,
-              modelId: 'gemini-embedding-2',
-            },
-          ],
-        })
+        .reply(200, { nextPageToken: 'more' })
+        .times(5)
+      await expect(processBatch(candidate)).rejects.toThrow('page limit')
+      expect(await getTestBatchIdByJobName(jobName)).toBeNull()
+      expect(await getTestBatchEntities(candidate)).toHaveLength(1)
+      vertex
+        .intercept({ method: 'GET', path: /batchPredictionJobs\?/ })
+        .reply(200, { nextPageToken: 'resume' })
+      vertex.intercept({ method: 'GET', path: /pageToken=resume/ }).reply(200, {
+        batchPredictionJobs: [
+          {
+            name: jobName,
+            displayName: `voucha-${candidate}`,
+            state: 'JOB_STATE_RUNNING',
+            model: 'publishers/google/models/gemini-embedding-2',
+            jobName,
+            modelId: 'gemini-embedding-2',
+          },
+        ],
+      })
       await processBatch(candidate)
     })
     expect(await getTestBatchIdByJobName(jobName)).toBe(candidate)
