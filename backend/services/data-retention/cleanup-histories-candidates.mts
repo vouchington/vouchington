@@ -30,13 +30,9 @@ export const HISTORY_KINDS = [
 
 export type HistoryKind = (typeof HISTORY_KINDS)[number]
 
-export function hasMonotonicEligibility(kind: HistoryKind): boolean {
-  return kind === 'pending_user_import_requests'
-}
+type Candidate = { id: string; released_at?: string }
 
-type Candidate = { id: string }
-
-/** Read at most limit raw UUIDv7 rows; eligibility is checked only within this page. */
+/** Read at most limit candidates in the family’s indexed order. */
 export async function listRawCandidates(
   query: TransactionQuery,
   kind: HistoryKind,
@@ -44,6 +40,8 @@ export async function listRawCandidates(
   cutoffId: string,
   lowerBoundId: string | null,
   limit: number,
+  cursorReleasedAt: string | null,
+  upperBoundId: string | null,
 ): Promise<Candidate[]> {
   const params = [cursorId, cutoffId, lowerBoundId, limit]
   switch (kind) {
@@ -156,7 +154,11 @@ export async function listRawCandidates(
     case 'membership_refund_attributions':
       return listRawMembershipRefundAttributionCandidates(query, params)
     case 'membership_lineage_bindings':
-      return listRawMembershipLineageBindingCandidates(query, params)
+      return listRawMembershipLineageBindingCandidates(query, [
+        ...params,
+        cursorReleasedAt,
+        upperBoundId,
+      ])
     case 'copyright_trusted_flagger_changes': {
       const { rows } = await query<Candidate>(
         `/* listRawTrustedFlaggerHistoryCandidates */

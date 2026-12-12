@@ -27,6 +27,7 @@ CREATE TYPE history_retention_cleanup_names AS ENUM (
 CREATE TABLE IF NOT EXISTS history_retention_cursors (
   cleanup_name history_retention_cleanup_names PRIMARY KEY,
   cursor_id UUID,
+  cursor_released_at TIMESTAMPTZ,
   sweep_cutoff_id UUID,
   sweep_reference_month_on DATE,
   is_sweep_complete BOOLEAN NOT NULL DEFAULT FALSE,
@@ -41,6 +42,7 @@ COMMENT ON TYPE history_retention_cleanup_names IS 'Independent bounded config, 
 COMMENT ON TABLE history_retention_cursors IS 'Durable UUIDv7 progress for bounded history retention passes.';
 COMMENT ON COLUMN history_retention_cursors.cleanup_name IS 'History family whose pass this row checkpoints.';
 COMMENT ON COLUMN history_retention_cursors.cursor_id IS 'Last raw candidate id scanned, even when its row was a keeper.';
+COMMENT ON COLUMN history_retention_cursors.cursor_released_at IS 'Release time paired with cursor_id for lineage retention, even after deletion.';
 COMMENT ON COLUMN history_retention_cursors.sweep_cutoff_id IS 'Exclusive frozen end of the active UUIDv7 pass, or last completed end for monotonic families.';
 COMMENT ON COLUMN history_retention_cursors.sweep_reference_month_on IS 'UTC month in which the active or last completed monthly retention pass began.';
 COMMENT ON COLUMN history_retention_cursors.is_sweep_complete IS 'Completed pass marker; the next pass may advance its frozen end.';

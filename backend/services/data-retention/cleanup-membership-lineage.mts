@@ -92,15 +92,18 @@ export async function listRawMembershipRefundAttributionCandidates(
 export async function listRawMembershipLineageBindingCandidates(
   query: TransactionQuery,
   params: readonly (string | number | null)[],
-): Promise<{ id: string }[]> {
-  const { rows } = await query<{ id: string }>(
+): Promise<{ id: string; released_at: string }[]> {
+  // Preserve PostgreSQL microseconds across page boundaries.
+  const { rows } = await query<{ id: string; released_at: string }>(
     `/* listRawMembershipLineageBindingCandidates */
-     SELECT id FROM membership_lineage_bindings
-     WHERE id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-       AND id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-       AND id < $2::uuid
-       AND user_id IS NULL AND released_at IS NOT NULL
-     ORDER BY id LIMIT $4`,
+     SELECT id, released_at::text AS released_at FROM membership_lineage_bindings
+     WHERE user_id IS NULL AND released_at IS NOT NULL
+       AND released_at < uuid_extract_timestamp($2::uuid)
+       AND (released_at, id) > (COALESCE($5::timestamptz, '-infinity'::timestamptz),
+         COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid))
+       AND ($3::uuid IS NULL OR id >= $3::uuid)
+       AND ($6::uuid IS NULL OR id < $6::uuid)
+     ORDER BY membership_lineage_bindings.released_at, id LIMIT $4`,
     params,
   )
   return rows
