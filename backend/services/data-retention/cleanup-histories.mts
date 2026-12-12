@@ -1,9 +1,9 @@
+import { readHistoryRetentionCursor } from './cleanup-history-cursor.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { getHistoryReferenceMonth } from './cleanup-history-cutoffs.mts'
 import {
   HISTORY_KINDS,
-  hasMonotonicEligibility,
   listRawCandidates,
   listResidualCandidate,
   type HistoryKind,
@@ -53,7 +53,7 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   let scanned = 0
   let changed = 0
   let hasMore = false
-  let testCursorId: string | null = null
+  let testCursor: HistoryCursor = { cursorId: null, releasedAt: null }
   try {
     for (let batch = 0; batch < maxBatches; batch++) {
       // oxlint-disable-next-line no-await-in-loop -- each page commits its mutation with its checkpoint
@@ -63,14 +63,14 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
         cutoff,
         lowerBoundId,
         upperBoundId,
-        testCursorId,
+        testCursor,
         options.persistentCursorForTest === true,
       )
       scanned += page.scanned
       changed += page.changed
       deferred += page.deferred
       hasMore = page.hasMore
-      testCursorId = page.cursorId
+      testCursor = page
       if (!hasMore) break
     }
   } finally {
@@ -81,65 +81,49 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   }
   return { scanned, changed, hasMore, ...(limit ? { noticeBudget: { limit, deferred } } : {}) }
 }
+
+type HistoryCursor = { cursorId: string | null; releasedAt: string | null }
+
 async function cleanupHistoryPage(
   kind: HistoryKind,
   batchSize: number,
   cutoff: { date: Date; now: Date; noticeBudget: number },
   lowerBoundId: string | null,
   upperBoundId: string | null,
-  testCursorId: string | null,
+  testCursor: HistoryCursor,
   persistentCursorForTest: boolean,
 ) {
   await using transaction = await beginTransaction()
   const persistent = lowerBoundId === null || persistentCursorForTest
-  let cursorId = testCursorId
-  let sweepCutoffId = getMinUuidv7ForDate(
-    kind === 'membership_lineage_bindings' ? cutoff.now : cutoff.date,
-  )
-  if (upperBoundId && upperBoundId < sweepCutoffId) sweepCutoffId = upperBoundId
+  let { cursorId, releasedAt } = testCursor
+  let sweepCutoffId = getMinUuidv7ForDate(cutoff.date)
+  if (kind !== 'membership_lineage_bindings' && upperBoundId && upperBoundId < sweepCutoffId)
+    sweepCutoffId = upperBoundId
   const referenceMonth = getHistoryReferenceMonth(kind, cutoff.now)
   const monthly = referenceMonth !== null
   let sweepMonth = referenceMonth
   if (persistent) {
-    await transaction(
-      `/* ensureHistoryRetentionCursor */
-       INSERT INTO history_retention_cursors (cleanup_name)
-       VALUES ($1::history_retention_cleanup_names) ON CONFLICT DO NOTHING`,
-      [kind],
-    )
-    const { rows } = await transaction<{
-      cursor_id: string | null
-      sweep_cutoff_id: string | null
-      is_sweep_complete: boolean
-      sweep_reference_month_on: string | null
-    }>(
-      `/* readHistoryRetentionCursor */
-       SELECT cursor_id, sweep_cutoff_id, is_sweep_complete,
-         sweep_reference_month_on::text AS sweep_reference_month_on
-       FROM history_retention_cursors
-       WHERE cleanup_name = $1::history_retention_cleanup_names`,
-      [kind],
-    )
-    if (!rows[0]) throw new Error(`${kind} history retention cursor is missing`)
-    cursorId = rows[0].cursor_id
-    const sweepComplete = rows[0].is_sweep_complete
+    const checkpoint = await readHistoryRetentionCursor(transaction, kind)
+    cursorId = checkpoint.cursor_id
+    releasedAt = checkpoint.cursor_released_at
+    const sweepComplete = checkpoint.is_sweep_complete
     if (
       referenceMonth !== null &&
       sweepComplete &&
-      rows[0].sweep_reference_month_on === referenceMonth
+      checkpoint.sweep_reference_month_on === referenceMonth
     ) {
-      return { scanned: 0, changed: 0, hasMore: false, cursorId: null, deferred: 0 }
+      return { scanned: 0, changed: 0, hasMore: false, cursorId: null, releasedAt: null, deferred: 0 }
     }
-    if (!sweepComplete && rows[0].sweep_reference_month_on) {
-      sweepMonth = rows[0].sweep_reference_month_on
+    if (!sweepComplete && checkpoint.sweep_reference_month_on) {
+      sweepMonth = checkpoint.sweep_reference_month_on
     }
-    const priorCutoffId = rows[0].sweep_cutoff_id
+    const priorCutoffId = checkpoint.sweep_cutoff_id
     if (priorCutoffId && (!sweepComplete || (!monthly && priorCutoffId > sweepCutoffId))) {
       sweepCutoffId = priorCutoffId
     }
   }
   // Followed-at may be later than id; mutation checks its age within each raw page.
-  const monotonic = persistent && hasMonotonicEligibility(kind)
+  const monotonic = persistent && kind === 'pending_user_import_requests'
   const residual =
     monotonic && cursorId
       ? await listResidualCandidate(transaction, kind, cursorId, sweepCutoffId, lowerBoundId)
@@ -154,6 +138,8 @@ async function cleanupHistoryPage(
           sweepCutoffId,
           lowerBoundId,
           forwardBudget + 1,
+          releasedAt,
+          upperBoundId,
         )
       : []
   const forwardIds = rows.slice(0, forwardBudget).map(row => row.id)
@@ -180,17 +166,25 @@ async function cleanupHistoryPage(
     : hasMore
       ? pageIds[scanned - 1]!
       : null
+  const nextReleasedAt = hasMore ? (rows[scanned - 1]?.released_at ?? null) : null
   if (persistent) {
     const { rowCount } = await transaction(
       `/* checkpointHistoryRetentionCursor */
        UPDATE history_retention_cursors
        SET cursor_id = $2::uuid, sweep_cutoff_id = $3::uuid, is_sweep_complete = $4::boolean,
-         sweep_reference_month_on = $5::date
+         sweep_reference_month_on = $5::date, cursor_released_at = $6::timestamptz
        WHERE cleanup_name = $1::history_retention_cleanup_names`,
-      [kind, nextCursorId, monotonic || hasMore ? sweepCutoffId : null, !hasMore, sweepMonth],
+      [
+        kind,
+        nextCursorId,
+        monotonic || hasMore ? sweepCutoffId : null,
+        !hasMore,
+        sweepMonth,
+        nextReleasedAt,
+      ],
     )
     if (rowCount !== 1) throw new Error(`${kind} history retention checkpoint was not saved`)
   }
   await transaction.commit()
-  return { scanned, changed, hasMore, deferred, cursorId: nextCursorId }
+  return { scanned, changed, hasMore, deferred, cursorId: nextCursorId, releasedAt: nextReleasedAt }
 }

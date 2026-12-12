@@ -75,7 +75,7 @@ export async function runPaymentLedgerRetentionScenarios(): Promise<void> {
 async function runMembershipLineageRetentionScenario(): Promise<void> {
   const lowerBoundDate = new Date()
   await write(
-    `/* seedExplainActiveLineageBindings */
+    `/* seedExplainActiveAndRecentlyPurgedLineageBindings */
      WITH context AS (
        SELECT fn_upsert_membership_provider_context_id('stripe', 'test', $1) AS id
      ), lineages AS (
@@ -83,8 +83,11 @@ async function runMembershipLineageRetentionScenario(): Promise<void> {
        SELECT context.id, $1 || n FROM context CROSS JOIN generate_series(1, 2000) AS n
        RETURNING id
      )
-     INSERT INTO membership_lineage_bindings (membership_provider_lineage_id, user_id)
-     SELECT id, $2 FROM lineages`,
+     INSERT INTO membership_lineage_bindings (membership_provider_lineage_id, user_id, released_at, release_reason)
+     SELECT id, $2::uuid, NULL::timestamptz, NULL::text FROM lineages
+     UNION ALL
+     SELECT id, NULL, CURRENT_TIMESTAMP, 'account_hard_deleted'
+     FROM lineages CROSS JOIN generate_series(1, 10)`,
     [`explain-binding-retention-${randomUUID()}`, seedUser.id],
   )
   await write('/* analyzeExplainLineageBindings */ ANALYZE membership_lineage_bindings')
@@ -92,11 +95,11 @@ async function runMembershipLineageRetentionScenario(): Promise<void> {
     expectations: [
       {
         kind: 'usesIndexes',
-        indexes: ['idx_membership_lineage_bindings__purged_id'],
+        indexes: ['idx_membership_lineage_bindings__purged_released_at_id'],
         noSort: true,
       },
     ],
-    seededRows: { membership_lineage_bindings: 2_000 },
+    seededRows: { membership_lineage_bindings: 22_000 },
     allowEmptyResult: true,
   })
   await runAndCapture(
