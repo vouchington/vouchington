@@ -19,7 +19,7 @@ export async function getCommunityClassifierSlot(userId: string, communityId: st
     enabled: true,
     active: owned
       ? inventory.active.some(slot => slot.community_id === communityId)
-      : (await readSlotTarget(communityId, write)).active,
+      : await isCommunityClassifierEnabled(communityId),
     owned,
     limit: inventory.limit,
     slots: inventory.active.map(({ slug, name }) => ({ slug, name })),
