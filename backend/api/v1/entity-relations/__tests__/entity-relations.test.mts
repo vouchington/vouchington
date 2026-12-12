@@ -11,8 +11,6 @@ import {
 import { upsertEntityRelation } from '@services/entity-relations'
 import { refreshEntityRelationVoteStatsById } from '@services/elections-votes/entity-relation/refresh-stats'
 
-import { getEntityRelations } from '@services/entity-relations/query'
-
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
 
 import type { PrivateUser } from '@services/users/types'
@@ -269,6 +267,4 @@ describe('entity-relations', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof getEntityRelations)
 })

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeAll } from 'vitest'
 
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -279,7 +279,4 @@ describe('index', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof beforeEach)
-  void (0 as unknown as typeof afterEach)
 })

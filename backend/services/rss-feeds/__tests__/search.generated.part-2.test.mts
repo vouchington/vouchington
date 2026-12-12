@@ -4,15 +4,11 @@ import { createRssFeed } from '../create.mts'
 
 import { searchRssFeeds } from '../search.mts'
 
-import { searchPrimaryEnabledRssFeedIdsByTopicIds } from '../search-by-topic-ids.mts'
-
 import { updateRssFeedById } from '../update.mts'
 
 import {
   createTestTopic,
   createTestUser,
-  addRssFeedTopicPublisherTypeWithScore,
-  insertEntityRelation,
   insertTestTopicParentRelation,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
@@ -123,8 +119,4 @@ describe('search.generated', () => {
     expect(results.some(r => r.id === childFeed.id)).toBe(true)
     expect(results.some(r => r.id === siblingFeed.id)).toBe(false)
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof searchPrimaryEnabledRssFeedIdsByTopicIds)
-  void (0 as unknown as typeof addRssFeedTopicPublisherTypeWithScore)
-  void (0 as unknown as typeof insertEntityRelation)
 })

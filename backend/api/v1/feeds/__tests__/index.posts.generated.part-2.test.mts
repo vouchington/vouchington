@@ -2,19 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { encodeCursor } from '@modules/pagination'
 
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  followUser,
-  followTopic,
-  createTestUser,
-  createTestPost,
-  createTestTopic,
-  relatePostToTopic,
-} from '@voucha/test-helpers'
-
-import {
-  sharePostWithFollowers,
-  processFollowerDistributionChunk,
-} from '@services/follower-distributions'
+import { followUser, createTestUser, createTestPost } from '@voucha/test-helpers'
 
 describe('GET /api/v1/feeds/posts/:feed_type - hot sort and post type filtering', () => {
   it('returns 200 with sort=hot', async () => {
@@ -69,10 +57,4 @@ describe('GET /api/v1/feeds/posts/:feed_type - hot sort and post type filtering'
     ).map(p => p.post_type)
     expect(postTypes.every(t => t !== 'article')).toBe(true)
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof followTopic)
-  void (0 as unknown as typeof relatePostToTopic)
-  void (0 as unknown as typeof createTestTopic)
-  void (0 as unknown as typeof sharePostWithFollowers)
-  void (0 as unknown as typeof processFollowerDistributionChunk)
 })

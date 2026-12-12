@@ -5,13 +5,8 @@ import { getTopicMetricsByAny, getTopicViewerCounts } from '../metrics.mts'
 import {
   createTestUser,
   followUser,
-  insertTestTopic,
-  insertTestReview,
   createTestPost,
   createTestTopic,
-  createTestRssFeedWithTiming,
-  createTestRssFeedItemWithUrl,
-  addCategoryToRssFeedItem,
   createTopHashtagAliasForTest,
   createTopHashtagPostSourceForTest,
   insertScoredPostTopicCategoryRelation,
@@ -19,7 +14,6 @@ import {
   setScoredPostTopicCategoryRelationScore,
   archivePostForTopHashtagTest,
 } from '@voucha/test-helpers'
-import { updateTopicRatingStats } from '../ratings.mts'
 
 import type { PrivateUser } from '@services/users/types'
 
@@ -279,12 +273,4 @@ describe('metrics', () => {
       expect(metrics?.id).toBe(destination.id)
     })
   })
-
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestTopic)
-  void (0 as unknown as typeof insertTestReview)
-  void (0 as unknown as typeof createTestRssFeedWithTiming)
-  void (0 as unknown as typeof createTestRssFeedItemWithUrl)
-  void (0 as unknown as typeof addCategoryToRssFeedItem)
-  void (0 as unknown as typeof updateTopicRatingStats)
 })

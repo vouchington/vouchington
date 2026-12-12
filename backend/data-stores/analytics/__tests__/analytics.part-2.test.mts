@@ -5,13 +5,11 @@ import path from 'node:path'
 
 import os from 'node:os'
 
-import fs from 'node:fs'
-
 import { flush, writeRecord } from '../backend-local.mts'
 
 import { query } from '../query.mts'
 
-import type { CrawlerRequestRecord, WebClickRecord, WebPageViewRecord } from '../tables.mts'
+import type { WebClickRecord, WebPageViewRecord } from '../tables.mts'
 
 describe('analytics', () => {
   // Point the local backend at a temp directory unique to this test run
@@ -216,8 +214,4 @@ describe('analytics', () => {
       }
     })
   })
-  // keep generated shard bindings live for typecheck
-  const keepCrawlerRequestRecord: CrawlerRequestRecord | null = null
-  void (0 as unknown as typeof keepCrawlerRequestRecord)
-  void (0 as unknown as typeof fs)
 })

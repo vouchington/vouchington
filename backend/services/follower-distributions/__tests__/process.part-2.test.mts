@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { randomUUID } from 'node:crypto'
 import {
   createTestPost,
   createTestRssFeedItemWithUrl,
@@ -8,16 +7,11 @@ import {
   createTestUser,
   followUser,
   getFollowerDistributionFailureForTest,
-  getFollowerDistributionFailureReasonsForTest,
   getManualSendNotificationRowsForTest,
-  getPostShareRecipientIdsForTest,
-  getRssFeedItemShareRecipientIdsForTest,
   markFollowerDistributionFailedForTest,
   markUserFollowDeletedBeforeNowForTest,
   setPostBroadcastForTest,
   setPostDeletedForTest,
-  softDeleteRssFeedItemsForTest,
-  softDeleteUser,
 } from '@voucha/test-helpers'
 import { commitRelationWriteDuringCompetingMutationForTest } from '@voucha/test-helpers/relation-write-interleaving'
 import { getFollowerDistributionCursorForTest } from '@voucha/test-helpers/sql-follower-distribution'
@@ -31,8 +25,6 @@ import {
   advanceFollowerDistributionChunkCursor,
   processFollowerDistributionChunk,
 } from '../process.mts'
-
-import { assertDistributablePost, getPostRouteSlug, type DistributionPost } from '../shared.mts'
 
 describe('processFollowerDistributionChunk', () => {
   it('keeps the cursor unchanged when a concurrent failure ends the distribution first', async () => {
@@ -275,22 +267,4 @@ describe('processFollowerDistributionChunk', () => {
       (await getFollowerDistributionFailureForTest(distribution.distribution_id))?.failure_reason,
     ).toBe('Only broadly visible posts can be sent')
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof randomUUID)
-  void (0 as unknown as typeof createTestRssFeedItemWithUrl)
-  void (0 as unknown as typeof createTestRssFeedWithTiming)
-  void (0 as unknown as typeof createTestTopic)
-  void (0 as unknown as typeof getFollowerDistributionFailureReasonsForTest)
-  void (0 as unknown as typeof getManualSendNotificationRowsForTest)
-  void (0 as unknown as typeof getPostShareRecipientIdsForTest)
-  void (0 as unknown as typeof getRssFeedItemShareRecipientIdsForTest)
-  void (0 as unknown as typeof softDeleteRssFeedItemsForTest)
-  void (0 as unknown as typeof softDeleteUser)
-  void (0 as unknown as typeof sendRssFeedItemToFollowers)
-  void (0 as unknown as typeof shareRssFeedItemWithFollowers)
-  // keep generated shard import bindings live for typecheck
-  void (0 as unknown as typeof assertDistributablePost)
-  void (0 as unknown as typeof getPostRouteSlug)
-  const keepDistributionPost: DistributionPost | null = null
-  void (0 as unknown as typeof keepDistributionPost)
 })

@@ -3,11 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import type { PutRecordBatchCommandInput, PutRecordBatchCommandOutput } from '@modules/aws/firehose'
 import * as firehoseProvider from '@modules/aws/firehose'
 
-import { emit } from '../emit.mts'
-
-import { onGracefulShutdown } from '../graceful-shutdown.mts'
-
-import { writeRecord as writeLocalRecord } from '../backend-local.mts'
 import { ANALYTICS_TEST_FIREHOSE_PREFIX } from '../../../test-helpers/aws-emulator-firehose.mts'
 import { flush, writeRecord } from '../backend-firehose.mts'
 
@@ -92,9 +87,4 @@ describe('backend-firehose', () => {
       FailedPutCount: 0,
     })
   })
-
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof emit)
-  void (0 as unknown as typeof onGracefulShutdown)
-  void (0 as unknown as typeof writeLocalRecord)
 })

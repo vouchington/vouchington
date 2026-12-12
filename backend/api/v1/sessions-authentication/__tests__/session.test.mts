@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { backendResponseContracts } from '../../../../test-helpers/api-fixtures/response-contracts.mts'
 import { validateResponseContract } from '../../../../test-helpers/api-fixtures/contract-schema.mts'
@@ -277,6 +277,4 @@ describe('Session Routes', () => {
         .expect(429)
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof beforeEach)
 })

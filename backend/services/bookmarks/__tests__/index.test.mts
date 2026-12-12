@@ -12,12 +12,7 @@ import { profileCountConfig } from '@services/users/profile-count-cap'
 
 import type { EntityRelationPredicateType } from '@services/entity-relations/config'
 
-import {
-  createTestUser,
-  insertTestTopic,
-  insertTestPost,
-  insertTestRssFeed,
-} from '@voucha/test-helpers'
+import { createTestUser, insertTestTopic, insertTestPost } from '@voucha/test-helpers'
 
 import type { PrivateUser } from '@voucha/types/entities/user'
 
@@ -180,6 +175,4 @@ describe('index', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestRssFeed)
 })

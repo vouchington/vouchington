@@ -1,10 +1,6 @@
 import { renderListedNotification } from '../../../test-helpers/services/notifications/render-listed-notification.mts'
 import { expect, it, describe } from 'vitest'
-import {
-  closedSubscriptionWindow,
-  insertNotificationTestComment,
-  insertNotificationTestPost,
-} from '../../../test-helpers/services/notifications/notification-test-posts.mts'
+import { insertNotificationTestPost } from '../../../test-helpers/services/notifications/notification-test-posts.mts'
 
 import { bookmarkEntity, unbookmarkEntity } from '@services/bookmarks/upsert'
 import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
@@ -271,7 +267,4 @@ describe('reconcile-post', () => {
     await expect(reconcileNotificationsForPost(postId)).resolves.toMatchObject({ created: 0 })
     expect((await listNotifications(subscriber.id)).results).toHaveLength(0)
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof closedSubscriptionWindow)
-  void (0 as unknown as typeof insertNotificationTestComment)
 })

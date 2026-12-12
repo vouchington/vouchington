@@ -1,10 +1,6 @@
 import { it, expect, describe } from 'vitest'
 
-import {
-  getUserCacheKeys,
-  getTopicCacheKeys,
-  getUrlHostnameCacheKeys,
-} from '@services/entity-cache/keys'
+import { getTopicCacheKeys, getUrlHostnameCacheKeys } from '@services/entity-cache/keys'
 
 import { createTestUser, softDeleteTopic, WEB_PROVENANCE } from '@voucha/test-helpers'
 
@@ -148,6 +144,4 @@ describe('keys.generated (entity cache keys)', () => {
     // Slugs don't match hostname pattern, so they should be ignored
     expect(result.length).toBe(0)
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof getUserCacheKeys)
 })

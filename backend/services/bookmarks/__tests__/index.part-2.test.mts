@@ -10,8 +10,6 @@ import {
 
 import { getUserBookmarkCounts } from '../counts.mts'
 
-import type { EntityRelationPredicateType } from '@services/entity-relations/config'
-
 import {
   createTestUser,
   insertTestTopic,
@@ -165,8 +163,4 @@ describe('index', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  const keepEntityRelationPredicateType: EntityRelationPredicateType | null = null
-  void (0 as unknown as typeof keepEntityRelationPredicateType)
-  void (0 as unknown as typeof insertTestPost)
 })

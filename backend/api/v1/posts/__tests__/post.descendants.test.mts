@@ -1,18 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  createTestUser,
-  deleteTestPost,
-  followUser,
-  insertTestCommunity,
-  insertTestCommunityMember,
-  insertTestPost,
-} from '@voucha/test-helpers'
+import { createTestUser, deleteTestPost, followUser, insertTestPost } from '@voucha/test-helpers'
 
 import type { PrivateUser } from '@services/users/types'
-
-import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
 
 describe('post.descendants', () => {
   let creator: PrivateUser
@@ -273,8 +264,4 @@ describe('post.descendants', () => {
       expect(response.body.post_elections[commentId]).toHaveProperty('votes_count_down')
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestCommunity)
-  void (0 as unknown as typeof insertTestCommunityMember)
-  void (0 as unknown as typeof createCommunityPostFixture)
 })

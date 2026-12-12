@@ -5,7 +5,6 @@ import {
   createTestPost,
   createTestUser,
   insertTestCommunity,
-  insertTestCommunityMember,
   insertTestCommunityListItem,
   insertTestRssFeedItem,
   insertTestUrl,
@@ -263,6 +262,4 @@ describe('community', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestCommunityMember)
 })

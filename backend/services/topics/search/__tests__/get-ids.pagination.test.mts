@@ -7,8 +7,6 @@ import {
   setTopicBestSortInputs,
 } from '@voucha/test-helpers'
 
-import { encodeCursor } from '@modules/pagination'
-
 import { getTopicIds } from '../get-ids.mts'
 
 import type { PrivateUser } from '@services/users/types'
@@ -231,6 +229,4 @@ describe('get-ids (pagination)', () => {
     // Topic B has X at the _ position — must not appear (escaped ILIKE rejects it)
     expect(result.results.some(r => r.id === topicB)).toBe(false)
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof encodeCursor)
 })

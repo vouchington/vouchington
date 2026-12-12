@@ -3,7 +3,6 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
-  deleteTestPost,
   followUser,
   insertTestCommunity,
   insertTestCommunityMember,
@@ -206,6 +205,4 @@ describe('post.descendants', () => {
       await createRequest().get(`/api/v1/posts/${rootPostId}/descendants?limit=zero`).expect(404)
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof deleteTestPost)
 })

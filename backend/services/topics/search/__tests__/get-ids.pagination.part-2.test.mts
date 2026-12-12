@@ -1,11 +1,6 @@
 import { it, expect, beforeAll, describe } from 'vitest'
 
-import {
-  createTestUser,
-  insertTestTopic,
-  addSpendingCategoryToTopic,
-  setTopicBestSortInputs,
-} from '@voucha/test-helpers'
+import { createTestUser, insertTestTopic, setTopicBestSortInputs } from '@voucha/test-helpers'
 
 import { encodeCursor } from '@modules/pagination'
 
@@ -101,6 +96,4 @@ describe('get-ids (pagination)', () => {
       status: 400,
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof addSpendingCategoryToTopic)
 })

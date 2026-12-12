@@ -4,13 +4,10 @@ import type { PrivateUser } from '@services/users/types'
 
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
-  createTestPost,
   insertTestPost,
   createTestUser,
-  createTestUserWithAge,
   followUser,
   assertValidIsoDateString,
-  CONTRIBUTING_USER_AGE_MS,
 } from '@voucha/test-helpers'
 
 import {
@@ -270,12 +267,4 @@ describe('post', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof createTestPost)
-  void (0 as unknown as typeof createTestUserWithAge)
-  void (0 as unknown as typeof CONTRIBUTING_USER_AGE_MS)
-  // keep generated shard import bindings live for typecheck
-  void (0 as unknown as typeof insertTestCommunity)
-  void (0 as unknown as typeof insertTestCommunityMember)
-  void (0 as unknown as typeof createCommunityPostFixture)
 })

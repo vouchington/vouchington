@@ -7,9 +7,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   removeTestCommunityMember,
-  insertTestCommunityListItem,
   insertTestProxyFollowCommunity,
-  insertTestTopic,
   createRandomString,
 } from '@voucha/test-helpers'
 
@@ -258,7 +256,4 @@ describe('communities', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestCommunityListItem)
-  void (0 as unknown as typeof insertTestTopic)
 })

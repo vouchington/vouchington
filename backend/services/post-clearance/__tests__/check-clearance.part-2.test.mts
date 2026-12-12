@@ -8,11 +8,10 @@ import {
   getLatestPostClearanceMetadata,
   getLatestTestModerationTrainingFeedback,
   setPostModerationComplete,
-  setPostSpamDetectionComplete,
   safeUsername,
 } from '@voucha/test-helpers'
 
-import { checkPostClearance, resetPostClearance, updateClearanceStatus } from '../index.mts'
+import { updateClearanceStatus } from '../index.mts'
 
 const randomSuffix = () => Math.random().toString(36).slice(2, 10)
 
@@ -115,9 +114,4 @@ describe('updateClearanceStatus', () => {
       changed_by_id: null,
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof setPostModerationComplete)
-  void (0 as unknown as typeof setPostSpamDetectionComplete)
-  void (0 as unknown as typeof checkPostClearance)
-  void (0 as unknown as typeof resetPostClearance)
 })

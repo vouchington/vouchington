@@ -15,7 +15,6 @@ import {
   createTestUser,
   addRssFeedTopicPublisherTypeWithScore,
   insertEntityRelation,
-  insertTestTopicParentRelation,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 
@@ -292,7 +291,4 @@ describe('search.generated', () => {
     })
     expect(unmatched.find(r => r.id === feed.id)).toBeUndefined()
   })
-
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestTopicParentRelation)
 })

@@ -8,8 +8,6 @@ import {
   followTopic,
   muteTopic,
   hideRssFeedItem,
-  insertTestRssFeedItem,
-  followUser,
   createTestUser,
   createTestTopic,
   createTestRssFeedWithTiming,
@@ -17,15 +15,6 @@ import {
   createTopHashtagAliasForTest,
   createTopHashtagRssSourceForTest,
 } from '@voucha/test-helpers'
-
-import {
-  shareRssFeedItemWithFollowers,
-  processFollowerDistributionChunk,
-} from '@services/follower-distributions'
-
-import { addUrl } from '@services/urls'
-
-import { createHash } from 'node:crypto'
 
 describe('getRssFeedItemFeedIds', () => {
   it('returns empty results when user has no follows', async () => {
@@ -249,11 +238,4 @@ describe('getRssFeedItemFeedIds', () => {
     expect(page2.results.length).toBe(1)
     expect(page2.results[0].id).not.toBe(page1.results[0].id)
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof insertTestRssFeedItem)
-  void (0 as unknown as typeof followUser)
-  void (0 as unknown as typeof shareRssFeedItemWithFollowers)
-  void (0 as unknown as typeof processFollowerDistributionChunk)
-  void (0 as unknown as typeof addUrl)
-  void (0 as unknown as typeof createHash)
 })

@@ -222,5 +222,4 @@ describe('entity-relations', () => {
       await request.get('/api/v1/entity-relations/post/123/invalid-predicate/topic').expect(400)
     })
   })
-  // keep generated shard bindings live for typecheck
 })

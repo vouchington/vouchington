@@ -9,7 +9,6 @@ import {
   createTestUser,
   getTopicAliasIdForTest,
   getEntityRelation,
-  softDeleteTopic,
   insertTestRssFeedDirect,
   setTestEntityRelationIdAndScore,
   WEB_PROVENANCE,
@@ -280,9 +279,6 @@ describe('categories relations', () => {
     const mappedTopics = await getRssFeedItemMappedTopics(testRssFeedItemId, 10)
     expect(mappedTopics.some(t => t.id === newTopic.id)).toBe(true)
   })
-
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof softDeleteTopic)
 })
 
 async function finishTopicAliasUnlink(topicAliasId: string): Promise<void> {

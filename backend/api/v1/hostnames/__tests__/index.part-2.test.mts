@@ -219,5 +219,4 @@ describe('index', () => {
       })
     })
   })
-  // keep generated shard bindings live for typecheck
 })

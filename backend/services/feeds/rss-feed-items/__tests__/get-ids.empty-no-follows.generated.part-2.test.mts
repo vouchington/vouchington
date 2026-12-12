@@ -3,12 +3,8 @@ import { it, expect, describe } from 'vitest'
 import { getRssFeedItemFeedIds } from '../get-ids.mts'
 
 import {
-  addCategoryToRssFeedItem,
   followRssFeed,
-  followTopic,
-  muteRssFeed,
   muteTopic,
-  hideRssFeedItem,
   insertTestRssFeedItem,
   followUser,
   createTestUser,
@@ -230,10 +226,4 @@ describe('getRssFeedItemFeedIds', () => {
     expect(sharedItem?.id).not.toBe(item.id)
     expect(sharedItem?.id).not.toContain(':')
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof addCategoryToRssFeedItem)
-  void (0 as unknown as typeof followTopic)
-  void (0 as unknown as typeof muteRssFeed)
-  void (0 as unknown as typeof muteTopic)
-  void (0 as unknown as typeof hideRssFeedItem)
 })

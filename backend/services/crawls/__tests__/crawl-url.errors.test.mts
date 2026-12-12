@@ -10,8 +10,6 @@ import { updateUrlHostname } from '@services/urls-hostnames/update'
 
 import { createTestUser } from '@voucha/test-helpers'
 
-import { getTestHostnameDnsStats } from '@voucha/test-helpers/entities/url-hostnames'
-
 import type { PrivateUser } from '@services/users/types'
 
 const fetchCrawlerHtml = vi.fn<VitestLooseMock>()
@@ -35,19 +33,9 @@ function crawlUrlForTest(...args: Parameters<typeof crawlUrl>) {
 
 import { getDomainRateLimitRemainingMs, setDomainRateLimited } from '../domain-rate-limit.mts'
 
-import {
-  CrawlerRateLimitError,
-  CrawlerServerError,
-  CrawlerResponseSizeExceededError,
-  CrawlerHttpClientError,
-} from '@modules/on-error/errors'
+import { CrawlerRateLimitError, CrawlerServerError } from '@modules/on-error/errors'
 
 import { countCrawlsForUrl } from '@voucha/test-helpers/entities/crawls'
-
-import {
-  getLatestCrawlNetworkError,
-  getLatestCrawlStatusCode,
-} from '@voucha/test-helpers/entities/crawl-state'
 
 let user: PrivateUser
 
@@ -134,11 +122,4 @@ describe('crawl-url.errors', () => {
       expect(crawlCount).toBe(1)
     })
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof getTestHostnameDnsStats)
-  void (0 as unknown as typeof CrawlerResponseSizeExceededError)
-  void (0 as unknown as typeof CrawlerHttpClientError)
-  // keep generated shard import bindings live for typecheck
-  void (0 as unknown as typeof getLatestCrawlNetworkError)
-  void (0 as unknown as typeof getLatestCrawlStatusCode)
 })

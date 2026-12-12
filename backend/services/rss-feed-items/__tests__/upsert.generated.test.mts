@@ -1,13 +1,10 @@
-import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import { it, expect, describe } from 'vitest'
 
 import { upsertRssFeedItems } from '../upsert.mts'
 
 import { getRssFeedItemById } from '../get.mts'
 
-import { getRssFeedItemTitleByGuidForTest, insertTestRssFeedDirect } from '@voucha/test-helpers'
-
-import { RSS_FEED_ITEM_MAX_CATEGORIES } from '../processing-limits.mts'
+import { insertTestRssFeedDirect } from '@voucha/test-helpers'
 
 describe('upsert.generated', () => {
   it('upsertRssFeedItems creates new items', async () => {
@@ -252,8 +249,4 @@ describe('upsert.generated', () => {
     const item = await getRssFeedItemById(items[0].id)
     expect(item!.data.title).toBe('Second')
   })
-  // keep generated shard bindings live for typecheck
-  void (0 as unknown as typeof getRssFeedItemTitleByGuidForTest)
-  void (0 as unknown as typeof RSS_FEED_ITEM_MAX_CATEGORIES)
-  void (0 as unknown as typeof getRssFeedItemsWorkLimit)
 })
