@@ -69,8 +69,8 @@ export async function expireElapsedMembershipsForUsers(
 }
 
 async function expireElapsedMembershipsForUserInTransaction(userId: string): Promise<number> {
-  await using query = await beginTransaction()
-  const { expired } = await expireElapsedMemberships(userId, query)
-  await query.commit()
-  return expired
+  await using transaction = await beginTransaction()
+  const result = await expireElapsedMemberships(userId, transaction)
+  await transaction.commit()
+  return result.expired
 }

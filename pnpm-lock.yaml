@@ -8271,9 +8271,6 @@ importers:
       '@vouchington/memberships':
         specifier: ^0.2.0
         version: 0.2.0
-      '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))

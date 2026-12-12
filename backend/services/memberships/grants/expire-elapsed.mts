@@ -45,17 +45,18 @@ export async function expireElapsedMemberships(
       }
     | undefined
   if (!membership) return { expired: 0, hasMore: false }
-  await query(sql`/* expireElapsedMemberships: close source */
-    UPDATE membership_source_states
-    SET cancelled_at = NULL, expired_at = ${membership.expires_at},
-      past_due_at = NULL, paused_at = NULL, should_auto_renew = false
-    WHERE membership_source_id = ${membership.membership_source_id}`)
+  // Match pauseOpenGrantActivations when a paid purchase overlaps grant expiry.
   await query(sql`/* expireElapsedMemberships: close activation */
     UPDATE membership_grant_activation_periods activation
     SET ended_at = ${membership.expires_at}
     FROM membership_grants grant_row
     WHERE grant_row.membership_source_id = ${membership.membership_source_id}
       AND activation.membership_grant_id = grant_row.id AND activation.ended_at IS NULL`)
+  await query(sql`/* expireElapsedMemberships: close source */
+    UPDATE membership_source_states
+    SET cancelled_at = NULL, expired_at = ${membership.expires_at},
+      past_due_at = NULL, paused_at = NULL, should_auto_renew = false
+    WHERE membership_source_id = ${membership.membership_source_id}`)
   const changes: MembershipChangeInput[] = [
     {
       membershipId: membership.id,
