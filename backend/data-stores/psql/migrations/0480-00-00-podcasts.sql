@@ -21,14 +21,10 @@ CREATE TABLE IF NOT EXISTS rss_feed_categories (
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 
-  PRIMARY KEY (rss_feed_id, category_identity_id)
+  PRIMARY KEY (rss_feed_id, category_identity_id),
+  CONSTRAINT fk_rss_feed_categories__category_identity_id
+    FOREIGN KEY (category_identity_id) REFERENCES rss_category_identities(id) ON DELETE RESTRICT
 );
-
--- rss_category_identities is created in the earlier RSS-item schema file.
-ALTER TABLE rss_feed_categories
-  ADD CONSTRAINT fk_rss_feed_categories__category_identity_id
-  FOREIGN KEY (category_identity_id) REFERENCES rss_category_identities(id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE rss_feed_categories VALIDATE CONSTRAINT fk_rss_feed_categories__category_identity_id;
 
 CREATE TRIGGER trigger_rss_feed_categories_guard_hard_delete
 BEFORE INSERT OR UPDATE OF rss_feed_id ON rss_feed_categories

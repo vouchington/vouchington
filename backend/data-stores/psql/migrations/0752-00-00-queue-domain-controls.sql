@@ -10,7 +10,9 @@ CREATE TABLE queue_domain_controls (
   reason text CHECK (reason IS NULL OR char_length(reason) BETWEEN 1 AND 500),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  CHECK (paused_at IS NOT NULL OR (paused_by_user_id IS NULL AND reason IS NULL))
+  CHECK (paused_at IS NOT NULL OR (paused_by_user_id IS NULL AND reason IS NULL)),
+  CONSTRAINT fk_queue_domain_controls__paused_by_user_id
+    FOREIGN KEY (paused_by_user_id) REFERENCES users (id) ON DELETE SET NULL
 );
 
 CREATE INDEX idx_queue_domain_controls__paused_by_user_id
@@ -18,12 +20,6 @@ CREATE INDEX idx_queue_domain_controls__paused_by_user_id
 CREATE TRIGGER trigger_queue_domain_controls_updated_at
   BEFORE UPDATE ON queue_domain_controls
   FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
-
-ALTER TABLE queue_domain_controls
-  ADD CONSTRAINT fk_queue_domain_controls__paused_by_user_id
-  FOREIGN KEY (paused_by_user_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE queue_domain_controls
-  VALIDATE CONSTRAINT fk_queue_domain_controls__paused_by_user_id;
 
 COMMENT ON TABLE queue_domain_controls IS 'Operator pause state of each background-queue domain. A missing row or a null paused_at means the domain runs.';
 COMMENT ON COLUMN queue_domain_controls.id IS 'Surrogate identifier; the domain is the natural key.';

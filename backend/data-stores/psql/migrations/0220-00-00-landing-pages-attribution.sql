@@ -281,21 +281,16 @@ CREATE TABLE IF NOT EXISTS user_landing_page_candidates (
     (tier = 2 AND profile_link_id IS NOT NULL AND review_post_id IS NULL AND referral_link_id IS NULL AND sort_order IS NOT NULL)
     OR (tier = 1 AND profile_link_id IS NULL AND review_post_id IS NOT NULL AND referral_link_id IS NULL AND sort_order IS NULL)
     OR (tier = 0 AND profile_link_id IS NULL AND review_post_id IS NULL AND referral_link_id IS NOT NULL AND sort_order IS NULL)
-  )
+  ),
+  CONSTRAINT fk_user_landing_page_candidates__user_id
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_landing_page_candidates__profile_link_id
+    FOREIGN KEY (profile_link_id) REFERENCES user_profile_links(id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_landing_page_candidates__review_post_id
+    FOREIGN KEY (review_post_id) REFERENCES posts(id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_landing_page_candidates__referral_link_id
+    FOREIGN KEY (referral_link_id) REFERENCES user_referral_program_links(id) ON DELETE CASCADE
 );
-
-ALTER TABLE user_landing_page_candidates ADD CONSTRAINT fk_user_landing_page_candidates__user_id
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE user_landing_page_candidates VALIDATE CONSTRAINT fk_user_landing_page_candidates__user_id;
-ALTER TABLE user_landing_page_candidates ADD CONSTRAINT fk_user_landing_page_candidates__profile_link_id
-  FOREIGN KEY (profile_link_id) REFERENCES user_profile_links(id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE user_landing_page_candidates VALIDATE CONSTRAINT fk_user_landing_page_candidates__profile_link_id;
-ALTER TABLE user_landing_page_candidates ADD CONSTRAINT fk_user_landing_page_candidates__review_post_id
-  FOREIGN KEY (review_post_id) REFERENCES posts(id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE user_landing_page_candidates VALIDATE CONSTRAINT fk_user_landing_page_candidates__review_post_id;
-ALTER TABLE user_landing_page_candidates ADD CONSTRAINT fk_user_landing_page_candidates__referral_link_id
-  FOREIGN KEY (referral_link_id) REFERENCES user_referral_program_links(id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE user_landing_page_candidates VALIDATE CONSTRAINT fk_user_landing_page_candidates__referral_link_id;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_user_landing_page_candidates__profile_link_id
 ON user_landing_page_candidates (profile_link_id) WHERE profile_link_id IS NOT NULL;

@@ -14,13 +14,10 @@ CREATE TABLE IF NOT EXISTS membership_microsoft_store_credentials (
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CHECK (publisher_user_id = user_id::TEXT), CONSTRAINT chk_membersh_microsof_store_credenti__encrypted_collections_key CHECK (octet_length(encrypted_collections_key) BETWEEN 1 AND 65536),
-  CONSTRAINT chk_membershi_microsoft_store_credentia__encrypted_purchase_key CHECK (octet_length(encrypted_purchase_key) BETWEEN 1 AND 65536)
+  CONSTRAINT chk_membershi_microsoft_store_credentia__encrypted_purchase_key CHECK (octet_length(encrypted_purchase_key) BETWEEN 1 AND 65536),
+  CONSTRAINT fk_membership_microsoft_store_credentials__provider_context
+    FOREIGN KEY (membership_provider_context_id) REFERENCES membership_provider_contexts(id) ON DELETE RESTRICT
 );
-ALTER TABLE membership_microsoft_store_credentials
-  ADD CONSTRAINT fk_membership_microsoft_store_credentials__provider_context
-  FOREIGN KEY (membership_provider_context_id) REFERENCES membership_provider_contexts(id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE membership_microsoft_store_credentials
-  VALIDATE CONSTRAINT fk_membership_microsoft_store_credentials__provider_context;
 CREATE TRIGGER trigger_membership_microsoft_store_credentials_context
   BEFORE INSERT OR UPDATE ON membership_microsoft_store_credentials
   FOR EACH ROW EXECUTE FUNCTION fn_reject_membership_context_provider_mismatch('microsoft_store');

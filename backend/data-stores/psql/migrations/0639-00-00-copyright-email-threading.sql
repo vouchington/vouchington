@@ -33,20 +33,14 @@ CREATE TABLE copyright_notice_email_message_ancestors (
   ancestor_message_intake_receipt_id uuid NOT NULL,
   reference_kind copyright_notice_email_thread_reference_kinds NOT NULL CHECK (reference_kind IN ('in_reply_to', 'references')),
   PRIMARY KEY (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id),
-  CONSTRAINT chk_copyright_email_message_ancestors__distinct CHECK (reply_message_intake_receipt_id <> ancestor_message_intake_receipt_id)
+  CONSTRAINT chk_copyright_email_message_ancestors__distinct CHECK (reply_message_intake_receipt_id <> ancestor_message_intake_receipt_id),
+  CONSTRAINT fk_copyright_notice_email_message_ancestors__reply
+    FOREIGN KEY (reply_message_intake_receipt_id) REFERENCES copyright_notice_email_intake_receipts(id)
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_notice_email_message_ancestors__ancestor
+    FOREIGN KEY (ancestor_message_intake_receipt_id) REFERENCES copyright_notice_email_intake_receipts(id)
+    ON DELETE RESTRICT
 );
-ALTER TABLE copyright_notice_email_message_ancestors
-  ADD CONSTRAINT fk_copyright_notice_email_message_ancestors__reply
-  FOREIGN KEY (reply_message_intake_receipt_id) REFERENCES copyright_notice_email_intake_receipts(id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_notice_email_message_ancestors
-  VALIDATE CONSTRAINT fk_copyright_notice_email_message_ancestors__reply;
-ALTER TABLE copyright_notice_email_message_ancestors
-  ADD CONSTRAINT fk_copyright_notice_email_message_ancestors__ancestor
-  FOREIGN KEY (ancestor_message_intake_receipt_id) REFERENCES copyright_notice_email_intake_receipts(id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_notice_email_message_ancestors
-  VALIDATE CONSTRAINT fk_copyright_notice_email_message_ancestors__ancestor;
 CREATE INDEX idx_copyright_notice_email_message_ancestors__ancestor_reply
   ON copyright_notice_email_message_ancestors (ancestor_message_intake_receipt_id, reply_message_intake_receipt_id);
 CREATE FUNCTION fn_ensure_copyright_email_ancestor_live_endpoints()

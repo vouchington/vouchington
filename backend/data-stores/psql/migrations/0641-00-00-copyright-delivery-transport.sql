@@ -84,18 +84,6 @@ CREATE TRIGGER trigger_copyright_delivery_recipients_immutable
 BEFORE UPDATE OR DELETE ON copyright_notice_delivery_recipients
 FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence();
 
-
--- Email has no safe body outside the immutable correspondence record, or the immutable reply
--- body of a declined email intake. Keep that relationship enforceable at the database boundary
--- rather than relying on a worker convention.
-ALTER TABLE copyright_notice_delivery_work_items
-  ADD CONSTRAINT copyright_delivery_intents_email_correspondence
-  CHECK (channel <> 'email' OR copyright_notice_correspondence_message_id IS NOT NULL
-    OR copyright_notice_email_intake_receipt_id IS NOT NULL)
-  NOT VALID;
-ALTER TABLE copyright_notice_delivery_work_items
-  VALIDATE CONSTRAINT copyright_delivery_intents_email_correspondence;
-
 COMMENT ON COLUMN notifications.copyright_notice_id IS 'Private copyright case associated with a member notification; the notification body contains no claimant or evidence data.';
 COMMENT ON TABLE copyright_notice_delivery_recipients IS 'Intent-scoped encrypted email recipients for legal delivery. This avoids reusing or guessing evidence-encryption purposes.';
 COMMENT ON COLUMN copyright_notice_delivery_recipients.copyright_notice_delivery_work_item_id IS 'Email delivery obligation that owns this recipient address.';

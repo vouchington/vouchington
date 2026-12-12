@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS copyright_jurisdiction_policy_approvals (
   CONSTRAINT chk_copyright_jurisdiction_policy_approvals__jurisdiction CHECK (jurisdiction IN ('eu_dsa', 'uk')),
   CONSTRAINT chk_copyright_jurisdiction_policy_approvals__version CHECK (
     policy_version ~ '^[a-z0-9][a-z0-9._-]{0,63}$'
-  )
+  ),
+  CONSTRAINT fk_copyright_jurisdiction_policy_approvals__approved_by
+    FOREIGN KEY (approved_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS copyright_jurisdiction_policy_withdrawals (
@@ -27,7 +29,10 @@ CREATE TABLE IF NOT EXISTS copyright_jurisdiction_policy_withdrawals (
     CONSTRAINT fk_copyright_jurisdiction_policy_withdrawals__approval REFERENCES copyright_jurisdiction_policy_approvals (id) ON DELETE RESTRICT,
   withdrawn_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
   withdrawn_by_id uuid,
-  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL);
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  CONSTRAINT fk_copyright_jurisdiction_policy_withdrawals__withdrawn_by
+    FOREIGN KEY (withdrawn_by_id) REFERENCES users (id) ON DELETE SET NULL
+);
 
 CREATE TABLE IF NOT EXISTS copyright_territorial_notice_receipts (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -63,7 +68,12 @@ CREATE TABLE IF NOT EXISTS copyright_territorial_notice_receipts (
   CONSTRAINT chk_copyright_territorial_notice_receipts__url CHECK (char_length(hosted_use_url) BETWEEN 1 AND 2048),
   CONSTRAINT chk_copyright_territorial_notice_receipts__grounds CHECK (
     char_length(grounds_ciphertext) BETWEEN 1 AND 1048576
-  )
+  ),
+  CONSTRAINT fk_copyright_territorial_notice_receipts__notice
+    FOREIGN KEY (copyright_notice_id, jurisdiction)
+    REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_territorial_notice_receipts__requester
+    FOREIGN KEY (requester_user_id) REFERENCES retained_user_identities (id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS copyright_territorial_notice_routings (
@@ -144,7 +154,18 @@ CREATE TABLE IF NOT EXISTS copyright_territorial_decisions (
   ),
   CONSTRAINT chk_copyright_territorial_decisions__public_explanation CHECK (
     char_length(public_explanation_ciphertext) BETWEEN 1 AND 1048576
-  )
+  ),
+  CONSTRAINT fk_copyright_territorial_decisions__notice
+    FOREIGN KEY (copyright_notice_id, jurisdiction)
+    REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_territorial_decisions__decided_by
+    FOREIGN KEY (decided_by_id) REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_territorial_decisions__assessment
+    FOREIGN KEY (copyright_notice_submission_assessment_identity_id)
+    REFERENCES copyright_notice_submission_assessment_identities (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_territorial_decisions__predecessor
+    FOREIGN KEY (copyright_notice_id, supersedes_decision_id)
+    REFERENCES copyright_territorial_decision_identities (copyright_notice_id, id) ON DELETE RESTRICT
 ) PARTITION BY RANGE (id);
 CREATE INDEX idx_copyright_territorial_decisions__supersedes_page
   ON copyright_territorial_decisions(copyright_notice_id, id)
@@ -243,7 +264,12 @@ CREATE TABLE IF NOT EXISTS copyright_territorial_redress_requests (
   CONSTRAINT chk_copyright_territorial_redress_requests__idempotency CHECK (char_length(idempotency_key) = 36),
   CONSTRAINT chk_copyright_territorial_redress_requests__explanation CHECK (
     char_length(explanation_ciphertext) BETWEEN 1 AND 1048576
-  )
+  ),
+  CONSTRAINT fk_copyright_territorial_redress_requests__notice
+    FOREIGN KEY (copyright_notice_id, jurisdiction)
+    REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_territorial_redress_requests__submitter
+    FOREIGN KEY (submitted_by_id) REFERENCES retained_user_identities (id) ON DELETE RESTRICT
 );
 CREATE UNIQUE INDEX uq_copyright_territorial_redress_requests__guest
   ON copyright_territorial_redress_requests (copyright_territorial_decision_id)
@@ -284,7 +310,9 @@ CREATE TABLE IF NOT EXISTS copyright_territorial_redress_decisions (
   ),
   CONSTRAINT chk_copyright_territorial_redress_decisions__rationale CHECK (
     char_length(rationale_ciphertext) BETWEEN 1 AND 1048576
-  )
+  ),
+  CONSTRAINT fk_copyright_territorial_redress_decisions__decided_by
+    FOREIGN KEY (decided_by_id) REFERENCES retained_user_identities (id) ON DELETE RESTRICT
 ) PARTITION BY RANGE (id);
 
 CREATE TABLE IF NOT EXISTS copyright_eu_supervised_complaints (
@@ -314,7 +342,12 @@ CREATE TABLE IF NOT EXISTS copyright_eu_supervised_complaints (
   ),
   CONSTRAINT chk_copyright_eu_supervised_complaints__explanation CHECK (
     char_length(explanation_ciphertext) BETWEEN 1 AND 1048576
-  )
+  ),
+  CONSTRAINT fk_copyright_eu_supervised_complaints__notice
+    FOREIGN KEY (copyright_notice_id, jurisdiction)
+    REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_eu_supervised_complaints__recorded_by
+    FOREIGN KEY (recorded_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS copyright_eu_dispute_settlement_referrals (
@@ -336,7 +369,14 @@ CREATE TABLE IF NOT EXISTS copyright_eu_dispute_settlement_referrals (
   CONSTRAINT chk_copyright_eu_dispute_settlement_referrals__body_name CHECK (char_length(body_name) BETWEEN 1 AND 200),
   CONSTRAINT chk_copyright_eu_dispute_settlement_referrals__party CHECK (
     referred_by_party IN ('poster', 'notifier')
-  )
+  ),
+  CONSTRAINT fk_copyright_eu_dispute_settlement_referrals__notice
+    FOREIGN KEY (copyright_notice_id, jurisdiction)
+    REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT,
+  CONSTRAINT fk_copyright_eu_dispute_settlement_referrals__referred_by
+    FOREIGN KEY (referred_by_id) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_copyright_eu_dispute_settlement_referrals__recorded_by
+    FOREIGN KEY (recorded_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS copyright_eu_dispute_settlement_outcomes (
@@ -354,7 +394,9 @@ CREATE TABLE IF NOT EXISTS copyright_eu_dispute_settlement_outcomes (
   ),
   CONSTRAINT chk_copyright_eu_dispute_settlement_outcomes__implementation CHECK (
     implemented_at IS NULL OR result = 'decided_for_recipient'
-  )
+  ),
+  CONSTRAINT fk_copyright_eu_dispute_settlement_outcomes__recorded_by
+    FOREIGN KEY (recorded_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
 
 CREATE OR REPLACE TRIGGER trigger_copyright_eu_dispute_settlement_outcomes_updated_at
@@ -381,7 +423,10 @@ CREATE TABLE IF NOT EXISTS copyright_territorial_escalations (
       copyright_territorial_notice_acknowledgment_id,
       copyright_eu_supervised_complaint_id
     ) = 1
-  )
+  ),
+  CONSTRAINT fk_copyright_territorial_escalations__notice
+    FOREIGN KEY (copyright_notice_id, jurisdiction)
+    REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT
 );
 
 -- Explicit case preservation remains available after evidence erasure and allows overlapping matters.
@@ -462,7 +507,9 @@ CREATE TABLE IF NOT EXISTS copyright_eu_transparency_reports (
     AND redress_decision_count >= 0
     AND supervised_complaint_count >= 0
     AND escalation_count >= 0
-  )
+  ),
+  CONSTRAINT fk_copyright_eu_transparency_reports__reported_by
+    FOREIGN KEY (reported_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
 
 COMMENT ON TABLE copyright_jurisdiction_policy_approvals IS
@@ -679,119 +726,6 @@ COMMENT ON COLUMN copyright_eu_transparency_reports.reported_at IS
   'When this transparency report was recorded.';
 COMMENT ON COLUMN copyright_eu_transparency_reports.reported_by_id IS
   'User who recorded the report. Null after that account is deleted.';
-
-ALTER TABLE copyright_jurisdiction_policy_approvals
-  ADD CONSTRAINT fk_copyright_jurisdiction_policy_approvals__approved_by
-  FOREIGN KEY (approved_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE copyright_jurisdiction_policy_approvals
-  VALIDATE CONSTRAINT fk_copyright_jurisdiction_policy_approvals__approved_by;
-
-ALTER TABLE copyright_jurisdiction_policy_withdrawals
-  ADD CONSTRAINT fk_copyright_jurisdiction_policy_withdrawals__withdrawn_by
-  FOREIGN KEY (withdrawn_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE copyright_jurisdiction_policy_withdrawals
-  VALIDATE CONSTRAINT fk_copyright_jurisdiction_policy_withdrawals__withdrawn_by;
-
-ALTER TABLE copyright_territorial_notice_receipts
-  ADD CONSTRAINT fk_copyright_territorial_notice_receipts__notice
-  FOREIGN KEY (copyright_notice_id, jurisdiction)
-  REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_territorial_notice_receipts
-  VALIDATE CONSTRAINT fk_copyright_territorial_notice_receipts__notice;
-ALTER TABLE copyright_territorial_notice_receipts
-  ADD CONSTRAINT fk_copyright_territorial_notice_receipts__requester
-  FOREIGN KEY (requester_user_id) REFERENCES retained_user_identities (id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_territorial_notice_receipts
-  VALIDATE CONSTRAINT fk_copyright_territorial_notice_receipts__requester;
-
-ALTER TABLE copyright_territorial_decisions
-  ADD CONSTRAINT fk_copyright_territorial_decisions__notice
-  FOREIGN KEY (copyright_notice_id, jurisdiction)
-  REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_territorial_decisions
-  VALIDATE CONSTRAINT fk_copyright_territorial_decisions__notice;
-ALTER TABLE copyright_territorial_decisions
-  ADD CONSTRAINT fk_copyright_territorial_decisions__decided_by
-  FOREIGN KEY (decided_by_id) REFERENCES retained_user_identities (id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_territorial_decisions
-  VALIDATE CONSTRAINT fk_copyright_territorial_decisions__decided_by;
-ALTER TABLE copyright_territorial_decisions
-  ADD CONSTRAINT fk_copyright_territorial_decisions__assessment
-  FOREIGN KEY (copyright_notice_submission_assessment_identity_id)
-  REFERENCES copyright_notice_submission_assessment_identities (id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_territorial_decisions
-  VALIDATE CONSTRAINT fk_copyright_territorial_decisions__assessment;
-ALTER TABLE copyright_territorial_decisions
-  ADD CONSTRAINT fk_copyright_territorial_decisions__predecessor
-  FOREIGN KEY (copyright_notice_id, supersedes_decision_id)
-  REFERENCES copyright_territorial_decision_identities (copyright_notice_id, id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_territorial_decisions
-  VALIDATE CONSTRAINT fk_copyright_territorial_decisions__predecessor;
-
-ALTER TABLE copyright_territorial_redress_requests
-  ADD CONSTRAINT fk_copyright_territorial_redress_requests__notice
-  FOREIGN KEY (copyright_notice_id, jurisdiction)
-  REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_territorial_redress_requests
-  VALIDATE CONSTRAINT fk_copyright_territorial_redress_requests__notice;
-ALTER TABLE copyright_territorial_redress_requests
-  ADD CONSTRAINT fk_copyright_territorial_redress_requests__submitter
-  FOREIGN KEY (submitted_by_id) REFERENCES retained_user_identities (id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_territorial_redress_requests
-  VALIDATE CONSTRAINT fk_copyright_territorial_redress_requests__submitter;
-
-ALTER TABLE copyright_territorial_redress_decisions
-  ADD CONSTRAINT fk_copyright_territorial_redress_decisions__decided_by
-  FOREIGN KEY (decided_by_id) REFERENCES retained_user_identities (id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_territorial_redress_decisions
-  VALIDATE CONSTRAINT fk_copyright_territorial_redress_decisions__decided_by;
-
-ALTER TABLE copyright_eu_supervised_complaints
-  ADD CONSTRAINT fk_copyright_eu_supervised_complaints__notice
-  FOREIGN KEY (copyright_notice_id, jurisdiction)
-  REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_eu_supervised_complaints
-  VALIDATE CONSTRAINT fk_copyright_eu_supervised_complaints__notice;
-ALTER TABLE copyright_eu_supervised_complaints
-  ADD CONSTRAINT fk_copyright_eu_supervised_complaints__recorded_by
-  FOREIGN KEY (recorded_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE copyright_eu_supervised_complaints
-  VALIDATE CONSTRAINT fk_copyright_eu_supervised_complaints__recorded_by;
-
-ALTER TABLE copyright_eu_dispute_settlement_referrals
-  ADD CONSTRAINT fk_copyright_eu_dispute_settlement_referrals__notice
-  FOREIGN KEY (copyright_notice_id, jurisdiction)
-  REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_eu_dispute_settlement_referrals
-  VALIDATE CONSTRAINT fk_copyright_eu_dispute_settlement_referrals__notice;
-ALTER TABLE copyright_eu_dispute_settlement_referrals
-  ADD CONSTRAINT fk_copyright_eu_dispute_settlement_referrals__referred_by
-  FOREIGN KEY (referred_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE copyright_eu_dispute_settlement_referrals
-  VALIDATE CONSTRAINT fk_copyright_eu_dispute_settlement_referrals__referred_by;
-ALTER TABLE copyright_eu_dispute_settlement_referrals
-  ADD CONSTRAINT fk_copyright_eu_dispute_settlement_referrals__recorded_by
-  FOREIGN KEY (recorded_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE copyright_eu_dispute_settlement_referrals
-  VALIDATE CONSTRAINT fk_copyright_eu_dispute_settlement_referrals__recorded_by;
-ALTER TABLE copyright_eu_dispute_settlement_outcomes
-  ADD CONSTRAINT fk_copyright_eu_dispute_settlement_outcomes__recorded_by
-  FOREIGN KEY (recorded_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE copyright_eu_dispute_settlement_outcomes
-  VALIDATE CONSTRAINT fk_copyright_eu_dispute_settlement_outcomes__recorded_by;
-
-ALTER TABLE copyright_territorial_escalations
-  ADD CONSTRAINT fk_copyright_territorial_escalations__notice
-  FOREIGN KEY (copyright_notice_id, jurisdiction)
-  REFERENCES copyright_notices (id, jurisdiction) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_territorial_escalations
-  VALIDATE CONSTRAINT fk_copyright_territorial_escalations__notice;
-
-ALTER TABLE copyright_eu_transparency_reports
-  ADD CONSTRAINT fk_copyright_eu_transparency_reports__reported_by
-  FOREIGN KEY (reported_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE copyright_eu_transparency_reports
-  VALIDATE CONSTRAINT fk_copyright_eu_transparency_reports__reported_by;
 
 CREATE INDEX IF NOT EXISTS idx_copyright_jurisdiction_policy_approvals__approved_by
   ON copyright_jurisdiction_policy_approvals (approved_by_id) WHERE approved_by_id IS NOT NULL;

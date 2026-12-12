@@ -1111,14 +1111,6 @@ INSERT INTO topic_aliases (topic_id, alias)
 SELECT t.id, 'organization' FROM topics t WHERE t.slug = 'organizations' AND t.deleted_at IS NULL
   ON CONFLICT (alias) DO NOTHING;
 
-UPDATE topics topic
-SET aliases = COALESCE(
-  (SELECT ARRAY_AGG(alias ORDER BY alias) FROM topic_aliases WHERE topic_id = topic.id),
-  '{}'::TEXT[]
-)
-WHERE topic.deleted_at IS NULL
-  AND topic.merged_into_topic_id IS NULL;
-
 CREATE TRIGGER trigger_ensure_fediverse_instance_integration_changes_actor BEFORE INSERT ON fediverse_instance_integration_changes FOR EACH ROW EXECUTE FUNCTION fn_ensure_retained_actor_identity('changed_by_id');
 CREATE TRIGGER trigger_fediverse_instance_integration_changes_append_only BEFORE UPDATE OR DELETE ON fediverse_instance_integration_changes FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
 CREATE INDEX idx_fediverse_instance_integration_changes__changed_by_id ON fediverse_instance_integration_changes(changed_by_id) WHERE changed_by_id IS NOT NULL;

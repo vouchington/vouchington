@@ -417,7 +417,9 @@ CREATE TABLE IF NOT EXISTS github_accounts (
   access_token_expires_at TIMESTAMPTZ,
   friends_synced_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) STORED,
-  updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_github_accounts__email_domain_hostname
+    FOREIGN KEY (email_domain_hostname_id) REFERENCES url_hostnames(id) ON DELETE RESTRICT
 );
 
 CREATE INDEX idx_github_accounts__friend_edges_pending
@@ -427,11 +429,6 @@ WHERE friend_edges_invalidated_at IS NOT NULL
 CREATE INDEX idx_github_accounts__friend_resolution_pending
 ON github_accounts (friend_references_resolve_pending_at, id)
 WHERE friend_references_resolve_pending_at IS NOT NULL;
-ALTER TABLE github_accounts
-  ADD CONSTRAINT fk_github_accounts__email_domain_hostname
-  FOREIGN KEY (email_domain_hostname_id) REFERENCES url_hostnames(id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE github_accounts VALIDATE CONSTRAINT fk_github_accounts__email_domain_hostname;
-
 CREATE OR REPLACE TRIGGER trigger_github_accounts_updated_at
 BEFORE UPDATE ON github_accounts
 FOR EACH ROW

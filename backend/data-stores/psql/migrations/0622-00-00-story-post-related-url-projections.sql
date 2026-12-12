@@ -18,7 +18,11 @@ CREATE TABLE IF NOT EXISTS story_post_related_url_projection_jobs (
   CHECK (
     invalidation_completed_at IS NULL OR
     invalidation_required_at IS NOT NULL
-  )
+  ),
+  CONSTRAINT story_post_related_url_projection_jobs_post_id_fkey
+    FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+  CONSTRAINT story_post_related_url_projection_jobs_story_id_fkey
+    FOREIGN KEY (story_id) REFERENCES stories(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_story_post_relate_url_projec_jobs__lease_expires_at_post_id
@@ -43,7 +47,11 @@ CREATE TABLE IF NOT EXISTS story_post_related_url_projection_receipts (
   -- The work generation is deliberately mutable when a source mutation restarts.
   -- Referencing only the stable post row lets the leased worker clean stale generations in pages.
   FOREIGN KEY (post_id)
-    REFERENCES story_post_related_url_projection_jobs (post_id) ON DELETE CASCADE
+    REFERENCES story_post_related_url_projection_jobs (post_id) ON DELETE CASCADE,
+  CONSTRAINT story_post_related_url_projection_receipts_url_id_fkey
+    FOREIGN KEY (url_id) REFERENCES urls(id) ON DELETE CASCADE,
+  CONSTRAINT story_post_related_url_projection_receipts_source_item_id_fkey
+    FOREIGN KEY (source_item_id) REFERENCES rss_feed_items(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS story_post_related_url_projection_relation_mutations (
@@ -80,26 +88,6 @@ CREATE INDEX IF NOT EXISTS idx_story_post_related_url_projection_receipts__url_i
 CREATE INDEX IF NOT EXISTS idx_story_post_related_url_projection_receipts__source_item_id
   ON story_post_related_url_projection_receipts (source_item_id);
 
-ALTER TABLE story_post_related_url_projection_jobs
-  ADD CONSTRAINT story_post_related_url_projection_jobs_post_id_fkey
-  FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE story_post_related_url_projection_jobs
-  VALIDATE CONSTRAINT story_post_related_url_projection_jobs_post_id_fkey;
-ALTER TABLE story_post_related_url_projection_jobs
-  ADD CONSTRAINT story_post_related_url_projection_jobs_story_id_fkey
-  FOREIGN KEY (story_id) REFERENCES stories(id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE story_post_related_url_projection_jobs
-  VALIDATE CONSTRAINT story_post_related_url_projection_jobs_story_id_fkey;
-ALTER TABLE story_post_related_url_projection_receipts
-  ADD CONSTRAINT story_post_related_url_projection_receipts_url_id_fkey
-  FOREIGN KEY (url_id) REFERENCES urls(id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE story_post_related_url_projection_receipts
-  VALIDATE CONSTRAINT story_post_related_url_projection_receipts_url_id_fkey;
-ALTER TABLE story_post_related_url_projection_receipts
-  ADD CONSTRAINT story_post_related_url_projection_receipts_source_item_id_fkey
-  FOREIGN KEY (source_item_id) REFERENCES rss_feed_items(id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE story_post_related_url_projection_receipts
-  VALIDATE CONSTRAINT story_post_related_url_projection_receipts_source_item_id_fkey;
 CREATE TRIGGER trigger_story_post_related_url_projection_jobs_updated_at
 BEFORE UPDATE ON story_post_related_url_projection_jobs
 FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();

@@ -119,29 +119,14 @@ CREATE TABLE oauth_authorizations (
         )
       )
     )
-  )
+  ),
+  CONSTRAINT oauth_authorizations_linkedin_account_id_fkey
+    FOREIGN KEY (linkedin_account_id) REFERENCES linkedin_accounts(id) ON DELETE CASCADE,
+  CONSTRAINT oauth_authorizations_microsoft_account_id_fkey
+    FOREIGN KEY (microsoft_account_id) REFERENCES microsoft_accounts(id) ON DELETE CASCADE,
+  CONSTRAINT oauth_authorizations_google_account_id_fkey
+    FOREIGN KEY (google_account_id) REFERENCES google_accounts(id) ON DELETE CASCADE
 );
-
-ALTER TABLE oauth_authorizations
-  ADD CONSTRAINT oauth_authorizations_linkedin_account_id_fkey
-  FOREIGN KEY (linkedin_account_id) REFERENCES linkedin_accounts(id)
-  ON DELETE CASCADE NOT VALID;
-
-ALTER TABLE oauth_authorizations
-  VALIDATE CONSTRAINT oauth_authorizations_linkedin_account_id_fkey;
-
-ALTER TABLE oauth_authorizations
-  ADD CONSTRAINT oauth_authorizations_microsoft_account_id_fkey
-  FOREIGN KEY (microsoft_account_id) REFERENCES microsoft_accounts(id) ON DELETE CASCADE
-  NOT VALID;
-ALTER TABLE oauth_authorizations
-  VALIDATE CONSTRAINT oauth_authorizations_microsoft_account_id_fkey;
-
-ALTER TABLE oauth_authorizations
-  ADD CONSTRAINT oauth_authorizations_google_account_id_fkey
-  FOREIGN KEY (google_account_id) REFERENCES google_accounts(id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE oauth_authorizations
-  VALIDATE CONSTRAINT oauth_authorizations_google_account_id_fkey;
 
 CREATE OR REPLACE TRIGGER trigger_oauth_authorizations_updated_at
 BEFORE UPDATE ON oauth_authorizations
