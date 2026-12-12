@@ -1,4 +1,4 @@
-export const EXPERIENCE_LANDING_SLUGS = [
+export const EXPERIENCE_GUIDE_SLUGS = [
   'credit-cards',
   'bank-accounts',
   'airline-loyalty',
@@ -7,6 +7,10 @@ export const EXPERIENCE_LANDING_SLUGS = [
   'citizenship-visas',
   'property-management',
 ] as const
+
+// Only the search landing page uses community terminology. Keep it out of guide navigation.
+export const CREDIT_CARD_DATA_POINTS_SLUG = 'credit-card-data-points'
+const EXPERIENCE_LANDING_SLUGS = [...EXPERIENCE_GUIDE_SLUGS, CREDIT_CARD_DATA_POINTS_SLUG] as const
 
 export type ExperienceLandingSlug = (typeof EXPERIENCE_LANDING_SLUGS)[number]
 

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { EXPERIENCE_LANDING_SLUGS, experienceLandingPath } from '@ts-shared/route-classification'
+import { EXPERIENCE_GUIDE_SLUGS, experienceLandingPath } from '@ts-shared/route-classification'
 import { PostListPage } from '@/components/posts/post-list-page'
 import { postRouteConfigs } from '@/lib/route-configs'
 import { createPageMetadata } from '@/lib/seo/metadata'
@@ -28,7 +28,7 @@ export default async function ExperiencesPage({ searchParams }: PageProps) {
     <section className='space-y-2 rounded-lg border border-border p-4'>
       <h2 className='font-semibold'>{t('shared.experienceLanding.shared.guides')}</h2>
       <ul className='flex flex-wrap gap-x-4 gap-y-2 text-sm'>
-        {EXPERIENCE_LANDING_SLUGS.map(slug => (
+        {EXPERIENCE_GUIDE_SLUGS.map(slug => (
           <li key={slug}>
             <Link
               className='text-primary underline-offset-4 hover:underline'

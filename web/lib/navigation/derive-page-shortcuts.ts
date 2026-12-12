@@ -1,5 +1,5 @@
 import type { MessageKey } from '@ts-shared/ui-messages'
-import { EXPERIENCE_LANDING_SLUGS, experienceLandingPath } from '@ts-shared/route-classification'
+import { EXPERIENCE_GUIDE_SLUGS, experienceLandingPath } from '@ts-shared/route-classification'
 import { experienceLandingTitleKey } from '@ts-shared/route-classification/experience-landing-titles'
 import { NAV_INTENTS, type NavIntentId } from './intents'
 
@@ -106,7 +106,7 @@ const SUPPLEMENTAL_PAGE_SHORTCUTS: DerivedPageShortcut[] = [
     dataPw: hrefToDataPw('/vote-integrity/penalties'),
     bucket: 'admin',
   },
-  ...EXPERIENCE_LANDING_SLUGS.map<DerivedPageShortcut>(slug => {
+  ...EXPERIENCE_GUIDE_SLUGS.map<DerivedPageShortcut>(slug => {
     const href = experienceLandingPath(slug)
     return {
       label: experienceLandingTitleKey(slug),
