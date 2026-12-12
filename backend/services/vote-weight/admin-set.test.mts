@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { randomBytes } from 'node:crypto'
 import {
   createTestUserDirect,
@@ -13,16 +13,34 @@ import { recalculateUserVoteWeight } from './update.mts'
 
 const randomUsername = () => `test-vote-weight-admin-${randomBytes(4).toString('hex')}`
 
-async function jobCount(userId: string, replay: boolean): Promise<number> {
+async function replayJobCount(userId: string): Promise<number> {
   const jobs = await readAllQueueJobs(background)
   return jobs.filter(job => {
     const data = job.data as { userId?: string; replayElectionsOnly?: boolean }
-    return data.userId === userId && (data.replayElectionsOnly === true) === replay
+    return data.userId === userId && data.replayElectionsOnly === true
   }).length
 }
-const replayJobCount = (userId: string) => jobCount(userId, true)
-// Direct recalculation jobs have a unique id per enqueue, so each clear adds exactly one.
-const recalculationJobCount = (userId: string) => jobCount(userId, false)
+type EnqueuedJob = { userId?: string; replayElectionsOnly?: boolean }
+
+/**
+ * Runs an action and returns how many direct (non-replay) recalculation jobs it enqueued for the
+ * user. The spies live only for the action, so jobs other code queued earlier do not count.
+ */
+async function recalculationEnqueuesDuring(userId: string, action: () => Promise<unknown>) {
+  const add = vi.spyOn(background, 'add')
+  const addBulk = vi.spyOn(background, 'addBulk')
+  try {
+    await action()
+    const jobs = [
+      ...add.mock.calls.map(([, data]) => data as EnqueuedJob),
+      ...addBulk.mock.calls.flatMap(([entries]) => entries.map(entry => entry.data as EnqueuedJob)),
+    ]
+    return jobs.filter(job => job?.userId === userId && job.replayElectionsOnly !== true).length
+  } finally {
+    add.mockRestore()
+    addBulk.mockRestore()
+  }
+}
 
 describe('adminSetVoteWeight', () => {
   it('stores the override and leaves the calculated weight', async () => {
@@ -81,7 +99,6 @@ describe('adminClearVoteWeight', () => {
     // Set the override without the service, so the replay below can only come from the clear.
     await setTestUserAdminVoteWeight(userId, 5.5)
     expect(await replayJobCount(userId)).toBe(0)
-    const recalculationsBefore = await recalculationJobCount(userId)
 
     // Recalculation updates the calculated weight even while the override is set.
     await expect(recalculateUserVoteWeight(userId)).resolves.toMatchObject({
@@ -93,7 +110,9 @@ describe('adminClearVoteWeight', () => {
     expect(overridden.vote_weight).toBe(5.5)
     expect(weight).not.toBe(5.5)
 
-    await adminClearVoteWeight(userId, userId)
+    const recalculations = await recalculationEnqueuesDuring(userId, () =>
+      adminClearVoteWeight(userId, userId),
+    )
 
     expect(await readTestUserVoteWeightColumns(userId)).toMatchObject({
       vote_weight: weight,
@@ -101,21 +120,21 @@ describe('adminClearVoteWeight', () => {
       vote_weight_override: null,
     })
     expect(await replayJobCount(userId)).toBe(1)
-    expect(await recalculationJobCount(userId)).toBe(recalculationsBefore + 1)
+    expect(recalculations).toBe(1)
   })
 
   it('leaves a user without an override unchanged, replays, and queues no recalculation', async () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
-    const recalculationsBefore = await recalculationJobCount(userId)
-
-    await expect(adminClearVoteWeight(userId, userId)).resolves.toBeUndefined()
+    const recalculations = await recalculationEnqueuesDuring(userId, () =>
+      adminClearVoteWeight(userId, userId),
+    )
 
     expect(await readTestUserVoteWeightColumns(userId)).toMatchObject({
       vote_weight: 1,
       vote_weight_override: null,
     })
     expect(await replayJobCount(userId)).toBe(1)
-    expect(await recalculationJobCount(userId)).toBe(recalculationsBefore)
+    expect(recalculations).toBe(0)
   })
 })
