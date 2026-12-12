@@ -1,27 +1,33 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import type { HistoryKind } from './cleanup-histories-candidates.mts'
 
-export async function readHistoryRetentionCursor(transaction: TransactionQuery, kind: HistoryKind) {
-  await transaction(
-    `/* ensureHistoryRetentionCursor */
-       INSERT INTO history_retention_cursors (cleanup_name)
-       VALUES ($1::history_retention_cleanup_names) ON CONFLICT DO NOTHING`,
-    [kind],
-  )
-  const { rows } = await transaction<{
-    cursor_id: string | null
-    cursor_released_at: string | null
-    sweep_cutoff_id: string | null
-    is_sweep_complete: boolean
-    sweep_reference_month_on: string | null
-  }>(
-    `/* readHistoryRetentionCursor */
-       SELECT cursor_id, cursor_released_at::text, sweep_cutoff_id, is_sweep_complete,
-         sweep_reference_month_on::text AS sweep_reference_month_on
-       FROM history_retention_cursors
-       WHERE cleanup_name = $1::history_retention_cleanup_names`,
-    [kind],
-  )
-  if (!rows[0]) throw new Error(`${kind} history retention cursor is missing`)
-  return rows[0]
+export type HistoryCursor = { cursorId: string | null; releasedAt: string | null }
+
+export type HistoryCheckpoint = {
+  cursor_id: string | null
+  cursor_released_at: string | null
+  sweep_cutoff_id: string | null
+  is_sweep_complete: boolean
+  sweep_reference_month_on: string | null
+}
+
+export type HistoryCandidatePage = HistoryCursor & {
+  query: TransactionQuery
+  kind: HistoryKind
+  cutoffId: string
+  lowerBoundId: string | null
+  upperBoundId: string | null
+  limit: number
+}
+
+export type HistoryCleanupOptions = {
+  kinds?: readonly HistoryKind[]
+  batchSize?: number
+  maxBatches: number
+  now?: Date
+  /** Isolates a test's synthetic UUIDv7 range without changing the production checkpoint. */
+  lowerBoundDate?: Date
+  upperBoundDate?: Date
+  /** Exercises the durable cursor inside a synthetic, owned range. */
+  persistentCursorForTest?: boolean
 }

@@ -6,7 +6,10 @@ import {
   restoreHistoryCursorForTest,
 } from '@voucha/test-helpers/history-retention-reads'
 import { createHistoryRetentionWindow } from '@voucha/test-helpers/history-retention-seeds'
-import { readRemainingLineageBindingIds, seedReleasedLineageBindings } from '@voucha/test-helpers/membership-lineage-retention'
+import {
+  readRemainingLineageBindingIds,
+  seedReleasedLineageBindings,
+} from '@voucha/test-helpers/membership-lineage-retention'
 import { v7 as uuidv7 } from 'uuid'
 import { describe, expect, it } from 'vitest'
 import { runDataRetentionCleanup } from '../cleanup.mts'

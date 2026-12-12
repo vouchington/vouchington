@@ -1,3 +1,4 @@
+import type { HistoryCandidatePage } from './cleanup-history-cursor.mts'
 import {
   listRawMembershipLineageBindingCandidates,
   listRawMembershipRefundAttributionCandidates,
@@ -33,16 +34,8 @@ export type HistoryKind = (typeof HISTORY_KINDS)[number]
 type Candidate = { id: string; released_at?: string }
 
 /** Read at most limit candidates in the family’s indexed order. */
-export async function listRawCandidates(
-  query: TransactionQuery,
-  kind: HistoryKind,
-  cursorId: string | null,
-  cutoffId: string,
-  lowerBoundId: string | null,
-  limit: number,
-  cursorReleasedAt: string | null,
-  upperBoundId: string | null,
-): Promise<Candidate[]> {
+export async function listRawCandidates(page: HistoryCandidatePage): Promise<Candidate[]> {
+  const { query, kind, cursorId, cutoffId, lowerBoundId, limit } = page
   const params = [cursorId, cutoffId, lowerBoundId, limit]
   switch (kind) {
     case 'dynamic_configuration_revisions': {
@@ -156,8 +149,8 @@ export async function listRawCandidates(
     case 'membership_lineage_bindings':
       return listRawMembershipLineageBindingCandidates(query, [
         ...params,
-        cursorReleasedAt,
-        upperBoundId,
+        page.releasedAt,
+        page.upperBoundId,
       ])
     case 'copyright_trusted_flagger_changes': {
       const { rows } = await query<Candidate>(
