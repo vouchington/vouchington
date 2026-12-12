@@ -89,6 +89,9 @@ describe.each([
       lease_token: null,
       outcomes_persisted_at: null,
     })
+    expect(await listAiUsageRecordsForClassifierRun(lease.runId)).toHaveLength(0)
+    const retry = await claimAutotaggerAgentLease(fixture.subject)
+    expect(retry.runId).toBe(lease.runId)
   })
 
   it('offers only the topics the first stage did not apply, reserves one attempt and replays without a second call', async () => {
