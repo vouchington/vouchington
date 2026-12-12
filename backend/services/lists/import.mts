@@ -75,7 +75,6 @@ export const importCommunityListFeedItemsSourceSql = `/* importCommunityListFeed
     SELECT rfis.rss_feed_item_id, rfis.published_at
     FROM rss_feed_item_sources rfis
     WHERE rfis.rss_feed_id = item.rss_feed_id
-      AND rfis.published_at IS NOT NULL
     ORDER BY rfis.published_at DESC, rfis.rss_feed_item_id DESC
     LIMIT $3
   ) source ON true

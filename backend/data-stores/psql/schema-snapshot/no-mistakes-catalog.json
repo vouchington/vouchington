@@ -152588,7 +152588,7 @@
         "idx_rss_feed_item_sources__feed_published_item": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_rss_feed_item_sources__feed_published_item ON public.rss_feed_item_sources USING btree (rss_feed_id, published_at DESC, rss_feed_item_id DESC) WHERE (published_at IS NOT NULL)",
+          "definition": "CREATE INDEX idx_rss_feed_item_sources__feed_published_item ON public.rss_feed_item_sources USING btree (rss_feed_id, published_at DESC, rss_feed_item_id DESC)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -152621,7 +152621,7 @@
             }
           ],
           "live": true,
-          "predicate": "(published_at IS NOT NULL)",
+          "predicate": null,
           "primary": false,
           "ready": true,
           "unique": false,

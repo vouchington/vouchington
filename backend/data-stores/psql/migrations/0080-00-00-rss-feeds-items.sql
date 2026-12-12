@@ -918,8 +918,7 @@ CREATE INDEX IF NOT EXISTS idx_rss_feeds__created_via_oauth_client_id
 
 -- Current indexes for fresh schema bootstrap.
 CREATE INDEX IF NOT EXISTS idx_rss_feed_item_sources__feed_published_item
-  ON rss_feed_item_sources (rss_feed_id, published_at DESC, rss_feed_item_id DESC)
-  WHERE published_at IS NOT NULL;
+  ON rss_feed_item_sources (rss_feed_id, published_at DESC, rss_feed_item_id DESC);
 
 CREATE INDEX IF NOT EXISTS rss_feed_items_default_story_id_id_url_id_idx
   ON rss_feed_items_default (story_id, id) INCLUDE (url_id)
