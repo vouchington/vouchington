@@ -65,10 +65,10 @@ describe('queryAthena', () => {
 
   it('returns not_configured without calling AWS when the workgroup or catalog is unset', async () => {
     vi.stubEnv('ANALYTICS_ATHENA_CATALOG', '')
-    await expect(queryAthena('SELECT 1')).resolves.toEqual({ status: 'not_configured' })
+    await expect(queryAthena('SELECT n')).resolves.toEqual({ status: 'not_configured' })
     vi.stubEnv('ANALYTICS_ATHENA_CATALOG', 's3tablescatalog/test-bucket')
     vi.stubEnv('ANALYTICS_ATHENA_WORKGROUP', undefined)
-    await expect(queryAthena('SELECT 1')).resolves.toEqual({ status: 'not_configured' })
+    await expect(queryAthena('SELECT n')).resolves.toEqual({ status: 'not_configured' })
     expect(aws.start).not.toHaveBeenCalled()
   })
 
@@ -103,7 +103,7 @@ describe('queryAthena', () => {
       ),
     )
 
-    const outcome = await queryAthena('SELECT 1', [], FAST)
+    const outcome = await queryAthena('SELECT n', [], FAST)
 
     expect(outcome).toEqual({
       status: 'ok',
