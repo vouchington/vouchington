@@ -67,3 +67,16 @@ export function getEffectiveContentLanguage({
     undefined
   )
 }
+
+/** Declared post or comment language, then detected language. */
+export function contentLanguageOf(
+  source?: {
+    declared_language?: string | null
+    lingua_rs_detected_language?: string | null
+  } | null,
+): string | undefined {
+  return getEffectiveContentLanguage({
+    declaredLanguage: source?.declared_language,
+    detectedLanguage: source?.lingua_rs_detected_language,
+  })
+}

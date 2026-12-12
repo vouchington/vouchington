@@ -17,6 +17,7 @@ import { loadPostCommunityPinState } from '@/lib/routes/post-community-pin-state
 import { buildPostDetailMetadata } from '@/lib/routes/post-detail-metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { canCurrentUserSeeDownvotes } from '@/lib/permissions/can-see-downvotes'
+import { contentLanguageOf } from '@ts-shared/languages/content-languages'
 import { createExcerpt } from '@vouchington/utils/seo-metadata'
 import { buildCommentsForSchema, buildInteractionStats } from '@/lib/seo/post-schema-helpers'
 import { createPostSchema } from '@/lib/seo/post-schema'
@@ -79,9 +80,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
         ? (post.review_topic_ratings ?? []).flatMap(r => (r.topic ? [r.topic] : []))
         : []
     const primaryTopic = post.post_related_topics?.[0]
-    // Community posts root at the community crumb (not the Posts intent);
-    // use intentCrumbOverride so the community occupies the intent slot and
-    // Home is still prepended for anonymous visitors.
+    // Community posts use the community crumb as the intent slot. Home stays for anonymous visitors.
     const breadcrumbItems = buildBreadcrumbsForPath(getPostPath(slug, post), {
       intentCrumbOverride: postCommunity
         ? { name: postCommunity.name, path: communityHref(postCommunity) }
@@ -133,6 +132,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
               itemName: firstRating?.topic?.name ?? primaryTopic?.name,
               comments: isDiscussionPost ? buildCommentsForSchema(descendants) : undefined,
               interactionStats: buildInteractionStats(election, metrics),
+              inLanguage: contentLanguageOf(post),
               itemReviewedType: firstRating?.category_slug
                 ? getSchemaOrgType([firstRating.category_slug])
                 : undefined,

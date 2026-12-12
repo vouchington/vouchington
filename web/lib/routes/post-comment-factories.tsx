@@ -24,7 +24,10 @@ import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import { communityHref, userHref } from '@/lib/links/entity-href'
 import { getPostPath } from '@/lib/post-helpers'
-import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
+import {
+  contentLanguageOf,
+  getEffectiveContentLanguage,
+} from '@ts-shared/languages/content-languages'
 import type { Post, PostType } from '@/types/posts'
 import type { PostsResponseBody } from '@/types/api-responses'
 
@@ -154,6 +157,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
             authorName,
             authorUrl: author ? userHref(author) : undefined,
             comments: buildCommentsForSchema(descendants),
+            inLanguage: contentLanguageOf(targetPost),
             interactionStats: buildInteractionStats(
               ancestors.post_elections?.[targetPost?.id ?? rootPost.id],
               ancestors.posts_metrics?.[targetPost?.id ?? rootPost.id],
