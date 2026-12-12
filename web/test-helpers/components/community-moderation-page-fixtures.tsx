@@ -14,6 +14,7 @@ const {
   mockCommunityAutomodFlagsPanel,
   mockCommunityAutomodReviewPanel,
   mockGetCommunity,
+  mockGetCommunityClassifierSlot,
   mockGetCommunityAiAgents,
   mockGetCommunityAgentPrompts,
   mockGetCommunityAgentPromptHistory,
@@ -35,6 +36,7 @@ const {
   mockCommunityAutomodFlagsPanel: vi.fn<VitestLooseMock>(() => <div>automod-flags-panel</div>),
   mockCommunityAutomodReviewPanel: vi.fn<VitestLooseMock>(() => <div>automod-review-panel</div>),
   mockGetCommunity: vi.fn<VitestLooseMock>(),
+  mockGetCommunityClassifierSlot: vi.fn<VitestLooseMock>(),
   mockGetCommunityAiAgents: vi.fn<VitestLooseMock>(),
   mockGetCommunityAgentPrompts: vi.fn<VitestLooseMock>(),
   mockGetCommunityAgentPromptHistory: vi.fn<VitestLooseMock>(),
@@ -56,9 +58,8 @@ const {
 }))
 export { mockGetCurrentUser, mockIsAdmin, mockIsModerationStaff }
 export { mockCommunityAutomodFlagsPanel, mockCommunityAutomodReviewPanel, mockGetCommunity }
-export { mockGetCommunityAutomodRecentActions }
-export { mockGetCommunityModerationQueue }
-export { mockGetCommunityPendingModerationReports }
+export { mockGetCommunityClassifierSlot, mockGetCommunityAutomodRecentActions }
+export { mockGetCommunityModerationQueue, mockGetCommunityPendingModerationReports }
 export { mockNotFound, mockRedirect }
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: mockGetCurrentUser,
@@ -73,6 +74,7 @@ vi.mock(import('@/lib/auth/account-type'), () => ({
 }))
 vi.mock(import('@/lib/api/server'), () => ({
   getCommunity: mockGetCommunity,
+  getCommunityClassifierSlot: mockGetCommunityClassifierSlot,
   getCommunityAiAgents: mockGetCommunityAiAgents,
   getCommunityAgentPrompts: mockGetCommunityAgentPrompts,
   getCommunityAgentPromptHistory: mockGetCommunityAgentPromptHistory,
@@ -89,6 +91,7 @@ vi.mock(
   import('next/navigation'),
   () =>
     ({
+      useRouter: () => ({ refresh: vi.fn<() => void>() }),
       notFound: mockNotFound,
       redirect: mockRedirect,
     }) as unknown as typeof import('next/navigation'),
@@ -181,6 +184,7 @@ export function resetModerationPageMocks() {
   mockRedirect.mockImplementation(() => {
     throw new Error('REDIRECT')
   })
+  mockGetCommunityClassifierSlot.mockResolvedValue({ classifier_slot: null })
   mockGetCommunityAiAgents.mockResolvedValue({ community_ai_agents: [] })
   mockGetCommunityPendingPosts.mockResolvedValue(defaultPendingPosts)
   mockGetCommunityPendingModerationReports.mockResolvedValue({ reports: [] })
