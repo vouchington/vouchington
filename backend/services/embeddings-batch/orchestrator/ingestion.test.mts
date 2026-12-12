@@ -1,6 +1,6 @@
 import { lookupExistingEmbeddings } from '@services/embeddings/lookup'
 import { randomUUID } from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { mintUuidv7 } from '@modules/utils/ids'
 import { createTestTopic, makeRandomEmbedding } from '@voucha/test-helpers'
 import {
@@ -12,14 +12,18 @@ import {
 import { getTopicEmbeddingData } from '@voucha/test-helpers/entities/topics/embeddings'
 import { insertBatchTopicMembership } from '@voucha/test-helpers/gemini-batch-ingestion'
 import { applyTopicBatchUpdates } from '../entities/topics.mts'
-import { completeBatchIngestion } from './poll.mts'
+import {
+  createWorkerResultEntity,
+  insertWorkerResultMembership,
+} from '@voucha/test-helpers/gemini-worker-results'
+import { streamPendingImages } from '../entities/images.mts'
+import { completeBatchIngestion, processBatch } from './poll.mts'
 import { ingestBatchResults } from './ingestion.mts'
 
-const batches: string[] = []
 async function batch() {
   const id = mintUuidv7()
   const topic = await createTestTopic({ name: `Ingestion ${randomUUID()}` })
-  batches.push(id)
+  onTestFinished(() => cleanupTestEmbeddingsBatches([id]))
   await insertTestEmbeddingsBatch({
     id,
     vertexState: 'JOB_STATE_SUCCEEDED',
@@ -30,8 +34,6 @@ async function batch() {
 }
 
 describe('durable batch ingestion', () => {
-  afterEach(() => cleanupTestEmbeddingsBatches(batches.splice(0)))
-
   it('retries committed chunks idempotently before completing and removing membership', async () => {
     const { id, topicId } = await batch()
     const content = (await getTopicEmbeddingData(topicId)) as {
@@ -76,7 +78,7 @@ describe('durable batch ingestion', () => {
     expect(await getTestBatchEntities(id)).toEqual([])
   })
 
-  it('keeps membership until the final queue attempt and atomically fails then', async () => {
+  it('retains membership after the final queue attempt and duplicate polling', async () => {
     const { id } = await batch()
     const fail = async () => {
       throw new Error('synthetic malformed result')
@@ -86,7 +88,52 @@ describe('durable batch ingestion', () => {
     expect(await getTestBatchEntities(id)).toHaveLength(1)
     await expect(ingestBatchResults(id, fail, true)).rejects.toThrow('result ingestion failed')
     expect(await getTestBatchSummary(id)).toMatchObject({ status: 'failed' })
-    expect(await getTestBatchEntities(id)).toEqual([])
+    await processBatch(id)
+    expect(await getTestBatchEntities(id)).toHaveLength(1)
+  })
+
+  it('skips recently failed images on replay and readmits expired failures', async () => {
+    const recent = await createWorkerResultEntity('images')
+    const expired = await createWorkerResultEntity('images')
+    const id = mintUuidv7()
+    const oldId = mintUuidv7()
+    onTestFinished(() => cleanupTestEmbeddingsBatches([id, oldId]))
+    const yesterday = new Date(Date.now() - 25 * 3600000)
+    await insertTestEmbeddingsBatch({
+      id,
+      jobType: 'images',
+      vertexState: 'JOB_STATE_SUCCEEDED',
+      completedAt: null,
+    })
+    await insertTestEmbeddingsBatch({
+      id: oldId,
+      jobType: 'images',
+      vertexState: 'JOB_STATE_FAILED',
+      submittedAt: yesterday,
+      failedAt: yesterday,
+    })
+    await insertWorkerResultMembership(id, recent)
+    await insertWorkerResultMembership(oldId, expired)
+    await expect(
+      ingestBatchResults(
+        id,
+        async () => {
+          throw new Error('missing output')
+        },
+        true,
+      ),
+    ).rejects.toThrow('result ingestion failed')
+    const imageIds = [recent.id, expired.id]
+    const pending = await Array.fromAsync(
+      streamPendingImages({
+        imageIds,
+        cursor: {
+          sweepStartedAt: new Date(Date.now() + 60000).toISOString(),
+          pendingImageIds: [recent.id],
+        },
+      }),
+    )
+    expect(pending.map(row => row.id)).toEqual([expired.id])
   })
 
   it('does not overwrite completion when another final attempt fails', async () => {
