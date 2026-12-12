@@ -44163,6 +44163,30 @@
           "unique": true,
           "valid": true
         },
+        "idx_copyright_notice_legal_hold_assessment_targets__notice": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_legal_hold_assessment_targets__notice ON public.copyright_notice_legal_hold_assessment_targets USING btree (copyright_notice_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "copyright_notice_id",
+              "descending": false,
+              "expression": "copyright_notice_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_copyright_notice_legal_hold_assessment_targets__post": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -44184,30 +44208,6 @@
               "column": "copyright_notice_legal_hold_assessment_id",
               "descending": false,
               "expression": "copyright_notice_legal_hold_assessment_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_copyright_notice_legal_hold_assessment_targets__notice": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_legal_hold_assessment_targets__notice ON public.copyright_notice_legal_hold_assessment_targets USING btree (copyright_notice_id)",
-          "immediate": true,
-          "includedColumns": [],
-          "keys": [
-            {
-              "collation": null,
-              "column": "copyright_notice_id",
-              "descending": false,
-              "expression": "copyright_notice_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
