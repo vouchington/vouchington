@@ -1,6 +1,24 @@
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock(import('@/lib/api/server/experience-series'), () => ({
+  getSeriesRelationships: async () => ({
+    results: [
+      {
+        id: 'a1234567',
+        title: null,
+        followed_at: '2026-10-01T00:00:00Z',
+        subscribed_at: '2026-10-02T00:00:00Z',
+      },
+    ],
+    page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+  }),
+}))
+const remove = vi.hoisted(() => vi.fn<() => Promise<void>>())
+vi.mock(import('@/lib/api/client/experience-series'), () => ({
+  removeSeriesRelationship: remove,
+  loadSeriesRelationships: vi.fn<VitestLooseMock>(),
+}))
 const { mockRequireCurrentUser } = vi.hoisted(() => ({
   mockRequireCurrentUser: vi.fn<VitestLooseMock>(),
 }))
@@ -34,6 +52,21 @@ describe('MyPostsFollowingPage', () => {
     mockRequireCurrentUser.mockRejectedValue(new Error('redirect:/login'))
     await expect(MyPostsFollowingPage()).rejects.toThrow('redirect:/login')
     expect(mockRequireCurrentUser).toHaveBeenCalled()
+  })
+
+  it('keeps the other control until both relationships have been removed', async () => {
+    mockRequireCurrentUser.mockResolvedValue(baseUser)
+    remove.mockResolvedValue(undefined)
+    render(await MyPostsFollowingPage())
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(
+      'No readable experiences · a1234567',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Unsubscribe' })).toBeNull())
+    expect(remove).toHaveBeenCalledWith('a1234567', 'subscribe')
+    fireEvent.click(screen.getByRole('button', { name: 'Unfollow' }))
+    await waitFor(() => expect(screen.queryByRole('article')).toBeNull())
+    expect(remove).toHaveBeenCalledWith('a1234567', 'follow')
   })
 
   it('renders data-pw wrapper when authenticated', async () => {

@@ -26,4 +26,8 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_62_EXPERIENCE_SERIES = [
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
+  { key: 'shared.experienceSeries.management', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.experienceSeries.unavailable', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.experienceSeries.unfollow', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.experienceSeries.unsubscribe', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

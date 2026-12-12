@@ -43291,6 +43291,21 @@
         "additionalProperties": false
       }
     },
+    "DELETE:/api/v1/my/experience-series/:id/:predicate": {
+      "path": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "predicate": {
+            "enum": ["follow", "subscribe"],
+            "type": "string"
+          }
+        },
+        "required": ["id", "predicate"],
+        "type": "object"
+      }
+    },
     "DELETE:/api/v1/my/landing-pages/:pageId": {
       "path": {
         "properties": {
@@ -46508,6 +46523,22 @@
       }
     },
     "GET:/api/v1/my/email-addresses": {
+      "query": {
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/my/experience-series": {
       "query": {
         "properties": {
           "after": {

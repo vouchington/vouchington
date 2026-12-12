@@ -29,6 +29,14 @@ predicate. The `PUT` response gives the member post ID in `object_id`.
 `DELETE` returns `404 Entity not found` and leaves the relation in place if the supplied post
 does not resolve to a visible member. Use another visible member of the same series when available.
 
+My Followed Posts also lists subscriptions, including series without a readable member.
+`GET /api/v1/my/experience-series` pages through the caller's active relationships with
+`limit` and `after`. Each result contains a viewer-specific management ID, the earliest
+readable member's title (otherwise null), and nullable `followed_at` and `subscribed_at` times.
+The ID stays stable when a member disappears. It cannot be used as a post reference.
+`DELETE /api/v1/my/experience-series/:id/:predicate` removes only the caller's selected
+`follow` or `subscribe` relation and returns 204 even if it is already absent.
+
 ### Hide on a comment
 
 `hide` means two things. On a post or RSS item it removes the entity from the viewer's lists. On a
