@@ -1,3 +1,4 @@
+import { CommunityClassifierSlotPanel } from '@/components/communities/community-classifier-slot-panel'
 import type { ReactNode } from 'react'
 import { CommunityAgentPromptHistory } from '@/components/communities/community-agent-prompt-history'
 import { CommunityAutomodActionForm } from '@/components/communities/community-automod-action-form'
@@ -27,6 +28,15 @@ export function CommunityModerationAutomodSections({
       id='automod'
       className='scroll-mt-4 space-y-6'
     >
+      {panels.classifierSlot === undefined &&
+        panelError(t('extracted.communities.classifierSlot.title'))}
+      {panels.classifierSlot && (
+        <CommunityClassifierSlotPanel
+          key={community.slug}
+          slug={community.slug}
+          slot={panels.classifierSlot}
+        />
+      )}
       <CommunityAutomodActionForm
         key={`automod-action:${community.slug}:${community.automod_action}`}
         community={community}

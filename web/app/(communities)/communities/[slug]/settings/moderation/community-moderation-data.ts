@@ -5,6 +5,7 @@ import {
   getCommunityAiAgents,
   getCommunityAutomodRecentActions,
   getCommunityBans,
+  getCommunityClassifierSlot,
   getCommunityModerationQueue,
   getCommunityModeratorStats,
   getCommunityPendingModerationReports,
@@ -20,6 +21,7 @@ export async function loadCommunityModerationPanels(
   reportSort: ModerationReportSortParam,
 ) {
   const [
+    classifierSlotResult,
     aiAgentsResult,
     automodActionsResult,
     automodFlagsResult,
@@ -33,6 +35,7 @@ export async function loadCommunityModerationPanels(
     myVacationResult,
     modmailInboxResult,
   ] = await Promise.allSettled([
+    getCommunityClassifierSlot(slug),
     getCommunityAiAgents(slug),
     getCommunityAutomodRecentActions(slug, { searchParams: { window: '48h', limit: 10 } }),
     getCommunityModerationQueue(slug, { searchParams: { source: 'automod_flag', limit: 25 } }),
@@ -65,6 +68,7 @@ export async function loadCommunityModerationPanels(
   const modmailInbox = modmailInboxResult.status === 'fulfilled' ? modmailInboxResult.value : null
 
   for (const [name, result] of Object.entries({
+    classifierSlot: classifierSlotResult,
     aiAgents: aiAgentsResult,
     automodActions: automodActionsResult,
     automodFlags: automodFlagsResult,
@@ -84,6 +88,10 @@ export async function loadCommunityModerationPanels(
   }
 
   return {
+    classifierSlot:
+      classifierSlotResult.status === 'fulfilled'
+        ? classifierSlotResult.value.classifier_slot
+        : undefined,
     aiAgents,
     automodActions,
     automodFlags,
