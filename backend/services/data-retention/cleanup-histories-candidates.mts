@@ -1,4 +1,3 @@
-import type { HistoryCandidatePage } from './cleanup-history-cursor.mts'
 import {
   listRawMembershipLineageBindingCandidates,
   listRawMembershipRefundAttributionCandidates,
@@ -30,6 +29,17 @@ export const HISTORY_KINDS = [
 ] as const
 
 export type HistoryKind = (typeof HISTORY_KINDS)[number]
+
+export type HistoryCursor = { cursorId: string | null; releasedAt: string | null }
+
+type HistoryCandidatePage = HistoryCursor & {
+  query: TransactionQuery
+  kind: HistoryKind
+  cutoffId: string
+  lowerBoundId: string | null
+  upperBoundId: string | null
+  limit: number
+}
 
 type Candidate = { id: string; released_at?: string }
 
