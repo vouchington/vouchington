@@ -11,10 +11,5 @@ export { listStaffClassifierCandidates } from './list-staff-classifier-candidate
 export { listStaffClassifiers } from './list-staff-classifiers.mts'
 export type * from './human-vote-comparison-types.mts'
 export type * from './threshold-management-types.mts'
-export {
-  claimCommunityClassifierSlot,
-  getCommunityClassifierSlot,
-  isCommunityClassifierEnabled,
-  releaseCommunityClassifierSlot,
-} from './community-slots.mts'
+export { claimCommunityClassifierSlot, releaseCommunityClassifierSlot } from './community-slots.mts'
 export { getCommunityClassifierSlotView } from './community-slot-view.mts'
