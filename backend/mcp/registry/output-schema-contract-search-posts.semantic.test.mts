@@ -11,7 +11,7 @@ import type { PrivateUser } from '@services/users/types'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-type Page = { results: { id: string; markdown: string }[] }
+type Page = { results: { id: string }[] }
 type Caller = PrivateUser & { membership_plan: null }
 
 const SCOPES = ['posts:read'] as const
