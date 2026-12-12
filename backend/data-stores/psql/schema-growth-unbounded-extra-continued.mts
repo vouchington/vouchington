@@ -17,6 +17,9 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   'bank_account_experiences',
   'autotagger_agent_run_topics',
   'classifier_run_community_prompts',
+  // The number of sets can grow even though each has a case limit.
+  'eval_sets',
+  'eval_cases',
   'post_classifier_local_outcomes',
   'post_dispute_annotations',
   'post_locks',

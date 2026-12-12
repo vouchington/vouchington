@@ -68,6 +68,24 @@ const existingFiniteEnumColumns = [
     ],
   },
   {
+    table: 'eval_cases',
+    column: 'priority',
+    type: 'eval_case_priorities',
+    labels: ['critical', 'high', 'medium', 'low'],
+  },
+  {
+    table: 'eval_cases',
+    column: 'source_visibility',
+    type: 'eval_source_visibilities',
+    labels: ['public', 'restricted', 'private', 'custom'],
+  },
+  {
+    table: 'eval_sets',
+    column: 'grader_kind',
+    type: 'eval_grader_kinds',
+    labels: ['classifier', 'topics', 'story_choice', 'story_post'],
+  },
+  {
     table: 'follower_distributions',
     column: 'action',
     type: 'follower_distribution_actions',

@@ -46,6 +46,7 @@
     "@services/email-address-validator": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@services/entity-relations": "workspace:^",
+    "@services/evals": "workspace:^",
     "@services/jwt-session": "workspace:^",
     "@services/memberships": "workspace:^",
     "@services/mfa": "workspace:^",

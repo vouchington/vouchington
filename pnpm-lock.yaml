@@ -6262,6 +6262,9 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
+      '@services/evals':
+        specifier: workspace:^
+        version: link:../evals
       '@services/experiences':
         specifier: workspace:^
         version: link:../experiences
@@ -7191,6 +7194,40 @@ importers:
       '@types/http-errors':
         specifier: ^2.0.5
         version: 2.0.5
+      '@voucha/test-helpers':
+        specifier: workspace:^
+        version: link:../../test-helpers
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  backend/services/evals:
+    dependencies:
+      '@data-stores/psql':
+        specifier: workspace:^
+        version: link:../../data-stores/psql
+      '@data-stores/valkey':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../../modules/utils
+      '@services/pagination':
+        specifier: workspace:^
+        version: link:../pagination
+      '@vouchington/postgres':
+        specifier: ^0.6.3
+        version: 0.6.3
+      http-assert:
+        specifier: ^1.5.0
+        version: 1.5.0
+      sql-template-strings:
+        specifier: ^2.2.2
+        version: 2.2.2
+      valkyries:
+        specifier: ^0.16.0
+        version: 0.16.0
+    devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -10034,6 +10071,9 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
+      '@services/evals':
+        specifier: workspace:^
+        version: link:../evals
       '@services/experiences':
         specifier: workspace:^
         version: link:../experiences
@@ -12641,6 +12681,9 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
+      '@services/evals':
+        specifier: workspace:^
+        version: link:../evals
       '@services/jwt-session':
         specifier: workspace:^
         version: link:../jwt-session

@@ -1,3 +1,4 @@
+import { anonymizeEvalActor } from '@services/evals/deletion'
 import { settleUserDeletionOperations } from './settle-deletion-operations.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import assert from 'http-assert'
@@ -46,6 +47,7 @@ async function scrubUserDeletionIdentities(
 ): Promise<void> {
   const softDeleteRowCount = await softDeleteAndScrubUserProfile(userId, requestedById, query)
   assert(softDeleteRowCount > 0, 409, 'User is already deleted')
+  await anonymizeEvalActor(query, userId)
   await revokeVerifiedIdentitiesForDeletedUser(userId, query)
 }
 

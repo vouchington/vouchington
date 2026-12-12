@@ -4,6 +4,7 @@ import {
   spendCapConfig,
 } from '@services/ai-usage/spend-cap-config'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
+import { evalConfig, evalLimits } from '@services/evals/config'
 import { modelRoutingRegistryEntry } from './registry-model-routing-entry.mts'
 
 export const aiUsageDynamicConfigRegistryEntries = [
@@ -28,4 +29,33 @@ export const aiUsageDynamicConfigRegistryEntries = [
     },
   }),
   modelRoutingRegistryEntry,
+  defineDynamicConfigNamespace({
+    namespace: 'evals',
+    label: 'Classifier evaluations',
+    description: 'Control access to evaluation sets and the history retained for each set.',
+    config: evalConfig,
+    access: { update_roles: ['developer'] },
+    fields: {
+      admin_enabled: {
+        description: 'Enable global evaluations for administrators.',
+      },
+      moderator_enabled: {
+        description:
+          'Enable community evaluations for moderators once cost controls are available.',
+      },
+      max_cases: {
+        description: 'Maximum cases admitted per set. Lowering this leaves existing cases intact.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.max_cases.maxValue,
+      },
+      runs_per_set: {
+        description:
+          'Number of newest runs to keep per set. Older runs and their attempts are deleted.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.runs_per_set.maxValue,
+      },
+    },
+  }),
 ]

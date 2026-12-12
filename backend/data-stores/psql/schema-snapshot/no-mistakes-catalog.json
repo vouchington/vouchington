@@ -565,6 +565,15 @@
     "engagement_email_types": {
       "values": ["follow_topics", "post_referral_link", "follow_news_sources"]
     },
+    "eval_case_priorities": {
+      "values": ["critical", "high", "medium", "low"]
+    },
+    "eval_grader_kinds": {
+      "values": ["classifier", "topics", "story_choice", "story_post"]
+    },
+    "eval_source_visibilities": {
+      "values": ["public", "restricted", "private", "custom"]
+    },
     "experience_credit_score_ranges": {
       "values": ["300-579", "580-669", "670-739", "740-799", "800-850"]
     },
@@ -2400,6 +2409,10 @@
     },
     "fn_update_domain_blocklist_hostname_block_source()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_domain_blocklist_hostname_block_source()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  UPDATE url_hostname_blocks block\n  SET blocked_source = CASE NEW.type\n    WHEN 'email' THEN 'email_blocklist'::url_hostname_block_sources\n    ELSE 'url_blocklist'::url_hostname_block_sources\n  END\n  WHERE block.domain_blocklist_source_id = NEW.id\n    AND block.lifted_at IS NULL\n    AND block.blocked_source IS DISTINCT FROM CASE NEW.type\n      WHEN 'email' THEN 'email_blocklist'::url_hostname_block_sources\n      ELSE 'url_blocklist'::url_hostname_block_sources\n    END;\n  IF NEW.type = 'url' THEN\n    UPDATE url_hostnames host\n    SET publicly_introduced_at = COALESCE(host.publicly_introduced_at, CURRENT_TIMESTAMP)\n    FROM blocklisted_domains domain\n    WHERE domain.source_id = NEW.id\n      AND domain.url_hostname_id = host.id\n      AND host.publicly_introduced_at IS NULL;\n  END IF;\n  RETURN NULL;\nEND;\n$function$\n",
+      "returnsSet": false
+    },
+    "fn_update_eval_case_detached_source()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_eval_case_detached_source()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  NEW.source_deleted_at := COALESCE(OLD.source_deleted_at, CURRENT_TIMESTAMP);\n  RETURN NEW;\nEND $function$\n",
       "returnsSet": false
     },
     "fn_update_experience_subject_on_membership_removal()": {
@@ -59265,6 +59278,616 @@
         },
         "email_address_login_tokens_token_key": {
           "columns": ["token"]
+        }
+      }
+    },
+    "eval_cases": {
+      "checkConstraints": {
+        "chk_eval_cases__candidates": {
+          "definition": "CHECK ((jsonb_typeof(frozen_candidates) = 'array'::text))",
+          "validated": true
+        },
+        "chk_eval_cases__input": {
+          "definition": "CHECK (((jsonb_typeof(input_snapshot) = 'object'::text) AND (input_snapshot ?& ARRAY['title'::text, 'body'::text]) AND (((input_snapshot - 'title'::text) - 'body'::text) = '{}'::jsonb) AND (jsonb_typeof((input_snapshot -> 'title'::text)) = 'string'::text) AND (jsonb_typeof((input_snapshot -> 'body'::text)) = 'string'::text)))",
+          "validated": true
+        },
+        "chk_eval_cases__source": {
+          "definition": "CHECK (\nCASE\n    WHEN (source_visibility = 'custom'::eval_source_visibilities) THEN ((source_post_id IS NULL) AND (source_rss_feed_item_id IS NULL) AND (source_deleted_at IS NULL))\n    ELSE ((num_nonnulls(source_post_id, source_rss_feed_item_id) <= 1) AND ((source_deleted_at IS NOT NULL) OR (source_post_id IS NOT NULL) OR (source_rss_feed_item_id IS NOT NULL)))\nEND)",
+          "validated": true
+        }
+      },
+      "columns": {
+        "added_by_id": {
+          "collation": null,
+          "comment": "Curator, cleared at account deletion. Never inferred from source authorship.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 12
+        },
+        "created_at": {
+          "collation": null,
+          "comment": "Case creation time from its UUIDv7.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": "virtual",
+          "generatedExpression": "uuid_extract_timestamp(id)",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "eval_set_id": {
+          "collation": null,
+          "comment": "Suite owning this case and its expected answer.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "expected_labels": {
+          "collation": null,
+          "comment": "Expected classifier labels, including an empty set for a negative case.",
+          "dataType": "text[]",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 9
+        },
+        "frozen_candidates": {
+          "collation": null,
+          "comment": "Ordered story choices at capture time, independent of later retrieval.",
+          "dataType": "jsonb",
+          "defaultExpression": "'[]'::jsonb",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 13
+        },
+        "id": {
+          "collation": null,
+          "comment": "UUIDv7 cursor for case creation order.",
+          "dataType": "uuid",
+          "defaultExpression": "uuidv7()",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "input_snapshot": {
+          "collation": null,
+          "comment": "Only title and body, without author metadata. Only the runner can read deleted source text.",
+          "dataType": "jsonb",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "is_required": {
+          "collation": null,
+          "comment": "Whether failure prevents the suite from passing.",
+          "dataType": "boolean",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 11
+        },
+        "priority": {
+          "collation": null,
+          "comment": "Weight and pass target used by the suite grader.",
+          "dataType": "eval_case_priorities",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 10
+        },
+        "source_deleted_at": {
+          "collation": null,
+          "comment": "Time the source text became hidden from displays and exports.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 7
+        },
+        "source_post_id": {
+          "collation": null,
+          "comment": "Optional source post, cleared on physical removal.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5
+        },
+        "source_rss_feed_item_id": {
+          "collation": null,
+          "comment": "Optional source feed item, cleared on physical removal.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6
+        },
+        "source_visibility": {
+          "collation": null,
+          "comment": "Frozen audience for community isolation and bring-your-own-key eligibility.",
+          "dataType": "eval_source_visibilities",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 8
+        }
+      },
+      "comment": "Frozen classifier inputs for the eval runner and case browser. The owning set retains them until set removal, including after source deletion.",
+      "foreignKeys": {
+        "fk_eval_cases__added_by": {
+          "columns": ["added_by_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (added_by_id) REFERENCES users(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        },
+        "fk_eval_cases__item": {
+          "columns": ["source_rss_feed_item_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "rss_feed_items",
+          "validated": true
+        },
+        "fk_eval_cases__post": {
+          "columns": ["source_post_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (source_post_id) REFERENCES posts(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "posts",
+          "validated": true
+        },
+        "fk_eval_cases__set": {
+          "columns": ["eval_set_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (eval_set_id) REFERENCES eval_sets(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "eval_sets",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "idx_eval_cases__added_by": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_cases__added_by ON public.eval_cases USING btree (added_by_id) WHERE (added_by_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "added_by_id",
+              "descending": false,
+              "expression": "added_by_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(added_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_cases__item": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_cases__item ON public.eval_cases USING btree (source_rss_feed_item_id) WHERE (source_rss_feed_item_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "source_rss_feed_item_id",
+              "descending": false,
+              "expression": "source_rss_feed_item_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(source_rss_feed_item_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_cases__post": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_cases__post ON public.eval_cases USING btree (source_post_id) WHERE (source_post_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "source_post_id",
+              "descending": false,
+              "expression": "source_post_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(source_post_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "pk_eval_cases": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX pk_eval_cases ON public.eval_cases USING btree (id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_eval_cases__set_id": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX uq_eval_cases__set_id ON public.eval_cases USING btree (eval_set_id, id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "eval_set_id",
+              "descending": false,
+              "expression": "eval_set_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {
+        "trigger_eval_cases_detached_source": {
+          "definition": "CREATE TRIGGER trigger_eval_cases_detached_source BEFORE UPDATE OF source_post_id, source_rss_feed_item_id ON public.eval_cases FOR EACH ROW WHEN ((((old.source_post_id IS NOT NULL) AND (new.source_post_id IS NULL)) OR ((old.source_rss_feed_item_id IS NOT NULL) AND (new.source_rss_feed_item_id IS NULL)))) EXECUTE FUNCTION fn_update_eval_case_detached_source()"
+        }
+      },
+      "uniqueConstraints": {
+        "uq_eval_cases__set_id": {
+          "columns": ["eval_set_id", "id"]
+        }
+      }
+    },
+    "eval_sets": {
+      "checkConstraints": {},
+      "columns": {
+        "classifier_id": {
+          "collation": null,
+          "comment": "Classifier whose prompt versions can compete in this suite.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "community_id": {
+          "collation": null,
+          "comment": "Owning community. NULL identifies an administrator-only global suite.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 4
+        },
+        "created_at": {
+          "collation": null,
+          "comment": "Suite creation time from its UUIDv7.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": "virtual",
+          "generatedExpression": "uuid_extract_timestamp(id)",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "created_by_id": {
+          "collation": null,
+          "comment": "Suite creator, cleared at account deletion.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6
+        },
+        "grader_kind": {
+          "collation": null,
+          "comment": "How to compare attempt output with the expected labels.",
+          "dataType": "eval_grader_kinds",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 5
+        },
+        "id": {
+          "collation": null,
+          "comment": "UUIDv7 assigned when the suite is created.",
+          "dataType": "uuid",
+          "defaultExpression": "uuidv7()",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": "Eval library for administrators and community moderators, removed with its classifier or community.",
+      "foreignKeys": {
+        "fk_eval_sets__classifier": {
+          "columns": ["classifier_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (classifier_id) REFERENCES classifiers(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "classifiers",
+          "validated": true
+        },
+        "fk_eval_sets__community": {
+          "columns": ["community_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "communities",
+          "validated": true
+        },
+        "fk_eval_sets__creator": {
+          "columns": ["created_by_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (created_by_id) REFERENCES users(id) ON DELETE SET NULL",
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "idx_eval_sets__classifier": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_sets__classifier ON public.eval_sets USING btree (classifier_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "classifier_id",
+              "descending": false,
+              "expression": "classifier_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_sets__community": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_sets__community ON public.eval_sets USING btree (community_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "community_id",
+              "descending": false,
+              "expression": "community_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_eval_sets__creator": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_eval_sets__creator ON public.eval_sets USING btree (created_by_id) WHERE (created_by_id IS NOT NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "created_by_id",
+              "descending": false,
+              "expression": "created_by_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(created_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "pk_eval_sets": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX pk_eval_sets ON public.eval_sets USING btree (id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_eval_sets__id_classifier": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX uq_eval_sets__id_classifier ON public.eval_sets USING btree (id, classifier_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "classifier_id",
+              "descending": false,
+              "expression": "classifier_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {
+        "uq_eval_sets__id_classifier": {
+          "columns": ["id", "classifier_id"]
         }
       }
     },
