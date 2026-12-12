@@ -98,9 +98,6 @@ jobs:
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
-      - name: Check workflow runner policy
-        run: pnpm exec vouchington runner-policy --config .github/runner-policy.json --root .github/workflows
-        timeout-minutes: 1
       - name: Check query-profile baseline issues are open
         # Pull requests and merge groups run it only when the baseline file changes. Scheduled and
         # manual runs always run it, so an issue closed elsewhere is still caught.

@@ -3,10 +3,8 @@ import { readFileSync } from 'node:fs'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-import runnerPolicy from '../runner-policy.json' with { type: 'json' }
+import { armLabel } from '../../ci/test-helpers/runner-policy.mts'
 
-// Read the configured ARM label instead of pinning a second literal.
-const armLabel = runnerPolicy.exactLabelJobs.find(({ label }) => label.endsWith('-arm'))?.label
 const parsedWorkflow = load(
   readFileSync('.github/workflows/tests-web-integration.yml', 'utf8'),
 ) as {
@@ -15,7 +13,7 @@ const parsedWorkflow = load(
 
 describe('web integration workflow', () => {
   // Producer and consumers share one cache key that includes runner.arch, so both run on ARM64.
-  it('runs the build producer and its consumers on the ARM runner label from runner-policy.json', () => {
+  it('runs the build producer and its consumers on the ARM runner label from the runner policy', () => {
     expect(armLabel).toBeDefined()
     expect(parsedWorkflow.jobs?.prep?.['runs-on']).toBe(armLabel)
     expect(parsedWorkflow.jobs?.['web-integration-tests']?.['runs-on']).toBe(armLabel)
