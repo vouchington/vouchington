@@ -23,7 +23,27 @@ describe('static workflow safety scan', () => {
     expect((await exec(process.execPath, [command, root])).stdout).toBe('')
     await writeFile(
       dequeued,
-      'on: pull_request\njobs:\n  update:\n    steps:\n      - run: git push origin update\n',
+      `jobs:
+  build:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: ./.github/actions/setup-backend
+      - uses: org/docker/build@main
+  computed:
+    runs-on: \${{ matrix.runner }}
+  delegate:
+    uses: ./.github/workflows/build.yml
+    runs-on: ubuntu-latest
+`,
+    )
+    await expect(exec(process.execPath, [command, root])).rejects.toMatchObject({
+      stderr: expect.stringMatching(
+        /computed: runs-on must be a literal label.*delegate cannot set runs-on.*setup-backend.*org\/docker\/build/s,
+      ),
+    })
+    await writeFile(
+      dequeued,
+      'on: pull_request\njobs:\n  update:\n    runs-on: ubuntu-latest\n    steps:\n      - run: git push origin update\n',
     )
     await expect(exec(process.execPath, [command, root])).rejects.toMatchObject({
       code: 1,

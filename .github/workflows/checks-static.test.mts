@@ -3,11 +3,7 @@ import { readFileSync } from 'node:fs'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-import runnerPolicy from '../runner-policy.json' with { type: 'json' }
-
-// The runner allowlist owns the versioned ARM label; read it instead of pinning a second literal.
-// The runner policy config owns the versioned ARM label and the exact job set.
-const armLabel = runnerPolicy.exactLabelJobs.find(({ label }) => label.endsWith('-arm'))?.label
+import { armLabel } from '../../ci/test-helpers/runner-policy.mts'
 
 type Job = {
   'runs-on'?: string | string[]

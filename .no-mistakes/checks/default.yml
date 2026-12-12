@@ -75,20 +75,10 @@ commands:
     fileArgs: none
     always: true
   - name: workflow-runner-policy
-    command:
-      [
-        pnpm,
-        exec,
-        vouchington,
-        runner-policy,
-        --config,
-        .github/runner-policy.json,
-        --root,
-        .github/workflows,
-      ]
+    command: [pnpm, exec, no-mistakes, check, --only, github-actions-runner-policy]
     fileArgs: none
     include:
-      - .github/runner-policy.json
+      - .no-mistakes/rules/runner-policy.yml
       - '.github/workflows/**'
       - package.json
       - pnpm-lock.yaml

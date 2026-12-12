@@ -12,6 +12,7 @@ export type SafetyWorkflow = {
   jobs?: Record<
     string,
     {
+      'runs-on'?: unknown
       steps?: Step[]
       uses?: string
       secrets?: string | Record<string, unknown>
@@ -76,6 +77,12 @@ export function workflowSafetyViolations(
       violations.push(`Job "${jobId}" in ${path} looks like an idle-poll wait job`)
     for (const [index, step] of (job.steps ?? []).entries()) {
       const label = `${slug}#${jobId} step ${step.name ?? index}`
+      // github-actions-runner-policy handles action prefixes, but not path segments or exact matches.
+      if (
+        job['runs-on'] === 'ubuntu-slim' &&
+        (step.uses === './.github/actions/setup-backend' || step.uses?.includes('/docker/'))
+      )
+        violations.push(`${label}: ubuntu-slim cannot run ${step.uses}`)
       for (const line of shellLogicalLines(step.run ?? '')) {
         if (/^\s*#/.test(line)) continue
         if (commit.test(line) && !/\bcore\.hooksPath=\/dev\/null\b/.test(line))
