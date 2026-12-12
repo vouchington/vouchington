@@ -24,6 +24,16 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 [Client Intent Parity](./navigation/CLIENT-INTENT-PARITY.md), and
 [Native Parity Interactions](../checklists/native-parity-interactions.md).
 
+## Community classifier slots
+
+Moderators can GET, PUT and DELETE `/api/v1/communities/:idOrSlug/classifier-slot`. PUT spends a
+slot or moves one from `from_community_slug`. DELETE releases the viewer’s slot. The
+`classifier_slot` response is null while moderator evals are off. Otherwise it reports `active`,
+`owned`, `limit`, `used`, `can_claim`, `can_move`, `can_release`, `blocked_reason` and
+`move_sources` (community slug and name). Web shows the controls in moderation settings.
+Swift and .NET adoption is pending (`pending: true`). Released clients keep their existing
+moderation settings and do not call these endpoints.
+
 ## Experience series
 
 Web can create a follow-up using `follow_up_to_post_id` and shows the latest five members on

@@ -40,7 +40,10 @@ export interface WebFixtureClientEndpointContext {
   >
   readonly communityAutomod: Pick<
     typeof import('@/lib/api/client/community-automod'),
-    'recordCommunityAutomodFeedback' | 'updateCommunityAutomodSettings'
+    | 'recordCommunityAutomodFeedback'
+    | 'updateCommunityAutomodSettings'
+    | 'claimCommunityClassifierSlot'
+    | 'releaseCommunityClassifierSlot'
   >
   readonly communitySearch: Pick<
     typeof import('@/lib/api/client/community-search'),
