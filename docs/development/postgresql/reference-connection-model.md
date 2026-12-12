@@ -9,6 +9,10 @@
 - Job serialization uses separate primary sessions because a protected import can acquire a vote
   lock. Sharing their connection budget could leave every import holding a session while waiting
   for another session to finish its nested vote.
+- `admissionLeasePool` uses one primary connection per process to check the latest heartbeat
+  while a serializable admission holds a writer and the reservation lock. A second checkout from
+  `writePool` could stall all admissions when that pool fills. Only run short, single-statement
+  lease updates here. They must never wait on the open admission transaction or borrow a writer.
 - Idle-client `error` events are routed to the adapter's `onError`. PostgreSQL can close an idle
   connection during auto-pause or failover; the pool discards it, and an idle-client event alone
   does not mean a concurrent query failed.

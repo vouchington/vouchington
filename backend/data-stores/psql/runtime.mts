@@ -14,7 +14,7 @@ import onError from '@modules/on-error'
 import { createPsql, type Psql } from '@vouchington/postgres'
 import { resolveDatabaseConnectionString } from './connection-string-env.mts'
 import { withLibpqCompat } from './connection-string-utils.mts'
-import { getPsqlPoolConfiguration } from './pool-config.mts'
+import { admissionLeaseMax, getPsqlPoolConfiguration } from './pool-config.mts'
 import { primaryReadScope } from './primary-read-scope.mts'
 import { startPoolStatsTelemetry } from './pool-stats-telemetry.mts'
 import { maybeCaptureQuery, runWithSingleQueryCapture } from './query-capture.mts'
@@ -65,7 +65,6 @@ export const jobSerializationPool = new Pool({
 jobSerializationPool.on('error', onError)
 // Admission holds a writer while checking committed lease state. Keep these short,
 // independent updates off the writer pool so saturated admissions cannot wait on themselves.
-const admissionLeaseMax = 2
 const admissionLeasePool = new Pool({
   ...poolConfiguration.common,
   connectionString,
