@@ -38,7 +38,14 @@ describe('EmailManager keyboard submit (add-email create form)', () => {
   })
 
   it('Enter on the new email input triggers requestMyEmailAddressVerification', async () => {
-    render(<EmailManager initialEmailAddresses={[]} />)
+    render(
+      <EmailManager
+        initialData={{
+          results: [],
+          page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+        }}
+      />,
+    )
     fireEvent.click(screen.getByRole('button', { name: /add email address/i }))
     const input = screen.getByLabelText('New email address') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'tests+new@voucha.ai' } })

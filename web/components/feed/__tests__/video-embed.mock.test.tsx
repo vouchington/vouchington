@@ -43,25 +43,11 @@ describe('VideoEmbed', () => {
     expect(iframe.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
   })
 
-  it('preserves playback for legacy rows that only have a normalized video ID', () => {
-    const { getByRole, getByTitle } = render(
-      <VideoEmbed
-        platform='vimeo'
-        videoId='123456789'
-        title='Legacy Video'
-      />,
-    )
-    fireEvent.click(getByRole('button', { name: /play legacy video/i }))
-    const iframe = getByTitle('Legacy Video') as HTMLIFrameElement
-    expect(iframe.getAttribute('src')).toBe('https://player.vimeo.com/video/123456789')
-  })
-
   it('does not reconstruct playback when the API authoritatively returns no player URL', () => {
     const { queryByRole, getByRole } = render(
       <VideoEmbed
         platform='youtube'
         playerUrl={null}
-        videoId='abc123'
         title='External-only video'
         itemUrl='https://www.youtube.com/watch?v=abc123'
       />,

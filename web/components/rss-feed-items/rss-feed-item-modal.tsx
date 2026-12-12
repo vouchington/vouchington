@@ -141,7 +141,6 @@ export async function RssFeedItemModal({
             <VideoEmbed
               platform={preview.platform ?? embed?.video_platform ?? ''}
               playerUrl={selectAuthorizedPlayerUrl(embed, item.data.player_url)}
-              videoId={item.data.video_id}
               thumbnailUrl={preview.thumbnailUrl ?? undefined}
               title={preview.title ?? undefined}
               itemUrl={item.url.url}

@@ -11,7 +11,6 @@ import { ExternalLink } from '@/components/ui/external-link'
 interface VideoEmbedProps {
   platform: string
   playerUrl?: string | null
-  videoId?: string
   thumbnailUrl?: string
   title?: string
   itemUrl?: string
@@ -22,25 +21,8 @@ function isSafeExternalUrl(url: string | undefined): url is string {
   return url.startsWith('https://') || url.startsWith('http://')
 }
 
-function legacyPlayerUrl(platform: string, videoId: string | undefined): string | undefined {
-  if (!videoId) return undefined
-  if (platform === 'youtube') {
-    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`
-  }
-  if (platform === 'vimeo') {
-    return `https://player.vimeo.com/video/${encodeURIComponent(videoId)}`
-  }
-  return undefined
-}
-
-function authorizedPlayerUrl(
-  platform: string,
-  url: string | null | undefined,
-  videoId: string | undefined,
-): string | undefined {
-  // Rows persisted before player_url was introduced retain the already-normalized provider ID.
-  if (url === undefined) return legacyPlayerUrl(platform, videoId)
-  if (url === null) return undefined
+function authorizedPlayerUrl(platform: string, url: string | null | undefined): string | undefined {
+  if (!url) return undefined
   try {
     const parsed = new URL(url)
     const authority = /^https:\/\/([^/?#]+)/.exec(url)?.[1]
@@ -69,19 +51,12 @@ function authorizedPlayerUrl(
   return undefined
 }
 
-export function VideoEmbed({
-  platform,
-  playerUrl,
-  videoId,
-  thumbnailUrl,
-  title,
-  itemUrl,
-}: VideoEmbedProps) {
+export function VideoEmbed({ platform, playerUrl, thumbnailUrl, title, itemUrl }: VideoEmbedProps) {
   const t = useTranslations()
   const [expanded, setExpanded] = useState(false)
   const isHydrated = useDidHydrate()
   // The API authorizes player URLs; this allowlist is a final defense at the iframe boundary.
-  const embedUrl = authorizedPlayerUrl(platform, playerUrl, videoId)
+  const embedUrl = authorizedPlayerUrl(platform, playerUrl)
   const platformLabel = platform.charAt(0).toUpperCase() + platform.slice(1)
   const safeItemUrl = isSafeExternalUrl(itemUrl) ? itemUrl : undefined
 

@@ -2576,7 +2576,6 @@
 {"id":"copy.extracted.my.apiKeysManager.failedToCopyToClipboard_978a1dc5","value":"Falha ao copiar para a área de transferência"},
 {"id":"copy.extracted.my.apiKeysManager.failedToCreateApiKey_f38e2ce7","value":"Falha ao criar chave de API"},
 {"id":"copy.extracted.my.apiKeysManager.failedToLoadApiKeysPlease_27bebc7a","value":"Falha ao carregar chaves de API. Por favor, atualize."},
-{"id":"copy.extracted.my.apiKeysManager.failedToLoadApiKeys_78bef06b","value":"Falha ao carregar chaves de API"},
 {"id":"copy.extracted.my.apiKeysManager.failedToRevokeApiKey_799ea7e5","value":"Falha ao revogar chave de API"},
 {"id":"copy.extracted.my.apiKeysManager.noActiveApiKeys_de64e83d","value":"Nenhuma chave de API ativa."},
 {"id":"copy.extracted.my.apiKeysManager.pleaseEnterALabelForThe_629f978b","value":"Por favor, digite um rótulo para a chave de API"},

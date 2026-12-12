@@ -54,8 +54,7 @@ function createSentryClientInitOptions(deps: SentryClientInitDeps = {}): SentryI
       // 401/403/404 ApiErrors serialized across the server-client boundary.
       /^NEXT_HTTP_ERROR_FALLBACK;(?:401|403|404)$/,
       // Other 4xx ApiErrors (400, 429, etc.) serialized across the boundary.
-      // Matches both the legacy format and the status-bearing format EXPECTED_CLIENT_ERROR;{status}.
-      /^EXPECTED_CLIENT_ERROR(?:;\d+)?$/,
+      /^EXPECTED_CLIENT_ERROR;\d+$/,
       // Stale tabs loading old chunk URLs after a deployment.
       /Loading chunk [\d]+ failed/,
       /ChunkLoadError/,

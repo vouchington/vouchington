@@ -184,7 +184,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/messages/new", selectorId: "web.route.b009d6eef588855f.fd43f2a857ef9421", hasMembership: true },
   { pattern: "/moderation-transparency", selectorId: "web.route.0ecba66d5516c7fb.a05f8d8d1bde1601", hasMembership: true },
   { pattern: "/my/account-status", selectorId: "web.route.42fdde238b93a48d.b638c8e09aecf52a", hasMembership: true },
-  { pattern: "/my/api-keys", selectorId: "web.route.7cd261273758042a.e1bbe1f6644acc5f", hasMembership: true },
+  { pattern: "/my/api-keys", selectorId: "web.route.7cd261273758042a.e786ca53ee98e1de", hasMembership: true },
   { pattern: "/my/appeals", selectorId: "web.route.53a9b6a86f39e607.3df2f16701fc5eb0", hasMembership: true },
   { pattern: "/my/bans", selectorId: "web.route.29a29674656352c7.ca6a356684620910", hasMembership: true },
   { pattern: "/my/cards", selectorId: "web.route.ad548c6d6d0db8bc.ec785dac5ce9bda4", hasMembership: true },
