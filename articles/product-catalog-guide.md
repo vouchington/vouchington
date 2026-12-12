@@ -21,9 +21,11 @@ Retailers are topics too. A retailer topic records the countries it operates in.
 Two kinds of posts do most of the work.
 
 - **Reviews** are written assessments with ratings.
-- **Experiences** are specific facts in typed fields, such as a card approval with a score range and a credit limit.
+- **Experiences** are first-hand accounts of what happened. You can write in your own words or use a template when the topic offers one.
 
-Typed fields can be counted. A score of 750 or a count of two recent inquiries is a number you can add up across many posts. A whole sentence such as "Approved with a 750 score and two recent inquiries" cannot, and neither can a paragraph on a forum. For how that works, see [Real Numbers From Real People](./experiences-explained.md) and [Why You Can Trust Reviews on Voucha](./reviews-you-can-trust.md).
+Open **Experiences** on a topic page to see counts from recent public reports. For example, a card’s summary can show how many reports describe approvals or denials. It excludes pending outcomes and counts free-form reports separately. Read the individual reports for context, such as the credit limit someone received.
+
+See [What is an experience?](./experiences-explained.md) and [Why You Can Trust Reviews on Voucha](./reviews-you-can-trust.md).
 
 ## Trust weighting
 

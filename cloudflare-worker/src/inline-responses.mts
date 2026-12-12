@@ -19,6 +19,44 @@ import {
 } from './websocket.mts'
 import type { Env } from './types.mts'
 
+const ARTICLE_REDIRECTS = new Map([
+  ['ai-chat-trust-filtered', '/article/trust-signals-explained'],
+  ['ai-workstation-build-guide', '/article/how-to-build-workstation-2026'],
+  ['credit-card-data-points-guide', '/experiences/credit-cards'],
+  ['credit-card-experiences-guide', '/experiences/credit-cards'],
+  ['data-points-explained', '/article/experiences-explained'],
+  ['for-ai-practitioners', '/article/switching-ai-tools'],
+  ['for-churners', '/experiences/credit-cards'],
+  ['for-hardware-enthusiasts', '/article/hardware-reliability-crowd-sourced'],
+  ['for-influencers', '/article/landing-page-guide'],
+  ['social-graph-feed-curation', '/article/personalized-vs-curated'],
+  ['travel-loyalty-optimization', '/experiences/airline-loyalty'],
+  ['voucha-chat-explained', '/article/about'],
+  ['why-chatgpt-gives-bad-advice', '/article/why-editorial-reviews-cant-be-trusted'],
+])
+
+function getArticleRedirect(url: URL): Response | null {
+  const match = /^\/(article|md\/posts)\/([a-z0-9-]+)(\.md)?\/?$/u.exec(url.pathname)
+  if (!match?.[2]) return null
+  const [, prefix, slug, extension] = match
+  if (prefix === 'md/posts' && extension) return null
+
+  const destination = ARTICLE_REDIRECTS.get(slug)
+  if (!destination) return null
+
+  const redirectUrl = new URL(destination, url.origin)
+  redirectUrl.search = url.search
+  if (extension || prefix === 'md/posts') {
+    if (destination.startsWith('/article/')) {
+      redirectUrl.pathname = `${destination}.md`
+    } else {
+      redirectUrl.pathname = `/md${destination}`
+      redirectUrl.searchParams.delete('post_types')
+    }
+  }
+  return Response.redirect(redirectUrl, 308)
+}
+
 export function getGeoBlockedResponse(request: Request, env: Env): Response | null {
   const blockedCountries = parseBlockedCountries(env.GEO_BLOCKED_COUNTRIES)
   if (isGeoBlocked(request.headers, blockedCountries)) {
@@ -38,6 +76,10 @@ export function getUnservableSitemapResponse(pathname: string): Response | null 
 export function getStaticInlineResponse(request: Request, url: URL, env: Env): Response | null {
   const runtimeSentryConfigResponse = getRuntimeSentryConfigResponse(request, env)
   if (runtimeSentryConfigResponse) return runtimeSentryConfigResponse
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const articleRedirect = getArticleRedirect(url)
+    if (articleRedirect) return articleRedirect
+  }
   const pathname = url.pathname
   if (pathname === '/robots.txt') {
     const siteOrigin = env.SITE_ORIGIN ?? 'https://voucha.ai'

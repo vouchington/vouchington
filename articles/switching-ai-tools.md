@@ -110,6 +110,12 @@ For teams, everyone needs to switch simultaneously or maintain multiple tools. T
 | Power user              | 5–20 hours     | 5–20 hours       | 2–4 weeks        | 2–3 weeks             |
 | Team/Organization       | 20–100 hours   | 20–100 hours     | 1–2 months       | 1–2 months            |
 
+### Compare actual cost and migration experiences
+
+A subscription price is only the starting point. Compare experiences from people with similar workloads and team sizes: a tool advertised at $20 per seat might require extra usage purchases once a team reaches its limits. Include those charges, time spent rebuilding integrations, and any overlapping subscriptions during the transition in your estimate.
+
+Experiences that name the tool someone switched from and to, how long they used each, and why they moved give the numbers context. An integration problem for one team may not matter to yours; a report of the same problem from several teams with your workflow is a useful reason to test it yourself.
+
 ## Data Portability
 
 Can you take your data with you when you switch?

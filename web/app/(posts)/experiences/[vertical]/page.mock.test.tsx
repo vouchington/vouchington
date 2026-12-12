@@ -40,6 +40,10 @@ describe('experience landing page', () => {
     expect(metadata.alternates?.canonical).toBe('/experiences/credit-cards')
     render(await ExperienceLandingPage(props))
     expect(screen.getByRole('heading', { level: 1, name: 'Credit card experiences' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'What is an experience?' })).toHaveAttribute(
+      'href',
+      '/article/experiences-explained',
+    )
     expect(screen.getByRole('link', { name: 'Share your experience' })).toHaveAttribute(
       'href',
       '/login?next=%2Fexperiences%2Fcreate%3Ftemplate%3Dcredit_card',

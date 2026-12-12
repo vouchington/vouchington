@@ -1,6 +1,8 @@
 import type { ExperienceLandingSlug } from './experience-landings.mts'
 import { experienceLandingTitleKey } from './experience-landing-titles.mts'
 
+export const EXPERIENCE_EXPLAINER_PATH = '/article/experiences-explained'
+
 const VERTICAL_KEYS = {
   'credit-cards': {
     description: 'shared.experienceLanding.creditCards.description',
@@ -52,6 +54,7 @@ export function experienceLandingCopy(slug: ExperienceLandingSlug, t: (key: stri
     title: t(experienceLandingTitleKey(slug)),
     description: t(keys.description),
     whatIsExperience: t('shared.experienceLanding.shared.whatIsExperience'),
+    explainerTitle: t('shared.experienceLanding.shared.explainerTitle'),
     whatToShare: t('shared.experienceLanding.shared.whatToShare'),
     details: t(keys.details),
     outcome: t(keys.outcome),

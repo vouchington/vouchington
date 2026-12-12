@@ -84,6 +84,10 @@ If you have links across multiple verticals, the automatic category organization
 
 When adding referral links, include a brief note about why you recommend the product. "My daily driver for 18 months — the travel perks alone justify the annual fee" is more compelling than just a link.
 
+### Give your audience context
+
+If you publish on several platforms, use a recognizable name and avatar and point each audience to the same page. Start with products you actually use, and explain the workload or situation behind each recommendation. Your experiences can help visitors understand what you tried and why your advice applies to them; disclose referral relationships clearly so they can weigh your incentives too.
+
 ### Keep links current
 
 Remove links for products you no longer recommend or that have expired offers. Stale links erode trust. Visitors who click through to find a dead offer won't come back.

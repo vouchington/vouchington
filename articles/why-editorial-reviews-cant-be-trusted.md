@@ -72,6 +72,12 @@ This isn't just about credit cards. The same dynamics apply wherever affiliate r
 
 - **Health and wellness:** Supplement and health product review sites are among the most egregiously conflicted, with high affiliate payouts driving recommendations for products with thin evidence bases.
 
+## When AI Repeats the Bias
+
+An AI assistant can make the same commercial influences harder to see. If it learns from or retrieves affiliate-heavy reviews, its polished answer may repeat their selection and framing without making the incentives clear. A frequently promoted credit card can look like a consensus choice even when the reader's spending, existing cards, and ability to use its benefits call for something else.
+
+Ask for sources and check current product terms directly. Compare the answer with experiences from people whose circumstances resemble yours, and treat both AI summaries and individual experiences as inputs to investigate, not proof that an option is best for you.
+
 ## What to Use Instead
 
 If affiliate-driven editorial reviews are structurally biased, what's the alternative?

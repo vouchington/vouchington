@@ -8,7 +8,10 @@ import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { buildLoginHref } from '@/lib/auth/login-url'
-import { experienceLandingCopy } from '@ts-shared/route-classification/experience-landing-copy'
+import {
+  EXPERIENCE_EXPLAINER_PATH,
+  experienceLandingCopy,
+} from '@ts-shared/route-classification/experience-landing-copy'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
@@ -64,6 +67,12 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
           </h1>
           <p className='max-w-prose text-lg text-muted-foreground'>{copy.description}</p>
           <p className='max-w-prose'>{copy.whatIsExperience}</p>
+          <Link
+            className='text-sm underline underline-offset-4'
+            href={EXPERIENCE_EXPLAINER_PATH}
+          >
+            {copy.explainerTitle}
+          </Link>
           <div className='flex flex-wrap gap-3'>
             {shareHref && (
               <Button

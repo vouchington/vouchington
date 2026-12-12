@@ -5,7 +5,10 @@ import { resolvePublicLocalizationBatch } from '@services/localization/resolve'
 import { bestAcceptLanguageMatch } from '@ts-shared/languages/accept-language'
 import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
 import { experienceLandingPath, findExperienceLandingSlug } from '@ts-shared/route-classification'
-import { experienceLandingCopy } from '@ts-shared/route-classification/experience-landing-copy'
+import {
+  EXPERIENCE_EXPLAINER_PATH,
+  experienceLandingCopy,
+} from '@ts-shared/route-classification/experience-landing-copy'
 import app from '@voucha/api/app'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
@@ -39,6 +42,8 @@ app.route('/md/experiences/:vertical').get((ctx: Context) => {
 ${copy.description}
 
 ${copy.whatIsExperience}
+
+[${copy.explainerTitle}](${new URL(EXPERIENCE_EXPLAINER_PATH, siteOrigin).href})
 
 ## ${copy.whatToShare}
 
