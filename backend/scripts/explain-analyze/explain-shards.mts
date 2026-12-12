@@ -71,7 +71,7 @@ export function composeShardScenarioIds(
       shard,
       assignments[shard].flatMap(domain => DOMAIN_SCENARIO_IDS[domain]),
     ]),
-  ) as Record<OrdinaryExplainShard, readonly string[]>
+  ) as Record<OrdinaryExplainShard, string[]>
   return { ...ordinary, ...FIXED_SHARD_SCENARIO_IDS }
 }
 
