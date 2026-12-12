@@ -82,10 +82,9 @@ describe('vote-weight', () => {
         vote_weight_override: 2.5,
       })
       await request.delete(`/api/v1/users/${targetUser.id}/vote-weight`).expect(204)
-      expect(await readTestUserVoteWeightColumns(targetUser.id)).toMatchObject({
-        vote_weight: 1,
-        vote_weight_override: null,
-      })
+      const cleared = await readTestUserVoteWeightColumns(targetUser.id)
+      expect(cleared.vote_weight_override).toBeNull()
+      expect(cleared.vote_weight).toBe(cleared.vote_weight_calculated)
     })
   })
 })

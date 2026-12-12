@@ -169,6 +169,15 @@ describe('PUT /api/v1/vote-weight/external-multipliers', () => {
     await request
       .put(URL)
       .send({
+        multipliers: [
+          { user_id: user.id.toUpperCase(), multiplier: 2 },
+          { user_id: user.id, multiplier: 3 },
+        ],
+      })
+      .expect(422)
+    await request
+      .put(URL)
+      .send({
         multipliers: Array.from({ length: 501 }, () => ({ user_id: randomUUID(), multiplier: 1 })),
       })
       .expect(422)

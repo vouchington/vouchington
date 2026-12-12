@@ -16,9 +16,12 @@ export type ExternalMultiplierInput = { userId: string; multiplier: number | nul
  * whose effective weight changed.
  */
 export async function setVoteWeightExternalMultipliers(
-  entries: readonly ExternalMultiplierInput[],
+  rawEntries: readonly ExternalMultiplierInput[],
 ): Promise<string[]> {
+  let entries = rawEntries
   assert(entries.length > 0, 422, 'At least one multiplier is required')
+  // UUIDs are case-insensitive in Postgres, so duplicates are judged on the canonical form.
+  entries = entries.map(entry => ({ ...entry, userId: entry.userId.toLowerCase() }))
   assert(
     entries.length <= MAX_EXTERNAL_MULTIPLIERS_PER_REQUEST,
     422,
