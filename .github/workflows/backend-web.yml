@@ -256,7 +256,7 @@ jobs:
     uses: ./.github/workflows/checks-backend-smoke.yml
     with:
       prepared_database: true
-      validate_native_images: ${{ needs.changes.outputs.build-backend-infra == 'true' || needs.changes.outputs.workflow-action-changes == 'true' }}
+      validate_native_images: ${{ needs.changes.outputs.build-backend-infra == 'true' || needs.changes.outputs.entry-workflow-action-changes == 'true' }}
     permissions:
       actions: read
       contents: read

@@ -23,6 +23,8 @@ on:
         value: ${{ jobs.detect-changes.outputs.postgres-schema }}
       ts-shared:
         value: ${{ jobs.detect-changes.outputs.ts-shared }}
+      entry-workflow-action-changes:
+        value: ${{ jobs.detect-changes.outputs.entry-workflow-action-changes }}
       workflow-action-changes:
         value: ${{ jobs.detect-changes.outputs.workflow-action-changes }}
       tooling:
@@ -86,6 +88,7 @@ jobs:
       web-integration: ${{ steps.refine-runtime-web.outputs.runtime-web-integration }}
       postgres-schema: ${{ steps.filter.outputs.postgres-schema }}
       ts-shared: ${{ steps.filter.outputs.ts-shared }}
+      entry-workflow-action-changes: ${{ steps.filter.outputs.workflow-action-changes }}
       workflow-action-changes: ${{ steps.image-filter.outputs.workflow-action-changes == 'true' || steps.filter.outputs.workflow-action-changes == 'true' }}
       tooling: ${{ steps.filter.outputs.tooling }}
       cloudflare-worker: ${{ steps.filter.outputs.cloudflare-worker }}

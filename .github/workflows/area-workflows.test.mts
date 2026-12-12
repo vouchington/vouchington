@@ -195,18 +195,19 @@ describe('area workflows', () => {
     })
   })
 
+  it('limits native smoke builds to the entry’s infrastructure and workflow changes', () => {
+    expect(backendWeb.jobs?.['backend-smoke']?.with?.validate_native_images).toBe(
+      "${{ needs.changes.outputs.build-backend-infra == 'true' || needs.changes.outputs.entry-workflow-action-changes == 'true' }}",
+    )
+  })
+
   it('keeps image-only static builds from enabling web suites', () => {
-    const jobs = readWorkflow(`${workflowsDir}/backend-web.yml`).jobs!
-    for (const id of [
-      'test-web',
-      'test-web-api',
-      'test-web-integration',
-      'storybook',
-      'test-playwright',
-      'test-playwright-credentialed',
-    ]) {
-      expect(needsOf(jobs[id]!)).toContain('changes')
-      expect(jobs[id]!.if).toContain("needs.changes.outputs.area-web == 'true'")
+    const nonSuites = new Set(['validate-web-images', 'publish-web-images', 'web-coverage', 'web'])
+    for (const [id, job] of Object.entries(backendWeb.jobs!)) {
+      const needs = needsOf(job)
+      if (!needs.includes('static-web') || nonSuites.has(id)) continue
+      expect(needs).toContain('changes')
+      expect(job.if).toContain("needs.changes.outputs.area-web == 'true'")
     }
   })
 
