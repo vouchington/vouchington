@@ -10,7 +10,6 @@ type CommunitySearchRow = Community & {
   owner_id: string | null
   owner_username: string | null
   owner_account_type: CommunityOwner['account_type']
-  discovery_score?: number
   member_count?: number
   post_count?: number
   list_item_count?: number
@@ -67,7 +66,7 @@ export function mapCommunitySearchResult(
       rules_markdown: row.rules_markdown,
     })
 
-    const score = row.trending_score ?? row.discovery_score
+    const score = row.trending_score ?? row.member_count
     if (score !== undefined) rankingScores[row.id] = score
 
     if (row.owner_id && !usersMap[row.owner_id]) {

@@ -510,6 +510,9 @@
       - backend/scripts/**
     unanalyzableSql: ignore
     relations:
+      - table: view_community_classifier_slots
+        requireColumns:
+          - community_id
       - table: view_community_list_items
         requireColumns:
           - community_id

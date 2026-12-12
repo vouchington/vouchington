@@ -172,10 +172,9 @@ export async function runCommunitySearchScenarios() {
   await runCommunitySearchTailScenarios(COMMUNITY_SEARCH_PAGE_SIZE)
 }
 async function captureRankingContinuation(sort: 'members' | 'virtual_subscriptions') {
-  const scenario =
-    sort === 'members'
-      ? 'search-communities-members-after'
-      : 'search-communities-virtual-subscriptions-after'
+  const scenario = `search-communities-${sort.replace('_', '-')}-after`
+  // Member continuations recover the private ranking score with one keyed lookup.
+  const max = sort === 'members' ? RANKED_VIEW_ROWS + 1 : RANKED_VIEW_ROWS
   const options = { sort, limit: COMMUNITY_SEARCH_PAGE_SIZE }
   const first = await searchCommunities(options)
   const after = first.page_info.end_cursor
@@ -188,7 +187,7 @@ async function captureRankingContinuation(sort: 'members' | 'virtual_subscriptio
         ? MEMBER_RANK_WALK
         : { kind: 'usesIndexes', indexes: [SUBSCRIPTION_RANK_INDEX] },
       { kind: 'noSeqScan', relation: COUNTS_VIEW },
-      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: RANKED_VIEW_ROWS },
+      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max },
     ],
   })
   await runAndCapture(scenario, async () => {

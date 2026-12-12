@@ -17,8 +17,8 @@ export async function runCommunitySearchTailScenarios(limit: number): Promise<vo
   const tailScenario = 'search-communities-members-last-page'
   registerScenarioContract(tailScenario, {
     expectations: [
-      // Both modes read three rows from each relation.
-      { kind: 'maxProcessedRows', relation: 'communities', max: 3 },
+      // Both modes include one extra community visibility lookup for the cursor anchor.
+      { kind: 'maxProcessedRows', relation: 'communities', max: 4 },
       { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: 3 },
     ],
   })

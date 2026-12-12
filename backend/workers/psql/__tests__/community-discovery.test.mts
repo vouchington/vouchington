@@ -47,7 +47,7 @@ describe('community discovery refresh', () => {
     const [older, newer] = [await community('alpha'), await community('beta')].toSorted()
     expect(await claimCommunityClassifierSlot(user.id, older!)).toBe('ok')
     const options = { sort: 'members', search, limit: 1 } as const
-    await withMaterializedViewRefreshLockHeldForTest(async () => {
+    await withMaterializedViewRefreshLockHeldForTest(async client => {
       for (const fields of [
         { enabled: false, discovery_boost: 3 },
         { enabled: true, discovery_boost: 0 },
@@ -61,12 +61,17 @@ describe('community discovery refresh', () => {
         }
       }
       await refresh()
+      const rank = await client.query(
+        '/* communityDiscoveryTest */ SELECT discovery_score FROM mv_community_search_counts WHERE community_id = $1',
+        [older],
+      )
+      expect(rank.rows).toEqual([{ discovery_score: 4 }])
       const first = await searchCommunities(options)
       expect(first.results.map(c => c.id)).toEqual([older])
       expect(first.community_metrics[older!]?.member_count).toBe(1)
       expect(
         parseCommunitySearchCursor(first.page_info.end_cursor ?? undefined, 'members').cursorScore,
-      ).toBe(4)
+      ).toBe(1)
       const second = await searchCommunities({ ...options, after: first.page_info.end_cursor! })
       expect(second.results.map(c => c.id)).toEqual([newer])
       expect(second.page_info.has_next_page).toBe(false)

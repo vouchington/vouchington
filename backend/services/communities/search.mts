@@ -99,10 +99,11 @@ export async function searchCommunities(
   const isAdministrator = options?.currentUser?.roles?.includes('administrator') ?? false
   const isOwnMemberFilter =
     !!options?.memberUserId && options.memberUserId === options?.currentUser?.id
-  if (!isOwnMemberFilter && !isAdministrator) {
+  const visibility = sql``
+  if (!isAdministrator) {
     const currentUserId = options?.currentUser?.id
     if (currentUserId) {
-      eligibility.append(sql`
+      visibility.append(sql`
       AND (
         c.visibility = 'public'
         OR EXISTS (
@@ -113,9 +114,11 @@ export async function searchCommunities(
         )
       )`)
     } else {
-      eligibility.append(sql` AND c.visibility = 'public'`)
+      visibility.append(sql` AND c.visibility = 'public'`)
     }
   }
+
+  if (!isOwnMemberFilter) eligibility.append(visibility)
 
   if (options?.listType) {
     eligibility.append(sql` AND c.list_type = ${options.listType}`)
@@ -136,7 +139,7 @@ export async function searchCommunities(
   appendTopicIdsFilter(eligibility, options?.topicIds)
   searchQuery.append(eligibility)
   if (listedVirtual) searchQuery.append(sql` AND counts.list_item_count > 0`)
-  searchQuery.append(communityCandidateSortTail(sort, cursor, limit, listedVirtual))
+  searchQuery.append(communityCandidateSortTail(sort, cursor, limit, listedVirtual, visibility))
 
   if (includesNewCommunities) {
     appendNewCommunityCandidates(searchQuery, {
@@ -158,7 +161,6 @@ export async function searchCommunities(
     ', u.id AS owner_id, u.username AS owner_username, (SELECT e.account_type FROM view_embedded_users e WHERE e.id = u.id) AS owner_account_type',
   )
   searchQuery.append(buildCommunityImagePlacementSelect())
-  searchQuery.append(sort === 'members' ? sql`, selected.discovery_score` : sql``)
   if (sort === 'trending') searchQuery.append(sql`, selected.trending_score`)
   searchQuery.append(sql`,
       COALESCE(selected.member_count, 0) AS member_count,

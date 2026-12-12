@@ -9,6 +9,7 @@ export function communityCandidateSortTail(
   cursor: CommunitySearchCursor,
   limit: number,
   listedVirtual: boolean,
+  visibility: SQLStatement = sql``,
 ): SQLStatement {
   const { cursorName, cursorId, cursorScore } = cursor
   switch (sort) {
@@ -22,9 +23,15 @@ export function communityCandidateSortTail(
     LIMIT ${limit + 1}`
     case 'members':
       return cursorScore !== undefined && cursorId !== undefined
-        ? sql` AND (counts.discovery_score, counts.community_id) < (${cursorScore}, ${cursorId})
+        ? // The cursor contains only public counts. Recover the rank by a single visible key
+          // in the same snapshot, falling back to the raw count for a new or removed anchor.
+          sql` AND (counts.discovery_score, counts.community_id) < (COALESCE((
+            SELECT anchor.discovery_score FROM mv_community_search_counts anchor
+            JOIN communities c ON c.id = anchor.community_id
+            WHERE anchor.community_id = ${cursorId} AND c.deleted_at IS NULL`.append(visibility)
+            .append(sql`), ${cursorScore}), ${cursorId})
     ORDER BY counts.discovery_score DESC, counts.community_id DESC
-    LIMIT ${limit + 1}`
+    LIMIT ${limit + 1}`)
         : sql`
     ORDER BY counts.discovery_score DESC, counts.community_id DESC
     LIMIT ${limit + 1}`
