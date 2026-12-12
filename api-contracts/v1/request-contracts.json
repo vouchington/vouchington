@@ -35449,6 +35449,31 @@
       "required": ["is_primary"],
       "type": "object"
     },
+    "SetVoteWeightExternalMultipliersRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "multipliers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "multiplier": {
+                "anyOf": [{ "maximum": 10, "minimum": 0, "type": "number" }, { "type": "null" }]
+              },
+              "user_id": {
+                "type": "string"
+              }
+            },
+            "required": ["user_id", "multiplier"],
+            "type": "object"
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": ["multipliers"],
+      "type": "object"
+    },
     "SetVoteWeightRequest": {
       "additionalProperties": false,
       "properties": {
@@ -53620,6 +53645,11 @@
         },
         "required": ["userId"],
         "type": "object"
+      }
+    },
+    "PUT:/api/v1/vote-weight/external-multipliers": {
+      "body": {
+        "$ref": "#/components/schemas/SetVoteWeightExternalMultipliersRequest"
       }
     },
     "PUT:/api/v1/users/:userId/vote-weight": {

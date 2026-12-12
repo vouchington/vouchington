@@ -458,6 +458,18 @@ so staff can inspect later records without first deciding every older case. Swif
 render the due-review queue with cursor continuation and confirmation on their existing
 integrity penalty screens ([Clients #492](https://github.com/vouchington/vouchington-clients/issues/492)).
 
+## External vote-weight multipliers
+
+An external ML pipeline writes per-user vote-weight multipliers through
+`PUT /api/v1/vote-weight/external-multipliers`: up to 500 `{ user_id, multiplier }` entries
+per request, `multiplier` from 0 to 10 or `null` to clear. The route needs the administrator
+role, and admin MCP reaches it with the `external_multipliers` option of
+`configure_user_vote_weight` under the existing `account-enforcement:vote-weight` scope. Web,
+Swift, and .NET have no consumers of this machine route and render no multiplier, so no native
+adoption is pending. A user's effective `vote_weight` stays one value on every existing
+read: the administrator override when set, otherwise the calculated weight times the multiplier.
+Clearing an override now queues an election recompute only when the effective weight changes.
+
 ## Topic merge operations
 
 Topic merge admission returns a pending operation, not a destination topic or a completed merge.

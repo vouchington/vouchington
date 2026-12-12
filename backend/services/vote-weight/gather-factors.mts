@@ -5,7 +5,6 @@ import type { VoteWeightFactors } from './calculate.mts'
 
 type GatheredFactors = VoteWeightFactors & {
   current_weight: number
-  vote_weight_admin_set_at: Date | null
 }
 
 export async function gatherVoteWeightFactors(
@@ -37,7 +36,6 @@ export async function gatherVoteWeightFactors(
     )
     SELECT
       u.vote_weight AS current_weight,
-      u.vote_weight_admin_set_at,
       COALESCE(uuid_extract_timestamp(u.id), CURRENT_TIMESTAMP) AS account_created_at,
       os.oauth_count::int AS oauth_count,
       os.oauth_older_than_1_year::int AS oauth_older_than_1_year,
@@ -90,7 +88,6 @@ export async function gatherVoteWeightFactors(
 
   return {
     current_weight: row.current_weight as number,
-    vote_weight_admin_set_at: row.vote_weight_admin_set_at as Date | null,
     accountCreatedAt: row.account_created_at as Date,
     oauthCount: row.oauth_count as number,
     oauthOlderThan1Year: row.oauth_older_than_1_year as number,

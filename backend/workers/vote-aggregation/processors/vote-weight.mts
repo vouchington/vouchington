@@ -30,15 +30,12 @@ import type {
 export async function processRecalculateUserVoteWeight(
   data: ProcessRecalculateUserVoteWeightData,
 ): Promise<void> {
-  const { userId, forceRecalculate } = data
+  const { userId } = data
   if (data.replayElectionsOnly) {
     await enqueueElectionUpdatesForUser(userId)
     return
   }
-  const { changed } = await recalculateUserVoteWeight(userId, {
-    forceRecalculate,
-    readFromWriter: true,
-  })
+  const { changed } = await recalculateUserVoteWeight(userId, { readFromWriter: true })
   // The first page of the user's votes runs here; a longer history continues in fan-out jobs.
   if (changed) {
     await enqueueElectionUpdatesForUser(userId)

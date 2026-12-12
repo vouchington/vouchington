@@ -34371,7 +34371,7 @@
           "tool": {
             "name": "configure_user_vote_weight",
             "title": "Configure User Vote Weight",
-            "description": "set: Set an existing account vote weight between zero and one million.\nclear: Clear an existing account override and recalculate its vote weight.",
+            "description": "set: Set an existing account vote weight between zero and one million.\nclear: Clear an existing account override so its calculated vote weight applies again.\nexternal_multipliers: Set or clear (null) the external vote-weight multiplier, from zero to ten, for up to 500 accounts. It applies on top of the calculated weight, not an override.",
             "inputSchema": {
               "type": "object",
               "oneOf": [
@@ -34419,6 +34419,52 @@
                   },
                   "required": ["option", "arguments"],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "option": {
+                      "enum": ["external_multipliers"]
+                    },
+                    "arguments": {
+                      "type": "object",
+                      "properties": {
+                        "multipliers": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 500,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "user_id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "User id"
+                              },
+                              "multiplier": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 10
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": ["user_id", "multiplier"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["multipliers"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["option", "arguments"],
+                  "additionalProperties": false
                 }
               ],
               "$defs": {
@@ -34460,6 +34506,10 @@
             {
               "method": "DELETE",
               "path": "/api/v1/users/:userId/vote-weight"
+            },
+            {
+              "method": "PUT",
+              "path": "/api/v1/vote-weight/external-multipliers"
             }
           ]
         },

@@ -49,11 +49,11 @@ export const upsertSystemUser = async (
   )
   const { rows } = await write<SystemUserRow>(
     sql`/* upsertSystemUser */
-        INSERT INTO users (username, platform_account_kind, vote_weight_admin_set_at)
-        VALUES (${username}, ${kind}, CURRENT_TIMESTAMP)
+        INSERT INTO users (username, platform_account_kind, vote_weight_override)
+        VALUES (${username}, ${kind}, 1)
         ON CONFLICT ((LOWER(username))) WHERE username IS NOT NULL
         DO UPDATE SET username = EXCLUDED.username, platform_account_kind = ${kind},
-          vote_weight_admin_set_at = COALESCE(users.vote_weight_admin_set_at, CURRENT_TIMESTAMP)
+          vote_weight_override = COALESCE(users.vote_weight_override, 1)
         WHERE users.platform_account_kind IS NOT NULL
         RETURNING id, username, use_display_name_from
       `,

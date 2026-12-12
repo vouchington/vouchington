@@ -186150,6 +186150,18 @@
     },
     "users": {
       "checkConstraints": {
+        "chk_users_vote_weight_calculated": {
+          "definition": "CHECK ((vote_weight_calculated >= (0)::double precision))",
+          "validated": true
+        },
+        "chk_users_vote_weight_external_multiplier": {
+          "definition": "CHECK (((vote_weight_external_multiplier >= (0)::double precision) AND (vote_weight_external_multiplier <= (10)::double precision)))",
+          "validated": true
+        },
+        "chk_users_vote_weight_override": {
+          "definition": "CHECK ((vote_weight_override >= (0)::double precision))",
+          "validated": true
+        },
         "chk_users_votes_count_down": {
           "definition": "CHECK ((votes_count_down >= 0))",
           "validated": true
@@ -186237,7 +186249,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 50
+          "ordinalPosition": 52
         },
         "cards_visibility": {
           "collation": null,
@@ -186292,7 +186304,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 63
+          "ordinalPosition": 65
         },
         "default_post_broadcast": {
           "collation": null,
@@ -186325,7 +186337,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 65
+          "ordinalPosition": 67
         },
         "deleted_by_id": {
           "collation": null,
@@ -186336,7 +186348,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 66
+          "ordinalPosition": 68
         },
         "direct_messages_audience": {
           "collation": null,
@@ -186391,7 +186403,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 62
+          "ordinalPosition": 64
         },
         "is_engagement_emails_enabled": {
           "collation": null,
@@ -186435,7 +186447,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 54
+          "ordinalPosition": 56
         },
         "likes_visibility": {
           "collation": null,
@@ -186578,7 +186590,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 60
+          "ordinalPosition": 62
         },
         "pending_verification_session_id": {
           "collation": null,
@@ -186589,7 +186601,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 59
+          "ordinalPosition": 61
         },
         "platform_account_kind": {
           "collation": null,
@@ -186611,7 +186623,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 49
+          "ordinalPosition": 51
         },
         "profile_image_id": {
           "collation": null,
@@ -186622,7 +186634,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 61
+          "ordinalPosition": 63
         },
         "public_verified_name_display": {
           "collation": null,
@@ -186633,7 +186645,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 55
+          "ordinalPosition": 57
         },
         "referrer_user_id": {
           "collation": null,
@@ -186644,7 +186656,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 48
+          "ordinalPosition": 50
         },
         "rewards_program_statuses_visibility": {
           "collation": null,
@@ -186721,7 +186733,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 64
+          "ordinalPosition": 66
         },
         "use_display_name_from": {
           "collation": null,
@@ -186754,7 +186766,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 53
+          "ordinalPosition": 55
         },
         "verification_provider": {
           "collation": null,
@@ -186765,7 +186777,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 52
+          "ordinalPosition": 54
         },
         "verification_status": {
           "collation": null,
@@ -186776,7 +186788,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 51
+          "ordinalPosition": 53
         },
         "verified_first_name": {
           "collation": null,
@@ -186787,7 +186799,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 56
+          "ordinalPosition": 58
         },
         "verified_full_name": {
           "collation": null,
@@ -186798,7 +186810,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 58
+          "ordinalPosition": 60
         },
         "verified_last_name_initial": {
           "collation": null,
@@ -186809,23 +186821,45 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 57
+          "ordinalPosition": 59
         },
         "vote_weight": {
           "collation": null,
-          "comment": "Admin-set multiplier for this user's votes. Default 1.",
+          "comment": "Effective vote weight of this user's votes: the override when set, otherwise the calculated weight times the external multiplier. Generated; aggregation reads this column.",
+          "dataType": "double precision",
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "COALESCE(vote_weight_override, (vote_weight_calculated * COALESCE(vote_weight_external_multiplier, (1)::double precision)))",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 38
+        },
+        "vote_weight_calculated": {
+          "collation": null,
+          "comment": "Vote weight computed from account factors. Written only by recalculation, which keeps it current while an override is set. Default 1.",
           "dataType": "double precision",
           "defaultExpression": "1",
           "generated": null,
           "generatedExpression": null,
           "identity": null,
-          "nullable": true,
+          "nullable": false,
           "ordinalPosition": 35
         },
-        "vote_weight_admin_set_at": {
+        "vote_weight_external_multiplier": {
           "collation": null,
-          "comment": "When an admin last manually overrode this user's vote weight. NULL if never overridden.",
-          "dataType": "timestamp with time zone",
+          "comment": "Multiplier from the external ML pipeline, applied on top of the calculated weight (0 to 10). NULL means 1. Ignored while an override is set.",
+          "dataType": "double precision",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 37
+        },
+        "vote_weight_override": {
+          "collation": null,
+          "comment": "Administrator-set vote weight that replaces the calculated weight and the external multiplier. NULL when no override is set.",
+          "dataType": "double precision",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
@@ -186842,7 +186876,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 37
+          "ordinalPosition": 39
         },
         "votes_count_down": {
           "collation": null,
@@ -186853,7 +186887,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 45
+          "ordinalPosition": 47
         },
         "votes_count_none": {
           "collation": null,
@@ -186864,7 +186898,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 44
+          "ordinalPosition": 46
         },
         "votes_count_up": {
           "collation": null,
@@ -186875,7 +186909,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 43
+          "ordinalPosition": 45
         },
         "votes_score_down": {
           "collation": null,
@@ -186886,7 +186920,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 42
+          "ordinalPosition": 44
         },
         "votes_score_net": {
           "collation": null,
@@ -186897,7 +186931,7 @@
           "generatedExpression": "(votes_score_up - votes_score_down)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 47
+          "ordinalPosition": 49
         },
         "votes_score_none": {
           "collation": null,
@@ -186908,7 +186942,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 41
+          "ordinalPosition": 43
         },
         "votes_score_sort": {
           "collation": null,
@@ -186919,7 +186953,7 @@
           "generatedExpression": "fn_wilson_score_lower_bound(votes_score_up, ((votes_score_up + votes_score_none) + votes_score_down))",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 46
+          "ordinalPosition": 48
         },
         "votes_score_up": {
           "collation": null,
@@ -186930,7 +186964,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 40
+          "ordinalPosition": 42
         },
         "votes_snapshot_xip_count": {
           "collation": null,
@@ -186941,7 +186975,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 39
+          "ordinalPosition": 41
         },
         "votes_snapshot_xmax": {
           "collation": null,
@@ -186952,7 +186986,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 38
+          "ordinalPosition": 40
         }
       },
       "comment": "User accounts. Core identity table for all registered users.",
@@ -187295,7 +187329,7 @@
         "idx_users__vote_weight_age_milestone": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_users__vote_weight_age_milestone ON public.users USING btree (id) WHERE ((deleted_at IS NULL) AND (vote_weight_admin_set_at IS NULL))",
+          "definition": "CREATE INDEX idx_users__vote_weight_age_milestone ON public.users USING btree (id) WHERE (deleted_at IS NULL)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -187310,7 +187344,7 @@
             }
           ],
           "live": true,
-          "predicate": "((deleted_at IS NULL) AND (vote_weight_admin_set_at IS NULL))",
+          "predicate": "(deleted_at IS NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -187319,7 +187353,7 @@
         "idx_users__vote_weight_dirty_marker": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_users__vote_weight_dirty_marker ON public.users USING btree (id) WHERE ((vote_weight_recalculated_at IS NULL) AND (deleted_at IS NULL) AND (vote_weight_admin_set_at IS NULL))",
+          "definition": "CREATE INDEX idx_users__vote_weight_dirty_marker ON public.users USING btree (id) WHERE ((vote_weight_recalculated_at IS NULL) AND (deleted_at IS NULL))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -187334,7 +187368,7 @@
             }
           ],
           "live": true,
-          "predicate": "((vote_weight_recalculated_at IS NULL) AND (deleted_at IS NULL) AND (vote_weight_admin_set_at IS NULL))",
+          "predicate": "((vote_weight_recalculated_at IS NULL) AND (deleted_at IS NULL))",
           "primary": false,
           "ready": true,
           "unique": false,

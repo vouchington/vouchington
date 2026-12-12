@@ -3,9 +3,14 @@ import sql from 'sql-template-strings'
 import { gatherVoteWeightFactors } from './gather-factors.mts'
 import { calculateVoteWeight } from './calculate.mts'
 
+/**
+ * Recomputes `vote_weight_calculated`, which stays current while an override is set. `weight` and
+ * `changed` describe the effective `vote_weight` (override, or calculated times the external
+ * multiplier), so a recalculation under an override reports no change.
+ */
 export async function recalculateUserVoteWeight(
   userId: string,
-  opts?: { forceRecalculate?: boolean; readFromWriter?: true; query?: QueryExecutor },
+  opts?: { readFromWriter?: true; query?: QueryExecutor },
 ): Promise<{ weight: number; changed: boolean }> {
   const query = opts?.query ?? write
   const { rows: versions } = await query<{
@@ -23,41 +28,21 @@ export async function recalculateUserVoteWeight(
   })
   if (!factors) return { weight: 1, changed: false }
 
-  if (factors.vote_weight_admin_set_at && !opts?.forceRecalculate) {
-    return { weight: factors.current_weight, changed: false }
-  }
-
-  const weight = calculateVoteWeight(factors)
-  let applied: boolean | undefined
-  if (opts?.forceRecalculate) {
-    const { rows } = await query<{ applied: boolean }>(sql`/* recalculateUserVoteWeight:apply */
+  const calculated = calculateVoteWeight(factors)
+  const { rows } = await query<{ vote_weight: number; applied: boolean }>(
+    sql`/* recalculateUserVoteWeight:apply */
       UPDATE users
-      SET vote_weight = CASE WHEN users.xmin::text = ${version}
-            THEN ${weight} ELSE vote_weight END,
+      SET vote_weight_calculated = CASE WHEN users.xmin::text = ${version}
+            THEN ${calculated} ELSE vote_weight_calculated END,
           vote_weight_recalculated_at = CASE WHEN users.xmin::text = ${version}
-            THEN CURRENT_TIMESTAMP ELSE NULL END,
-          vote_weight_admin_set_at = CASE WHEN users.xmin::text = ${version}
-            THEN NULL ELSE vote_weight_admin_set_at END
+            THEN CURRENT_TIMESTAMP ELSE NULL END
       WHERE id = ${userId}
         AND deleted_at IS NULL
-      RETURNING vote_weight_recalculated_at IS NOT NULL AS applied
-    `)
-    applied = rows[0]?.applied
-  } else {
-    const { rows } = await query<{ applied: boolean }>(sql`/* recalculateUserVoteWeight:apply */
-      UPDATE users
-      SET vote_weight = CASE WHEN users.xmin::text = ${version}
-            AND vote_weight_admin_set_at IS NULL THEN ${weight} ELSE vote_weight END,
-          vote_weight_recalculated_at = CASE WHEN users.xmin::text = ${version}
-            AND vote_weight_admin_set_at IS NULL THEN CURRENT_TIMESTAMP ELSE NULL END
-      WHERE id = ${userId}
-        AND deleted_at IS NULL
-      RETURNING vote_weight_recalculated_at IS NOT NULL AS applied
-    `)
-    applied = rows[0]?.applied
-  }
-
-  if (applied === undefined) return { weight: factors.current_weight, changed: false }
-  if (!applied) throw new Error('Vote-weight recalculation raced with a newer user change')
-  return { weight, changed: weight !== factors.current_weight }
+      RETURNING vote_weight, vote_weight_recalculated_at IS NOT NULL AS applied
+    `,
+  )
+  const row = rows[0]
+  if (!row) return { weight: factors.current_weight, changed: false }
+  if (!row.applied) throw new Error('Vote-weight recalculation raced with a newer user change')
+  return { weight: row.vote_weight, changed: row.vote_weight !== factors.current_weight }
 }
