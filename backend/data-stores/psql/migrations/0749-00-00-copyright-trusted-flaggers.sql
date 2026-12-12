@@ -39,12 +39,18 @@ CREATE TABLE copyright_trusted_flagger_changes (
   reason text NOT NULL CHECK (char_length(reason) BETWEEN 1 AND 4000),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   CONSTRAINT uq_copyright_trusted_flagger_changes__flagger_id UNIQUE (copyright_trusted_flagger_id, id),
-  CONSTRAINT chk_copyright_trusted_flagger_changes__previous CHECK (previous_copyright_trusted_flagger_change_id <> id),
-  CONSTRAINT fk_copyright_trusted_flagger_changes__previous
+  CONSTRAINT chk_copyright_trusted_flagger_changes__previous CHECK (previous_copyright_trusted_flagger_change_id <> id)
+);
+
+-- PostgreSQL 15+ column-list ON DELETE SET NULL keeps copyright_trusted_flagger_id NOT NULL.
+-- Added in a DO block because no-mistakes's SQL parser does not yet parse ON DELETE SET NULL (col).
+DO $$ BEGIN
+  ALTER TABLE copyright_trusted_flagger_changes
+    ADD CONSTRAINT fk_copyright_trusted_flagger_changes__previous
     FOREIGN KEY (copyright_trusted_flagger_id, previous_copyright_trusted_flagger_change_id)
     REFERENCES copyright_trusted_flagger_changes (copyright_trusted_flagger_id, id)
-    ON DELETE SET NULL (previous_copyright_trusted_flagger_change_id)
-);
+    ON DELETE SET NULL (previous_copyright_trusted_flagger_change_id);
+END $$;
 
 CREATE UNIQUE INDEX idx_copyright_trusted_flagger_changes__first
   ON copyright_trusted_flagger_changes (copyright_trusted_flagger_id) WHERE previous_copyright_trusted_flagger_change_id IS NULL;
