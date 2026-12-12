@@ -40,6 +40,7 @@ describe('no-mistakes catalog', () => {
     await expect(readNoMistakesCatalog(generate)).resolves.toBe(catalog)
 
     expect(generate).toHaveBeenCalledExactlyOnceWith({
+      lockTimeout: 55,
       connectionEnv: 'DATABASE_URL',
       schema: 'public',
       coverage: 'complete',

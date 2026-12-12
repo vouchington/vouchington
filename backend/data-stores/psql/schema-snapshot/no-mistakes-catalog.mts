@@ -5,6 +5,7 @@ import {
   generatePostgresCatalog,
   type PostgresCatalog,
   type PostgresCatalogOptions,
+  type WithInvocationOptions,
 } from 'no-mistakes'
 import { format as formatWithOxfmt } from 'oxfmt'
 import { stableStringify } from '@modules/utils/stable-stringify'
@@ -20,14 +21,15 @@ const NO_MISTAKES_CATALOG_FILE = 'no-mistakes-catalog.json'
 const NO_MISTAKES_CATALOG_DATABASE = 'voucha'
 
 export const noMistakesCatalogOptions = {
+  lockTimeout: 55,
   connectionEnv: 'DATABASE_URL',
   schema: 'public',
   coverage: 'complete',
   currentDatabase: NO_MISTAKES_CATALOG_DATABASE,
-} as const satisfies PostgresCatalogOptions
+} as const satisfies WithInvocationOptions<PostgresCatalogOptions>
 
 export function readNoMistakesCatalog(
-  generate: (options: PostgresCatalogOptions) => Promise<PostgresCatalog>,
+  generate: (options: WithInvocationOptions<PostgresCatalogOptions>) => Promise<PostgresCatalog>,
 ): Promise<PostgresCatalog> {
   return generate(noMistakesCatalogOptions)
 }

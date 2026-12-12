@@ -15,7 +15,7 @@ export function runChecks(args: string[], hasDatabase: boolean, run = runPnpm): 
   const checkArgs = ['exec', 'no-mistakes', '--timeout', '180', '--lock-timeout', '55', 'check']
 
   if (!hasDatabase) {
-    process.stdout.write('Skipping catalog-backed no-mistakes rules: DATABASE_URL is unset.\n')
+    process.stderr.write('Skipping catalog-backed no-mistakes rules: DATABASE_URL is unset.\n')
     if (catalogOnly) return 0
     return run([...checkArgs, '--skip', catalogSelector, ...args])
   }
