@@ -105,6 +105,39 @@ describe('Gemini generateContent', () => {
     maxOutputTokens: 512,
   }
 
+  it('does not fall back to a platform provider when given a mismatched Gemini key', async () => {
+    await expect(
+      generateJson({ provider: 'openai', model: 'gpt-6-luna' }, request, {
+        geminiApiKey: 'synthetic-key',
+      }),
+    ).rejects.toMatchObject({ code: 'invalid-request' })
+  })
+
+  it('keeps Pro off Vertex and selects the user-key price tier for both calls', async () => {
+    const pro = { ...selection, model: 'gemini-3.1-pro-preview' }
+    const geminiClient = vi.fn<GeminiClient>()
+    const deps = { geminiClient }
+    await expect(generateJson(pro, request, { deps })).rejects.toMatchObject({
+      code: 'unsupported-parameter',
+    })
+    await expect(generateToolTurn(pro, toolRequest, { deps })).rejects.toMatchObject({
+      code: 'unsupported-parameter',
+    })
+    expect(geminiClient).not.toHaveBeenCalled()
+    geminiClient
+      .mockResolvedValueOnce({ ...json, modelVersion: pro.model })
+      .mockResolvedValueOnce({ ...turn, modelVersion: pro.model })
+    const options = { deps, geminiApiKey: 'synthetic-key' }
+    await expect(generateJson(pro, request, options)).resolves.toMatchObject({
+      model: pro.model,
+      serviceTier: 'gemini-api',
+    })
+    await expect(generateToolTurn(pro, toolRequest, options)).resolves.toMatchObject({
+      model: pro.model,
+      serviceTier: 'gemini-api',
+    })
+  })
+
   it('links results to their function name and replays signed parts unchanged', async () => {
     const original = turn.candidates[0].content.parts[0]
     const signed = {
