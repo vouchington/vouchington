@@ -50,6 +50,9 @@ Locally, point `DATABASE_URL` (in the environment or in `.env`) at a freshly mig
 database and run `pnpm run no-mistakes`. This regenerates the gitignored catalog before running
 the rules. Pre-push generates it and runs the catalog-backed rules when that connection is
 configured. With no database URL, both entry points report that they skipped those rules.
+The pre-push catalog check is advisory because the local schema can differ from the branch.
+Only CI's `no-mistakes-postgres` job enforces these rules before merge against a freshly
+migrated database.
 
 Dependabot groups only verified package families and release trains; catch-all version and security
 groups are forbidden so each PR stays reviewable. Security updates are eligible immediately. Major
