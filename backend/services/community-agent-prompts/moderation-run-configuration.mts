@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isCommunityClassifierEnabled } from '@services/classifiers/community-slots'
 import { write, type QueryExecutor } from '@data-stores/psql'
 import type { ResolvedClassifierRun } from '@services/classifier-runs'
 import { getModerationSystemUserId } from '@services/users/system-users'
@@ -126,15 +127,16 @@ async function readCommunityModerationProgress(
 }
 
 /**
- * Resolves one bounded candidate page. A page with no eligible prompts can still be a local-only
- * run: completing it advances the durable cursor, so a later eligible prompt is never hidden by
- * an ineligible stretch. A page's hash includes its cursor and exact prompt text for replay.
+ * Empty pages advance the cursor so later eligible prompts remain reachable.
+ * The page hash includes the cursor and exact prompt text for replay.
  */
 export async function resolveCommunityModerationRunConfiguration(
   communityId: string,
   query: QueryExecutor = write,
   subject?: { postId: string; inputSha256: Buffer },
 ): Promise<ResolvedClassifierRun<CommunityModerationRunConfiguration> | null> {
+  // Reservation and lease validation both resolve the configuration, including queued retries.
+  if (!(await isCommunityClassifierEnabled(communityId, query))) return null
   const { afterCursor, endCursor } = subject
     ? await readCommunityModerationProgress(query, communityId, subject.postId, subject.inputSha256)
     : { afterCursor: null, endCursor: null }
