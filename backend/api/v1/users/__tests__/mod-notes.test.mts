@@ -216,20 +216,23 @@ describe('POST /api/v1/users/:userId/mod-notes', () => {
 })
 
 describe('DELETE /api/v1/users/:userId/mod-notes/:noteId', () => {
-  it('staff can delete their own note', async () => {
+  it('removes a staff member’s own note from the list after deletion', async () => {
     const admin = await createTestUser({ administrator: true })
     const target = await createTestUser({ username: safeUsername('mn-del-author-tgt') })
     const request = createRequest()
     await request.authenticateAs(admin)
+    const notesUrl = `/api/v1/users/${target.id}/mod-notes`
 
     const createResponse = await request
-      .post(`/api/v1/users/${target.id}/mod-notes`)
+      .post(notesUrl)
       .send({ body: 'Note to delete' })
       .set('Content-Type', 'application/json')
       .expect(201)
 
     const noteId = createResponse.body.note.id
-    await request.delete(`/api/v1/users/${target.id}/mod-notes/${noteId}`).expect(200)
+    await request.delete(`${notesUrl}/${noteId}`).expect(200)
+    const listed = await request.get(notesUrl).expect(200)
+    expect(listed.body.notes).toEqual([])
   })
 
   it('site admin can delete another user note', async () => {
@@ -250,19 +253,22 @@ describe('DELETE /api/v1/users/:userId/mod-notes/:noteId', () => {
     await adminReq.delete(`/api/v1/users/${target.id}/mod-notes/${created.note.id}`).expect(200)
   })
 
-  it('returns 403 when unrelated user tries to delete', async () => {
+  it('keeps the note visible to staff after rejecting an unrelated user’s deletion', async () => {
     const admin = await createTestUser({ administrator: true })
     const target = await createTestUser({ username: safeUsername('mn-del-403-tgt') })
     const unrelated = await createTestUser({ username: safeUsername('mn-del-403-usr') })
     const adminReq = createRequest()
     await adminReq.authenticateAs(admin)
+    const notesUrl = `/api/v1/users/${target.id}/mod-notes`
     const { body } = await adminReq
-      .post(`/api/v1/users/${target.id}/mod-notes`)
+      .post(notesUrl)
       .send({ body: 'Note by admin' })
       .set('Content-Type', 'application/json')
       .expect(201)
     const unrelatedReq = createRequest()
     await unrelatedReq.authenticateAs(unrelated)
-    await unrelatedReq.delete(`/api/v1/users/${target.id}/mod-notes/${body.note.id}`).expect(403)
+    await unrelatedReq.delete(`${notesUrl}/${body.note.id}`).expect(403)
+    const listed = await adminReq.get(notesUrl).expect(200)
+    expect(listed.body.notes).toMatchObject([{ id: body.note.id, body: 'Note by admin' }])
   })
 })
