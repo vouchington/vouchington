@@ -115,7 +115,7 @@ export async function createMembershipWithQuery(
   }
   if (directTermPausesGrant)
     await pauseOpenGrantActivations(options.userId, sourceEffectiveAt, query)
-  if (prior && !directStatusDoesNotEntitle)
+  if (source.kind === 'direct' && prior && !directStatusDoesNotEntitle)
     await retireCurrentMembershipProjection(options.userId, query)
   // ast-grep-ignore: no-three-sequential-awaits -- insertMembershipProjection returns created, which acceptMembershipProviderEvidence consumes; recordMembershipChange consumes the accepted membership and evidence id
   const created = await insertMembershipProjection(

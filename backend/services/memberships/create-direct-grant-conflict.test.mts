@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
   createTestFamilyMembership,
+  createTestMembership,
+  endTestMembershipProjection,
+  getTestMembershipGrant,
   createTestSku,
   createTestUser,
   getTestGrantQueue,
@@ -16,6 +19,14 @@ describe('administrator grant conflicts', () => {
     const admin = await createTestUser({ administrator: true })
     const user = await createTestUser()
     const sku = await createTestSku({ plan: 'plus', provider_application_id: randomUUID() })
+    const covered = await createTestMembership({
+      user_id: user.id,
+      stripe_subscription_id: null,
+      effective_at: new Date(Date.now() - 2 * 86_400_000),
+    })
+    const [coveredGrantId] = (await getTestGrantQueue(user.id)).grant_ids
+    await endTestMembershipProjection(covered.id)
+    await updateTestMembershipExpiresAtRelativeToDatabaseNow(covered.id, -86_400_000)
     const family = await createTestFamilyMembership({
       applicationId: sku.provider_application_id,
       expiresAt: new Date(Date.now() + 86_400_000),
@@ -30,6 +41,10 @@ describe('administrator grant conflicts', () => {
     await updateTestMembershipExpiresAtRelativeToDatabaseNow(family.id, -60_000)
     await expect(grantMembership(admin.id, user.id, 'plus', sku.id, 30)).resolves.toMatchObject({
       grantId: expect.any(String),
+    })
+    await expect(getTestMembershipGrant(coveredGrantId!)).resolves.toMatchObject({
+      activation_ended_at: expect.any(Date),
+      source_expired_at: expect.any(Date),
     })
   })
 
