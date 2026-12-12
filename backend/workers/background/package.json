@@ -28,6 +28,7 @@
     "@services/fediverse-instances": "workspace:^",
     "@services/hostname-blocking": "workspace:^",
     "@services/images": "workspace:^",
+    "@services/landing-page-analytics": "workspace:^",
     "@services/queue-domain-controls": "workspace:^",
     "@vouchington/queue-errors": "^0.2.1",
     "@vouchington/utils": "^0.14.0",

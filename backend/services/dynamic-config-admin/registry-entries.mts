@@ -11,6 +11,7 @@ import { webSearchRegistryEntry } from './registry-web-search-entry.mts'
 import { topicExperienceInsightsRegistryEntry } from './registry-topic-experience-insights-entry.mts'
 import { sessionLimitsRegistryEntry } from './registry-session-limits-entry.mts'
 import { emailAuthLimitsRegistryEntry } from './registry-email-auth-limits-entry.mts'
+import { landingPageAnalyticsRegistryEntry } from './registry-landing-page-analytics.mts'
 import { landingPageLimitsRegistryEntry } from './registry-landing-page-limits.mts'
 import { membershipCollisionReviewRegistryEntry } from './registry-membership-collision-review-entry.mts'
 import { hackerNewsRegistryEntries } from './registry-hacker-news-entry.mts'
@@ -59,6 +60,7 @@ const unorderedRegistryEntries = [
   webSearchRegistryEntry,
   topicExperienceInsightsRegistryEntry,
   landingPageLimitsRegistryEntry,
+  landingPageAnalyticsRegistryEntry,
   ...hackerNewsRegistryEntries,
   pagedDispatchRegistryEntry,
   membershipVerificationQueueRegistryEntry,

@@ -97,6 +97,7 @@ the shared response contract without adding a native UI parity claim; clients ad
 | Render the "View plans" CTA on gated contribution screens from the additive `can_upgrade` boolean in `GET /api/v1/my/contribution-status` instead of deriving it from tier                                                                          | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
 | Read `retry_after_seconds` (plus `Retry-After`) and `can_upgrade` from 429 `CONTRIBUTION_QUOTA_EXCEEDED` responses across windowed, daily-only, and action/submission quota paths (REST and MCP `retryAfterSeconds` / `canUpgrade`)                 | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
 | Show the retry time from 429 `POSTING_COOLDOWN` (`retry_after_seconds` and `Retry-After`; MCP `retryAfterSeconds`) when a submission or an edit that adds a topic is blocked                                                                        | Full                                             | Pending client adoption (generic error fallback)                              | Pending client adoption (generic error fallback)                              |
+| Poll landing-page analytics while `status` is `pending` (bounded backoff), then render the `ready` result                                                                                                                                           | Full                                             | Pending client adoption (zeros while pending)                                 | Pending client adoption (zeros while pending)                                 |
 | Handle 409 `POST_WRITE_SERIALIZATION_CONFLICT` as a retryable post write; MCP returns `retryable: true`                                                                                                                                             | Pending client adoption (generic error fallback) | Pending client adoption (generic error fallback)                              | Pending client adoption (generic error fallback)                              |
 | Replace an edited review’s ratings in one transaction via `PUT /posts/:idOrSlug/ratings`                                                                                                                                                            | Full                                             | Pending client adoption (existing rating operations)                          | Pending client adoption (existing rating operations)                          |
 
@@ -301,6 +302,18 @@ Staff analytics reads identify a landing page by its owner's username and page s
 the web page's navigable identity while analytics responses retain IDs as data facts. REST and MCP
 use the same pair. Swift and .NET route adoption and fixture evidence are tracked in
 [vouchington-clients#525](https://github.com/vouchington/vouchington-clients/issues/525).
+
+## Landing page analytics computation
+
+Landing-page analytics are computed by a worker job over Athena and cached in Valkey, so the
+analytics reads (`GET /api/v1/my/landing-pages/:pageId/analytics`,
+`GET /api/v1/admin/users/:username/landing-pages/:slug/analytics` and the matching MCP tool) no
+longer answer from the request. They add `status` (`ready` or `pending`) and `computed_at` (an ISO
+timestamp, or null while pending). A cache miss answers `pending` with the existing shape and zero
+values. Released Swift and .NET clients ignore the new fields and keep rendering the zeros, which is
+today's behavior; adopting clients poll while `status` is `pending` with bounded backoff and stop on
+`ready`. Web polls this way. Swift and .NET polling adoption is pending client work and does not gate
+the producer change.
 
 ## Moderation identity in presentation
 

@@ -125,6 +125,8 @@ const metrics: GrowthMetrics = {
 }
 
 const analytics: LandingPageAnalytics = {
+  status: 'ready',
+  computed_at: '2026-05-01T00:00:00.000Z',
   total_visits: 1234,
   total_clicks: 2345,
   ctr: 0.123,

@@ -6,6 +6,7 @@ import {
   AWS_LONG_POLL_SOCKET_TIMEOUT_MS,
   AWS_SOCKET_TIMEOUT_MS,
 } from '@vouchington/aws/request-handler'
+import { AthenaQueryClient } from './athena.mts'
 import { CloudWatchMetricsClient } from './cloudwatch.mts'
 import { FirehoseDeliveryClient } from './firehose.mts'
 import { S3ImagesClient, S3ImageUploadsClient } from './s3.mts'
@@ -28,6 +29,7 @@ describe('AWS client configuration', () => {
 
   it('selects dual-stack delivery clients', async () => {
     for (const [client, useDualstackEndpoint] of [
+      [AthenaQueryClient, true],
       [CloudWatchMetricsClient, true],
       [FirehoseDeliveryClient, true],
       [S3ImagesClient, true],
@@ -42,6 +44,7 @@ describe('AWS client configuration', () => {
 
   it('configures production clients with the shared request bounds and long-poll policy', async () => {
     for (const [client, socketTimeout] of [
+      [AthenaQueryClient, AWS_SOCKET_TIMEOUT_MS],
       [CloudWatchMetricsClient, AWS_SOCKET_TIMEOUT_MS],
       [FirehoseDeliveryClient, AWS_SOCKET_TIMEOUT_MS],
       [S3ImagesClient, AWS_SOCKET_TIMEOUT_MS],

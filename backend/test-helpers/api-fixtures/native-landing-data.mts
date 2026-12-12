@@ -126,6 +126,8 @@ export const nativeLandingPageAnalytics = {
   item_clicks: [{ item_id: 'landing-item-1', item_type: 'link', click_count: 4 }],
   daily_stats: [{ date: '2026-06-29', visits: 12, clicks: 4, unique_visitors: 9 }],
   utm_sources: [{ utm_source: 'direct', visits: 12 }],
+  status: 'ready',
+  computed_at: '2026-06-29T12:00:00.000Z',
   conversion_funnel: {
     total_visits: 12,
     total_clicks: 4,
