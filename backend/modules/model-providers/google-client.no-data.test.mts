@@ -65,7 +65,7 @@ describe('Gemini HTTP transport', () => {
     await expect(fixture.run(() => client(model, body))).rejects.toMatchObject({
       code: 'rate-limited',
       status: 429,
-      retryClass: 'permanent',
+      retryClass: 'transient',
       retryAfterMs: 3000,
       message: expect.not.stringContaining('private'),
     })

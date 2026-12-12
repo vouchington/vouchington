@@ -76,8 +76,8 @@ function responseError({ status, headers }: Response): ModelProviderError {
   const retryAfterMs = parseRetryAfter(headers.get('retry-after'))
   return new ModelProviderError(errorCode(status), `Gemini returned HTTP ${status}.`, {
     status,
-    // A consumer may retry solely on retryClass, even when billing is uncertain.
-    retryClass: 'permanent',
+    // Defer explicit rate limits. A server failure may already have billed the request.
+    retryClass: status === 429 ? 'transient' : 'permanent',
     ambiguousBilled,
     ...(ambiguousBilled && retryAfterMs !== null ? { retryAfterMs } : {}),
   })
