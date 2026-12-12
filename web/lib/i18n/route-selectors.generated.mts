@@ -127,7 +127,6 @@ export const ROUTE_SELECTORS = [
   { pattern: "/experience/[id]/edit", selectorId: "web.route.1b0b5f2155ff5299.d48ad2560f865cd5", hasMembership: true },
   { pattern: "/experience/[id]/tags/[objectType]", selectorId: "web.route.963d14170d5124fc.d48ad2560f865cd5", hasMembership: true },
   { pattern: "/experiences", selectorId: "web.route.b1b3d1b0ef18fadf.db01020ea720b222", hasMembership: true },
-  { pattern: "/experiences/[vertical]", selectorId: "web.route.4a506c0ea7fe323e.4b104a8543ab1742", hasMembership: true },
   { pattern: "/experiences/create", selectorId: "web.route.f100e488f6899974.8fed13ffe624193e", hasMembership: true },
   { pattern: "/explore/[vertical]", selectorId: "web.route.13047b60ac68f2e8.4b104a8543ab1742", hasMembership: true },
   { pattern: "/fediverse", selectorId: "web.route.3c101cbf7c3ca9f5.a514a60b4b2e8632", hasMembership: true },

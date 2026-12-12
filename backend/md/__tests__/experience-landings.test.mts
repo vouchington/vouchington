@@ -6,7 +6,7 @@ describe('experience guide Markdown', () => {
   it('serves the French guide with its canonical HTML URL', async () => {
     const request = createRequest()
     const response = await request
-      .get('/md/experiences/credit-cards')
+      .get('/md/explore/credit-cards')
       .set('Accept-Language', 'fr-CA,fr;q=0.8')
       .expect(200)
 
@@ -14,7 +14,7 @@ describe('experience guide Markdown', () => {
     expect(response.headers['content-language']).toBe('fr')
     expect(response.headers.vary).toContain('Accept-Language')
     expect(response.text).toContain('# Expériences avec les cartes de crédit')
-    expect(response.text).toContain('https://voucha.ai/experiences/credit-cards')
+    expect(response.text).toContain('https://voucha.ai/explore/credit-cards')
     expect(response.text).toContain(
       '[Qu’est-ce qu’une expérience ?](https://voucha.ai/article/experiences-explained)',
     )
@@ -46,12 +46,12 @@ describe('experience guide Markdown', () => {
     expect(response.text).toContain(`# ${title}`)
     expect(response.text).toContain(explanation)
     expect(response.text).toContain('https://voucha.ai/explore/credit-card-data-points')
-    expect(response.text).toContain('](https://voucha.ai/experiences/credit-cards)')
+    expect(response.text).toContain('](https://voucha.ai/explore/credit-cards)')
     expect(response.text).toContain('](https://voucha.ai/experiences/create?template=credit_card)')
   })
 
   it('returns 404 for the private contribution slug', async () => {
     const request = createRequest()
-    await request.get('/md/experiences/create').expect(404)
+    await request.get('/md/explore/create').expect(404)
   })
 })

@@ -59,14 +59,14 @@ describe('static pages sitemap', () => {
       '/spending-categories',
       '/rewards-program-statuses',
       '/videos',
-      '/experiences/credit-cards',
+      '/explore/credit-cards',
       '/explore/credit-card-data-points',
-      '/experiences/bank-accounts',
-      '/experiences/airline-loyalty',
-      '/experiences/universities',
-      '/experiences/employers',
-      '/experiences/citizenship-visas',
-      '/experiences/property-management',
+      '/explore/bank-accounts',
+      '/explore/airline-loyalty',
+      '/explore/universities',
+      '/explore/employers',
+      '/explore/citizenship-visas',
+      '/explore/property-management',
     ]
     await generateStaticPagesSitemap()
     const { xml } = await readPublishedStaticSitemap()

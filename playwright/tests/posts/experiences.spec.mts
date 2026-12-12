@@ -36,7 +36,7 @@ test.describe('Experiences Page', () => {
     await navigateTo(page, '/experiences')
     await page.getByRole('link', { name: 'Credit card experiences' }).click()
 
-    await expect(page).toHaveURL('/experiences/credit-cards')
+    await expect(page).toHaveURL('/explore/credit-cards')
     await expect(
       page.getByRole('heading', { name: 'Credit card experiences', level: 1 }),
     ).toBeVisible()
