@@ -1,4 +1,5 @@
 import {
+  type ClassifierSafeText,
   isClassifierChoiceKey,
   renderClassifierCandidateQuestion,
   sanitizeClassifierExternalContentParts,
@@ -19,7 +20,11 @@ export async function renderEvalClassifier(
   prompt: string,
   snapshot: EvalSnapshot,
   communityPrompt: boolean,
-) {
+): Promise<{
+  external: ClassifierSafeText
+  questions: ClassifierSafeText[]
+  policy: string | null
+}> {
   const { candidate_snapshot: candidates, input_snapshot: subject } = snapshot
   const placeholders = prompt.split('{{candidate}}').length - 1
   if (!prompt.trim() || placeholders > 1 || (placeholders && !candidates.length))
