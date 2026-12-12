@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // Run with node backend/check-gemini-batch.mts <model> in an initialized backend with
 // gemini-text.enabled on locally. Never submit a paid job from this smoke check.
 import { randomUUID } from 'node:crypto'
