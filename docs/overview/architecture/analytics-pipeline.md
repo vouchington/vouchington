@@ -7,6 +7,13 @@ queried with DuckDB. Only the local backend is queryable through `query()`.
 Scheduled PostgreSQL maintenance must start from captured telemetry, not source-code guessing; when
 the operational tables are absent or empty there is no actionable signal and the run stops.
 
+## Infrastructure and landing-page visit metrics
+
+The admin growth metrics read PostgreSQL only. They do not include crawler, queue, cache or AI-call
+volumes, or landing-page visit counts, which come from the analytics tables. `infrastructure`,
+`network_effects.landing_page_visits` and `network_effects.signup_visit_ratio` stay in the response
+as fixed deprecated fallbacks for released native clients ([parity matrix](../../requirements/CLIENT-PARITY-MATRIX.md)).
+
 ## MCP tool calls
 
 One HTTP request can carry several MCP messages, so the request-level usage row cannot name the tool,

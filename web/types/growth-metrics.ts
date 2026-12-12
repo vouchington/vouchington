@@ -43,8 +43,10 @@ export interface Engagement {
 export interface NetworkEffects {
   referral_coefficient: number
   topic_coverage_rate: number
+  // Deprecated: always 0; the dashboard does not show it.
   landing_page_visits: number
   new_signups: number
+  // Deprecated: always 0; the dashboard does not show it.
   signup_visit_ratio: number
 }
 
@@ -76,6 +78,7 @@ export interface GrowthMetrics {
   engagement: Engagement
   network_effects: NetworkEffects
   revenue: Revenue
+  // Deprecated: always all-null; the dashboard does not show it.
   infrastructure: InfrastructureMetrics
 }
 import type { ScaledMoneyAggregate } from '@ts-shared/money'

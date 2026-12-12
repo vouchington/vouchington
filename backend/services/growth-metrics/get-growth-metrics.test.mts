@@ -14,7 +14,6 @@ import { getContentProduction } from './get-content-production.mts'
 import { getEngagement } from './get-engagement.mts'
 import { getNetworkEffects } from './get-network-effects.mts'
 import { getRevenue } from './get-revenue.mts'
-import { getInfrastructureMetrics } from './get-infrastructure-metrics.mts'
 import type { GrowthMetrics, GrowthRange } from './types.mts'
 
 describe('getUserGrowth', () => {
@@ -148,7 +147,8 @@ describe('getNetworkEffects', () => {
     expect(result.referral_coefficient).toBeGreaterThanOrEqual(0)
     expect(result.topic_coverage_rate).toBeGreaterThanOrEqual(0)
     expect(result.topic_coverage_rate).toBeLessThanOrEqual(1)
-    expect(result.landing_page_visits).toBeGreaterThanOrEqual(0)
+    expect(result.landing_page_visits).toBe(0)
+    expect(result.signup_visit_ratio).toBe(0)
     expect(result.new_signups).toBeGreaterThanOrEqual(0)
   })
 })
@@ -177,38 +177,6 @@ describe('getRevenue', () => {
     }
     expect(result.churn_rate).toBeGreaterThanOrEqual(0)
     expect(result.churn_rate).toBeLessThanOrEqual(1)
-  })
-})
-
-describe('getInfrastructureMetrics', () => {
-  it('returns expected shape (null or number for each metric)', async () => {
-    const periodStart = new Date()
-    periodStart.setDate(periodStart.getDate() - 30)
-
-    // Explicitly stub the backend to 'disabled' for this test. query() in
-    // backend/data-stores/analytics/query.mts re-reads process.env.ANALYTICS_BACKEND on every
-    // call and short-circuits to [] only when it is not 'local' — without this stub, a
-    // suite/CI run with ANALYTICS_BACKEND=local would query the real analytics tables instead
-    // and this test's null-rate assertions would depend on the ambient environment.
-    vi.stubEnv('ANALYTICS_BACKEND', 'disabled')
-    try {
-      const result = await getInfrastructureMetrics('30d', periodStart)
-
-      const isNullOrNumber = (v: unknown) => v === null || typeof v === 'number'
-      expect(isNullOrNumber(result.crawler_success_rate)).toBe(true)
-      expect(isNullOrNumber(result.queue_throughput)).toBe(true)
-      expect(isNullOrNumber(result.cache_hit_rate)).toBe(true)
-      expect(isNullOrNumber(result.ai_token_usage)).toBe(true)
-
-      // With the backend forced to 'disabled', query() is a structural no-op returning [],
-      // which forces both rates to the "no data" -> null branch deterministically. When a row
-      // is actually present, the ratio bound is guaranteed by construction (success/hit counts
-      // are non-negative and never exceed total).
-      expect(result.crawler_success_rate).toBeNull()
-      expect(result.cache_hit_rate).toBeNull()
-    } finally {
-      vi.unstubAllEnvs()
-    }
   })
 })
 
@@ -251,7 +219,12 @@ describe('getGrowthMetrics', () => {
     expect(metrics).toHaveProperty('engagement')
     expect(metrics).toHaveProperty('network_effects')
     expect(metrics).toHaveProperty('revenue')
-    expect(metrics).toHaveProperty('infrastructure')
+    expect(metrics.infrastructure).toEqual({
+      crawler_success_rate: null,
+      queue_throughput: null,
+      cache_hit_rate: null,
+      ai_token_usage: null,
+    })
   })
 
   it('returns correct range for each valid range value', async () => {

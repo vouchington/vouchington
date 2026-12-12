@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
 import { KpiCards } from '../kpi-cards'
-import { InfrastructureMetricsPanel } from '../infrastructure-metrics'
 import { ContentProductionChart } from '../content-production-chart'
 import { ContentHealth } from '../content-health'
 import { UserGrowthChart } from '../user-growth-chart'
@@ -170,7 +169,6 @@ describe('growth metric formatting', () => {
     renderWithGermanLocale(
       <>
         <KpiCards metrics={metrics} />
-        <InfrastructureMetricsPanel infrastructure={metrics.infrastructure} />
         <NetworkEffectsCards networkEffects={metrics.network_effects} />
         <RevenueChart revenue={metrics.revenue} />
       </>,
@@ -178,7 +176,6 @@ describe('growth metric formatting', () => {
 
     expect(screen.getAllByText('1.234').length).toBeGreaterThan(3)
     expect(screen.getAllByText('1.234,00 $').length).toBeGreaterThan(1)
-    expect(screen.getByText('1.234.567')).toBeInTheDocument()
   })
 
   it('formats chart ticks and tooltips with the active UI locale', () => {

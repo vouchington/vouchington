@@ -295,6 +295,17 @@ content requires loading its eligible candidate page. Swift and .NET adoption of
 effective item cap is tracked in [clients #541](https://github.com/vouchington/vouchington-clients/issues/541);
 the candidate-picker row remains partial for both clients until that work has executable evidence.
 
+## Growth metrics deprecated fallbacks
+
+`GET /api/v1/growth-metrics` no longer computes crawler, queue, cache, AI-call or landing-page visit
+numbers; they moved to a Grafana dashboard over Athena. Released Swift and .NET clients still decode
+`infrastructure`, `network_effects.landing_page_visits` and `network_effects.signup_visit_ratio` as
+required fields, so the producer keeps them as fixed deprecated fallbacks: `infrastructure` with
+every field null, and both network-effects fields 0. The web dashboard does not read them. Remove
+them from the producer after the clients drop them
+([vouchington-clients#883](https://github.com/vouchington/vouchington-clients/issues/883), producer
+removal [#7912](https://github.com/vouchington/vouchington/issues/7912)).
+
 ## Landing page analytics identity
 
 Staff analytics reads identify a landing page by its owner's username and page slug. This matches

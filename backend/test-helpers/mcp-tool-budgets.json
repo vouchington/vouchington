@@ -1291,7 +1291,7 @@
       },
       "read_admin_metrics": {
         "measured": {
-          "list": 6187,
+          "list": 6411,
           "core": 1084
         },
         "max": {

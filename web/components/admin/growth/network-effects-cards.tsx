@@ -46,19 +46,9 @@ export function NetworkEffectsCards({ networkEffects }: Props) {
         sub={t('extracted.growth.networkEffectsCards.topicsWith5Reviews_6fcc37a6')}
       />
       <MetricRow
-        label={t('extracted.growth.networkEffectsCards.lpVisits_f4908098')}
-        value={formatNumber(networkEffects.landing_page_visits, uiLocale)}
-        sub={t('extracted.growth.networkEffectsCards.landingPageVisits_4b49f9c9')}
-      />
-      <MetricRow
         label={t('extracted.growth.networkEffectsCards.newSignups_e1f0e616')}
         value={formatNumber(networkEffects.new_signups, uiLocale)}
         sub={t('extracted.growth.networkEffectsCards.newUsersInPeriod_b69f0a8e')}
-      />
-      <MetricRow
-        label={t('extracted.growth.networkEffectsCards.newUsersLpVisit_05e9adc0')}
-        value={`${(networkEffects.signup_visit_ratio * 100).toFixed(1)}%`}
-        sub={t('extracted.growth.networkEffectsCards.globalNewUsersPerLpVisit_c3e9d25a')}
       />
     </div>
   )

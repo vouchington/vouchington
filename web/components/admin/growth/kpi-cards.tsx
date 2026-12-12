@@ -87,13 +87,6 @@ export function KpiCards({ metrics }: Props) {
           sub={t('extracted.growth.kpiCards.topics5Reviews_c0950965')}
         />
         <StatCard
-          label={t('extracted.growth.kpiCards.newUsersVisit_ec295d23')}
-          value={formatPercent(network_effects.signup_visit_ratio)}
-          sub={t('extracted.growth.kpiCards.lpvisitsLpVisits_e95f023b', {
-            lpVisits: formatNumber(network_effects.landing_page_visits, uiLocale),
-          })}
-        />
-        <StatCard
           label={t('extracted.growth.kpiCards.mrr_2e6aa59d')}
           value={formatScaledMoneyAggregateList(revenue.mrr_by_currency, uiLocale)}
         />
