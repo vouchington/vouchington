@@ -40,6 +40,14 @@ const mergeQueueWorkflowFixture = {
             ref: '${{ steps.merge-queue-range.outputs.head }}',
           },
         },
+        ...['image-filter', 'image-runtime'].map(id => ({
+          id,
+          uses: 'dorny/paths-filter@synthetic',
+          with: {
+            base: '${{ steps.merge-queue-range.outputs.combined-base }}',
+            ref: '${{ steps.merge-queue-range.outputs.head }}',
+          },
+        })),
       ],
     },
   },
@@ -110,7 +118,7 @@ describe('PR compare revision pairs', () => {
     ])
   })
 
-  it('pins one merge-queue range and reuses it for docs and both path filters', () => {
+  it('shares the queue head across test and image ranges', () => {
     const workflow = mergeQueueWorkflowFixture
     const steps = workflow.jobs?.['detect-changes']?.steps ?? []
     const range = steps.find(candidate => candidate.name === 'Resolve merge queue diff range')!
@@ -131,10 +139,12 @@ describe('PR compare revision pairs', () => {
     const filters = (steps as PathsFilterStep[]).filter(candidate =>
       candidate.uses?.startsWith('dorny/paths-filter@'),
     )
-    expect(filters).toHaveLength(2)
+    expect(filters).toHaveLength(4)
     for (const filter of filters) {
       expect(filter.with).toMatchObject({
-        base: '${{ steps.merge-queue-range.outputs.base }}',
+        base: filter.id?.startsWith('image-')
+          ? '${{ steps.merge-queue-range.outputs.combined-base }}'
+          : '${{ steps.merge-queue-range.outputs.base }}',
         ref: '${{ steps.merge-queue-range.outputs.head }}',
       })
     }

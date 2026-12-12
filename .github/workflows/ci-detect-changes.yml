@@ -86,15 +86,15 @@ jobs:
       web-integration: ${{ steps.refine-runtime-web.outputs.runtime-web-integration }}
       postgres-schema: ${{ steps.filter.outputs.postgres-schema }}
       ts-shared: ${{ steps.filter.outputs.ts-shared }}
-      workflow-action-changes: ${{ steps.image-filter.outputs.workflow-action-changes || steps.filter.outputs.workflow-action-changes }}
+      workflow-action-changes: ${{ steps.image-filter.outputs.workflow-action-changes == 'true' || steps.filter.outputs.workflow-action-changes == 'true' }}
       tooling: ${{ steps.filter.outputs.tooling }}
       cloudflare-worker: ${{ steps.filter.outputs.cloudflare-worker }}
       lambdas: ${{ steps.filter.outputs.lambdas }}
       explain-analyze: ${{ steps.areas.outputs.explain-analyze }}
       merge-queue-base: ${{ steps.merge-queue-range.outputs.base }}
-      build-backend: ${{ steps.image-runtime.outputs.runtime-build-backend || steps.refine-runtime-web.outputs.runtime-build-backend }}
+      build-backend: ${{ steps.image-runtime.outputs.runtime-build-backend == 'true' || steps.refine-runtime-web.outputs.runtime-build-backend == 'true' }}
       build-backend-infra: ${{ steps.filter.outputs.build-backend-infra }}
-      build-web: ${{ steps.image-runtime.outputs.runtime-build-web || steps.refine-runtime-web.outputs.runtime-build-web }}
+      build-web: ${{ steps.image-runtime.outputs.runtime-build-web == 'true' || steps.refine-runtime-web.outputs.runtime-build-web == 'true' }}
       build-web-infra: ${{ steps.filter.outputs.build-web-infra }}
       shell-scripts: ${{ steps.filter.outputs.shell-scripts }}
       portability: ${{ steps.filter.outputs.portability }}
