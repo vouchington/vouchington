@@ -13,7 +13,7 @@ export const AI_USAGE_GROWTH_POLICIES = [
 export const CLASSIFIER_GROWTH_POLICIES = [
   [
     'community_classifier_slots',
-    'One current allocation per community. Release or takeover removes it, and purging the community or membership cascades to the allocation.',
+    'One current allocation per community. Release or takeover removes it, and purging the community or user cascades to the allocation.',
   ],
   [
     'community_agent_prompt_slot_counts',

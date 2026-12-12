@@ -561,7 +561,7 @@
     "annotation": "readSlotInventory: entitlement",
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"],
     "maxCount": 2,
-    "reason": "The claim checks the paid entitlement in its transaction. The response rechecks after commit so an expired or replaced membership cannot appear to sponsor a community.",
+    "reason": "The claim checks the paid entitlement in its transaction. The response rechecks the current plan after commit so a replacement membership supplies the correct limit.",
     "permanent": true,
     "code": "backend/api/v1/communities/classifier-slot.mts:61-65"
   },
