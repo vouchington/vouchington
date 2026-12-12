@@ -92,7 +92,7 @@ For your first card, a no-annual-fee option is usually the right move. You can a
 
 This is where most "best first credit card" articles let you down. They recommend cards without acknowledging that approval isn't guaranteed — and that your odds depend on more than just your credit score.
 
-On Voucha, open the card’s topic page and choose Experiences. The summary counts reported outcomes, such as approvals and denials. It lists free-form reports separately. Those counts describe what people shared. They can’t tell you your own odds of approval.
+On Voucha, open the card’s topic page and choose Experiences. An approval could be for a new card or a higher credit limit. The summary combines these outcomes and lists free-form reports separately. It can’t tell you your odds of approval.
 
 Read individual reports for details. Did the applicant already bank with the issuer? How long had they been using credit? Look for circumstances close to yours.
 

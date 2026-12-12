@@ -23,13 +23,13 @@ Two kinds of posts do most of the work.
 - **Reviews** are written assessments with ratings.
 - **Experiences** are first-hand accounts of what happened. You can write in your own words or use a template when the topic offers one.
 
-Open **Experiences** on a topic page to see counts from recent public reports. For example, a card’s summary can show how many reports describe approvals or denials. It excludes pending outcomes and counts free-form reports separately. Read the individual reports for context, such as the credit limit someone received.
+Open **Experiences** on a topic page to see counts from recent public reports. On a card page, an approval can be for a new card or a credit limit increase. The summary excludes pending outcomes and counts free-form reports separately. Read the individual reports to see what each person requested.
 
 See [What is an experience?](./experiences-explained.md) and [Why You Can Trust Reviews on Voucha](./reviews-you-can-trust.md).
 
 ## Trust weighting
 
-Not every submission counts the same. A vote is weighted by who cast it. Account age, verified sign-in methods, identity verification and penalties for abuse all feed in. A day-old account carries little weight. See [How Trust Works on Voucha](./trust-signals-explained.md).
+Each report in the topic summary counts once. Votes have different weights depending on who cast them. Account age, verified sign-in methods, identity verification and penalties for abuse all feed in. A day-old account carries little weight. See [How Trust Works on Voucha](./trust-signals-explained.md).
 
 ## Where to sign up
 

@@ -36,7 +36,7 @@ Whether this is deliberate or simply the consequence of cost optimization and fe
 
 ## What Crowd-Sourced Failure Data Reveals
 
-Imagine structured experiences from thousands of appliance owners, each recording:
+Imagine a study that follows thousands of appliances. The fields and figures below illustrate how such a study could work. Voucha has no appliance template or lifespan calculator.
 
 | Field             | Type                 | What It Reveals                         |
 | ----------------- | -------------------- | --------------------------------------- |
@@ -59,7 +59,7 @@ Average and median lifespans by brand, within product categories:
 - "Brand X dishwashers have a median lifespan of 7.2 years across 340 experiences"
 - "Brand Y washing machines have a median lifespan of 5.8 years across 210 experiences"
 
-These numbers, backed by confidence intervals, give consumers something they've never had: comparative reliability data at the brand and model level.
+A study could report confidence intervals alongside these estimates to show how much uncertainty remains.
 
 ### Failure Mode Analysis
 
@@ -95,9 +95,9 @@ Survival analysis across thousands of experiences creates longevity curves — t
 
 This kind of visual, comparative data has never existed for consumer appliances. It's only possible with structured data collection at scale.
 
-## Why Structured Experiences Are Essential
+## What a Lifespan Study Needs
 
-Unstructured reviews don't support this analysis. "My dishwasher broke after 4 years, terrible quality" is an experience buried in free text. Structured experiences with typed fields — purchase date, failure date, failure component, repair outcome — feed directly into the aggregate calculations that produce longevity curves, failure mode analysis, and brand comparisons.
+“My dishwasher broke after four years” tells you how long one unit lasted. To compare brands and plot longevity curves, researchers would need consistent records of purchase dates, failure dates, failed parts and repair outcomes.
 
 Every experience matters. Even reporting that your appliance is still working fine after 6 years is valuable — survival analysis needs working units, not just failures, to calculate accurate rates.
 

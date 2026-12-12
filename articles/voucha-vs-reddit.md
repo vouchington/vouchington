@@ -34,7 +34,7 @@ Reddit's architecture — threads of unstructured text — creates hard limits o
 
 A Reddit comment might say, "Got approved for the CSP with a 740 score, 3 inquiries, $85k income." To count approvals across threads, you’d have to find those comments and tally them yourself.
 
-On Voucha, an applicant can record an approval using the card template. The topic summary counts reported outcomes and lists free-form experiences separately. You can read individual posts for details like recent inquiries.
+On Voucha, the topic summary counts approvals across different requests, including new cards and credit limit increases. It lists free-form reports separately. Open the posts to see what each person applied for and any details they shared about recent inquiries.
 
 ### Trust is a single number, not a signal
 

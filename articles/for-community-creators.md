@@ -68,7 +68,7 @@ Communities can still be archived through moderation, owner action, or policy en
 
 ## Why Build a Community Here
 
-Generic forum tools give you a space for people to talk. Voucha communities give you a space where the talking generates structured, trust-weighted intelligence that compounds over time.
+Members can share experiences alongside discussions and reviews. Readers can open the topic to compare reports from across communities.
 
 When a member posts a review inside your community, their trust score weighs their vote. A public experience can count toward its topic’s summary. When the community votes on posts, those votes carry weight in the wider ranking algorithms.
 

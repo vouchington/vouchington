@@ -52,7 +52,7 @@ Sub-ratings across 6 dimensions create a profile that's hard to fake at scale. A
 
 Most reviews are free text. "Great card, easy approval" cannot be verified, aggregated, or cross-referenced.
 
-On Voucha, an applicant can record an approval or denial with the card template or describe the experience in their own words. The topic summary counts outcomes and lists free-form reports separately.
+On Voucha, an applicant can record an approval or denial with the card template or describe the experience in their own words. The topic summary counts free-form reports separately. An approval could be for a new card or a credit limit increase.
 
 Read the posts behind those counts. An applicant who mentions a recent credit inquiry or an existing account with the issuer gives you context that a total alone can’t provide.
 

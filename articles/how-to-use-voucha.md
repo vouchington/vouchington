@@ -59,7 +59,7 @@ Reviews on Voucha are structurally different from what you'll find elsewhere. Ea
 
 An experience is a first-hand account of what happened. A review tells you what someone thinks. For example, an applicant might share how long a decision took, then write a review about whether the card is worth its fee.
 
-Open Experiences on a topic page. The summary counts outcomes such as approvals and denials. It leaves out pending results and counts free-form reports separately. Read the posts for details behind the numbers.
+Open Experiences on a topic page. The summary groups reports by outcome, so approvals for new cards and credit limit increases can appear in the same count. It leaves out pending results and counts free-form reports separately. Read the posts to see what each person tried.
 
 ## Step 7: Submit Your First Experience
 

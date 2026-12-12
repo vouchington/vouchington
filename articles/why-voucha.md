@@ -42,13 +42,13 @@ Voucha brings together three things that haven't existed on the same platform be
 
 People can describe an experience in their own words or use a template when the topic offers one. For a credit card application, for example, the applicant can record whether the issuer approved or denied it.
 
-Open Experiences on a topic page to see counts of reported outcomes. The summary excludes pending results and counts free-form reports separately.
+Open Experiences on a topic page to see counts of reported outcomes. A card’s approval count can include both new applications and requests for a higher limit. The summary excludes pending results and counts free-form reports separately.
 
 ### Trust that actually means something
 
 Voucha's trust system reflects how people actually decide who to believe. Votes on posts, reviews, experiences, and sources create layered signals that shape what you see and how it's weighted.
 
-This is fundamentally different from Reddit's karma, where upvotes on a meme count the same as upvotes on a careful product analysis. On Voucha, trust is built by category and by track record. A user who consistently submits accurate credit card data has earned credibility in that domain. Their contributions carry more weight in credit card results than a brand-new account's.
+You might give more credence to a contributor whose card reports you’ve found helpful in the past. Trust can affect vote weight, but the topic summary counts each included report once.
 
 ### Your friends' opinions, first
 

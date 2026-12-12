@@ -38,7 +38,7 @@ The project avoids CPU-intensive JavaScript packages where Rust alternatives exi
 
 Use `GET /api/v1/topics/:idOrSlug/experience-summary` to show reported outcomes for a topic. The response includes `experience_summary.outcome_counts` and `experience_summary.free_form_count`. Pending outcomes are excluded from the counts.
 
-For example, a card page can show how many reports describe approvals or denials. Label these as counts of reports. They don’t predict an individual applicant’s chances.
+For example, a card page can show how many reports have an approved or denied outcome. These counts combine every kind of attempt, including credit limit increases and retention calls, so don’t label them as application results. They don’t predict an individual applicant’s chances.
 
 ## RSS-First Architecture
 

@@ -86,14 +86,14 @@ Here's where churning gets interesting — and where many beginners make their f
 
 Credit card issuers change their rules constantly. Blog posts written 18 months ago may describe approval criteria, bonus amounts, or application rules that no longer apply. What matters is what's happening right now, to real applicants.
 
-This is where experiences come in. An experience is a report from someone who applied for a card — their credit score, number of recent accounts, income, and whether they were approved or denied. When you have hundreds or thousands of those reports together, patterns emerge that no single editorial review can match:
+An experience describes what someone tried and what happened. When you read individual card reports, look for these details.
 
-- What credit score ranges are actually getting approved for a given card
+- What the applicant shared about their credit history and recent inquiries
 - Whether a particular issuer is enforcing a rule strictly or loosely this month
 - How long it takes for bonuses to post after meeting the MSR
 - Whether retention offers are available and what they look like
 
-On Voucha, open Experiences on the card’s topic page. The summary counts reported outcomes and lists free-form reports separately. Read the individual accounts for context, such as recent inquiries. The counts can’t predict whether the issuer will approve you.
+On Voucha, open Experiences on the card’s topic page. An approval can refer to an application or a credit limit increase. The summary combines reports with the same outcome and counts free-form reports separately. It can’t predict whether the issuer will approve you.
 
 ## Getting Started
 

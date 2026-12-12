@@ -28,4 +28,6 @@ Leave out identifiers such as application reference numbers, account numbers, an
 
 Look for recent experiences with circumstances similar to yours. Different applicants may get different outcomes, and a small group of self-reported experiences can miss people who took a different path or chose to keep the result private.
 
+A topic summary counts reports by outcome. For example, a bank might approve a new card application or a request for a higher limit. Both count as approvals on the card’s topic page. Read each post to see what the person asked for.
+
 [Browse experiences](https://voucha.ai/experiences) to find first-hand accounts and guides for your topic.

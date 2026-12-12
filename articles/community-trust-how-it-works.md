@@ -20,7 +20,7 @@ Voucha applies trust across every surface:
 
 - **Posts** receive upvotes and downvotes
 - **Reviews** receive votes weighted by the voter's own trust score
-- **Experiences** carry contributor trust levels
+- **Experiences** count once each when included in a topic summary
 - **Domains** (news sources) accumulate community trust scores
 - **Users** build trust across every vertical they contribute to
 - **Feeds** (RSS sources) are trust-scored by the community
