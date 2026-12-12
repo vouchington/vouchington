@@ -67,7 +67,7 @@ async function cleanupDeferredPostVotePage(
        WHERE vote.post_id = candidate.post_id AND vote.id = candidate.id
          AND vote.user_id IS NOT DISTINCT FROM candidate.user_id AND candidate.superseded
          AND vote.ballot_retention_deferred_at IS NOT NULL AND ${due}
-       RETURNING vote.id, vote.score, vote.score_is_semantic
+       RETURNING vote.id, vote.score
      ), released AS (
        UPDATE post_votes vote SET ballot_retention_deferred_at = NULL
        FROM classified candidate

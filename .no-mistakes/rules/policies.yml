@@ -3377,7 +3377,6 @@
           - name: score
             type: smallint
           - name: score_is_neutral
-          - name: score_is_semantic
           - name: device_id
           - name: ip_address
           - name: session_id

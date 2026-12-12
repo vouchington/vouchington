@@ -87,7 +87,6 @@ export function createEntityVoteComments(config: VoteSchemaConfig): string {
     ...config.voteAdditionalColumnComments,
   }
   if (config.tracksNeutralScore) columns.score_is_neutral = 'Explicit neutral ballot provenance.'
-  if (config.tracksSemanticScore) columns.score_is_semantic = 'Explicit semantic ballot provenance.'
   return createTableComments(
     config.voteTable,
     `Append-only ballot events for ${config.entityTable}.`,

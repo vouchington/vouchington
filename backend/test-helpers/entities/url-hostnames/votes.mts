@@ -24,13 +24,11 @@ export async function setUrlHostnameVotes(
 export async function upsertHostnameVote(
   hostnameId: string,
   userId: string,
-  score: number,
+  score: number | null,
   id?: string,
-  scoreIsNeutral = false,
-  scoreIsSemantic = false,
 ): Promise<void> {
   await write(sql`/* upsertHostnameVote */
-    INSERT INTO hostname_votes (id, hostname_id, user_id, score, score_is_neutral, score_is_semantic)
-    VALUES (COALESCE(${id}::uuid, uuidv7()), ${hostnameId}, ${userId}, ${score}, ${scoreIsNeutral}, ${scoreIsSemantic})
+    INSERT INTO hostname_votes (id, hostname_id, user_id, score, score_is_neutral)
+    VALUES (COALESCE(${id}::uuid, uuidv7()), ${hostnameId}, ${userId}, ${score}, ${score === 0})
   `)
 }

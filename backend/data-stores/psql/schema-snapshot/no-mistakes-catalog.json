@@ -4769,11 +4769,11 @@
     "agent_moderation_votes": {
       "checkConstraints": {
         "agent_moderation_votes_score_check": {
-          "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
+          "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 1]))))",
           "validated": true
         },
         "chk_agent_moderation_votes_score_domain": {
-          "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
+          "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 1]))))",
           "validated": true
         }
       },
@@ -65387,10 +65387,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "chk_hostname_votes_score_is_semantic": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "hostname_votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR ((score >= '-2'::integer) AND (score <= 2))))",
           "validated": true
@@ -65406,7 +65402,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "device_id": {
           "collation": null,
@@ -65417,7 +65413,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "hostname_id": {
           "collation": null,
@@ -65450,7 +65446,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 6
         },
         "score": {
           "collation": null,
@@ -65474,17 +65470,6 @@
           "nullable": false,
           "ordinalPosition": 5
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic ballot provenance.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 6
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -65494,7 +65479,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "user_agent_string_id": {
           "collation": null,
@@ -65505,7 +65490,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "user_id": {
           "collation": null,
@@ -110751,10 +110736,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "chk_post_votes_score_is_semantic": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "post_votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR ((score >= '-2'::integer) AND (score <= 2))))",
           "validated": true
@@ -110781,7 +110762,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 15
+          "ordinalPosition": 14
         },
         "device_id": {
           "collation": null,
@@ -110792,7 +110773,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "id": {
           "collation": null,
@@ -110814,7 +110795,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "outbound_activitypub_distributed_at": {
           "collation": null,
@@ -110882,17 +110863,6 @@
           "nullable": false,
           "ordinalPosition": 9
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic ballot provenance.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 10
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -110902,7 +110872,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13
+          "ordinalPosition": 12
         },
         "user_agent_string_id": {
           "collation": null,
@@ -110913,7 +110883,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 14
+          "ordinalPosition": 13
         },
         "user_id": {
           "collation": null,
@@ -115885,10 +115855,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__post__category__topic__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__post__category__topic__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -115904,7 +115870,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -115915,7 +115881,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -115948,7 +115914,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -115972,17 +115938,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -115992,7 +115947,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -116014,7 +115969,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -116959,10 +116914,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__post__category__topic_alias__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__post__category__topic_alias__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -116978,7 +116929,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -116989,7 +116940,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -117022,7 +116973,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -117046,17 +116997,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -117066,7 +117006,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -117088,7 +117028,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -118874,10 +118814,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__post__related__post__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__post__related__post__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -118893,7 +118829,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -118904,7 +118840,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -118937,7 +118873,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -118961,17 +118897,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -118981,7 +118906,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -119003,7 +118928,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -120075,10 +120000,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__post__related__url__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__post__related__url__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -120094,7 +120015,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -120105,7 +120026,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -120138,7 +120059,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -120162,17 +120083,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -120182,7 +120092,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -120204,7 +120114,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -121456,10 +121366,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__rss_feed_item__category__topic__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__rss_feed_item__category__topic__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -121475,7 +121381,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -121486,7 +121392,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -121519,7 +121425,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -121543,17 +121449,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -121563,7 +121458,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -121585,7 +121480,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -122496,10 +122391,6 @@
         "relation__rss_feed_item__category__topic_alias__votes_check": {
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
-        },
-        "relation__rss_feed_item__category__topic_alias__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
         }
       },
       "columns": {
@@ -122512,7 +122403,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -122523,7 +122414,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -122556,7 +122447,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -122580,17 +122471,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -122600,7 +122480,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -122622,7 +122502,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -123534,10 +123414,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__topic__category__topic__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__topic__category__topic__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -123553,7 +123429,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -123564,7 +123440,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -123597,7 +123473,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -123621,17 +123497,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -123641,7 +123506,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -123663,7 +123528,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -124578,10 +124443,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__topic__faq__post__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__topic__faq__post__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -124597,7 +124458,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -124608,7 +124469,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -124641,7 +124502,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -124665,17 +124526,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -124685,7 +124535,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -124707,7 +124557,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -125655,10 +125505,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__topic__faq__url__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__topic__faq__url__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -125674,7 +125520,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -125685,7 +125531,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -125718,7 +125564,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -125742,17 +125588,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -125762,7 +125597,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -125784,7 +125619,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -126732,10 +126567,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__topic__guide__url__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__topic__guide__url__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -126751,7 +126582,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -126762,7 +126593,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -126795,7 +126626,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -126819,17 +126650,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -126839,7 +126659,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -126861,7 +126681,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -127809,10 +127629,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__topic__landing_page__url__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__topic__landing_page__url__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -127828,7 +127644,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -127839,7 +127655,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -127872,7 +127688,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -127896,17 +127712,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -127916,7 +127721,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -127938,7 +127743,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -129439,10 +129244,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__topic__publisher_type__topic__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__topic__publisher_type__topic__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -129458,7 +129259,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -129469,7 +129270,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -129502,7 +129303,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -129526,17 +129327,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -129546,7 +129336,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -129568,7 +129358,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -130483,10 +130273,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__topic__related__post__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__topic__related__post__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -130502,7 +130288,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -130513,7 +130299,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -130546,7 +130332,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -130570,17 +130356,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -130590,7 +130365,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -130612,7 +130387,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -131527,10 +131302,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__topic__related__topic__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__topic__related__topic__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -131546,7 +131317,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -131557,7 +131328,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -131590,7 +131361,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -131614,17 +131385,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -131634,7 +131394,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -131656,7 +131416,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -132604,10 +132364,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__topic__related__url__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__topic__related__url__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -132623,7 +132379,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -132634,7 +132390,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -132667,7 +132423,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -132691,17 +132447,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -132711,7 +132456,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -132733,7 +132478,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -133681,10 +133426,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__topic__terms_of_service__url__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__topic__terms_of_service__url__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -133700,7 +133441,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -133711,7 +133452,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -133744,7 +133485,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -133768,17 +133509,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -133788,7 +133518,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -133810,7 +133540,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -135590,10 +135320,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "relation__user__category__topic__votes_check1": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "relation__user__category__topic__votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR (score = ANY (ARRAY['-1'::integer, 0, 1]))))",
           "validated": true
@@ -135609,7 +135335,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 11
         },
         "device_id": {
           "collation": null,
@@ -135620,7 +135346,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "entity_relation_id": {
           "collation": null,
@@ -135653,7 +135379,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "score": {
           "collation": null,
@@ -135677,17 +135403,6 @@
           "nullable": false,
           "ordinalPosition": 6
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic score provenance; binary relation vote producers leave this false.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -135697,7 +135412,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "subject_id": {
           "collation": null,
@@ -135719,7 +135434,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "user_id": {
           "collation": null,
@@ -152996,10 +152711,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "chk_rss_feed_item_votes_score_is_semantic": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "rss_feed_item_votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR ((score >= '-2'::integer) AND (score <= 2))))",
           "validated": true
@@ -153015,7 +152726,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "device_id": {
           "collation": null,
@@ -153026,7 +152737,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "id": {
           "collation": null,
@@ -153048,7 +152759,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 6
         },
         "rss_feed_item_id": {
           "collation": null,
@@ -153083,17 +152794,6 @@
           "nullable": false,
           "ordinalPosition": 5
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic ballot provenance.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 6
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -153103,7 +152803,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "user_agent_string_id": {
           "collation": null,
@@ -153114,7 +152814,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "user_id": {
           "collation": null,
@@ -161126,7 +160826,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "cursor_topic_vote_id": {
           "collation": null,
@@ -161170,7 +160870,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "topic_vote_score": {
           "collation": null,
@@ -161193,17 +160893,6 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 6
-        },
-        "topic_vote_score_is_semantic": {
-          "collation": null,
-          "comment": "Whether the latest score uses semantic policy.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7
         },
         "user_id": {
           "collation": null,
@@ -168265,10 +167954,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "chk_topic_votes_score_is_semantic": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "topic_votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR ((score >= '-2'::integer) AND (score <= 2))))",
           "validated": true
@@ -168284,7 +167969,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "device_id": {
           "collation": null,
@@ -168295,7 +167980,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "id": {
           "collation": null,
@@ -168317,7 +168002,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 6
         },
         "score": {
           "collation": null,
@@ -168341,17 +168026,6 @@
           "nullable": false,
           "ordinalPosition": 5
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic ballot provenance.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 6
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -168361,7 +168035,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "topic_id": {
           "collation": null,
@@ -168383,7 +168057,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "user_id": {
           "collation": null,
@@ -185393,10 +185067,6 @@
           "definition": "CHECK (((NOT score_is_neutral) OR (NOT (score IS DISTINCT FROM 0))))",
           "validated": true
         },
-        "chk_user_vouch_votes_score_is_semantic": {
-          "definition": "CHECK (((NOT score_is_semantic) OR (score IS NOT NULL)))",
-          "validated": true
-        },
         "user_vouch_votes_score_check": {
           "definition": "CHECK (((score IS NULL) OR ((score >= '-2'::integer) AND (score <= 2))))",
           "validated": true
@@ -185412,7 +185082,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 10
         },
         "device_id": {
           "collation": null,
@@ -185423,7 +185093,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "id": {
           "collation": null,
@@ -185445,7 +185115,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 6
         },
         "score": {
           "collation": null,
@@ -185469,17 +185139,6 @@
           "nullable": false,
           "ordinalPosition": 5
         },
-        "score_is_semantic": {
-          "collation": null,
-          "comment": "Explicit semantic ballot provenance.",
-          "dataType": "boolean",
-          "defaultExpression": "false",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 6
-        },
         "session_id": {
           "collation": null,
           "comment": "Opaque client session token with no durable owner row.",
@@ -185489,7 +185148,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "target_user_id": {
           "collation": null,
@@ -185511,7 +185170,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         },
         "user_id": {
           "collation": null,

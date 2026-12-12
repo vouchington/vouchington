@@ -7,6 +7,5 @@ export const RSS_FEED_ITEM_ELECTION_CONFIG: EntityElectionConfig = {
   entityType: 'rss_feed_item_election',
   deletedAtFilter: true,
   tracksNeutralScore: true,
-  tracksSemanticScore: true,
   votePolicy: 'sentiment',
 }

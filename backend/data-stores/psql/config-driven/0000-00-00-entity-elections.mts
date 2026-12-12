@@ -4,10 +4,7 @@ import {
   createVoteIndexesSql,
   createEntityVoteComments,
 } from './utils/election-vote-table-sql.mts'
-import {
-  neutralScoreProvenanceColumnSql,
-  semanticScoreProvenanceColumnSql,
-} from './utils/neutral-score-provenance-schema.mts'
+import { neutralScoreProvenanceColumnSql } from './utils/neutral-score-provenance-schema.mts'
 /** loaded by path by the config-driven migration runner */
 export default function generateEntityElectionSchemaSql(): string {
   return VOTE_SCHEMA_CONFIGS.map(createVoteSchemaSql).join('\n\n')
@@ -90,11 +87,9 @@ function createVoteTableSql(config: VoteSchemaConfig): string {
   PRIMARY KEY (${config.entityIdColumn}, id),
   score SMALLINT,
   ${neutralScoreProvenanceColumnSql(config.tracksNeutralScore)}
-  ${semanticScoreProvenanceColumnSql(config.tracksSemanticScore)}
   ${config.voteScoreConstraint ?? 'CHECK (score IS NULL OR score BETWEEN -2 AND 2)'},
   CONSTRAINT chk_${config.voteTable}_score_domain ${config.voteScoreConstraint ?? 'CHECK (score IS NULL OR score BETWEEN -2 AND 2)'},
   ${config.tracksNeutralScore ? `CONSTRAINT chk_${config.voteTable}_score_is_neutral CHECK (NOT score_is_neutral OR score IS NOT DISTINCT FROM 0),` : ''}
-  ${config.tracksSemanticScore ? `CONSTRAINT chk_${config.voteTable}_score_is_semantic CHECK (NOT score_is_semantic OR score IS NOT NULL),` : ''}
   ip_address INET,
   device_id UUID,
   session_id UUID,

@@ -7,7 +7,6 @@ export const TOPIC_ELECTION_CONFIG: EntityElectionConfig = {
   entityType: 'topic_election',
   deletedAtFilter: true,
   tracksNeutralScore: true,
-  tracksSemanticScore: true,
   rejectsPlatformAccountVotes: true,
   votePolicy: 'sentiment',
 }

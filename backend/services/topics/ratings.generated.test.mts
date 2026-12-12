@@ -193,10 +193,10 @@ describe('ratings.generated', () => {
       expect(stats!.ratings__score__4).toBe(1)
     })
 
-    it('excludes legacy Clear zero votes while retaining explicit Neutral votes', async () => {
+    it('excludes Clear votes while retaining explicit Neutral votes', async () => {
       const random = randomUUID()
       const creator = await createTestUser({ username: `rating-zero-creator-${random}` })
-      const legacyVoter = await createTestUser({ username: `rating-zero-legacy-${random}` })
+      const clearedVoter = await createTestUser({ username: `rating-zero-cleared-${random}` })
       const neutralVoter = await createTestUser({ username: `rating-zero-neutral-${random}` })
       const topicId = await insertTestTopic({
         name: `Rating zero provenance ${random}`,
@@ -204,8 +204,8 @@ describe('ratings.generated', () => {
         createdById: creator!.id,
       })
 
-      await insertTopicElectionVote(legacyVoter!.id, topicId, 0)
-      await insertTopicElectionVote(neutralVoter!.id, topicId, 0, undefined, true)
+      await insertTopicElectionVote(clearedVoter!.id, topicId, null)
+      await insertTopicElectionVote(neutralVoter!.id, topicId, 0)
       await updateTopicRatingStats(topicId)
 
       const stats = await getTopicRatingStats(topicId)

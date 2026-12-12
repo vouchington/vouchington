@@ -67,7 +67,7 @@ describe('post vote ActivityPub identities', () => {
 
   it('preserves an unknown legacy Like identity and quietly skips its Undo', async () => {
     const post = await createTestPost({ user: voter })
-    await insertPostElectionVote(voter.id, post.id, 1, undefined, false, true)
+    await insertPostElectionVote(voter.id, post.id, 1)
 
     const [repeatedLike] = await upsertPostElectionVotes(voter.id, [
       { entityId: post.id, score: 1 },

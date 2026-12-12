@@ -141,7 +141,7 @@ describe('vote stats snapshot ordering', () => {
     await expect(
       updateElectionStatsIfChanged(POST_ELECTION_CONFIG, postId, weighted),
     ).resolves.toBeDefined()
-    expect(weighted.votes_score_up).toBe(4)
+    expect(weighted.votes_score_up).toBe(2)
 
     await hardDeleteTestUser(voter.id)
     const deleted = await aggregateElectionVoteStatsFromReplica(POST_ELECTION_CONFIG, postId)

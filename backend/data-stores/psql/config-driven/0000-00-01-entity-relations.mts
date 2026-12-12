@@ -126,7 +126,6 @@ function createEntityRelationVoteTable(metadata: EntityRelationMetadata): string
   id UUID DEFAULT uuidv7() NOT NULL,
   score SMALLINT ${getElectionConstraintClause(voteTable, ['score'], 'chk')}CHECK (score IS NULL OR score IN (-1, 0, 1)),
   score_is_neutral BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT score_is_neutral OR score IS NOT DISTINCT FROM 0),
-  score_is_semantic BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT score_is_semantic OR score IS NOT NULL),
   ip_address INET,
   device_id UUID,
   session_id UUID,
@@ -146,7 +145,6 @@ ON ${voteTable} (user_id, id);
 COMMENT ON COLUMN ${voteTable}.user_id IS 'User who cast this concrete relation ballot event.';
 COMMENT ON TABLE ${voteTable} IS 'Append-only votes for the concrete ${metadata.table_name} elected relation.';
 COMMENT ON COLUMN ${voteTable}.score_is_neutral IS 'Explicit neutral provenance; binary relation vote producers leave this false.';
-COMMENT ON COLUMN ${voteTable}.score_is_semantic IS 'Explicit semantic score provenance; binary relation vote producers leave this false.';
 COMMENT ON COLUMN ${voteTable}.score IS 'Binary relation ballot or retained clear event; nullable events clear the current ballot.';
 COMMENT ON COLUMN ${voteTable}.ip_address IS 'Audit IP address captured with this ballot event.';
 COMMENT ON COLUMN ${voteTable}.device_id IS 'Opaque client device token with no durable owner row.';
