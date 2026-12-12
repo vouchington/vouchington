@@ -1,4 +1,5 @@
 import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
+import { isPricedModel } from './pricing.mts'
 import { VertexAuthenticationError, vertexRequest } from '@modules/vertex'
 import {
   isAmbiguousBilledHttpStatus,
@@ -8,8 +9,13 @@ import {
 
 export type GeminiClient = (model: string, body: unknown, signal?: AbortSignal) => Promise<unknown>
 
-export const vertexGeminiClient: GeminiClient = (model, body, signal) =>
-  generateContent(model, body, signal, null)
+export const vertexGeminiClient: GeminiClient = async (model, body, signal) => {
+  if (!isPricedModel('gemini', model))
+    throw new ModelProviderError('unsupported-parameter', 'Model unavailable on Vertex US.', {
+      retryClass: 'permanent',
+    })
+  return generateContent(model, body, signal, null)
+}
 
 /** The key lives only in this caller's closure. Never fall back to the platform account. */
 export function createGeminiApiClient(apiKey: string): GeminiClient {

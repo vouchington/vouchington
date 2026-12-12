@@ -20,6 +20,9 @@ describe('describeInvalidModelSelection', () => {
   })
 
   it('rejects an unknown provider, a model of the other provider and an unpriced model', () => {
+    expect(describeInvalidModelSelection('gemini', 'gemini-3.1-pro-preview')).toMatch(
+      /priced gemini/,
+    )
     expect(describeInvalidModelSelection('google', 'gemini')).toMatch(/provider must be one of/)
     expect(describeInvalidModelSelection('anthropic', 'gpt-6-luna')).toMatch(
       /priced anthropic model/,

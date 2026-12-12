@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
+import { generateJson } from './generate.mts'
 import { createGeminiApiClient, vertexGeminiClient } from './google-client.mts'
 
-const model = 'synthetic-model'
+const model = 'gemini-3.5-flash'
 const body = { contents: [{ role: 'user', parts: [{ text: 'hello' }] }] }
 const apiOrigin = 'https://generativelanguage.googleapis.com'
-const apiPath = '/v1beta/models/synthetic-model:generateContent'
+const apiPath = '/v1beta/models/gemini-3.5-flash:generateContent'
 
 describe('Gemini HTTP transport', () => {
   it('sends platform calls to Vertex US with the federated bearer token', async () => {
@@ -14,7 +15,7 @@ describe('Gemini HTTP transport', () => {
       .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({
         method: 'POST',
-        path: '/v1/projects/synthetic-project/locations/us/publishers/google/models/synthetic-model:generateContent',
+        path: '/v1/projects/synthetic-project/locations/us/publishers/google/models/gemini-3.5-flash:generateContent',
         body: JSON.stringify(body),
         headers: { authorization: 'Bearer synthetic-vertex-token' },
       })
@@ -41,6 +42,47 @@ describe('Gemini HTTP transport', () => {
     const client = createGeminiApiClient('synthetic-key')
     await expect(fixture.run(() => client(model, body))).resolves.toEqual({ responseId: 'byo' })
     fixture.agent.assertNoPendingInterceptors()
+  })
+
+  it('sends a keyed Pro request to the Gemini API and records its tier', async () => {
+    const fixture = createVertexHttpFixture({ authenticationResponses: false })
+    const pro = 'gemini-3.1-pro-preview'
+    fixture.agent
+      .get(apiOrigin)
+      .intercept({
+        method: 'POST',
+        path: `/v1beta/models/${pro}:generateContent`,
+        headers: { 'x-goog-api-key': 'synthetic-key' },
+      })
+      .reply(200, {
+        responseId: 'pro',
+        modelVersion: pro,
+        usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 1 },
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '1' }] } }],
+      })
+    const result = await fixture.run(() =>
+      generateJson(
+        { provider: 'gemini', model: pro },
+        {
+          input: 'One',
+          instructions: 'Return an integer.',
+          schema: { type: 'integer' },
+          schemaName: 'number',
+          parse: value => value,
+          maxOutputTokens: 32,
+        },
+        { geminiApiKey: 'synthetic-key' },
+      ),
+    )
+    expect(result).toMatchObject({ output: 1, model: pro, serviceTier: 'gemini-api' })
+    fixture.agent.assertNoPendingInterceptors()
+  })
+
+  it('keeps Pro off the platform even for a direct client call', async () => {
+    await expect(vertexGeminiClient('gemini-3.1-pro-preview', body)).rejects.toMatchObject({
+      code: 'unsupported-parameter',
+      ambiguousBilled: false,
+    })
   })
 
   it('rejects missing credentials before any billed call', async () => {

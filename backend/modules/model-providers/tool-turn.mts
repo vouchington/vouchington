@@ -34,7 +34,8 @@ export async function generateToolTurn(
   request: ToolTurnRequest,
   options: GenerateToolTurnOptions = {},
 ): Promise<ToolTurnResult> {
-  assertSupportedRequest(selection, {})
+  const userKey = options.geminiApiKey !== undefined
+  assertSupportedRequest(selection, {}, userKey)
   if (selection.provider === 'gemini') {
     return callGeminiToolTurn(
       options.deps?.geminiClient ??
@@ -43,6 +44,7 @@ export async function generateToolTurn(
           : createGeminiApiClient(options.geminiApiKey)),
       selection.model,
       request,
+      userKey ? 'gemini-api' : 'standard',
       options.signal,
     )
   }
