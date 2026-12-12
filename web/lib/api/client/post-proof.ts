@@ -1,6 +1,7 @@
 'use client'
 
 import { clientApi } from './instance'
+import { validateProofFile } from './post-proof-file'
 import { authRecoveryFetch } from './auth-recovery-fetch'
 import { ApiError, parseErrorResponseBody } from '@vouchington/api-client'
 
@@ -19,10 +20,8 @@ export function getPostProof(postId: string, signal?: AbortSignal) {
 }
 
 export async function uploadPostProof(postId: string, file: File) {
-  if (file.size === 0 || file.size > 1024 * 1024)
-    throw new Error('Choose a file no larger than 1 MiB.')
-  if (!['image/png', 'image/jpeg', 'application/pdf'].includes(file.type))
-    throw new Error('Choose a PNG, JPEG, or PDF file.')
+  const problem = validateProofFile(file)
+  if (problem) throw new Error(`Proof file rejected: ${problem}`)
   const bytes = new Uint8Array(await file.arrayBuffer())
   let binary = ''
   for (const byte of bytes) binary += String.fromCharCode(byte)
