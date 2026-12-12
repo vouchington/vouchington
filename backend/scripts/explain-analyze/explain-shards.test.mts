@@ -73,7 +73,7 @@ describe('composeShardScenarioIds', () => {
       for (const domain of ORDINARY_SHARD_DOMAINS[shard]) {
         const ids = DOMAIN_SCENARIO_IDS[domain]
         expect(ids.length).toBeGreaterThan(0)
-        expect(required).toEqual(expect.arrayContaining(ids))
+        expect(required).toEqual(expect.arrayContaining([...ids]))
       }
     }
     expect(new Set(EXPLAIN_SCENARIO_MANIFEST).size).toBe(EXPLAIN_SCENARIO_MANIFEST.length)

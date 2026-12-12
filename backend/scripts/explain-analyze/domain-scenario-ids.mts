@@ -1,4 +1,3 @@
-import type { ExplainDomain } from './explain-shards.mts'
 import { INGESTION_CRAWL_SCENARIO_IDS } from './scenario-manifest-ingestion-crawl.mts'
 import { FEEDS_FOLLOWS_SCENARIO_IDS } from './scenario-manifest-feeds-follows.mts'
 import { SEARCH_ENTITIES_SCENARIO_IDS } from './scenario-manifest-search-entities.mts'
@@ -23,7 +22,7 @@ import { AFTER_TOPICS_SCENARIO_IDS } from './scenario-manifest-after-topics.mts'
 import { EMBEDDINGS_PAYMENTS_SCENARIO_IDS } from './scenario-manifest-embeddings-payments.mts'
 import { CAPACITY_AUDIT_SCENARIO_IDS } from './scenario-manifest-capacity-audit.mts'
 
-export const DOMAIN_SCENARIO_IDS: Readonly<Record<ExplainDomain, readonly string[]>> = {
+export const DOMAIN_SCENARIO_IDS = {
   'ingestion-crawl': INGESTION_CRAWL_SCENARIO_IDS,
   'feeds-follows': FEEDS_FOLLOWS_SCENARIO_IDS,
   'search-entities': SEARCH_ENTITIES_SCENARIO_IDS,
@@ -47,4 +46,4 @@ export const DOMAIN_SCENARIO_IDS: Readonly<Record<ExplainDomain, readonly string
   'after-topics': AFTER_TOPICS_SCENARIO_IDS,
   'embeddings-payments': EMBEDDINGS_PAYMENTS_SCENARIO_IDS,
   'capacity-audit': CAPACITY_AUDIT_SCENARIO_IDS,
-}
+} as const
