@@ -74,13 +74,13 @@ describe('entity-relations guard registries', () => {
     registry.registerBlockedHostnameGuard(async (...args) => {
       firstCalls.push(args)
     })
-    await registry.getRegisteredBlockedHostnameGuard()(['url-1'], 'user-1')
+    await registry.getRegisteredBlockedHostnameGuard()(['url-1'])
     registry.registerBlockedHostnameGuard(async (...args) => {
       replacementCalls.push(args)
     })
-    await registry.getRegisteredBlockedHostnameGuard()(['url-2'], null)
-    expect(firstCalls).toEqual([[['url-1'], 'user-1']])
-    expect(replacementCalls).toEqual([[['url-2'], null]])
+    await registry.getRegisteredBlockedHostnameGuard()(['url-2'])
+    expect(firstCalls).toEqual([[['url-1']]])
+    expect(replacementCalls).toEqual([[['url-2']]])
     expectCodedError(
       () => createBlockedHostnameGuardRegistry().getRegisteredBlockedHostnameGuard(),
       ENTITY_RELATION_BLOCKED_HOSTNAME_GUARD_UNREGISTERED,
@@ -138,14 +138,14 @@ describe('entity-relations guard registries', () => {
     registry.registerReferralLinkGuard(async (...args) => {
       firstCalls.push(args)
     })
-    await registry.getRegisteredReferralLinkGuard()(['url-1'], 'user-1', options)
+    await registry.getRegisteredReferralLinkGuard()(['url-1'], options)
     registry.registerReferralLinkGuard(async (...args) => {
       replacementCalls.push(args)
     })
-    await registry.getRegisteredReferralLinkGuard()(['url-2'], null)
-    expect(firstCalls).toEqual([[['url-1'], 'user-1', options]])
-    expect(firstCalls[0]?.[2]).toBe(options)
-    expect(replacementCalls).toEqual([[['url-2'], null]])
+    await registry.getRegisteredReferralLinkGuard()(['url-2'])
+    expect(firstCalls).toEqual([[['url-1'], options]])
+    expect(firstCalls[0]?.[1]).toBe(options)
+    expect(replacementCalls).toEqual([[['url-2']]])
     expectCodedError(
       () => createReferralLinkGuardRegistry().getRegisteredReferralLinkGuard(),
       ENTITY_RELATION_REFERRAL_LINK_GUARD_UNREGISTERED,

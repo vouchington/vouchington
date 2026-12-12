@@ -1,11 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import type { TransactionQuery } from '@data-stores/psql/types'
-import {
-  beginTransaction,
-  createTestUser,
-  getTestPenaltiesByHostnameId,
-  insertTestUrlHostname,
-} from '@voucha/test-helpers'
+import { beginTransaction, createTestUser, insertTestUrlHostname } from '@voucha/test-helpers'
 import { describe, expect, it } from 'vitest'
 import { blockHostname } from './block-hostname.mts'
 import {
@@ -15,15 +10,11 @@ import {
 import { advanceHostnameBlockCleanupProgress } from './cleanup-operation-progress.mts'
 import { projectNextHostnameBlockSubdomainPage } from './cleanup-subdomains.mts'
 import { lockHostnameBlockSubdomainCandidatePage } from './lock-subdomain-candidate-page.mts'
-import { insertVoteWeightPenalty } from '@services/vote-integrity/insert-vote-weight-penalty'
 
 describe('hostname block lock ordering', () => {
-  it('preserves the root and penalty provenance during repeat admission', async () => {
-    const [administrator, creator] = await Promise.all([
-      createTestUser({ administrator: true }),
-      createTestUser({ username: `hostname-lock-creator-${randomToken()}` }),
-    ])
-    const hostnameId = await insertTestUrlHostname({ hostname: randomHostname('penalty-fk') })
+  it('preserves the root during repeat admission', async () => {
+    const administrator = await createTestUser({ administrator: true })
+    const hostnameId = await insertTestUrlHostname({ hostname: randomHostname('repeat-admission') })
     const admission = await blockHostname(administrator.id, hostnameId)
 
     await using cleanupTransaction = await beginTransaction()
@@ -48,22 +39,10 @@ describe('hostname block lock ordering', () => {
     await expect(
       advanceHostnameBlockCleanupProgress(cleanupTransaction, admission.operation_id, 0),
     ).resolves.toMatchObject({ progress: 1 })
-    await expect(
-      insertVoteWeightPenalty({
-        userIds: [creator.id],
-        reason: 'blocked_hostname',
-        sourceHostnameId: hostnameId,
-        sourceHostnameBlockId: admission.operation_id,
-        createdById: administrator.id,
-        enqueueRecalculation: false,
-        query: cleanupTransaction,
-      }),
-    ).resolves.toEqual([creator.id])
     await cleanupTransaction.commit()
 
     await expect(repeatedBlock).resolves.toEqual(admission)
     await blockTransaction.commit()
-    await expect(getTestPenaltiesByHostnameId(hostnameId)).resolves.toHaveLength(1)
   })
 
   it('preserves cleanup ownership when a direct child block overlaps projection', async () => {

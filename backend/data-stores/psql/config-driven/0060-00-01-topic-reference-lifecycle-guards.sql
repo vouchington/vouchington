@@ -174,7 +174,7 @@ BEGIN
       ])
       AND source.relname <> ALL(ARRAY[
         'admin_import_rows', 'fediverse_instance_integration_changes', 'moderator_actions',
-        'review_disputes', 'topic_revisions', 'user_import_requests', 'vote_integrity_flags',
+        'review_disputes', 'topic_revisions', 'user_import_requests',
         'image_surface_placements', 'topic_classifier_results',
         'topic_metrics', 'gemini_embedding_batch_entities',
         'classifier_run_candidates', 'post_autotagger_result_topics',
@@ -245,7 +245,6 @@ COMMENT ON FUNCTION fn_ensure_topic_merge_relation_child_not_reserved() IS
 DO $$
 DECLARE
   parent RECORD;
-  flag_trigger_name TEXT;
 BEGIN
   FOR parent IN
     SELECT relation.relname AS table_name,
@@ -263,9 +262,6 @@ BEGIN
   LOOP
     EXECUTE format('CREATE OR REPLACE TRIGGER trigger_topic_merge_relation_vote_reservation BEFORE INSERT OR UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION fn_ensure_topic_merge_relation_child_not_reserved(%L, %L, %L, %L)',
       parent.table_name || '__votes', parent.table_name, 'subject_id', 'entity_relation_id', parent.topic_columns);
-    flag_trigger_name := 'trigger_topic_merge_flag_' || substr(md5(parent.table_name), 1, 16);
-    EXECUTE format('CREATE OR REPLACE TRIGGER %I BEFORE INSERT OR UPDATE OR DELETE ON vote_integrity_flags FOR EACH ROW EXECUTE FUNCTION fn_ensure_topic_merge_relation_child_not_reserved(%L, %L, %L, %L)',
-      flag_trigger_name, parent.table_name, parent.table_name || '_subject_id', parent.table_name || '_id', parent.topic_columns);
   END LOOP;
 END;
 $$;

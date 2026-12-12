@@ -61,11 +61,6 @@ export async function getModerationCleanupCandidates(
         SELECT id FROM report_abuse_penalties WHERE id > ${after} AND id < ${upperId}
         ORDER BY id LIMIT ${limit}`))
       break
-    case 'vote_penalties':
-      ;({ rows } = await query<{ id: string }>(sql`/* moderationCleanupCandidates:votePenalties */
-        SELECT id FROM vote_weight_penalties WHERE id > ${after} AND id < ${upperId}
-        ORDER BY id LIMIT ${limit}`))
-      break
     case 'warnings':
       // lock-reason: prevents: deleting a warning with a newly filed appeal or notification; writers: insertModerationAppeal (moderation_appeals), createUserWarningNotification (notifications).
       ;({ rows } = await query<{ id: string }>(sql`/* moderationCleanupCandidates:warnings */

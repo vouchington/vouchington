@@ -124,7 +124,6 @@ async function captureClusterIndicators(
         relation: 'post_moderation_dispositions',
         max: 2 * counts.version_rows,
       },
-      { kind: 'maxProcessedRows', relation: 'vote_integrity_flags', max: counts.pending_flags },
     ],
   })
   await runAndCapture(
@@ -133,12 +132,12 @@ async function captureClusterIndicators(
       const results = await selectPostIndicators(postIds.map(postCluster), { query: transaction })
       const liveIds = postIds.slice(0, -1)
       assert.deepEqual([...results.keys()].toSorted(), liveIds)
-      for (const [i, id] of liveIds.entries()) {
+      for (const id of liveIds) {
         assert.deepEqual(results.get(id), {
           indicators: {
             content_hash_duplicate: true,
             embeddings_similarity: false,
-            velocity_spike: i % 2 === 0,
+            velocity_spike: false,
           },
           contentHashHex: SIDECAR_HASH.toString('hex'),
         })

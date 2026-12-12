@@ -717,8 +717,8 @@
     "community_moderation": {
       "read_community_moderation": {
         "measured": {
-          "list": 44152,
-          "core": 7850
+          "list": 43688,
+          "core": 7726
         },
         "max": {
           "list": 45000,
@@ -1031,8 +1031,8 @@
       },
       "search_moderator_actions": {
         "measured": {
-          "list": 2709,
-          "core": 1768
+          "list": 2585,
+          "core": 1644
         },
         "max": {
           "list": 3000,
@@ -1171,42 +1171,32 @@
       },
       "review_integrity_flag": {
         "measured": {
-          "list": 3385,
-          "core": 696
+          "list": 1966,
+          "core": 468
         },
         "max": {
-          "list": 4000,
+          "list": 2000,
           "core": 1000
         }
       },
       "apply_integrity_penalty": {
         "measured": {
-          "list": 3724,
-          "core": 713
+          "list": 2202,
+          "core": 446
         },
         "max": {
-          "list": 4000,
+          "list": 3000,
           "core": 1000
         }
       },
       "lift_integrity_penalty": {
         "measured": {
-          "list": 4495,
-          "core": 868
+          "list": 2543,
+          "core": 537
         },
         "max": {
-          "list": 5000,
+          "list": 3000,
           "core": 1000
-        }
-      },
-      "read_vote_integrity": {
-        "measured": {
-          "list": 5685,
-          "core": 1203
-        },
-        "max": {
-          "list": 6000,
-          "core": 2000
         }
       },
       "configure_agent_moderation_vote": {

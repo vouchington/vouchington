@@ -13,7 +13,7 @@ const penalty: IntegrityPenaltyRecord = {
   revoker_username: null,
   revoker_display_name: null,
   source_flag_type: null,
-  reason: 'voting_ring',
+  reason: 'mass_report_campaign',
   source_flag_id: 'storybook-flag',
   created_by_id: 'storybook-admin',
   revoked_at: null,
@@ -31,16 +31,14 @@ type Story = StoryObj<typeof meta>
 
 export const ActivePenalty: Story = {
   args: {
-    domain: 'vote',
-    endpoint: '/api/v1/vote-integrity/penalties',
-    flagsPath: '/vote-integrity/flags',
+    endpoint: '/api/v1/report-integrity/penalties',
+    flagsPath: '/report-integrity/flags',
     initialData: {
       results: [penalty],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
     },
     initialStatus: 'active',
-    multiplier: () => '0.25×',
-    penaltiesPath: '/vote-integrity/penalties',
+    penaltiesPath: '/report-integrity/penalties',
     getById: async () => ({ penalty }),
     revoke: async () => ({ penalty }),
   },

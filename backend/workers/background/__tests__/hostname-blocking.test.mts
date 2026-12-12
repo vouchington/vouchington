@@ -9,7 +9,7 @@ import { background } from '@queues/background/queues'
 
 describe('hostname blocking enqueues', () => {
   it('uses the block operation and progress as the stable cleanup identity', async () => {
-    const data = { blockId: randomUUID(), progress: 7, cursor: { stage: 'penalties' } as const }
+    const data = { blockId: randomUUID(), progress: 7, cursor: { stage: 'relations' } as const }
     const expectedId = `hostnameBlock__${data.blockId}__7`
 
     await enqueueOrReactivateHostnameBlockCleanups([data])

@@ -12,7 +12,6 @@ import {
   getTestReportIntegrityFlagsByUserId,
   insertPostElectionVote,
   insertTestModerationReportsForTarget,
-  insertTestPostVote,
   insertTestReview,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -21,8 +20,6 @@ import { caches } from '@services/entity-cache/caches'
 import { getPostElectionById } from '@services/elections-votes/post/get-election'
 import { adminSetVoteWeight } from '@services/vote-weight/admin-set'
 import { gatherVoteWeightFactors } from '@services/vote-weight/gather-factors'
-import { getVoteIntegrityFlags } from '@services/vote-integrity/get-flags'
-import { VELOCITY_SPIKE_THRESHOLD } from '@services/vote-integrity/config'
 import { MASS_REPORT_THRESHOLD } from '@services/report-integrity/config'
 import { BACKGROUND_QUEUE_NAME } from '@queues/background/config'
 import {
@@ -35,7 +32,6 @@ import {
   VOTE_AGGREGATION_TOPIC_RATING_STATS_JOB,
   VOTE_AGGREGATION_UPDATE_ELECTION_JOB,
   VOTE_AGGREGATION_USER_ELECTION_FAN_OUT_JOB,
-  VOTE_AGGREGATION_VOTE_INTEGRITY_JOB,
   VOTE_AGGREGATION_VOTE_WEIGHT_DISPATCHER_JOB,
 } from '@queues/background/enqueues/vote-aggregation-jobs'
 import { background } from '@queues/background/queues'
@@ -185,28 +181,6 @@ describe('vote-aggregation domain through the production background worker', () 
     )
     expect(queued.flat()).toHaveLength(1)
     expect((queued.flat()[0]!.data as { electionId: string }).electionId).toBe(cursor.afterId)
-  })
-
-  it('persists a vote-integrity flag from a suspicious burst', async () => {
-    const author = await createTestUser()
-    const post = await createTestPost({ user: author })
-    const voters = await Promise.all(
-      Array.from({ length: VELOCITY_SPIKE_THRESHOLD + 1 }, () => createTestUser()),
-    )
-    await Promise.all(voters.map(voter => insertTestPostVote(post.id, voter.id, '5.6.7.8', 1)))
-    await runJobs([
-      job(VOTE_AGGREGATION_VOTE_INTEGRITY_JOB, {
-        entityType: 'post',
-        entityId: post.id,
-        userId: author.id,
-        ipAddress: '5.6.7.8',
-        score: 1,
-      }),
-    ])
-    const flags = await getVoteIntegrityFlags({ limit: 100 })
-    expect(flags.results).toContainEqual(
-      expect.objectContaining({ post_id: post.id, flag_type: 'velocity_spike' }),
-    )
   })
 
   it('checks report integrity and backfills a second report target', async () => {

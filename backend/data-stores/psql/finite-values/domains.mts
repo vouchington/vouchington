@@ -108,7 +108,7 @@ export const DOMAIN_FINITE_VALUES = {
     'url_blocklist',
     'email_blocklist',
   ],
-  url_hostname_block_cleanup_stages: ['subdomains', 'relations', 'penalties'],
+  url_hostname_block_cleanup_stages: ['subdomains', 'relations'],
   membership_google_play_acknowledgment_skip_reasons: ['no_longer_eligible'],
   notification_target_intents: ['notifications_inbox'],
   oauth_authorization_result_kinds: ['authenticated', 'mfa_required', 'connected'],

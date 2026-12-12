@@ -15,8 +15,6 @@ import { createUserPathname } from '@/lib/links/entity-href'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import { getUserLabel } from '@/lib/users/user-helpers'
 
-type IntegrityFlagActionDomain = 'report' | 'vote'
-
 export function IntegrityFlagResolvedActor({
   resolvedAt,
   resolvedById,
@@ -54,7 +52,6 @@ export function IntegrityFlagResolvedActor({
 }
 
 export function IntegrityFlagUnresolvedActions({
-  domain,
   resolution,
   onResolutionChange,
   actions,
@@ -62,7 +59,6 @@ export function IntegrityFlagUnresolvedActions({
   reconciliationRequired,
   onRetryReconciliation,
 }: {
-  domain: IntegrityFlagActionDomain
   resolution: string
   onResolutionChange: (value: string) => void
   actions: ReactNode
@@ -71,14 +67,8 @@ export function IntegrityFlagUnresolvedActions({
   onRetryReconciliation: () => void
 }) {
   const t = useTranslations()
-  const resolutionLabel =
-    domain === 'report'
-      ? t('extracted.flags.reportIntegrityFlagsTable.resolution_d4055faf')
-      : t('extracted.flags.voteIntegrityFlagsTable.resolution_d4055faf')
-  const resolutionPlaceholder =
-    domain === 'report'
-      ? t('extracted.flags.reportIntegrityFlagsTable.resolution_3da993e6')
-      : t('extracted.flags.voteIntegrityFlagsTable.resolution_3da993e6')
+  const resolutionLabel = t('extracted.flags.reportIntegrityFlagsTable.resolution_d4055faf')
+  const resolutionPlaceholder = t('extracted.flags.reportIntegrityFlagsTable.resolution_3da993e6')
   const reconcileButton = (
     <Button
       data-pw='integrity-flag-action-row-reconcile'
@@ -97,40 +87,17 @@ export function IntegrityFlagUnresolvedActions({
           value={resolution}
           onValueChange={onResolutionChange}
         >
-          {domain === 'report' ? (
-            <SelectTrigger
-              className='h-8 w-36 text-xs'
-              aria-label={resolutionLabel}
-              data-pw='report-integrity-resolution-select'
-            >
-              <SelectValue placeholder={resolutionPlaceholder} />
-            </SelectTrigger>
-          ) : (
-            <SelectTrigger
-              className='h-8 w-36 text-xs'
-              aria-label={resolutionLabel}
-            >
-              <SelectValue placeholder={resolutionPlaceholder} />
-            </SelectTrigger>
-          )}
+          <SelectTrigger
+            className='h-8 w-36 text-xs'
+            aria-label={resolutionLabel}
+            data-pw='report-integrity-resolution-select'
+          >
+            <SelectValue placeholder={resolutionPlaceholder} />
+          </SelectTrigger>
           <SelectContent>
-            {domain === 'report' ? (
-              <SelectItem value='dismissed'>
-                {t('extracted.flags.reportIntegrityFlagsTable.dismiss_48845bff')}
-              </SelectItem>
-            ) : (
-              <>
-                <SelectItem value='dismissed'>
-                  {t('extracted.flags.voteIntegrityFlagsTable.dismiss_48845bff')}
-                </SelectItem>
-                <SelectItem value='penalized'>
-                  {t('extracted.flags.voteIntegrityFlagsTable.penalize_b417c7b7')}
-                </SelectItem>
-                <SelectItem value='suspended'>
-                  {t('extracted.flags.voteIntegrityFlagsTable.suspend_4948e134')}
-                </SelectItem>
-              </>
-            )}
+            <SelectItem value='dismissed'>
+              {t('extracted.flags.reportIntegrityFlagsTable.dismiss_48845bff')}
+            </SelectItem>
           </SelectContent>
         </Select>
         {actions}
@@ -139,11 +106,7 @@ export function IntegrityFlagUnresolvedActions({
         <div className='mt-2 text-xs text-destructive'>
           <p>{error}</p>
           {reconciliationRequired ? (
-            domain === 'report' ? (
-              <div data-pw='report-integrity-flag-reconciliation'>{reconcileButton}</div>
-            ) : (
-              <div data-pw='vote-integrity-flag-reconciliation'>{reconcileButton}</div>
-            )
+            <div data-pw='report-integrity-flag-reconciliation'>{reconcileButton}</div>
           ) : null}
         </div>
       )}

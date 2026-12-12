@@ -3,7 +3,7 @@ import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { createTestUser } from './entities/users.mts'
 import { insertTestPost } from './entities/posts.mts'
-import { insertTestPostVote } from './entities/vote-integrity.mts'
+import { insertTestPostVote } from './entities/post-votes.mts'
 
 /** Insert four owned ballots on two completed UTC days, then delete through the partitioned parent. */
 export async function deleteTestPostVotesAcrossCompletedDays(): Promise<{

@@ -95,7 +95,7 @@ export async function processTopicMergeReferenceStagePage(
   }
   if (operation.stage === 'relations') {
     if (position >= Object.keys(relationReferences).length) return advance('subtype_delete')
-    if (operation.relation_phase === 9)
+    if (operation.relation_phase === 7)
       await invalidateResolvedEntityRelationElectionKeysStrict(
         await readTopicMergeRelationEffectTargets(query, operation.id, position),
       )

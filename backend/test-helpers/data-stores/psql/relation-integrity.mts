@@ -42,16 +42,8 @@ export async function getEntityRelationTargetForeignKeys(
   voteTables: string[],
 ) {
   const { rows } = await read<{ source_table: string; target_table: string; definition: string }>(
-    `/* getEntityRelationTargetForeignKeys */ SELECT conrelid::regclass::text AS source_table, confrelid::regclass::text AS target_table, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE contype = 'f' AND confrelid = ANY($1::regclass[]) AND (conrelid = ANY($2::regclass[]) OR conrelid = 'vote_integrity_flags'::regclass) ORDER BY source_table, target_table`,
+    `/* getEntityRelationTargetForeignKeys */ SELECT conrelid::regclass::text AS source_table, confrelid::regclass::text AS target_table, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE contype = 'f' AND confrelid = ANY($1::regclass[]) AND conrelid = ANY($2::regclass[]) ORDER BY source_table, target_table`,
     [relationTables, voteTables],
-  )
-  return rows
-}
-
-export async function getVoteIntegrityStaticTargetForeignKeys() {
-  const { rows } = await read<{ target_table: string; definition: string }>(
-    `/* getVoteIntegrityStaticTargetForeignKeys */ SELECT confrelid::regclass::text AS target_table, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid = 'vote_integrity_flags'::regclass AND contype = 'f' AND confrelid = ANY($1::regclass[]) ORDER BY target_table`,
-    [['agent_moderations', 'rss_feed_items']],
   )
   return rows
 }

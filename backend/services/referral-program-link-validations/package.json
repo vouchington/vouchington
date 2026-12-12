@@ -28,7 +28,6 @@
     "@services/pagination": "workspace:^",
     "@services/topics": "workspace:^",
     "@services/users": "workspace:^",
-    "@services/vote-integrity": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",
     "http-assert": "^1.5.0",

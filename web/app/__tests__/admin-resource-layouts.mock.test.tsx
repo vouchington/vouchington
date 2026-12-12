@@ -14,14 +14,12 @@ import CuratedAsidesLayout from '../(curated-asides)/curated-asides/layout'
 import MembershipsLayout from '../(memberships)/memberships/grants/layout'
 import ReviewQueueLayout from '../(posts)/posts/review-queue/layout'
 import RssFeedCategoriesLayout from '../(rss-feed-categories)/layout'
-import VoteIntegrityLayout from '../(vote-integrity)/layout'
 
 const layouts = [
   ['curated-asides', CuratedAsidesLayout],
   ['memberships', MembershipsLayout],
   ['review-queue', ReviewQueueLayout],
   ['rss-feed-categories', RssFeedCategoriesLayout],
-  ['vote-integrity', VoteIntegrityLayout],
 ] as const
 
 describe('admin resource layouts', () => {

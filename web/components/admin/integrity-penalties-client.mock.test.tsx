@@ -79,25 +79,19 @@ vi.mock(
 )
 
 interface MockIntegrityPenaltyRowProps<P extends IntegrityPenaltyRecord> {
-  domain: 'report' | 'vote'
   initialStatus: IntegrityPenaltyStatus
-  multiplier: string | null
   penalty: P
   state: IntegrityPenaltiesState<P>
-  reconciliationTestId?: string
-  revokeTestId?: string
 }
 
 vi.mock(import('./integrity-penalty-row'), () => {
   const IntegrityPenaltyRow: (typeof import('./integrity-penalty-row'))['IntegrityPenaltyRow'] = <
     P extends IntegrityPenaltyRecord,
   >({
-    multiplier,
     penalty,
   }: MockIntegrityPenaltyRowProps<P>) => (
     <tr>
       <td>{penalty.id}</td>
-      <td>{multiplier}</td>
     </tr>
   )
   return { IntegrityPenaltyRow }
@@ -124,7 +118,7 @@ const penalty: Penalty = {
   revoker_username: null,
   revoker_display_name: null,
   source_flag_type: null,
-  reason: 'voting_ring',
+  reason: 'mass_report_campaign',
   source_flag_id: 'flag-1',
   created_by_id: 'admin-1',
   revoked_at: null,
@@ -173,16 +167,14 @@ function makeState(
   return state
 }
 
-function renderClient(domain: 'report' | 'vote' = 'report') {
+function renderClient() {
   return render(
     <IntegrityPenaltiesClient
-      domain={domain}
-      endpoint={`/api/v1/${domain}-integrity/penalties`}
-      flagsPath={`/${domain}-integrity/flags`}
+      endpoint='/api/v1/report-integrity/penalties'
+      flagsPath='/report-integrity/flags'
       initialData={initialData}
       initialStatus='active'
-      multiplier={item => `${item.multiplier}x`}
-      penaltiesPath={`/${domain}-integrity/penalties`}
+      penaltiesPath='/report-integrity/penalties'
       getById={vi.fn<VitestLooseMock>()}
       revoke={vi.fn<VitestLooseMock>()}
     />,
@@ -224,19 +216,17 @@ describe('IntegrityPenaltiesClient', () => {
     expect(screen.queryByRole('button', { name: 'Load next page' })).not.toBeInTheDocument()
   })
 
-  it('renders vote-only data and delegates pagination, filtering, and refresh', () => {
+  it('renders penalties and delegates pagination, filtering, and refresh', () => {
     const state = makeState()
     mockUseIntegrityPenalties.mockReturnValue(state)
 
-    renderClient('vote')
+    renderClient()
     fireEvent.click(screen.getByRole('button', { name: 'Load next page' }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Penalty status' }), {
       target: { value: 'revoked' },
     })
     fireEvent.click(screen.getByRole('button', { name: /refresh/i }))
 
-    expect(screen.getByRole('columnheader', { name: /multiplier/i })).toBeVisible()
-    expect(screen.getByText('2x')).toBeVisible()
     expect(state.loadMore).toHaveBeenCalledOnce()
     expect(state.handleStatusChange).toHaveBeenCalledWith('revoked')
     expect(state.handleRefresh).toHaveBeenCalledOnce()
@@ -245,7 +235,7 @@ describe('IntegrityPenaltiesClient', () => {
   it('pauses pagination and disables refresh while a transition is pending', () => {
     mockUseIntegrityPenalties.mockReturnValue(makeState({ isPending: true }))
 
-    renderClient('vote')
+    renderClient()
 
     expect(screen.queryByRole('button', { name: 'Load next page' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /refresh/i })).toBeDisabled()

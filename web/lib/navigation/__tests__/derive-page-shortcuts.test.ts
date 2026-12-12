@@ -77,7 +77,6 @@ describe('DERIVED_PAGE_SHORTCUTS parity', () => {
       '/plans': 'search-page-shortcut-plans',
       '/article/keyboard-shortcuts': 'search-page-shortcut-article-keyboard-shortcuts',
       '/report-integrity/penalties': 'search-page-shortcut-report-integrity-penalties',
-      '/vote-integrity/penalties': 'search-page-shortcut-vote-integrity-penalties',
     }
 
     for (const [href, expectedDataPw] of Object.entries(expectedDataPwByHref)) {
@@ -90,10 +89,9 @@ describe('DERIVED_PAGE_SHORTCUTS parity', () => {
     }
   })
 
-  it('includes both integrity penalty ledgers as admin shortcuts', () => {
+  it('includes the integrity penalty ledger as an admin shortcut', () => {
     const adminHrefs = DERIVED_PAGE_SHORTCUTS.filter(s => s.bucket === 'admin').map(s => s.href)
     expect(adminHrefs).toContain('/report-integrity/penalties')
-    expect(adminHrefs).toContain('/vote-integrity/penalties')
   })
 
   it('has unique hrefs (no duplicate keys)', () => {

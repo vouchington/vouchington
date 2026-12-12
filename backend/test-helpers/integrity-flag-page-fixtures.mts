@@ -3,9 +3,7 @@ import { encodeScopedUuidCursor } from '@modules/pagination'
 import { runWithTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
-export function createOwnedIntegrityFlagQuery(
-  resource: 'report-integrity-flags' | 'vote-integrity-flags',
-) {
+export function createOwnedIntegrityFlagQuery(resource: 'report-integrity-flags') {
   return (id: string, status?: 'pending' | 'resolved') => ({
     limit: 1,
     after: encodeScopedUuidCursor(
@@ -90,32 +88,6 @@ export async function arrangeReportIntegrityFlagPage(
       WHERE flag.id = owned.old_id AND flag.reported_user_id = owned.target_id
         AND flag.resolved_at IS NULL AND flag.resolved_by_id IS NULL AND flag.resolution IS NULL
       RETURNING owned.old_id, flag.id, flag.reported_user_id AS target_id
-    `)
-    verifyRows(rows, pending, resolved, layout)
-  })
-  return layout
-}
-
-/** Rekey before the real resolution request creates any moderator-action reference. */
-export async function arrangeVoteIntegrityFlagPage(pending: OwnedFlag, resolved: OwnedFlag) {
-  const layout = pageLayout(pending, resolved)
-  await runWithTransaction(undefined, async query => {
-    const { rows } = await query<LayoutRow>(sql`/* arrangeVoteIntegrityFlagPage */
-      WITH owned(old_id, new_id, target_id) AS (
-        VALUES (${pending.id}::uuid, ${layout.pendingId}::uuid, ${pending.targetId}::uuid),
-               (${resolved.id}::uuid, ${layout.resolvedId}::uuid, ${resolved.targetId}::uuid)
-      ), locked AS MATERIALIZED (
-        SELECT flag.id FROM vote_integrity_flags flag
-        JOIN owned ON flag.id = owned.old_id AND flag.post_id = owned.target_id
-        WHERE flag.resolved_at IS NULL AND flag.resolved_by_id IS NULL AND flag.resolution IS NULL
-          AND flag.flag_type = 'velocity_spike'
-        ORDER BY flag.id FOR UPDATE OF flag
-      )
-      UPDATE vote_integrity_flags flag SET id = owned.new_id
-      FROM owned JOIN locked ON locked.id = owned.old_id
-      WHERE flag.id = owned.old_id AND flag.post_id = owned.target_id
-        AND flag.resolved_at IS NULL AND flag.resolved_by_id IS NULL AND flag.resolution IS NULL
-      RETURNING owned.old_id, flag.id, flag.post_id AS target_id
     `)
     verifyRows(rows, pending, resolved, layout)
   })

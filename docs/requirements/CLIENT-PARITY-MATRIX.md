@@ -447,11 +447,11 @@ engineering follow-up tracks the client work.
 
 ## Annual integrity penalty review
 
-Staff can inspect bounded queues of active report-abuse and vote-weight penalties due for
+Staff can inspect bounded queues of active report-abuse penalties due for
 annual review and confirm continued enforcement. The producer exposes
-`GET /api/v1/{report|vote}-integrity/penalties/review-due` and
-`POST /api/v1/{report|vote}-integrity/penalties/:id/reviews` to the same staff roles that
-can apply each penalty. Admin MCP reaches the due queue with `review_due` on the existing
+`GET /api/v1/report-integrity/penalties/review-due` and
+`POST /api/v1/report-integrity/penalties/:id/reviews` to the staff roles that
+can apply the penalty. Admin MCP reaches the due queue with `review_due` on the existing
 penalty list tools and records a review with `review` on the existing lift tools. Recording a
 review, or lifting a report-abuse penalty, rejects a suspended administrator. Due queues use opaque `after` cursors, bounded `limit`, and `page_info`
 so staff can inspect later records without first deciding every older case. Swift and .NET

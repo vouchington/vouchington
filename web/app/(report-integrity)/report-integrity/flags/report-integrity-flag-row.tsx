@@ -34,11 +34,7 @@ export function ReportIntegrityFlagRow({ flag, state }: FlagRowProps) {
         {t('extracted.flags.integrityActions.massReportSuspected_cc227ce2')}
       </td>
       <td className='max-w-72 px-4 py-4 text-xs text-muted-foreground'>
-        <IntegrityFlagEvidence
-          domain='report'
-          flagType={flag.flag_type}
-          details={flag.details}
-        />
+        <IntegrityFlagEvidence details={flag.details} />
       </td>
       <td className='px-4 py-4 font-mono text-sm text-muted-foreground'>
         <EntityLink flag={flag} />
@@ -81,7 +77,6 @@ function ReportIntegrityFlagActions({ flag, state }: FlagRowProps) {
   }
   return (
     <IntegrityFlagUnresolvedActions
-      domain='report'
       resolution={state.resolutions[flag.id] ?? ''}
       onResolutionChange={value => state.updateResolution(flag.id, value as FlagResolution)}
       actions={

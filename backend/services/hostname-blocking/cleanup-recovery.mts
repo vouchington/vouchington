@@ -20,7 +20,7 @@ export async function searchPendingHostnameBlockCleanups(
   const { rows } = await write<{
     blockId: string
     progress: number
-    stage: 'subdomains' | 'relations' | 'penalties'
+    stage: 'subdomains' | 'relations'
     resumeAfter: string | null
   }>(statement)
   return rows.map(row => ({

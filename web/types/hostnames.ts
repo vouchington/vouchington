@@ -60,7 +60,6 @@ export interface HostnameDetailResponse {
 type BlockHostnameTotals = {
   blocked_hostname_count: number
   soft_deleted_relation_count: number
-  penalized_user_count: number
 }
 
 export type BlockHostnameResult = { operation_id: string } & (

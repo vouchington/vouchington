@@ -29,8 +29,6 @@ const HISTORY_TARGET_TABLES = {
   report_claim: 'moderation_queue_claims',
   report_flag: 'report_integrity_flags',
   report_penalty: 'report_abuse_penalties',
-  vote_flag: 'vote_integrity_flags',
-  vote_penalty: 'vote_weight_penalties',
   note: 'user_moderator_notes',
   oauth_client: 'oauth_clients',
 } as const

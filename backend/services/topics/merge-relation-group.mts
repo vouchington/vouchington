@@ -15,11 +15,6 @@ export type ElectedTopicRelationGroup = {
   selfDelete: boolean
   relations: ElectedTopicRelation[]
 }
-export type TopicRelationFlagConflict = {
-  kind: 'audit_flag' | 'self_relation_audit_flag'
-  sourceId: string
-  destinationId: string
-}
 
 type RelationPair = { subject_id: string; object_id: string }
 type CompanionRow = Omit<ElectedTopicRelation, 'priority'> & { group_index: number }

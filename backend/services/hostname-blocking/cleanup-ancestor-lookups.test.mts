@@ -31,7 +31,7 @@ describe('pending hostname cleanup root lookups', () => {
     await using query = await beginTransaction()
     await expect(
       lockPendingAncestorHostnameBlockCleanup(query, `leaf.deep.${hostname}`),
-    ).resolves.toMatchObject({ id: deepRoots[0], stage: 'subdomains', penalizeCreators: false })
+    ).resolves.toMatchObject({ id: deepRoots[0], stage: 'subdomains' })
     await expect(
       lockPendingAncestorHostnameBlockCleanup(query, `sibling.${hostname}`),
     ).resolves.toMatchObject({ id: parentRoot })

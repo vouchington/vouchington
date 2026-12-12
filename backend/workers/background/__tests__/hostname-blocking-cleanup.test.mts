@@ -42,7 +42,6 @@ describe('hostname block cleanup background handlers', () => {
       relation_delete_batch_size: 1,
       hostname_scan_batch_size: 1,
       url_scan_batch_size: 1,
-      penalty_enqueue_batch_size: 1,
     })
     try {
       const [administrator, creator] = await Promise.all([
@@ -93,7 +92,6 @@ describe('hostname block cleanup background handlers', () => {
         completedAt: expect.any(Date),
         blockedHostnameCount: 1,
         softDeletedRelationCount: 1,
-        penalizedUserCount: 1,
       })
       await expect(getTestRelationDeletedAt(postId, urlId)).resolves.toBeInstanceOf(Date)
       expect(stages).toEqual(expect.arrayContaining(['subdomains', 'relations', 'penalties']))
@@ -185,7 +183,6 @@ async function createOperation(hostnameId: string, hostname: string, administrat
     hostname,
     administratorId,
     'admin',
-    true,
   )
   await query.commit()
   return operation

@@ -54,7 +54,6 @@ export const webHostnameBlockingApiFixtureCases: ApiFixtureCase[] = [
       totals: {
         blocked_hostname_count: 3,
         soft_deleted_relation_count: 7,
-        penalized_user_count: 2,
       },
     },
   },

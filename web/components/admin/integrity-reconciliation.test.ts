@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  hasNewIntegrityPenalty,
   isResolvedIntegrityFlag,
   isRevokedIntegrityPenalty,
   reconcileIntegrityExactRead,
@@ -12,11 +11,6 @@ describe('integrity reconciliation predicates', () => {
     expect(isResolvedIntegrityFlag({ resolved_at: null })).toBe(false)
     expect(isRevokedIntegrityPenalty({ revoked_at: '2026-01-01T00:00:00Z' })).toBe(true)
     expect(isRevokedIntegrityPenalty({ revoked_at: null })).toBe(false)
-  })
-
-  it('detects a newly committed vote penalty without treating the baseline as new', () => {
-    expect(hasNewIntegrityPenalty(new Set(['old']), new Set(['old', 'new']))).toBe(true)
-    expect(hasNewIntegrityPenalty(new Set(['old']), new Set(['old']))).toBe(false)
   })
 
   it('uses the exact-read state to distinguish committed, pending, and unavailable mutations', async () => {

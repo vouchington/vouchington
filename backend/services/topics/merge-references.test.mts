@@ -251,7 +251,7 @@ describe('mergeTopicAliases references', () => {
     expect(rows).toHaveLength(2)
   })
 
-  it('rekeys source-subject relations older than the destination with their ballots and audit flags', async () => {
+  it('rekeys source-subject relations older than the destination with their ballots', async () => {
     const admin = await createTestUser({ administrator: true })
     const source = await createFullTestTopic({ user: admin })
     const post = await createTestPost({ user: admin })
@@ -270,7 +270,6 @@ describe('mergeTopicAliases references', () => {
         user_id: admin.id,
         score: 1,
         votes_count_up: 1,
-        flag_type: 'velocity_spike',
       },
     ])
     expect(rows[0]!.id).not.toBe(previousRelationId)

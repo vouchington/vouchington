@@ -14,7 +14,6 @@ import type { NotificationEmailCleanupResult } from './cleanup-notification-emai
 import type { FederationRetentionResult } from './cleanup-federation.mts'
 import type { VoteBallotCleanupPage } from './cleanup-vote-ballots.mts'
 import type { UserAgentStringCleanupPage } from './cleanup-user-agent-strings.mts'
-import type { VoteIntegrityDetailCleanupPage } from './cleanup-vote-integrity-details.mts'
 import type { OperationalTombstoneCleanupResult } from './cleanup-operational-tombstone-types.mts'
 import type { CleanupResult } from './cleanup-run-shapes.mts'
 import { cleanupLegalRecords } from './cleanup-legal-records.mts'
@@ -82,7 +81,6 @@ export type DataRetentionCleanupResult = {
   federationRetention: FederationRetentionResult
   supersededVoteBallots: VoteBallotCleanupPage[]
   orphanedUserAgentStrings: UserAgentStringCleanupPage
-  voteIntegrityDetails: VoteIntegrityDetailCleanupPage
   undoneActivityPubLikes: OperationalTombstoneCleanupResult
   staleRemoteActors: OperationalTombstoneCleanupResult
   feedHostnameBlocks: OperationalTombstoneCleanupResult

@@ -56,7 +56,6 @@ export type CreateVoteHandlerOptions<
   ) => Promise<void> | void
   /** Idempotent repair hook for same-choice/Clear retries whose post-commit work failed. */
   onNoop?: (currentUser: PrivateUser, entityId: string, entity: unknown) => Promise<void> | void
-  enqueueIntegrityCheck?: boolean
   allowOfficialAccounts?: boolean
   shouldAllowOfficialAccount?: (
     currentUser: PrivateUser,

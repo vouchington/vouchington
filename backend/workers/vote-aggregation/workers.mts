@@ -12,7 +12,6 @@ import {
   VOTE_AGGREGATION_TOPIC_RATING_STATS_JOB,
   VOTE_AGGREGATION_UPDATE_ELECTION_JOB,
   VOTE_AGGREGATION_USER_ELECTION_FAN_OUT_JOB,
-  VOTE_AGGREGATION_VOTE_INTEGRITY_JOB,
   VOTE_AGGREGATION_VOTE_WEIGHT_DISPATCHER_JOB,
   VOTE_AGGREGATION_AGE_MILESTONES_JOB,
   VOTE_AGGREGATION_MEMBERSHIP_EXPIRATIONS_JOB,
@@ -25,7 +24,6 @@ import {
   processBackfillReportIntegrity,
   processReportIntegrityCheck,
 } from './processors/report-integrity.mts'
-import { processVoteIntegrityCheck } from './processors/vote-integrity.mts'
 import {
   processRecalculateUserVoteWeight,
   processRecalculateVoteWeightDispatcher,
@@ -83,9 +81,6 @@ export const voteAggregationHandlers = [
       },
       enqueueNext: (data, options) => enqueueUserElectionFanOut(data.userId, data.cursor, options),
     }),
-  ),
-  backgroundHandler(VOTE_AGGREGATION_VOTE_INTEGRITY_JOB, job =>
-    processVoteIntegrityCheck(job.data),
   ),
   backgroundHandler(VOTE_AGGREGATION_TOPIC_RATING_STATS_JOB, job =>
     processUpdateTopicRatingStats(job.data),

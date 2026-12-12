@@ -1137,7 +1137,7 @@
     },
     {
       "id": "moderation-integrity-actions",
-      "title": "Vote and report integrity actions",
+      "title": "Report integrity actions",
       "domain": "Staff",
       "intents": [],
       "requirements": ["docs/requirements/moderation/MODERATION-FLOWS.md"],
@@ -1151,11 +1151,9 @@
         "web": {
           "status": "full",
           "uiEvidence": [
-            "web/app/(vote-integrity)/vote-integrity/flags/vote-integrity-flag-actions.tsx",
             "web/app/(report-integrity)/report-integrity/flags/report-integrity-flag-actions.tsx"
           ],
           "behaviorTests": [
-            "web/app/(vote-integrity)/vote-integrity/flags/__tests__/page.mock.test.tsx",
             "web/app/(report-integrity)/report-integrity/flags/__tests__/report-integrity-flags-actions.mock.test.tsx",
             "web/test-helpers/lifecycle-runner.test.ts"
           ]
@@ -1163,26 +1161,20 @@
         "swift": {
           "status": "full",
           "uiEvidence": [
-            "swift-clients/ui/Sources/VouchaFeatures/NativeParity/ReportIntegritySurface.swift",
-            "swift-clients/ui/Sources/VouchaFeatures/NativeParity/VoteIntegritySurface.swift"
+            "swift-clients/ui/Sources/VouchaFeatures/NativeParity/ReportIntegritySurface.swift"
           ],
           "behaviorTests": [
             "swift-clients/ui/Tests/VouchaUITests/IntegritySurfacesTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/ReportIntegrityViewModelTests.swift",
-            "swift-clients/ui/Tests/VouchaUITests/VoteIntegrityViewModelTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/LifecycleScenarioContractTests.swift"
           ]
         },
         "dotnet": {
           "status": "full",
-          "uiEvidence": [
-            "dotnet-clients/src/Voucha.Client.App/Pages/ReportIntegrityPage.cs",
-            "dotnet-clients/src/Voucha.Client.App/Pages/VoteIntegrityPage.cs"
-          ],
+          "uiEvidence": ["dotnet-clients/src/Voucha.Client.App/Pages/ReportIntegrityPage.cs"],
           "behaviorTests": [
             "dotnet-clients/tests/Voucha.Client.App.Tests/ModerationIntegrityPageTests.cs",
             "dotnet-clients/tests/Voucha.Client.Core.Tests/ModerationIntegrity/ReportIntegrityViewModelTests.cs",
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/ModerationIntegrity/VoteIntegrityViewModelTests.cs",
             "dotnet-clients/tests/Voucha.Client.Core.Tests/Lifecycle/LifecycleScenarioContractTests.cs"
           ]
         }
@@ -1205,14 +1197,12 @@
           "status": "full",
           "uiEvidence": [
             "web/components/admin/annual-penalty-reviews.tsx",
-            "web/app/(report-integrity)/report-integrity/penalties/report-integrity-penalties-client.tsx",
-            "web/app/(vote-integrity)/vote-integrity/penalties/vote-integrity-penalties-client.tsx"
+            "web/app/(report-integrity)/report-integrity/penalties/report-integrity-penalties-client.tsx"
           ],
           "behaviorTests": [
             "web/components/admin/annual-penalty-reviews.mock.test.tsx",
             "web/components/admin/use-annual-penalty-reviews.mock.test.tsx",
-            "web/app/(report-integrity)/report-integrity/penalties/report-integrity-penalties-client.mock.test.tsx",
-            "web/app/(vote-integrity)/vote-integrity/penalties/vote-integrity-penalties-client.mock.test.tsx"
+            "web/app/(report-integrity)/report-integrity/penalties/report-integrity-penalties-client.mock.test.tsx"
           ]
         },
         "swift": {
@@ -1230,8 +1220,7 @@
           "status": "full",
           "uiEvidence": [
             "dotnet-clients/src/Voucha.Client.App/Pages/IntegrityPenaltyReviewSection.cs",
-            "dotnet-clients/src/Voucha.Client.App/Pages/ReportIntegrityPenaltiesPage.cs",
-            "dotnet-clients/src/Voucha.Client.App/Pages/VoteIntegrityPenaltiesPage.cs"
+            "dotnet-clients/src/Voucha.Client.App/Pages/ReportIntegrityPenaltiesPage.cs"
           ],
           "behaviorTests": [
             "dotnet-clients/tests/Voucha.Client.App.Tests/IntegrityPenaltyReviewPageTests.cs",

@@ -15,8 +15,6 @@ import { adminReportIntegrityFlagTools } from '../admin/report-integrity-flags.m
 import { adminReportIntegrityPenaltyTools } from '../admin/report-integrity-penalties.mts'
 import { adminSiteOperationsTools } from '../admin/site-operations.mts'
 import { adminUserContextTools } from '../admin/user-context.mts'
-import { adminVoteIntegrityFlagTools } from '../admin/vote-integrity-flags.mts'
-import { adminVoteIntegrityPenaltyTools } from '../admin/vote-integrity-penalties.mts'
 import { adminWarningTools } from '../admin/warnings.mts'
 import { createMergedTool } from '../create-merged-tool.mts'
 
@@ -54,26 +52,9 @@ const groups = [
     ['flag', 'get_report_integrity_flag'],
     ['penalties', 'list_report_abuse_penalties'],
   ),
-  group(
-    'review_integrity_flag',
-    ['report', 'review_report_integrity_flag'],
-    ['vote', 'review_vote_integrity_flag'],
-  ),
-  group(
-    'apply_integrity_penalty',
-    ['report_abuse', 'apply_report_abuse_penalty'],
-    ['vote_ring', 'apply_vote_ring_penalty'],
-  ),
-  group(
-    'lift_integrity_penalty',
-    ['report_abuse', 'lift_report_abuse_penalty'],
-    ['vote_ring', 'lift_vote_ring_penalty'],
-  ),
-  group(
-    'read_vote_integrity',
-    ['flags', 'list_vote_integrity_flags'],
-    ['penalties', 'list_vote_ring_penalties'],
-  ),
+  group('review_integrity_flag', ['report', 'review_report_integrity_flag']),
+  group('apply_integrity_penalty', ['report_abuse', 'apply_report_abuse_penalty']),
+  group('lift_integrity_penalty', ['report_abuse', 'lift_report_abuse_penalty']),
   group(
     'configure_agent_moderation_vote',
     ['set', 'set_agent_moderation_vote'],
@@ -163,8 +144,6 @@ const adminTools = [
   ...adminReportIntegrityPenaltyTools,
   ...adminSiteOperationsTools,
   ...adminUserContextTools,
-  ...adminVoteIntegrityFlagTools,
-  ...adminVoteIntegrityPenaltyTools,
   ...adminWarningTools,
 ]
 const toolsByName = new Map(adminTools.map(tool => [tool.schema.name, tool]))

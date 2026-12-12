@@ -84,7 +84,7 @@ export async function seedAndAnalyzeAgentModerationRetention(): Promise<void> {
   await seedAgentModerationRetention()
   await write(`/* analyzeAgentModerationRetention */
     ANALYZE posts, agent_moderations, agent_moderation_votes,
-      moderation_training_feedbacks, vote_integrity_flags, moderator_actions, moderation_transparency_released_daily_rollups`)
+      moderation_training_feedbacks, moderator_actions, moderation_transparency_released_daily_rollups`)
 }
 
 /** Force a live predecessor lookup past a large deleted tail on one seeded post. */

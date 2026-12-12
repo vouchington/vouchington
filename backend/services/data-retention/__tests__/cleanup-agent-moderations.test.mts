@@ -10,11 +10,9 @@ import {
 import {
   attachTestAgentModerationAuditReference,
   createTestAgentModerationRetentionFixture,
-  attachTestAgentModerationFlagReference,
   attachTestAgentModerationTrainingReference,
   attachTestAgentModerationVoteReference,
   deleteTestAgentModerationAuditReference,
-  deleteTestAgentModerationFlagReference,
   deleteTestAgentModerationTrainingReference,
   deleteTestAgentModerationVoteReference,
   setTestPostCurrentModerationInputHashFromResult,
@@ -116,7 +114,6 @@ describe('agent moderation retention', () => {
     await insertTestAgentModeration({ ...fixture, occurredAt: at(1) })
     await attachTestAgentModerationAuditReference(fixture.postId, ids[0]!)
     await attachTestAgentModerationTrainingReference(fixture.postId, ids[1]!)
-    await attachTestAgentModerationFlagReference(fixture.postId, ids[2]!)
     await attachTestAgentModerationVoteReference(
       fixture.postId,
       ids[3]!,
@@ -142,14 +139,13 @@ describe('agent moderation retention', () => {
         lateId = await insertTestAgentModeration({ ...fixture, occurredAt: at(89) })
       }
     }
-    expect(deletedByPage).toEqual([0, 0, 0, 0, 1, 1])
+    expect(deletedByPage).toEqual([0, 0, 1, 0, 1, 1])
     expect(hasMoreByPage.slice(0, -1)).toEqual([true, true, true, true, true])
     expect(await Promise.all(ids.map(id => testAgentModerationExists(fixture.postId, id)))).toEqual(
-      [true, true, true, true, false, false],
+      [true, true, false, true, false, false],
     )
     await deleteTestAgentModerationAuditReference(fixture.postId, ids[0]!)
     await deleteTestAgentModerationTrainingReference(fixture.postId, ids[1]!)
-    await deleteTestAgentModerationFlagReference(fixture.postId, ids[2]!)
     await deleteTestAgentModerationVoteReference(fixture.postId, ids[3]!)
     expect(
       await cleanupObsoleteAgentModerations({
@@ -159,7 +155,7 @@ describe('agent moderation retention', () => {
         batchSize: 10,
         maxBatches: 1,
       }),
-    ).toMatchObject({ scanned: 4, deleted: 4 })
+    ).toMatchObject({ scanned: 3, deleted: 3 })
     if (!lateId) throw new Error('Expected a later moderation fixture')
     expect(await testAgentModerationExists(fixture.postId, lateId)).toBe(true)
   })

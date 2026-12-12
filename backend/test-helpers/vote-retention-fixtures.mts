@@ -89,14 +89,3 @@ export async function hasTestUserAgentStringValue(value: string): Promise<boolea
   `)
   return rows[0]?.exists ?? false
 }
-
-export async function getTestVoteIntegrityFlagDetails(
-  id: string,
-): Promise<Record<string, unknown>> {
-  const { rows } = await read<{
-    details: Record<string, unknown>
-  }>(sql`/* getTestVoteIntegrityFlagDetails */
-    SELECT details FROM vote_integrity_flags WHERE id = ${id}::uuid
-  `)
-  return rows[0]?.details ?? {}
-}

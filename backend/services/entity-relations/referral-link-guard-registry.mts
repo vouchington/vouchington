@@ -2,11 +2,7 @@ import { createCodedError } from '@vouchington/sentry'
 import { ENTITY_RELATION_REFERRAL_LINK_GUARD_UNREGISTERED } from '@modules/on-error/error-codes'
 import type { QueryOptions } from '@data-stores/psql/types'
 
-export type ReferralLinkGuard = (
-  urlIds: string[],
-  userId?: string | null,
-  options?: QueryOptions,
-) => Promise<void>
+export type ReferralLinkGuard = (urlIds: string[], options?: QueryOptions) => Promise<void>
 
 const referralLinkGuardRegistry = createReferralLinkGuardRegistry()
 

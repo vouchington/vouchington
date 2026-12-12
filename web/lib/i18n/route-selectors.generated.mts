@@ -1,7 +1,7 @@
 // GENERATED FILE - do not edit by hand.
 // Regenerate: node static-code-analysis/i18n-extract/route-selector-map.mts
 // Verify:     node static-code-analysis/i18n-extract/route-selector-map.mts --check
-export const WEB_CHROME_SELECTOR = 'web.chrome.6035c2dac623f2d7'
+export const WEB_CHROME_SELECTOR = 'web.chrome.85d008a644e9450f'
 // oxfmt-ignore
 export const ROUTE_SELECTORS = [
   { pattern: "/", selectorId: "web.route.af63a24c860189fe.63dcb04d4df4f009", hasMembership: true },
@@ -10,7 +10,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/admin/dashboard", selectorId: "web.route.5be0b67514a182e6.fd15d2405c912b1a", hasMembership: true },
   { pattern: "/admin/dynamic-config", selectorId: "web.route.2c99976fbb1942a4.e1131352b75076a3", hasMembership: true },
   { pattern: "/admin/moderation-analytics", selectorId: "web.route.7bc2cc991df428b7.9104cfb643c85d02", hasMembership: true },
-  { pattern: "/admin/modlog", selectorId: "web.route.5d65abfcb49b98a0.aa11fa1b7eddef6a", hasMembership: true },
+  { pattern: "/admin/modlog", selectorId: "web.route.5d65abfcb49b98a0.347dbc748ae277ad", hasMembership: true },
   { pattern: "/admin/oauth-clients", selectorId: "web.route.b500dae3153f6d8c.dd16820ec95cef12", hasMembership: true },
   { pattern: "/admin/postgresql", selectorId: "web.route.68196528bb41f8e4.4567fcaf515d5bf0", hasMembership: true },
   { pattern: "/admin/queues", selectorId: "web.route.810a90778cfe5da6.8ae05b1deb3a422b", hasMembership: true },
@@ -83,10 +83,10 @@ export const ROUTE_SELECTORS = [
   { pattern: "/communities/[slug]/settings", selectorId: "web.route.b8c121fa4ba695f7.ccb4794ea66949d0", hasMembership: true },
   { pattern: "/communities/[slug]/settings/applications", selectorId: "web.route.1796d9f690929a1f.00661e833f33dc8e", hasMembership: true },
   { pattern: "/communities/[slug]/settings/invites", selectorId: "web.route.71955e0e28ba3356.1bcdcf5a18a3bed5", hasMembership: true },
-  { pattern: "/communities/[slug]/settings/moderation", selectorId: "web.route.c9ccccbb2f80f7a0.615b25eaa1d454d1", hasMembership: true },
-  { pattern: "/communities/[slug]/settings/moderation/analytics", selectorId: "web.route.0f270001abf34f53.3d38e8c5c7e061ff", hasMembership: true },
+  { pattern: "/communities/[slug]/settings/moderation", selectorId: "web.route.c9ccccbb2f80f7a0.82b0ab97ea82f777", hasMembership: true },
+  { pattern: "/communities/[slug]/settings/moderation/analytics", selectorId: "web.route.0f270001abf34f53.425364cf7855d338", hasMembership: true },
   { pattern: "/communities/[slug]/settings/moderation/modmail/[threadId]", selectorId: "web.route.a12c72704d119fae.2f0d897220fe95d2", hasMembership: true },
-  { pattern: "/communities/[slug]/settings/modlog", selectorId: "web.route.e2346a5c09eae9de.ec14f68058c76c19", hasMembership: true },
+  { pattern: "/communities/[slug]/settings/modlog", selectorId: "web.route.e2346a5c09eae9de.5b43bb8920fd837e", hasMembership: true },
   { pattern: "/communities/[slug]/settings/pinned-posts", selectorId: "web.route.37e9377f22972f9c.44f87dfd62d2c8e9", hasMembership: true },
   { pattern: "/communities/create", selectorId: "web.route.0535e811b70dc3f8.1f5d22950a844908", hasMembership: true },
   { pattern: "/communities/invite/[code]", selectorId: "web.route.60231beb506fec19.2ecbf5ee9304c44e", hasMembership: true },
@@ -182,7 +182,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/messages/[conversationId]", selectorId: "web.route.c1241f29dcbae441.5e85d91e70937a0f", hasMembership: true },
   { pattern: "/messages/modmail/[communitySlug]/[threadId]", selectorId: "web.route.1737a25c64b59389.8cec5912394c1499", hasMembership: true },
   { pattern: "/messages/new", selectorId: "web.route.b009d6eef588855f.fd43f2a857ef9421", hasMembership: true },
-  { pattern: "/moderation-transparency", selectorId: "web.route.0ecba66d5516c7fb.a05f8d8d1bde1601", hasMembership: true },
+  { pattern: "/moderation-transparency", selectorId: "web.route.0ecba66d5516c7fb.f331e47f3d0feae8", hasMembership: true },
   { pattern: "/my/account-status", selectorId: "web.route.42fdde238b93a48d.b638c8e09aecf52a", hasMembership: true },
   { pattern: "/my/api-keys", selectorId: "web.route.7cd261273758042a.e1bbe1f6644acc5f", hasMembership: true },
   { pattern: "/my/appeals", selectorId: "web.route.53a9b6a86f39e607.3df2f16701fc5eb0", hasMembership: true },
@@ -238,7 +238,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/my/referral-links", selectorId: "web.route.87165a3762a381f0.de5c34c8863c1375", hasMembership: true },
   { pattern: "/my/referrals", selectorId: "web.route.ba8e3d824aad3491.b7a7ad25afdfd5a1", hasMembership: true },
   { pattern: "/my/removed-posts", selectorId: "web.route.8342e78ac6ec762d.7b917502bd1389eb", hasMembership: true },
-  { pattern: "/my/reports", selectorId: "web.route.0d9d377bb0d64270.59a06b49d6efd8b3", hasMembership: true },
+  { pattern: "/my/reports", selectorId: "web.route.0d9d377bb0d64270.95d00b1ed7a001fd", hasMembership: true },
   { pattern: "/my/rewards-program-point-valuations", selectorId: "web.route.f8d3141f85658738.baecc45f3ba72ce8", hasMembership: true },
   { pattern: "/my/rewards-program-statuses", selectorId: "web.route.cbe08b8d4b8a2947.7b612a9bdb1099e6", hasMembership: true },
   { pattern: "/my/sources/import-export", selectorId: "web.route.df29c1cf6f1dc09c.3f188e58fa41cd8c", hasMembership: true },
@@ -292,9 +292,9 @@ export const ROUTE_SELECTORS = [
   { pattern: "/referral-program/[id]/validations/[validationId]", selectorId: "web.route.be830cbc301faa46.2f900265b8d4d6eb", hasMembership: true },
   { pattern: "/referral-program/[id]/validations/new", selectorId: "web.route.2c539dad893f5122.2f900265b8d4d6eb", hasMembership: true },
   { pattern: "/referral-programs", selectorId: "web.route.065ac5051f65d0bf.d1537411a19cd1b8", hasMembership: true },
-  { pattern: "/report-integrity/flags", selectorId: "web.route.4d3e15fd814efa0e.0adbbbe29e9e30c7", hasMembership: true },
-  { pattern: "/report-integrity/penalties", selectorId: "web.route.8bfc1269fe731164.2dc531ba718ea8ae", hasMembership: true },
-  { pattern: "/reports", selectorId: "web.route.884c69774049d7ad.ab05b9a87415f50d", hasMembership: true },
+  { pattern: "/report-integrity/flags", selectorId: "web.route.4d3e15fd814efa0e.6423859a630520d4", hasMembership: true },
+  { pattern: "/report-integrity/penalties", selectorId: "web.route.8bfc1269fe731164.82499a270ff26bf8", hasMembership: true },
+  { pattern: "/reports", selectorId: "web.route.884c69774049d7ad.34a57f8ed7ba4f97", hasMembership: true },
   { pattern: "/review/[id]", selectorId: "web.route.c1a11e6f39341f20.399375aa5f4caa3d", hasMembership: true },
   { pattern: "/review/[id]/comment/[commentId]", selectorId: "web.route.b35497eed569b737.6e98e2348ecbb520", hasMembership: true },
   { pattern: "/review/[id]/edit", selectorId: "web.route.a4b5611e0fcecb19.d21aeec3bacbbfd4", hasMembership: true },
@@ -403,7 +403,5 @@ export const ROUTE_SELECTORS = [
   { pattern: "/user/[idOrUsername]/users/following", selectorId: "web.route.4d5977c11258c295.b13e5d5ee78c56ee", hasMembership: true },
   { pattern: "/users", selectorId: "web.route.7bb4b8130dc5d606.849af74e24a868d2", hasMembership: true },
   { pattern: "/videos", selectorId: "web.route.f61c940d6457cc8a.cc2586bade16a721", hasMembership: true },
-  { pattern: "/vote-integrity/flags", selectorId: "web.route.241b8a9634d8e2c8.803d51ccbcfff017", hasMembership: true },
-  { pattern: "/vote-integrity/penalties", selectorId: "web.route.d0dbddb5736968ea.2dc531ba718ea8ae", hasMembership: true },
   { pattern: "/web-search", selectorId: "web.route.fde432d5db9fdf3f.f53c8072ad356863", hasMembership: true },
 ]

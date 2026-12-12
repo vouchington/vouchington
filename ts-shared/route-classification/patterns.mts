@@ -46,7 +46,6 @@ export const PRIVATE_DISCOVERY_EXACT_PATHS: ReadonlySet<string> = new Set([
   '/topics/create',
   '/urls',
   '/users',
-  '/vote-integrity',
 ])
 
 // ---------------------------------------------------------------------------
@@ -80,7 +79,6 @@ export const PRIVATE_DISCOVERY_PREFIXES: readonly string[] = [
   '/topics/create/',
   '/urls/',
   '/users/',
-  '/vote-integrity/',
 ]
 
 // ---------------------------------------------------------------------------

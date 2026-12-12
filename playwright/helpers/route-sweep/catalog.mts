@@ -95,8 +95,6 @@ export const ADMIN_ONLY_STATIC_PATTERNS = new Set([
   '/rss-feed-categories',
   '/topics/aliases',
   '/topics/create',
-  '/vote-integrity/flags',
-  '/vote-integrity/penalties',
 ])
 
 export const SITE_MODERATOR_PATTERNS = new Set([

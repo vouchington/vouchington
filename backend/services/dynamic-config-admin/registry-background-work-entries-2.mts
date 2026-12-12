@@ -61,7 +61,6 @@ export const backgroundWorkEntries2 = [
       relation_delete_batch_size: 'Entity relation delete page size for hostname blocking.',
       hostname_scan_batch_size: 'Hostname family scan and subdomain projection page size.',
       url_scan_batch_size: 'URL registry scan page size for hostname blocking.',
-      penalty_enqueue_batch_size: 'Vote-weight penalty enqueue page size for hostname blocking.',
       recovery_batch_size: 'Pending hostname block recovery page size.',
     },
   }),
