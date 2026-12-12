@@ -4,9 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { uploadPostProof } from '@/lib/api/client/post-proof'
-
-const MAX_PROOF_BYTES = 1024 * 1024
-const PROOF_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
+import { POST_PROOF_FILE_ACCEPT, postProofFileRejection } from '@/lib/posts/proof-file'
 
 /** The author's proof file picker. The parent remounts it (by key) to clear it after an action succeeds. */
 export function PostProofUploadControls({
@@ -20,22 +18,20 @@ export function PostProofUploadControls({
 }) {
   const t = useTranslations()
   const [file, setFile] = useState<File | null>(null)
-  const invalidFile =
-    file !== null &&
-    (file.size === 0 || file.size > MAX_PROOF_BYTES || !PROOF_TYPES.includes(file.type))
+  const proofRejection = file === null ? null : postProofFileRejection(file)
   return (
     <div className='space-y-2'>
       <Label htmlFor={`proof-${postId}`}>{t('shared.proof.fileLabel')}</Label>
       <Input
         id={`proof-${postId}`}
         type='file'
-        accept={PROOF_TYPES.join(',')}
+        accept={POST_PROOF_FILE_ACCEPT}
         onChange={event => setFile(event.target.files?.[0] ?? null)}
       />
-      {invalidFile && <p role='alert'>{t('shared.proof.invalidFile')}</p>}
+      {proofRejection !== null && <p role='alert'>{t('shared.proof.invalidFile')}</p>}
       <Button
         type='button'
-        disabled={disabled || !file || invalidFile}
+        disabled={disabled || file === null || proofRejection !== null}
         onClick={async () => {
           if (file) await act(() => uploadPostProof(postId, file), t('shared.proof.uploaded'))
         }}

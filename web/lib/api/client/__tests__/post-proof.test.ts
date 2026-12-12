@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
+import { postProofFileRejection } from '@/lib/posts/proof-file'
 import {
   downloadPostProof,
   getPostProof,
@@ -67,20 +68,27 @@ describe('post proof API', () => {
     )
   })
 
-  it.each([0, 1024 * 1024 + 1])('rejects file size %s before upload', async size => {
+  it.each([
+    { size: 0, type: 'application/pdf' },
+    { size: 1024 * 1024 + 1, type: 'image/jpeg' },
+    { size: 1, type: 'text/html' },
+  ])('rejects a browser-invalid file before upload: %o', async file => {
     const fetch = mockTransport()
-    await expect(
-      uploadPostProof(postId, { size, type: 'application/pdf' } as File),
-    ).rejects.toBeInstanceOf(Error)
+    expect(postProofFileRejection(file)).not.toBeNull()
+    await expect(uploadPostProof(postId, file as File)).rejects.toBeInstanceOf(Error)
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('rejects unsupported file types before upload', async () => {
+  it('uploads a file at the 1 MiB limit', async () => {
     const fetch = mockTransport()
-    await expect(
-      uploadPostProof(postId, { size: 1, type: 'text/html' } as File),
-    ).rejects.toBeInstanceOf(Error)
-    expect(fetch).not.toHaveBeenCalled()
+    const file = {
+      size: 1024 * 1024,
+      type: 'image/png',
+      arrayBuffer: async () => new Uint8Array([1, 2]).buffer,
+    } as File
+    expect(postProofFileRejection(file)).toBeNull()
+    await uploadPostProof(postId, file)
+    expect(fetch).toHaveBeenCalledWith(proofPath, expect.objectContaining({ method: 'POST' }))
   })
 
   it('sends proof removal, verification, hold and request mutations', async () => {
