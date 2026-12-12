@@ -19,6 +19,35 @@ import type { ModelProvider } from './types.mts'
 const ANY_PROMPT = Number.POSITIVE_INFINITY
 
 export const MODEL_PRICES = {
+  // https://cloud.google.com/model-garden/pricing (2026-12-12), non-global Vertex US.
+  gemini: {
+    'gemini-3.5-flash': {
+      standard: [
+        {
+          maxPromptTokens: ANY_PROMPT,
+          rates: {
+            input: 1_650_000,
+            cacheRead: 165_000,
+            cacheWrite5m: null,
+            cacheWrite1h: null,
+            output: 9_900_000,
+          },
+        },
+      ],
+      batch: [
+        {
+          maxPromptTokens: ANY_PROMPT,
+          rates: {
+            input: 825_000,
+            cacheRead: 82_500,
+            cacheWrite5m: null,
+            cacheWrite1h: null,
+            output: 4_950_000,
+          },
+        },
+      ],
+    },
+  },
   anthropic: {
     'claude-haiku-5-5': {
       standard: [

@@ -125,3 +125,16 @@ describe('priced model lookup', () => {
     expect(isPricedModel('openai', 'constructor')).toBe(false)
   })
 })
+
+describe('Gemini text generation', () => {
+  it('prices US Flash calls including cache reads and reasoning at the served tier', () => {
+    const call = usage({
+      inputTokens: 1100,
+      cacheReadTokens: 100,
+      outputTokens: 1000,
+      reasoningOutputTokens: 200,
+    })
+    expect(calcCostMicrounits('gemini', 'gemini-3.5-flash', 'standard', call)).toBe(11567)
+    expect(calcCostMicrounits('gemini', 'gemini-3.5-flash', 'batch', call)).toBe(5783)
+  })
+})

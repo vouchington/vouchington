@@ -18,7 +18,7 @@ export interface RecordAiUsageOptions {
   agentSlug: string
   promptVersionId?: string
   resolvedModel?: string
-  /** `anthropic`, `openai` or `typesafe`; the `ai_model_providers` finite set guards the column. */
+  /** `anthropic`, `openai`, `gemini` or `typesafe`; the `ai_model_providers` finite set guards the column. */
   provider: string
   /** How the call reached the provider (direct API, or the typesafe jev transport). */
   transport: string

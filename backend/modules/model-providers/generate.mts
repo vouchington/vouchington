@@ -12,6 +12,9 @@ import {
   type OpenAIDeps,
 } from './clients.mts'
 import { MODEL_PRICES } from './pricing-table.mts'
+import { callGeminiJson } from './gemini.mts'
+import { vertexGeminiClient } from './google-client.mts'
+import { assertGeminiEnabled } from './rollout.mts'
 import type { ModelSelection } from './types.mts'
 
 /** Models whose API rejects explicit sampling parameters, including their default values. */
@@ -19,7 +22,7 @@ const REJECTS_SAMPLING_PARAMETERS = new Set(['anthropic:claude-haiku-5-5'])
 
 export type GenerateJsonOptions = {
   signal?: AbortSignal
-  deps?: AnthropicDeps & OpenAIDeps
+  deps?: AnthropicDeps & OpenAIDeps & { geminiClient?: typeof vertexGeminiClient }
 }
 
 /** Rejects, before any request, what the selected model cannot take or has no price row for. */
@@ -46,6 +49,15 @@ export async function generateJson<T>(
   options: GenerateJsonOptions = {},
 ): Promise<ModelCallResult<T>> {
   assertSupportedRequest(selection, request)
+  if (selection.provider === 'gemini') {
+    await assertGeminiEnabled()
+    return callGeminiJson(
+      options.deps?.geminiClient ?? vertexGeminiClient,
+      selection.model,
+      request,
+      options.signal,
+    )
+  }
   if (selection.provider === 'anthropic') {
     const createMessage = options.deps?.createMessage ?? createAnthropicMessage
     return callAnthropicJson(createMessage, selection.model, request, options.signal)

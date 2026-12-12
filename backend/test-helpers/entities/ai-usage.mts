@@ -10,7 +10,7 @@ type InsertTestAiUsageRecordOptions = {
   classifierRunId?: string | null
   latencyMs?: number | null
   agentSlug?: string
-  provider?: 'anthropic' | 'openai' | 'typesafe'
+  provider?: 'anthropic' | 'openai' | 'gemini' | 'typesafe'
   transport?: 'direct' | 'typesafe'
   model?: string
   serviceTier?: string

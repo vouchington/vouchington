@@ -13,7 +13,7 @@ const serviceFields = Object.fromEntries(
     [
       providerFieldName(slug),
       {
-        description: `Provider that runs ${slug}: anthropic or openai. Switch services to openai when Anthropic's included credits run out; there is no automatic fallback.`,
+        description: `Provider that runs ${slug}: anthropic, openai or gemini. Switch services to openai when Anthropic's included credits run out; there is no automatic fallback.`,
       },
     ],
     [

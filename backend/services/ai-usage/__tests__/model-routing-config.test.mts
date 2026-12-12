@@ -31,3 +31,20 @@ describe('model routing config', () => {
     }
   })
 })
+
+describe('Gemini text generation', () => {
+  it('blocks Gemini by default and admits it only during rollout', async () => {
+    const { geminiTextConfig } = await import('@modules/model-providers/gemini-config')
+    const { assertGeminiEnabled } = await import('@modules/model-providers/rollout')
+    await expect(assertGeminiEnabled()).rejects.toMatchObject({
+      code: 'client-unavailable',
+      retryClass: 'permanent',
+    })
+    const restore = overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true })
+    try {
+      await expect(assertGeminiEnabled()).resolves.toBeUndefined()
+    } finally {
+      restore()
+    }
+  })
+})
