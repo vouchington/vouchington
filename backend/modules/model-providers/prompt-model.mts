@@ -21,3 +21,10 @@ export function resolvePromptModel(
   if (!release) throw new RangeError('No priced model for this prompt class and version')
   return { provider: release.provider, model: release.model }
 }
+
+// Structured decisions use a different transport from free-form generation.
+export function resolveDecisionModel(modelClass: string, modelVersion: string | null) {
+  const { provider, model } = resolvePromptModel(modelClass, modelVersion)
+  if (provider !== 'openai') throw new RangeError('Unsupported structured decision model')
+  return { modelName: model, modelProvider: provider }
+}
