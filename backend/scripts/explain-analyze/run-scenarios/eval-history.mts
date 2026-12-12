@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
-import { listEvalAttempts, listEvalRuns, recordEvalRun } from '@services/evals'
+import { listEvalAttempts, listEvalRuns, recordEvalRun, scoreEvalRun } from '@services/evals'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
@@ -84,6 +84,15 @@ export async function captureEvalHistory(
         limit: 2,
       })
       assert.equal(page.has_next_page, true)
+      // A paginated history response must never look like a full measurement.
+      const partial = scoreEvalRun(
+        { status: 'completed', attempts_per_arm: 3 },
+        [promptVersionId],
+        [{ id: caseId, priority: 'high', required: true }],
+        page.results,
+      )
+      assert.equal(partial.verdict, 'undecided')
+      assert.equal(partial.arms[0]!.rates, null)
       assert.deepEqual(
         page.results.map(row => row.attempt_number),
         [3, 2],
