@@ -20,40 +20,30 @@ vi.mock(
         onChange: (id: string, name: string, topic?: { experience_template_key: string }) => void
       }) => (
         <div>
-          <button
-            type='button'
-            onClick={() => onChange('', 'New')}
-          >
-            {id} edit
-          </button>
-          <button
-            type='button'
-            onClick={() =>
-              onChange('new-card', 'New card', { experience_template_key: 'credit_card' })
-            }
-          >
-            {id} same
-          </button>
-          <button
-            type='button'
-            onClick={() => onChange('bank', 'Bank', { experience_template_key: 'bank_account' })}
-          >
-            {id} bank
-          </button>
-          <button
-            type='button'
-            onClick={() => onChange('hiking', 'Hiking')}
-          >
-            {id} untemplated
-          </button>
-          <button
-            type='button'
-            onClick={() =>
-              onChange('university', 'University', { experience_template_key: 'university' })
-            }
-          >
-            {id} different
-          </button>
+          {(
+            [
+              ['edit', '', 'New'],
+              ['same', 'new-card', 'New card', 'credit_card'],
+              ['bank', 'bank', 'Bank', 'bank_account'],
+              ['untemplated', 'hiking', 'Hiking'],
+              ['another untemplated', 'cycling', 'Cycling'],
+              ['different', 'university', 'University', 'university'],
+            ] as const
+          ).map(([label, topicId, name, template]) => (
+            <button
+              key={label}
+              type='button'
+              onClick={() =>
+                onChange(
+                  topicId,
+                  name,
+                  template ? { experience_template_key: template } : undefined,
+                )
+              }
+            >
+              {id} {label}
+            </button>
+          ))}
         </div>
       ),
     }) as typeof import('../topic-autocomplete'),
@@ -182,22 +172,42 @@ describe('experience primary topic replacement', () => {
     expect(changed.mock.lastCall?.[0]).not.toHaveProperty('outcome_text')
   })
 
-  it('shows the preselected template before a primary topic is chosen', () => {
-    render(
-      <ExperienceComposer
-        templateKey='university'
-        onTemplateChange={() => {}}
-        data={{}}
-        onChange={() => {}}
-        saveToProfile={false}
-        onSaveToProfileChange={() => {}}
-        disabled={false}
-        errors={{}}
-        clearErrors={() => {}}
-      />,
-    )
+  it('explains when an untagged topic drops the preselected guide template', () => {
+    function GuideForm() {
+      const [key, setKey] = useState<BuiltInExperienceTemplateKey | null>('university')
+      const [data, setData] = useState<StructuredDataState>({})
+      return (
+        <ExperienceComposer
+          templateKey={key}
+          onTemplateChange={setKey}
+          data={data}
+          onChange={setData}
+          saveToProfile={false}
+          onSaveToProfileChange={() => {}}
+          disabled={false}
+          errors={{}}
+          clearErrors={() => {}}
+        />
+      )
+    }
+    render(<GuideForm />)
     expect(screen.getByText('University')).toBeVisible()
     expect(screen.queryByLabelText('Attempt')).not.toBeInTheDocument()
+    const notice = screen.getByRole('status')
+    expect(notice).toBeEmptyDOMElement()
+    fireEvent.click(screen.getByText('experience-primary-topic untemplated'))
+    expect(notice).toHaveTextContent('This topic only accepts free-form experiences.')
+    expect(screen.getByLabelText('What happened?')).toBeVisible()
+    fireEvent.click(screen.getByText('experience-primary-topic edit'))
+    expect(notice).toBeEmptyDOMElement()
+    fireEvent.click(screen.getByText('experience-primary-topic another untemplated'))
+    expect(screen.getByRole('status')).toBe(notice)
+    expect(notice).toHaveTextContent('This topic only accepts free-form experiences.')
+    fireEvent.click(screen.getByText('experience-primary-topic edit'))
+    fireEvent.click(screen.getByText('experience-primary-topic different'))
+    expect(screen.getByLabelText('Report format')).toHaveValue('university')
+    expect(screen.getByRole('status')).toBe(notice)
+    expect(notice).toBeEmptyDOMElement()
   })
 
   it('keeps a draft and additional tags when the replacement has the same template', () => {

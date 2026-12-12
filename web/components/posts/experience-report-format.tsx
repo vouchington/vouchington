@@ -11,6 +11,7 @@ import { NativeSelect } from '@/components/ui/select'
 
 export function ExperienceReportFormatSelect({
   templateKey,
+  showFreeFormNotice,
   hasPrimaryTopic = true,
   topicTemplateKey,
   retainedTemplateKey,
@@ -18,6 +19,7 @@ export function ExperienceReportFormatSelect({
   changeReportFormat,
 }: {
   templateKey: BuiltInExperienceTemplateKey | null
+  showFreeFormNotice?: boolean
   hasPrimaryTopic?: boolean
   topicTemplateKey: BuiltInExperienceTemplateKey | null
   retainedTemplateKey: BuiltInExperienceTemplateKey | null
@@ -25,36 +27,42 @@ export function ExperienceReportFormatSelect({
   changeReportFormat: (key: BuiltInExperienceTemplateKey | null) => void
 }) {
   const t = useTranslations()
-  if (!hasPrimaryTopic) {
-    return templateKey ? (
-      <p className='font-medium'>{t(EXPERIENCE_TEMPLATES[templateKey].labelKey)}</p>
-    ) : null
-  }
-  if (!topicTemplateKey && !retainedTemplateKey) return null
   return (
-    <div className='space-y-1'>
-      <Label htmlFor='experience-report-format'>
-        {t('shared.experienceTemplate.form.reportFormat')}
-      </Label>
-      <NativeSelect
-        id='experience-report-format'
-        data-pw='experience-report-format'
-        value={templateKey ?? ''}
-        disabled={disabled}
-        onChange={event => changeReportFormat(toBuiltInExperienceTemplateKey(event.target.value))}
-      >
-        {topicTemplateKey && (
-          <option value={topicTemplateKey}>
-            {t(EXPERIENCE_TEMPLATES[topicTemplateKey].labelKey)}
-          </option>
-        )}
-        {retainedTemplateKey && (
-          <option value={retainedTemplateKey}>
-            {t(EXPERIENCE_TEMPLATES[retainedTemplateKey].labelKey)}
-          </option>
-        )}
-        <option value=''>{t('shared.experienceTemplate.form.freeForm')}</option>
-      </NativeSelect>
-    </div>
+    <>
+      <output className='block text-sm text-muted-foreground empty:sr-only'>
+        {showFreeFormNotice ? t('shared.experienceTemplate.form.freeFormOnly') : null}
+      </output>
+      {!hasPrimaryTopic && templateKey && (
+        <p className='font-medium'>{t(EXPERIENCE_TEMPLATES[templateKey].labelKey)}</p>
+      )}
+      {hasPrimaryTopic && (topicTemplateKey || retainedTemplateKey) && (
+        <div className='space-y-1'>
+          <Label htmlFor='experience-report-format'>
+            {t('shared.experienceTemplate.form.reportFormat')}
+          </Label>
+          <NativeSelect
+            id='experience-report-format'
+            data-pw='experience-report-format'
+            value={templateKey ?? ''}
+            disabled={disabled}
+            onChange={event =>
+              changeReportFormat(toBuiltInExperienceTemplateKey(event.target.value))
+            }
+          >
+            {topicTemplateKey && (
+              <option value={topicTemplateKey}>
+                {t(EXPERIENCE_TEMPLATES[topicTemplateKey].labelKey)}
+              </option>
+            )}
+            {retainedTemplateKey && (
+              <option value={retainedTemplateKey}>
+                {t(EXPERIENCE_TEMPLATES[retainedTemplateKey].labelKey)}
+              </option>
+            )}
+            <option value=''>{t('shared.experienceTemplate.form.freeForm')}</option>
+          </NativeSelect>
+        </div>
+      )}
+    </>
   )
 }
