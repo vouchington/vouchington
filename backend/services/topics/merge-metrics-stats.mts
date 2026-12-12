@@ -44,7 +44,6 @@ export type MetricUserRow = {
   user_id: string
   topic_vote_score: number | null
   topic_vote_score_is_neutral: boolean | null
-  topic_vote_score_is_semantic: boolean | null
   review_rating: number | null
   vote_weight: number | null
 }
@@ -61,17 +60,13 @@ export function addUserMetrics(
     if (score > 0) {
       next = {
         ...next,
-        votes_score_up:
-          next.votes_score_up +
-          (score === 1 && !row.topic_vote_score_is_semantic ? 2 : score) * weight,
+        votes_score_up: next.votes_score_up + score * weight,
         votes_count_up: next.votes_count_up + 1,
       }
     } else if (score < 0) {
       next = {
         ...next,
-        votes_score_down:
-          next.votes_score_down -
-          (score === -1 && !row.topic_vote_score_is_semantic ? -2 : score) * weight,
+        votes_score_down: next.votes_score_down - score * weight,
         votes_count_down: next.votes_count_down + 1,
       }
     } else if (row.topic_vote_score_is_neutral) {
@@ -88,13 +83,7 @@ export function addUserMetrics(
   let effectiveRating: number | null = null
   if (review !== null && review !== 3) effectiveRating = review
   else if (score !== null && (score !== 0 || row.topic_vote_score_is_neutral)) {
-    const semanticScore =
-      score === 1 && !row.topic_vote_score_is_semantic
-        ? 2
-        : score === -1 && !row.topic_vote_score_is_semantic
-          ? -2
-          : score
-    effectiveRating = semanticScore + 3
+    effectiveRating = score + 3
   } else if (review !== null) effectiveRating = review
   if (effectiveRating !== null) next = incrementRatingScore(next, effectiveRating, weight)
   return next

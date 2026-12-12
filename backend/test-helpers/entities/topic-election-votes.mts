@@ -13,28 +13,11 @@ export async function insertTopicElectionVote(
   topicId: string,
   score: number | null,
   id?: string,
-  scoreIsNeutral = false,
-  scoreIsSemantic = false,
 ): Promise<void> {
   await write(sql`/* insertTopicElectionVote */
-    INSERT INTO topic_votes (id, user_id, topic_id, score, score_is_neutral, score_is_semantic)
-    VALUES (COALESCE(${id}::uuid, uuidv7()), ${userId}, ${topicId}, ${score}, ${scoreIsNeutral}, ${scoreIsSemantic})
+    INSERT INTO topic_votes (id, user_id, topic_id, score, score_is_neutral)
+    VALUES (COALESCE(${id}::uuid, uuidv7()), ${userId}, ${topicId}, ${score}, ${score === 0})
   `)
-}
-
-export async function getLatestTopicElectionVoteProvenance(
-  userId: string,
-  topicId: string,
-): Promise<{ scoreIsSemantic: boolean } | null> {
-  const { rows } = await write<{
-    score_is_semantic: boolean
-  }>(sql`/* getLatestTopicElectionVoteProvenance */
-    SELECT score_is_semantic FROM topic_votes
-    WHERE user_id = ${userId} AND topic_id = ${topicId}
-    ORDER BY id DESC LIMIT 1
-  `)
-  const row = rows[0]
-  return row ? { scoreIsSemantic: row.score_is_semantic } : null
 }
 
 export async function getTopicElectionNetScore(topicId: string): Promise<number | null> {

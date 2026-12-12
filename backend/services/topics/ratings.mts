@@ -51,7 +51,7 @@ async function calculateTopicRatingStats(
       ORDER BY posts.created_by_id, posts.id DESC
     ),
     topic_vote_signals AS (
-      SELECT DISTINCT ON (tev.user_id) tev.user_id, tev.score, tev.score_is_neutral, tev.score_is_semantic
+      SELECT DISTINCT ON (tev.user_id) tev.user_id, tev.score, tev.score_is_neutral
       FROM topic_votes tev
       WHERE tev.topic_id = ${topicId}
       ORDER BY tev.user_id, tev.id DESC
@@ -64,11 +64,7 @@ async function calculateTopicRatingStats(
           WHEN latest_reviews.rating IS NOT NULL AND latest_reviews.rating != 3 THEN latest_reviews.rating
           WHEN topic_vote_signals.score IS NOT NULL
             AND (topic_vote_signals.score <> 0 OR topic_vote_signals.score_is_neutral)
-            THEN (CASE
-              WHEN topic_vote_signals.score = 1 AND NOT topic_vote_signals.score_is_semantic THEN 2
-              WHEN topic_vote_signals.score = -1 AND NOT topic_vote_signals.score_is_semantic THEN -2
-              ELSE topic_vote_signals.score
-            END) + 3
+            THEN topic_vote_signals.score + 3
           WHEN latest_reviews.rating IS NOT NULL THEN latest_reviews.rating
           ELSE NULL
         END AS effective_rating

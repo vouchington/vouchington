@@ -1,10 +1,9 @@
 import { assertWhitelistedSqlIdentifier, read, write } from '@data-stores/psql'
 import {
-  ELECTION_ENTITY_TABLE_IDENTIFIERS,
   VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
   VOTE_TABLE_IDENTIFIERS,
 } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
-import sql, { type SQLStatement } from 'sql-template-strings'
+import sql from 'sql-template-strings'
 import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
 
 /**
@@ -51,19 +50,12 @@ function buildAggregateElectionVoteStatsQuery(config: EntityElectionConfig, enti
 
   query.append(config.tracksNeutralScore ? sql`election_vote.score_is_neutral` : sql`FALSE`)
   query.append(sql` AS score_is_neutral
-      , `)
-  query.append(config.tracksSemanticScore ? sql`election_vote.score_is_semantic` : sql`FALSE`)
-  query.append(sql` AS score_is_semantic
-      , `)
-  appendLegacySentimentPolicyField(config, query)
-  query.append(sql`
       FROM `)
 
   query.append(
     assertWhitelistedSqlIdentifier(config.voteTable, VOTE_TABLE_IDENTIFIERS, 'voteTable'),
   )
   query.append(sql` AS election_vote`)
-  appendLegacySentimentPolicyJoin(config, query)
   query.append(sql`
       WHERE `)
   query.append(
@@ -78,9 +70,9 @@ function buildAggregateElectionVoteStatsQuery(config: EntityElectionConfig, enti
   query.append(sql`      ORDER BY election_vote.user_id, election_vote.id DESC
     ), aggregated_stats AS (
     SELECT
-      COALESCE(SUM(CASE WHEN cv.score > 0 THEN (CASE WHEN cv.score = 1 AND NOT cv.score_is_semantic AND cv.is_sentiment_policy THEN 2 ELSE cv.score END) * u.vote_weight ELSE 0 END), 0)::double precision AS votes_score_up,
+      COALESCE(SUM(CASE WHEN cv.score > 0 THEN cv.score * u.vote_weight ELSE 0 END), 0)::double precision AS votes_score_up,
       COALESCE(SUM(CASE WHEN cv.score = 0 AND cv.score_is_neutral THEN u.vote_weight ELSE 0 END), 0)::double precision AS votes_score_none,
-      COALESCE(-SUM(CASE WHEN cv.score < 0 THEN (CASE WHEN cv.score = -1 AND NOT cv.score_is_semantic AND cv.is_sentiment_policy THEN -2 ELSE cv.score END) * u.vote_weight ELSE 0 END), 0)::double precision AS votes_score_down,
+      COALESCE(-SUM(CASE WHEN cv.score < 0 THEN cv.score * u.vote_weight ELSE 0 END), 0)::double precision AS votes_score_down,
       COUNT(*) FILTER (WHERE cv.score > 0)::integer AS votes_count_up,
       COUNT(*) FILTER (WHERE cv.score = 0 AND cv.score_is_neutral)::integer AS votes_count_none,
       COUNT(*) FILTER (WHERE cv.score < 0)::integer AS votes_count_down
@@ -96,45 +88,6 @@ function buildAggregateElectionVoteStatsQuery(config: EntityElectionConfig, enti
     CROSS JOIN snapshot_marker
   `)
   return query
-}
-
-function appendLegacySentimentPolicyField(config: EntityElectionConfig, query: SQLStatement): void {
-  if (config.votePolicy !== 'sentiment') {
-    query.append(sql`FALSE AS is_sentiment_policy`)
-    return
-  }
-  const filter = config.legacySentimentEntityFilter
-  if (!filter) {
-    query.append(sql`TRUE AS is_sentiment_policy`)
-    return
-  }
-  if (!config.entityTable)
-    throw new Error(
-      `Legacy sentiment policy filter requires an entity table for ${config.voteTable}`,
-    )
-  query.append(sql`CASE WHEN election_entity.`)
-  query.append(filter.field)
-  query.append(
-    sql`::text = ANY(${filter.excludedValues}::text[]) THEN FALSE ELSE TRUE END AS is_sentiment_policy`,
-  )
-}
-
-function appendLegacySentimentPolicyJoin(config: EntityElectionConfig, query: SQLStatement): void {
-  if (!config.legacySentimentEntityFilter) return
-  if (!config.entityTable)
-    throw new Error(
-      `Legacy sentiment policy filter requires an entity table for ${config.voteTable}`,
-    )
-  query.append(sql` JOIN `)
-  query.append(
-    assertWhitelistedSqlIdentifier(
-      config.entityTable,
-      ELECTION_ENTITY_TABLE_IDENTIFIERS,
-      'entityTable',
-    ),
-  )
-  query.append(sql` AS election_entity ON election_entity.id = election_vote.`)
-  query.append(config.entityIdColumn)
 }
 
 type AggregatedElectionStatsRow = Omit<AggregatedElectionStats, 'snapshot'> & {

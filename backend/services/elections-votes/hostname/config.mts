@@ -7,6 +7,5 @@ export const HOSTNAME_ELECTION_CONFIG: EntityElectionConfig = {
   entityType: 'hostname_election',
   deletedAtFilter: false,
   tracksNeutralScore: true,
-  tracksSemanticScore: true,
   votePolicy: 'sentiment',
 }

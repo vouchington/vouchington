@@ -23,7 +23,7 @@ export async function isTestPostVoteFixtureVisibleFromReplica({
     SELECT 1
     FROM posts
     JOIN LATERAL (
-      SELECT score, score_is_neutral, score_is_semantic
+      SELECT score, score_is_neutral
       FROM post_votes
       WHERE post_id = posts.id AND user_id = ${voterId}
       ORDER BY id DESC
@@ -33,8 +33,7 @@ export async function isTestPostVoteFixtureVisibleFromReplica({
       AND posts.votes_score_up = ${votesScoreUp}
       AND posts.votes_count_up = ${votesCountUp}
       AND latest_vote.score = ${voteScore}
-      AND NOT latest_vote.score_is_neutral
-      AND NOT latest_vote.score_is_semantic
+      AND latest_vote.score_is_neutral = ${voteScore === 0}
     LIMIT 1
   `,
   )

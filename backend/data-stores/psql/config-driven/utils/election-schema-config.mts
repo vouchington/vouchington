@@ -56,7 +56,6 @@ export type VoteSchemaConfig = {
   voteTableConstraints?: string[] // extra constraints (e.g. composite FK)
   voteScoreConstraint?: string // nullable score-domain CHECK
   tracksNeutralScore?: boolean
-  tracksSemanticScore?: boolean
   deletedAtFilter?: boolean // when true, votes_score_sort indexes exclude deleted_at IS NOT NULL rows
 }
 
@@ -89,7 +88,6 @@ export const VOTE_SCHEMA_CONFIGS: VoteSchemaConfig[] = [
     deletedAtFilter: true,
     voteScoreConstraint: 'CHECK (score IS NULL OR score BETWEEN -2 AND 2)',
     tracksNeutralScore: true,
-    tracksSemanticScore: true,
   },
   {
     entityType: 'topic',
@@ -101,7 +99,6 @@ export const VOTE_SCHEMA_CONFIGS: VoteSchemaConfig[] = [
     deletedAtFilter: true,
     voteScoreConstraint: 'CHECK (score IS NULL OR score BETWEEN -2 AND 2)',
     tracksNeutralScore: true,
-    tracksSemanticScore: true,
   },
   {
     entityType: 'hostname',
@@ -112,7 +109,6 @@ export const VOTE_SCHEMA_CONFIGS: VoteSchemaConfig[] = [
     entitySortColumns: ['id DESC'],
     voteScoreConstraint: 'CHECK (score IS NULL OR score BETWEEN -2 AND 2)',
     tracksNeutralScore: true,
-    tracksSemanticScore: true,
   },
   {
     entityType: 'rss_feed_item',
@@ -124,7 +120,6 @@ export const VOTE_SCHEMA_CONFIGS: VoteSchemaConfig[] = [
     deletedAtFilter: true,
     voteScoreConstraint: 'CHECK (score IS NULL OR score BETWEEN -2 AND 2)',
     tracksNeutralScore: true,
-    tracksSemanticScore: true,
   },
   {
     entityType: 'agent_moderation',
@@ -141,9 +136,7 @@ export const VOTE_SCHEMA_CONFIGS: VoteSchemaConfig[] = [
       'FOREIGN KEY (post_id, agent_moderation_id) REFERENCES agent_moderations (post_id, id) ON DELETE CASCADE',
     ],
     deletedAtFilter: true,
-    // Historic Neutral rows remain immutable audit events. Public mutation validation prevents
-    // new Neutral ballots for this binary policy, while current reads treat an old 0 as no ballot.
-    voteScoreConstraint: 'CHECK (score IS NULL OR score IN (-1, 0, 1))',
+    voteScoreConstraint: 'CHECK (score IS NULL OR score IN (-1, 1))',
   },
   {
     entityType: 'user_vouch',
@@ -154,6 +147,5 @@ export const VOTE_SCHEMA_CONFIGS: VoteSchemaConfig[] = [
     deletedAtFilter: true,
     voteScoreConstraint: 'CHECK (score IS NULL OR score BETWEEN -2 AND 2)',
     tracksNeutralScore: true,
-    tracksSemanticScore: true,
   },
 ]

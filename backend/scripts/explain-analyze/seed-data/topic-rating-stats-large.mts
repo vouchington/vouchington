@@ -100,8 +100,9 @@ export async function seedLargeRatingTopic(): Promise<void> {
 
   async function seedBallots(): Promise<void> {
     await transaction(
-      `/* seedLargeRatingTopic */ INSERT INTO topic_votes (topic_id, user_id, score)
-     SELECT $2, input.user_id, CASE input.ordinal % 3 WHEN 0 THEN 1 WHEN 1 THEN -1 ELSE 0 END
+      `/* seedLargeRatingTopic */ INSERT INTO topic_votes (topic_id, user_id, score, score_is_neutral)
+     SELECT $2, input.user_id, CASE input.ordinal % 3 WHEN 0 THEN 1 WHEN 1 THEN -1 ELSE 0 END,
+       input.ordinal % 3 = 2
      FROM unnest($1::uuid[]) WITH ORDINALITY AS input(user_id, ordinal)
      JOIN users ON users.id = input.user_id`,
       [[...overlappingVoterIds, ...voteOnlyVoterIds], LARGE_RATING_TOPIC_ID],

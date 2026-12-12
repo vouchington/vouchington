@@ -57,19 +57,11 @@ describe('user-subject entity relation tables', () => {
       electionRelations.length,
     )
     expect(sql).toContain('score_is_neutral BOOLEAN NOT NULL DEFAULT FALSE')
-    expect(sql).toContain('score_is_semantic BOOLEAN NOT NULL DEFAULT FALSE')
     expect(sql).toContain('UNIQUE (subject_id, id)')
     expect(sql).toContain('PRIMARY KEY (entity_relation_id, id)')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS relation__user__category__topic')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS relation__user__category__topic__votes')
     expect(sql).not.toContain('CREATE OR REPLACE VIEW entity_relation_votes AS')
-  })
-
-  it('preserves historic binary Neutral relation audit rows without rewriting them', () => {
-    const sql = generateEntityRelationsSql()
-
-    expect(sql).not.toContain('UPDATE entity_relation_votes SET score = NULL')
-    expect(sql).toContain('CHECK (score IS NULL OR score IN (-1, 0, 1))')
   })
 
   it('can insert and query data', async () => {

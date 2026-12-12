@@ -1,12 +1,4 @@
-import { describe, it, expect, onTestFinished, vi } from 'vitest'
-import {
-  acquireTestFutureDateWindow,
-  createTestUser,
-  hardDeleteTestPost,
-  insertPostElectionVote,
-  insertTestPost,
-} from '@voucha/test-helpers'
-import { getMaxUuidv7ForDate, getMinUuidv7ForDate } from '@modules/utils'
+import { describe, it, expect, vi } from 'vitest'
 import { readGrowthRequestFacts } from '@services/reporting-daily-rollups/read-growth'
 import { getGrowthMetrics } from './get-growth-metrics.mts'
 import { getUserGrowth } from './get-user-growth.mts'
@@ -67,52 +59,6 @@ describe('getContentProduction', () => {
 })
 
 describe('getEngagement', () => {
-  it('excludes repaired legacy sentiment events while counting semantic votes', async () => {
-    const window = await acquireTestFutureDateWindow()
-    onTestFinished(() => window.release())
-    const periodStart = new Date(window.start.getTime() + 86_400_000)
-    const voteTime = new Date(periodStart.getTime() + 1_000)
-    const now = new Date(voteTime.getTime() + 1_000)
-    const user = await createTestUser()
-    const suffix = crypto.randomUUID()
-    const [repairedPostId, semanticPostId] = await Promise.all([
-      insertTestPost({
-        title: `Repaired vote ${suffix}`,
-        slug: `repaired-vote-${suffix}`,
-        markdown: 'Repaired vote engagement fixture.',
-        createdById: user.id,
-      }),
-      insertTestPost({
-        title: `Semantic vote ${suffix}`,
-        slug: `semantic-vote-${suffix}`,
-        markdown: 'Semantic vote engagement fixture.',
-        createdById: user.id,
-      }),
-    ])
-    try {
-      const readEngagement = async () =>
-        getEngagement('all', periodStart, await readGrowthRequestFacts(periodStart, now))
-      const before = await readEngagement()
-
-      await Promise.all([
-        insertPostElectionVote(user.id, repairedPostId, 2, getMinUuidv7ForDate(voteTime)),
-        insertPostElectionVote(
-          user.id,
-          semanticPostId,
-          2,
-          getMaxUuidv7ForDate(voteTime),
-          false,
-          true,
-        ),
-      ])
-
-      const result = await readEngagement()
-      expect(result.votes_cast).toBe(before.votes_cast + 1)
-    } finally {
-      await Promise.all([hardDeleteTestPost(repairedPostId), hardDeleteTestPost(semanticPostId)])
-    }
-  })
-
   it('returns expected shape with non-negative numbers', async () => {
     const periodStart = new Date()
     periodStart.setDate(periodStart.getDate() - 30)
