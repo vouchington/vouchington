@@ -53,6 +53,14 @@ COMMENT ON COLUMN stories.official_locked_at IS 'When set by admin, prevents age
 -- Junction table linking story posts to stories
 -- One post per story, with the user who initiated the story post creation
 CREATE TABLE IF NOT EXISTS story_posts (
+  -- Foreign key added after classifier_prompt_versions is created in 0635.
+  -- guardrails-disable-next-line uuid-must-be-key
+  prompt_version_id UUID,
+  resolved_model TEXT,
+  CONSTRAINT chk_story_posts__prompt_model CHECK (
+    (prompt_version_id IS NULL AND resolved_model IS NULL)
+    OR (prompt_version_id IS NOT NULL AND resolved_model IS NOT NULL AND btrim(resolved_model) <> '')
+  ),
   post_id UUID NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
   story_id UUID NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
   initiated_by_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -72,6 +80,10 @@ EXECUTE FUNCTION fn_update_updated_at();
 CREATE UNIQUE INDEX IF NOT EXISTS idx_story_posts__story_id
 ON story_posts (story_id);
 
+CREATE INDEX IF NOT EXISTS idx_story_posts__prompt_version_id
+  ON story_posts (prompt_version_id) WHERE prompt_version_id IS NOT NULL;
+COMMENT ON COLUMN story_posts.prompt_version_id IS 'Prompt revision used for this summary, when generated from a versioned prompt.';
+COMMENT ON COLUMN story_posts.resolved_model IS 'Concrete priced model requested for this prompt revision at dispatch.';
 COMMENT ON TABLE story_posts IS 'Junction table linking story posts to stories. One post per story.';
 COMMENT ON COLUMN story_posts.post_id IS 'FK to the story post.';
 COMMENT ON COLUMN story_posts.story_id IS 'FK to the story being discussed.';

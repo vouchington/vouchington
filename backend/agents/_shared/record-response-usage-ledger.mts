@@ -24,6 +24,8 @@ interface ClaimRegisteredResponseUsageParams {
   model: string
   serviceTier: string
   agentSlug: string
+  promptVersionId?: string
+  resolvedModel?: string
   communityId?: string | null
   postId?: string | null
   registration?: BackgroundResponseRegistration

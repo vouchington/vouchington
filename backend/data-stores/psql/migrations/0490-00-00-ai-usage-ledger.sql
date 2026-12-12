@@ -10,6 +10,14 @@ COMMENT ON COLUMN ai_service_tiers.service_tier IS 'Exact provider value; never 
 COMMENT ON COLUMN ai_service_tiers.created_at IS 'When this provider value was first observed.';
 
 CREATE TABLE IF NOT EXISTS ai_usage_records (
+  -- Foreign key added after classifier_prompt_versions is created in 0635.
+  -- guardrails-disable-next-line uuid-must-be-key
+  prompt_version_id UUID,
+  resolved_model TEXT,
+  CONSTRAINT chk_ai_usage_records__prompt_model CHECK (
+    (prompt_version_id IS NULL AND resolved_model IS NULL)
+    OR (prompt_version_id IS NOT NULL AND resolved_model IS NOT NULL AND btrim(resolved_model) <> '')
+  ),
   id UUID PRIMARY KEY DEFAULT uuidv7(),
   -- guardrails-disable-next-line uuid-must-be-key
   -- Nullable: agents running outside a community do not have a community scope.
@@ -140,6 +148,10 @@ CREATE INDEX IF NOT EXISTS idx_ai_usage_records__currency_code
   ON ai_usage_records (currency_code)
   WHERE currency_code IS NOT NULL;
 
+CREATE INDEX IF NOT EXISTS idx_ai_usage_records__prompt_version_id
+  ON ai_usage_records (prompt_version_id) WHERE prompt_version_id IS NOT NULL;
+COMMENT ON COLUMN ai_usage_records.prompt_version_id IS 'Prompt revision used for this call, when generated from a versioned prompt.';
+COMMENT ON COLUMN ai_usage_records.resolved_model IS 'Concrete priced model requested for this prompt revision at dispatch.';
 COMMENT ON TABLE ai_usage_records IS 'Per-call LLM usage and cost. Bounded row retention folds deleted rows into the cost rollups and preserves usage with an unexpired response key.
 Retention window: Configured raw usage window, at least 180 days. Usage with a response key in its 90-day replay window survives.
 Retention owner: runDataRetentionCleanup.';

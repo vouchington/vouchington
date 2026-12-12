@@ -21,6 +21,7 @@ export interface CallRecordingModelUsageParams {
   /** The ledger `agent_slug`; also the service whose spend and alarms this call belongs to. */
   agentSlug: string
   selection: ModelSelection
+  promptVersionId?: string
   communityId?: string | null
   postId?: string | null
   /** The classifier run whose agent made this call; its ledger row is attributed to the run. */
@@ -68,6 +69,9 @@ export async function callRecordingModelUsage<T>(
   deps: CallRecordingModelUsageDeps = {},
 ): Promise<ModelCallResult<T>> {
   const { agentSlug, selection, communityId, postId, classifierRunId } = params
+  const promptAttribution = params.promptVersionId
+    ? { promptVersionId: params.promptVersionId, resolvedModel: selection.model }
+    : {}
   const checkSpendCap = deps.assertDailySpendCapNotBreached ?? assertDailySpendCapNotBreached
   const breach = await checkSpendCap(agentSlug)
   if (breach) throw new SpendCapBreachError(breach)
@@ -77,6 +81,7 @@ export async function callRecordingModelUsage<T>(
     selection.provider === 'openai'
       ? createBackgroundResponseRegistrationHooks({
           agentSlug,
+          ...promptAttribution,
           communityId,
           postId,
           createdAt: requestStartedAt,
@@ -88,6 +93,7 @@ export async function callRecordingModelUsage<T>(
       agentSlug,
       communityId,
       postId,
+      ...promptAttribution,
       provider: billed.provider,
       transport: billed.transport,
       model: billed.model,
@@ -114,6 +120,7 @@ export async function callRecordingModelUsage<T>(
     if (isOpenAIResponseNotCompletedError(err)) {
       await recordAgentResponseUsage({
         response: err,
+        ...promptAttribution,
         agentSlug,
         communityId,
         postId,
