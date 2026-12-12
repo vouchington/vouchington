@@ -52,13 +52,13 @@ FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 CREATE INDEX IF NOT EXISTS idx_post_admission_reservations__retention
 ON post_admission_reservations (retention_expires_at, id);
 
-COMMENT ON TABLE post_admission_reservations IS 'Durable actor-bound idempotency and admission ledger for every keyed create (authored posts and the delegated community, report, dispute, appeal and application creates); committed replays remain available for a rolling 48-hour client window plus bounded clock-skew safety. The actor and key space is shared by every route.';
+COMMENT ON TABLE post_admission_reservations IS 'Durable actor-bound idempotency and admission ledger for internal vote and relation charges and client-keyed creates (authored posts and the delegated community, report, dispute, appeal and application creates). Committed client replays remain available for a rolling 48-hour client window plus bounded clock-skew safety. The actor and key space is shared by every route.';
 COMMENT ON COLUMN post_admission_reservations.actor_user_id IS 'Authenticated actor that owns the idempotency key and its replay record.';
-COMMENT ON COLUMN post_admission_reservations.idempotency_key IS 'Client-supplied UUID reused only to replay the same actor request.';
+COMMENT ON COLUMN post_admission_reservations.idempotency_key IS 'Client-supplied UUID for replaying the same actor request or a server-generated UUID for an internal vote or relation charge.';
 COMMENT ON COLUMN post_admission_reservations.intent_sha256 IS 'SHA-256 of the canonical request intent. Different intent with the same actor and idempotency key is rejected.';
 COMMENT ON COLUMN post_admission_reservations.route IS 'Mutation route recorded for audit and replay metadata; the route is part of the canonical intent, so a key reused on another route is rejected.';
 COMMENT ON COLUMN post_admission_reservations.scope IS 'Finite contribution scope category; the exact route-specific scope remains in replay_metadata.';
-COMMENT ON COLUMN post_admission_reservations.source IS 'Contribution-policy source charged when this request commits. Null for creates that are not charged against a contribution quota.';
+COMMENT ON COLUMN post_admission_reservations.source IS 'Contribution-policy source charged when this request commits. Null for uncharged creates and for internal vote and relation charges whose source is recorded on the quota consumption.';
 COMMENT ON COLUMN post_admission_reservations.post_type IS 'Authored post type recorded for contribution-policy audit. Null exactly when the admitted create makes no post.';
 COMMENT ON COLUMN post_admission_reservations.policy_revision IS 'Contribution-policy revision evaluated for this request. Null exactly when source is null.';
 COMMENT ON COLUMN post_admission_reservations.state IS 'Generated final lifecycle from committed_at; retry outcomes live in immutable attempt results.';

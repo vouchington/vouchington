@@ -20,5 +20,5 @@ Trust starts before the first contribution. New accounts face gating to raise th
 - After the gating period, contributions are retroactively included with appropriate trust weight.
 - Gating parameters are runtime configuration, tuned against abuse patterns.
 - Contribution quotas use rolling windows and are best effort: each admission counts committed consumption, so concurrent requests by one user may briefly exceed a window.
-- Votes and user-subject relation creates share a separate trailing 24-hour allowance of 10 for Free, 50 for Plus and 100 for Pro. Administrators bypass it. Following a user checks capacity for the incidental vouch without consuming a slot.
+- Votes and user-subject relation creates share a separate trailing 24-hour allowance that depends on the membership plan; the values are `limits` in `backend/services/contribution-gating/vote-relation-admission.mts`. Administrators bypass it. Following a user checks capacity for the incidental vouch without consuming a slot.
 - Posts (discussions, reviews, experiences, topic recommendations) are limited both by a shared post limit and by their own type limit. Comments have only their own limit: they neither count against nor are blocked by the shared post limit, so posting never stops a member from commenting.

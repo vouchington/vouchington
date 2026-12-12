@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createTestUser, executeTestAdmittedPost } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  executeTestAdmittedPost,
+  insertContributionAdmissionConsumptionForTest,
+} from '@voucha/test-helpers'
 import { runContributionAdmission } from './admission.mts'
 import { getContributionAdmissionCapacityStatus } from './admission-capacity-status.mts'
 import { consumeVoteRelationQuota, getVoteRelationQuota } from './vote-relation-admission.mts'
@@ -27,6 +31,25 @@ describe('vote and relation admission', () => {
       execute: executeTestAdmittedPost,
     })
     await expect(getVoteRelationQuota(id, false, null)).resolves.toEqual({ used: 1, limit: 10 })
+  })
+
+  it('ignores expired charges and retries when the oldest active charge expires', async () => {
+    const { id } = await createTestUser()
+    const now = Date.now()
+    for (const hoursAgo of [26, 25, 23, 8, 7, 6, 5, 4, 3, 2, 1]) {
+      await insertContributionAdmissionConsumptionForTest({
+        actorId: id,
+        source: 'vote_or_relation',
+        committedAt: new Date(now - hoursAgo * 3_600_000),
+      })
+    }
+
+    await expect(getVoteRelationQuota(id, false, null)).resolves.toEqual({ used: 9, limit: 10 })
+    await expect(consumeVoteRelationQuota(id, false, null)).resolves.toBeUndefined()
+    // The 23-hour-old charge expires in one hour. Allow a few seconds for fixture writes.
+    await expect(consumeVoteRelationQuota(id, false, null)).rejects.toMatchObject({
+      retryAfterSeconds: expect.closeTo(3600, -1),
+    })
   })
 
   it('retains usage across plan changes and bypasses charges for administrators', async () => {
