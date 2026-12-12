@@ -2,7 +2,7 @@ import { entityRelationMetadatum } from '@voucha/types/entities/entity-relations
 import { buildUnboundedUnpartitionedTables as buildPlatformUnboundedTables } from '@vouchington/utils/schema-growth'
 import { EXTRA_UNBOUNDED_TABLES } from './schema-growth-unbounded-extra.mts'
 import { RETAINED_RELATION_GROWTH_POLICIES } from './schema-growth-retained-identities.mts'
-import { AI_USAGE_GROWTH_POLICIES } from './schema-growth-ai-usage.mts'
+import { AI_USAGE_GROWTH_POLICIES, CLASSIFIER_GROWTH_POLICIES } from './schema-growth-ai-usage.mts'
 import { COPYRIGHT_RETENTION_UNBOUNDED_TABLES } from './schema-growth-classification-copyright.mts'
 const INDEFINITE_ENTITY_AND_CONTENT_TABLES = [
   'communities',
@@ -178,14 +178,7 @@ export function buildUnboundedUnpartitionedTables(
         'Active Follow cycles track live domain edges; replaced and undone cycles expire in bounded indexed pages from their terminal timestamp beyond the supported replay age.',
       ],
       ...AI_USAGE_GROWTH_POLICIES,
-      [
-        'community_agent_prompt_slot_counts',
-        'At most one current-state count row per creator; rows grow with creators who have allocated prompts, remain after deallocation, and are deleted by the deferred trigger when the live user is hard-deleted. Primary-key reads stay creator-scoped.',
-      ],
-      [
-        'classifier_run_requests',
-        'Minimal request identity survives run payload retirement for pending recovery and exact deduplication while its real subject exists; bounded cleanup removes requests whose subject is gone before retained identity roots retire.',
-      ],
+      ...CLASSIFIER_GROWTH_POLICIES,
       [
         'notification_push_intents',
         'Pending delivery work is retained until terminal and can grow without a time bound; terminal intents are deleted after 90 days, while the composite notification key and pending-work index keep recovery selective.',

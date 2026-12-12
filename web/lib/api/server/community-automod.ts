@@ -1,6 +1,9 @@
 import { cache } from 'react'
 import { serverApi } from './instance'
-import type { CommunityAutomodActionsResponseBody } from '@/types/api-responses'
+import type {
+  CommunityAutomodActionsResponseBody,
+  CommunityClassifierSlotResponseBody,
+} from '@/types/api-responses'
 
 interface GetOptions {
   searchParams?: Record<string, string | number | boolean | undefined>
@@ -17,4 +20,11 @@ export const getCommunityAutomodRecentActions = cache(
       options,
     )
   },
+)
+
+export const getCommunityClassifierSlot = cache(
+  async (idOrSlug: string): Promise<CommunityClassifierSlotResponseBody> =>
+    serverApi.get<CommunityClassifierSlotResponseBody>(
+      `/api/v1/communities/${encodeURIComponent(idOrSlug)}/classifier-slot`,
+    ),
 )

@@ -52,6 +52,22 @@ export interface CommunityPostTypeSettingsResponseBody {
   community: Community
 }
 
+export interface CommunityClassifierSlot {
+  active: boolean
+  owned: boolean
+  limit: number
+  used: number
+  can_claim: boolean
+  can_move: boolean
+  can_release: boolean
+  blocked_reason: 'membership_required' | 'limit_reached' | 'already_active' | null
+  move_sources: { slug: string; name: string }[]
+}
+
+export interface CommunityClassifierSlotResponseBody {
+  classifier_slot: CommunityClassifierSlot | null
+}
+
 export interface CommunityAutomodSettingsResponseBody {
   community: Community
 }

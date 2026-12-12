@@ -42862,6 +42862,17 @@
         "type": "object"
       }
     },
+    "DELETE:/api/v1/communities/:idOrSlug/classifier-slot": {
+      "path": {
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
     "DELETE:/api/v1/communities/:idOrSlug/invites/:id": {
       "path": {
         "properties": {
@@ -44510,6 +44521,17 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/communities/:idOrSlug/classifier-slot": {
+      "path": {
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
+        "required": ["idOrSlug"],
         "type": "object"
       }
     },
@@ -53210,6 +53232,27 @@
           }
         },
         "required": ["questions"],
+        "type": "object"
+      },
+      "path": {
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
+    "PUT:/api/v1/communities/:idOrSlug/classifier-slot": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "from_community_slug": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "path": {

@@ -21276,6 +21276,149 @@
       },
       "uniqueConstraints": {}
     },
+    "community_classifier_slots": {
+      "checkConstraints": {
+        "community_classifier_slots_number_check": {
+          "definition": "CHECK ((slot_number > 0))",
+          "validated": true
+        }
+      },
+      "columns": {
+        "community_id": {
+          "collation": null,
+          "comment": "Community sharing one allocation across its classifiers and moderators.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "slot_number": {
+          "collation": null,
+          "comment": "Position in the moderator’s paid slot inventory. Concurrent claims for the same position have one winner.",
+          "dataType": "smallint",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "user_id": {
+          "collation": null,
+          "comment": "Moderator spending the slot. Their current membership determines eligibility.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "comment": "Moderator allocations read by classifier dispatch and settings. Kept until release, reuse, or purge of the community or user. Eligibility is checked at read time.",
+      "foreignKeys": {
+        "fk_community_classifier_slots__community": {
+          "columns": ["community_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "communities",
+          "validated": true
+        },
+        "fk_community_classifier_slots__user": {
+          "columns": ["user_id"],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "community_classifier_slots_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX community_classifier_slots_pkey ON public.community_classifier_slots USING btree (community_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "community_id",
+              "descending": false,
+              "expression": "community_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "community_classifier_slots_user_number_key": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX community_classifier_slots_user_number_key ON public.community_classifier_slots USING btree (user_id, slot_number)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "user_id",
+              "descending": false,
+              "expression": "user_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "slot_number",
+              "descending": false,
+              "expression": "slot_number",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int2_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["community_id"],
+        "definition": "PRIMARY KEY (community_id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {
+        "community_classifier_slots_user_number_key": {
+          "columns": ["user_id", "slot_number"]
+        }
+      }
+    },
     "community_invites": {
       "checkConstraints": {
         "chk_community_invites__code_hash_format": {

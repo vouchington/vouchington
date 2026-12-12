@@ -1,0 +1,13 @@
+{
+  "classifier_slot": {
+    "active": false,
+    "blocked_reason": null,
+    "can_claim": true,
+    "can_move": false,
+    "can_release": false,
+    "limit": 2,
+    "move_sources": [],
+    "owned": false,
+    "used": 0
+  }
+}

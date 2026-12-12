@@ -1,0 +1,3 @@
+ALTER TABLE community_classifier_slots
+  VALIDATE CONSTRAINT fk_community_classifier_slots__community,
+  VALIDATE CONSTRAINT fk_community_classifier_slots__user;

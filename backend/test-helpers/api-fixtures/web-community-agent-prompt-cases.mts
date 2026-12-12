@@ -1,7 +1,60 @@
 import { community, communityAiAgent, pageInfo, timestamp, user } from './web-community-data.mts'
 import type { ApiFixtureCase } from './types.mts'
 
+const classifierSlot = {
+  path: `/api/v1/communities/${community.slug}/classifier-slot`,
+  route: {
+    routeTemplate: '/api/v1/communities/:communitySlug/classifier-slot',
+    pathParams: { communitySlug: community.slug },
+  },
+  auth: 'fixture-user',
+  status: 200,
+  consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
+  migratedFrom: ['backend/api/v1/communities/classifier-slot.mts'],
+  pending: true,
+} satisfies Omit<ApiFixtureCase, 'id' | 'method' | 'body'>
+
+const availableSlot = {
+  active: false,
+  owned: false,
+  limit: 2,
+  used: 0,
+  can_claim: true,
+  can_release: false,
+  can_move: false,
+  blocked_reason: null,
+  move_sources: [],
+}
+
 export const webCommunityAgentPromptApiFixtureCases: ApiFixtureCase[] = [
+  {
+    ...classifierSlot,
+    id: 'web.communities.classifier-slot.default',
+    method: 'GET',
+    body: { classifier_slot: availableSlot },
+  },
+  {
+    ...classifierSlot,
+    id: 'web.communities.classifier-slot.claim',
+    method: 'PUT',
+    requestBody: {},
+    body: {
+      classifier_slot: {
+        ...availableSlot,
+        active: true,
+        owned: true,
+        used: 1,
+        can_claim: false,
+        can_release: true,
+      },
+    },
+  },
+  {
+    ...classifierSlot,
+    id: 'web.communities.classifier-slot.release',
+    method: 'DELETE',
+    body: { classifier_slot: availableSlot },
+  },
   {
     id: 'web.communities.ai-agents.default',
     method: 'GET',
