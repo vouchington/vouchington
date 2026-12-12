@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import Link from 'next/link'
 import { AdminTableShell } from '@/components/admin/admin-table-shell'
 import { KeyboardShortcutsDialog } from '@/components/keyboard-shortcuts-dialog'
 import { BulkActionToolbar } from '@/components/moderation/bulk-action-toolbar'
@@ -11,6 +12,7 @@ import type { MemberModerationReport } from '@/lib/api/client/reports'
 import { AdminReportRow } from './admin-report-row'
 import { MemberReportRow } from './member-report-row'
 import { countReporters } from './reports-bulk-operations'
+import { buildReportsPageHref } from './reports-clustered-format'
 import { buildReportHotkeyItems } from './reports-hotkey-items'
 import { ReportsPagination, ReportsSortSelect } from './reports-navigation'
 import { ReportsStatusSelect } from './reports-status-select'
@@ -87,7 +89,22 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
         </output>
       )}
       <div className='flex flex-wrap items-center gap-2'>
-        {viewerTier === 'member' ? <ReportsStatusSelect statusFilter={statusFilter} /> : null}
+        {viewerTier === 'member' ? (
+          <ReportsStatusSelect statusFilter={statusFilter} />
+        ) : (
+          <Link
+            href={buildReportsPageHref({
+              status: statusFilter === 'all' ? undefined : statusFilter,
+              sort: sortOrder === 'created_at_asc' ? sortOrder : 'created_at_desc',
+              cluster: 'entity',
+            })}
+            className='text-sm underline'
+            data-pw='reports-grouped-link'
+            prefetch={false}
+          >
+            {t('extracted.admin.reportsClient.showGroupedReports')}
+          </Link>
+        )}
         <ReportsSortSelect
           viewerTier={viewerTier}
           sortOrder={sortOrder}

@@ -206,7 +206,11 @@ test.describe('Admin moderation reports', () => {
     const sortTrigger = page.getByTestId('reports-sort-trigger')
     await expect(sortTrigger).toBeVisible()
     await openRadixDropdown(sortTrigger)
-    await expect(page.getByTestId('reports-sort-option-most-reported')).toBeAttached()
+    await page.getByTestId('reports-sort-option-most-reported').click()
+    await expect(page).toHaveURL(/[?&]sort=most_reported(?:&|$)/)
+    await page.getByTestId('reports-grouped-link').click()
+    await expect(page).toHaveURL(/\/reports\?sort=created_at_desc&cluster=entity$/)
+    await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
   })
 
   test('admin can use moderation report keyboard shortcuts', async ({ page }) => {
@@ -251,6 +255,7 @@ test.describe('Admin moderation reports', () => {
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
     await expect(page.getByTestId('reports-status-trigger')).toBeVisible()
+    await expect(page.getByTestId('reports-grouped-link')).toHaveCount(0)
     await expect(page.getByTestId('member-report-row').first()).toBeVisible()
   })
 

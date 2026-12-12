@@ -516,6 +516,7 @@
 {"id":"copy.extracted.admin.reportsClient.select_2a78025d","value":"Select"},
 {"id":"copy.extracted.admin.reportsClient.severity_5e9f9812","value":"Severity"},
 {"id":"copy.extracted.admin.reportsClient.shortcutsForTheActiveModerationReport_e3dca514","value":"Shortcuts for the active moderation report."},
+{"id":"copy.extracted.admin.reportsClient.showGroupedReports","value":"Show grouped reports"},
 {"id":"copy.extracted.admin.reportsClient.sortReports_87711bde","value":"Sort reports"},
 {"id":"copy.extracted.admin.reportsClient.statusActioned","value":"Actioned"},
 {"id":"copy.extracted.admin.reportsClient.statusAll","value":"All statuses"},

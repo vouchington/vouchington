@@ -510,6 +510,7 @@
 {"id":"copy.extracted.admin.reportsClient.select_2a78025d","value":"Seleccionar"},
 {"id":"copy.extracted.admin.reportsClient.severity_5e9f9812","value":"Severidad"},
 {"id":"copy.extracted.admin.reportsClient.shortcutsForTheActiveModerationReport_e3dca514","value":"Atajos para el informe de moderación activo."},
+{"id":"copy.extracted.admin.reportsClient.showGroupedReports","value":"Mostrar informes agrupados"},
 {"id":"copy.extracted.admin.reportsClient.sortReports_87711bde","value":"Ordenar informes"},
 {"id":"copy.extracted.admin.reportsClient.statusActioned","value":"Con acción tomada"},
 {"id":"copy.extracted.admin.reportsClient.statusAll","value":"Todos los estados"},
