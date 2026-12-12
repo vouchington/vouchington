@@ -92,15 +92,11 @@ For your first card, a no-annual-fee option is usually the right move. You can a
 
 This is where most "best first credit card" articles let you down. They recommend cards without acknowledging that approval isn't guaranteed — and that your odds depend on more than just your credit score.
 
-Real approval data changes this. When people share what happened when they applied — their score, income, number of existing accounts, recent inquiries, and whether they got approved or denied — patterns emerge that no editorial recommendation can match.
+On Voucha, open the card’s topic page and choose Experiences. The summary counts reported outcomes, such as approvals and denials. It lists free-form reports separately. Those counts describe what people shared. They can’t tell you your own odds of approval.
 
-For example, you might discover that:
+Read individual reports for details. Did the applicant already bank with the issuer? How long had they been using credit? Look for circumstances close to yours.
 
-- A card marketed as "for good credit" actually denies 40% of applicants with scores in the 680 to 720 range
-- Another card approves 90%+ of applicants with scores above 700 and at least one year of credit history
-- A specific issuer cares more about income-to-debt ratio than raw credit score
-
-On Voucha, applicants share these outcomes as structured records, so you can filter by your score range and profile. A denial doesn't just mean a wasted inquiry — it means you could have used that inquiry on a card you'd actually get approved for.
+A denial doesn't just mean a wasted inquiry — it means you could have used that inquiry on a card you'd actually get approved for.
 
 ## A Decision Framework
 
