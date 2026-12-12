@@ -43,9 +43,7 @@ export interface Engagement {
 export interface NetworkEffects {
   referral_coefficient: number
   topic_coverage_rate: number
-  landing_page_visits: number
   new_signups: number
-  signup_visit_ratio: number
 }
 
 type MembershipsByTier = Record<string, number>
@@ -60,13 +58,6 @@ export interface Revenue {
   churn_rate: number
 }
 
-export interface InfrastructureMetrics {
-  crawler_success_rate: number | null
-  queue_throughput: number | null
-  cache_hit_rate: number | null
-  ai_token_usage: number | null
-}
-
 export interface GrowthMetrics {
   range: GrowthRange
   period_start: string
@@ -76,6 +67,5 @@ export interface GrowthMetrics {
   engagement: Engagement
   network_effects: NetworkEffects
   revenue: Revenue
-  infrastructure: InfrastructureMetrics
 }
 import type { ScaledMoneyAggregate } from '@ts-shared/money'

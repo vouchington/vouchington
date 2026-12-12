@@ -5,7 +5,6 @@ import { getContentProduction } from './get-content-production.mts'
 import { getEngagement } from './get-engagement.mts'
 import { getNetworkEffects } from './get-network-effects.mts'
 import { getRevenue } from './get-revenue.mts'
-import { getInfrastructureMetrics } from './get-infrastructure-metrics.mts'
 
 const GROWTH_METRICS_CACHE_TTL_MS = 10_000
 const growthMetricsCache = new Map<
@@ -31,15 +30,13 @@ async function loadGrowthMetrics(range: GrowthRange): Promise<GrowthMetrics> {
   const periodStart = getRangeStart(range, now)
   const facts = await readGrowthRequestFacts(periodStart, now)
 
-  const [userGrowth, contentProduction, engagement, networkEffects, revenue, infrastructure] =
-    await Promise.all([
-      getUserGrowth(range, periodStart, facts),
-      getContentProduction(range, periodStart, facts),
-      getEngagement(range, periodStart, facts),
-      getNetworkEffects(range, periodStart),
-      getRevenue(range, periodStart),
-      getInfrastructureMetrics(range, periodStart),
-    ])
+  const [userGrowth, contentProduction, engagement, networkEffects, revenue] = await Promise.all([
+    getUserGrowth(range, periodStart, facts),
+    getContentProduction(range, periodStart, facts),
+    getEngagement(range, periodStart, facts),
+    getNetworkEffects(range, periodStart),
+    getRevenue(range, periodStart),
+  ])
 
   return {
     range,
@@ -50,7 +47,6 @@ async function loadGrowthMetrics(range: GrowthRange): Promise<GrowthMetrics> {
     engagement,
     network_effects: networkEffects,
     revenue,
-    infrastructure,
   }
 }
 

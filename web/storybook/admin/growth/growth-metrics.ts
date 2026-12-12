@@ -48,9 +48,7 @@ export const growthMetrics: GrowthMetrics = {
   network_effects: {
     referral_coefficient: 0.42,
     topic_coverage_rate: 0.37,
-    landing_page_visits: 5100,
     new_signups: 640,
-    signup_visit_ratio: 0.125,
   },
   revenue: {
     active_memberships: 860,
@@ -60,12 +58,6 @@ export const growthMetrics: GrowthMetrics = {
     downgrades: 11,
     cancellations: 17,
     churn_rate: 0.02,
-  },
-  infrastructure: {
-    crawler_success_rate: 0.986,
-    queue_throughput: 12_040,
-    cache_hit_rate: 0.91,
-    ai_token_usage: 2_400_000,
   },
 }
 
@@ -77,11 +69,5 @@ export const quietGrowthMetrics: GrowthMetrics = {
     dau: 0,
     dau_mau_ratio: 0,
     signups_over_time: [],
-  },
-  infrastructure: {
-    crawler_success_rate: null,
-    queue_throughput: null,
-    cache_hit_rate: null,
-    ai_token_usage: null,
   },
 }

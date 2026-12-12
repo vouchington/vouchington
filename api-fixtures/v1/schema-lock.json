@@ -3902,7 +3902,7 @@
     },
     "web.growth-metrics.default": {
       "fixtureIds": ["web.growth-metrics.default"],
-      "hash": "607c0a30cb3a65f8f69e1cf39ec531bd3c4308bf22dafdf9e500f95bc6c745dc"
+      "hash": "98e0ce8470280a2096789fd6b36a9a79f024869d4f476e849a924323ae6e13af"
     },
     "web.hostname-block-admission.default": {
       "fixtureIds": ["web.hostname-block-admission.default"],

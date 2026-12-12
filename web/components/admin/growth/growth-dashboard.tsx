@@ -8,7 +8,6 @@ import { EngagementChart } from './engagement-chart'
 import { RevenueChart } from './revenue-chart'
 import { NetworkEffectsCards } from './network-effects-cards'
 import { ContentHealth } from './content-health'
-import { InfrastructureMetricsPanel } from './infrastructure-metrics'
 import type { GrowthMetrics } from '@/types/growth-metrics'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -75,8 +74,6 @@ export default function GrowthDashboard({ metrics }: Props) {
           <ContentHealth contentProduction={metrics.content_production} />
         </div>
       </section>
-
-      <InfrastructureMetricsPanel infrastructure={metrics.infrastructure} />
     </div>
   )
 }

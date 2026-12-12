@@ -58,9 +58,7 @@ describe('routes-extended', () => {
         network_effects: expect.objectContaining({
           referral_coefficient: expect.any(Number),
           topic_coverage_rate: expect.any(Number),
-          landing_page_visits: expect.any(Number),
           new_signups: expect.any(Number),
-          signup_visit_ratio: expect.any(Number),
         }),
         revenue: expect.objectContaining({
           active_memberships: expect.any(Number),
@@ -70,23 +68,7 @@ describe('routes-extended', () => {
           cancellations: expect.any(Number),
           churn_rate: expect.any(Number),
         }),
-        infrastructure: expect.any(Object),
       })
-      const { infrastructure } = metrics
-      expect(
-        infrastructure.crawler_success_rate === null ||
-          typeof infrastructure.crawler_success_rate === 'number',
-      ).toBe(true)
-      expect(
-        infrastructure.queue_throughput === null ||
-          typeof infrastructure.queue_throughput === 'number',
-      ).toBe(true)
-      expect(
-        infrastructure.cache_hit_rate === null || typeof infrastructure.cache_hit_rate === 'number',
-      ).toBe(true)
-      expect(
-        infrastructure.ai_token_usage === null || typeof infrastructure.ai_token_usage === 'number',
-      ).toBe(true)
       for (const mrr of metrics.revenue.mrr_by_currency) {
         expect(mrr).toEqual({
           amount: expect.stringMatching(/^(0|[1-9]\d*)$/),

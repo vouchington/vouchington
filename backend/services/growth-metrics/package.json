@@ -20,7 +20,6 @@
     "./*/__tests__/*": null
   },
   "dependencies": {
-    "@data-stores/analytics": "workspace:^",
     "@data-stores/psql": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/memberships": "workspace:^",

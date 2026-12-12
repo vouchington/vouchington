@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
 import { KpiCards } from '../kpi-cards'
-import { InfrastructureMetricsPanel } from '../infrastructure-metrics'
 import { ContentProductionChart } from '../content-production-chart'
 import { ContentHealth } from '../content-health'
 import { UserGrowthChart } from '../user-growth-chart'
@@ -103,9 +102,7 @@ const metrics: GrowthMetrics = {
   network_effects: {
     referral_coefficient: 1.23,
     topic_coverage_rate: 0.456,
-    landing_page_visits: 1234,
     new_signups: 2345,
-    signup_visit_ratio: 0.123,
   },
   revenue: {
     active_memberships: 1234,
@@ -115,12 +112,6 @@ const metrics: GrowthMetrics = {
     downgrades: 2345,
     cancellations: 3456,
     churn_rate: 0.034,
-  },
-  infrastructure: {
-    crawler_success_rate: 0.987,
-    queue_throughput: 1234,
-    cache_hit_rate: 0.876,
-    ai_token_usage: 1_234_567,
   },
 }
 
@@ -170,7 +161,6 @@ describe('growth metric formatting', () => {
     renderWithGermanLocale(
       <>
         <KpiCards metrics={metrics} />
-        <InfrastructureMetricsPanel infrastructure={metrics.infrastructure} />
         <NetworkEffectsCards networkEffects={metrics.network_effects} />
         <RevenueChart revenue={metrics.revenue} />
       </>,
@@ -178,7 +168,6 @@ describe('growth metric formatting', () => {
 
     expect(screen.getAllByText('1.234').length).toBeGreaterThan(3)
     expect(screen.getAllByText('1.234,00 $').length).toBeGreaterThan(1)
-    expect(screen.getByText('1.234.567')).toBeInTheDocument()
   })
 
   it('formats chart ticks and tooltips with the active UI locale', () => {
