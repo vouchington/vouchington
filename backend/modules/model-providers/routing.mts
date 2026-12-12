@@ -1,3 +1,4 @@
+import { resolvePromptModel } from './prompt-model.mts'
 import { getPricedModels, isPricedModel } from './pricing.mts'
 import { MODEL_PROVIDERS, type ModelProvider, type ModelSelection } from './types.mts'
 
@@ -21,10 +22,10 @@ export const MODEL_SERVICE_SLUGS = [
 export type ModelServiceSlug = (typeof MODEL_SERVICE_SLUGS)[number]
 
 /** Haiku is the default for every service; Anthropic usage draws first on the included credits. */
-export const DEFAULT_MODEL_SELECTION: Readonly<ModelSelection> = {
-  provider: 'anthropic',
-  model: 'claude-haiku-5-5',
-}
+export const DEFAULT_MODEL_SELECTION: Readonly<ModelSelection> = resolvePromptModel(
+  'claude/haiku',
+  '5.5',
+)
 
 function fieldPrefix(slug: ModelServiceSlug): string {
   return slug.replaceAll('-', '_')
