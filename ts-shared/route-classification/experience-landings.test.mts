@@ -16,6 +16,14 @@ describe('experience landing guides', () => {
     expect(isExperienceLandingMarkdownPath('/md/experiences/credit-cards')).toBe(true)
     expect(isExperienceLandingMarkdownPath('/md/experiences/create')).toBe(false)
     expect(isExperienceLandingMarkdownPath('/md/experiences/credit-cards/extra')).toBe(false)
+    expect(isExperienceLandingMarkdownPath('/experiences/credit-cards')).toBe(false)
+  })
+
+  it('recognizes encoded guide slugs without accepting malformed or unknown paths', () => {
+    expect(isExperienceLandingMarkdownPath('/md/experiences/%63redit-cards')).toBe(true)
+    expect(isExperienceLandingMarkdownPath('/md/experiences/%63reate')).toBe(false)
+    expect(isExperienceLandingMarkdownPath('/md/experiences/credit-cards%2Fextra')).toBe(false)
+    expect(isExperienceLandingMarkdownPath('/md/experiences/%ZZ')).toBe(false)
   })
 
   it('loads the vertical and shared catalog entries for a guide', () => {
