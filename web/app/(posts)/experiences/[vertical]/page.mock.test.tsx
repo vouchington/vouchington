@@ -1,4 +1,6 @@
-import ExplorePage, { generateMetadata as exploreMetadata } from '../../explore/[vertical]/page'
+import ExplorePage, {
+  generateMetadata as exploreMetadata,
+} from '../../../(public)/explore/[vertical]/page'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'

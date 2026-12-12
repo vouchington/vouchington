@@ -1,4 +1,4 @@
-import { landingMetadata, renderLanding, type PageProps } from '../../experience-landing'
+import { landingMetadata, renderLanding, type PageProps } from '../../../(posts)/experience-landing'
 
 export const dynamic = 'force-dynamic'
 
