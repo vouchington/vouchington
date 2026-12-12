@@ -78,7 +78,7 @@ commands:
     command: [pnpm, exec, no-mistakes, check, --only, github-actions-runner-policy]
     fileArgs: none
     include:
-      - .no-mistakes/rules/runner-policy.yml
+      - .no-mistakes/rules/analysis-overrides.yml
       - '.github/workflows/**'
       - package.json
       - pnpm-lock.yaml
