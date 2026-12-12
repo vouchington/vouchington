@@ -1,6 +1,5 @@
-import { getPaginationLimitsForContract } from '@services/pagination'
-import { getTopicParents } from '@services/topics/hierarchy'
-import { getTopicChildrenPage, topicChildrenPaginationParser } from '@services/topics/children-page'
+import { getTopicParentsPage, getTopicChildrenPage } from '@services/topics/hierarchy'
+import type { PageInfo } from '@voucha/types/pagination'
 import type { Topic } from '@services/topics/types'
 import { objectSchema } from '@vouchington/mcp-server/schema'
 import { componentPropertySchema, componentSchema } from './route-response-schema.mts'
@@ -9,6 +8,8 @@ const HIERARCHY_DIRECTIONS = ['parents', 'children', 'both'] as const
 
 export type TopicHierarchyArgs = {
   hierarchy?: (typeof HIERARCHY_DIRECTIONS)[number]
+  parents_after?: string
+  parents_limit?: number
   children_after?: string
   children_limit?: number
 }
@@ -18,19 +19,24 @@ type TopicSummary = { id: string; name: string; slug: string; topic_type: string
 export type TopicHierarchyResult = {
   parents?: TopicSummary[]
   children?: TopicSummary[]
-  children_page_info?: {
-    has_next_page: boolean
-    start_cursor: string | null
-    end_cursor: string | null
-  }
+  parents_page_info?: PageInfo
+  children_page_info?: PageInfo
+  parents_total_count?: number
+  children_total_count?: number
 }
 
-/** The hierarchy arguments of `read_topic (option details)`. Children are paged; parents are a short list. */
+/** The hierarchy arguments of `read_topic (option details)`. Both directions are paged. */
 export const HIERARCHY_ARGUMENT_PROPERTIES = {
   hierarchy: {
     type: 'string',
     enum: [...HIERARCHY_DIRECTIONS],
-    description: 'Parents, paged children or both.',
+    description: 'Paged parents, children or both.',
+  },
+  parents_after: { type: 'string', description: 'parents_page_info.end_cursor (parents/both).' },
+  parents_limit: {
+    type: 'integer',
+    minimum: 1,
+    description: 'Parents/both: default 25, clamped to 100.',
   },
   children_after: {
     type: 'string',
@@ -54,6 +60,9 @@ const TOPIC_SUMMARY_SCHEMA = objectSchema({
 export const HIERARCHY_OUTPUT_PROPERTIES = {
   parents: { type: 'array', items: TOPIC_SUMMARY_SCHEMA },
   children: { type: 'array', items: TOPIC_SUMMARY_SCHEMA },
+  parents_total_count: { type: 'integer', minimum: 0 },
+  children_total_count: { type: 'integer', minimum: 0 },
+  parents_page_info: componentSchema('PageInfo'),
   children_page_info: componentSchema('PageInfo'),
 }
 
@@ -72,27 +81,25 @@ export async function getTopicHierarchyResult(
   args: TopicHierarchyArgs,
 ): Promise<TopicHierarchyResult> {
   if (!args.hierarchy) return {}
-  const wantsChildren = args.hierarchy !== 'parents'
-  const pagination = wantsChildren
-    ? topicChildrenPaginationParser.parse(
-        {
-          ...(args.children_after !== undefined && { after: args.children_after }),
-          ...(args.children_limit !== undefined && { limit: args.children_limit }),
-        },
-        getPaginationLimitsForContract(topicChildrenPaginationParser.queryContract),
-      )
-    : null
-
   const [parents, children] = await Promise.all([
-    args.hierarchy === 'children' ? null : getTopicParents(topicId),
-    pagination ? getTopicChildrenPage(topicId, pagination) : null,
+    args.hierarchy === 'children'
+      ? null
+      : getTopicParentsPage(topicId, { after: args.parents_after, limit: args.parents_limit }),
+    args.hierarchy === 'parents'
+      ? null
+      : getTopicChildrenPage(topicId, { after: args.children_after, limit: args.children_limit }),
   ])
 
   return {
-    ...(parents && { parents: parents.map(summarize) }),
+    ...(parents && {
+      parents: parents.results.map(summarize),
+      parents_page_info: parents.page_info,
+      parents_total_count: parents.total_count,
+    }),
     ...(children && {
       children: children.results.map(summarize),
       children_page_info: children.page_info,
+      children_total_count: children.total_count,
     }),
   }
 }

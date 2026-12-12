@@ -12,7 +12,7 @@
   through `paged-search.mts` and parse it with `@services/search-params`, so limits and cursors
   match the REST twin. Leave `limit` without a schema `maximum`: the REST parser clamps it.
 - A new list of related rows is bounded and paged, the way `read_topic(details)` pages children
-  (`@services/topics/children-page`); `read_my_lists(items)` resolves a page's posts with
+  (`@services/topics/hierarchy`); `read_my_lists(items)` resolves a page's posts with
   `resolveReadableThreads`, not per item.
 - CRUD manage-my tools use `createManageEntityTool(config)`.
 - When MCP tools or their REST twins change inputs/outputs, update checked-in contracts, tool

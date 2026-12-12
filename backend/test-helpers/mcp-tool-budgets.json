@@ -65,12 +65,12 @@
       },
       "read_topic": {
         "measured": {
-          "list": 7954,
-          "core": 2052
+          "list": 8378,
+          "core": 2252
         },
         "max": {
-          "list": 8000,
-          "core": 2100
+          "list": 8400,
+          "core": 2300
         }
       },
       "discover_communities": {

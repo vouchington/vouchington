@@ -9,7 +9,7 @@ import { upsertSystemUser } from '@services/users/system-users'
 import { getPrivateUserByAny } from '@services/users/get'
 import { describe, it, expect } from 'vitest'
 import { getTopicBySlug } from '@services/topics/get'
-import { getTopicParents } from '@services/topics/hierarchy'
+import { getTopicParentsPage } from '@services/topics/hierarchy'
 import { readSeedCsvRows, seedTopicsFromCsvs } from './seed-csvs.mts'
 
 describe('seedTopicsFromRows', () => {
@@ -86,7 +86,7 @@ describe('seedTopicsFromRows', () => {
     const persistedActor = await getPrivateUserByAny(actor.id, { readOnly: false })
     expect(persistedActor).toMatchObject({ account_type: 'system', roles: [] })
 
-    const parents = await getTopicParents(child!.id)
+    const { results: parents } = await getTopicParentsPage(child!.id)
     expect(parents.map(topic => topic.id)).toEqual([parent!.id])
   })
 

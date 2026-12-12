@@ -3,7 +3,7 @@ import { createTestUser } from '@voucha/test-helpers'
 import { getTopicAliasesForTest } from '@voucha/test-helpers/topic-aliases'
 import { getSpendingCategoryAttributes } from '@services/topics/spending-categories'
 import { getRetailerAttributes } from '@services/topics/retailers'
-import { getTopicParents } from '@services/topics/hierarchy'
+import { getTopicParentsPage } from '@services/topics/hierarchy'
 import { getReferralProgramAttributes } from '@services/topics/referral-programs'
 import { getReferralLinkValidationBySlug } from '@services/referral-program-link-validations/validations'
 import { getReferralLinkValidationRules } from '@services/referral-program-link-validations/rules/get'
@@ -124,7 +124,7 @@ describe('process-topic-row (extensions and referral)', () => {
     })
     const childId = await processTopicRow(admin, childRow)
 
-    const parents = await getTopicParents(childId)
+    const { results: parents } = await getTopicParentsPage(childId)
     expect(parents.length).toBeGreaterThanOrEqual(1)
     expect(parents.some(p => p.slug === parentSlug)).toBe(true)
   })
@@ -153,7 +153,7 @@ describe('process-topic-row (extensions and referral)', () => {
     })
     const childId = await processTopicRow(admin, childRow)
 
-    const parents = await getTopicParents(childId)
+    const { results: parents } = await getTopicParentsPage(childId)
     expect(parents.some(p => p.slug === parentSlugA)).toBe(true)
     expect(parents.some(p => p.slug === parentSlugB)).toBe(true)
   })
@@ -186,7 +186,7 @@ describe('process-topic-row (extensions and referral)', () => {
     })
     const childId = await processTopicRow(admin, childRow)
 
-    const parents = await getTopicParents(childId)
+    const { results: parents } = await getTopicParentsPage(childId)
     expect(parents.some(p => p.id === parentId)).toBe(false)
   })
 

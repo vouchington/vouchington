@@ -60,6 +60,12 @@ function makeTopicResponse(topicOverrides: Partial<Topic> = {}): TopicResponseBo
     topic: makeTopic(topicOverrides),
     html: '',
     topic_categories: [],
+    topic_parents: [],
+    topic_children: [],
+    topic_parents_total_count: 0,
+    topic_children_total_count: 0,
+    topic_parents_page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    topic_children_page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
   }
 }
 

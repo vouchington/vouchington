@@ -47468,6 +47468,13 @@
         },
         "required": ["idOrSlug"],
         "type": "object"
+      },
+      "query": {
+        "properties": {
+          "children_after": { "type": "string" },
+          "parents_after": { "type": "string" }
+        },
+        "type": "object"
       }
     },
     "GET:/api/v1/topics/:idOrSlug/additional-hostnames": {

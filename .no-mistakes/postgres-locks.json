@@ -6445,12 +6445,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/topics/children-page.mts",
-      "key": "11625aff7f2b0001f519f4d85695d9b2#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/topics/claim-topic-alias.mts",
       "key": "5cf9564730b5c8fdaa6261449801772a#1",
       "reason": "executor SQL could not be resolved",
@@ -6477,18 +6471,6 @@
     {
       "file": "backend/services/topics/get.mts",
       "key": "f822ce9e557e0e4d6d8c150669bde340#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/topics/hierarchy.mts",
-      "key": "6bff6dbf205d63cd7b7b4bfb7db5145b#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/topics/hierarchy.mts",
-      "key": "f3021fb043313e42721c894833d4f5a8#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

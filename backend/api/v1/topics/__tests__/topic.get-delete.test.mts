@@ -1,3 +1,6 @@
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { paginationConfig } from '@services/pagination'
+import { insertEntityRelation } from '@voucha/test-helpers/entities/entity-relations'
 import { describe, it, expect } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -18,6 +21,41 @@ import { onceElectionVoteStatsCompleted } from '@voucha/test-helpers/election-vo
 describe('topic', () => {
   describe('Topic Individual Routes', () => {
     describe('GET /api/v1/topics/:idOrSlug', () => {
+      it('keeps hierarchy arrays and follows the child cursor', async () => {
+        const user = await createTestUser()
+        const topic = await createTestTopic({ user })
+        const ids = []
+        for (let i = 0; i < 2; i++) {
+          const child = await createTestTopic({ user })
+          ids.push(child.id)
+          await insertEntityRelation('relation__topic__parent__topic', child.id, topic.id)
+        }
+        ids.sort()
+        const restore = overrideDynamicConfigFieldsForTest(paginationConfig, { default_limit: 1 })
+        try {
+          const path = `/api/v1/topics/${topic.id}`
+          const first = await createRequest().get(path).expect(200)
+          expect(first.body).toMatchObject({
+            topic_parents: [],
+            topic_parents_total_count: 0,
+            topic_children: [{ id: ids[0] }],
+            topic_children_total_count: 2,
+            topic_children_page_info: { has_next_page: true },
+          })
+          const after = first.body.topic_children_page_info.end_cursor
+          const last = await createRequest().get(path).query({ children_after: after }).expect(200)
+          expect(last.body).toMatchObject({
+            topic_children: [{ id: ids[1] }],
+            topic_children_total_count: 2,
+            topic_children_page_info: { has_next_page: false, end_cursor: null },
+          })
+          await createRequest().get(path).query({ parents_after: after }).expect(400)
+          await createRequest().get(path).query({ children_after: 'invalid' }).expect(400)
+        } finally {
+          restore()
+        }
+      })
+
       it('should return a topic by ID', async () => {
         const user = await createTestUser()
         const random = Math.random().toString(36).slice(2, 8)
