@@ -36,6 +36,14 @@ describe('native member appeal fixtures', () => {
     expect(appeal).toEqual(listRedactedModerationAppeals(staff.appeals)[0])
     expect(appeal).toEqual(redactModerationAppeal(staffDetail.appeal))
     expect(detail.appeal).toEqual(appeal)
+    const memberDetailJson = JSON.stringify(detail)
+    for (const draft of [
+      staffDetail.appeal.ai_public_response,
+      staffDetail.appeal.ai_internal_response,
+    ]) {
+      expect(draft).toMatch(/\S/)
+      expect(memberDetailJson).not.toContain(JSON.stringify(draft))
+    }
     expect(submission).toMatchObject({
       isDuplicate: false,
       appeal: {
