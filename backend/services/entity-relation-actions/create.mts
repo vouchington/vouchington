@@ -12,7 +12,7 @@ import {
 } from '@services/entity-relations/post-access'
 import { refreshEntityRelationVoteStatsFromPrimaryWithFallback } from '@services/elections-votes/entity-relation/refresh-stats'
 import { createEntityRelationElectionTarget } from '@services/elections-votes/entity-relation/target'
-import { assertWithinContributionQuota } from '@services/contribution-gating/quota'
+import { consumeVoteRelationQuota } from '@services/contribution-gating/vote-relation-admission'
 import { getContributionStatus } from '@services/contribution-gating/assert'
 import { assertWithinTagAddLimit } from '@services/tag-limits'
 import {
@@ -152,7 +152,7 @@ async function resolveUserTagTarget(
       403,
       'A verified non-disposable email address is required to vote.',
     )
-    await assertWithinContributionQuota(currentUser.id, false, membershipPlan)
+    await consumeVoteRelationQuota(currentUser.id, false, membershipPlan)
   }
   return targetId
 }

@@ -21,7 +21,7 @@ import { submitTopicRecommendation } from './topic-recommendation-form-submit'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import type { ContributionQuotaError } from '@/lib/api/contribution-limit-message'
-import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-limit-alert'
 
 const MIN_TITLE_LENGTH = 3
 

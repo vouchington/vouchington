@@ -236,6 +236,7 @@
     },
     "contribution_policy_sources": {
       "values": [
+        "vote_or_relation",
         "discussion",
         "review",
         "comment",
@@ -104588,7 +104589,7 @@
         },
         "idempotency_key": {
           "collation": null,
-          "comment": "Client-supplied UUID reused only to replay the same actor request.",
+          "comment": "Client-supplied UUID for replaying the same actor request or a server-generated UUID for an internal vote or relation charge.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
@@ -104687,7 +104688,7 @@
         },
         "source": {
           "collation": null,
-          "comment": "Contribution-policy source charged when this request commits. Null for creates that are not charged against a contribution quota.",
+          "comment": "Contribution-policy source charged when this request commits. Null for uncharged creates and for internal vote and relation charges whose source is recorded on the quota consumption.",
           "dataType": "contribution_policy_sources",
           "defaultExpression": null,
           "generated": null,
@@ -104719,7 +104720,7 @@
           "ordinalPosition": 16
         }
       },
-      "comment": "Durable actor-bound idempotency and admission ledger for every keyed create (authored posts and the delegated community, report, dispute, appeal and application creates); committed replays remain available for a rolling 48-hour client window plus bounded clock-skew safety. The actor and key space is shared by every route.",
+      "comment": "Durable actor-bound idempotency and admission ledger for internal vote and relation charges and client-keyed creates (authored posts and the delegated community, report, dispute, appeal and application creates). Committed client replays remain available for a rolling 48-hour client window plus bounded clock-skew safety. The actor and key space is shared by every route.",
       "foreignKeys": {
         "post_admission_reservations_actor_user_id_fkey": {
           "columns": ["actor_user_id"],

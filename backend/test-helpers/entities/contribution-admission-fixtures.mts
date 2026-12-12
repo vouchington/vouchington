@@ -37,11 +37,12 @@ export async function insertContributionAdmissionReservationForTest(input: {
 export async function insertContributionAdmissionConsumptionForTest(input: {
   actorId: string
   source: string
+  committedAt?: Date
 }): Promise<void> {
   const reservationId = await insertContributionAdmissionReservationForTest(input)
   await write(sql`/* insertContributionAdmissionConsumptionForTest */
-    INSERT INTO post_admission_quota_consumptions (reservation_id, actor_user_id, source, consumption_mode)
-    VALUES (${reservationId}, ${input.actorId}, ${input.source}, 'all_windows')`)
+    INSERT INTO post_admission_quota_consumptions (reservation_id, actor_user_id, source, consumption_mode, committed_at)
+    VALUES (${reservationId}, ${input.actorId}, ${input.source}, 'all_windows', COALESCE(${input.committedAt ?? null}::timestamptz, NOW()))`)
 }
 
 /**

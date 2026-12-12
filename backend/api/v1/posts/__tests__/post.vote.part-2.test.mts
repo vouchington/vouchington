@@ -17,11 +17,7 @@ describe('post.vote', () => {
   describe('Post Vote Routes', () => {
     // Phase C4: PUT /vote's onVote hook fans a Like/Undo(Like) out to the voter's remote followers.
     describe('outbound federation (Phase C4 onVote hook)', () => {
-      // Use a dedicated voter per test (not a file-level shared user) so rate-limit and daily
-      // contribution-quota keys are unique per test run — this block issues multiple votes per
-      // test across many tests, which would otherwise pile onto the shared user's 24h quota bucket
-      // (see backend/services/contribution-gating/quota.mts) and trip a 429 unrelated to what's
-      // under test here.
+      // Each voter has a shared daily allowance for votes and user relations.
       let voter: PrivateUser
       let settleDelivery = () => Promise.resolve()
 

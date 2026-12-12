@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-limit-alert'
 import type { ContributionQuotaError } from '@/lib/api/contribution-limit-message'
 
 const meta = {

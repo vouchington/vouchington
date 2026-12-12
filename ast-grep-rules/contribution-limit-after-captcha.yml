@@ -1,4 +1,4 @@
-id: contribution-quota-after-captcha
+id: contribution-limit-after-captcha
 language: Tsx
 severity: error
 message: 'Contribution quota must be consumed after Turnstile verification in CAPTCHA-protected routes.'

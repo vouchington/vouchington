@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { TurnstileField } from '@/components/shared/turnstile-field'
-import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-limit-alert'
 import type { ContributionQuotaError } from '@/lib/api/contribution-limit-message'
 import type { UseTurnstileTokenReturn } from '@/hooks/use-turnstile-token'
 import type { Community } from '@/types/api-responses'

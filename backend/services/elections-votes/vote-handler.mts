@@ -12,7 +12,7 @@ import {
 } from './shared/index.mts'
 import type { VoteEventContext } from '@voucha/types/entities/election'
 import { getContributionStatus } from '@services/contribution-gating/assert'
-import { assertWithinContributionQuota } from '@services/contribution-gating/quota'
+import { consumeVoteRelationQuota } from '@services/contribution-gating/vote-relation-admission'
 import { createCodedError } from '@vouchington/sentry'
 import { EMAIL_VERIFICATION_REQUIRED } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@services/users/types'
@@ -150,7 +150,7 @@ export async function applyVoteMutation<
         )
       }
     }
-    await assertWithinContributionQuota(currentUser.id, isAdmin, membershipPlan)
+    await consumeVoteRelationQuota(currentUser.id, isAdmin, membershipPlan)
   }
 
   const upsertedVotes = await options.upsertVotes(currentUser.id, [{ entityId, score }], context)

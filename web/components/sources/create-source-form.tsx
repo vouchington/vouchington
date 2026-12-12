@@ -19,7 +19,7 @@ import {
   readContributionQuotaError,
   type ContributionQuotaError,
 } from '@/lib/api/contribution-limit-message'
-import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-limit-alert'
 
 export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
   const t = useTranslations()

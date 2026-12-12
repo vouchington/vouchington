@@ -24,6 +24,7 @@ export const DOMAIN_FINITE_VALUES = {
     'my.import.topics',
   ],
   contribution_policy_sources: [
+    'vote_or_relation',
     'discussion',
     'review',
     'comment',
