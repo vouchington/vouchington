@@ -1,19 +1,18 @@
-import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { beginTransaction, write } from '@data-stores/psql'
-import {
-  EMBEDDING_COLUMNS,
-  EMBEDDING_DIMENSION,
-  EMBEDDING_TABLES,
-  EMBEDDINGS_TABLE,
-} from '@services/embeddings/config'
+import { beginTransaction } from '@data-stores/psql'
+import { EMBEDDING_TABLES as embeddingTables } from '@services/embeddings/config'
 import { addEmbeddingHashesToBloomFilter } from '@services/embeddings/bloom-filter/bloom-filter'
 import { from as copyFrom } from 'pg-copy-streams'
 import type { BatchUpdateItem } from '@services/embeddings/batch/types'
+import { updateBatchTopics } from './topic-embedding-writes.mts'
+import { updateBatchPostEmbeddings, updateBatchFeedItems } from './reconcile-existing-writes.mts'
 import { csvEscape } from './csv.mts'
 
+// Crawl chunks use a composite key and their own batch writer.
+const EMBEDDING_TABLES = embeddingTables.filter(table => table !== 'crawl_chunks')
 type EmbeddingTable = (typeof EMBEDDING_TABLES)[number]
+
 export async function applyBatchUpdates(
   tableName: EmbeddingTable,
   items: BatchUpdateItem[],
@@ -23,21 +22,20 @@ export async function applyBatchUpdates(
     throw new Error(`Invalid table name: ${tableName}`)
   }
 
-  const tempTable = `temp_embedding_updates_${randomUUID().replaceAll('-', '')}`
   await using query = await beginTransaction()
 
   await query(
-    `/* applyBatchUpdates */ CREATE TEMP TABLE ${tempTable} (
+    `/* applyBatchUpdates */ CREATE TEMP TABLE temp_embedding_updates (
         entity_id TEXT NOT NULL,
         content_sha256 BYTEA NOT NULL,
-        embedding halfvec(${EMBEDDING_DIMENSION}) NOT NULL,
+        embedding halfvec(1536) NOT NULL,
         input_token_count INT
       ) ON COMMIT DROP`,
   )
 
   const copyStream = query.client.query(
     copyFrom(
-      `COPY ${tempTable} (entity_id, content_sha256, embedding, input_token_count) FROM STDIN WITH (FORMAT CSV)`,
+      `COPY temp_embedding_updates (entity_id, content_sha256, embedding, input_token_count) FROM STDIN WITH (FORMAT CSV)`,
     ),
   )
   await pipeline(Readable.from(generateEntityCsvRows(items)), copyStream)
@@ -58,31 +56,29 @@ export async function applyBatchUpdates(
   )
 
   await query(
-    `/* applyBatchUpdates */ INSERT INTO ${EMBEDDINGS_TABLE} (content_sha256, embedding, input_token_count)
+    `/* applyBatchUpdates */ INSERT INTO gemini_embedding_2_embeddings (content_sha256, embedding, input_token_count)
       SELECT DISTINCT ON (content_sha256) content_sha256, embedding, input_token_count
-      FROM ${tempTable}
+      FROM temp_embedding_updates
       ORDER BY content_sha256, input_token_count NULLS LAST
       ON CONFLICT (content_sha256) DO UPDATE
         SET input_token_count = EXCLUDED.input_token_count
-        WHERE ${EMBEDDINGS_TABLE}.input_token_count IS NULL
+        WHERE gemini_embedding_2_embeddings.input_token_count IS NULL
           AND EXCLUDED.input_token_count IS NOT NULL`,
   )
 
-  const { rows } = await write<{ id: string }>(
-    `/* applyBatchUpdates */ UPDATE ${tableName}
-      SET ${EMBEDDING_COLUMNS.input_sha256} = u.content_sha256,
-        ${EMBEDDING_COLUMNS.embedding} = cache.embedding,
-        ${EMBEDDING_COLUMNS.created_at} = NOW(),
-        ${EMBEDDING_COLUMNS.input_token_count} = cache.input_token_count
-      FROM ${tempTable} u
-      JOIN ${EMBEDDINGS_TABLE} cache ON cache.content_sha256 = u.content_sha256
-      WHERE ${tableName}.id = u.entity_id::uuid
-        AND ${tableName}.${EMBEDDING_COLUMNS.content_sha256} = u.content_sha256
-        ${tableName === 'topics' ? 'AND topics.deleted_at IS NULL AND topics.merged_into_topic_id IS NULL' : ''}
-      RETURNING ${tableName}.id`,
-    { query },
-  )
-  const updatedIds = rows.map((r: { id: string }) => r.id)
+  let rows: { id: string }[]
+  switch (tableName) {
+    case 'topics':
+      rows = await updateBatchTopics(entityIds, { query })
+      break
+    case 'posts':
+      rows = await updateBatchPostEmbeddings(entityIds, { query })
+      break
+    case 'rss_feed_items':
+      rows = await updateBatchFeedItems(entityIds, { query })
+      break
+  }
+  const updatedIds = rows.map(row => row.id)
 
   await query.commit()
 

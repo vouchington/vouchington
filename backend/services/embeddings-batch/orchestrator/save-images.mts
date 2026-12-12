@@ -1,8 +1,6 @@
-import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { beginTransaction, write } from '@data-stores/psql'
-import { EMBEDDING_DIMENSION } from '@services/embeddings/config'
 import { from as copyFrom } from 'pg-copy-streams'
 import type { ImageBatchUpdateItem } from '@services/embeddings/batch/types'
 import { csvEscape } from './csv.mts'
@@ -10,20 +8,19 @@ import { csvEscape } from './csv.mts'
 export async function applyImageBatchUpdates(items: ImageBatchUpdateItem[]): Promise<string[]> {
   if (items.length === 0) return []
 
-  const tempTable = `temp_image_embedding_updates_${randomUUID().replaceAll('-', '')}`
   await using query = await beginTransaction()
 
   await query(
-    `/* applyImageBatchUpdates */ CREATE TEMP TABLE ${tempTable} (
+    `/* applyImageBatchUpdates */ CREATE TEMP TABLE temp_image_embedding_updates (
         entity_id TEXT NOT NULL,
         image_sha_256 BYTEA NOT NULL,
-        embedding halfvec(${EMBEDDING_DIMENSION}) NOT NULL
+        embedding halfvec(1536) NOT NULL
       ) ON COMMIT DROP`,
   )
 
   const copyStream = query.client.query(
     copyFrom(
-      `COPY ${tempTable} (entity_id, image_sha_256, embedding) FROM STDIN WITH (FORMAT CSV)`,
+      `COPY temp_image_embedding_updates (entity_id, image_sha_256, embedding) FROM STDIN WITH (FORMAT CSV)`,
     ),
   )
   await pipeline(Readable.from(generateImageCsvRows(items)), copyStream)
@@ -43,10 +40,12 @@ export async function applyImageBatchUpdates(items: ImageBatchUpdateItem[]): Pro
     `/* applyImageBatchUpdates */ UPDATE images
       SET gemini_embedding_2_embedding = u.embedding,
         gemini_embedding_2_embedding_created_at = NOW()
-      FROM ${tempTable} u
-      WHERE images.id = u.entity_id::uuid
+      FROM temp_image_embedding_updates u
+      WHERE images.id = ANY($1::uuid[])
+        AND images.id = u.entity_id::uuid
         AND images.sha_256 = u.image_sha_256
       RETURNING images.id`,
+    [imageEntityIds],
     { query },
   )
   const updatedIds = rows.map((r: { id: string }) => r.id)
