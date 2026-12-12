@@ -12,9 +12,10 @@ type SetInput = {
   graderKind: 'classifier' | 'topics' | 'story_choice' | 'story_post'
 }
 type Snapshot = { title: string; body: string }
+type DirectSource = ({ kind: 'custom' } & Snapshot) | { kind: 'post'; id: string }
 type CaseInput = {
   evalSetId: string
-  source: ({ kind: 'custom' } & Snapshot) | { kind: 'post' | 'rss'; id: string }
+  source: DirectSource | { kind: 'rss'; id: string }
   expectedLabels: readonly string[]
   priority: 'critical' | 'high' | 'medium' | 'low'
   required: boolean
@@ -43,27 +44,35 @@ export async function createEvalSet(currentUserId: string, input: SetInput) {
   return rows[0].id
 }
 
+async function loadRssInput(id: string) {
+  const { rows } = await write<{ fields: unknown[]; revision: string }>(sql`/* evalRssBody */
+      SELECT jsonb_build_array(data->'content:encodedSnippet', data->'contentSnippet',
+        data->'content:encoded', data->'content', data->'description', data->'summary',
+        data->'media:description') AS fields, xmin::text AS revision
+      FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`)
+  const item = rows[0]
+  assert(item, 409, 'RSS source unavailable')
+  return {
+    kind: 'rss' as const,
+    id,
+    body: firstVisibleRssTextField(item.fields),
+    revision: item.revision,
+  }
+}
+
 // Project classifier inputs explicitly. In particular, never serialize a post, RSS payload,
 // candidate object or user-supplied snapshot wholesale.
-async function caseSource(source: CaseInput['source']) {
+function caseSource(source: DirectSource | Awaited<ReturnType<typeof loadRssInput>>) {
   if (source.kind === 'custom') {
     return sql`SELECT ${source.title}::text, ${source.body}::text, 'custom'::eval_source_visibilities,
       NULL::uuid, NULL::uuid, NULL::uuid`
   }
   if (source.kind === 'rss') {
-    const { rows } = await write<{ fields: unknown[]; revision: string }>(sql`/* evalRssBody */
-      SELECT jsonb_build_array(data->'content:encodedSnippet', data->'contentSnippet',
-        data->'content:encoded', data->'content', data->'description', data->'summary',
-        data->'media:description') AS fields, xmin::text AS revision
-      FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL`)
-    const item = rows[0]
-    assert(item, 409, 'RSS source unavailable')
-    const body = firstVisibleRssTextField(item.fields)
     // Keep the title and body from the same revision if a feed refresh overlaps capture.
-    return sql`SELECT COALESCE(data->>'title', ''), ${body}::text,
+    return sql`SELECT COALESCE(data->>'title', ''), ${source.body}::text,
       'public'::eval_source_visibilities, NULL::uuid, id, NULL::uuid
       FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL
-        AND xmin::text = ${item.revision}`
+        AND xmin::text = ${source.revision}`
   }
   return sql`SELECT p.title, p.markdown,
     CASE WHEN c.visibility = 'private' THEN 'private'
@@ -80,12 +89,13 @@ async function caseSource(source: CaseInput['source']) {
 export async function addEvalCase(currentUserId: string, input: CaseInput) {
   const { community_id } = await authorizeEvalSet(currentUserId, input.evalSetId)
   const { maxCases } = getEvalConfig()
+  const source = input.source.kind === 'rss' ? await loadRssInput(input.source.id) : input.source
   const candidates = (input.candidates ?? []).map(({ key, title, body }) => ({ key, title, body }))
   // Best-effort admission. Concurrent additions can each see room under the same limit.
   // lock-reason: prevents: restoring curator identity after deletion; writer: deleteUser.
   const statement = sql`/* addEvalCase */
     WITH source(title, body, visibility, post_id, item_id, community_id) AS (`
-  statement.append(await caseSource(input.source))
+  statement.append(caseSource(source))
   statement.append(sql`)
     INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, source_post_id,
       source_rss_feed_item_id, expected_labels, priority, is_required, added_by_id, candidate_snapshot)
