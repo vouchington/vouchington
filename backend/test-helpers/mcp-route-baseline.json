@@ -1127,7 +1127,7 @@
         "feed_type",
         "has_related_posts",
         "limit",
-        "media_types",
+        "media_type",
         "min_score_follow_rss_feeds",
         "min_score_follow_topics",
         "q",

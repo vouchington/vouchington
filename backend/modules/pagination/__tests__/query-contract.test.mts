@@ -21,8 +21,7 @@ describe('query contracts', () => {
       cursor: { kind: 'string' },
       limit: { kind: 'integer', minimum: 2, maximum: 50, default: 20 },
       sort: { kind: 'enum', values: ['trust', 'name'] },
-      media_type: { kind: 'enum', values: ['article', 'audio', 'video'] },
-      media_types: {
+      media_type: {
         kind: 'csv-array',
         items: { kind: 'enum', values: ['article', 'audio', 'video'] },
         style: 'form',
@@ -60,8 +59,7 @@ describe('query contracts', () => {
     expectTypeOf(parser.queryContract.sort.values).toEqualTypeOf<readonly ['new', 'best']>()
     expectTypeOf(parser.queryContract.text_search_query.kind).toEqualTypeOf<'string'>()
     expectTypeOf(parser.queryContract.semantic_search_query.kind).toEqualTypeOf<'string'>()
-    expectTypeOf(parser.queryContract.media_type.kind).toEqualTypeOf<'enum'>()
-    expectTypeOf(parser.queryContract.media_types.kind).toEqualTypeOf<'csv-array'>()
+    expectTypeOf(parser.queryContract.media_type.kind).toEqualTypeOf<'csv-array'>()
     // @ts-expect-error -- misspelled filters are absent from the public parser contract
     expect(parser.queryContract.post_typse).toBeUndefined()
     expect(Object.keys(parser.queryContract).toSorted()).toEqual(
@@ -75,7 +73,6 @@ describe('query contracts', () => {
         'text_search_query',
         'semantic_search_query',
         'media_type',
-        'media_types',
       ].toSorted(),
     )
   })

@@ -45332,13 +45332,6 @@
             },
             "type": "array"
           },
-          "media_types": {
-            "items": {
-              "enum": ["article", "audio", "video"],
-              "type": "string"
-            },
-            "type": "array"
-          },
           "min_score_follow_rss_feeds": {
             "type": "number"
           },
@@ -47040,13 +47033,6 @@
             "type": "integer"
           },
           "media_type": {
-            "items": {
-              "enum": ["article", "audio", "video"],
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "media_types": {
             "items": {
               "enum": ["article", "audio", "video"],
               "type": "string"

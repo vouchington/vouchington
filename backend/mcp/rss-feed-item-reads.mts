@@ -38,7 +38,6 @@ type ListArgs = PagedSearchArgs & {
   category_topics?: string[]
   has_related_posts?: boolean
   has_hacker_news_references?: boolean
-  media_types?: Array<'article' | 'audio' | 'video'>
   rss_feed?: string
   rss_feeds?: string[]
   similar_window_days?: number
@@ -80,10 +79,6 @@ export const listRssFeedItemsTool: MergedToolSource<ListArgs, ListResult> = {
           type: 'boolean',
           description:
             'Only items whose URL is seen or mentioned on Hacker News (true) or not (false).',
-        },
-        media_types: {
-          type: 'array',
-          items: { type: 'string', enum: ['article', 'audio', 'video'] },
         },
         rss_feed: rssFeedReferenceSchema,
         rss_feeds: { type: 'array', items: rssFeedReferenceSchema },
@@ -132,7 +127,6 @@ export const listRssFeedItemsTool: MergedToolSource<ListArgs, ListResult> = {
           category_topics: topics.category_topics,
           has_related_posts: args.has_related_posts,
           has_hacker_news_references: args.has_hacker_news_references,
-          media_types: args.media_types,
           rss_feed: feedId,
           rss_feeds: feedIds,
           similar_window_days: args.similar_window_days,

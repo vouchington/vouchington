@@ -5087,12 +5087,6 @@
                           "type": "boolean",
                           "description": "Only items whose URL is seen or mentioned on Hacker News (true) or not (false)."
                         },
-                        "media_types": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/$defs/S4"
-                          }
-                        },
                         "rss_feed": {
                           "$ref": "#/$defs/S3"
                         },
@@ -5611,13 +5605,13 @@
                           "$ref": "#/$defs/S2"
                         },
                         "q": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S3"
                         },
                         "text_search_query": {
                           "type": "string"
                         },
                         "time_range": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S4"
                         },
                         "min_score_follow_topics": {
                           "type": "number"
@@ -5676,13 +5670,13 @@
                           "$ref": "#/$defs/S2"
                         },
                         "q": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S3"
                         },
                         "text_search_query": {
                           "type": "string"
                         },
                         "time_range": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S4"
                         },
                         "min_score_follow_topics": {
                           "type": "number"
@@ -5707,11 +5701,12 @@
                         "has_related_posts": {
                           "type": "boolean"
                         },
-                        "media_types": {
-                          "$ref": "#/$defs/S3"
-                        },
                         "media_type": {
-                          "$ref": "#/$defs/S3"
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": ["article", "audio", "video"]
+                          }
                         }
                       },
                       "required": ["feed_type"],
@@ -5760,17 +5755,10 @@
                   "description": "Community id or slug, ignored for follow_users as on REST."
                 },
                 "S3": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "enum": ["article", "audio", "video"]
-                  }
-                },
-                "S4": {
                   "type": "string",
                   "description": "Keyword or hashtag search."
                 },
-                "S5": {
+                "S4": {
                   "type": "string",
                   "enum": ["1d", "1w", "1m", "1y", "all"]
                 }

@@ -16,7 +16,7 @@ const paginationFilterQueryNames = {
   timeRange: ['time_range'],
   sort: ['sort'],
   search: ['text_search_query', 'semantic_search_query'],
-  mediaTypes: ['media_type', 'media_types'],
+  mediaTypes: ['media_type'],
 } as const satisfies Record<keyof Required<FiltersConfig>, readonly string[]>
 
 type PaginationFilterName = keyof typeof paginationFilterQueryNames
@@ -87,8 +87,7 @@ const paginationFilterContractBuilders = {
     function buildMediaTypesContract(filters) {
       if (!filters.mediaTypes) return {}
       return {
-        media_type: queryEnum(VALID_MEDIA_TYPES),
-        media_types: queryCsvArray(queryEnum(VALID_MEDIA_TYPES)),
+        media_type: queryCsvArray(queryEnum(VALID_MEDIA_TYPES)),
       }
     },
   ),

@@ -2,14 +2,12 @@ import {
   defineQueryContract,
   queryBoolean,
   queryCsvArray,
-  queryEnum,
   queryInteger,
   queryString,
   queryUuid,
   withQueryContract,
 } from '@vouchington/pagination'
 import { type PaginationRuntimeLimitBounds, createPaginationParser } from '@modules/pagination'
-import { VALID_MEDIA_TYPES } from '@modules/pagination/filters'
 import { isUUID } from '@modules/utils'
 import { extractIdentifiers, checkShouldReturnEmpty, resolveFilterIds } from './resolve.mts'
 import { resolveHashtagTopicSearch } from './hashtag-topic-search.mts'
@@ -42,7 +40,6 @@ const rssFeedItemsQueryContract = defineQueryContract({
 const rssFeedItemsValidationQueryContract = defineQueryContract({
   ...rssFeedItemsParser.queryContract,
   ...rssFeedItemsQueryContract.queryContract,
-  media_type: queryCsvArray(queryEnum(VALID_MEDIA_TYPES)),
 })
 
 export function prepareRssFeedItemsSearchParams(

@@ -66,13 +66,12 @@ describe('search parameter query contracts', () => {
     )
   })
 
-  it("projects singular RSS media aliases with the parser's CSV and repeated wire grammar", () => {
+  it("projects RSS media_type with the parser's CSV and repeated wire grammar", () => {
     expect(
       prepareRssFeedItemsSearchParams({
         media_type: ' audio, video ',
-        media_types: 'article',
       }).validationQuery,
-    ).toEqual({ media_type: ['audio', 'video'], media_types: ['article'] })
+    ).toEqual({ media_type: ['audio', 'video'] })
     expect(
       prepareRssFeedItemsSearchParams({ media_type: ['audio', 'video'] }).validationQuery,
     ).toEqual({ media_type: ['audio', 'video'] })
@@ -193,7 +192,6 @@ describe('search parameter query contracts', () => {
         'has_related_posts',
         'limit',
         'media_type',
-        'media_types',
         'q',
         'read',
         'rss_feed',
@@ -209,11 +207,6 @@ describe('search parameter query contracts', () => {
     expect(parseRssFeedItemsSearchParams.queryContract.media_type).toMatchObject({
       kind: 'csv-array',
       items: { kind: 'enum', values: ['article', 'audio', 'video'] },
-      style: 'form',
-      explode: false,
-    })
-    expect(parseRssFeedItemsSearchParams.queryContract.media_types).toMatchObject({
-      kind: 'csv-array',
       style: 'form',
       explode: false,
     })

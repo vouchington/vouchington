@@ -85,30 +85,12 @@ export function validateSort(value: unknown, allowedValues: readonly string[]): 
 export const VALID_MEDIA_TYPES = ['article', 'audio', 'video'] as const
 export type MediaType = (typeof VALID_MEDIA_TYPES)[number]
 
-/**
- * Validate and parse media types from media_type / media_types query parameters.
- * Accepts both singular `?media_type=audio` and plural `?media_types=audio,video`.
- * @returns Deduplicated array of valid MediaType values, or undefined if none valid
- */
-export function validateMediaTypes(single: unknown, multi: unknown): MediaType[] | undefined {
-  const raw: unknown[] = []
-  if (single !== undefined) {
-    if (Array.isArray(single)) {
-      const values: unknown[] = single
-      raw.push(...values)
-    } else if (typeof single === 'string') {
-      // Support comma-separated values in the singular param (e.g. ?media_type=audio,video)
-      raw.push(...single.split(',').map(v => v.trim()))
-    }
-  }
-  if (multi !== undefined) {
-    if (Array.isArray(multi)) {
-      const values: unknown[] = multi
-      raw.push(...values)
-    } else if (typeof multi === 'string') {
-      raw.push(...multi.split(',').map(v => v.trim()))
-    }
-  }
+export function validateMediaTypes(value: unknown): MediaType[] | undefined {
+  const raw: unknown[] = Array.isArray(value)
+    ? value
+    : typeof value === 'string'
+      ? value.split(',').map(v => v.trim())
+      : []
   const valid = raw.filter(
     (t): t is MediaType =>
       typeof t === 'string' && (VALID_MEDIA_TYPES as readonly string[]).includes(t),

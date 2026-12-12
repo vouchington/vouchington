@@ -135,52 +135,42 @@ describe('validateTimeRange', () => {
 
 describe('validateMediaTypes', () => {
   it('should parse a single string media type', () => {
-    const result = validateMediaTypes('audio', undefined)
+    const result = validateMediaTypes('audio')
     expect(result).toEqual(['audio'])
   })
 
   it('should parse a single array media type', () => {
-    const result = validateMediaTypes(['audio', 'video'], undefined)
+    const result = validateMediaTypes(['audio', 'video'])
     expect(result).toEqual(['audio', 'video'])
-  })
-
-  it('should parse multi as comma-separated string', () => {
-    const result = validateMediaTypes(undefined, 'audio,video')
-    expect(result).toEqual(['audio', 'video'])
-  })
-
-  it('should parse multi as array', () => {
-    const result = validateMediaTypes(undefined, ['audio', 'article'])
-    expect(result).toEqual(['audio', 'article'])
   })
 
   it('should filter out invalid media types', () => {
-    const result = validateMediaTypes('audio', 'invalid')
+    const result = validateMediaTypes(['audio', 'invalid'])
     expect(result).toEqual(['audio'])
   })
 
   it('should return undefined for all invalid media types', () => {
-    const result = validateMediaTypes('invalid1', 'invalid2')
+    const result = validateMediaTypes('invalid')
     expect(result).toBeUndefined()
   })
 
-  it('should return undefined when both params are undefined', () => {
-    const result = validateMediaTypes(undefined, undefined)
+  it('should return undefined when media_type is absent', () => {
+    const result = validateMediaTypes(undefined)
     expect(result).toBeUndefined()
   })
 
   it('should trim whitespace in string values', () => {
-    const result = validateMediaTypes(' audio ', undefined)
+    const result = validateMediaTypes(' audio ')
     expect(result).toEqual(['audio'])
   })
 
   it('should parse single as comma-separated string', () => {
-    const result = validateMediaTypes('audio,video', undefined)
+    const result = validateMediaTypes('audio,video')
     expect(result).toEqual(['audio', 'video'])
   })
 
-  it('should deduplicate values across single and multi params', () => {
-    const result = validateMediaTypes('audio', 'audio')
+  it('should deduplicate values in repeated parameters', () => {
+    const result = validateMediaTypes(['audio', 'audio'])
     expect(result).toEqual(['audio'])
   })
 })

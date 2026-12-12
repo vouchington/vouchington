@@ -120,9 +120,7 @@ function parseFilters(
     ...(filters.timeRange ? defined('time_range', validateTimeRange(query.time_range)) : []),
     ...(filters.sort ? defined('sort', validateSort(query.sort, filters.sort)) : []),
     ...(filters.search ? searchEntries(query) : []),
-    ...(filters.mediaTypes
-      ? defined('media_types', validateMediaTypes(query.media_type, query.media_types))
-      : []),
+    ...(filters.mediaTypes ? defined('media_types', validateMediaTypes(query.media_type)) : []),
   ]
   return Object.fromEntries(entries)
 }
