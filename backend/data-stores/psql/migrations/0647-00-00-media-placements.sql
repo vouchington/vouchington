@@ -110,5 +110,5 @@ ALTER TABLE copyright_notice_legal_hold_assessment_targets VALIDATE CONSTRAINT f
 CREATE TRIGGER trigger_update_copyright_hold_targets_post
 BEFORE INSERT ON copyright_notice_legal_hold_assessment_targets
 FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_target_post();
-CREATE INDEX idx_copyright_hold_targets__post ON copyright_notice_legal_hold_assessment_targets(post_id, copyright_notice_legal_hold_assessment_id);
+CREATE INDEX idx_copyright_notice_legal_hold_assessment_targets__post ON copyright_notice_legal_hold_assessment_targets(post_id, copyright_notice_legal_hold_assessment_id);
 COMMENT ON COLUMN copyright_notice_legal_hold_assessment_targets.post_id IS 'Immutable hosting post for indexed dispute preservation checks. NULL for surface placements.';

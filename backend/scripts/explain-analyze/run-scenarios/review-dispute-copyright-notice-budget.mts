@@ -97,7 +97,7 @@ async function captureAssessmentBudget(topicId: string): Promise<void> {
     expectations: [
       {
         kind: 'usesIndexes',
-        indexes: ['idx_copyright_hold_targets__post'],
+        indexes: ['idx_copyright_notice_legal_hold_assessment_targets__post'],
       },
       { kind: 'maxProcessedRows', relation: ASSESSMENT_LINKS, max: budget + 1 },
       {

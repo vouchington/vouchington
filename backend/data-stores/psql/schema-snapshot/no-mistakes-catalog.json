@@ -44163,10 +44163,10 @@
           "unique": true,
           "valid": true
         },
-        "idx_copyright_hold_targets__post": {
+        "idx_copyright_notice_legal_hold_assessment_targets__post": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_hold_targets__post ON public.copyright_notice_legal_hold_assessment_targets USING btree (post_id, copyright_notice_legal_hold_assessment_id)",
+          "definition": "CREATE INDEX idx_copyright_notice_legal_hold_assessment_targets__post ON public.copyright_notice_legal_hold_assessment_targets USING btree (post_id, copyright_notice_legal_hold_assessment_id)",
           "immediate": true,
           "includedColumns": [],
           "keys": [
