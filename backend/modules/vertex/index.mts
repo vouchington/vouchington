@@ -7,7 +7,7 @@ let tokenRefresh: Promise<{ token: string; expiresAt: number }> | undefined
 
 export function requireVertexEnvironment(name: string): string {
   const value = process.env[name]?.trim()
-  if (!value) throw new Error(`${name} is required for Vertex AI embeddings`)
+  if (!value) throw new Error(`${name} is required for Vertex AI`)
   return value
 }
 
@@ -30,7 +30,7 @@ export function assertVertexEnvironment(): void {
 
 function wifConfig(): { audience: string; impersonationUrl: string } {
   if (requireVertexEnvironment('VERTEX_LOCATION') !== 'us')
-    throw new Error('VERTEX_LOCATION must be us for embeddings')
+    throw new Error('VERTEX_LOCATION must be us')
   const projectNumber = requireVertexEnvironment('VERTEX_PROJECT_NUMBER')
   const pool = requireVertexEnvironment('VERTEX_WIF_POOL_ID')
   const provider = requireVertexEnvironment('VERTEX_WIF_PROVIDER_ID')
@@ -130,28 +130,41 @@ async function exchangeAwsIdentity(): Promise<{ token: string; expiresAt: number
 /** Vertex API v1 base URL for the `us` multi-region; online and batch calls share it. */
 export const VERTEX_API_BASE_URL = 'https://aiplatform.us.rep.googleapis.com/v1'
 
+/** Authentication failed before a potentially billable model request was sent. */
+export class VertexAuthenticationError extends Error {}
+
+/** The operation owns response validation and billing classification. Never retry a model POST. */
 /* no-mistakes: integration=vertex */
 export async function vertexRequest(
-  path: string,
+  model: string,
+  operation: 'embedContent' | 'generateContent',
   body: unknown,
-  abortSignal?: AbortSignal,
-): Promise<unknown> {
-  const signal = abortSignal ?? AbortSignal.timeout(30_000)
-  const token = await accessTokenUntilAborted(signal)
-  const response = await apiEgressProxyTransport.getRoutedFetch('gemini_embeddings_enabled')(
-    `${VERTEX_API_BASE_URL}/${path}`,
-    {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-      signal,
-    },
-  )
-  if (!response.ok) {
-    await response.body?.cancel()
-    throw new Error(`Vertex embedding request failed (${response.status})`)
+  signal: AbortSignal,
+): Promise<Response> {
+  let project: string
+  let token: string
+  try {
+    project = requireVertexEnvironment('VERTEX_PROJECT_ID')
+    token = await accessTokenUntilAborted(signal)
+  } catch (err) {
+    signal.throwIfAborted()
+    throw new VertexAuthenticationError(
+      err instanceof Error ? err.message : 'Vertex authentication failed',
+      { cause: err },
+    )
   }
-  return response.json()
+  const path = `projects/${encodeURIComponent(project)}/locations/us/publishers/google/models/${encodeURIComponent(model)}:${operation}`
+  const providerFetch = apiEgressProxyTransport.getRoutedFetch(
+    'gemini_embeddings_enabled',
+    operation === 'generateContent' ? 'long-running' : undefined,
+  )
+  return providerFetch(`${VERTEX_API_BASE_URL}/${path}`, {
+    method: 'POST',
+    redirect: 'error',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  })
 }
 
 export async function accessTokenUntilAborted(signal: AbortSignal): Promise<string> {

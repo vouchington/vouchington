@@ -1,7 +1,7 @@
 import { trackAIEmbeddingCall } from '@services/analytics'
 import { estimateTokens } from '@modules/utils'
 import { GEMINI_EMBEDDING_2_MODEL_NAME } from '../config.mts'
-import { requireVertexEnvironment, vertexRequest } from '../vertex.mts'
+import { vertexRequest } from '@modules/vertex'
 
 const MAX_EMBEDDING_INPUT_TOKENS = 8_192
 const EMBEDDING_TOKEN_SAFETY_MARGIN = 512
@@ -124,9 +124,9 @@ async function requestEmbedding(
   text: string,
   options?: CreateEmbeddingOptions,
 ): Promise<EmbeddingResult> {
-  const project = requireVertexEnvironment('VERTEX_PROJECT_ID')
-  const result = await vertexRequest(
-    `projects/${encodeURIComponent(project)}/locations/us/publishers/google/models/${GEMINI_EMBEDDING_2_MODEL_NAME}:embedContent`,
+  const response = await vertexRequest(
+    GEMINI_EMBEDDING_2_MODEL_NAME,
+    'embedContent',
     {
       content: buildEmbeddingContent(
         text,
@@ -135,8 +135,13 @@ async function requestEmbedding(
       ),
       embedContentConfig: { outputDimensionality: 1536 },
     },
-    options?.abortSignal,
+    options?.abortSignal ?? AbortSignal.timeout(30_000),
   )
+  if (!response.ok) {
+    await response.body?.cancel()
+    throw new Error(`Vertex embedding request failed (${response.status})`)
+  }
+  const result: unknown = await response.json()
   if (!result || typeof result !== 'object' || !('embedding' in result))
     throw new Error('Vertex embedding response did not include an embedding')
   const embedding = result.embedding

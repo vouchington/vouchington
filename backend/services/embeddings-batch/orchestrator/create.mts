@@ -13,7 +13,7 @@ import { cleanupBatchMembership } from './cleanup.mts'
 import { createVertexBatch } from '../provider.mts'
 import { GoogleBatchApiError } from '../google-http.mts'
 import { gcsUri, uploadGcsFile } from '../gcs.mts'
-import { requireVertexEnvironment } from '@services/embeddings/vertex'
+import { requireVertexEnvironment } from '@modules/vertex'
 import {
   batchDocument,
   insertBatchWithMembership,

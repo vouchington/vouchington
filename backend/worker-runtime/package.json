@@ -23,6 +23,7 @@
   "dependencies": {
     "@data-stores/graceful-shutdown": "workspace:^",
     "@modules/on-error": "workspace:^",
+    "@modules/vertex": "workspace:^",
     "@modules/worker-queue-inventory": "workspace:^",
     "@queues/heartbeat": "workspace:^",
     "@services/analytics": "workspace:^",

@@ -1,5 +1,5 @@
 import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
-import { accessTokenUntilAborted } from '@services/embeddings/vertex'
+import { accessTokenUntilAborted } from '@modules/vertex'
 
 export class GoogleBatchApiError extends Error {
   readonly status: number
