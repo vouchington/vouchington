@@ -80,6 +80,10 @@ test.describe('Post search and pagination', () => {
           new URL(response.url()).searchParams.has('after'),
       )
 
+      // Traversing every card a viewport at a time can consume the response
+      // deadline before the sentinel intersects. Leave the last few cards for
+      // the real wheel gestures, with the wait armed before either movement.
+      await cards.nth(Math.max(0, initialCards - 4)).scrollIntoViewIfNeeded()
       await scrollToLoadMore(page)
       await nextPageResponse
       await expect(cards.nth(initialCards)).toBeVisible()
