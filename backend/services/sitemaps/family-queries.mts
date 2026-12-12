@@ -3,7 +3,7 @@ import {
   getTopicExperienceIndexMinimum,
   topicExperienceInsightsConfig,
 } from '@services/experiences/insights-config'
-import { topicExperienceIndexEligibility } from '@services/experiences/topic-indexability'
+import { topicPublicExperienceCandidates } from '@services/experiences/topic-indexability'
 import { getTopicTypeSlug, topicTypes } from '@voucha/types/entities/topic'
 import sql from 'sql-template-strings'
 import { buildLandingPagesQuery } from './family-landing-pages-query.mts'
@@ -76,17 +76,17 @@ function buildUsersQuery(options: FamilyPageOptions) {
 }
 
 function buildTopicsQuery(options: FamilyPageOptions) {
+  const minimum = getTopicExperienceIndexMinimum()
   const query = sql`/* buildSitemapTopicsQuery */
     SELECT topics.id, CONCAT('/', `
   query.append(buildTopicSlugCaseSql())
   query.append(sql`, '/', topics.slug, '/', pages.subpage) AS path, topics.updated_at
     FROM topics
-    CROSS JOIN (VALUES (${getTopicExperienceIndexMinimum()}::int)) AS experience_indexing(minimum)
     CROSS JOIN LATERAL (VALUES
       ('posts', TRUE),
-      ('experiences', `)
-  query.append(topicExperienceIndexEligibility)
-  query.append(sql`),
+      ('experiences', (SELECT COUNT(*) = ${minimum}::int FROM (`)
+  query.append(topicPublicExperienceCandidates)
+  query.append(sql` LIMIT ${minimum}) public_experiences)),
       ('latest', TRUE),
       ('news', TRUE),
       ('reviews', topics.should_allow_reviews IS TRUE),
