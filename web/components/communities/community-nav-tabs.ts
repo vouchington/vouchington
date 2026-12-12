@@ -157,7 +157,7 @@ export function isCommunityNavTabActive(
   base: string,
 ): boolean {
   if (tab.dropdownItems?.some(item => isActivePath(pathname, item.path))) return true
-  if (tab.name === 'posts') return pathname === base || isActivePath(pathname, `${base}/posts`)
+  if (tab.name === 'posts') return pathname === base
   if (tab.name === 'settings')
     return pathname === `${base}/settings` || isActivePath(pathname, `${base}/settings/invites`)
   if (tab.name === 'moderation')

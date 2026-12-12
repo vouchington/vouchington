@@ -73,20 +73,6 @@ describe('CommunityNav', () => {
     expect(screen.queryByRole('menuitem', { name: 'Feed' })).toBeNull()
   })
 
-  it('marks Posts active on the legacy /posts path', () => {
-    mockPathname = '/communities/rewards-watch/posts'
-    const { container } = render(
-      <CommunityNav
-        slug='rewards-watch'
-        visibility='public'
-        newsEnabled
-      />,
-    )
-
-    expect(navItem(container, 'posts')).toHaveAttribute('data-active', 'true')
-    expect(navItem(container, 'overview')).toBeNull()
-  })
-
   it('marks News active on the community news page', () => {
     mockPathname = '/communities/rewards-watch/news'
     const { container } = render(

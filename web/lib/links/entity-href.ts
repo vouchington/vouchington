@@ -47,12 +47,8 @@ export function communityHref(community: SlugInput): string {
   return `/communities/${community.slug}`
 }
 
-function communityPostsHref(community: string | SlugInput): string {
-  return createCommunityPathname(community, '/posts')
-}
-
 export function communityPendingPostsHref(community: string | SlugInput): string {
-  return `${communityPostsHref(community)}?post=pending`
+  return `${createCommunityPathname(community)}?post=pending`
 }
 
 export function createPostPathname(

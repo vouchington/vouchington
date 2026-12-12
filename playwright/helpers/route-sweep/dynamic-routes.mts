@@ -64,10 +64,6 @@ export const DYNAMIC_SWEEP_RESOLVERS: Readonly<Record<string, DynamicRouteSweepS
     personas: COMMUNITY_PUBLIC,
     resolve: f => `/communities/${f.communitySlug}/news/topics`,
   },
-  '/communities/[slug]/posts': {
-    personas: COMMUNITY_PUBLIC,
-    resolve: f => `/communities/${f.communitySlug}/posts`,
-  },
   '/communities/[slug]/posts/create': {
     personas: ['member', 'plus', 'community-owner'],
     resolve: f => `/communities/${f.communitySlug}/posts/create`,
