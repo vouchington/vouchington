@@ -1,3 +1,4 @@
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import {
   HNSW_SEARCH_DEFAULT_SETTINGS,
   read,
@@ -8,7 +9,6 @@ import {
   buildEmbeddingCtes,
   buildSemanticDistanceScore,
   buildSemanticNearestCte,
-  EMBEDDING_DISTANCE_THRESHOLD,
 } from '@modules/search-utils'
 import pgvector from 'pgvector/pg'
 import sql, { type SQLStatement } from 'sql-template-strings'
@@ -46,7 +46,7 @@ function appendUnscopedCandidates(query: SQLStatement, baseFilters: SQLStatement
       embeddingColumn: 'rss_feed_items.gemini_embedding_2_embedding',
       whereClauses: [
         ...baseFilters,
-        sql`(rss_feed_items.gemini_embedding_2_embedding <=> semantic_search_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+        sql`(rss_feed_items.gemini_embedding_2_embedding <=> semantic_search_embedding.embedding) < ${getEmbeddingThreshold('search_distance')}`,
       ],
       candidateLimit: getRssFeedItemsWorkLimit('semantic_rss_item_candidate_limit'),
       maxCandidateLimit: rssFeedItemsWorkMaxValues.semantic_rss_item_candidate_limit,
@@ -82,7 +82,7 @@ function appendFeedScopedCandidates(query: SQLStatement, baseFilters: SQLStateme
   appendWhereClauses(query, [
     ...baseFilters,
     sql`rss_feed_items.gemini_embedding_2_embedding IS NOT NULL`,
-    sql`(rss_feed_items.gemini_embedding_2_embedding <=> semantic_search_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+    sql`(rss_feed_items.gemini_embedding_2_embedding <=> semantic_search_embedding.embedding) < ${getEmbeddingThreshold('search_distance')}`,
   ])
 }
 

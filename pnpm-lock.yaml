@@ -3730,6 +3730,9 @@ importers:
       '@services/email-address-validator':
         specifier: workspace:^
         version: link:../services/email-address-validator
+      '@services/embeddings':
+        specifier: workspace:^
+        version: link:../services/embeddings
       '@services/embeddings-batch':
         specifier: workspace:^
         version: link:../services/embeddings-batch
@@ -5158,6 +5161,9 @@ importers:
       '@services/classifier-runs':
         specifier: workspace:^
         version: link:../classifier-runs
+      '@services/embeddings':
+        specifier: workspace:^
+        version: link:../embeddings
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../entity-cache
@@ -8703,6 +8709,9 @@ importers:
       '@queues/vote-aggregation':
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
+      '@services/embeddings':
+        specifier: workspace:^
+        version: link:../embeddings
       '@services/moderation-ai-config':
         specifier: workspace:^
         version: link:../moderation-ai-config
@@ -11433,6 +11442,9 @@ importers:
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
+      '@services/embeddings':
+        specifier: workspace:^
+        version: link:../embeddings
       '@services/post-clearance':
         specifier: workspace:^
         version: link:../post-clearance
@@ -11506,6 +11518,9 @@ importers:
       '@services/elections-votes':
         specifier: workspace:^
         version: link:../elections-votes
+      '@services/embeddings':
+        specifier: workspace:^
+        version: link:../embeddings
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../entity-cache

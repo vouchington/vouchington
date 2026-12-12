@@ -1,9 +1,9 @@
-// Similarity thresholds await Gemini recalibration in #5635.
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import type { QueryExecutor } from '@data-stores/psql'
 import type { ClassifierRunSubject, StoryRunCandidate } from '@services/classifier-runs'
 import { itemHasDiscoverableSourceSql } from '@services/rss-feeds/discoverability-sql'
 import { getStoriesWorkLimit } from '../work-limits.mts'
-import { STORY_DISTANCE_THRESHOLD, STORY_WINDOW_DAYS } from '@voucha/config'
+import { STORY_WINDOW_DAYS } from '@voucha/config'
 import sql from 'sql-template-strings'
 
 type SubjectRow = {
@@ -89,7 +89,7 @@ async function findNeighbors(
       ORDER BY distance ASC, c.id ASC
       LIMIT ${getStoriesWorkLimit('cluster_candidate_limit')}
     ) neighbor
-    WHERE neighbor.distance < ${STORY_DISTANCE_THRESHOLD}
+    WHERE neighbor.distance < ${getEmbeddingThreshold('story_distance')}
     ORDER BY neighbor.distance ASC, neighbor.id ASC`,
       ),
   )

@@ -1,5 +1,5 @@
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { EMBEDDING_DISTANCE_THRESHOLD } from '@modules/search-utils'
 import type { PostSearchOptions } from '../types.mts'
 import { POST_TOPIC_CATEGORY_RELATION_TABLE } from '@services/entity-relations/metadata'
 
@@ -25,7 +25,7 @@ function buildEmbeddingDistance(embeddingCteAlias: string): SQLStatement[] {
     sql`posts.gemini_embedding_2_embedding IS NOT NULL`,
     sql`(posts.gemini_embedding_2_embedding <=> `
       .append(`${embeddingCteAlias}.embedding`)
-      .append(sql`) < ${EMBEDDING_DISTANCE_THRESHOLD}`),
+      .append(sql`) < ${getEmbeddingThreshold('search_distance')}`),
   ]
 }
 

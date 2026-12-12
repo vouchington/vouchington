@@ -1,18 +1,18 @@
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import type { TopicSearchOptions, TopicSearchSort } from './types.mts'
 import type { TopicSearchState, TopicSimilarityAnchorCte } from './query-builder-state.mts'
 import { buildTopicSemanticRankingScoreSql, escapeLikePattern } from './query-builder-utils.mts'
-import { EMBEDDING_DISTANCE_THRESHOLD } from '@modules/search-utils'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 const SECONDARY_DISTANCE_THRESHOLD_SQL: Readonly<
   Record<TopicSimilarityAnchorCte, () => SQLStatement>
 > = {
   similar_topic_embedding: () =>
-    sql`(t.gemini_embedding_2_embedding <=> similar_topic_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+    sql`(t.gemini_embedding_2_embedding <=> similar_topic_embedding.embedding) < ${getEmbeddingThreshold('search_distance')}`,
   similar_post_embedding: () =>
-    sql`(t.gemini_embedding_2_embedding <=> similar_post_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+    sql`(t.gemini_embedding_2_embedding <=> similar_post_embedding.embedding) < ${getEmbeddingThreshold('search_distance')}`,
   similar_rss_feed_item_embedding: () =>
-    sql`(t.gemini_embedding_2_embedding <=> similar_rss_feed_item_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+    sql`(t.gemini_embedding_2_embedding <=> similar_rss_feed_item_embedding.embedding) < ${getEmbeddingThreshold('search_distance')}`,
 }
 
 export function buildTopicSearchBaseWhereClauses(
@@ -69,7 +69,7 @@ export function buildTopicSearchWhereClauses(
 ): SQLStatement[] {
   if (state.hasSemanticSignal) {
     return [
-      sql`t.embedding_distance < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+      sql`t.embedding_distance < ${getEmbeddingThreshold('search_distance')}`,
       ...state.secondarySemanticCtes.map(cte => SECONDARY_DISTANCE_THRESHOLD_SQL[cte]()),
       ...paginationFilters(options, sort, state),
     ]

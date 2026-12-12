@@ -1,4 +1,4 @@
-// Similarity thresholds await Gemini recalibration in #5635.
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import type { ToolsTopicSearchResult } from './types.mts'
 import { getCachedSearchEmbedding } from '@services/embeddings/search/get-cached'
 import { HNSW_SEARCH_DEFAULT_SETTINGS, readWithHnswSettings } from '@data-stores/psql'
@@ -6,7 +6,6 @@ import {
   buildEmbeddingCtes,
   buildSemanticDistanceScore,
   buildSemanticNearestCte,
-  EMBEDDING_DISTANCE_THRESHOLD,
 } from '@modules/search-utils'
 import pgvector from 'pgvector/pg'
 import sql from 'sql-template-strings'
@@ -45,7 +44,7 @@ export async function toolsSearchTopicsByEmbedding(
   queryStatement.append(buildSemanticDistanceScore('t.embedding_distance'))
     .append(sql` AS similarity_score
     FROM semantic_nearest t
-    WHERE t.embedding_distance < ${EMBEDDING_DISTANCE_THRESHOLD}
+    WHERE t.embedding_distance < ${getEmbeddingThreshold('topic_distance')}
     ORDER BY similarity_score DESC
     LIMIT ${safeLimit}
   `)

@@ -1,3 +1,5 @@
+import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { checkEmbeddingsSimilarity } from '../duplicate-signals.mts'
 import {
@@ -118,6 +120,31 @@ describe('checkEmbeddingsSimilarity', () => {
     // No cross-user match should be found
     const result = await checkEmbeddingsSimilarity(post2Id, userId1)
     expect(result.flagged).toBe(false)
+  })
+
+  it('flags more cross-author duplicates at lower similarity', async ({ onTestFinished }) => {
+    await embeddingThresholdsConfig.waitForInitialization()
+    const vector = makeRandomUnitVector()
+    const suffix = randomSuffix()
+    const first = await insertTestPost({
+      title: 'First',
+      slug: `first-${suffix}`,
+      createdById: userId1,
+      markdown: 'First post',
+    })
+    const second = await insertTestPost({
+      title: 'Second',
+      slug: `second-${suffix}`,
+      createdById: userId2,
+      markdown: 'Second post',
+    })
+    await addDummyEmbeddingToPost(first, { embedding: vector })
+    await addDummyEmbeddingToPost(second, { embedding: makeNearbyEmbedding(vector, 0.5) })
+    expect((await checkEmbeddingsSimilarity(second, userId2)).flagged).toBe(false)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { spam_similarity: 0.8 }),
+    )
+    expect((await checkEmbeddingsSimilarity(second, userId2)).flagged).toBe(true)
   })
 
   it('dissimilar posts — not flagged', async () => {

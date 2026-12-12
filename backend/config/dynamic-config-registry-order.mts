@@ -19,6 +19,7 @@ export const REGISTRY_ORDER = [
   'conversation-participant-limits',
   'landing-page-limits-config',
   'community-agent-prompts-config',
+  'embedding-thresholds',
   'classifier-decision-limits',
   'post-related-url-display-config',
   'story-related-items-config',
