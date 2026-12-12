@@ -3,7 +3,7 @@ import {
   callRejectedMcpTool,
   callStructuredMcpTool,
 } from '@voucha/test-helpers/mcp-tool-contract'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createRandomString,
@@ -30,9 +30,9 @@ import updateListTool from '../update-list.mts'
 
 const SCOPES = ['lists:read', 'lists:write'] as const
 
-const createCaller = async (plan: 'plus' | null = 'plus') => ({
+const createCaller = async () => ({
   ...(await createTestUser()),
-  membership_plan: plan,
+  membership_plan: 'plus' as const,
 })
 
 const listName = () => `Tool List ${createRandomString(8)}`
@@ -61,12 +61,6 @@ const addOne = (listId: string, item_type: 'post' | 'rss_feed_item', entity: str
 const listCount = async (userId: string) => (await searchUserLists(userId, {})).results.length
 const itemCount = async (listId: string) => (await searchListItems(listId, {})).results.length
 describe('list write tools contract — real DB', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it('create_list returns the list the REST route creates, private unless set otherwise', async () => {
     const caller = await createCaller()
     const name = listName()
@@ -215,46 +209,48 @@ describe('list write tools contract — real DB', () => {
     expect(await getListForWrite(list.id)).toMatchObject({ name: 'Owner list' })
     expect(await itemCount(list.id)).toBe(1)
   })
-  it('refuses a read-only scope grant and a free plan on every list tool', async () => {
+  it('guards each list write by scope, plan and suspension before allowing the owner', async () => {
     const caller = await createCaller()
-    const free = await createCaller(null)
     const list = await createOwnedList(caller.id, WEB_PROVENANCE, { name: 'Guarded' })
-    const item = { list_id: list.id, item_type: 'post' as const, entity_id: crypto.randomUUID() }
-    const addItem = addOne(list.id, 'post', item.entity_id)
+    const entityId = await createPostFor(caller.id)
+    const item = { list_id: list.id, item_type: 'post', entity_id: entityId }
+    const addItem = addOne(list.id, 'post', entityId)
+    await callStructuredMcpTool(caller, 'add_list_item', addItem, SCOPES)
     const calls = [
       ['create_list', { name: listName() }],
-      ['update_list', { list_id: list.id, name: 'Nope' }],
+      ['update_list', { list_id: list.id, name: 'Updated' }],
+      ['remove_list_content', optionArgs('item', item)],
+      ['add_list_item', addOne(list.id, 'post', await createPostFor(caller.id))],
       ['remove_list_content', optionArgs('list', { list_id: list.id })],
-      ['add_list_item', addItem],
-      ['remove_list_content', item],
     ] as const
     for (const [name, args] of calls) {
       expect(await callRejectedMcpTool(caller, name, args, ['lists:read'])).toContain(
         'Tool requires scopes lists:read, lists:write',
       )
-      expect(await callRejectedMcpTool(free, name, args, SCOPES)).toContain(
-        'requires a higher plan',
-      )
+      expect(
+        await callRejectedMcpTool({ ...caller, membership_plan: null }, name, args, SCOPES),
+      ).toContain('requires a higher plan')
     }
-    expect(await getListForWrite(list.id)).toMatchObject({ name: 'Guarded' })
-    expect(await listCount(caller.id)).toBe(1)
-  })
-  it('refuses a suspended user before any list change', async () => {
-    const caller = await createCaller()
-    const list = await createOwnedList(caller.id, WEB_PROVENANCE, { name: 'Frozen' })
-    const entityId = await createPostFor(caller.id)
-    const item = { list_id: list.id, item_type: 'post' as const, entity_id: entityId }
-    await callStructuredMcpTool(caller, 'add_list_item', addOne(list.id, 'post', entityId), SCOPES)
     await suspendTestUser(caller.id)
-    suspendedUserIds.push(caller.id)
-    await callRejectedMcpTool(caller, 'create_list', { name: listName() }, SCOPES)
-    await callRejectedMcpTool(caller, 'update_list', { list_id: list.id, name: 'Thawed' }, SCOPES)
-    await callRejectedMcpTool(caller, 'remove_list_content', optionArgs('item', item), SCOPES)
-    const removeList = optionArgs('list', { list_id: list.id })
-    await callRejectedMcpTool(caller, 'remove_list_content', removeList, SCOPES)
+    try {
+      for (const [name, args] of calls) {
+        const rejection = await callRejectedMcpTool(caller, name, args, SCOPES)
+        expect(JSON.parse(rejection)).toMatchObject({
+          error: { status: 403, message: 'Your account has been suspended' },
+        })
+      }
+    } finally {
+      await unsuspendTestUser(caller.id)
+    }
     expect(await listCount(caller.id)).toBe(1)
-    expect(await getListForWrite(list.id)).toMatchObject({ name: 'Frozen' })
+    expect(await getListForWrite(list.id)).toMatchObject({ name: 'Guarded' })
+    expect(await itemCount(list.id)).toBe(1)
     expect(await getListsContainingEntity(caller.id, 'post', entityId)).toContain(list.id)
+    for (const [name, args] of calls) {
+      expect(await callStructuredMcpTool(caller, name, args, SCOPES)).toMatchObject({
+        success: true,
+      })
+    }
   })
   it.each([
     ['create_list', { name: '' }],

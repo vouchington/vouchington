@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { background as notifications } from '@queues/background/queues'
 import {
   createTestUser,
@@ -6,7 +6,11 @@ import {
   suspendTestUser,
   unsuspendTestUser,
 } from '@voucha/test-helpers'
-import { callRejectedMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
+import {
+  callRejectedMcpTool,
+  callStructuredMcpTool,
+  optionArgs,
+} from '@voucha/test-helpers/mcp-tool-contract'
 import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { createFollowNotification, listNotifications } from '@services/notifications'
 import { getProfile } from '@services/my/profile'
@@ -23,28 +27,45 @@ const PREFERENCES: ApiScope[] = ['preferences:read', 'preferences:write']
 
 // Every tool, with arguments that would change something for the fixture user.
 const TOOLS: [string, ApiScope[], (fixture: Fixture) => Record<string, unknown>][] = [
-  ['edit_my_profile', PROFILE, () => ({ markdown: 'Changed' })],
+  ['edit_my_profile', PROFILE, () => optionArgs('bio', { markdown: 'Changed' })],
   ['add_my_profile_link', PROFILE, () => ({ link_type: 'url', url: 'https://example.com/new' })],
-  ['edit_my_profile', PROFILE, f => ({ link_id: f.linkIds[0], name: 'Changed' })],
+  ['edit_my_profile', PROFILE, f => optionArgs('link', { link_id: f.linkIds[0], name: 'Changed' })],
   ['delete_my_profile_link', PROFILE, f => ({ link_id: f.linkIds[0] })],
   ['reorder_my_profile_links', PROFILE, f => ({ ids: [...f.linkIds].toReversed() })],
-  ['edit_my_profile', PROFILE, f => ({ profile_image_id: f.imageId })],
-  ['mark_notifications_read', NOTIFICATIONS, f => ({ notification_id: f.notificationId })],
-  ['mark_notifications_read', NOTIFICATIONS, () => ({})],
+  [
+    'edit_my_profile',
+    PROFILE,
+    f => optionArgs('display_identity', { profile_image_id: f.imageId }),
+  ],
+  [
+    'mark_notifications_read',
+    NOTIFICATIONS,
+    f => optionArgs('one', { notification_id: f.notificationId }),
+  ],
+  ['mark_notifications_read', NOTIFICATIONS, () => optionArgs('all')],
   ['delete_notification', NOTIFICATIONS, f => ({ notification_id: f.notificationId })],
-  ['edit_my_preferences', PREFERENCES, () => ({ news_digest_frequency: 'weekly' })],
-  ['edit_my_preferences', PREFERENCES, () => ({ follows_visibility: 'nobody' })],
+  [
+    'edit_my_preferences',
+    PREFERENCES,
+    () => optionArgs('email', { news_digest_frequency: 'daily' }),
+  ],
+  [
+    'edit_my_preferences',
+    PREFERENCES,
+    () => optionArgs('general', { follows_visibility: 'nobody' }),
+  ],
 ]
 
-async function createFixture(plan: 'plus' | null = 'plus') {
-  const caller = { ...(await createTestUser()), membership_plan: plan }
+async function createFixture() {
+  const caller = { ...(await createTestUser()), membership_plan: 'plus' as const }
   const actor = await createTestUser()
   const [notification] = await createFollowNotification(caller.id, actor.id, actor.username)
-  const links = await Promise.all(
-    ['one', 'two'].map(name =>
-      createProfileLink(caller.id, { link_type: 'url', url: `https://example.com/${name}` }),
-    ),
-  )
+  const links = []
+  for (const name of ['one', 'two']) {
+    links.push(
+      await createProfileLink(caller.id, { link_type: 'url', url: `https://example.com/${name}` }),
+    )
+  }
   return {
     caller,
     notificationId: notification!.id,
@@ -73,63 +94,42 @@ async function snapshot(userId: string) {
 }
 
 describe('profile, notification and preference write tools guards — real DB', () => {
-  const suspendedUserIds: string[] = []
+  it.each(TOOLS)(
+    '%s [%#] changes state only for an authorized call',
+    async (name, scopes, args) => {
+      const fixture = await createFixture()
+      const { caller } = fixture
+      const input = args(fixture)
+      const before = await snapshot(caller.id)
+      const readOnly = scopes.filter(scope => scope.endsWith(':read'))
+      expect(await callRejectedMcpTool(caller, name, input, readOnly)).toContain(
+        `Tool requires scopes ${scopes.join(', ')}`,
+      )
+      expect(await snapshot(caller.id)).toEqual(before)
 
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
+      expect(
+        await callRejectedMcpTool({ ...caller, membership_plan: null }, name, input, scopes),
+      ).toContain('requires a higher plan')
+      expect(await snapshot(caller.id)).toEqual(before)
 
-  it.each(TOOLS)('%s refuses a read-only grant before any change', async (name, scopes, args) => {
-    const fixture = await createFixture()
-    const before = await snapshot(fixture.caller.id)
+      expect(
+        await callRejectedMcpTool(caller, name, { ...input, user_id: crypto.randomUUID() }, scopes),
+      ).toContain('Invalid tool arguments')
+      expect(await snapshot(caller.id)).toEqual(before)
 
-    expect(
-      await callRejectedMcpTool(
-        fixture.caller,
-        name,
-        args(fixture),
-        scopes.filter(scope => scope.endsWith(':read')),
-      ),
-    ).toContain('Tool requires scopes')
+      await suspendTestUser(caller.id)
+      try {
+        const rejection = await callRejectedMcpTool(caller, name, input, scopes)
+        expect(JSON.parse(rejection)).toMatchObject({
+          error: { status: 403, message: 'Your account has been suspended' },
+        })
+        expect(await snapshot(caller.id)).toEqual(before)
+      } finally {
+        await unsuspendTestUser(caller.id)
+      }
 
-    expect(await snapshot(fixture.caller.id)).toEqual(before)
-  })
-
-  it.each(TOOLS)('%s refuses a free plan before any change', async (name, scopes, args) => {
-    const fixture = await createFixture(null)
-    const before = await snapshot(fixture.caller.id)
-
-    expect(await callRejectedMcpTool(fixture.caller, name, args(fixture), scopes)).toContain(
-      'requires a higher plan',
-    )
-
-    expect(await snapshot(fixture.caller.id)).toEqual(before)
-  })
-
-  it.each(TOOLS)('%s refuses a suspended user before any change', async (name, scopes, args) => {
-    const fixture = await createFixture()
-    const before = await snapshot(fixture.caller.id)
-    await suspendTestUser(fixture.caller.id)
-    suspendedUserIds.push(fixture.caller.id)
-
-    await callRejectedMcpTool(fixture.caller, name, args(fixture), scopes)
-
-    expect(await snapshot(fixture.caller.id)).toEqual(before)
-  })
-
-  it.each(TOOLS)('%s refuses an argument naming another user', async (name, scopes, args) => {
-    const fixture = await createFixture()
-    const before = await snapshot(fixture.caller.id)
-
-    expect(
-      await callRejectedMcpTool(
-        fixture.caller,
-        name,
-        { ...args(fixture), user_id: crypto.randomUUID() },
-        scopes,
-      ),
-    ).toContain('Invalid tool arguments')
-
-    expect(await snapshot(fixture.caller.id)).toEqual(before)
-  })
+      await callStructuredMcpTool(caller, name, input, scopes)
+      expect(await snapshot(caller.id)).not.toEqual(before)
+    },
+  )
 })

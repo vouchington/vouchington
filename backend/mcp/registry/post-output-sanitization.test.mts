@@ -17,26 +17,40 @@ function containsPost(schema: unknown): boolean {
   return Object.values(object).some(containsPost)
 }
 
+const pending = 'read_community_moderation(list_pending_posts)'
+
+function postToolsFor(audience: 'user' | 'community_moderation') {
+  const groups = [
+    ...participationWriteGroups,
+    ...userMergedAccountGroups,
+    ...userMergedParticipationGroups,
+    ...userMergedReadingGroups,
+    ...communityModerationGroups,
+  ]
+  return ALL_TOOLS.filter(tool => tool.meta?.audience === audience)
+    .flatMap(tool => {
+      const group = groups.find(candidateGroup => candidateGroup.name === tool.schema.name)
+      const options = group?.options ?? [{ option: null, source: tool }]
+      return options.map(({ option, source }) => ({
+        name: option ? `${tool.schema.name}(${option})` : tool.schema.name,
+        function: source.function,
+        outputSchema: source.meta?.outputSchema,
+      }))
+    })
+    .filter(tool => containsPost(tool.outputSchema))
+}
+
 describe('registered MCP post outputs', () => {
-  it('routes every post or recommendation shape through a sanitizing transform', () => {
-    const groups = [
-      ...participationWriteGroups,
-      ...userMergedAccountGroups,
-      ...userMergedParticipationGroups,
-      ...userMergedReadingGroups,
-      ...communityModerationGroups,
-    ]
-    const postTools = ALL_TOOLS.filter(tool => tool.meta?.audience === 'user')
-      .flatMap(tool => {
-        const group = groups.find(candidateGroup => candidateGroup.name === tool.schema.name)
-        const options = group?.options ?? [{ option: null, source: tool }]
-        return options.map(({ option, source }) => ({
-          name: option ? `${tool.schema.name}(${option})` : tool.schema.name,
-          function: source.function,
-          outputSchema: source.meta?.outputSchema,
-        }))
-      })
-      .filter(tool => containsPost(tool.outputSchema))
+  it('masks and sanitizes pending community posts', () => {
+    const names = postToolsFor('community_moderation').map(tool => tool.name)
+    expect(names).toContain(pending)
+    const handler = String(communityModerationReadQueues['list_pending_posts'])
+    expect(handler).toMatch(/\blabelAndMaskPosts\b/)
+    expect(handler).toMatch(/\bsanitizePendingPost\b/)
+  })
+
+  it('routes user post and recommendation outputs through a sanitizing transform', () => {
+    const postTools = postToolsFor('user')
     expect(postTools.length).toBeGreaterThan(0)
     for (const tool of postTools) {
       const implementation = String(tool.function)
@@ -46,13 +60,9 @@ describe('registered MCP post outputs', () => {
       const inlineSearch =
         /\bsanitizePromptInjection\b/.test(implementation) &&
         /\bwrapExternalContent\b/.test(implementation)
-      const pendingModerationPost =
-        tool.name === 'read_community_moderation(list_pending_posts)' &&
-        /\blabelAndMaskPosts\b/.test(String(communityModerationReadQueues['list_pending_posts'])) &&
-        /\bsanitizePendingPost\b/.test(String(communityModerationReadQueues['list_pending_posts']))
       expect({
         tool: tool.name,
-        sanitized: shared || inlineSearch || pendingModerationPost,
+        sanitized: shared || inlineSearch,
       }).toEqual({
         tool: tool.name,
         sanitized: true,
