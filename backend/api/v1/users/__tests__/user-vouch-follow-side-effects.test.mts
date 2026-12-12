@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createTestUser,
   getEntityRelation,
-  insertTestLegacyLocalFollow,
   insertTestLocalFollow,
   readAllQueueJobs,
 } from '@voucha/test-helpers'
@@ -82,32 +81,5 @@ describe('user vouch follow side effects', () => {
         .map(job => job.data as ReconcileFollowData)
         .some(data => data.followerUserId === voter.id && data.followeeUserId === target.id),
     ).toBe(true)
-  })
-
-  it('reconciles Bluesky without emitting UndoFollow when disavowing a legacy Follow', async () => {
-    const voter = await createTestUser()
-    ownedVoterId = voter.id
-    const target = await createTestUser()
-    await insertTestLegacyLocalFollow(voter.id, target.id)
-
-    await upsertUserVouchElectionVotes(voter.id, [{ entityId: target.id, score: -2 }])
-    await settleSideEffects()
-
-    const blueskyJobs = await readAllQueueJobs(blueskyFollowPropagation)
-    expect(
-      blueskyJobs
-        .map(job => job.data as ReconcileFollowData)
-        .filter(data => data.followerUserId === voter.id && data.followeeUserId === target.id),
-    ).toHaveLength(1)
-    expect(
-      (await readAllQueueJobs(activitypub))
-        .map(job => job.data as DistributeActivityData)
-        .filter(
-          data =>
-            data.activityType === 'UndoFollow' &&
-            data.sourceUserId === voter.id &&
-            data.targetUserId === target.id,
-        ),
-    ).toEqual([])
   })
 })

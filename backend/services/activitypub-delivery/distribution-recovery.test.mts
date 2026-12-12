@@ -50,7 +50,7 @@ describe('outbound ActivityPub recovery source', () => {
     ).toBe(false)
 
     const [deleted] = await softDeleteUserFollowRelations(source.id, [target.id])
-    expect(deleted?.activityPubUndoIdentity?.undoActivityId).toBe(
+    expect(deleted?.activityPubUndoIdentity.undoActivityId).toBe(
       getUndoFollowActivityId(follow.originalFollowActivityId),
     )
     const undoPage = await listPendingOutboundDistributionPage('follows', after, 1)

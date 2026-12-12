@@ -19,8 +19,8 @@ import {
   FOLLOW_DATA,
   UNDO_FOLLOW_DATA,
   LIKE_DATA,
-  LEGACY_UNDO_FOLLOW_DATA,
-  LEGACY_UNDO_LIKE_DATA,
+  MALFORMED_UNDO_FOLLOW_DATA,
+  MALFORMED_UNDO_LIKE_DATA,
 } from '@voucha/test-helpers/activitypub-distribution-worker-fixtures'
 
 const DELIVER_JOB_NAME = 'activitypub.deliverActivity'
@@ -67,8 +67,8 @@ const expiredActivityId = () =>
 
 describe('distributeActivity', () => {
   it.each([
-    ['UndoFollow', LEGACY_UNDO_FOLLOW_DATA],
-    ['UndoLike', LEGACY_UNDO_LIKE_DATA],
+    ['UndoFollow', MALFORMED_UNDO_FOLLOW_DATA],
+    ['UndoLike', MALFORMED_UNDO_LIKE_DATA],
   ])('drops a %s with no original id', async (_name, data) => {
     expect(await distributeWithoutReads(data)).toEqual({
       enqueued: 0,

@@ -75,9 +75,9 @@ describe('enqueueUndoFollowSideEffects', () => {
     expect(activityPubJobs).toHaveLength(1)
     expect(activityPubJobs[0]?.name).toBe('activitypub.distributeActivity')
     expect(activityPubJobs[0]?.data as DistributeActivityData).toEqual({
-      activityId: deletedPair.activityPubUndoIdentity?.undoActivityId,
+      activityId: deletedPair.activityPubUndoIdentity.undoActivityId,
       activityType: 'UndoFollow',
-      originalActivityId: deletedPair.activityPubUndoIdentity?.originalActivityId,
+      originalActivityId: deletedPair.activityPubUndoIdentity.originalActivityId,
       sourceUserId: deletedPair.subjectId,
       targetUserId: deletedPair.objectId,
     })
@@ -87,27 +87,6 @@ describe('enqueueUndoFollowSideEffects', () => {
     expect(blueskyJobs[0]?.name).toBe(RECONCILE_FOLLOW)
     expect(blueskyJobs[0]?.data as ReconcileFollowData).toEqual({
       followerUserId: deletedPair.subjectId,
-      followeeUserId: deletedPair.objectId,
-    })
-  })
-
-  it('reconciles Bluesky without fabricating an UndoFollow for a legacy unknown identity', async () => {
-    const legacyFollowerId = randomUUID()
-    await enqueueUndoFollowSideEffects(followRelation, [
-      {
-        subjectId: legacyFollowerId,
-        objectId: deletedPair.objectId,
-        activityPubUndoIdentity: null,
-      },
-    ])
-
-    await settleEnqueues(pendingEnqueues)
-    expect(await ownedActivityJobs(legacyFollowerId)).toEqual([])
-
-    const blueskyJobs = await ownedReconcileJobs(legacyFollowerId)
-    expect(blueskyJobs).toHaveLength(1)
-    expect(blueskyJobs[0]?.data as ReconcileFollowData).toEqual({
-      followerUserId: legacyFollowerId,
       followeeUserId: deletedPair.objectId,
     })
   })

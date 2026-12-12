@@ -26,15 +26,15 @@ export const LIKE_DATA: DistributeActivityData = {
   targetPostId: 'post-1',
 }
 
-export const LEGACY_UNDO_FOLLOW_DATA = {
-  activityId: 'legacy-undo-follow',
+export const MALFORMED_UNDO_FOLLOW_DATA = {
+  activityId: 'malformed-undo-follow',
   activityType: 'UndoFollow',
   sourceUserId: 'user-1',
   targetUserId: 'user-2',
 } as unknown as DistributeActivityData
 
-export const LEGACY_UNDO_LIKE_DATA = {
-  activityId: 'legacy-undo-like',
+export const MALFORMED_UNDO_LIKE_DATA = {
+  activityId: 'malformed-undo-like',
   activityType: 'UndoLike',
   sourceUserId: 'user-1',
   targetPostId: 'post-1',
