@@ -12,9 +12,9 @@ CREATE TABLE IF NOT EXISTS community_classifier_slots (
 
 ALTER TABLE community_classifier_slots
   ADD CONSTRAINT fk_community_classifier_slots__community
-    FOREIGN KEY (community_id) REFERENCES communities (id) ON DELETE CASCADE,
+    FOREIGN KEY (community_id) REFERENCES communities (id) ON DELETE CASCADE NOT VALID,
   ADD CONSTRAINT fk_community_classifier_slots__membership_user
-    FOREIGN KEY (membership_id, user_id) REFERENCES memberships (id, user_id) ON DELETE CASCADE;
+    FOREIGN KEY (membership_id, user_id) REFERENCES memberships (id, user_id) ON DELETE CASCADE NOT VALID;
 
 CREATE INDEX IF NOT EXISTS idx_community_classifier_slots__membership_id_user_id
   ON community_classifier_slots (membership_id, user_id);

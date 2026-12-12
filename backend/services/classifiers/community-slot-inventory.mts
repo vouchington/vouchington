@@ -11,7 +11,13 @@ type Allocation = {
   eligible: boolean
 }
 
-export async function readSlotInventory(userId: string, query: QueryExecutor) {
+export async function readSlotInventory({
+  query,
+  userId,
+}: {
+  query: QueryExecutor
+  userId: string
+}) {
   // Use the same effective projection, including family expiry and past-due grace,
   // as getUserActiveMembership. An ended projection cannot authorize its old slots.
   const { rows: memberships } = await query<{ id: string; plan: string }>(sql`
@@ -45,7 +51,13 @@ export async function readSlotInventory(userId: string, query: QueryExecutor) {
   return { membership, limit, active, rows }
 }
 
-export async function readSlotTarget(communityId: string, query: QueryExecutor) {
+export async function readSlotTarget({
+  query,
+  communityId,
+}: {
+  query: QueryExecutor
+  communityId: string
+}) {
   // Dispatch and takeover need one primary snapshot of the current owner,
   // their live entitlement, and their position among eligible assignments.
   const { rows } = await query<{
