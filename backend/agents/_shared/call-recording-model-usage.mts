@@ -1,3 +1,4 @@
+import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
 import { assertDailySpendCapNotBreached, SpendCapBreachError } from '@services/ai-usage'
 import {
   type BilledModelResponse,
@@ -68,6 +69,7 @@ export async function callRecordingModelUsage<T>(
   deps: CallRecordingModelUsageDeps = {},
 ): Promise<ModelCallResult<T>> {
   const { agentSlug, selection, communityId, postId, classifierRunId } = params
+  if (selection.provider === 'gemini') await assertGeminiEnabled()
   const checkSpendCap = deps.assertDailySpendCapNotBreached ?? assertDailySpendCapNotBreached
   const breach = await checkSpendCap(agentSlug)
   if (breach) throw new SpendCapBreachError(breach)

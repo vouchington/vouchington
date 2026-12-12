@@ -1,0 +1,30 @@
+{
+  "candidates": [
+    {
+      "avgLogprobs": -0.4038639962673187,
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"stringDatetime\": \"2023-10-27T10:00:00Z\",\n  \"stringWithEnum\": \"enumvalue1\",\n  \"stringWithLength\": \"test\",\n  \"simpleNumber\": 123.45,\n  \"simpleInteger\": 42,\n  \"integerInt64\": 9876543210,\n  \"numberWithMinMax\": 5.5,\n  \"simpleBoolean\": true,\n  \"arrayFiled\": [\n    \"item1\",\n    \"item2\"\n  ],\n  \"unionField\": \"unionStringValue\",\n  \"nullableField\": \"notNullString\",\n  \"nullableArrayField\": [\n    \"arrayItem1\",\n    \"arrayItem2\"\n  ],\n  \"nullableObjectField\": {\n    \"innerString\": \"nullableInnerString\",\n    \"innerNumber\": 789\n  },\n  \"inner\": {\n    \"innerString\": \"someString\",\n    \"innerNumber\": 101\n  },\n  \"simpleString\": \"anotherSimpleString\"\n}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "score": -103.3891830444336
+    }
+  ],
+  "createTime": "2025-10-24T07:45:21.133030Z",
+  "modelVersion": "gemini-2.5-flash",
+  "responseId": "kS77aKaPCK2g3NoPg96PgAY",
+  "usageMetadata": {
+    "billablePromptUsage": { "textCount": 1061 },
+    "candidatesTokenCount": 256,
+    "candidatesTokensDetails": [{ "modality": "TEXT", "tokenCount": 256 }],
+    "promptTokenCount": 4,
+    "promptTokensDetails": [{ "modality": "TEXT", "tokenCount": 4 }],
+    "thoughtsTokenCount": 646,
+    "totalTokenCount": 906,
+    "trafficType": "ON_DEMAND"
+  }
+}

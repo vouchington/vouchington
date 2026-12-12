@@ -30,7 +30,7 @@
       "values": ["moderator", "autotagger", "storyteller", "classifier"]
     },
     "ai_model_providers": {
-      "values": ["anthropic", "openai", "typesafe"]
+      "values": ["anthropic", "openai", "gemini", "typesafe"]
     },
     "ai_provider_transports": {
       "values": ["direct", "typesafe"]

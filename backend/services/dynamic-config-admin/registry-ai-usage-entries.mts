@@ -4,6 +4,7 @@ import {
   spendCapConfig,
 } from '@services/ai-usage/spend-cap-config'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import { modelRoutingRegistryEntry } from './registry-model-routing-entry.mts'
 
 export const aiUsageDynamicConfigRegistryEntries = [
@@ -24,6 +25,20 @@ export const aiUsageDynamicConfigRegistryEntries = [
         minValue: SPEND_CAP_MIN_VALUES.daily_cap_microunits,
         maxValue: SPEND_CAP_MAX_VALUES.daily_cap_microunits,
         integer: true,
+      },
+    },
+  }),
+  defineDynamicConfigNamespace({
+    namespace: 'gemini-text',
+    label: 'Gemini text generation',
+    description:
+      'Allow Gemini text calls and new batch submissions. Embeddings and pending jobs are unaffected.',
+    config: geminiTextConfig,
+    access: { update_roles: ['developer'] },
+    fields: {
+      enabled: {
+        description:
+          'Enable before selecting Gemini in AI Model Routing. Restore previous routes before disabling.',
       },
     },
   }),
