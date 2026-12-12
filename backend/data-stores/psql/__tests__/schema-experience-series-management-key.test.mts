@@ -8,7 +8,6 @@ import {
   readFollowManagementKeys,
   readManagementKeyColumn,
   withExperienceSeriesRelationDatabase,
-  type SeriesConnectedClient,
 } from '@voucha/test-helpers/data-stores/psql/experience-series-relation-management-key'
 import generateEntityRelationsSql from '../config-driven/0000-00-01-entity-relations.mts'
 import generateEntityRelationIndexesSql from '../config-driven/0000-00-01b-entity-relation-indexes.mts'
@@ -69,7 +68,7 @@ describe('experience series relation management_key on an existing database', ()
   })
 })
 
-async function replaySeriesSchema(client: SeriesConnectedClient): Promise<void> {
+async function replaySeriesSchema(client: pg.Client): Promise<void> {
   await client.query(migrationSql)
   for (const statement of seriesStatements(generateEntityRelationsSql())) {
     await client.query(statement)
@@ -103,7 +102,7 @@ function expectedSeriesManagementKey(): {
   }))
 }
 
-async function readSeriesManagementKey(client: SeriesConnectedClient): Promise<
+async function readSeriesManagementKey(client: pg.Client): Promise<
   {
     table: string
     attgenerated: string
@@ -122,11 +121,11 @@ async function readSeriesManagementKey(client: SeriesConnectedClient): Promise<
   return shape
 }
 
-function maintenanceClient(): SeriesConnectedClient {
+function maintenanceClient(): pg.Client {
   return openClient('postgres')
 }
 
-function openClient(database: string): SeriesConnectedClient {
+function openClient(database: string): pg.Client {
   const databaseUrl = process.env.DATABASE_URL
   if (!databaseUrl) return new pg.Client({ database })
   const url = new URL(databaseUrl)

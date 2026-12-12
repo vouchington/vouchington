@@ -1,17 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { QueryResult, QueryResultRow } from 'pg'
-
-export interface SeriesSqlClient {
-  query<T extends QueryResultRow = QueryResultRow>(
-    sql: string,
-    values?: readonly unknown[],
-  ): Promise<QueryResult<T>>
-}
-
-export interface SeriesConnectedClient extends SeriesSqlClient {
-  connect(): Promise<void>
-  end(): Promise<void>
-}
+import type { Client } from 'pg'
 
 const SERIES_TABLES = [
   'relation__user__follow__experience_series',
@@ -24,9 +12,9 @@ const FOLLOW_SERIES_ID = '01900000-0000-7000-8000-000000000002'
 // The shared test database is already at the current creator, so CREATE TABLE IF NOT EXISTS
 // would hide the missing column. This database is the pre-change shape.
 export async function withExperienceSeriesRelationDatabase(
-  openMaintenance: () => SeriesConnectedClient,
-  openDatabase: (name: string) => SeriesConnectedClient,
-  run: (client: SeriesSqlClient) => Promise<void>,
+  openMaintenance: () => Client,
+  openDatabase: (name: string) => Client,
+  run: (client: Client) => Promise<void>,
 ): Promise<void> {
   const name = `voucha_tmp_7966_${randomUUID().replaceAll('-', '')}`
   const admin = openMaintenance()
@@ -49,9 +37,7 @@ export async function withExperienceSeriesRelationDatabase(
   }
 }
 
-export async function createPreChangeExperienceSeriesRelationTables(
-  client: SeriesSqlClient,
-): Promise<void> {
+export async function createPreChangeExperienceSeriesRelationTables(client: Client): Promise<void> {
   for (const table of SERIES_TABLES) {
     await client.query(`CREATE TABLE ${quoteIdent(table)} (
       subject_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -65,9 +51,7 @@ export async function createPreChangeExperienceSeriesRelationTables(
   }
 }
 
-export async function insertPreChangeExperienceSeriesFollow(
-  client: SeriesSqlClient,
-): Promise<void> {
+export async function insertPreChangeExperienceSeriesFollow(client: Client): Promise<void> {
   await client.query(
     `INSERT INTO users (id) VALUES ('${FOLLOW_USER_ID}');
      INSERT INTO experience_series (id) VALUES ('${FOLLOW_SERIES_ID}');
@@ -76,7 +60,7 @@ export async function insertPreChangeExperienceSeriesFollow(
   )
 }
 
-export async function readFollowManagementKeys(client: SeriesSqlClient): Promise<string[]> {
+export async function readFollowManagementKeys(client: Client): Promise<string[]> {
   const stored = await client.query<{ management_key: string }>(
     `SELECT management_key::text AS management_key
      FROM relation__user__follow__experience_series`,
@@ -85,7 +69,7 @@ export async function readFollowManagementKeys(client: SeriesSqlClient): Promise
 }
 
 export async function readManagementKeyColumn(
-  client: SeriesSqlClient,
+  client: Client,
   table: string,
   indexNames: readonly string[],
 ): Promise<{ attgenerated: string; comment: string | null; indexes: string[] }> {
