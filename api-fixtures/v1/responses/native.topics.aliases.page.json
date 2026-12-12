@@ -1,0 +1,14 @@
+{
+  "page_info": {
+    "end_cursor": "eyJhbGlhcyI6InRyYXZlbCIsInNjb3BlIjoidG9waWMtYWxpYXNlczo3MDAwMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDUxNzA6YWxpYXMtYXNjIn0",
+    "has_next_page": true,
+    "start_cursor": "eyJhbGlhcyI6InRyYXZlbCIsInNjb3BlIjoidG9waWMtYWxpYXNlczo3MDAwMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDUxNzA6YWxpYXMtYXNjIn0"
+  },
+  "results": [
+    {
+      "alias": "travel",
+      "id": "70000000-0000-7000-8000-000000005173",
+      "topic_id": "70000000-0000-7000-8000-000000005170"
+    }
+  ]
+}

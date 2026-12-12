@@ -2,6 +2,7 @@ import { nativeTopicRecommendationCreateApiFixtureCases as createCases } from '.
 import { nativeChatApiFixtureCases } from './native-chat-cases.mts'
 import { nativeContentContractApiFixtureCases as contentCases } from './native-content-contract-cases.mts'
 import { nativeCommentDescendantContinuationApiFixtureCases as descendantCases } from './native-comment-descendant-continuation-cases.mts'
+import { nativeTopicAliasCases } from './native-topic-alias-cases.mts'
 import { nativeAsyncContentContractApiFixtureCases as asyncCases } from './native-async-content-contract-cases.mts'
 import { nativeRssDeleteConflictApiFixtureCases as rssConflictCases } from './native-rss-delete-conflict-cases.mts'
 import { nativePersonalRssWindowApiFixtureCases as rssWindowCases } from './native-personal-rss-window-cases.mts'
@@ -57,6 +58,7 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
   ...fromCaseFile(`${caseRoot}native-topic-recommendation-create-cases.mts`, createCases),
   ...fromCaseFile(`${caseRoot}native-content-contract-cases.mts`, contentCases),
   ...fromCaseFile(`${caseRoot}native-comment-descendant-continuation-cases.mts`, descendantCases),
+  ...fromCaseFile(`${caseRoot}native-topic-alias-cases.mts`, nativeTopicAliasCases),
   ...fromCaseFile(`${caseRoot}native-async-content-contract-cases.mts`, asyncCases),
   ...fromCaseFile(`${caseRoot}native-rss-delete-conflict-cases.mts`, rssConflictCases),
   ...fromCaseFile(`${caseRoot}native-personal-rss-window-cases.mts`, rssWindowCases),

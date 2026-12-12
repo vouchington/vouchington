@@ -43063,6 +43063,7 @@
       "path": {
         "properties": {
           "aliasId": {
+            "format": "uuid",
             "type": "string"
           },
           "idOrSlug": {

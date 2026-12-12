@@ -6,7 +6,6 @@
 
 import { clientApi } from './instance'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
-import { toTopicAliasRecords, type TopicAliasesWireResponse } from '../topic-alias-records'
 import type {
   TopicsSearchResponseBody,
   TopicResponseBody,
@@ -120,13 +119,12 @@ export async function fetchTopicAliases(
   topicId: string,
   options: { after?: string; limit?: number } = {},
 ): Promise<ListResponse<{ id: string; alias: string }>> {
-  const response = await clientApi.get<TopicAliasesWireResponse>(
+  return clientApi.get<ListResponse<{ id: string; alias: string }>>(
     `/api/v1/topics/${topicId}/aliases`,
     {
       searchParams: { after: options.after, limit: options.limit },
     },
   )
-  return toTopicAliasRecords(response)
 }
 
 export async function createTopicAliases(

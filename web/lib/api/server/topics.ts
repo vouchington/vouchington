@@ -1,6 +1,5 @@
 import { cache } from 'react'
 import { serverApi } from './instance'
-import { toTopicAliasRecords, type TopicAliasesWireResponse } from '../topic-alias-records'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   TopicsResponseBody,
@@ -74,10 +73,9 @@ export const getTopicExperienceSummary = cache(async (slug: string) => {
 
 export const getTopicAliases = cache(
   async (topicId: string): Promise<ListResponse<{ id: string; alias: string }>> => {
-    const response = await serverApi.get<TopicAliasesWireResponse>(
+    return serverApi.get<ListResponse<{ id: string; alias: string }>>(
       `/api/v1/topics/${encodeURIComponent(topicId)}/aliases`,
     )
-    return toTopicAliasRecords(response)
   },
 )
 

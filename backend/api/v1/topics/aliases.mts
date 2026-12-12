@@ -8,10 +8,7 @@ import {
   searchTopicAliases,
   topicAliasSearchCursorScope,
 } from '@services/topics/search-topic-aliases'
-import {
-  getTopicAliasRecordByValue,
-  getTopicAliasRecords,
-} from '@services/topics/get-topic-aliases'
+import { getTopicAliasRecords } from '@services/topics/get-topic-aliases'
 import { currentUserCanManageTopicAliases } from '@services/topics/authorization'
 import { assertNotSuspended } from '@services/users'
 import {
@@ -103,10 +100,7 @@ app
       after,
     })
     ctx.json({
-      // Keep `results` as the original string page for released native clients. Web clients use
-      // the additive records field to retain stable IDs for mutations during the migration window.
-      results: results.map(result => result.alias),
-      alias_records: results,
+      results,
       page_info: {
         has_next_page: hasNextPage,
         start_cursor: results[0] ? encodeScopedAliasCursor(results[0].alias, scope) : null,
@@ -177,11 +171,7 @@ app
     })
     const topic = await getTopicByAny(ctx.params.idOrSlug!)
     ctx.assert(topic, 404, 'Topic not found')
-    const aliasReference = ctx.params.aliasId!
-    const aliasId = isUuid(aliasReference)
-      ? aliasReference
-      : (await getTopicAliasRecordByValue(topic.id, aliasReference))?.id
-    ctx.assert(aliasId, 404, 'Topic alias not found')
+    const aliasId = validateUUIDParam(ctx, 'aliasId')
 
     const alias = await unlinkTopicAlias(aliasId, {
       revisedById: currentUser.id,
@@ -191,7 +181,3 @@ app
     ctx.setStatus(202)
     ctx.json({ topic_alias_id: alias.id, topic_id: topic.id, status: 'unlinking' })
   })
-
-function isUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
-}

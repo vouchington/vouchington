@@ -26,7 +26,7 @@ import {
 } from '../aliases.mts'
 import { getTopicByAny } from '../get.mts'
 import { mergeTopicsForTest as mergeTopicAliases } from '@voucha/test-helpers/merge-topics'
-import { getTopicAliasRecordByValue } from '../get-topic-aliases.mts'
+import { getTopicAliasRecords } from '../get-topic-aliases.mts'
 import { updateTopic } from '../update.mts'
 import { topicsWorkConfig } from '../work-limits.mts'
 
@@ -164,8 +164,8 @@ describe('topic alias post-cache invalidation', () => {
 
     try {
       await expect(linkTopicAlias(topicId, alias.id)).resolves.toMatchObject({ topic_id: topicId })
-      await expect(getTopicAliasRecordByValue(topicId, alias.alias)).resolves.toMatchObject({
-        id: alias.id,
+      expect((await getTopicAliasRecords(topicId)).results).toContainEqual({
+        ...alias,
         topic_id: topicId,
       })
       await expectPostCachesInvalidated([postId])

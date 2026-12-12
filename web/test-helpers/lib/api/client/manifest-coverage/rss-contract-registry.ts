@@ -5,6 +5,15 @@ export const rssContractEndpointRegistry = {
     method: 'DELETE',
     path: '/api/v1/rss-feeds/70000000-0000-7000-8000-000000003680',
   },
+  'native.topics.aliases.page': {
+    method: 'GET',
+    path: '/api/v1/topics/70000000-0000-7000-8000-000000005170/aliases',
+    query: { limit: '1' },
+  },
+  'native.topics.aliases.unlink': {
+    method: 'DELETE',
+    path: '/api/v1/topics/70000000-0000-7000-8000-000000005170/aliases/70000000-0000-7000-8000-000000005173',
+  },
   'native.topics.merge.accepted': {
     method: 'POST',
     path: '/api/v1/topics/70000000-0000-7000-8000-000000005170/merges',

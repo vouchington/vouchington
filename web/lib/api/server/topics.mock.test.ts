@@ -49,10 +49,9 @@ describe('topics server api helpers', () => {
   describe('getTopicAliases', () => {
     it('calls serverApi.get with the correct endpoint', async () => {
       mockGet.mockResolvedValue({
-        results: ['alias-a', 'alias-b'],
-        alias_records: [
-          { id: 'alias-id-a', alias: 'alias-a' },
-          { id: 'alias-id-b', alias: 'alias-b' },
+        results: [
+          { id: 'alias-id-a', alias: 'alias-a', topic_id: 'topic-1' },
+          { id: 'alias-id-b', alias: 'alias-b', topic_id: 'topic-1' },
         ],
       })
       const result = await getTopicAliases('topic-1')
@@ -60,18 +59,14 @@ describe('topics server api helpers', () => {
       expect(mockGet).toHaveBeenCalledWith('/api/v1/topics/topic-1/aliases')
       expect(result).toEqual({
         results: [
-          { id: 'alias-id-a', alias: 'alias-a' },
-          { id: 'alias-id-b', alias: 'alias-b' },
-        ],
-        alias_records: [
-          { id: 'alias-id-a', alias: 'alias-a' },
-          { id: 'alias-id-b', alias: 'alias-b' },
+          { id: 'alias-id-a', alias: 'alias-a', topic_id: 'topic-1' },
+          { id: 'alias-id-b', alias: 'alias-b', topic_id: 'topic-1' },
         ],
       })
     })
 
     it('encodes special characters in the topic id', async () => {
-      mockGet.mockResolvedValue({ results: [], alias_records: [] })
+      mockGet.mockResolvedValue({ results: [] })
       await getTopicAliases('topic/with/slashes')
 
       expect(mockGet).toHaveBeenCalledWith('/api/v1/topics/topic%2Fwith%2Fslashes/aliases')

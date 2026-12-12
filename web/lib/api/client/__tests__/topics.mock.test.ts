@@ -121,11 +121,21 @@ describe('topics client API', () => {
     })
   })
 
-  it('deletes a topic alias', async () => {
-    mockDelete.mockResolvedValueOnce(undefined)
+  it('deletes the alias by the UUID returned on the page', async () => {
+    const id = '70000000-0000-7000-8000-000000005173'
+    mockGet.mockResolvedValueOnce({
+      results: [{ id, alias: 'travel', topic_id: 'topic-1' }],
+      page_info: { has_next_page: false, start_cursor: 'cursor', end_cursor: null },
+    })
+    const page = await fetchTopicAliases('topic-1')
+    mockDelete.mockResolvedValueOnce({
+      topic_alias_id: id,
+      topic_id: 'topic-1',
+      status: 'unlinking',
+    })
 
-    await expect(deleteTopicAlias('topic-1', 'alias-id')).resolves.toBeUndefined()
-    expect(mockDelete).toHaveBeenCalledWith('/api/v1/topics/topic-1/aliases/alias-id')
+    await deleteTopicAlias('topic-1', page.results[0]!.id)
+    expect(mockDelete).toHaveBeenCalledWith(`/api/v1/topics/topic-1/aliases/${id}`)
   })
 
   it('links a topic alias', async () => {
@@ -144,8 +154,7 @@ describe('topics client API', () => {
 
   it('fetches topic aliases without pagination options', async () => {
     const response = {
-      results: ['alias-one'],
-      alias_records: [{ id: 'alias-id-one', alias: 'alias-one' }],
+      results: [{ id: 'alias-id-one', alias: 'alias-one', topic_id: 'topic-1' }],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
     }
     mockGet.mockResolvedValueOnce(response)
@@ -155,13 +164,12 @@ describe('topics client API', () => {
     expect(mockGet).toHaveBeenCalledWith('/api/v1/topics/topic-1/aliases', {
       searchParams: { after: undefined, limit: undefined },
     })
-    expect(result).toEqual({ ...response, results: response.alias_records })
+    expect(result).toEqual(response)
   })
 
   it('fetches topic aliases with cursor pagination options', async () => {
     const response = {
-      results: ['alias-two'],
-      alias_records: [{ id: 'alias-id-two', alias: 'alias-two' }],
+      results: [{ id: 'alias-id-two', alias: 'alias-two', topic_id: 'topic-1' }],
       page_info: { has_next_page: true, end_cursor: 'cursor-2', start_cursor: 'cursor-2' },
     }
     mockGet.mockResolvedValueOnce(response)
@@ -171,6 +179,6 @@ describe('topics client API', () => {
     expect(mockGet).toHaveBeenCalledWith('/api/v1/topics/topic-1/aliases', {
       searchParams: { after: 'cursor-1', limit: 10 },
     })
-    expect(result).toEqual({ ...response, results: response.alias_records })
+    expect(result).toEqual(response)
   })
 })
