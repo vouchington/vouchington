@@ -37,7 +37,7 @@ async function loadGrowthMetrics(range: GrowthRange): Promise<GrowthMetrics> {
       getContentProduction(range, periodStart, facts),
       getEngagement(range, periodStart, facts),
       getNetworkEffects(range, periodStart),
-      getRevenue(range, periodStart),
+      getRevenue(periodStart),
       getInfrastructureMetrics(range, periodStart),
     ])
 

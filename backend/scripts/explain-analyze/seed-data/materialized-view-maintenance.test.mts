@@ -27,10 +27,6 @@ describe('explain materialized view maintenance', () => {
       'analyze:/* refreshExplainMaterializedViews */ ANALYZE "mv_community_search_counts"',
       'refresh:mv_trending_topics',
       'analyze:/* refreshExplainMaterializedViews */ ANALYZE "mv_trending_topics"',
-      'refresh:mv_revenue_memberships',
-      'analyze:/* refreshExplainMaterializedViews */ ANALYZE "mv_revenue_memberships"',
-      'refresh:mv_revenue_changes',
-      'analyze:/* refreshExplainMaterializedViews */ ANALYZE "mv_revenue_changes"',
     ])
   })
 })

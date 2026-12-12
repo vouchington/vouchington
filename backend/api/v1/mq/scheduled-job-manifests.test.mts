@@ -115,8 +115,6 @@ const EXPECTED_SCHEDULED_JOBS = [
   'psql/refresh-community-search-counts',
   'psql/refresh-platform-stats',
   'psql/refresh-referral-program-link-counts',
-  'psql/refresh-revenue-changes',
-  'psql/refresh-revenue-memberships',
   'psql/refresh-rss-feed-crawl-tiers',
   'psql/refresh-top-hashtags',
   'psql/refresh-trending-rss-feeds',
