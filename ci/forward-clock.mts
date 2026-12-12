@@ -56,18 +56,9 @@ export function projectArgsForJob(job: string): string[] {
   return projects.toSorted().flatMap(project => ['--project', project])
 }
 
-/**
- * Test files that cannot run under a shifted clock because the other side of the conversation
- * keeps real time, which says nothing about a time bomb in our code:
- * - the AWS emulator is a native process that ignores the preloaded clock, and it rejects the
- *   shifted SigV4 timestamps of streaming uploads with `RequestTimeTooSkewed`;
- * - the RSS fetch test calls the real example.com, whose TLS certificate is checked against the
- *   shifted clock.
- */
+// The RSS fetch test calls the real example.com. Checking its TLS certificate against
+// the shifted clock can fail even when the certificate is valid today.
 export const CLOCK_INCOMPATIBLE_TEST_GLOBS = [
-  '**/backend/services/images/s3-upload-lifecycle.test.mts',
-  '**/backend/services/sitemaps/__tests__/static-pages.test.mts',
-  '**/backend/services/images/__tests__/complete-upload*.test.mts',
   '**/backend/services/rss-feeds/__tests__/fetch.generated.test.mts',
 ] as const
 
