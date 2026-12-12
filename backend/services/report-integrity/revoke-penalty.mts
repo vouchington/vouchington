@@ -17,6 +17,7 @@ import {
 
 export type RevokeReportAbusePenaltyResult = {
   penalty: ReportAbusePenalty & IntegrityPenaltyLabels
+  // Swift requires both top-level IDs to decode ReportIntegrityPenaltyRevokeResponse.
   penaltyId: string
   userId: string
 }

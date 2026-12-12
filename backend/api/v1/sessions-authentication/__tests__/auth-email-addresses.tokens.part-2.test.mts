@@ -69,6 +69,15 @@ describe('Email Address Authentication Routes', () => {
         .expect(200)
     })
 
+    it('rejects uiLocale as a token request field', async () => {
+      const response = await createRequest()
+        .post('/api/v1/auth/email-address/tokens')
+        .send({ emailAddress: createUniqueTestEmail('locale-field'), uiLocale: 'en' })
+        .expect(422)
+
+      expect(response.body.message).toContain('Invalid request body')
+    })
+
     it('rejects non-string, non-null ui_locale values', async () => {
       const response = await createRequest()
         .post('/api/v1/auth/email-address/tokens')
