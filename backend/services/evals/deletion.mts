@@ -44,4 +44,12 @@ export async function anonymizeEvalActor(query: TransactionQuery, userId: string
       [userId, limit],
     ),
   )
+  await scrubMatches(limit =>
+    query(
+      `/* anonymizeEvalRequester */
+     UPDATE eval_runs SET requested_by_id = NULL
+     WHERE id IN (SELECT id FROM eval_runs WHERE requested_by_id = $1 LIMIT $2)`,
+      [userId, limit],
+    ),
+  )
 }

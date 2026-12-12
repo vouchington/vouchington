@@ -1,0 +1,136 @@
+import { randomUUID } from 'node:crypto'
+import {
+  editEvalCost,
+  editEvalVerdict,
+  retainedEvalAttempts,
+} from '../../test-helpers/data-stores/psql/eval-runs.mts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
+import { createTestUser } from '../../test-helpers/entities/users.mts'
+import { deleteUser } from '../users/delete.mts'
+import { addEvalCase, createEvalSet } from './cases.mts'
+import { evalConfig } from './config.mts'
+import { listEvalAttempts, listEvalRuns, recordEvalRun } from './runs.mts'
+
+async function comparison() {
+  onTestFinished(
+    overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, runs_per_set: 2 }),
+  )
+  const admin = await createTestUser({ administrator: true })
+  const { id } = admin
+  const { classifierId, promptVersionId, storyPromptVersionId } = await createClassifierFixture()
+  const evalSetId = await createEvalSet(id, {
+    classifierId,
+    communityId: null,
+    graderKind: 'classifier',
+  })
+  const caseId = await addEvalCase(id, {
+    evalSetId,
+    source: { kind: 'custom', title: 'Example', body: 'Input' },
+    expectedLabels: ['yes'],
+    priority: 'critical',
+    required: true,
+  })
+  const arm = {
+    prompt_version_id: promptVersionId,
+    provider: 'openai' as const,
+    model: 'resolved-model',
+    provider_batch_ids: ['batch'],
+  }
+  const run = {
+    eval_set_id: evalSetId,
+    attempts_per_arm: 3,
+    status: 'completed' as const,
+    byo_key_id: randomUUID(),
+    agent_cost_microunits: 42,
+    judge_cost_microunits: 2,
+    arms: [arm],
+  }
+  const attempt = {
+    prompt_version_id: promptVersionId,
+    eval_case_id: caseId,
+    attempt_number: 1,
+    raw_output: { label: 'yes' },
+    candidate_scores: { yes: 0.72, no: 0.28 },
+    passed: true,
+    error_kind: null,
+    grader_detail: { match: true },
+    cost_microunits: 14,
+  }
+  return { admin, id, evalSetId, caseId, promptVersionId, storyPromptVersionId, run, arm, attempt }
+}
+
+describe('eval run history', () => {
+  it('preserves per-candidate scores and errors and retires only history beyond the configured window', async () => {
+    const { id, evalSetId, caseId, promptVersionId, run, attempt } = await comparison()
+    const first = await recordEvalRun(id, run, [attempt])
+    const second = await recordEvalRun(id, { ...run, status: 'failed' }, [
+      attempt,
+      {
+        ...attempt,
+        attempt_number: 2,
+        passed: null,
+        error_kind: 'provider',
+        raw_output: null,
+        candidate_scores: {},
+      },
+    ])
+    const newest = await recordEvalRun(id, run, [attempt])
+    const page = await listEvalRuns(id, evalSetId, { limit: 1 })
+    expect(page).toMatchObject({
+      results: [
+        { id: newest, arms: run.arms, agent_cost_microunits: '42', judge_cost_microunits: '2' },
+      ],
+      has_next_page: true,
+      next_cursor: newest,
+    })
+    expect(await listEvalRuns(id, evalSetId, { before: newest })).toMatchObject({
+      results: [{ id: second, status: 'failed' }],
+      has_next_page: false,
+      next_cursor: null,
+    })
+    const input = { evalSetId, caseId, promptVersionId, runId: second }
+    expect((await listEvalAttempts(id, input)).results).toMatchObject([
+      { attempt_number: 2, passed: null, error_kind: 'provider' },
+      { ...attempt, cost_microunits: '14' },
+    ])
+    expect((await listEvalAttempts(id, { ...input, runId: first })).results).toEqual([])
+    expect(await retainedEvalAttempts(caseId)).toBe(3)
+  })
+
+  it('rolls the whole comparison back for invalid version, case or duplicate repetition', async () => {
+    const { id, evalSetId, storyPromptVersionId, run, arm, attempt } = await comparison()
+    await expect(
+      recordEvalRun(
+        id,
+        { ...run, arms: [{ ...arm, prompt_version_id: storyPromptVersionId }] },
+        [],
+      ),
+    ).rejects.toMatchObject({ code: '23503' })
+    await expect(
+      recordEvalRun(id, run, [{ ...attempt, eval_case_id: randomUUID() }]),
+    ).rejects.toMatchObject({ status: 400 })
+    await expect(recordEvalRun(id, run, [attempt, attempt])).rejects.toMatchObject({
+      code: '23505',
+    })
+    expect((await listEvalRuns(id, evalSetId)).results).toEqual([])
+  })
+
+  it('keeps history but forgets the requester on account deletion', async () => {
+    const { admin, evalSetId, run, attempt } = await comparison()
+    const reader = await createTestUser({ administrator: true })
+    const runId = await recordEvalRun(admin.id, run, [attempt])
+    await deleteUser(admin, admin)
+    const history = await listEvalRuns(reader.id, evalSetId)
+    expect(history.results).toMatchObject([{ id: runId, requested_by_id: null }])
+    expect(JSON.stringify(history)).not.toContain(admin.id)
+  })
+
+  it('rejects changes to stored costs and verdicts in Postgres', async () => {
+    const { id, caseId, run, attempt } = await comparison()
+    const runId = await recordEvalRun(id, run, [attempt])
+    await expect(editEvalCost(runId)).rejects.toMatchObject({ code: '23514' })
+    await expect(editEvalVerdict(caseId)).rejects.toMatchObject({ code: '23514' })
+  })
+})

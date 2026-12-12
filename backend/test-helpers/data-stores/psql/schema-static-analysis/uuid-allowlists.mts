@@ -19,6 +19,10 @@ import { OPERATIONAL_RETENTION_UUID_COLUMNS_WITHOUT_KEYS } from './operational-r
 import { MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS } from './moderation-lifecycle-uuid-allowlists.mts'
 export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
   [
+    'eval_runs.byo_key_id',
+    'Historical billing attribution survives key deletion and never authorizes provider access.',
+  ],
+  [
     'user_data_requests.processing_attempt_id',
     'Opaque current export-generation fencing token, not a relationship; object-key attempt history expires independently of owner-retained request history.',
   ],

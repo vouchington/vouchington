@@ -131,6 +131,10 @@ export const ALLOWED_TOKEN_CURSOR_PROTOCOL_ID = new Map<string, string>([
 // Ids recorded at write time and never joined for authorization. They outlive their source row.
 export const ALLOWED_AUDIT_SNAPSHOT_ID = new Map<string, string>([
   [
+    'eval_runs.byo_key_id',
+    'Historical billing attribution survives key deletion and never authorizes provider access.',
+  ],
+  [
     'oauth_native_session_token_mints.client_id',
     'Native client id at mint time; the append-only audit record survives client deletion.',
   ],
