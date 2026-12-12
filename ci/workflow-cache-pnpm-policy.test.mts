@@ -83,6 +83,14 @@ describe('workflow cache and pnpm policies', () => {
     expect(cachePathsAreAllowed('.cache/aws-emulator', `${action}other/action.yml`)).toBe(false)
   })
 
+  it('limits the fake-gcs-server cache to its versioned directory and action', () => {
+    const source = `${action}cache-fake-gcs-server/action.yml`
+    const path = '.cache/fake-gcs-server/${{ steps.fake-gcs-server.outputs.version }}'
+    expect(cachePathsAreAllowed(path, source)).toBe(true)
+    expect(cachePathsAreAllowed('.cache/fake-gcs-server', source)).toBe(false)
+    expect(cachePathsAreAllowed(path, `${action}other/action.yml`)).toBe(false)
+  })
+
   it('allows only the stopped seed archive in the EXPLAIN workflow', () => {
     const directory = '${{ runner.temp }}/explain-seeded'
     const archive = `${directory}/explain-seeded-pgdata.tar.zst`

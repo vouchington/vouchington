@@ -236,6 +236,8 @@ jobs:
       - uses: ./.github/actions/setup-backend
         id: setup-backend
         timeout-minutes: 6
+      - uses: ./.github/actions/cache-fake-gcs-server
+        timeout-minutes: 8
       - name: Start Sentry Local
         id: sentry-local
         timeout-minutes: 1

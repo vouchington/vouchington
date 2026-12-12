@@ -1,0 +1,27 @@
+name: Cache fake-gcs-server
+description: Restore the pinned emulator after Node and workspace dependencies are installed.
+runs:
+  using: composite
+  steps:
+    - name: Resolve fake-gcs-server version
+      id: fake-gcs-server
+      shell: bash
+      run: |
+        node --input-type=module -e "
+          const { FAKE_GCS_SERVER_PACKAGE } = await import('./backend/test-helpers/gcs-emulator-package.mts')
+          console.log('version=' + FAKE_GCS_SERVER_PACKAGE.version)" >> "$GITHUB_OUTPUT"
+    - name: Cache fake-gcs-server binary
+      id: cache
+      continue-on-error: true
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/fake-gcs-server/${{ steps.fake-gcs-server.outputs.version }}
+        key: fake-gcs-server-${{ runner.os }}-${{ runner.arch }}-${{ steps.fake-gcs-server.outputs.version }}
+    - name: Discard incomplete fake-gcs-server restore
+      if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      shell: bash
+      env:
+        VERSION: ${{ steps.fake-gcs-server.outputs.version }}
+      run: rm -rf -- ".cache/fake-gcs-server/${VERSION:?}"
