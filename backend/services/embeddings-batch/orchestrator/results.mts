@@ -9,7 +9,7 @@ import type { BatchResultSource } from './result-source.mts'
 export async function* streamBatchResults(
   source: BatchResultSource,
 ): AsyncGenerator<VertexBatchResultLine> {
-  const budget = { bytes: 0, maxBytes: resultByteLimit(source.records) }
+  const budget = { bytes: 0, maxBytes: resultByteLimit(source.records, source.maxLineBytes) }
   let rows = 0
   for (const object of source.objects) {
     // oxlint-disable-next-line no-await-in-loop -- consume one pinned shard at a time to bound memory.
@@ -20,7 +20,7 @@ export async function* streamBatchResults(
       // oxlint-disable-next-line no-await-in-loop -- each shard is streamed sequentially to bound memory.
       for await (const line of boundedLines(
         withByteBudget(stream, budget),
-        MAX_RESULT_LINE_BYTES,
+        source.maxLineBytes ?? MAX_RESULT_LINE_BYTES,
         budget.maxBytes,
       )) {
         if (!line.trim()) continue

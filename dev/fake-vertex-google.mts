@@ -91,6 +91,18 @@ export function createFakeGoogleHandler(project: string) {
         const line = rawLine.trim()
         if (!line) continue
         const record = JSON.parse(line) as { key?: string; request?: unknown }
+        if (inputKey.startsWith('gemini-text/')) {
+          outputLines.push(
+            JSON.stringify({
+              key: record.key,
+              response: {
+                candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '1' }] } }],
+                usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1 },
+              },
+            }),
+          )
+          continue
+        }
         const values = fakeEmbedding(JSON.stringify(record.request ?? line))
         outputLines.push(
           JSON.stringify({ key: record.key, response: { embedding: { values }, tokenCount: '1' } }),
