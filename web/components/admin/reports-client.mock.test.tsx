@@ -69,6 +69,34 @@ describe('ReportsClient', () => {
     vi.clearAllMocks()
   })
 
+  it('preserves status and sort on the individual reports link and hides it under the moderator filter', () => {
+    const props = {
+      viewerTier: 'staff',
+      statusFilter: 'reviewed',
+      sortOrder: 'created_at_asc',
+      data: {
+        cluster_mode: 'entity',
+        results: [],
+        duplicate_clusters: [],
+        page_info: makeReportsResponse().page_info,
+      },
+    } satisfies React.ComponentProps<typeof ReportsClient>
+    const { rerender } = render(<ReportsClient {...props} />)
+    const link = { name: 'Show individual reports' }
+    expect(screen.getByRole('link', link)).toHaveAttribute(
+      'href',
+      '/reports?status=reviewed&sort=created_at_asc&cluster=none',
+    )
+
+    rerender(
+      <ReportsClient
+        {...props}
+        aboutCommunityModerator
+      />,
+    )
+    expect(screen.queryByRole('link', link)).not.toBeInTheDocument()
+  })
+
   it('removes a report after it is marked reviewed', async () => {
     mockResolveModerationReport.mockResolvedValueOnce(undefined)
     render(
