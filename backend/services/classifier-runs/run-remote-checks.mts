@@ -11,7 +11,8 @@ import {
   resultKey,
 } from './remote-expected-candidates.mts'
 import { capturesCandidates } from './remote-plan.mts'
-import type { ClassifierRunLease, RemotePlan } from './types.mts'
+import type { RemotePlan } from './remote-plan-types.mts'
+import type { ClassifierRunLease } from './types.mts'
 
 type DecisionSubject = PersistClassifierDecisionInput['subject']
 

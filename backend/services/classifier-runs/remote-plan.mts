@@ -1,4 +1,5 @@
-import type { RemotePlan, ResolvedClassifierRun, TopicRemotePlan } from './types.mts'
+import type { RemotePlan, TopicRemotePlan } from './remote-plan-types.mts'
+import type { ResolvedClassifierRun } from './types.mts'
 
 /** True when the plan's topic candidates are captured at reservation instead of pinned. */
 export function capturesCandidates(

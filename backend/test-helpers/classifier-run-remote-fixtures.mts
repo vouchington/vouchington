@@ -6,11 +6,8 @@ import type {
   PersistedClassifierDecision,
   PersistedClassifierDecisionResult,
 } from '../services/classifiers/types.mts'
-import type {
-  ClassifierRunLease,
-  RemotePlan,
-  StoryRunCandidate,
-} from '../services/classifier-runs/types.mts'
+import type { RemotePlan } from '../services/classifier-runs/remote-plan-types.mts'
+import type { ClassifierRunLease, StoryRunCandidate } from '../services/classifier-runs/types.mts'
 
 /** Pure builders for the receipt, the provider input and the persisted decision of one run. */
 export const classifierId = randomUUID()

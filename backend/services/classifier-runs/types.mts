@@ -1,9 +1,7 @@
 import type { OwnedTransaction, QueryExecutor } from '@data-stores/psql'
-import type {
-  ClassifierDecisionScope,
-  PersistedClassifierDecision,
-} from '@services/classifiers/types'
+import type { PersistedClassifierDecision } from '@services/classifiers/types'
 import type { SQLStatement } from 'sql-template-strings'
+import type { RemotePlan, RunPrompt } from './remote-plan-types.mts'
 
 /** Exactly one of the two subject columns is set. */
 export type ClassifierRunSubject =
@@ -18,57 +16,10 @@ export type ReservedClassifierRun = {
   decisionBatchId: string | null
 }
 
-/** One exact remote candidate and pinned threshold snapshot of a run's reserved decision batch. */
-type RemoteCandidate = {
-  topicId: string
-  candidateId: string
-  thresholdId: string
-  lower: number
-  upper: number
-}
-
-type RunPrompt = {
-  promptVersionId: string
-  resolvedProvider: string
-  resolvedModel: string
-}
-
-type RemotePlanBase = RunPrompt & {
-  classifierId: string
-  /** The scope of the run's decision batch; every remote input and persisted result must carry it. */
-  scope: ClassifierDecisionScope
-}
-
-/** Topic candidates, pinned by the configuration or captured when the receipt is reserved. */
-export type TopicRemotePlan = RemotePlanBase & {
-  candidateKind: 'topic'
-  /** Candidates and thresholds pinned by the configuration; empty when the run captures its own. */
-  candidates: readonly RemoteCandidate[]
-  /** True when the run's topic candidates are captured at reservation instead of pinned. */
-  capturedCandidates: boolean
-}
-
-/**
- * Community moderation prompts, pinned by the configuration. They have no stored candidate or
- * threshold revision: every result carries the prompt version's default thresholds.
- */
-type CommunityPromptRemotePlan = RemotePlanBase & {
-  candidateKind: 'community_prompt'
-  promptIds: readonly string[]
-}
-
 /** One story-clustering candidate: an existing story, or a standalone RSS item. */
 export type StoryRunCandidate =
   | { kind: 'story'; storyId: string }
   | { kind: 'rss_feed_item'; rssFeedItemId: string }
-
-/**
- * Story-clustering candidates, always captured when the receipt is reserved. They have no stored
- * candidate or threshold revision: every result carries the prompt version's default thresholds.
- */
-type StoryRemotePlan = RemotePlanBase & { candidateKind: 'story' }
-
-export type RemotePlan = TopicRemotePlan | CommunityPromptRemotePlan | StoryRemotePlan
 
 /** The replay snapshot of one classifier's configuration for a subject, produced by its adapter. */
 export type ResolvedClassifierRun<C> = {
