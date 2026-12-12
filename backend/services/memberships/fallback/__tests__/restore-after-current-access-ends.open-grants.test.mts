@@ -12,6 +12,7 @@ import {
   getTestMembershipGrantRemainingMilliseconds,
   beginTransaction,
 } from '@voucha/test-helpers'
+import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
 import { updateTestMembershipExpiresAtRelativeToDatabaseNow } from '@voucha/test-helpers/entities/membership-expiry'
@@ -31,6 +32,10 @@ describe('fallback after a family projection ends over an open grant', () => {
     })
     await endTestMembershipProjection(grant.id)
     if (elapsed) await updateTestMembershipExpiresAtRelativeToDatabaseNow(grant.id, -86_400_000)
+    return endFamily(userId)
+  }
+
+  async function endFamily(userId: string) {
     const sku = await createTestSku({ plan: 'pro', provider_application_id: randomUUID() })
     const family = await createTestFamilyMembership({
       applicationId: sku.provider_application_id,
@@ -46,7 +51,7 @@ describe('fallback after a family projection ends over an open grant', () => {
     return family.id
   }
 
-  it('closes the spent covered activation before restoring a released grant', async () => {
+  async function releaseGrant() {
     const user = await createTestUser()
     const released = await createTestMembership({ user_id: user.id, stripe_subscription_id: null })
     const [releasedId] = (await getTestGrantQueue(user.id)).grant_ids
@@ -55,6 +60,64 @@ describe('fallback after a family projection ends over an open grant', () => {
     await expireExhaustedPausedGrants(user.id, new Date(), handoff)
     await handoff.commit()
     await endTestMembershipProjection(released.id)
+    return { user, releasedId }
+  }
+
+  it('rolls back a released grant activation if revoke wins during family fallback', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const { user, releasedId } = await releaseGrant()
+    const familyId = await endFamily(user.id)
+    const holder = Promise.withResolvers<number>()
+    const release = Promise.withResolvers<void>()
+    const restore = runBeforePostgresStatementForTest(
+      '/* revokeMembershipGrant: revoke */',
+      async transaction => {
+        holder.resolve(await getTestPostgresBackendProcessId(transaction))
+        await release.promise
+      },
+    )
+    const revoke = revokeMembershipGrant(admin.id, releasedId!, 'withdraw released grant')
+    try {
+      const holderProcessId = await Promise.race([
+        holder.promise,
+        revoke.then(() => {
+          throw new Error('Revoke finished before fallback')
+        }),
+      ])
+      await withTestOwnedPostgresWait(
+        {
+          holderProcessId,
+          pool: 'write',
+          lock: { kind: 'transaction' },
+          queryMarker: 'reprojectPausedGrant',
+          releaseHolder: async () => release.resolve(),
+        },
+        async waitForLock => {
+          const pending = restoreFallbackAfterCurrentAccessEnds(user.id, familyId)
+          const outcome = Promise.allSettled([pending])
+          await waitForLock(pending)
+          release.resolve()
+          expect(await outcome).toMatchObject([
+            {
+              status: 'rejected',
+              reason: { message: 'Membership grant became ineligible during activation' },
+            },
+          ])
+        },
+      )
+    } finally {
+      release.resolve()
+      restore()
+      await revoke
+    }
+    await expect(getTestMembershipGrant(releasedId!)).resolves.toMatchObject({
+      revoked_by_id: admin.id,
+    })
+    await expect(getMembershipByUserId(user.id)).resolves.toBeNull()
+  })
+
+  it('closes the spent covered activation before restoring a released grant', async () => {
+    const { user, releasedId } = await releaseGrant()
     const familyId = await endFamilyOverGrant(user.id, true)
     const before = await getTestGrantQueue(user.id)
     expect(before.open_activation_count).toBe(1)

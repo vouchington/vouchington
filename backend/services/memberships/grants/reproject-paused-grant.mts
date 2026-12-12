@@ -15,10 +15,13 @@ export async function reprojectPausedGrant(
   membershipSourceId: string,
   query: QueryExecutor,
 ): Promise<MembershipChangeInput | null> {
-  const { rows } = await query(sql`/* reprojectPausedGrant */
+  // Finish the activation FK check before touching source state, matching revoke's grant-first order.
+  const { rows: activations } = await query<{
+    id: string
+    remaining: string
+  }>(sql`/* reprojectPausedGrant */
     WITH candidate AS (
-      SELECT grant_row.id, grant_row.membership_source_id, grant_row.membership_product_id,
-        grant_row.created_at, grant_row.granted_by_id, grant_row.note,
+      SELECT grant_row.id, grant_row.created_at,
         fn_membership_grant_remaining_duration(grant_row.id) AS remaining_duration
       FROM membership_grants grant_row
       INNER JOIN membership_source_states source_state
@@ -41,19 +44,26 @@ export async function reprojectPausedGrant(
       INSERT INTO membership_grant_activation_periods (membership_grant_id, user_id, started_at)
       SELECT id, ${userId}, GREATEST(${closedMembership.access_ended_at}, created_at)
       FROM candidate
-      RETURNING membership_grant_id, started_at
-    ), state AS (
-      UPDATE membership_source_states source_state
-      SET effective_at = activated.started_at,
-        expires_at = activated.started_at + candidate.remaining_duration,
-        cancelled_at = NULL, expired_at = NULL, past_due_at = NULL, paused_at = NULL,
-        should_auto_renew = false
-      FROM candidate INNER JOIN activated ON activated.membership_grant_id = candidate.id
-      WHERE source_state.membership_source_id = ${membershipSourceId}
-      RETURNING candidate.id AS membership_grant_id, candidate.membership_source_id,
-        candidate.membership_product_id, candidate.granted_by_id, candidate.note,
-        source_state.effective_at, source_state.expires_at
-    ) SELECT * FROM state LIMIT 1`)
+      RETURNING id, membership_grant_id
+    )
+    SELECT activated.id, candidate.remaining_duration::text AS remaining
+    FROM activated JOIN candidate ON candidate.id = activated.membership_grant_id`)
+  const activation = activations[0]
+  if (!activation) return null
+  const { rows } = await query(sql`/* reprojectPausedGrant: recheck after activation */
+    UPDATE membership_source_states source_state
+    SET effective_at = activated.started_at,
+      expires_at = activated.started_at + ${activation.remaining}::interval,
+      past_due_at = NULL, should_auto_renew = false
+    FROM membership_grants candidate
+    JOIN membership_grant_activation_periods activated ON activated.membership_grant_id = candidate.id
+    WHERE activated.id = ${activation.id} AND activated.ended_at IS NULL
+      AND candidate.revoked_at IS NULL AND source_state.membership_source_id = candidate.membership_source_id
+      AND source_state.cancelled_at IS NULL AND source_state.expired_at IS NULL
+      AND source_state.paused_at IS NULL
+    RETURNING candidate.id AS membership_grant_id, candidate.membership_source_id,
+      candidate.membership_product_id, candidate.granted_by_id, candidate.note,
+      source_state.effective_at, source_state.expires_at`)
   const grant = rows[0] as
     | {
         effective_at: Date
@@ -65,7 +75,7 @@ export async function reprojectPausedGrant(
         note: string | null
       }
     | undefined
-  if (!grant) return null
+  if (!grant) throw new Error('Membership grant became ineligible during activation')
   // ast-grep-ignore: no-three-sequential-awaits -- Retirement removes the old row from the unique live-user projection index so replacement INSERT can succeed; its returned id feeds the audit/outbox.
   await query(sql`/* reprojectPausedGrant: retire closed projection */
     UPDATE memberships SET projection_ended_at = CURRENT_TIMESTAMP
