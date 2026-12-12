@@ -59309,7 +59309,7 @@
           "validated": true
         },
         "chk_eval_attempts__scores": {
-          "definition": "CHECK (((jsonb_typeof(candidate_scores) = 'object'::text) AND (NOT jsonb_path_exists(candidate_scores, '$.*?(@.type() != \"number\")'::jsonpath))))",
+          "definition": "CHECK (((jsonb_typeof(candidate_scores) = 'object'::text) AND (NOT jsonb_path_exists(candidate_scores, 'strict $.*?(@.type() != \"number\")'::jsonpath))))",
           "validated": true
         }
       },

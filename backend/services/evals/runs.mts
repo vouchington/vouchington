@@ -1,5 +1,4 @@
 import { beginTransaction, write } from '@data-stores/psql'
-import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import assert from 'http-assert'
 import { authorizeEvalSet } from './authorization.mts'
 import { evalLimits, getEvalConfig } from './config.mts'
@@ -18,33 +17,32 @@ export async function recordEvalRun(currentUserId: string, run: Run, attempts: A
     'Invalid repetition',
   )
   const { runsPerSet } = getEvalConfig()
-  return conflictOnSerializationFailure(async () => {
-    await using query = await beginTransaction({ serializable: true })
-    // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
-    await query(`/* recordEvalRun.lockActiveUser */ SELECT fn_lock_active_user_for_mutation($1)`, [
-      currentUserId,
-    ])
-    const { rows } = await query<{ id: string }>(
-      `/* recordEvalRun */
+  await using query = await beginTransaction()
+  // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
+  await query(`/* recordEvalRun.lockActiveUser */ SELECT fn_lock_active_user_for_mutation($1)`, [
+    currentUserId,
+  ])
+  const { rows } = await query<{ id: string }>(
+    `/* recordEvalRun */
        INSERT INTO eval_runs (eval_set_id, classifier_id, community_id, requested_by_id,
          byo_key_id, status, attempts_per_arm, agent_cost_microunits, judge_cost_microunits)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id`,
-      [
-        run.eval_set_id,
-        set.classifier_id,
-        set.community_id,
-        currentUserId,
-        run.byo_key_id,
-        run.status,
-        run.attempts_per_arm,
-        run.agent_cost_microunits,
-        run.judge_cost_microunits,
-      ],
-    )
-    const saved = rows[0]!
-    const { rowCount } = await query(
-      `/* recordEvalObservations */
+    [
+      run.eval_set_id,
+      set.classifier_id,
+      set.community_id,
+      currentUserId,
+      run.byo_key_id,
+      run.status,
+      run.attempts_per_arm,
+      run.agent_cost_microunits,
+      run.judge_cost_microunits,
+    ],
+  )
+  const saved = rows[0]!
+  const { rowCount } = await query(
+    `/* recordEvalObservations */
        WITH arms AS (
          INSERT INTO eval_run_arms (eval_run_id, eval_set_id, classifier_id, prompt_version_id,
            provider, model, provider_batch_ids)
@@ -63,18 +61,19 @@ export async function recordEvalRun(currentUserId: string, run: Run, attempts: A
        JOIN arms USING (prompt_version_id)
        JOIN eval_cases c ON c.eval_set_id = $2 AND c.id = a.eval_case_id
        WHERE $6::boolean OR c.source_visibility IN ('public', 'custom')`,
-      [
-        saved.id,
-        run.eval_set_id,
-        set.classifier_id,
-        JSON.stringify(run.arms),
-        JSON.stringify(attempts),
-        run.byo_key_id === null,
-      ],
-    )
-    assert(rowCount === attempts.length, 400, 'Ineligible eval case or arm')
-    await query(
-      `/* retireEvalRuns */
+    [
+      saved.id,
+      run.eval_set_id,
+      set.classifier_id,
+      JSON.stringify(run.arms),
+      JSON.stringify(attempts),
+      run.byo_key_id === null,
+    ],
+  )
+  assert(rowCount === attempts.length, 400, 'Ineligible eval case or arm')
+  // Concurrent publications can temporarily exceed the cap. The next insert prunes the excess.
+  await query(
+    `/* retireEvalRuns */
        DELETE FROM eval_runs WHERE id IN (
          SELECT id FROM eval_runs WHERE eval_set_id = $1 AND id < (
            SELECT min(recent.id::text)::uuid FROM (
@@ -82,11 +81,10 @@ export async function recordEvalRun(currentUserId: string, run: Run, attempts: A
            ) recent
          ) ORDER BY id LIMIT $3
        )`,
-      [run.eval_set_id, runsPerSet, evalLimits.runs_per_set.maxValue],
-    )
-    await query.commit()
-    return saved.id
-  }, 'Concurrent eval history change, retry recording this run')
+    [run.eval_set_id, runsPerSet, evalLimits.runs_per_set.maxValue],
+  )
+  await query.commit()
+  return saved.id
 }
 
 type HistoryRow = Omit<Run, 'agent_cost_microunits' | 'judge_cost_microunits'> & {

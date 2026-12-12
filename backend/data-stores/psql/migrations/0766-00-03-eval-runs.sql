@@ -93,7 +93,7 @@ CREATE TABLE eval_attempts (
   CONSTRAINT chk_eval_attempts__outcome CHECK ((has_passed IS NULL) = (error_kind IS NOT NULL)),
   CONSTRAINT chk_eval_attempts__scores CHECK (
     jsonb_typeof(candidate_scores) = 'object'
-    AND NOT jsonb_path_exists(candidate_scores, '$.* ? (@.type() != "number")')
+    AND NOT jsonb_path_exists(candidate_scores, 'strict $.* ? (@.type() != "number")')
   ),
   CONSTRAINT uq_eval_attempts__observation UNIQUE (eval_run_arm_id, eval_case_id, attempt_number),
   CONSTRAINT fk_eval_attempts__arm FOREIGN KEY (eval_run_arm_id, eval_set_id)
