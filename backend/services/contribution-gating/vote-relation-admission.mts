@@ -31,13 +31,16 @@ export async function consumeVoteRelationQuota(
   if (isAdmin) return
   const limit = limits[plan ?? 'free']
   const { rows } = await write<{ retry_seconds: number | null }>(sql`/* consumeVoteRelationQuota */
-    WITH full_window AS (
-      SELECT CEIL(EXTRACT(EPOCH FROM committed_at + INTERVAL '24 hours' - NOW()))::integer AS retry_seconds
+    WITH latest AS (
+      SELECT committed_at
       FROM post_admission_quota_consumptions
       WHERE actor_user_id = ${actorId} AND source = 'vote_or_relation'
         AND committed_at > NOW() - INTERVAL '24 hours'
       ORDER BY committed_at DESC, reservation_id DESC
-      LIMIT 1 OFFSET ${limit - 1}
+      LIMIT ${limit}
+    ), full_window AS (
+      SELECT CEIL(EXTRACT(EPOCH FROM MIN(committed_at) + INTERVAL '24 hours' - NOW()))::integer AS retry_seconds
+      FROM latest HAVING COUNT(*) >= ${limit}
     ), reservation AS (
       INSERT INTO post_admission_reservations (
         actor_user_id, idempotency_key, intent_sha256, route, scope, committed_at,
