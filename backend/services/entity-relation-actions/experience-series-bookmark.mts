@@ -1,3 +1,4 @@
+import { resolveSeriesRelationship } from '@services/posts/experience-series-relationships'
 import assert from 'http-assert'
 import { getBookmarksForEntity } from '@services/bookmarks/get'
 import { unbookmarkEntity } from '@services/bookmarks/upsert'
@@ -65,4 +66,14 @@ export async function deleteExperienceSeriesBookmark(
   const predicate = validatePredicate(predicateInput)
   const { seriesId } = await resolveSeries(currentUser, memberReference)
   await unbookmarkEntity(currentUser, TYPE, { id: seriesId }, predicate)
+}
+
+export async function removeSeriesRelationship(
+  user: PrivateUser,
+  id: string,
+  predicateInput: string,
+) {
+  const predicate = validatePredicate(predicateInput)
+  const seriesId = await resolveSeriesRelationship(user.id, id, predicate)
+  if (seriesId) await unbookmarkEntity(user, TYPE, { id: seriesId }, predicate)
 }

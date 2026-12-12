@@ -53,6 +53,9 @@ export function createEntityRelationComments(metadata: EntityRelationMetadata): 
     subject_id: `Concrete relation subject in ${subject}.`,
     object_id: `Concrete relation object in ${object}.`,
   }
+  if (metadata.object_type === 'experience_series')
+    columns.management_key =
+      'Viewer-specific opaque series identifier for paging and removing active relationships.'
   if (metadata.table_name === 'relation__user__follow__user')
     columns.outbound_activitypub_follow_activity_id =
       'Stable outbound ActivityPub Follow protocol identity.'

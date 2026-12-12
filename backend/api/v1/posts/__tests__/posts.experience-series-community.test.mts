@@ -100,5 +100,48 @@ describe('experience series community feeds', () => {
     await followerRequest.delete(seriesPath).expect(204)
     const unfollowed = await getPostFeedIds(follower, { feed_type: 'any', sort: 'new' })
     expect(unfollowed.results.map(row => row.entity_id)).not.toContain(publicId)
+    await followerRequest.put(seriesPath).expect(200)
+    const management = '/api/v1/my/experience-series'
+    await followerRequest.put(`/api/v1/bookmarks/experience_series/${anchor}/subscribe`).expect(200)
+    await authorRequest.delete(`/api/v1/posts/${anchor}`).expect(204)
+    const visible = await followerRequest.get(management).expect(200)
+    expect(visible.body.results).toEqual([
+      expect.objectContaining({ title: 'Public community update' }),
+    ])
+    await authorRequest.delete(`/api/v1/posts/${publicId}`).expect(204)
+    const hidden = await followerRequest.get(management).expect(200)
+    const id = hidden.body.results[0].id as string
+    expect(id).not.toBe(anchor)
+    expect(hidden.body.results).toEqual([
+      { id, title: null, followed_at: expect.any(String), subscribed_at: expect.any(String) },
+    ])
+    expect((await authorRequest.get(management).expect(200)).body.results).toEqual([])
+    await authorRequest.delete(`${management}/${id}/subscribe`).expect(204)
+    await followerRequest.delete(`${management}/${id}/follow`).expect(204)
+    expect((await followerRequest.get(management).expect(200)).body.results).toEqual([
+      { ...hidden.body.results[0], followed_at: null },
+    ])
+    const other = await createExperience('Another application')
+    await createExperience('Another update', { community: publicCommunity, anchor: other })
+    await followerRequest.put(`/api/v1/bookmarks/experience_series/${other}/subscribe`).expect(200)
+    await followerRequest.put(`/api/v1/bookmarks/experience_series/${other}/follow`).expect(200)
+    const first = await followerRequest.get(management).query({ limit: 1 }).expect(200)
+    const second = await followerRequest
+      .get(management)
+      .query({ limit: 1, after: first.body.page_info.end_cursor })
+      .expect(200)
+    expect(first.body.results).toEqual([
+      expect.objectContaining({
+        title: 'Another application',
+        followed_at: expect.any(String),
+        subscribed_at: expect.any(String),
+      }),
+    ])
+    expect(second.body.results).toEqual([{ ...hidden.body.results[0], followed_at: null }])
+    expect(second.body.page_info.has_next_page).toBe(false)
+    await followerRequest.delete(`${management}/${id}/subscribe`).expect(204)
+    expect((await followerRequest.get(management).expect(200)).body.results).toEqual([
+      expect.objectContaining({ title: 'Another application', subscribed_at: expect.any(String) }),
+    ])
   })
 })

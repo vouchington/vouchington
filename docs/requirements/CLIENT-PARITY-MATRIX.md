@@ -33,6 +33,11 @@ The server applies series notification eligibility using the existing subscripti
 Swift and .NET series composition and navigation are pending producer adoption. Released native
 clients keep their existing experience representation and can open follow-ups as ordinary posts.
 
+Web lists series follows and subscriptions on My Followed Posts through
+`GET /api/v1/my/experience-series` and removes either through
+`DELETE /api/v1/my/experience-series/:id/:predicate`. Swift and .NET adoption of both
+routes and the management controls is pending. Existing bookmark requests stay unchanged.
+
 ## Review experience links
 
 The post create and edit contracts accept optional `review_experience_ids` for reviews. Omitting

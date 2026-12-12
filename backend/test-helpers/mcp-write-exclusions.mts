@@ -17,6 +17,11 @@ export const writeExclusions: readonly WriteExclusion[] = [
   ...accountExclusions,
   ...exclusions(
     'recorded-no-tool',
+    'Only the first-party series management list issues viewer-specific IDs. MCP has no corresponding list.',
+    ['DELETE /my/experience-series/:id/:predicate'],
+  ),
+  ...exclusions(
+    'recorded-no-tool',
     'Atomic replacement is used by the web review editor; MCP retains its individual rating operations.',
     ['PUT /posts/:idOrSlug/ratings'],
   ),

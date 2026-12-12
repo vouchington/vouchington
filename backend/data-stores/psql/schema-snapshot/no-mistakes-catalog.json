@@ -136618,6 +136618,17 @@
           "nullable": true,
           "ordinalPosition": 6
         },
+        "management_key": {
+          "collation": null,
+          "comment": "Viewer-specific opaque series identifier for paging and removing active relationships.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "(\"overlay\"(\"overlay\"(\"left\"(encode(sha256((uuid_send(subject_id) || uuid_send(object_id))), 'hex'::text), 32), '8'::text, 13, 1), 'a'::text, 17, 1))::uuid",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 7
+        },
         "object_id": {
           "collation": null,
           "comment": "Concrete relation object in experience_series.",
@@ -136729,6 +136740,81 @@
           ],
           "live": true,
           "predicate": "(deleted_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_relation__user__follow__experience_series__management_key": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX idx_relation__user__follow__experience_series__management_key ON public.relation__user__follow__experience_series USING btree (subject_id, management_key) WHERE (deleted_at IS NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_id",
+              "descending": false,
+              "expression": "subject_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "management_key",
+              "descending": false,
+              "expression": "management_key",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(deleted_at IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "idx_relation__user__follow__experience_series__management_page": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_relation__user__follow__experience_series__management_page ON public.relation__user__follow__experience_series USING btree (subject_id, created_at DESC, management_key DESC) WHERE (deleted_at IS NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_id",
+              "descending": false,
+              "expression": "subject_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "created_at",
+              "descending": true,
+              "expression": "created_at",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.timestamptz_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "management_key",
+              "descending": true,
+              "expression": "management_key",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(deleted_at IS NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -141980,6 +142066,17 @@
           "nullable": true,
           "ordinalPosition": 6
         },
+        "management_key": {
+          "collation": null,
+          "comment": "Viewer-specific opaque series identifier for paging and removing active relationships.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "(\"overlay\"(\"overlay\"(\"left\"(encode(sha256((uuid_send(subject_id) || uuid_send(object_id))), 'hex'::text), 32), '8'::text, 13, 1), 'a'::text, 17, 1))::uuid",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 7
+        },
         "object_id": {
           "collation": null,
           "comment": "Concrete relation object in experience_series.",
@@ -142048,6 +142145,48 @@
       },
       "hasDescendants": false,
       "indexes": {
+        "idx_relation__user__subscrib__experienc_series__management_page": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_relation__user__subscrib__experienc_series__management_page ON public.relation__user__subscribe__experience_series USING btree (subject_id, created_at DESC, management_key DESC) WHERE (deleted_at IS NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_id",
+              "descending": false,
+              "expression": "subject_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "created_at",
+              "descending": true,
+              "expression": "created_at",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.timestamptz_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "management_key",
+              "descending": true,
+              "expression": "management_key",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(deleted_at IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_relation__user__subscrib__experienc_series__subject__newest": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -142088,6 +142227,39 @@
           "primary": false,
           "ready": true,
           "unique": false,
+          "valid": true
+        },
+        "idx_relation__user__subscribe__experienc_series__management_key": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX idx_relation__user__subscribe__experienc_series__management_key ON public.relation__user__subscribe__experience_series USING btree (subject_id, management_key) WHERE (deleted_at IS NULL)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "subject_id",
+              "descending": false,
+              "expression": "subject_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "management_key",
+              "descending": false,
+              "expression": "management_key",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(deleted_at IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": true,
           "valid": true
         },
         "idx_relation__user__subscribe__experience_series__created_by_id": {

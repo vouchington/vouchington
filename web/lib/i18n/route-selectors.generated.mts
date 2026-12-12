@@ -228,7 +228,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/my/podcasts/import-export", selectorId: "web.route.09564857e7edb731.1acb57357e4f5b8d", hasMembership: true },
   { pattern: "/my/podcasts/muted", selectorId: "web.route.0e1d7fb41d581310.5296508644c4d43d", hasMembership: true },
   { pattern: "/my/podcasts/viewed", selectorId: "web.route.d54d35754e927d79.5296508644c4d43d", hasMembership: true },
-  { pattern: "/my/posts/following", selectorId: "web.route.d0bcf1e017b4d63c.5296508644c4d43d", hasMembership: true },
+  { pattern: "/my/posts/following", selectorId: "web.route.d0bcf1e017b4d63c.f369b7ad04ecabb2", hasMembership: true },
   { pattern: "/my/posts/hidden", selectorId: "web.route.fe9f1f76bed6d285.5296508644c4d43d", hasMembership: true },
   { pattern: "/my/posts/saved", selectorId: "web.route.9aa9912e9e2e5a40.5296508644c4d43d", hasMembership: true },
   { pattern: "/my/posts/subscribed", selectorId: "web.route.d5e4d24e7b78d169.5296508644c4d43d", hasMembership: true },
