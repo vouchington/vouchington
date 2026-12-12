@@ -42019,16 +42019,6 @@
                   },
                   "required": ["amount", "currency", "scale"],
                   "type": "object"
-                },
-                "S3": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "number"
-                    }
-                  ]
                 }
               }
             },
