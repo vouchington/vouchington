@@ -4034,7 +4034,6 @@
     "rss_feed_item_source_category_snapshots.rss_feed_item_source_category_snapshots_pkey",
     "rss_feed_item_sources.idx_rss_feed_item_sources__feed_published_item",
     "rss_feed_item_sources.idx_rss_feed_item_sources__item_feed",
-    "rss_feed_item_sources.idx_rss_feed_item_sources__missing_published_at",
     "rss_feed_item_sources.rss_feed_item_sources_pkey",
     "rss_feed_item_unmapped_category_counts.idx_rss_feed_item_unmapped_category_counts__rank",
     "rss_feed_item_unmapped_category_counts.idx_rss_feed_item_unmapped_category_counts__rejected_by_id",
