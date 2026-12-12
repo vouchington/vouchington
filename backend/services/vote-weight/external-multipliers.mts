@@ -44,8 +44,8 @@ export async function setVoteWeightExternalMultipliers(
       'Invalid multiplier',
     )
   }
-  // Rows are locked in id order so overlapping batches cannot deadlock, and the locked row's
-  // weight is the one the update replaces.
+  // The previous weight comes from the statement snapshot, so a concurrent override change can
+  // only add or drop a harmless replay; the replay reads the current weight when it runs.
   const { rows } = await write<{ id: string }>(sql`/* setVoteWeightExternalMultipliers */
     WITH input AS (
       SELECT user_id, multiplier
@@ -57,8 +57,6 @@ export async function setVoteWeightExternalMultipliers(
       JOIN input ON input.user_id = u.id
       WHERE u.deleted_at IS NULL
         AND u.vote_weight_external_multiplier IS DISTINCT FROM input.multiplier
-      ORDER BY u.id
-      FOR UPDATE OF u
     ), updated AS (
       UPDATE users u
       SET vote_weight_external_multiplier = input.multiplier

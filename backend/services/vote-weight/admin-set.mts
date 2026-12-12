@@ -22,7 +22,7 @@ export async function adminSetVoteWeight(
   )
   assert(isUUID(userId), 422, 'Invalid user ID')
   const changed = await runWithTransaction(undefined, async (query: TransactionQuery) => {
-    const before = await lockVoteWeightState(query, userId)
+    const before = await readVoteWeightState(query, userId)
     const { rows } = await query<VoteWeightState>(sql`/* adminSetVoteWeight */
     UPDATE users SET vote_weight_override = ${weight}
     WHERE id = ${userId}
@@ -45,7 +45,7 @@ export async function adminClearVoteWeight(currentUserId: string, userId: string
   const { changed, hadOverride } = await runWithTransaction(
     undefined,
     async (query: TransactionQuery) => {
-      const before = await lockVoteWeightState(query, userId)
+      const before = await readVoteWeightState(query, userId)
       const { rows } = await query<VoteWeightState>(sql`/* adminClearVoteWeight */
     UPDATE users SET vote_weight_override = NULL
     WHERE id = ${userId}
@@ -70,13 +70,13 @@ export async function adminClearVoteWeight(currentUserId: string, userId: string
   if (hadOverride) await enqueueRecalculateUserVoteWeight(userId)
 }
 
-async function lockVoteWeightState(
+async function readVoteWeightState(
   query: TransactionQuery,
   userId: string,
 ): Promise<VoteWeightState> {
   const { rows } = await query<VoteWeightState>(sql`/* adminVoteWeightPreviousState */
     SELECT vote_weight, vote_weight_override FROM users
-    WHERE id = ${userId} AND deleted_at IS NULL FOR UPDATE
+    WHERE id = ${userId} AND deleted_at IS NULL
   `)
   assert(rows[0], 404, 'User not found')
   return rows[0]
