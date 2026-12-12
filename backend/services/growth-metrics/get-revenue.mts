@@ -23,8 +23,7 @@ export async function getRevenue(
   scope?: RevenueScope,
   context: StripeMembershipApplicationContext = DEFAULT_STRIPE_MEMBERSHIP_APPLICATION_CONTEXT,
 ): Promise<Revenue> {
-  const userIds = scope?.userIds ?? null
-  const { rows } = await read<RevenueQueryRow>(sql`/* getRevenue */
+  const statement = sql`/* getRevenue */
     WITH eligible AS (
       SELECT product.plan AS tier, product.billing_interval AS interval,
         source.source_kind, source_state.membership_product_id = m.membership_product_id AS product_matches,
@@ -62,7 +61,9 @@ export async function getRevenue(
             AND evidence.rejected_at IS NULL
           )
         )
-        AND (${userIds}::uuid[] IS NULL OR m.user_id = ANY(${userIds}::uuid[]))
+  `
+  if (scope) statement.append(sql` AND m.user_id = ANY(${scope.userIds}::uuid[])`)
+  statement.append(sql`
     ),
     active_membership_counts AS (
       SELECT tier, COUNT(*)::INT AS membership_count
@@ -89,7 +90,9 @@ export async function getRevenue(
         COUNT(*) FILTER (WHERE change_type = 'cancellation')::INT AS cancellations
       FROM membership_changes
       WHERE id > ${getMinUuidv7ForDate(periodStart)}
-        AND (${userIds}::uuid[] IS NULL OR user_id = ANY(${userIds}::uuid[]))
+  `)
+  if (scope) statement.append(sql` AND user_id = ANY(${scope.userIds}::uuid[])`)
+  statement.append(sql`
     )
     SELECT
       COALESCE(
@@ -124,6 +127,7 @@ export async function getRevenue(
       cancellations
     FROM change_counts
   `)
+  const { rows } = await read<RevenueQueryRow>(statement)
   const row = rows[0]
   const membershipRows = row?.membership_rows ?? []
   const { mrrByCurrency } = calculateMembershipRevenue(membershipRows)
