@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getAthenaCredentials,
   getFirehoseCredentials,
+  hasAthenaCredentials,
   getSESCredentials,
   getS3Credentials,
   getSqsCredentials,
@@ -82,6 +84,40 @@ describe('credentials', () => {
       expect(getSESCredentials()).toEqual({
         accessKeyId: 'ses-akid',
         secretAccessKey: 'ses-secret',
+      })
+    })
+
+    it('hasAthenaCredentials ignores missing and whitespace-only values', () => {
+      setEnv('ATHENA_AWS_ACCESS_KEY_ID', ' ')
+      setEnv('ATHENA_AWS_SECRET_ACCESS_KEY', '\n\t')
+      setEnv('AWS_ACCESS_KEY_ID', undefined)
+      setEnv('AWS_SECRET_ACCESS_KEY', undefined)
+
+      expect(hasAthenaCredentials()).toBe(false)
+      expect(() => getAthenaCredentials()).toThrow('Missing Athena credentials')
+    })
+
+    it('getAthenaCredentials prefers Athena-specific credentials over shared AWS credentials', () => {
+      setEnv('ATHENA_AWS_ACCESS_KEY_ID', ' athena-akid ')
+      setEnv('ATHENA_AWS_SECRET_ACCESS_KEY', 'athena-secret')
+      setEnv('AWS_ACCESS_KEY_ID', 'fallback-akid')
+      setEnv('AWS_SECRET_ACCESS_KEY', 'fallback-secret')
+
+      expect(getAthenaCredentials()).toEqual({
+        accessKeyId: 'athena-akid',
+        secretAccessKey: 'athena-secret',
+      })
+    })
+
+    it('getAthenaCredentials falls back to shared AWS credentials with their session token', () => {
+      setEnv('AWS_ACCESS_KEY_ID', 'sts-akid')
+      setEnv('AWS_SECRET_ACCESS_KEY', 'sts-secret')
+      setEnv('AWS_SESSION_TOKEN', 'sts-session-token')
+
+      expect(getAthenaCredentials()).toEqual({
+        accessKeyId: 'sts-akid',
+        secretAccessKey: 'sts-secret',
+        sessionToken: 'sts-session-token',
       })
     })
 

@@ -1,5 +1,6 @@
 {
   "analytics": {
+    "computed_at": "2026-06-29T12:00:00.000Z",
     "conversion_funnel": {
       "total_clicks": 4,
       "total_signups": 2,
@@ -22,6 +23,7 @@
         "item_type": "link"
       }
     ],
+    "status": "ready",
     "total_clicks": 4,
     "total_visits": 12,
     "unique_visitors": 9,

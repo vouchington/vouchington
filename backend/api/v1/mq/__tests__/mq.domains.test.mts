@@ -75,6 +75,7 @@ describe('background queue domain routes', () => {
         'hostname-blocking',
         'image-deletion',
         'imports',
+        'landing-page-analytics',
         'moderation-signals',
         'notifications',
         'oauth-authorization-exchange',

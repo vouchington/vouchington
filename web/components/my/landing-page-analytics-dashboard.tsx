@@ -8,6 +8,7 @@ import { AnalyticsUtmBreakdownChart } from './analytics-utm-breakdown-chart'
 import { AnalyticsConversionFunnel } from './analytics-conversion-funnel'
 import { AnalyticsItemClicksTable } from './analytics-item-clicks-table'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { AnalyticsPendingNotice } from './analytics-pending-notice'
 
 interface Props {
   analytics: LandingPageAnalytics
@@ -33,6 +34,8 @@ export function LandingPageAnalyticsDashboard({ analytics, items }: Props) {
       <h1 className='text-2xl font-bold'>
         {t('extracted.my.landingPageAnalyticsDashboard.analytics_94c116ee')}
       </h1>
+
+      {analytics.status === 'pending' && <AnalyticsPendingNotice />}
 
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
         <StatCard
