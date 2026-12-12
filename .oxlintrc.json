@@ -1302,8 +1302,8 @@
       "rules": { "no-mistakes/no-object-assign-error": "error" }
     },
     {
-      "files": ["backend/**/*.mts"],
-      "excludeFiles": ["backend/**/*.test.mts", "backend/**/__tests__/**"],
+      "files": ["**/backend/**/*.mts"],
+      "excludeFiles": ["**/backend/**/*.test.mts", "**/backend/**/__tests__/**"],
       "rules": {
         "no-mistakes/pagination-no-exact-limit-has-next": [
           "error",

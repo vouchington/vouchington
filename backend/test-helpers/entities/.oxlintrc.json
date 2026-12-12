@@ -23,6 +23,11 @@
   // because their globs are evaluated relative to this config's directory. Keep the backend
   // transaction guards and test-helper relaxations value-equal with their root overrides.
   "rules": {
+    // Repeats the root backend pagination override (nested configs lose it).
+    "no-mistakes/pagination-no-exact-limit-has-next": [
+      "error",
+      { "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"] }
+    ],
     "no-mistakes/postgres-no-nonliteral-sql-registry-key": [
       "error",
       { "importSpecifier": "@data-stores/psql" }
@@ -73,16 +78,6 @@
       "files": ["**/*.{ts,mts,tsx}"],
       "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
       "rules": { "no-mistakes/no-object-assign-error": "error" }
-    },
-    {
-      "files": ["**/*.mts"],
-      "excludeFiles": ["**/*.test.mts", "**/__tests__/**"],
-      "rules": {
-        "no-mistakes/pagination-no-exact-limit-has-next": [
-          "error",
-          { "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"] }
-        ]
-      }
     },
     {
       // oxc/no-barrel-file inline suppressions don't take effect here: the rule anchors its
