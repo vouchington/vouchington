@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { createEmbedding } from './single/request.mts'
-import { getVertexAccessToken } from './vertex.mts'
+import { getVertexAccessToken } from '@modules/vertex'
 
 describe('Vertex authentication and model response failures', () => {
   it('keeps rejected federation exchanges retryable and caches only a usable impersonated token', async () => {

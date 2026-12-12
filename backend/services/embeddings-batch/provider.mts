@@ -1,4 +1,4 @@
-import { requireVertexEnvironment, VERTEX_API_BASE_URL } from '@services/embeddings/vertex'
+import { requireVertexEnvironment, VERTEX_API_BASE_URL } from '@modules/vertex'
 import { GEMINI_EMBEDDING_2_MODEL_ID } from '@services/embeddings/config'
 import { googleRequest } from './google-http.mts'
 

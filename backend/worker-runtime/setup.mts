@@ -10,7 +10,7 @@ import {
   sweepBookmarkBloomFiltersMissingTtl,
 } from '@services/bloom-filter-maintenance'
 import onError from '@modules/on-error'
-import { assertVertexEnvironment } from '@services/embeddings/vertex'
+import { assertVertexEnvironment } from '@modules/vertex'
 import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 
 export async function setup(): Promise<void> {

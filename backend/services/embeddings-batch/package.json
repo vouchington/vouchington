@@ -29,6 +29,7 @@
     "@modules/on-error": "workspace:^",
     "@modules/pagination": "workspace:^",
     "@modules/utils": "workspace:^",
+    "@modules/vertex": "workspace:^",
     "@queues/gemini-embeddings-batch": "workspace:^",
     "@services/communities": "workspace:^",
     "@services/crawl-chunks": "workspace:^",
