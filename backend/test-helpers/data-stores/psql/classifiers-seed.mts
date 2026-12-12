@@ -29,12 +29,14 @@ export async function getLocalClassifierBySlug(slug: string): Promise<{
 
 export async function listLocalActiveClassifierPromptVersions(
   classifierId: string,
-): Promise<{ id: string; model_name: string }[]> {
+): Promise<{ id: string; model_class: string; model_version: string | null; prompt: string }[]> {
   const { rows } = await write<{
     id: string
-    model_name: string
+    prompt: string
+    model_version: string | null
+    model_class: string
   }>(sql`/* listLocalActiveClassifierPromptVersions */
-    SELECT id, model_name FROM classifier_prompt_versions
+    SELECT id, prompt, model_class, model_version FROM classifier_prompt_versions
     WHERE classifier_id = ${classifierId}
       AND activated_at IS NOT NULL AND deactivated_at IS NULL
   `)
@@ -61,7 +63,7 @@ type LocalClassifierSeedFacts = {
   stored_candidates: number
   active_prompts: number
   prompt: string | null
-  model_provider: string | null
+  model_version: string | null
   default_lower_threshold: string | null
   default_upper_threshold: string | null
   created_by_username: string | null
@@ -78,7 +80,7 @@ export async function getLocalClassifierSeedFacts(slug: string): Promise<LocalCl
       (SELECT COUNT(*)::int FROM classifier_prompt_versions active
         WHERE active.classifier_id = classifier.id AND active.activated_at IS NOT NULL
           AND active.deactivated_at IS NULL AND active.deleted_at IS NULL) AS active_prompts,
-      prompt.prompt, prompt.model_provider,
+      prompt.prompt, prompt.model_version,
       prompt.default_lower_threshold::text, prompt.default_upper_threshold::text,
       actor.username AS created_by_username
     FROM classifiers classifier

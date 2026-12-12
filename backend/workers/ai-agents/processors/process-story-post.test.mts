@@ -16,7 +16,10 @@ import {
 } from '@voucha/test-helpers'
 import { createTestRssFeed } from '@voucha/test-helpers/rss-feed-create'
 import { upsertSystemUser } from '@services/users/system-users'
+import { readStoryPostGeneration } from '@voucha/test-helpers/entities/post-stories'
+import { getActiveAgentPrompt } from '@services/classifiers/agent-prompt'
 import { prepareStoryPost } from '@services/stories/story-posts'
+import { updateStoryPostAgentResult } from '@services/posts/update-story-post-agent-result'
 import { getPostByAny } from '@services/posts/get'
 import { wouldStoryPostCallOpenAI, processStoryPost } from './process-story-post.mts'
 import type { StoryPostJobData } from '@queues/ai-agents/types'
@@ -87,6 +90,38 @@ describe('process-story-post', () => {
 
     const updated = await getPostByAny(result.post.id)
     expect(updated?.ai_summary_markdown).toBe('Agent summary.')
+    const version = await getActiveAgentPrompt('story-post')
+    expect(callStoryPostAgentSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ id: story.id }),
+      expect.any(Array),
+      { ...version, postId: result.post.id },
+    )
+    await expect(readStoryPostGeneration(result.post.id)).resolves.toEqual({
+      prompt_version_id: version.promptVersionId,
+      resolved_model: version.selection.model,
+    })
+  })
+
+  it('keeps a newer summary and its generation when a stale recovery arrives', async () => {
+    const { story, testUser } = await makeStoryWithItem()
+    const prepared = await prepareStoryPost(story.id, testUser)
+    await prepared.finalize()
+    const postId = prepared.response.post.id
+    const version = await getActiveAgentPrompt('story-post')
+    await updateStoryPostAgentResult(postId, '', 'New summary', {
+      promptVersionId: version.promptVersionId,
+      resolvedModel: version.selection.model,
+    })
+
+    await updateStoryPostAgentResult(postId, '', 'Previous summary', 'recover')
+
+    await expect(getPostByAny(postId)).resolves.toMatchObject({
+      ai_summary_markdown: 'New summary',
+    })
+    await expect(readStoryPostGeneration(postId)).resolves.toEqual({
+      prompt_version_id: version.promptVersionId,
+      resolved_model: version.selection.model,
+    })
   })
 
   it('processStoryPost — does not call agent if ai_summary_markdown already set', async () => {

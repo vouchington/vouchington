@@ -146,10 +146,10 @@ export async function supersedeActivePromptVersion(
   const { rows } = await transaction<{ id: string }>(sql`
     /* activateClassifierFixtureReplacementPrompt */
     INSERT INTO classifier_prompt_versions (
-      classifier_id, prompt, model_name, model_provider,
+      classifier_id, prompt, model_class, model_version,
       default_lower_threshold, default_upper_threshold, activated_at
     ) VALUES (
-      ${classifierId}, 'Classify the subject again.', 'typesafe/jev-1.14', 'typesafe',
+      ${classifierId}, 'Classify the subject again.', 'openai/luna', NULL,
       ${defaults.lower}, ${defaults.upper}, CURRENT_TIMESTAMP
     ) RETURNING id
   `)

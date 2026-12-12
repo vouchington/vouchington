@@ -1,8 +1,5 @@
-import type {
-  ClassifierCandidateKind,
-  ClassifierModelProvider,
-  ClassifierPrimitive,
-} from '@voucha/types'
+import type { ModelProvider } from '@modules/model-providers/types'
+import type { ClassifierCandidateKind, ClassifierPrimitive } from '@voucha/types'
 
 /** One immutable revision of a candidate's threshold override for one prompt version. */
 export type ClassifierThresholdRevision = {
@@ -31,7 +28,7 @@ export type StaffClassifierSummary = {
   active_prompt_version: {
     id: string
     model_name: string
-    model_provider: ClassifierModelProvider
+    model_provider: ModelProvider
     default_lower_threshold: number
     default_upper_threshold: number
     activated_at: Date | null

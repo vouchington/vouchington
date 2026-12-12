@@ -1,6 +1,5 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import type { ClassifierModelProvider } from '@voucha/types'
 
 type ToggleRow = { slug: string; enabled_at: Date | null; disabled_at: Date | null }
 
@@ -52,8 +51,8 @@ export type CurrentPostClassifierRemoteRow = {
   classifier_id: string
   prompt_version_id: string
   prompt: string
-  model_name: string
-  model_provider: ClassifierModelProvider
+  model_class: string
+  model_version: string | null
   candidate_id: string
   topic_id: string
   topic_slug: string
@@ -69,7 +68,7 @@ export async function getCurrentPostClassifierRemoteRows(
   const { rows } = await query<CurrentPostClassifierRemoteRow>(sql`
     /* getCurrentPostClassifierRemoteRows */
     SELECT classifier.id AS classifier_id, prompt.id AS prompt_version_id,
-      prompt.prompt, prompt.model_name, prompt.model_provider,
+      prompt.prompt, prompt.model_class, prompt.model_version,
       candidate.id AS candidate_id, topic.id AS topic_id, topic.slug AS topic_slug,
       threshold.id AS threshold_id,
       COALESCE(threshold.lower_threshold_override, prompt.default_lower_threshold)::float8 AS lower,

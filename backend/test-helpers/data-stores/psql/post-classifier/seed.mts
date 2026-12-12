@@ -1,9 +1,5 @@
 import { write } from '@data-stores/psql'
-import {
-  POST_CLASSIFIER_MODEL_NAME,
-  POST_CLASSIFIER_MODEL_PROVIDER,
-  POST_CLASSIFIER_REMOTE_QUESTIONS,
-} from '@voucha/types/entities/post-classifier'
+import { POST_CLASSIFIER_REMOTE_QUESTIONS } from '@voucha/types/entities/post-classifier'
 import sql from 'sql-template-strings'
 
 type CandidateRow = {
@@ -19,13 +15,13 @@ export async function getPostClassifierSeedState() {
     classifier_slug: string
     prompt_id: string
     prompt: string
-    model_name: string
+    model_class: string
     activated_at: Date | null
     deactivated_at: Date | null
     deleted_at: Date | null
   }>(sql`/* getPostClassifierSeedPromptState */
     SELECT classifier.slug AS classifier_slug, prompt.id AS prompt_id,
-      prompt.prompt, prompt.model_name, prompt.activated_at,
+      prompt.prompt, prompt.model_class, prompt.activated_at,
       prompt.deactivated_at, prompt.deleted_at
     FROM classifiers classifier
     JOIN classifier_prompt_versions prompt ON prompt.classifier_id = classifier.id
@@ -60,7 +56,7 @@ export async function getPostClassifierSeedState() {
       .filter(row => row.deactivated_at !== null)
       .map(row => row.prompt_id),
     prompt: active[0]?.prompt ?? null,
-    modelName: active[0]?.model_name ?? null,
+    modelClass: active[0]?.model_class ?? null,
     candidates: candidateRows
       .toSorted((a, b) => order.indexOf(a.topic_slug) - order.indexOf(b.topic_slug))
       .map(row => ({
@@ -97,8 +93,7 @@ export async function replacePostClassifierThreshold(
 
 export async function rotatePostClassifierPrompt(
   nextPrompt: string,
-  modelName: string = POST_CLASSIFIER_MODEL_NAME,
-  modelProvider: 'openai' | 'typesafe' = POST_CLASSIFIER_MODEL_PROVIDER,
+  modelVersion: string | null = '6',
 ): Promise<void> {
   await write(sql`/* deactivatePostClassifierPromptForTest */
     UPDATE classifier_prompt_versions SET deactivated_at = CURRENT_TIMESTAMP
@@ -107,10 +102,10 @@ export async function rotatePostClassifierPrompt(
   `)
   await write(sql`/* rotatePostClassifierPromptForTest */
     INSERT INTO classifier_prompt_versions (
-      classifier_id, prompt, model_name, model_provider,
+      classifier_id, prompt, model_class, model_version,
       default_lower_threshold, default_upper_threshold, activated_at
     )
-    SELECT classifier.id, ${nextPrompt}, ${modelName}, ${modelProvider}::classifier_model_providers,
+    SELECT classifier.id, ${nextPrompt}, 'openai/luna', ${modelVersion},
       0.2500, 0.7500, CURRENT_TIMESTAMP
     FROM classifiers classifier WHERE classifier.slug = 'post-classifier'
   `)

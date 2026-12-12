@@ -12,7 +12,7 @@ describe('summarizeClassifierEfficiency for an agent classifier (deterministic f
       classifier: 'autotagger-agent',
       primitive: 'agent',
       batchId: null,
-      promptVersionId: null,
+      promptVersionId: 'agent-prompt',
       provider: 'anthropic',
       model: 'claude-haiku-5-5',
       providerCalls: 3,

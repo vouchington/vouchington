@@ -4,6 +4,15 @@ import type { ClassifierFixtureData } from './classifier-fixture-data.mts'
 
 export function buildClassifierThresholdFixtureOperations(data: ClassifierFixtureData) {
   return {
+    rejectUnpricedPrompt: () =>
+      write(sql`/* rejectUnpricedPrompt */
+        INSERT INTO classifier_prompt_versions (
+          classifier_id, prompt, model_class, model_version, default_lower_threshold, default_upper_threshold
+        ) VALUES (${data.classifierId}, 'Test pin', 'openai/luna', '999', 0, 1)`),
+    rejectPromptModelMutation: () =>
+      write(sql`/* rejectPromptModelMutation */
+        UPDATE classifier_prompt_versions SET model_version = NULL
+        WHERE id = ${data.promptVersionId}`),
     rejectInvalidInheritedThreshold: () =>
       write(sql`/* rejectClassifierFixtureInvalidInheritedThreshold */
         INSERT INTO classifier_candidate_thresholds (

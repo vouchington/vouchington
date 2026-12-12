@@ -27,9 +27,14 @@ type RemoteCandidate = {
   upper: number
 }
 
-type RemotePlanBase = {
-  classifierId: string
+type RunPrompt = {
   promptVersionId: string
+  resolvedProvider: string
+  resolvedModel: string
+}
+
+type RemotePlanBase = RunPrompt & {
+  classifierId: string
   /** The scope of the run's decision batch; every remote input and persisted result must carry it. */
   scope: ClassifierDecisionScope
 }
@@ -80,7 +85,7 @@ export type ResolvedClassifierRun<C> = {
    * or probability): the agent's answer is the adapter's local outcome, and its provider attempts
    * are reserved and capped like any other run's. Mutually exclusive with `remote`.
    */
-  agent?: { candidateKind: 'topic' }
+  agent?: RunPrompt & { candidateKind: 'topic'; prompt: string }
 }
 
 /** The subject's current content, read under the subject's own lock. */

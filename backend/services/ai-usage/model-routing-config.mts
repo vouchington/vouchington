@@ -26,7 +26,7 @@ const defaultFields: Record<string, string> = Object.fromEntries(
 )
 
 /**
- * Which provider and model each model-backed service runs on. OpenAI calls use the OpenAI API.
+ * Provider and model for services without versioned prompts. OpenAI calls use the OpenAI API.
  * A DynamicConfig so an operator can switch a service (for example away from Anthropic when its
  * credits run out) without a deploy. The worker or request handler reads a service's setting and
  * passes it to the agent; agents have no hidden default.

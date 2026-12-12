@@ -1,10 +1,9 @@
 # Structured decisions
 
 `@modules/structured-decisions` is the provider-neutral boundary for native Noul, Choice, and Score
-decisions. OpenAI Decisions (`gpt-6-luna`) is the provider seeded classifiers use. Direct TypeSafe
-System One remains a transport, and it has no deployed API key, so a classifier reconfigured to it
-fails before a request. Later classifier work owns candidate selection, persistence, thresholding, and
-side effects; this module owns only a strict remote call and normalized result.
+decisions. Seeded classifiers use OpenAI Decisions. The client also supports Direct TypeSafe
+System One. Classifiers own candidate selection, persistence, thresholds and side effects.
+The client validates the remote call and normalizes its result.
 
 ```mermaid
 flowchart LR
@@ -16,22 +15,16 @@ flowchart LR
   Decode --> Result[Typed results, native answers, and raw envelope]
 ```
 
-Callers explicitly select one transport, and each classifier entry point takes the same
-`{ provider, model }` shape as the model-backed agents: `provider` is the transport (`openai`
-or `typesafe`) and `model` is the decision model, both read from the classifier row,
-which stays their single source because its thresholds are calibrated per model
-(`StructuredDecisionModelSelection`). Switching providers is a configuration change, never a
-runtime failover: answering with Jev after an OpenAI failure would apply thresholds calibrated for
-another model. The seeded thresholds were calibrated against Jev and carry over until they are
-recalibrated for `gpt-6-luna`. OpenAI offers no flex tier for Decisions, so requests run at
-Standard; Decisions bills input only, so the ledger records its output tokens as zero. The
-client makes exactly one attempt per call and never
-retries; optional `beforeAttempt`/`onBilledResponse` hooks let a caller
-record billed usage and enforce a spend cap without this module ever importing a billing service
-itself. `@agents/_shared/structured-decision-billing-hooks.mts` owns that reusable composition for
-agent callers; `@agents/post-classifier` uses the provider and model of the active classifier prompt
-version row in the post-classifier worker for remote candidate sets. Local-only post-classifier work makes no provider
-wired into a queue dispatch. Every returned answer must
+Callers pass a concrete `{ provider, model }` to each classifier entry point. The active prompt
+version determines the selection. A provider failure cannot trigger a switch to another model
+because the decision thresholds are calibrated for a specific model. The seeded thresholds
+were calibrated against Jev and carry over until recalibrated for OpenAI Decisions.
+
+OpenAI Decisions runs at Standard and bills input only, so the ledger records zero output tokens.
+The client makes one attempt per call. The
+[billing hooks](../../../backend/agents/_shared/structured-decision-billing-hooks.mts) enforce
+the spend cap and record billed responses outside the client. Local-only post classification
+makes no provider call. Every returned answer must
 match one requested ID and primitive, use valid probabilities, and completely cover the request.
 Partial, malformed, duplicate, unknown, and non-normalized results reject as a whole.
 Each normalized answer also retains its validated native provider fragment so the classifier layer
@@ -39,10 +32,20 @@ can persist one auditable response per candidate without copying the entire resp
 
 ## Classifier persistence
 
-Classifier configuration is deliberately independent of `agents`: a classifier fixes its primitive
-and candidate kind, while immutable prompt versions record the provider/model and instruction
-revision used for a decision. A stored candidate has one concrete `topic_id` or `story_id`; generic
-call code chooses the entity type rather than storing a polymorphic identifier.
+A classifier fixes the primitive and candidate kind. Publish a new prompt version to change
+its instructions, model class or optional model version. A blank version tracks the newest
+priced release in the family. The
+[model resolver](../../../backend/modules/model-providers/prompt-model.mts) rejects a selection
+with no matching priced release.
+
+A run pins the prompt version, provider and concrete model when it reserves work. That keeps
+usage reports reproducible even when the same prompt version resolves to a newer model later.
+The autotagger agent shares this run identity across its turns. It has no decision batch
+because it returns topic IDs directly. Story-post generation also reads its active prompt
+version and records that version and resolved model on its usage.
+
+A stored candidate has one concrete `topic_id` or `story_id`. Generic call code chooses the entity
+type rather than storing a polymorphic identifier.
 
 A decision batch records one classified post or RSS item, prompt version, and global/community
 scope. A caller may reserve its UUIDv7 batch and stored-candidate snapshots before the provider

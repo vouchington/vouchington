@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { calcCostMicrounits } from '@voucha/test-helpers/agents/calc-cost-microunits'
 import { generateToolTurn } from '@modules/model-providers/tool-turn'
 import type { ToolTurnRequest } from '@vouchington/ai/providers'
-import { TEST_MODEL_SELECTION } from '@voucha/test-helpers/agents/model-call-result'
+import { getActiveAgentPrompt } from '@services/classifiers/agent-prompt'
+import { AUTOTAGGER_AGENT_SLUG } from '@voucha/types/entities/autotagger-agent'
 import { autotaggerGoldenFixtures } from '@voucha/test-helpers/classifier-golden-fixtures'
 import {
   unexpectedClassifierGoldenBand,
@@ -26,18 +27,24 @@ type FixtureOutcome = {
   candidates: { name: string; mismatch: string | null }[]
 }
 
-async function runFixture(fixture: ClassifierGoldenFixture): Promise<FixtureOutcome> {
+async function runFixture(
+  fixture: ClassifierGoldenFixture,
+  active: Awaited<ReturnType<typeof getActiveAgentPrompt>>,
+): Promise<FixtureOutcome> {
   const { candidates, candidateIds, input, tools } = await prepareAutotaggerAgentFixture(fixture)
   let costMicrounits = 0
   const billedTurn = async (request: ToolTurnRequest) => {
     // No retry: a manual eval surfaces a stalled turn by naming its fixture.
     const turn = await callWithDeadline(fixture.id, TURN_DEADLINE_MS, signal =>
-      generateToolTurn(TEST_MODEL_SELECTION, request, { signal }),
+      generateToolTurn(active.selection, request, { signal }),
     )
-    costMicrounits += calcCostMicrounits('anthropic', turn.model, turn.serviceTier, turn.usage) ?? 0
+    costMicrounits +=
+      calcCostMicrounits(active.selection.provider, turn.model, turn.serviceTier, turn.usage) ?? 0
     return turn
   }
   const result = await runAutotaggerAgentLoop({
+    prompt: active.prompt,
+    promptVersionId: active.promptVersionId,
     input,
     tools,
     candidateIds,
@@ -70,14 +77,19 @@ async function runFixture(fixture: ClassifierGoldenFixture): Promise<FixtureOutc
 
 // A dispatch-only eval (`backend-evals-anthropic`) of real Anthropic calls; it never runs in CI. The
 // credentialed smoke test is autotagger-agent.anthropic.test.mts.
-describe('autotagger agent golden regression set on Anthropic Haiku 5.5', () => {
+describe('autotagger agent golden regression set on Anthropic', () => {
   // no-mistakes-timeout-reason: live Anthropic fixture response latency
-  it('reports the candidates the synthetic fixtures expect and no others', async () => {
+  it('reports the candidates the synthetic fixtures expect and no others', async ({ annotate }) => {
+    const active = await getActiveAgentPrompt(AUTOTAGGER_AGENT_SLUG)
+    // JUnit keeps these as run properties, including when a fixture fails.
+    await annotate(active.promptVersionId, 'prompt_version_id')
+    await annotate(active.selection.model, 'resolved_model')
+    expect(active.selection.provider).toBe('anthropic')
     const outcomes: FixtureOutcome[] = []
     // A few at a time: the SDK does not retry, so a burst of requests could trip a rate limit.
     for (let start = 0; start < autotaggerGoldenFixtures.length; start += CONCURRENT_FIXTURES) {
       const chunk = autotaggerGoldenFixtures.slice(start, start + CONCURRENT_FIXTURES)
-      outcomes.push(...(await Promise.all(chunk.map(runFixture))))
+      outcomes.push(...(await Promise.all(chunk.map(fixture => runFixture(fixture, active)))))
     }
 
     expect(outcomes.map(outcome => outcome.ended)).toEqual(outcomes.map(() => 'submitted'))

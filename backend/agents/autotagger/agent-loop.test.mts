@@ -26,6 +26,8 @@ function run(
     Promise.resolve((options.hits ?? []).map(hit => ({ ...hit, slug: hit.name }))),
   )
   const result = runAutotaggerAgentLoop({
+    prompt: 'Choose topics.',
+    promptVersionId: 'test-version',
     input: 'content',
     tools: buildAutotaggerAgentTools(CANDIDATES),
     candidateIds: CANDIDATES,
@@ -64,6 +66,12 @@ describe('runAutotaggerAgentLoop', () => {
       toolCalls: 1,
     })
     expect(searchTopics).toHaveBeenCalledWith('rust')
+    for (const request of requests) {
+      expect(request).toMatchObject({
+        instructions: 'Choose topics.',
+        promptCacheKey: 'test-version',
+      })
+    }
     const lastTurn = requests[1]!.messages.at(-1)!
     expect(lastTurn).toMatchObject({ role: 'tool', results: [{ isError: false }] })
     expect(JSON.stringify(lastTurn)).toContain('\\"candidate\\":true')
@@ -202,6 +210,8 @@ describe('runAutotaggerAgentLoop', () => {
 
     await expect(
       runAutotaggerAgentLoop({
+        prompt: 'Choose topics.',
+        promptVersionId: 'test-version',
         input: 'content',
         tools: buildAutotaggerAgentTools(CANDIDATES),
         candidateIds: CANDIDATES,
@@ -218,6 +228,8 @@ describe('runAutotaggerAgentLoop', () => {
   it('propagates a failed turn without swallowing it', async () => {
     await expect(
       runAutotaggerAgentLoop({
+        prompt: 'Choose topics.',
+        promptVersionId: 'test-version',
         input: 'content',
         tools: [],
         candidateIds: CANDIDATES,

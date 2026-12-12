@@ -303,6 +303,9 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7))
     devDependencies:
+      '@services/classifiers':
+        specifier: workspace:^
+        version: link:../../services/classifiers
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -689,6 +692,9 @@ importers:
         specifier: ^7.66.0
         version: 7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7)
     devDependencies:
+      '@services/classifiers':
+        specifier: workspace:^
+        version: link:../../services/classifiers
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -4620,6 +4626,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@modules/model-providers':
+        specifier: workspace:^
+        version: link:../../modules/model-providers
       '@services/classifier-runs':
         specifier: workspace:^
         version: link:../classifier-runs
@@ -5024,6 +5033,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@modules/model-providers':
+        specifier: workspace:^
+        version: link:../../modules/model-providers
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -9741,6 +9753,9 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
+      '@modules/model-providers':
+        specifier: workspace:^
+        version: link:../../modules/model-providers
       '@services/classifier-runs':
         specifier: workspace:^
         version: link:../classifier-runs
@@ -13488,6 +13503,9 @@ importers:
       '@services/classifier-runs':
         specifier: workspace:^
         version: link:../../services/classifier-runs
+      '@services/classifiers':
+        specifier: workspace:^
+        version: link:../../services/classifiers
       '@services/communities':
         specifier: workspace:^
         version: link:../../services/communities

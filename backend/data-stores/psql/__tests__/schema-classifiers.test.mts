@@ -19,8 +19,13 @@ describe('classifier schema constraints', () => {
     await expect(fixture.rejectDuplicateCandidate()).rejects.toMatchObject({ code: '23505' })
   })
 
-  it('enforces inherited threshold pairs and immutable prompt content', async () => {
+  it('enforces priced, immutable prompt versions and valid thresholds', async () => {
     const fixture = await createClassifierFixture()
+    await expect(fixture.rejectUnpricedPrompt()).rejects.toMatchObject({
+      code: '23514',
+      constraint: 'chk_classifier_prompt_versions__priced_model',
+    })
+    await expect(fixture.rejectPromptModelMutation()).rejects.toMatchObject({ code: '23514' })
 
     await expect(fixture.rejectInvalidInheritedThreshold()).rejects.toMatchObject({ code: '23514' })
     await expect(fixture.rejectDefaultThresholdUpdate()).rejects.toMatchObject({ code: '23514' })

@@ -1,3 +1,4 @@
+import { resolveDecisionModel } from '@modules/model-providers/prompt-model'
 import { createHash } from 'node:crypto'
 import { write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -36,8 +37,8 @@ function checkedRemoteRows(
         row.classifier_id !== first.classifier_id ||
         row.prompt_version_id !== first.prompt_version_id ||
         row.prompt !== first.prompt ||
-        row.model_name !== first.model_name ||
-        row.model_provider !== first.model_provider,
+        row.model_class !== first.model_class ||
+        row.model_version !== first.model_version,
     )
   ) {
     throw new Error('post classifier prompt changed while resolving candidates')
@@ -95,8 +96,7 @@ export async function resolvePostClassifierConfiguration(
       classifierId: first.classifier_id,
       promptVersionId: first.prompt_version_id,
       prompt: first.prompt,
-      modelName: first.model_name,
-      modelProvider: first.model_provider,
+      ...resolveDecisionModel(first.model_class, first.model_version),
       questions: remoteQuestions.map(question => {
         const row = bySlug.get(question.topicSlug)!
         return {

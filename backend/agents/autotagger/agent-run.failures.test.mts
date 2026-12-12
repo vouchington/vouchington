@@ -4,10 +4,7 @@ import { ModelProviderError } from '@vouchington/ai/providers'
 import { SpendCapBreachError, spendCapConfig } from '@services/ai-usage'
 import { refreshDailyAiCostTotalMicrounits } from '@services/ai-usage/daily-total'
 import { createAutotaggerAgentRunAdapter } from '@services/autotagger'
-import {
-  makeToolTurnResult,
-  TEST_MODEL_SELECTION,
-} from '@voucha/test-helpers/agents/model-call-result'
+import { makeToolTurnResult } from '@voucha/test-helpers/agents/model-call-result'
 import {
   AUTOTAGGER_AGENT_SLUG,
   claimAutotaggerAgentLease,
@@ -36,7 +33,6 @@ async function leasedAgentRun() {
 }
 
 const dependencies = (callTurn: AgentToolTurnCaller) => ({
-  selection: TEST_MODEL_SELECTION,
   callTurn,
   search: () => Promise.resolve([]),
   bounds: { maxTurns: 4, maxToolCalls: 4, maxOutputTokens: 10_000 },
@@ -162,7 +158,12 @@ describe('executeAutotaggerAgentRun failures (real PG)', () => {
     expect(await runFacts(fixture.subject)).toMatchObject({
       terminal_failure_kind: 'invalid-result',
     })
-    expect(await listAiUsageRecordsForClassifierRun(lease.runId)).toHaveLength(1)
+    expect(await listAiUsageRecordsForClassifierRun(lease.runId)).toMatchObject([
+      {
+        prompt_version_id: lease.resolved.configuration.promptVersionId,
+        resolved_model: lease.resolved.configuration.selection.model,
+      },
+    ])
   })
 
   it('stops billing at the run deadline and ends the run for good after a billed turn (D3)', async () => {
@@ -286,10 +287,7 @@ describe('executeAutotaggerAgentRun failures (real PG)', () => {
       )
 
     await expect(
-      executeAutotaggerAgentRun(
-        { adapter, lease, maxAttempts: 3, signal },
-        { selection: TEST_MODEL_SELECTION, callTurn },
-      ),
+      executeAutotaggerAgentRun({ adapter, lease, maxAttempts: 3, signal }, { callTurn }),
     ).resolves.toBe('persisted')
 
     expect(callTurn).toHaveBeenCalledTimes(2)

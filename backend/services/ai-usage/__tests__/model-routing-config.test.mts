@@ -6,7 +6,7 @@ describe('model routing config', () => {
   it('defaults every service to Haiku 5.5', async () => {
     await modelRoutingConfig.waitForInitialization()
 
-    await expect(loadServiceModelSelection('autotagger-agent')).resolves.toEqual({
+    await expect(loadServiceModelSelection('appeal-resolution')).resolves.toEqual({
       provider: 'anthropic',
       model: 'claude-haiku-5-5',
     })
@@ -15,11 +15,11 @@ describe('model routing config', () => {
   it('reads a switched service without a deploy', async () => {
     await modelRoutingConfig.waitForInitialization()
     const restore = overrideDynamicConfigFieldsForTest(modelRoutingConfig, {
-      story_post_provider: 'openai',
-      story_post_model: 'gpt-6-luna',
+      chat_generate_title_provider: 'openai',
+      chat_generate_title_model: 'gpt-6-luna',
     })
     try {
-      await expect(loadServiceModelSelection('story-post')).resolves.toEqual({
+      await expect(loadServiceModelSelection('chat-generate-title')).resolves.toEqual({
         provider: 'openai',
         model: 'gpt-6-luna',
       })

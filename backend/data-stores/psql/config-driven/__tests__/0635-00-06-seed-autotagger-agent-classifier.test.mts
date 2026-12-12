@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { runConfigDrivenStatementsInTransaction } from '@vouchington/postgres'
 import { beginTransaction } from '@voucha/test-helpers'
@@ -23,16 +24,10 @@ describe('0635-00-06-seed-autotagger-agent-classifier SQL shape', () => {
     expect(generated).not.toContain('UPDATE classifiers')
     expect(generated).not.toContain('INSERT INTO agents')
   })
-
-  it('seeds no prompt version, model, provider or threshold', () => {
-    const generated = generateSeedAutotaggerAgentClassifierSQL()
-    expect(generated).not.toContain('classifier_prompt_versions')
-    expect(generated).not.toContain('model_name')
-  })
 })
 
 describe('0635-00-06-seed-autotagger-agent-classifier (real DB)', () => {
-  it('reaches a stable single active classifier with no prompt version across reruns', async () => {
+  it('reaches a stable single active classifier with one prompt version across reruns', async () => {
     const generated = generateSeedAutotaggerAgentClassifierSQL()
     await runConfigDrivenStatementsInTransaction(generated, { beginTransaction })
     await runConfigDrivenStatementsInTransaction(generated, { beginTransaction })
@@ -42,7 +37,16 @@ describe('0635-00-06-seed-autotagger-agent-classifier (real DB)', () => {
     expect(classifier!.activated_at).not.toBeNull()
     expect(classifier!.deactivated_at).toBeNull()
 
-    expect(await listLocalActiveClassifierPromptVersions(classifier!.id)).toHaveLength(0)
+    // Digests of the exact instructions used before the move to Postgres.
+    for (const [slug, digest] of [
+      ['autotagger-agent', '5ec7d6ed065ae98b780e7348ae1554590d088f327f94e890eeb83240ab7457aa'],
+      ['story-post', 'df02e2e3d1b00de8595a3d2edb475d441b7bcad7d89ed6e93cf0b73dcfe642ff'],
+    ] as const) {
+      const owner = await getLocalClassifierBySlug(slug)
+      const versions = await listLocalActiveClassifierPromptVersions(owner!.id)
+      expect(versions).toMatchObject([{ model_class: 'claude/haiku', model_version: '5.5' }])
+      expect(createHash('sha256').update(versions[0]!.prompt).digest('hex')).toBe(digest)
+    }
 
     const user = await getLocalTestUserRawByUsername('autotagger')
     expect(user).not.toBeNull()

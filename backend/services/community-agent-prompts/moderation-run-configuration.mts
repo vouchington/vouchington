@@ -190,6 +190,8 @@ export async function resolveCommunityModerationRunConfiguration(
         : {
             classifierId: configuration.classifierId,
             promptVersionId: configuration.promptVersionId,
+            resolvedProvider: configuration.modelProvider,
+            resolvedModel: configuration.modelName,
             scope: { scopeCategory: 'community_ai', scopeCommunityId: communityId },
             candidateKind: 'community_prompt',
             promptIds: prompts.map(prompt => prompt.id),
