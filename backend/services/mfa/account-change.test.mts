@@ -2,7 +2,10 @@ import { revokeOtherAuthenticatedSessions } from '@services/jwt-session/user-ses
 import { readSessionDeviceAuthority } from '@services/jwt-session/device-authority'
 import { clearTestDeviceAuthority } from '@voucha/test-helpers/entities/device-authority'
 import { describe, expect, it } from 'vitest'
-import { captureTestAccountSecurityEmail } from '@voucha/test-helpers/account-security-email'
+import {
+  captureTestAccountSecurityEmail,
+  countTestAccountSecurityEmailAdmissions,
+} from '@voucha/test-helpers/account-security-email'
 import { v7 } from 'uuid'
 import {
   beginTransaction,
@@ -91,7 +94,7 @@ describe('account settings changes', () => {
     expect(results.filter(result => result.status === 'rejected')).toHaveLength(1)
   })
 
-  it('rolls back the proof, actual primary mutation and other-session revocation together', async () => {
+  it('rolls back an account change without queuing a security email', async () => {
     const user = await createTestUser()
     const actor = await createTestAccountChangeActor(user.id)
     const other = await createTestAccountChangeActor(user.id)
@@ -99,13 +102,19 @@ describe('account settings changes', () => {
     await addVerifiedEmailForUser(user.id, address)
     const token = await createTestAccountChangeProof(user.id, actor.session)
     const failure = new Error('owned change rejected before commit')
-    await expect(
-      withReauthenticatedAccountChange(user.id, actor.session, token, async query => {
-        await setPrimaryEmailAddress(user.id, address, { query })
-        await revokeOtherAuthenticatedSessions(user.id, actor.session.sid, { query })
-        throw failure
-      }),
-    ).rejects.toBe(failure)
+    const notifications = await countTestAccountSecurityEmailAdmissions(
+      user.email_address!,
+      async () => {
+        await expect(
+          withReauthenticatedAccountChange(user.id, actor.session, token, async query => {
+            await setPrimaryEmailAddress(user.id, address, { query })
+            await revokeOtherAuthenticatedSessions(user.id, actor.session.sid, { query })
+            throw failure
+          }),
+        ).rejects.toBe(failure)
+      },
+    )
+    expect(notifications).toBe(0)
     await expect(getPrimaryEmailAddress(user.id)).resolves.toBe(user.email_address)
     await expect(isSessionRevoked(other.session.sid, { userId: user.id })).resolves.toBe(false)
     await expect(consumeTestAccountChangeProof(user.id, actor.session, token)).resolves.toBe(true)
