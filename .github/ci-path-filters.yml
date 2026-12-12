@@ -11,6 +11,7 @@ backend:
   - '.github/workflows/prepare-postgres.yml'
   - '.no-mistakes.yml'
   - '.no-mistakes/rules/**'
+  - 'static-code-analysis/postgres-catalog-counts.json'
   - 'static-code-analysis/repo-file-policy/check-migrated-schema.mts'
   - 'static-code-analysis/repo-file-policy/extra-generated-columns-freshness.mts'
   - 'static-code-analysis/repo-file-policy/migration-table-policy.mts'
