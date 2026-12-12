@@ -55,3 +55,65 @@ describe('buildRssFeedItemSourcesQuery', () => {
     )
   })
 })
+
+describe('RSS feed item source publications', () => {
+  it('captures the UUID-clamped publication time for a future publisher date', async () => {
+    const feed = await insertTestRssFeedDirect({})
+    const suffix = crypto.randomUUID()
+    const [item] = await upsertRssFeedItems(feed.id, [
+      {
+        guid: suffix,
+        isoDate: '2099-01-01T00:00:00.000Z',
+        link: `https://example.com/rss-source-future-${suffix}`,
+        title: 'Future-dated RSS item',
+      },
+    ])
+
+    const source = await getRssFeedItemSourcePublicationForTest(feed.id, item.id)
+
+    expect(source.source_published_at).toEqual(source.uuid_published_at)
+    expect(source.item_published_at).toEqual(source.uuid_published_at)
+  })
+
+  it('keeps an older publisher date and never bumps an existing association', async () => {
+    const feed = await insertTestRssFeedDirect({})
+    const suffix = crypto.randomUUID()
+    const item = {
+      guid: suffix,
+      isoDate: '2020-01-02T03:04:05.000Z',
+      link: `https://example.com/rss-source-immutable-${suffix}`,
+      title: 'Original RSS item',
+    }
+    const [created] = await upsertRssFeedItems(feed.id, [item])
+
+    expect(
+      (await getRssFeedItemSourcePublicationForTest(feed.id, created.id)).source_published_at,
+    ).toEqual(new Date(item.isoDate))
+
+    await upsertRssFeedItems(feed.id, [
+      { ...item, isoDate: '2025-01-02T03:04:05.000Z', title: 'Revised RSS item' },
+    ])
+    const source = await getRssFeedItemSourcePublicationForTest(feed.id, created.id)
+
+    expect(source.item_published_at).toEqual(new Date('2025-01-02T03:04:05.000Z'))
+    expect(source.source_published_at).toEqual(new Date(item.isoDate))
+  })
+
+  it('copies the database publication timestamp without truncating microseconds', async () => {
+    const feed = await insertTestRssFeedDirect({})
+    const suffix = crypto.randomUUID()
+    const [item] = await upsertRssFeedItems(feed.id, [
+      {
+        guid: suffix,
+        isoDate: '2020-01-02T03:04:05.123456Z',
+        link: `https://example.com/rss-source-precision-${suffix}`,
+        title: 'Microsecond RSS item',
+      },
+    ])
+
+    const source = await getRssFeedItemSourcePublicationForTest(feed.id, item.id)
+
+    expect(source.item_published_at_text).toBe('2020-01-02T03:04:05.123456Z')
+    expect(source.source_published_at_text).toBe(source.item_published_at_text)
+  })
+})

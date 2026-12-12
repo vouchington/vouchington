@@ -127,8 +127,6 @@ export const EMBEDDINGS_CAPACITY_SCENARIO_IDS: readonly string[] = [
   'rss-category-source-after-at-cap',
   'topic-merge-alias-move-at-cap',
   'topic-merge-alias-repoint-unlinks-at-cap',
-  'rss-source-publication-backfill-at-cap',
-  'rss-source-publication-backfill-tail-at-cap',
   'notification-rss-hydration-at-cap',
   'rss-mapped-topics-at-cap',
   'top-hashtags-sparse-substring',

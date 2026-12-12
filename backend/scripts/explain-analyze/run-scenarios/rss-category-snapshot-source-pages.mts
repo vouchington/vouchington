@@ -85,8 +85,8 @@ async function seedSourcePages(
   const feedIds = [...head.map(row => row.id), fixture.feedId, tailId]
   await query(
     `/* seedRssCategorySourcePages */ WITH sources AS (
-       INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id)
-       SELECT id, $1 FROM unnest($2::uuid[]) AS feed(id)
+       INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, published_at)
+       SELECT id, $1, now() FROM unnest($2::uuid[]) AS feed(id)
        ON CONFLICT (rss_feed_id, rss_feed_item_id) DO NOTHING
      )
      INSERT INTO rss_feed_item_source_category_snapshots (rss_feed_id, rss_feed_item_id, categories)

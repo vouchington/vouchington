@@ -4,8 +4,8 @@ import sql, { type SQLStatement } from 'sql-template-strings'
 export type RssFeedItemSourcePublicationForTest = {
   item_published_at: Date
   item_published_at_text: string
-  source_published_at: Date | null
-  source_published_at_text: string | null
+  source_published_at: Date
+  source_published_at_text: string
   uuid_published_at: Date
 }
 
@@ -36,46 +36,4 @@ export async function getRssFeedItemSourcePublicationForTest(
     throw new Error(`RSS feed item source not found: ${feedId}/${itemId}`)
   }
   return rows[0]
-}
-
-/** rss_feed_items.published_at is generated. Story pages order this source column. */
-export async function setRssFeedItemSourcePublishedAtForTest(
-  feedId: string,
-  itemId: string,
-  publishedAt: string | null,
-): Promise<void> {
-  await write(sql`/* setRssFeedItemSourcePublishedAtForTest */
-    UPDATE rss_feed_item_sources
-    SET published_at = ${publishedAt}::timestamptz
-    WHERE rss_feed_id = ${feedId}
-      AND rss_feed_item_id = ${itemId}
-  `)
-}
-
-export async function clearRssFeedItemSourcePublicationsForTest(
-  feedId: string,
-  itemIds: string[],
-): Promise<void> {
-  await write(sql`/* clearRssFeedItemSourcePublicationsForTest */
-    UPDATE rss_feed_item_sources
-    SET published_at = NULL
-    WHERE rss_feed_id = ${feedId}
-      AND rss_feed_item_id = ANY(${itemIds}::uuid[])
-  `)
-}
-
-export async function countRssFeedItemSourcePublicationsMissingForTest(
-  feedId: string,
-  itemIds: string[],
-): Promise<bigint> {
-  const { rows } = await write<{
-    count: string
-  }>(sql`/* countRssFeedItemSourcePublicationsMissingForTest */
-    SELECT count(*)::bigint AS count
-    FROM rss_feed_item_sources
-    WHERE rss_feed_id = ${feedId}
-      AND rss_feed_item_id = ANY(${itemIds}::uuid[])
-      AND published_at IS NULL
-  `)
-  return BigInt(rows[0]?.count ?? '0')
 }

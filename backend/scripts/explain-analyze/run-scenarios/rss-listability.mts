@@ -57,13 +57,13 @@ async function seedListability(
   await query(
     `/* seedRssListabilityDisabledSource */ WITH removed AS (
        DELETE FROM rss_feed_item_sources WHERE rss_feed_id = $1 AND rss_feed_item_id = $2
-       RETURNING rss_feed_item_id
+       RETURNING rss_feed_item_id, published_at
      ), disabled_feed AS (
        SELECT id FROM rss_feeds WHERE deleted_at IS NULL AND NOT is_enabled AND id <> $1
          AND hard_delete_requested_at IS NULL ORDER BY id LIMIT 1
      )
-     INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id)
-     SELECT disabled_feed.id, removed.rss_feed_item_id FROM disabled_feed CROSS JOIN removed`,
+     INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, published_at)
+     SELECT disabled_feed.id, removed.rss_feed_item_id, removed.published_at FROM disabled_feed CROSS JOIN removed`,
     [feedId, disabledSourceItem],
   ).then(({ rowCount }) => assert.equal(rowCount, 1))
 }

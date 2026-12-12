@@ -10,7 +10,6 @@ import { runNotificationPushRecoveryCapacityScenario } from './run-scenarios/not
 import { runWebPushSubscriptionCapacityScenario } from './run-scenarios/web-push-subscription-capacity.mts'
 import { runNotificationRssHydrationCapacity } from './run-scenarios/notification-rss-hydration-capacity.mts'
 import { runRssMappedTopicCapacity } from './run-scenarios/rss-mapped-topic-capacity.mts'
-import { runRssSourcePublicationBackfillCapacity } from './run-scenarios/rss-source-publication-backfill-capacity.mts'
 import { runTopicMergeAliasCapacityScenarios } from './run-scenarios/topic-merge-alias-capacity.mts'
 import { runRssHardDeleteCrawlCapacityScenario } from './run-scenarios/rss-hard-delete-crawl-capacity.mts'
 import { runRssItemFilterAndSourcePageScenarios } from './run-scenarios/rss-write-capacity.mts'
@@ -28,7 +27,6 @@ export const CAPACITY_AUDIT_RUNNERS = [
   runNotificationPushRecoveryCapacityScenario,
   runWebPushSubscriptionCapacityScenario,
   runTopicMergeAliasCapacityScenarios,
-  runRssSourcePublicationBackfillCapacity,
   runNotificationRssHydrationCapacity,
   runRssMappedTopicCapacity,
   // These fixtures write rss_feeds, so run them after the existing hydration captures.

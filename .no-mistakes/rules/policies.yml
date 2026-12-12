@@ -71,15 +71,6 @@
           file: backend/services/entity-relation-actions/create.mts,
           callee: 'refreshEntityRelationVoteStatsFromPrimaryWithFallback',
         }
-      # Operator-run one-off backfill: each iteration runs one batch of --batch-size rows (checked by assertRssFeedItemSourcePublicationBackfillBatchSize) and the loop ends when a batch updates 0 rows, throwing if rows remain.
-      - {
-          file: backend/scripts/backfill-rss-feed-item-source-publications.mts,
-          callee: 'backfillRssFeedItemSourcePublications',
-        }
-      - {
-          file: backend/scripts/backfill-rss-feed-item-source-publications.mts,
-          callee: 'hasRssFeedItemSourcesMissingPublication',
-        }
       # The standalone RSS preflight replays a finite three-feed fixture and keeps each feed's
       # production hard-delete transaction; batching would bypass that owned-row cleanup contract.
       - { file: backend/scripts/check-rss-feed-crawl-tiers.mts, callee: 'hardDeleteRssFeedById' }

@@ -1447,18 +1447,6 @@
     "measured": 9237,
     "reason": "Most execution buffers came from Index Scan rss_feed_items_default"
   },
-  "rss-source-publication-backfill-at-cap|1|backfillRssFeedItemSourcePublications:force_custom_plan|force_custom_plan": {
-    "measured": 13557,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_item_sources"
-  },
-  "rss-source-publication-backfill-at-cap|1|backfillRssFeedItemSourcePublications:force_generic_plan|force_generic_plan": {
-    "measured": 15196,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_item_sources"
-  },
-  "rss-source-publication-backfill-tail-at-cap|0|backfillRssFeedItemSourcePublications:force_generic_plan|force_generic_plan": {
-    "measured": 1036,
-    "reason": "Most execution buffers came from CTE Scan"
-  },
   "search-admin-users-email|0|searchAdminUsers:email:force_custom_plan|force_custom_plan": {
     "measured": 1426,
     "reason": "Most execution buffers came from CTE Scan"

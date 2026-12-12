@@ -59,12 +59,12 @@ export async function runNotificationRssSnapshotCapacity(): Promise<void> {
   assert.ok(visibleItem && hiddenItem && orphanItem)
   const sourceIds = [disabled.id, ...enabledFeeds.map(feed => feed.id)]
   await transaction(sql`/* seedExplainRssSnapshotSources */
-    INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, created_at)
+    INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, created_at, published_at)
     SELECT source.id, ${visibleItem.id}::uuid,
-      TIMESTAMPTZ '2025-01-01' + source.ordinal * INTERVAL '1 minute'
+      TIMESTAMPTZ '2025-01-01' + source.ordinal * INTERVAL '1 minute', now()
     FROM unnest(${sourceIds}::uuid[]) WITH ORDINALITY AS source(id, ordinal)
     UNION ALL
-    SELECT ${disabled.id}::uuid, ${hiddenItem.id}::uuid, TIMESTAMPTZ '2025-01-01'`)
+    SELECT ${disabled.id}::uuid, ${hiddenItem.id}::uuid, TIMESTAMPTZ '2025-01-01', now()`)
 
   registerScenarioContract(scenario, {
     allowEmptyResult: true,

@@ -55,10 +55,6 @@ export const backgroundWorkRegistryEntries5 = {
       category_backfill_batch_size: 'Category backfill batch size for rss feed items processing.',
       backfill_invalidation_chunk_size:
         'Backfill invalidation chunk size for rss feed items processing.',
-      source_publication_backfill_max_batch_size:
-        'Maximum rows accepted by a source publication backfill page.',
-      source_publication_backfill_batch_size:
-        'Source publication backfill batch size for rss feed items processing.',
       category_invalidation_chunk_size:
         'Category invalidation chunk size for rss feed items processing.',
       category_snapshot_reconciliation_batch_size:
