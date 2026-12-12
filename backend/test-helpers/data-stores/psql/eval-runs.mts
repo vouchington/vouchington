@@ -20,3 +20,7 @@ export function editEvalVerdict(caseId: string) {
     [caseId],
   )
 }
+
+export function removeEvalSet(evalSetId: string) {
+  return write('/* removeEvalSet */ DELETE FROM eval_sets WHERE id = $1', [evalSetId])
+}

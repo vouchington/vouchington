@@ -2,7 +2,7 @@ import { beginTransaction, write } from '@data-stores/psql'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import assert from 'http-assert'
 import { authorizeEvalSet } from './authorization.mts'
-import { getEvalConfig } from './config.mts'
+import { evalLimits, getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 
 import type { Run, Attempt } from './run-types.mts'
@@ -75,12 +75,14 @@ export async function recordEvalRun(currentUserId: string, run: Run, attempts: A
     assert(rowCount === attempts.length, 400, 'Ineligible eval case or arm')
     await query(
       `/* retireEvalRuns */
-       DELETE FROM eval_runs WHERE eval_set_id = $1 AND id < (
-         SELECT min(recent.id::text)::uuid FROM (
-           SELECT id FROM eval_runs WHERE eval_set_id = $1 ORDER BY id DESC LIMIT $2
-         ) recent
+       DELETE FROM eval_runs WHERE id IN (
+         SELECT id FROM eval_runs WHERE eval_set_id = $1 AND id < (
+           SELECT min(recent.id::text)::uuid FROM (
+             SELECT id FROM eval_runs WHERE eval_set_id = $1 ORDER BY id DESC LIMIT $2
+           ) recent
+         ) ORDER BY id LIMIT $3
        )`,
-      [run.eval_set_id, runsPerSet],
+      [run.eval_set_id, runsPerSet, evalLimits.runs_per_set.maxValue],
     )
     await query.commit()
     return saved.id

@@ -59473,8 +59473,8 @@
         "fk_eval_attempts__case": {
           "columns": ["eval_set_id", "eval_case_id"],
           "deferrable": false,
-          "definition": "FOREIGN KEY (eval_set_id, eval_case_id) REFERENCES eval_cases(eval_set_id, id)",
-          "onDelete": "NO ACTION",
+          "definition": "FOREIGN KEY (eval_set_id, eval_case_id) REFERENCES eval_cases(eval_set_id, id) ON DELETE CASCADE",
+          "onDelete": "CASCADE",
           "onUpdate": "NO ACTION",
           "referencedColumns": ["eval_set_id", "id"],
           "referencedTable": "eval_cases",
