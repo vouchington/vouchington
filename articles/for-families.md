@@ -27,7 +27,7 @@ The starting point is mapping what your household actually spends:
 | Travel          | Varies                | Points-based travel card  |
 | Everything else | $1,000+               | 2% flat cash-back card    |
 
-Voucha's credit card experiences and comparison reviews help you find the specific cards with the best rates in each category, with real approval odds so you know your chances before you apply.
+Read card reviews on Voucha to compare how other families use their rewards. Open Experiences on a card’s topic page to see what happened when people applied.
 
 ## The Authorized User Move
 
@@ -38,7 +38,7 @@ Adding a partner as an authorized user is one of the most underused household op
 - **Shared rewards** — Both users earn on the same account
 - **Referral bonuses** — One partner refers the other for cards with referral programs
 
-Voucha's experiences track authorized user outcomes — whether authorized user history reported correctly to credit bureaus, whether spending from authorized users counted toward sign-up bonuses — so you can see how this strategy has played out for other households before you try it.
+Look for experiences from households that added an authorized user. Did the account appear on the other person’s credit report? Did their spending count toward the sign-up bonus?
 
 ## A Portfolio That Covers Every Category
 
@@ -56,7 +56,7 @@ Experiences from other households with similar spending help you validate whethe
 
 Big household purchases — appliances, electronics, furniture, vehicles — benefit from the same community data that powers individual decisions on Voucha.
 
-When the household needs a new dishwasher, aggregated reliability data from people who've owned it for two years matters more than a showroom impression. When you're choosing a family vehicle, owner-reported data on real-world fuel costs and repair history helps more than a dealer's pitch.
+When the household needs a new dishwasher, a report from someone who has owned it for two years matters more than a showroom impression. When you're choosing a family vehicle, owner-reported data on real-world fuel costs and repair history helps more than a dealer's pitch.
 
 Both partners can follow the same topics, share experiences, and access the same community intelligence — so you're looking at the same information when you sit down to decide.
 
@@ -76,7 +76,7 @@ Experiences from other households — "This mesh system reliably covers 2,400 sq
 1. **Both partners create accounts** — Each adult gets their own profile and trust history
 2. **Follow each other** — Share your social graph so both of you see the same prioritized content
 3. **Audit your current cards** — List what you have, what each earns, and find the gaps in category coverage
-4. **Check experiences** — Look up approval odds for cards that would fill your portfolio gaps
+4. **Read application experiences** for cards that would fill gaps in your household’s rewards.
 5. **Submit your own data** — Your card application outcomes, ownership experiences, and reviews help other families in similar situations
 6. **Create a landing page** — If either partner shares recommendations with friends, a landing page organizes those referral links in one place
 

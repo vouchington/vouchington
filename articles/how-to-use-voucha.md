@@ -57,30 +57,16 @@ Reviews on Voucha are structurally different from what you'll find elsewhere. Ea
 
 ## Step 6: Understand Experiences
 
-Experiences are the foundation of Voucha. They're structured records that users submit about real-world outcomes — credit card application results, hardware ownership experiences, AI tool usage patterns.
+An experience is a first-hand account of what happened. A review tells you what someone thinks. For example, an applicant might share how long a decision took, then write a review about whether the card is worth its fee.
 
-On any topic page, you'll see aggregates built from these submissions:
-
-- **Credit cards**: Approval rates by credit score range, average credit limits, application method breakdowns
-- **Hardware**: Failure rates by ownership duration, real-world performance metrics, recommendation rates
-- **AI tools**: Usage duration distributions, switch patterns between tools, ratings by use case
-
-These aggregates show confidence intervals based on sample size. Small datasets display wide intervals to signal uncertainty. Topics with fewer submissions than the minimum threshold show "Not enough data yet" rather than misleading statistics.
+Open Experiences on a topic page. The summary counts outcomes such as approvals and denials. It leaves out pending results and counts free-form reports separately. Read the posts for details behind the numbers.
 
 ## Step 7: Submit Your First Experience
 
-Contributing is what makes Voucha work. Every Experience you submit improves the picture for everyone who comes after you.
-
-To submit one:
-
-1. Navigate to the relevant topic page (or create a new post)
-2. Select "Add Experience"
-3. Fill in the structured fields. Required fields vary by category — for a credit card, you'll need the card name, application result, and credit score range at minimum
-4. Add optional fields for richer data (income range, number of recent inquiries, application method)
-5. Include any free-text notes for context
-6. Submit
-
-Your Experience is immediately included in the topic's aggregate calculations. New accounts have a short aging period before their contributions carry full weight in aggregates.
+1. Start an Experience post and choose a topic.
+2. If you’re reporting for a household member, select them under **Experience subject** before filling in the report. Changing the subject clears the report fields and any attached proof.
+3. If the topic offers a template, use **Report format** to choose between the template and a free-form experience. With a template, select what you tried and the outcome, then enter the date. For a free-form experience, describe the outcome in **What happened?**
+4. Write your post with any context you’re comfortable sharing. Proof is optional. Select **Post** to publish.
 
 ## Step 8: Create Your Landing Page
 

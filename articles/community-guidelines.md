@@ -42,7 +42,7 @@ Voucha may remove prohibited material and may limit, suspend, or terminate accou
 
 ## Reviews And Experiences
 
-Reviews and experiences should reflect your real experience. Do not invent outcomes, copy someone else's experience as your own, or submit information you know is false.
+A review gives your assessment. An experience describes what happened first-hand. If you report an experience for a household member, select them as the subject. Whether you use a template or write in your own words, report the outcome accurately. Do not invent outcomes, copy someone else's experience as your own, or submit information you know is false.
 
 If you have a material connection to a product, issuer, merchant, creator, community, or referral program, disclose it where it matters.
 

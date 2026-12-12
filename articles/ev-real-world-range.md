@@ -49,7 +49,7 @@ When you look at what real EV owners share about their range experience, pattern
 
 Owners in northern climates report dramatic seasonal swings. A car rated at 300 miles might deliver 290 in summer and 190 in January. This seasonal data is critical for buyers in cold climates — the EPA number is essentially a summer number for them.
 
-Experiences with location and season fields can map range performance geographically, showing prospective buyers what to expect in their specific climate zone.
+Look for reports that mention the location and season so you can compare driving conditions with your own.
 
 ### Degradation Over Time
 
@@ -81,9 +81,9 @@ If you live in Minnesota and you're choosing between two EVs — one rated at 31
 
 This kind of insight is only possible with data from real owners in real conditions. No professional review — conducted over one week in one location — can capture it.
 
-## What Voucha Plans for EV Data
+## Comparing EV Experiences on Voucha
 
-The automotive vertical on Voucha will include EV-specific experience fields:
+When you read or share an EV experience, look for details that put the mileage in context:
 
 - **Real-world range observed** — Under specific conditions (season, driving mix, climate control use)
 - **Charging speed** — Actual time and energy added at specific charger types
@@ -91,8 +91,4 @@ The automotive vertical on Voucha will include EV-specific experience fields:
 - **Climate zone** — Where the car is primarily driven
 - **Driving mix** — City/highway/mixed percentage
 
-Aggregated across hundreds of owners per model, these experiences will create the most comprehensive real-world EV range database available — segmented by climate, season, driving pattern, and vehicle age.
-
-For prospective EV buyers, this means you'll be able to look up a specific model and see: "In the Northeast, winter range averages 205 miles (EPA: 310). Summer range averages 285 miles. After 3 years, owners report an average 8% degradation." That's a decision you can make with confidence.
-
-The EPA number goes on the sticker. Real-world data comes from owners. Voucha is where that data becomes actionable.
+For example, an owner might report 205 miles in winter and 285 miles in summer. Check whether they drove the same route and used the same charging limits. One driver’s seasonal comparison can tell you more than two figures from different cars on different roads.

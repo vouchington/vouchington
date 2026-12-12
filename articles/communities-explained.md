@@ -49,7 +49,7 @@ Posts in a community can also be set to broadcast to the broader public feed. A 
 Everything you do inside a community feeds your platform-wide trust profile:
 
 - Votes you cast carry your trust weight
-- Reviews and experiences you contribute go into the global aggregate
+- Public experiences can appear in the summary for their topic
 - Your reputation in one community transfers to your reputation everywhere
 
 There's no separate community reputation system. Being a trusted contributor in a hardware community means your hardware reviews carry weight platform-wide, not just locally.

@@ -131,8 +131,6 @@ The difference between planning an optimized portfolio and actually using it is 
 
 Some people use spreadsheets. Others use wallet apps or card-on-file settings for recurring purchases. The right system is whatever you'll actually maintain consistently. Even a simple note in your phone listing "Groceries: Amex Gold, Dining: Sapphire, Everything else: Double Cash" is better than trying to remember in the checkout line.
 
-Voucha is building portfolio tracking tools that automate much of this: showing your card lineup, the optimal card for each category, and your estimated annual value. The goal is turning category optimization from an active hobby into something that just runs in the background.
-
 ## The Diminishing Returns Curve
 
 Category optimization has sharply diminishing returns after the first few cards. Going from a single 1.5% card to a 3-card optimized portfolio might double your rewards. Going from 3 cards to 6 cards might add another 15 to 20 percent.
