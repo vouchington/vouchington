@@ -3,6 +3,7 @@ import {
   editEvalCost,
   editEvalVerdict,
   retainedEvalAttempts,
+  removeEvalSet,
 } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, expect, it, onTestFinished } from 'vitest'
@@ -125,6 +126,13 @@ describe('eval run history', () => {
     const history = await listEvalRuns(reader.id, evalSetId)
     expect(history.results).toMatchObject([{ id: runId, requested_by_id: null }])
     expect(JSON.stringify(history)).not.toContain(admin.id)
+  })
+
+  it('retires the entire case and run graph with the owning set', async () => {
+    const { id, evalSetId, caseId, run, attempt } = await comparison()
+    await recordEvalRun(id, run, [attempt])
+    await removeEvalSet(evalSetId)
+    expect(await retainedEvalAttempts(caseId)).toBe(0)
   })
 
   it('rejects changes to stored costs and verdicts in Postgres', async () => {
