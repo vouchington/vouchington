@@ -17,23 +17,6 @@ export async function insertTestLocalFollow(
   )
 }
 
-export async function insertTestLegacyLocalFollow(
-  followerId: string,
-  followingId: string,
-): Promise<void> {
-  await write(
-    sql`/* insertTestLegacyLocalFollow */
-    INSERT INTO relation__user__follow__user (
-      subject_id,
-      object_id,
-      outbound_activitypub_follow_activity_id
-    )
-    VALUES (${followerId}, ${followingId}, NULL)
-    ON CONFLICT DO NOTHING
-  `,
-  )
-}
-
 /**
  * Create a mute relationship (subject mutes object)
  */

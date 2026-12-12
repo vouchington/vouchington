@@ -19,9 +19,9 @@ describe('user-subject entity relation tables', () => {
   it('stores a durable outbound Follow activity id only on user follow relations', () => {
     const sql = generateEntityRelationsSql()
 
-    expect(sql).toContain('outbound_activitypub_follow_activity_id UUID DEFAULT uuidv7()')
+    expect(sql).toContain('outbound_activitypub_follow_activity_id UUID NOT NULL DEFAULT uuidv7()')
     expect(
-      sql.match(/outbound_activitypub_follow_activity_id UUID DEFAULT uuidv7\(\)/g),
+      sql.match(/outbound_activitypub_follow_activity_id UUID NOT NULL DEFAULT uuidv7\(\)/g),
     ).toHaveLength(1)
     expect(sql).not.toContain('ADD COLUMN outbound_activitypub_follow_activity_id')
   })

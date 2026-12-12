@@ -3,10 +3,15 @@ import type { EntityRelationMetadata } from './metadata.mts'
 import type { DeletedFollowPair } from './enqueue-undo-follow-side-effects.mts'
 import { getUndoFollowActivityId } from '@queues/activitypub/enqueues/delivery'
 
-export type DeletedEntityRelation = {
+type DeletedPair = {
   subject_id: string
   object_id: string
-  outbound_activitypub_follow_activity_id?: string | null
+}
+
+export type DeletedEntityRelation = DeletedPair | DeletedFollow
+
+export type DeletedFollow = DeletedPair & {
+  outbound_activitypub_follow_activity_id: string
 }
 
 export function appendDeletedRelationReturning(
@@ -22,14 +27,14 @@ export function appendDeletedRelationReturning(
 export function getDeletedFollowPairs(
   deletedRelations: DeletedEntityRelation[],
 ): DeletedFollowPair[] {
-  return deletedRelations.map(row => ({
-    subjectId: row.subject_id,
-    objectId: row.object_id,
-    activityPubUndoIdentity: row.outbound_activitypub_follow_activity_id
-      ? {
-          originalActivityId: row.outbound_activitypub_follow_activity_id,
-          undoActivityId: getUndoFollowActivityId(row.outbound_activitypub_follow_activity_id),
-        }
-      : null,
-  }))
+  return deletedRelations
+    .filter((row): row is DeletedFollow => 'outbound_activitypub_follow_activity_id' in row)
+    .map(row => ({
+      subjectId: row.subject_id,
+      objectId: row.object_id,
+      activityPubUndoIdentity: {
+        originalActivityId: row.outbound_activitypub_follow_activity_id,
+        undoActivityId: getUndoFollowActivityId(row.outbound_activitypub_follow_activity_id),
+      },
+    }))
 }

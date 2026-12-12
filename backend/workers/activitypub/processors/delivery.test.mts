@@ -40,16 +40,16 @@ async function followScene({ targetFederated = true, withKeypair = true } = {}) 
   return { source, target, keyPair, followData }
 }
 
-const LEGACY_UNDO_FOLLOW_DATA = {
-  activityId: 'legacy-undo-follow',
+const MALFORMED_UNDO_FOLLOW_DATA = {
+  activityId: 'malformed-undo-follow',
   activityType: 'UndoFollow',
   sourceUserId: 'user-1',
   targetUserId: 'user-2',
   inboxUrl: INBOX_URL,
 } as unknown as DeliverActivityData
 
-const LEGACY_UNDO_LIKE_DATA = {
-  activityId: 'legacy-undo-like',
+const MALFORMED_UNDO_LIKE_DATA = {
+  activityId: 'malformed-undo-like',
   activityType: 'UndoLike',
   sourceUserId: 'user-1',
   targetPostId: 'post-1',
@@ -138,10 +138,10 @@ describe('deliverActivity', () => {
   })
 
   it.each([
-    ['UndoFollow', LEGACY_UNDO_FOLLOW_DATA],
-    ['UndoLike', LEGACY_UNDO_LIKE_DATA],
+    ['UndoFollow', MALFORMED_UNDO_FOLLOW_DATA],
+    ['UndoLike', MALFORMED_UNDO_LIKE_DATA],
     ['UndoLike with a blank original id', BLANK_UNDO_LIKE_DATA],
-  ])('terminally drops a legacy %s job before build or HTTP', async (_name, data) => {
+  ])('terminally drops a malformed %s job before build or HTTP', async (_name, data) => {
     expect(await deliverWithoutReads(data)).toEqual({
       delivered: false,
       reason: 'missing-original-activity-id',

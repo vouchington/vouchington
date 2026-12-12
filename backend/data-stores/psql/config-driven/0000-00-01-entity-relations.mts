@@ -55,7 +55,7 @@ function createEntityRelationTable(metadata: EntityRelationMetadata) {
   const storesOutboundFollowActivityId = metadata.table_name === 'relation__user__follow__user'
   if (storesOutboundFollowActivityId) {
     query += `,
-    outbound_activitypub_follow_activity_id UUID DEFAULT uuidv7(),
+    outbound_activitypub_follow_activity_id UUID NOT NULL DEFAULT uuidv7(),
     outbound_activitypub_distributed_activity_id UUID`
   }
 
@@ -120,8 +120,7 @@ function createEntityRelationTable(metadata: EntityRelationMetadata) {
   const outboundIndex = storesOutboundFollowActivityId
     ? `\n\nCREATE INDEX IF NOT EXISTS idx_relation__user__follow__user__activitypub_pending
 ON relation__user__follow__user (subject_id, object_id)
-WHERE outbound_activitypub_distributed_activity_id IS NULL
-  AND outbound_activitypub_follow_activity_id IS NOT NULL;`
+WHERE outbound_activitypub_distributed_activity_id IS NULL;`
     : ''
   return `${query.trim()}\n\n${createEntityRelationComments(metadata)}${outboundIndex}`
 }

@@ -36,8 +36,7 @@ export async function listPendingOutboundDistributionPage(
       SELECT subject_id, object_id, outbound_activitypub_follow_activity_id AS activity_id,
         deleted_at IS NOT NULL AS deleted
       FROM relation__user__follow__user
-      WHERE outbound_activitypub_distributed_activity_id IS NULL
-        AND outbound_activitypub_follow_activity_id IS NOT NULL`
+      WHERE outbound_activitypub_distributed_activity_id IS NULL`
     if (afterSubjectId && afterObjectId) {
       statement.append(sql` AND (subject_id, object_id) > (${afterSubjectId}, ${afterObjectId})`)
     }
