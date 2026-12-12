@@ -18,7 +18,7 @@ const connection = { connection: workerQueueConnection, prefix: workerQueuePrefi
 
 describe('Gemini terminal ingestion queue attempt budget', () => {
   it.each([403, 429, 503])(
-    'consumes bounded attempts for result HTTP %s and removes membership on final failure',
+    'consumes bounded attempts for result HTTP %s and retains membership for backoff on final failure',
     async status => {
       const topic = await createTestTopic({ name: `Queue retry ${randomUUID()}` })
       const id = topic.id
@@ -93,7 +93,9 @@ describe('Gemini terminal ingestion queue attempt budget', () => {
           expect(await stored?.getState()).toBe('failed')
           expect(stored?.attemptsMade).toBe(attempts)
           expect(await getTestBatchSummary(id)).toMatchObject({ status: 'failed' })
-          expect(await getTestBatchEntities(id)).toEqual([])
+          expect(await getTestBatchEntities(id)).toEqual([
+            { entity_type: 'topics', entity_id: topic.id },
+          ])
         })
       } finally {
         await worker?.close()
