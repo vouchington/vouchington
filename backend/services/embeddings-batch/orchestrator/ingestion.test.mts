@@ -124,16 +124,16 @@ describe('durable batch ingestion', () => {
       ),
     ).rejects.toThrow('result ingestion failed')
     const imageIds = [recent.id, expired.id]
-    const pending = await Array.fromAsync(
-      streamPendingImages({
-        imageIds,
-        cursor: {
-          sweepStartedAt: new Date(Date.now() + 60000).toISOString(),
-          pendingImageIds: [recent.id],
-        },
-      }),
-    )
-    expect(pending.map(row => row.id)).toEqual([expired.id])
+    const pending: string[] = []
+    for await (const row of streamPendingImages({
+      imageIds,
+      cursor: {
+        sweepStartedAt: new Date(Date.now() + 60000).toISOString(),
+        pendingImageIds: [recent.id],
+      },
+    }))
+      pending.push(row.id)
+    expect(pending).toEqual([expired.id])
   })
 
   it('does not overwrite completion when another final attempt fails', async () => {
