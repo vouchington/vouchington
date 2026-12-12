@@ -11,7 +11,11 @@ import {
   readClassifierRunCandidateTopicIds,
   readClassifierRunStoryCandidates,
 } from './run-candidates.mts'
-import { lockClassifierRun, type ClassifierRunTarget } from './run-lock.mts'
+import {
+  admitLockedProviderWork,
+  lockClassifierRun,
+  type ClassifierRunTarget,
+} from './run-lock.mts'
 import type { ClassifierRunAdapter, ClassifierRunLease } from './types.mts'
 
 export type ClaimClassifierRunInput = ClassifierRunTarget & { leaseSeconds: number }
@@ -57,6 +61,10 @@ export async function claimClassifierRun<C, L, E>(
   }
   if (row.lease_is_live) {
     return { kind: 'in_progress', retryAfterSeconds: row.retry_after_seconds ?? 1 }
+  }
+  if (!(await admitLockedProviderWork({ adapter, query, locked }))) {
+    await query.commit()
+    return { kind: 'stale' }
   }
   const leaseToken = randomUUID()
   await query(sql`/* claimClassifierRun */

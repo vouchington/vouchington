@@ -1,3 +1,4 @@
+import { isCommunityClassifierEnabled } from '@services/classifiers/community-slots'
 import type { ClassifierRunAdapter } from '@services/classifier-runs'
 import {
   communityModerationRequestEligibility,
@@ -35,6 +36,8 @@ export function createCommunityModerationRunAdapter(): CommunityModerationRunAda
   return {
     slug: COMMUNITY_MODERATION_CLASSIFIER_SLUG,
     lockCurrent: lockCommunityModerationInput,
+    canStartProviderWork: async (query, current) =>
+      current.communityId !== null && isCommunityClassifierEnabled(current.communityId, query),
     ready: (query, subject, current) =>
       subject.postId === null
         ? Promise.resolve(false)

@@ -83,7 +83,9 @@ export async function reserveLockedClassifierRun<C, L, E>(
   if (adapter.ready && !(await adapter.ready(query, subject, current))) {
     return { kind: 'not-ready' }
   }
-  const resolved = await adapter.resolve(subject, current, query)
+  const admitted =
+    !adapter.canStartProviderWork || (await adapter.canStartProviderWork(query, current))
+  const resolved = admitted ? await adapter.resolve(subject, current, query) : null
   const captured = resolved
     ? await captureRunCandidates(adapter, query, subject, current, resolved, prepared)
     : null
@@ -91,6 +93,7 @@ export async function reserveLockedClassifierRun<C, L, E>(
   if (!resolved || !captured) {
     await settleClassifierRunRequest(query, adapter.slug, subject, {
       kind: 'no-work',
+      preserveReservedRun: !admitted,
       inputSha256: current.inputSha256,
     })
     return { kind: 'no-work' }
