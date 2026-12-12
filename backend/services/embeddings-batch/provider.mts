@@ -68,18 +68,25 @@ export async function stopVertexBatch(name: string): Promise<void> {
 export async function findVertexBatch(batchId: string): Promise<VertexBatch | null> {
   const project = requireVertexEnvironment('VERTEX_PROJECT_ID')
   const query = new URLSearchParams({ filter: `display_name="voucha-${batchId}"`, pageSize: '2' })
-  const response = await googleRequest(
-    `${VERTEX_API_BASE_URL}/projects/${encodeURIComponent(project)}/locations/us/batchPredictionJobs?${query.toString()}`,
-  )
-  const data = (await response.json()) as {
-    batchPredictionJobs?: VertexBatch[]
-    nextPageToken?: string
+  let match: VertexBatch | null = null
+  // A second match can appear even after a sparse page. Only trust a complete search.
+  for (let page = 0; page < 5; page++) {
+    // oxlint-disable-next-line no-await-in-loop -- each request needs the preceding page token
+    const response = await googleRequest(
+      `${VERTEX_API_BASE_URL}/projects/${encodeURIComponent(project)}/locations/us/batchPredictionJobs?${query.toString()}`,
+    )
+    // oxlint-disable-next-line no-await-in-loop -- decode the token before requesting another page
+    const data = (await response.json()) as {
+      batchPredictionJobs?: VertexBatch[]
+      nextPageToken?: string
+    }
+    for (const batch of data.batchPredictionJobs ?? []) {
+      if (match) throw new Error('Multiple Vertex jobs match one batch submission')
+      jobUrl(batch.name)
+      match = batch
+    }
+    if (!data.nextPageToken) return match
+    query.set('pageToken', data.nextPageToken)
   }
-  const batches = data.batchPredictionJobs ?? []
-  if (batches.length > 1 || data.nextPageToken)
-    throw new Error('Multiple Vertex jobs match one batch submission')
-  const batch = batches[0]
-  if (!batch) return null
-  jobUrl(batch.name)
-  return batch
+  throw new Error('Vertex batch lookup exceeded its page limit')
 }

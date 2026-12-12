@@ -35,23 +35,49 @@ describe('Vertex batch HTTP contract', () => {
       ).toEqual({ name, state: 'JOB_STATE_PENDING' })
     })
   })
-  it('discovers an ambiguous submission by deterministic display name', async () => {
+  const job = {
+    name: 'projects/123456/locations/us/batchPredictionJobs/synthetic-job',
+    state: 'JOB_STATE_RUNNING',
+  }
+  function lookup(pages: object[]) {
     const fixture = createVertexHttpFixture()
-    const name = 'projects/123456/locations/us/batchPredictionJobs/synthetic-job'
     const query = new URLSearchParams({
       filter: 'display_name="voucha-synthetic-id"',
       pageSize: '2',
     })
-    fixture.agent
-      .get('https://aiplatform.us.rep.googleapis.com')
-      .intercept({
-        method: 'GET',
-        path: `/v1/projects/synthetic-project/locations/us/batchPredictionJobs?${query.toString()}`,
-      })
-      .reply(200, { batchPredictionJobs: [{ name, state: 'JOB_STATE_RUNNING' }] })
-    await fixture.run(async () => {
-      expect(await findVertexBatch('synthetic-id')).toEqual({ name, state: 'JOB_STATE_RUNNING' })
-    })
+    for (const [index, page] of pages.entries()) {
+      if (index) query.set('pageToken', `opaque +/${index}`)
+      fixture.agent
+        .get('https://aiplatform.us.rep.googleapis.com')
+        .intercept({
+          method: 'GET',
+          path: `/v1/projects/synthetic-project/locations/us/batchPredictionJobs?${query.toString()}`,
+        })
+        .reply(200, page)
+    }
+    return fixture.run(() => findVertexBatch('synthetic-id'))
+  }
+  it('recovers a unique match between empty pages', async () => {
+    expect(
+      await lookup([
+        { nextPageToken: 'opaque +/1' },
+        { batchPredictionJobs: [job], nextPageToken: 'opaque +/2' },
+        {},
+      ]),
+    ).toEqual(job)
+  })
+  it('rejects matches split across pages', async () => {
+    await expect(
+      lookup([
+        { batchPredictionJobs: [job], nextPageToken: 'opaque +/1' },
+        { batchPredictionJobs: [job] },
+      ]),
+    ).rejects.toThrow('Multiple Vertex jobs')
+  })
+  it('does not treat a truncated search as a missing receipt', async () => {
+    await expect(
+      lookup(Array.from({ length: 5 }, (_, index) => ({ nextPageToken: `opaque +/${index + 1}` }))),
+    ).rejects.toThrow('page limit')
   })
   it('rejects another project or multiple job path segments before HTTP', async () => {
     createVertexHttpFixture()
