@@ -41755,20 +41755,58 @@
                       ],
                       "type": "object"
                     },
+                    "infrastructure": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ai_token_usage": {
+                          "$ref": "#/$defs/S4"
+                        },
+                        "cache_hit_rate": {
+                          "$ref": "#/$defs/S4"
+                        },
+                        "crawler_success_rate": {
+                          "$ref": "#/$defs/S4"
+                        },
+                        "queue_throughput": {
+                          "$ref": "#/$defs/S4"
+                        }
+                      },
+                      "required": [
+                        "ai_token_usage",
+                        "cache_hit_rate",
+                        "crawler_success_rate",
+                        "queue_throughput"
+                      ],
+                      "type": "object",
+                      "deprecated": true,
+                      "description": "Deprecated fallback for released native clients. Always all-null."
+                    },
                     "network_effects": {
                       "additionalProperties": false,
                       "properties": {
+                        "landing_page_visits": {
+                          "$ref": "#/$defs/S3"
+                        },
                         "new_signups": {
                           "type": "number"
                         },
                         "referral_coefficient": {
                           "type": "number"
                         },
+                        "signup_visit_ratio": {
+                          "$ref": "#/$defs/S3"
+                        },
                         "topic_coverage_rate": {
                           "type": "number"
                         }
                       },
-                      "required": ["new_signups", "referral_coefficient", "topic_coverage_rate"],
+                      "required": [
+                        "landing_page_visits",
+                        "new_signups",
+                        "referral_coefficient",
+                        "signup_visit_ratio",
+                        "topic_coverage_rate"
+                      ],
                       "type": "object"
                     },
                     "period_end": {
@@ -41860,6 +41898,7 @@
                   "required": [
                     "content_production",
                     "engagement",
+                    "infrastructure",
                     "network_effects",
                     "period_end",
                     "period_start",
@@ -42019,6 +42058,21 @@
                   },
                   "required": ["amount", "currency", "scale"],
                   "type": "object"
+                },
+                "S3": {
+                  "deprecated": true,
+                  "description": "Deprecated fallback for released native clients. Always 0.",
+                  "type": "number"
+                },
+                "S4": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
                 }
               }
             },

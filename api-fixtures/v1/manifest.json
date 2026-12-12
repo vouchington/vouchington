@@ -26829,6 +26829,13 @@
                   "type": "ref"
                 }
               },
+              "infrastructure": {
+                "required": true,
+                "schema": {
+                  "name": "InfrastructureMetrics",
+                  "type": "ref"
+                }
+              },
               "network_effects": {
                 "required": true,
                 "schema": {
@@ -26897,6 +26904,68 @@
               }
             ]
           },
+          "InfrastructureMetrics": {
+            "additionalProperties": false,
+            "properties": {
+              "ai_token_usage": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              "cache_hit_rate": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              "crawler_success_rate": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              "queue_throughput": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          },
           "MembershipsByTier": {
             "additionalProperties": {
               "type": "number"
@@ -26907,6 +26976,12 @@
           "NetworkEffects": {
             "additionalProperties": false,
             "properties": {
+              "landing_page_visits": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
               "new_signups": {
                 "required": true,
                 "schema": {
@@ -26914,6 +26989,12 @@
                 }
               },
               "referral_coefficient": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "signup_visit_ratio": {
                 "required": true,
                 "schema": {
                   "type": "number"
@@ -109476,7 +109557,7 @@
         "range": "30d"
       },
       "responseSchema": {
-        "hash": "98e0ce8470280a2096789fd6b36a9a79f024869d4f476e849a924323ae6e13af",
+        "hash": "607c0a30cb3a65f8f69e1cf39ec531bd3c4308bf22dafdf9e500f95bc6c745dc",
         "key": "web.growth-metrics.default"
       },
       "route": {

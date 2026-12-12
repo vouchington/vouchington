@@ -9,9 +9,10 @@ the operational tables are absent or empty there is no actionable signal and the
 
 ## Infrastructure and landing-page visit metrics
 
-The admin growth metrics read PostgreSQL only. Crawler, queue, cache and AI-call volumes and
-landing-page visit counts come from the analytics tables, so they are charted in the Grafana
-analytics dashboard over Athena, not in the app or its admin endpoint.
+The admin growth metrics read PostgreSQL only. They do not include crawler, queue, cache or AI-call
+volumes, or landing-page visit counts, which come from the analytics tables. `infrastructure`,
+`network_effects.landing_page_visits` and `network_effects.signup_visit_ratio` stay in the response
+as fixed deprecated fallbacks for released native clients ([parity matrix](../../requirements/CLIENT-PARITY-MATRIX.md)).
 
 ## MCP tool calls
 

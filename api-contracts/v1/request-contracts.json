@@ -21867,6 +21867,11 @@
         "engagement": {
           "$ref": "#/components/schemas/Engagement"
         },
+        "infrastructure": {
+          "$ref": "#/components/schemas/InfrastructureMetrics",
+          "deprecated": true,
+          "description": "Deprecated fallback for released native clients. Always all-null."
+        },
         "network_effects": {
           "$ref": "#/components/schemas/NetworkEffects"
         },
@@ -21889,6 +21894,7 @@
       "required": [
         "content_production",
         "engagement",
+        "infrastructure",
         "network_effects",
         "period_end",
         "period_start",
@@ -22887,6 +22893,53 @@
         }
       },
       "required": ["page_info", "results"],
+      "type": "object"
+    },
+    "InfrastructureMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "ai_token_usage": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "cache_hit_rate": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "crawler_success_rate": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "queue_throughput": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "required": ["ai_token_usage", "cache_hit_rate", "crawler_success_rate", "queue_throughput"],
       "type": "object"
     },
     "IssueUserWarningRequest": {
@@ -26129,17 +26182,33 @@
     "NetworkEffects": {
       "additionalProperties": false,
       "properties": {
+        "landing_page_visits": {
+          "deprecated": true,
+          "description": "Deprecated fallback for released native clients. Always 0.",
+          "type": "number"
+        },
         "new_signups": {
           "type": "number"
         },
         "referral_coefficient": {
           "type": "number"
         },
+        "signup_visit_ratio": {
+          "deprecated": true,
+          "description": "Deprecated fallback for released native clients. Always 0.",
+          "type": "number"
+        },
         "topic_coverage_rate": {
           "type": "number"
         }
       },
-      "required": ["new_signups", "referral_coefficient", "topic_coverage_rate"],
+      "required": [
+        "landing_page_visits",
+        "new_signups",
+        "referral_coefficient",
+        "signup_visit_ratio",
+        "topic_coverage_rate"
+      ],
       "type": "object"
     },
     "NewUserFrictionMetrics": {

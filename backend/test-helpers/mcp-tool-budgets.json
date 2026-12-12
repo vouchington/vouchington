@@ -1291,11 +1291,11 @@
       },
       "read_admin_metrics": {
         "measured": {
-          "list": 5665,
+          "list": 6411,
           "core": 1084
         },
         "max": {
-          "list": 6000,
+          "list": 7000,
           "core": 2000
         }
       },

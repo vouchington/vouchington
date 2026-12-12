@@ -50,7 +50,9 @@ export const growthMetricsBody = {
   network_effects: {
     referral_coefficient: 2.4,
     topic_coverage_rate: 0.38,
+    landing_page_visits: 1800,
     new_signups: 45,
+    signup_visit_ratio: 0.025,
   },
   revenue: {
     active_memberships: 95,
@@ -60,5 +62,11 @@ export const growthMetricsBody = {
     downgrades: 2,
     cancellations: 4,
     churn_rate: 0.04,
+  },
+  infrastructure: {
+    crawler_success_rate: 0.96,
+    queue_throughput: 14_200,
+    cache_hit_rate: 0.88,
+    ai_token_usage: 4_800_000,
   },
 }

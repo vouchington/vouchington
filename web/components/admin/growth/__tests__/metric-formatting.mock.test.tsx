@@ -102,7 +102,9 @@ const metrics: GrowthMetrics = {
   network_effects: {
     referral_coefficient: 1.23,
     topic_coverage_rate: 0.456,
+    landing_page_visits: 1234,
     new_signups: 2345,
+    signup_visit_ratio: 0.123,
   },
   revenue: {
     active_memberships: 1234,
@@ -112,6 +114,12 @@ const metrics: GrowthMetrics = {
     downgrades: 2345,
     cancellations: 3456,
     churn_rate: 0.034,
+  },
+  infrastructure: {
+    crawler_success_rate: 0.987,
+    queue_throughput: 1234,
+    cache_hit_rate: 0.876,
+    ai_token_usage: 1_234_567,
   },
 }
 
