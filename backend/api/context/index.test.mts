@@ -93,7 +93,7 @@ describe('server request context', () => {
     const legacySid = legacyUuidV4()
     const [deviceToken, sessionToken] = await Promise.all([
       signLegacyDeviceJwt({ did: legacyDid }),
-      signLegacySessionJwt({ did: legacyDid, sid: legacySid, uid: user.id }),
+      signLegacySessionJwt({ did: legacyDid, sid: legacySid, uid: user.id, client: 'native' }),
     ])
     const { context, cookieWrites } = createRequestContext({ dt: deviceToken, st: sessionToken })
 

@@ -89,7 +89,7 @@ describe('authenticated session recheck deadline', () => {
     const rca = Math.floor(startedAt.getTime() / 1000) + 30 * 60
     const [deviceToken, sessionToken] = await Promise.all([
       signLegacyDeviceJwt({ did }),
-      signLegacySessionJwt({ did, sid, uid: user.id, rca, sca: rca }),
+      signLegacySessionJwt({ did, sid, uid: user.id, client: 'native', rca, sca: rca }),
     ])
 
     const refreshed = await refreshSessionState({

@@ -62,7 +62,7 @@ describe('legacy UUID session JWT verification', () => {
   it('rejects signed session tokens with UUIDv4 device and session ids', async () => {
     const key = await generatePrivateJwk('legacy-session-key')
     const env = { VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64: encodeJwkSetForEnv([key]) }
-    const payload = { did: uuidv4(), sid: uuidv4(), uid: uuidv4(), client: 'native' }
+    const payload = { did: uuidv4(), sid: uuidv4(), uid: uuidv7(), client: 'native' }
 
     const token = await signRawJwt({ key, payload, audience: SESSION_TOKEN_AUDIENCE })
 
