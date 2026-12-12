@@ -9,34 +9,36 @@ type DirectTerminationReplacement = {
   source_kind: 'admin_grant' | 'direct' | 'family'
 }
 
-/** Selects a replacement before a queued or paused grant starts consuming its duration. */
+/** Selects a replacement before a paused grant starts consuming its duration. */
 export async function selectDirectTerminationReplacement(
   userId: string,
   terminatedSourceId: string,
   query: QueryExecutor,
 ): Promise<DirectTerminationReplacement | undefined> {
   const { rows } = await query(sql`/* resumeGrantAfterDirectTermination: replacement priority */
-    WITH highest_plan_oldest_eligible_grant AS (
+    WITH paused_grant AS (
       SELECT
         grant_row.membership_source_id, 'admin_grant'::membership_source_kinds AS source_kind,
-        COALESCE(source_state.effective_at, grant_row.created_at) AS effective_at, product.plan
+        source_state.effective_at, product.plan
       FROM membership_grants grant_row
       INNER JOIN membership_sources source ON source.id = grant_row.membership_source_id
       INNER JOIN membership_products product ON product.id = grant_row.membership_product_id
-      LEFT JOIN membership_source_states source_state
+      INNER JOIN membership_source_states source_state
         ON source_state.membership_source_id = grant_row.membership_source_id
       WHERE grant_row.user_id = ${userId} AND grant_row.revoked_at IS NULL
         AND source.source_kind = 'admin_grant'
-        AND (source_state.membership_source_id IS NULL OR (
-          source_state.cancelled_at IS NULL AND source_state.expired_at IS NULL
-          AND source_state.paused_at IS NULL
-        ))
+        AND source_state.cancelled_at IS NULL AND source_state.expired_at IS NULL
+        AND source_state.paused_at IS NULL
+        AND EXISTS (
+          SELECT 1 FROM membership_grant_activation_periods previous
+          WHERE previous.membership_grant_id = grant_row.id AND previous.ended_at IS NOT NULL
+        )
         AND fn_membership_grant_remaining_duration(grant_row.id) >= INTERVAL '1 millisecond'
         AND NOT EXISTS (
           SELECT 1 FROM membership_grant_activation_periods activation
           WHERE activation.membership_grant_id = grant_row.id AND activation.ended_at IS NULL
         )
-      ORDER BY product.plan DESC, grant_row.id ASC
+      ORDER BY product.plan DESC, source_state.effective_at DESC, source.id DESC
       LIMIT 1
     )
     (SELECT source.id AS membership_source_id, source.source_kind, source_state.effective_at,
@@ -64,7 +66,7 @@ export async function selectDirectTerminationReplacement(
     LIMIT 1)
     UNION ALL
     SELECT membership_source_id, source_kind, effective_at, plan, 2 AS source_priority
-    FROM highest_plan_oldest_eligible_grant
+    FROM paused_grant
     ORDER BY plan DESC, source_priority DESC, effective_at DESC, membership_source_id DESC
     LIMIT 1`)
   return rows[0] as DirectTerminationReplacement | undefined

@@ -1,9 +1,5 @@
 import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import createHttpError from 'http-errors'
-
-import { getMembershipWorkLimit } from '../work-limits.mts'
-import { getOutstandingMembershipGrantIds } from './outstanding.mts'
 
 export class InvalidMembershipGrantUserError extends Error {
   override readonly name: string = 'InvalidMembershipGrantUserError'
@@ -31,34 +27,11 @@ export async function createGrantSource(
     durationDays > 3660
   )
     throw new RangeError('Admin grants require durationDays between 1 and 3660')
-  // Admission checks committed grant rows; concurrent issuers may each pass and exceed this cap.
-  const outstanding = await getOutstandingMembershipGrantIds(options.userId, query)
-  if (outstanding.length >= getMembershipWorkLimit('outstanding_grants_per_user'))
-    throw createHttpError(409, 'Outstanding membership grant limit reached', {
-      code: 'MEMBERSHIP_GRANT_LIMIT_REACHED',
-    })
   const issuerSnapshot = await getGrantIssuerSnapshot(options.grantedById, query)
-  const { rows } = await query(sql`/* createMembership: persist grant FIFO */
-    WITH locked_user AS (
-      SELECT id FROM users WHERE id = ${options.userId}
-    ), open_direct_term AS (
-      SELECT 1
-      FROM memberships membership
-      INNER JOIN membership_sources source ON source.id = membership.membership_source_id
-      CROSS JOIN locked_user
-      WHERE membership.user_id = ${options.userId}
-        AND source.source_kind = 'direct'
-        AND membership.projection_ended_at IS NULL
-        AND membership.cancelled_at IS NULL
-        AND membership.expired_at IS NULL
-        AND membership.paused_at IS NULL
-      LIMIT 1
-    ), open_grant AS (
-      SELECT 1 FROM membership_grant_activation_periods
-      WHERE user_id = ${options.userId} AND ended_at IS NULL LIMIT 1
-    ), source AS (
+  const { rows } = await query(sql`/* createMembership: persist grant */
+    WITH source AS (
       INSERT INTO membership_sources (user_id, source_kind)
-      SELECT id, 'admin_grant' FROM locked_user RETURNING id
+      VALUES (${options.userId}, 'admin_grant') RETURNING id
     ), grant_row AS (
       INSERT INTO membership_grants (
         membership_source_id, user_id, membership_product_id, calendar_days,
@@ -69,22 +42,10 @@ export async function createGrantSource(
       FROM source
       RETURNING id, membership_source_id
     )
-    SELECT id AS grant_id, membership_source_id,
-      EXISTS (SELECT 1 FROM open_direct_term) OR EXISTS (SELECT 1 FROM open_grant) AS queued
+    SELECT id AS grant_id, membership_source_id
     FROM grant_row`)
-  const persisted = rows[0] as
-    | { grant_id: string; membership_source_id: string; queued: boolean }
-    | undefined
+  const persisted = rows[0] as { grant_id: string; membership_source_id: string } | undefined
   if (!persisted) throw new InvalidMembershipGrantUserError()
-  if (persisted.queued)
-    return {
-      id: persisted.membership_source_id,
-      kind: 'admin_grant' as const,
-      lineageId: null,
-      grantId: persisted.grant_id,
-      queued: true,
-      expiresAt: null,
-    }
   const { rows: activationRows } = await query(sql`/* createMembership: grant activation */
     INSERT INTO membership_grant_activation_periods (membership_grant_id, user_id, started_at)
     VALUES (${persisted.grant_id}, ${options.userId}, CURRENT_TIMESTAMP)
@@ -94,7 +55,6 @@ export async function createGrantSource(
     kind: 'admin_grant' as const,
     lineageId: null,
     grantId: persisted.grant_id,
-    queued: false,
     expiresAt: (activationRows[0] as { expires_at: Date }).expires_at,
   }
 }

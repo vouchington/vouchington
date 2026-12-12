@@ -3,7 +3,6 @@ import sql from 'sql-template-strings'
 import { registerEntitlementEffectsAfterCommit } from '../entitlement-effects-after-commit.mts'
 import { recordMembershipChange } from '../changes.mts'
 import { restoreFallbackAfterCurrentAccessEndsInTransaction } from '../fallback/restore-after-current-access-ends.mts'
-import { activateOldestQueuedGrant } from './activate-queued.mts'
 import { expireElapsedMemberships } from './expire-elapsed.mts'
 import { closeActiveGrant } from './revoke-state.mts'
 
@@ -16,7 +15,6 @@ export class CompletedMembershipGrantError extends Error {
 }
 
 export type RevokedMembershipGrant = {
-  activatedNextGrant: boolean
   alreadyRevoked: boolean
   grantId: string
   revokedAt: Date
@@ -90,7 +88,6 @@ async function revokeGrantInTransaction(
         userId: grant.user_id,
         revokedAt: grant.revoked_at,
         alreadyRevoked: true,
-        activatedNextGrant: false,
       },
     }
   }
@@ -111,7 +108,6 @@ async function revokeGrantInTransaction(
         userId: grant.user_id,
         revokedAt,
         alreadyRevoked: false,
-        activatedNextGrant: false,
       },
     }
   }
@@ -144,11 +140,10 @@ async function revokeGrantInTransaction(
         userId: grant.user_id,
         revokedAt,
         alreadyRevoked: false,
-        activatedNextGrant: false,
       },
     }
   }
-  // ast-grep-ignore: no-three-sequential-awaits -- close active grant and source state before revoke audit and outbox writes; finish revoked projection accounting before activating the next grant or fallback
+  // ast-grep-ignore: no-three-sequential-awaits -- close active grant and source state before revoke audit and outbox writes; finish revoked projection accounting before restoring fallback access
   await closeActiveGrant(grant.id, grant.membership_source_id, revokedAt, query)
   await recordMembershipChange({
     membershipId: membership.id,
@@ -162,19 +157,7 @@ async function revokeGrantInTransaction(
     note: reason,
     query,
   })
-  const activatedNextGrant = await activateOldestQueuedGrant(
-    grant.user_id,
-    {
-      id: membership.id,
-      membership_product_id: membership.membership_product_id,
-      membership_source_id: grant.membership_source_id,
-      expires_at: revokedAt,
-    },
-    query,
-    revokedAt,
-  )
-  if (!activatedNextGrant)
-    await restoreFallbackAfterCurrentAccessEndsInTransaction(grant.user_id, membership.id, query)
+  await restoreFallbackAfterCurrentAccessEndsInTransaction(grant.user_id, membership.id, query)
   return {
     expired,
     kind: 'result',
@@ -183,7 +166,6 @@ async function revokeGrantInTransaction(
       userId: grant.user_id,
       revokedAt,
       alreadyRevoked: false,
-      activatedNextGrant,
     },
   }
 }

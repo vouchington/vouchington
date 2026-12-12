@@ -1,5 +1,3 @@
-import { MEMBERSHIP_EXPIRY_SCENARIO_IDS } from './membership-expiry-scenario-ids.mts'
-
 export const MEMBERSHIP_SCENARIO_IDS = [
   'membership-refunds-already-refunded-batch',
   'membership-change-batch-insert',
@@ -8,7 +6,7 @@ export const MEMBERSHIP_SCENARIO_IDS = [
   'membership-direct-replacement-heavy-owner',
   'membership-refund-target-heavy-current',
   'membership-refund-target-heavy-history',
-  ...MEMBERSHIP_EXPIRY_SCENARIO_IDS,
+  'membership-expiry-current-candidate',
   'membership-outstanding-grants-at-cap',
   'membership-outstanding-grants-heavy-user',
   'membership-active-catalog-near-cap',

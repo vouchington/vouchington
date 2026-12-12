@@ -6,7 +6,7 @@ import type { MembershipsJobPayloads } from '@queues/memberships/types'
 import { reconcileAppleNotification } from '@services/memberships/apple/reconcile-notification'
 import {
   deliverPendingMembershipEntitlementEffects,
-  resumeExpireElapsedMemberships,
+  expireElapsedMembershipsBatch,
   reconcileStripeMembershipCatalog,
   dispatchDueRefundReconciliations,
   reconcileMembershipRefundOperation,
@@ -76,7 +76,7 @@ async function dispatchMembershipJob(job: MembershipJob): Promise<void> {
       await deliverPendingMembershipEntitlementEffects()
       return
     case 'expireElapsedMemberships':
-      await resumeExpireElapsedMemberships()
+      await expireElapsedMembershipsBatch()
       return
     case 'processMembershipVerification':
       await processMembershipVerificationJob(job)

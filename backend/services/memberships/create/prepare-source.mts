@@ -1,4 +1,5 @@
 import type { QueryExecutor } from '@data-stores/psql'
+import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
 import { registerEntitlementEffectsAfterCommit } from '../entitlement-effects-after-commit.mts'
 import { createSource, getMembershipProductIdForCreation } from '../create-source.mts'
@@ -114,13 +115,22 @@ async function lockPriorProjectionAndCreateSource(
         product.plan, membership.expires_at, membership.cancelled_at, membership.expired_at,
         membership.past_due_at, membership.paused_at, membership.should_cancel_at_period_end,
         membership.projection_ended_at,
-        source.source_kind
+        source.source_kind,
+        membership.cancelled_at IS NULL AND membership.expired_at IS NULL
+          AND membership.paused_at IS NULL
+          AND (source.source_kind = 'direct' OR membership.expires_at IS NULL
+            OR membership.expires_at > CURRENT_TIMESTAMP) AS blocks_grant
       FROM memberships membership
       INNER JOIN membership_sources source ON source.id = membership.membership_source_id
       INNER JOIN membership_products product ON product.id = membership.membership_product_id
       WHERE membership.user_id = ${options.userId}
         AND membership.projection_ended_at IS NULL`,
   )
+  const prior = priorRows[0] as { blocks_grant: boolean } | undefined
+  if (!options.stripeSubscriptionId && prior?.blocks_grant)
+    throw createHttpError(409, 'User already has an active membership', {
+      code: 'MEMBERSHIP_GRANT_CONFLICT',
+    })
   const source = await createSource(options, productId, query)
   const retainedSourceRows =
     source.kind === 'direct' ? await lockRetainedDirectSourceProjection(source.id, query) : []

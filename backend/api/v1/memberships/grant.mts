@@ -56,9 +56,5 @@ app.route('/api/v1/membership-grants').post(async (ctx: Context) => {
   }
 
   ctx.setStatus(201)
-  ctx.json(
-    result.queued
-      ? { membership: null, grant: { id: result.grantId }, queued: true as const }
-      : { membership: { id: result.id }, grant: { id: result.grantId }, queued: false as const },
-  )
+  ctx.json({ membership: { id: result.id }, grant: { id: result.grantId }, queued: false as const })
 })

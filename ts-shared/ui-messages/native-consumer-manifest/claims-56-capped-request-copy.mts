@@ -2,7 +2,8 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 
 /**
  * Cap and capped-count copy for vouchington-clients#741, #737 and #683: post image limits, the
- * moderation exposure count with its N+ form, and email, passkey, membership-grant and refund caps.
+ * moderation exposure count with its N+ form, email, passkey and refund caps, and
+ * membership grant conflicts.
  * Adoption is pending.
  */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_56_CAPPED_REQUEST_COPY = [
@@ -10,7 +11,7 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_56_CAPPED_REQUEST_COPY = [
   'native.moderation.exposureReviewedCountCapped',
   'settings.emailLimit',
   'settings.passkeyLimit',
-  'shared.membershipGrantLimit',
+  'shared.membershipGrantConflict',
   'shared.membershipRefundLimit',
   'shared.postImageLimit',
   'shared.postImageLimitMax',

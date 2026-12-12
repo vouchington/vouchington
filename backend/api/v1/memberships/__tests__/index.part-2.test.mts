@@ -7,6 +7,7 @@ import {
   createTestSku,
   createRetiredTestSku,
   createTestMembership,
+  getTestGrantQueue,
   getTestMembershipRaw,
 } from '@voucha/test-helpers/entities/memberships'
 
@@ -165,12 +166,29 @@ describe('index', () => {
       })
     })
 
-    it('returns the queued grant without replacing the active membership', async () => {
+    it('refuses a second staff grant without writing another grant or activation', async () => {
+      const member = await createTestUser()
+      const sku = await createTestSku({ plan: 'plus' })
+      const request = createRequest()
+      await request.authenticateAs(admin)
+      const body = { user_id: member.id, plan: 'plus', sku_id: sku.id, duration_days: 30 }
+      const first = await request.post('/api/v1/membership-grants').send(body).expect(201)
+      const second = await request.post('/api/v1/membership-grants').send(body).expect(409)
+
+      expect(second.body).toMatchObject({ code: 'MEMBERSHIP_GRANT_CONFLICT' })
+      await expect(getTestGrantQueue(member.id)).resolves.toMatchObject({
+        grant_ids: [first.body.grant.id],
+        active_grant_ids: [first.body.grant.id],
+        open_activation_count: 1,
+      })
+    })
+
+    it('refuses a grant without changing paid access', async () => {
       const activeMembership = await createTestMembership({
         user_id: otherUser.id,
         plan: 'plus',
-        stripe_customer_id: `cus_queued_grant_${Date.now()}`,
-        stripe_subscription_id: `sub_queued_grant_${Date.now()}`,
+        stripe_customer_id: `cus_grant_conflict_${Date.now()}`,
+        stripe_subscription_id: `sub_grant_conflict_${Date.now()}`,
       })
       const sku = await createTestSku({ plan: 'pro' })
 
@@ -179,12 +197,12 @@ describe('index', () => {
       const response = await request
         .post('/api/v1/membership-grants')
         .send({ user_id: otherUser.id, plan: 'pro', sku_id: sku.id, duration_days: 30 })
-        .expect(201)
+        .expect(409)
 
-      expect(response.body).toEqual({
-        membership: null,
-        grant: { id: expect.any(String) },
-        queued: true,
+      expect(response.body).toMatchObject({ code: 'MEMBERSHIP_GRANT_CONFLICT' })
+      await expect(getTestGrantQueue(otherUser.id)).resolves.toMatchObject({
+        grant_ids: null,
+        open_activation_count: 0,
       })
       await expect(getTestMembershipRaw(activeMembership.id)).resolves.toMatchObject({
         id: activeMembership.id,

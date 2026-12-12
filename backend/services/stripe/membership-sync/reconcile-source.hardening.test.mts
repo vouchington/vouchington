@@ -42,17 +42,18 @@ async function expectRetainedSourceWithoutDirectMembership(
 }
 
 describe('reconcileStripeMembershipSource hardening', () => {
-  it('restores only the oldest of two queued grants after a direct term ends', async () => {
-    const applicationId = `test-reconcile-hardening-grant-queue-${randomUUID()}`
+  it('resumes the original paused grant after a direct term ends', async () => {
+    const applicationId = `test-reconcile-hardening-grant-${randomUUID()}`
     const admin = await createTestUser({ administrator: true })
     const member = await createTestUser()
     const directSku = await createTestSku({ plan: 'pro', provider_application_id: applicationId })
     const grantSku = await createTestSku({ plan: 'plus' })
-    const subscriptionId = `sub_terminal_grant_queue_${randomUUID()}`
+    const subscriptionId = `sub_terminal_grant_${randomUUID()}`
     const sourceIdentity = getStripeMembershipSourceIdentity({
       stripeSubscriptionId: subscriptionId,
       providerApplicationId: applicationId,
     })
+    const firstGrant = await grantMembership(admin.id, member.id, 'plus', grantSku.id, 30)
     const direct = await createMembership({
       userId: member.id,
       plan: 'pro',
@@ -60,14 +61,10 @@ describe('reconcileStripeMembershipSource hardening', () => {
       stripeSubscriptionId: subscriptionId,
       providerApplicationId: applicationId,
     })
-    const firstGrant = await grantMembership(admin.id, member.id, 'plus', grantSku.id, 30)
-    const secondGrant = await grantMembership(admin.id, member.id, 'plus', grantSku.id, 30)
-    expect(firstGrant.queued).toBe(true)
-    expect(secondGrant.queued).toBe(true)
     const directMembership = await getMembershipByStripeSubscriptionId(sourceIdentity)
     if (!directMembership) throw new Error('Expected active direct membership')
 
-    await reconcileOwnedStripeSource(`evt_terminal_grant_queue_${randomUUID()}`, sourceIdentity, {
+    await reconcileOwnedStripeSource(`evt_terminal_grant_${randomUUID()}`, sourceIdentity, {
       status: 'cancelled',
       plan: 'pro',
       skuId: directSku.id,
@@ -87,16 +84,12 @@ describe('reconcileStripeMembershipSource hardening', () => {
       source_cancelled_at: expect.any(Date),
     })
     await expect(getTestGrantQueue(member.id)).resolves.toMatchObject({
-      grant_ids: expect.arrayContaining([firstGrant.grantId, secondGrant.grantId]),
+      grant_ids: [firstGrant.grantId],
       active_grant_ids: [firstGrant.grantId],
       open_activation_count: 1,
     })
     await expect(getTestMembershipGrant(firstGrant.grantId)).resolves.toMatchObject({
       activation_started_at: expect.any(Date),
-      activation_ended_at: null,
-    })
-    await expect(getTestMembershipGrant(secondGrant.grantId)).resolves.toMatchObject({
-      activation_started_at: null,
       activation_ended_at: null,
     })
   })
