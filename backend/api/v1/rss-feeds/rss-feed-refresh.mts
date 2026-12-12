@@ -4,7 +4,6 @@ import { refreshRssFeedAsCurrentUser } from '@services/rss-feeds'
 import { currentUserCanRefreshRssFeed } from '@services/rss-feeds/authorization'
 import { defineQueryContract, queryBoolean } from '@vouchington/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
-import { parseBooleanish } from '@ts-shared/utils/query'
 import app from '../../app.mts'
 import {
   parseJsonBody,
@@ -31,30 +30,12 @@ app.route('/api/v1/rss-feeds/:id/refreshes').post(async (ctx: Context) => {
   ctx.assert(rssFeed, 404, 'RSS feed not found')
 
   const query = prepareQueryForValidation(ctx.query, refreshRssFeedQueryContract.queryContract)
-  if (ctx.query.force !== undefined) query.force = normalizeRefreshForce(ctx.query.force)
   validateRequestContract(ctx, 'POST:/api/v1/rss-feeds/:id/refreshes', { path: ctx.params, query })
 
-  let force = query.force === true
   const useBodyForce = ctx.query.force === undefined && ctx.request.is('json')
-  const parsedBody = useBodyForce ? ((await parseJsonBody(ctx, '1mb')) as { force?: unknown }) : {}
-  const body =
-    parsedBody &&
-    typeof parsedBody === 'object' &&
-    !Array.isArray(parsedBody) &&
-    parsedBody.force !== undefined
-      ? { ...parsedBody, force: normalizeRefreshForce(parsedBody.force) }
-      : parsedBody
+  const body = useBodyForce ? ((await parseJsonBody(ctx, '1mb')) as { force?: unknown }) : {}
   validateRequestContract(ctx, 'POST:/api/v1/rss-feeds/:id/refreshes', { body })
-  if (useBodyForce) force = body.force === true
+  const force = useBodyForce ? body.force === true : query.force === true
   const refresh = await refreshRssFeedAsCurrentUser(currentUser, rssFeed.id, force)
   ctx.json({ success: true, message: 'RSS feed refresh enqueued', ...refresh })
 })
-
-function normalizeRefreshForce(value: unknown): unknown {
-  if (typeof value === 'boolean') return value
-  if (typeof value === 'number' && Number.isFinite(value)) return parseBooleanish(value)
-  if (typeof value === 'string' && /^(true|false|1|0)$/i.test(value)) {
-    return parseBooleanish(value)
-  }
-  return value
-}

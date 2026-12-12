@@ -16,12 +16,6 @@ const CLIENT_GENERATED_CHAT_MODEL_BY_PROVIDER = {
   android_aicore: 'android-aicore-system',
 } as const satisfies Record<FixedClientGeneratedChatModelProvider, AgentModel>
 
-const LEGACY_CLIENT_GENERATED_CHAT_MODEL_BY_PROVIDER: Partial<
-  Record<FixedClientGeneratedChatModelProvider, AgentModel>
-> = {
-  windows_foundry: 'phi-silica',
-}
-
 export function parseClientGeneratedChatModelProvider(
   value: unknown,
 ): ClientGeneratedChatModelProvider {
@@ -41,11 +35,7 @@ export function normalizeFixedClientGeneratedChatModelName(
   value: unknown,
 ): AgentModel {
   const canonicalModelName = CLIENT_GENERATED_CHAT_MODEL_BY_PROVIDER[provider]
-  if (
-    value === undefined ||
-    value === canonicalModelName ||
-    value === LEGACY_CLIENT_GENERATED_CHAT_MODEL_BY_PROVIDER[provider]
-  ) {
+  if (value === undefined || value === canonicalModelName) {
     return canonicalModelName
   }
   throw new Error(`model_name must be ${canonicalModelName} for ${provider}`)

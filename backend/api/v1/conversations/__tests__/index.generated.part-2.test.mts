@@ -60,32 +60,6 @@ describe('index.generated', () => {
       expect(safetyCheck).toHaveBeenCalledTimes(2)
     })
 
-    it('should normalize the deployed Windows model identity before persistence', async () => {
-      const conversation = await createConversation(user.id, 'Migrated Windows local model')
-      vi.spyOn(safetyModule, 'checkApiMessageSafety').mockResolvedValue()
-
-      const request = createRequest()
-      await request.authenticateAs(user)
-      const response = await request
-        .post(`/api/v1/conversations/${conversation.id}/client-generated-chat`)
-        .send({
-          user_message_id: uuidv7(),
-          assistant_message_id: uuidv7(),
-          message: 'Summarize my rewards profile',
-          assistant_content: 'Use transferable points first.',
-          model_provider: 'windows_foundry',
-          model_name: 'phi-silica',
-        })
-        .expect(200)
-
-      await expectStoredModel(
-        conversation.id,
-        response.body.turn.assistant_message_id,
-        'windows_foundry',
-        'windows-system-language-model',
-      )
-    })
-
     it('should persist Android AICore with its fixed system model identity', async () => {
       const conversation = await createConversation(user.id, 'Android local model')
       vi.spyOn(safetyModule, 'checkApiMessageSafety').mockResolvedValue()

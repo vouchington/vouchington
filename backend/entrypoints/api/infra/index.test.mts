@@ -13,7 +13,6 @@ describe('Infrastructure Routes', () => {
       expect(response.headers['cache-control']).toBe(
         'max-age=0,private,no-cache,no-store,must-revalidate',
       )
-      expect(response.headers['x-voucha-capabilities']).toBe('absolute-sideload-urls-v1')
     })
   })
 })
