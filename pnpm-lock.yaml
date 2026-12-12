@@ -7518,9 +7518,6 @@ importers:
 
   backend/services/growth-metrics:
     dependencies:
-      '@data-stores/analytics':
-        specifier: workspace:^
-        version: link:../../data-stores/analytics
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql

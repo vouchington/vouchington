@@ -1,11 +1,19 @@
 import { readGrowthRequestFacts } from '@services/reporting-daily-rollups/read-growth'
-import type { GrowthMetrics, GrowthRange } from './types.mts'
+import type { GrowthMetrics, GrowthRange, InfrastructureMetrics } from './types.mts'
 import { getUserGrowth } from './get-user-growth.mts'
 import { getContentProduction } from './get-content-production.mts'
 import { getEngagement } from './get-engagement.mts'
 import { getNetworkEffects } from './get-network-effects.mts'
 import { getRevenue } from './get-revenue.mts'
-import { getInfrastructureMetrics } from './get-infrastructure-metrics.mts'
+
+// Deprecated wire fallback for released native clients, which still decode `infrastructure`; the
+// values match what deployed tasks already returned when analytics reads were empty.
+const EMPTY_INFRASTRUCTURE: InfrastructureMetrics = {
+  crawler_success_rate: null,
+  queue_throughput: null,
+  cache_hit_rate: null,
+  ai_token_usage: null,
+}
 
 const GROWTH_METRICS_CACHE_TTL_MS = 10_000
 const growthMetricsCache = new Map<
@@ -31,15 +39,13 @@ async function loadGrowthMetrics(range: GrowthRange): Promise<GrowthMetrics> {
   const periodStart = getRangeStart(range, now)
   const facts = await readGrowthRequestFacts(periodStart, now)
 
-  const [userGrowth, contentProduction, engagement, networkEffects, revenue, infrastructure] =
-    await Promise.all([
-      getUserGrowth(range, periodStart, facts),
-      getContentProduction(range, periodStart, facts),
-      getEngagement(range, periodStart, facts),
-      getNetworkEffects(range, periodStart),
-      getRevenue(range, periodStart),
-      getInfrastructureMetrics(range, periodStart),
-    ])
+  const [userGrowth, contentProduction, engagement, networkEffects, revenue] = await Promise.all([
+    getUserGrowth(range, periodStart, facts),
+    getContentProduction(range, periodStart, facts),
+    getEngagement(range, periodStart, facts),
+    getNetworkEffects(range, periodStart),
+    getRevenue(range, periodStart),
+  ])
 
   return {
     range,
@@ -50,7 +56,7 @@ async function loadGrowthMetrics(range: GrowthRange): Promise<GrowthMetrics> {
     engagement,
     network_effects: networkEffects,
     revenue,
-    infrastructure,
+    infrastructure: EMPTY_INFRASTRUCTURE,
   }
 }
 

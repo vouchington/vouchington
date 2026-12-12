@@ -21780,7 +21780,9 @@
           "$ref": "#/components/schemas/Engagement"
         },
         "infrastructure": {
-          "$ref": "#/components/schemas/InfrastructureMetrics"
+          "$ref": "#/components/schemas/InfrastructureMetrics",
+          "deprecated": true,
+          "description": "Deprecated fallback for released native clients. Always all-null."
         },
         "network_effects": {
           "$ref": "#/components/schemas/NetworkEffects"
@@ -26100,6 +26102,8 @@
       "additionalProperties": false,
       "properties": {
         "landing_page_visits": {
+          "deprecated": true,
+          "description": "Deprecated fallback for released native clients. Always 0.",
           "type": "number"
         },
         "new_signups": {
@@ -26109,6 +26113,8 @@
           "type": "number"
         },
         "signup_visit_ratio": {
+          "deprecated": true,
+          "description": "Deprecated fallback for released native clients. Always 0.",
           "type": "number"
         },
         "topic_coverage_rate": {

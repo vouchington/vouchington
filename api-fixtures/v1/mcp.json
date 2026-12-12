@@ -40821,16 +40821,16 @@
                       "additionalProperties": false,
                       "properties": {
                         "ai_token_usage": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         },
                         "cache_hit_rate": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         },
                         "crawler_success_rate": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         },
                         "queue_throughput": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         }
                       },
                       "required": [
@@ -40839,13 +40839,15 @@
                         "crawler_success_rate",
                         "queue_throughput"
                       ],
-                      "type": "object"
+                      "type": "object",
+                      "deprecated": true,
+                      "description": "Deprecated fallback for released native clients. Always all-null."
                     },
                     "network_effects": {
                       "additionalProperties": false,
                       "properties": {
                         "landing_page_visits": {
-                          "type": "number"
+                          "$ref": "#/$defs/S3"
                         },
                         "new_signups": {
                           "type": "number"
@@ -40854,7 +40856,7 @@
                           "type": "number"
                         },
                         "signup_visit_ratio": {
-                          "type": "number"
+                          "$ref": "#/$defs/S3"
                         },
                         "topic_coverage_rate": {
                           "type": "number"
@@ -41120,6 +41122,11 @@
                   "type": "object"
                 },
                 "S3": {
+                  "deprecated": true,
+                  "description": "Deprecated fallback for released native clients. Always 0.",
+                  "type": "number"
+                },
+                "S4": {
                   "anyOf": [
                     {
                       "type": "null"
