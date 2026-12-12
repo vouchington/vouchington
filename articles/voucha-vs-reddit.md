@@ -32,29 +32,27 @@ Reddit's architecture — threads of unstructured text — creates hard limits o
 
 ### The data exists but you can't use it
 
-When someone posts "Got approved for the CSP with a 740 score, 3 inquiries, $85k income" on Reddit, that information lives as a sentence in a comment thread. It can't be searched by credit score range. It can't be aggregated across hundreds of similar reports. It can't be displayed as an approval rate with a sample size behind it. It can't be compared against other cards' approval patterns.
+A Reddit comment might say, "Got approved for the CSP with a 740 score, 3 inquiries, $85k income." To count approvals across threads, you’d have to find those comments and tally them yourself.
 
-Every experience on Reddit is a needle in a haystack. The data is there. The platform has no way to extract, organize, or add it up.
-
-On Voucha, the same information is submitted in specific fields that feed directly into aggregate views. The difference between "I think approval odds are good if you have 740+" and "73% of 247 applicants with 740-799 scores were approved" is the difference between a guess and a number.
+On Voucha, an applicant can record an approval using the card template. The topic summary counts reported outcomes and lists free-form experiences separately. You can read individual posts for details like recent inquiries.
 
 ### Trust is a single number, not a signal
 
 Reddit karma combines upvotes from meme posts, political comments, product recommendations, and everything else into one score. It tells you almost nothing about whether a specific user's credit card advice should be trusted.
 
-Voucha builds trust by category. A user who submits 50 accurate credit card experiences has high trust in the credit card vertical. That trust affects how their content is ranked and how their experiences are weighted — specifically in the domain where they've demonstrated it.
+On Voucha, trust can affect vote weight. The topic summary counts each included report once, regardless of who wrote it.
 
 ### Everyone sees the same ranking
 
 On Reddit, a post with 500 upvotes outranks a post with 50, regardless of who upvoted either one or what relationship those voters have to you.
 
-On Voucha, your social graph reshapes your experience. Reviews from people you follow surface higher. Referral links from your network rank above strangers'. Experiences from trusted contacts are highlighted. The platform reflects the reality that your friend's recommendation matters more to you than a stranger's, even if the stranger's post has more total votes.
+On Voucha, your social graph shapes what you see. Reviews from people you follow surface higher. Referral links from your network rank above strangers'. The topic summary is the same for everyone.
 
 ### Old threads disappear
 
 A Reddit user researching a product must manually scan multiple threads, cross-reference dates, reconcile conflicting reports, and mentally add up experiences. There's no tool on the platform to do this for you.
 
-Voucha aggregates automatically. Every submission contributes to rolling calculations that update in real time. Experiences don't expire from view — they contribute to aggregates with time-weighted decay, where newer data carries more weight, but older data stays searchable. The platform retains institutional knowledge rather than burying it in archived threads.
+Voucha lets you narrow the list of experiences by time range. The summary draws on a limited set of recent public reports and stays the same when you change the time range.
 
 ## Where They Overlap
 
@@ -64,16 +62,16 @@ That overlap is why Reddit users are a natural fit for Voucha. The activity is t
 
 ## Where Each One Wins
 
-| Dimension          | Reddit                           | Voucha                                                 |
-| ------------------ | -------------------------------- | ------------------------------------------------------ |
-| Data structure     | Free text                        | Typed, queryable fields                                |
-| Aggregation        | Manual (read 50 threads)         | Automatic (approval rates, failure rates, trends)      |
-| Trust model        | Single karma number              | Per-category, contextual, built over time              |
-| Social filtering   | None (same ranking for everyone) | Social graph reshapes all rankings                     |
-| Data permanence    | Threads age out                  | Experiences persist with time-weighted decay           |
-| Referral links     | Scattered in comments            | Structured, trust-ranked, analytics-tracked            |
-| Search             | Weak full-text search            | Structured field search + full-text                    |
-| Comparison reviews | Ad hoc in comments               | Structured sub-ratings, winner picks, conditional recs |
+| Dimension             | Reddit                           | Voucha                                                 |
+| --------------------- | -------------------------------- | ------------------------------------------------------ |
+| Data structure        | Free text                        | Free-form posts or topic templates                     |
+| Aggregation           | Manual (read 50 threads)         | Outcome counts and a separate free-form count          |
+| Trust model           | Single karma number              | Per-category, contextual, built over time              |
+| Social filtering      | None (same ranking for everyone) | Social graph reshapes all rankings                     |
+| Finding older reports | Search threads                   | Choose a time range for the post list                  |
+| Referral links        | Scattered in comments            | Structured, trust-ranked, analytics-tracked            |
+| Search                | Weak full-text search            | Text search within a topic’s experiences               |
+| Comparison reviews    | Ad hoc in comments               | Structured sub-ratings, winner picks, conditional recs |
 
 ## How to Use Both
 
@@ -88,7 +86,7 @@ The practical answer for most people is to use both for what they're actually go
 
 **Use Voucha for:**
 
-- Checking real numbers before making a decision (approval odds, failure rates, switch patterns)
+- Comparing reported outcomes and reading the details behind them
 - Finding trust-ranked referral links when you're ready to act
 - Submitting your own data to help others in the same situation
 - Reading structured comparison reviews with dimensional ratings

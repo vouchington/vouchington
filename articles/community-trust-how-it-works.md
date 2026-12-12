@@ -8,7 +8,7 @@ topics:
 
 # Trust Is the Infrastructure: How Community Trust Works on Voucha
 
-On Voucha, trust isn't a feature you turn on — it's the underlying system that determines what you see, how content is ranked, which experiences count in aggregates, and whose referral links surface first. Everything flows through it.
+On Voucha, trust shapes what you see, how posts rank and whose referral links surface first.
 
 The more you participate, the better the platform works for you — and understanding why makes that participation more deliberate.
 
@@ -36,9 +36,8 @@ When you follow someone, you're making a trust declaration. That declaration sha
 - **Feed ranking** — Content from people you follow appears higher in your feeds
 - **Referral link priority** — When you view a topic with referral links, links from people in your social graph rank above links from strangers
 - **Review weighting** — Reviews from people you follow are more prominent on product pages
-- **Experience visibility** — Experiences from your network are highlighted in aggregate views
 
-Two users looking at the same credit card page might see different referral links ranked first, different reviews featured, and different experiences highlighted — all based on their respective social graphs. The platform is personalized not by algorithm, but by your actual circle of trust.
+Two people looking at the same credit card page might see different referral links ranked first. They see the same topic summary, regardless of whom they follow.
 
 The practical effect: the platform gets better as your network grows. Following people whose judgment you trust is one of the highest-leverage actions you can take on Voucha.
 
@@ -48,7 +47,7 @@ Trust on Voucha builds across interactions, verticals, and time. Here's how each
 
 ### Contribution History
 
-A user who submits 50 accurate credit card experiences over six months builds significant trust in the credit card vertical. Their future experiences carry more weight in aggregate calculations. Their reviews rank higher. Their referral links get a trust boost.
+Someone who regularly shares detailed credit card experiences may become a source you trust. Their next report still counts once in the topic summary.
 
 This isn't a simple point counter. It's contextual. The same user might have minimal trust in the hardware vertical if they've never contributed there. Trust is earned per domain and transfers partially — a user trusted in one vertical starts with a small advantage in others, but needs to earn vertical-specific trust through actual contributions.
 
@@ -60,7 +59,7 @@ This creates a self-reinforcing quality signal. Good-faith participants naturall
 
 ### Time Decay
 
-Trust signals decay over time. An experience submitted last week is more relevant than one from two years ago. A review from an active contributor carries more weight than one from an account that's been dormant for 18 months. This decay keeps aggregate data current rather than historical.
+Trust signals decay over time. Topic summaries handle recency separately. They draw on a limited set of recent public reports and give each one equal weight.
 
 The decay algorithm uses a 30-day half-life on vote scores — a contribution's influence is halved every 30 days. Active content and active contributors maintain their influence; stale content naturally fades.
 
@@ -92,26 +91,20 @@ Astroturfing — fake accounts to artificially promote or demote products — is
 
 **Contribution gating.** New free accounts have a 7-day waiting period before posting and writing reviews. They can vote once verified, but early votes carry minimal weight until the account ages in. Paid accounts get immediate posting and review access, but payment is itself a trust signal (and creates a paper trail).
 
-**Trust-weighted aggregates.** Even after the gating period, new accounts start with minimal trust weight. Their experiences and votes have near-zero impact on aggregates and rankings. Building trust requires sustained, consistent, high-quality contributions over time — exactly what astroturfers can't do efficiently at scale.
-
-**Social graph filtering.** Even if fake accounts submit experiences, those points are unlikely to be connected to real users. The social graph naturally isolates unconnected accounts, suppressing their visibility for most people.
-
 **Behavioral signals.** Submission velocity, experience consistency, session patterns, and referral link click patterns feed into automated detection. Coordinated campaigns create detectable patterns that authentic users don't.
 
 **Community reporting.** Users can flag suspicious accounts and contributions. Community reports feed into trust calculations and moderator review queues.
 
-### The Cost Calculation
+### Reading Outcome Counts
 
-On Amazon, creating a fake review requires one purchase and one account. On Reddit, one account and one post. On Voucha, meaningfully influencing aggregates requires multiple aged accounts with sustained contribution histories across multiple interaction types, social connections to real users, and consistent behavioral patterns — all while evading automated detection.
-
-The cost-per-impact of manipulation on Voucha is designed to be high enough that it's not worth the effort for most actors.
+A topic summary can tell you how many reports describe a particular outcome. It can’t tell you whether the reports are accurate. Read the posts and flag suspicious claims for review.
 
 ## What This Means for You
 
 The trust system works best when you participate actively and authentically:
 
 - **Vote regularly.** Your votes improve content ranking for everyone and calibrate the trust system.
-- **Submit experiences.** Every structured experience you contribute makes the aggregates more accurate and builds your trust profile.
+- **Submit experiences.** Include enough context for readers to understand what happened.
 - **Follow thoughtfully.** Your social graph is your personal trust filter. Curate it deliberately.
 - **Write reviews when you have real experience.** Substantive reviews with structured sub-ratings contribute more to your trust profile than quick takes.
 

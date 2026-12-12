@@ -99,6 +99,6 @@ On Voucha, open Experiences on the card’s topic page. The summary counts repor
 
 The best time to start is when you have a specific goal. Maybe it's a free flight to Europe, a hotel stay for a family vacation, or simply maximizing cash back on spending you're already doing.
 
-Define your goal, research which bonuses align with it, check what people with profiles like yours are actually seeing, and apply strategically. Start with one card. See how it feels. Track your results. Then decide whether to continue.
+Define your goal, research which bonuses align with it, and read recent application reports for context. Start with one card. See how it feels. Track your results. Then decide whether to continue.
 
 Churning rewards patience and organization. The people who succeed at it aren't the ones who apply for everything at once. They're the ones who plan three cards ahead, understand the rules each issuer enforces, and use what the community has learned to make every application count.
