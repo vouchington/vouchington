@@ -47,7 +47,9 @@ export async function adminClearVoteWeight(currentUserId: string, userId: string
     async (query: TransactionQuery) => {
       const before = await readVoteWeightState(query, userId)
       const { rows } = await query<VoteWeightState>(sql`/* adminClearVoteWeight */
-    UPDATE users SET vote_weight_override = NULL
+    UPDATE users SET vote_weight_override = NULL,
+      vote_weight_recalculated_at = CASE WHEN vote_weight_override IS NOT NULL
+        THEN NULL ELSE vote_weight_recalculated_at END
     WHERE id = ${userId}
     RETURNING vote_weight, vote_weight_override
   `)
@@ -65,7 +67,8 @@ export async function adminClearVoteWeight(currentUserId: string, userId: string
   )
   // The calculated weight takes effect at once, so the elections replay when it differs. A
   // recalculation also refreshes a calculation that went stale under the override, such as
-  // after an OAuth disconnect, which marks nothing dirty; it replays again if the weight moves.
+  // after an OAuth disconnect, which marks nothing dirty; it replays again if the weight moves. The
+  // clear also marks the calculation dirty, so the dirty-marker dispatcher recovers a failed enqueue.
   if (changed) await enqueueBulkElectionUpdateReplay([userId])
   if (hadOverride) await enqueueRecalculateUserVoteWeight(userId)
 }
