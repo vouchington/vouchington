@@ -11,9 +11,9 @@ export type ExternalMultiplierInput = { userId: string; multiplier: number | nul
 
 /**
  * Stores the external pipeline's multipliers in one statement and queues the election recompute of
- * each user whose effective weight changed (a user under an override keeps its weight). A null
+ * each user whose multiplier changed and who has no override (an override keeps its weight). A null
  * multiplier clears the user's value; unknown and deleted users are skipped. Returns the ids
- * whose effective weight changed.
+ * queued for replay.
  */
 export async function setVoteWeightExternalMultipliers(
   rawEntries: readonly ExternalMultiplierInput[],
@@ -44,15 +44,17 @@ export async function setVoteWeightExternalMultipliers(
       'Invalid multiplier',
     )
   }
-  // The previous weight comes from the statement snapshot, so a concurrent override change can
-  // only add or drop a harmless replay; the replay reads the current weight when it runs.
+  // Every row the UPDATE changes and that has no override is replayed. Comparing the weight before
+  // and after would use the statement snapshot, while the UPDATE re-reads the row after a
+  // concurrent commit, so that comparison could drop a replay the aggregates still need. An extra
+  // replay is harmless (it reads the current weight when it runs) and the batch is capped.
   const { rows } = await write<{ id: string }>(sql`/* setVoteWeightExternalMultipliers */
     WITH input AS (
       SELECT user_id, multiplier
       FROM unnest(${entries.map(e => e.userId)}::uuid[], ${entries.map(e => e.multiplier)}::double precision[])
         AS input(user_id, multiplier)
     ), target AS (
-      SELECT u.id, u.vote_weight AS previous_weight
+      SELECT u.id
       FROM users u
       JOIN input ON input.user_id = u.id
       WHERE u.deleted_at IS NULL
@@ -62,12 +64,9 @@ export async function setVoteWeightExternalMultipliers(
       SET vote_weight_external_multiplier = input.multiplier
       FROM input, target
       WHERE input.user_id = u.id AND target.id = u.id
-      RETURNING u.id, u.vote_weight
+      RETURNING u.id, u.vote_weight_override
     )
-    SELECT updated.id
-    FROM updated
-    JOIN target ON target.id = updated.id
-    WHERE updated.vote_weight IS DISTINCT FROM target.previous_weight
+    SELECT id FROM updated WHERE vote_weight_override IS NULL
   `)
   const changedIds = rows.map(row => row.id)
   if (changedIds.length > 0) await enqueueBulkElectionUpdateReplay(changedIds)

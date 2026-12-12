@@ -78,7 +78,7 @@ describe('PUT /api/v1/vote-weight/external-multipliers', () => {
     })
   })
 
-  it('queues no replay when the effective weight is unchanged', async () => {
+  it('queues no replay for an overridden user or an unchanged multiplier', async () => {
     const [same, overridden, clearedAlready] = await Promise.all([
       createTestUser(),
       createTestUser(),
@@ -88,7 +88,8 @@ describe('PUT /api/v1/vote-weight/external-multipliers', () => {
     const request = createRequest()
     await request.authenticateAs(admin)
 
-    // 1 is the default weight; an override ignores the multiplier; null on a null is a no-op.
+    // An override ignores the multiplier; null on a null is a no-op. A stored 1 on a null changes
+    // the column, so it may replay even though the weight stays 1.
     await request
       .put(URL)
       .send({
@@ -106,7 +107,7 @@ describe('PUT /api/v1/vote-weight/external-multipliers', () => {
       vote_weight: 4,
       vote_weight_external_multiplier: 3,
     })
-    // The same call again changes nothing and queues nothing more.
+    // The same call again changes no column and queues nothing more.
     const before = await replayJobCount(same.id)
     await request
       .put(URL)
