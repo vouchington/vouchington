@@ -32,7 +32,11 @@ describe('experience guide Markdown', () => {
       'Données sur les demandes de carte de crédit',
       'Sur Voucha, nous les appelons des expériences.',
     ],
-    ['pt', 'Dados sobre pedidos de cartão de crédito', 'Na Voucha, chamamos-lhes experiências.'],
+    [
+      'pt',
+      'Dados sobre pedidos de cartão de crédito',
+      'Na Voucha, nós os chamamos de experiências.',
+    ],
   ] as const)('publishes the credit card search page in %s', async (locale, title, explanation) => {
     const response = await createRequest()
       .get('/md/experiences/credit-card-data-points')
