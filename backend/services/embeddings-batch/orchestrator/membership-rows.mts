@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import type { TransactionQuery } from '@data-stores/psql/types'
@@ -11,16 +10,15 @@ export async function insertBatchMembershipWithQuery(
   entityType: BatchJobType,
   entityIdsFilePath: string,
 ): Promise<void> {
-  const tempTable = `temp_batch_entities_${randomUUID().replaceAll('-', '')}`
   await query(
-    `/* insertLockRows */ CREATE TEMP TABLE ${tempTable} (
+    `/* insertLockRows */ CREATE TEMP TABLE temp_batch_entities (
       entity_id TEXT NOT NULL,
       content_sha256 TEXT NOT NULL
     ) ON COMMIT DROP`,
   )
 
   const copyStream = query.client.query(
-    copyFrom(`COPY ${tempTable} (entity_id, content_sha256) FROM STDIN WITH (FORMAT CSV)`),
+    copyFrom(`COPY temp_batch_entities (entity_id, content_sha256) FROM STDIN WITH (FORMAT CSV)`),
   )
   await pipeline(createReadStream(entityIdsFilePath), copyStream)
 
@@ -30,7 +28,7 @@ export async function insertBatchMembershipWithQuery(
     const { rows } = await query<{ candidate_count: number; active_count: number }>(
       `/* insertLockRows:activeTopics */
        WITH candidates AS MATERIALIZED (
-         SELECT DISTINCT entity_id::uuid AS id FROM ${tempTable}
+         SELECT DISTINCT entity_id::uuid AS id FROM temp_batch_entities
        ), active_topics AS MATERIALIZED (
          SELECT topic.id FROM topics topic
          JOIN candidates candidate ON candidate.id = topic.id
@@ -64,7 +62,7 @@ export async function insertBatchMembershipWithQuery(
       CASE WHEN $2 = 'crawl_chunks' THEN regexp_replace(entity_id, '-[0-9]+$', '')::uuid ELSE NULL END,
       CASE WHEN $2 = 'crawl_chunks' THEN substring(entity_id from '-([0-9]+)$')::int ELSE NULL END,
       CASE WHEN $2 = 'images' THEN entity_id::uuid ELSE NULL END
-    FROM ${tempTable}`,
+    FROM temp_batch_entities`,
     [batchId, entityType],
   )
 }
