@@ -88,8 +88,8 @@ export async function seedNotificationVisibility(): Promise<void> {
   )
   await q(
     `/* seedNotificationVisibility:sources */
-    INSERT INTO rss_feed_item_sources(rss_feed_id,rss_feed_item_id)
-    SELECT $1,id FROM UNNEST($2::uuid[]) id`,
+    INSERT INTO rss_feed_item_sources(rss_feed_id,rss_feed_item_id,published_at)
+    SELECT $1,id,now() FROM UNNEST($2::uuid[]) id`,
     [NOTIFICATION_VISIBILITY_SEED.feed, NOTIFICATION_VISIBILITY_SEED.items],
   )
   await q(

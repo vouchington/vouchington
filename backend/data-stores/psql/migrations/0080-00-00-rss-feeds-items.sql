@@ -652,7 +652,7 @@ COMMENT ON COLUMN rss_feed_items.votes_snapshot_xip_count IS 'Number of transact
 CREATE TABLE IF NOT EXISTS rss_feed_item_sources (
   rss_feed_id UUID NOT NULL REFERENCES rss_feeds ON DELETE CASCADE,
   rss_feed_item_id UUID NOT NULL REFERENCES rss_feed_items ON DELETE CASCADE,
-  published_at TIMESTAMPTZ,
+  published_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (rss_feed_id, rss_feed_item_id)
 );
@@ -920,10 +920,6 @@ CREATE INDEX IF NOT EXISTS idx_rss_feeds__created_via_oauth_client_id
 CREATE INDEX IF NOT EXISTS idx_rss_feed_item_sources__feed_published_item
   ON rss_feed_item_sources (rss_feed_id, published_at DESC, rss_feed_item_id DESC)
   WHERE published_at IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_rss_feed_item_sources__missing_published_at
-  ON rss_feed_item_sources (rss_feed_id, rss_feed_item_id)
-  WHERE published_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS rss_feed_items_default_story_id_id_url_id_idx
   ON rss_feed_items_default (story_id, id) INCLUDE (url_id)

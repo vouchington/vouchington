@@ -33,10 +33,10 @@ export async function seedCategoryProjectionFeedHistory(): Promise<void> {
         INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256)
         SELECT id, $3::uuid, '{}'::jsonb, $4::bytea FROM identities
         ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data
-        RETURNING id
+        RETURNING id, published_at
       )
-      INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id)
-      SELECT $5::uuid, id FROM items ON CONFLICT DO NOTHING`,
+      INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, published_at)
+      SELECT $5::uuid, id, published_at FROM items ON CONFLICT DO NOTHING`,
     [
       seedUuid(0, '02'),
       CATEGORY_PROJECTION_NOISE_ROWS,

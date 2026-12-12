@@ -35,11 +35,11 @@ export async function runRssIngestExistingItemsCapacity(): Promise<void> {
       has_eligible_source: index % 3 === 0,
     }))
     await transaction(sql`/* seedExplainRssIngestExistingSources */
-      INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id)
-      SELECT ${fixture.feedId}::uuid, item.id
+      INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, published_at)
+      SELECT ${fixture.feedId}::uuid, item.id, now()
       FROM unnest(${expected.filter(row => row.is_linked_to_current_feed).map(row => row.id)}::uuid[]) AS item(id)
       UNION ALL
-      SELECT ${eligibleFeed.id}::uuid, item.id
+      SELECT ${eligibleFeed.id}::uuid, item.id, now()
       FROM unnest(${expected.filter(row => row.has_eligible_source).map(row => row.id)}::uuid[]) AS item(id)`)
     await transaction(sql`/* seedExplainRssIngestDeletedItem */
       UPDATE rss_feed_items SET deleted_at = CURRENT_TIMESTAMP WHERE id = ${deleted.id}`)

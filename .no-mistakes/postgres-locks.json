@@ -6201,18 +6201,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/rss-feed-items/backfill-source-publications.mts",
-      "key": "3933d143843f9b53ee1a1adcb6da4a28#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/rss-feed-items/backfill-source-publications.mts",
-      "key": "575334608cfe11f039c1bbcedf9df1b8#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/rss-feed-items/categories.mts",
       "key": "3f8397761b6f5d7df1e74222583251fc#1",
       "reason": "executor SQL could not be resolved",
