@@ -7,11 +7,11 @@
     "measured": 2532,
     "reason": "Most execution buffers came from ModifyTable user_data_requests"
   },
-  "ai-usage-retention-monthly-fold|0|retireAiUsagePartition:fold:force_custom_plan|force_custom_plan": {
+  "ai-usage-retention-monthly-fold|0|foldExpiredAiUsage:force_custom_plan|force_custom_plan": {
     "measured": 664,
     "reason": "Most execution buffers came from CTE Scan"
   },
-  "ai-usage-retention-monthly-fold|0|retireAiUsagePartition:fold:force_generic_plan|force_generic_plan": {
+  "ai-usage-retention-monthly-fold|0|foldExpiredAiUsage:force_generic_plan|force_generic_plan": {
     "measured": 664,
     "reason": "Most execution buffers came from CTE Scan"
   },
