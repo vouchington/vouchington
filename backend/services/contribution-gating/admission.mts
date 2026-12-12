@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, writeAdmissionLease } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { normalizeContributionAdmissionAudit } from './admission-audit.mts'
 import {
@@ -98,8 +98,10 @@ export async function runContributionAdmission<T>(
         input.source,
         input.policy,
       )
+    // Takeover must first lock the reservation we hold through commit. Check the token
+    // and expiry against the latest heartbeat outside the fixed SERIALIZABLE snapshot.
     const committedAt = await renewContributionAdmissionLease(
-      query,
+      cooldownEnabled ? writeAdmissionLease : query,
       claim.reservationId,
       claim.leaseToken,
     )

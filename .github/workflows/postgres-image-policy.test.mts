@@ -1,5 +1,9 @@
 import { parse as load } from 'yaml'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  admissionLeaseMax,
+  getPsqlPoolConfiguration,
+} from '../../backend/data-stores/psql/pool-config.mts'
 import { maxCiVitestWorkers } from '../../test-helpers/vitest-config/environment.mts'
 import {
   postgresWorkflowPolicyViolations,
@@ -87,13 +91,12 @@ describe('PostgreSQL workflow image policy', () => {
 
   it('sizes CI postgres above the default Vitest fork connection budget', () => {
     const vitestMaxWorkers = maxCiVitestWorkers
-    const testPoolMax = 20
-    const advisoryLockMax = 4
+    const { readMax, writeMax, advisoryLockMax } = getPsqlPoolConfiguration({ NODE_ENV: 'test' })
     const globalSetupProcess = 1
     const superuserReservedConnections = 3
     const worstCaseBudget =
       (vitestMaxWorkers + globalSetupProcess) *
-        (testPoolMax + testPoolMax + advisoryLockMax + advisoryLockMax) +
+        (readMax + writeMax + advisoryLockMax + advisoryLockMax + admissionLeaseMax) +
       superuserReservedConnections
 
     expect(ciPostgresMaxConnections).toBeGreaterThanOrEqual(worstCaseBudget)
