@@ -63,7 +63,6 @@ async function findNeighbors(
         c.id,
         c.story_id,
         (c.gemini_embedding_2_embedding <=> source.embedding) AS distance
-      -- no-mistakes-disable-next-line postgres-required-predicates: nearest-neighbor search over every partition; story members can be older than any published_at window, and splitting the OR would change the approximate HNSW top-K
       FROM rss_feed_items c
       LEFT JOIN stories s ON s.id = c.story_id AND s.deleted_at IS NULL
       WHERE c.deleted_at IS NULL

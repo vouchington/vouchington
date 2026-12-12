@@ -51,7 +51,6 @@ export async function deleteExpiredModerationHistory(
         WHERE dispute.id = ANY(${ids}::uuid[])
           AND dispute.resolved_at < ${now}::timestamptz - interval '24 months'
           AND NOT EXISTS (
-            -- no-mistakes-disable-next-line postgres-required-predicates: no audit partition may be omitted from the parent-cascade guard
             SELECT 1 FROM review_dispute_lifecycle_changes change
             WHERE change.review_dispute_id = dispute.id LIMIT 1
           )

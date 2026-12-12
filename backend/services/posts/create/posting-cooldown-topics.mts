@@ -102,7 +102,6 @@ export async function findPreviousDiscussion(
         SELECT topic_id FROM authored_topics WHERE topic_id <> ALL(${previousTopicIds}::uuid[])
       )
       SELECT matched.created_at
-      -- no-mistakes-disable-next-line postgres-required-predicates -- Topic additions on older posts use the association timestamp. The indexed author is required across all post partitions.
       FROM posts p CROSS JOIN incoming_topics incoming
       CROSS JOIN LATERAL `)
       .append(topicAddedAt()).append(sql` matched

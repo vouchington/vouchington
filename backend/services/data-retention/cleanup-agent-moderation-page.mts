@@ -98,7 +98,6 @@ async function prepareAgentModerationCleanupPage(
   const pageAfterPostId = dirty.processed ? ZERO_UUID : afterPostId
   const { rows: candidates } = await transaction<Candidate>(
     `/* listAgentModerationCleanupCandidates */
-     -- no-mistakes-disable-next-line postgres-required-predicates: a partial due-work index bounds the page across partitions; every mutation below restricts post_id
      SELECT id, post_id, retention_due_at, retention_blocked_reason FROM agent_moderations
      WHERE retention_due_at >= $1::timestamptz
        AND retention_due_at <= $2::timestamptz

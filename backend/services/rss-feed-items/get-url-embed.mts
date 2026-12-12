@@ -22,7 +22,6 @@ export async function getUrlEmbedByUrlId(
         rfi.media_type::text AS media_type, rfi.video_id, rfi.video_platform,
         rfi.enclosure_url, enclosure_media_type.mime_type AS enclosure_type, rfi.duration_seconds, rfi.thumbnail_url,
         NULLIF(TRIM(rfi.data->>'player_url'), '') AS rss_player_url, NULLIF(TRIM(rfi.data->>'title'), '') AS item_title
-      -- no-mistakes-disable-next-line postgres-required-predicates: upsert can link an older item to this URL; the (url_id, id) index finds the newest match across item partitions
       FROM rss_feed_items rfi
       LEFT JOIN media_types enclosure_media_type ON enclosure_media_type.id = rfi.enclosure_media_type_id
       WHERE rfi.url_id = ${urlId}

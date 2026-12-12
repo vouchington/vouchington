@@ -21,7 +21,6 @@ export async function recomputeGrowthDay(day: string, query: TransactionQuery) {
       (SELECT count(*) FROM relation__user__follow__user
         WHERE created_at >= ${start} AND created_at < ${end} AND deleted_at IS NULL),
       (SELECT count(*)
-        -- no-mistakes-disable-next-line postgres-required-predicates: counts votes cast in a time window, which span every target post_id partition.
         FROM post_votes WHERE id >= ${firstId} AND id < ${afterLastId}
         AND score IS NOT NULL),
       COALESCE((SELECT count FROM post_vote_retained_daily_counts WHERE day = ${day}::date), 0)

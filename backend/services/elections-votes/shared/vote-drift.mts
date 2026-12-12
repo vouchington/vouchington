@@ -46,7 +46,6 @@ export async function reconcilePostVoteDrift(
   const query = sql`/* reconcilePostVoteDrift */
     WITH sample AS (
       SELECT id
-      -- no-mistakes-disable-next-line postgres-required-predicates: the LIMIT-capped newest-N sample covers votes on posts of every age, so no parent-post UUID floor can be imposed
       FROM posts
       WHERE deleted_at IS NULL
         AND (${options.afterId ?? null}::uuid IS NULL OR id < ${options.afterId ?? null}::uuid)

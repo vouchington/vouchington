@@ -52,7 +52,6 @@ export async function getStoriesByIdBatch(
 
 export function activeStoryItemsFrom(storyId: string) {
   return sql`
-    -- no-mistakes-disable-next-line postgres-required-predicates: story membership can attach already-created items, so item IDs may predate story_id
     FROM rss_feed_items rfi
     WHERE rfi.story_id = ${storyId}
       AND rfi.deleted_at IS NULL`

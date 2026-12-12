@@ -81,7 +81,6 @@ export async function upsertAgentModerationElectionVotes(
   SELECT input_votes.user_id, am.id, am.post_id, input_votes.score,
     ${context.ipAddress}::inet, ${context.deviceId}::uuid, ${context.sessionId}::uuid, ${userAgentId}::uuid
   FROM input_votes
-  -- no-mistakes-disable-next-line postgres-required-predicates: vote input carries moderation IDs but no post IDs; use the indexed ID lookup across post partitions to obtain each ballot's post_id
   JOIN agent_moderations am ON am.id = input_votes.agent_moderation_id AND am.deleted_at IS NULL
   LEFT JOIN LATERAL (
     SELECT ballot.score

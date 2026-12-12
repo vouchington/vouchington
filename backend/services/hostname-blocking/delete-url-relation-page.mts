@@ -92,7 +92,6 @@ async function deletePostRelatedUrlPage(
   const { rows: candidates } = await query<{ object_id: string; subject_id: string }>(
     `/* deleteUrlRelationPage:findPosts */
       SELECT relation.object_id, relation.subject_id
-      -- no-mistakes-disable-next-line postgres-required-predicates: discovery finds the posts linking a blocked hostname, so subject_id is the result and has no bound; each partition is probed by object_id
       FROM "${POST_RELATED_URL_TABLE}" relation
       WHERE relation.object_id = ANY($1::uuid[]) AND relation.deleted_at IS NULL
         ${afterPredicate}

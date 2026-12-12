@@ -52,7 +52,6 @@ export async function cleanupDeletedConversationPage(
   // lock-reason: prevents: cascading newly admitted push work during the bounded drain; writer: notification intent capture.
   const notification = await query<{ user_id: string; id: string }>(
     `/* listDeletedConversationNotification */
-     -- no-mistakes-disable-next-line postgres-required-predicates: conversation spans recipients; conversation_id leading index bounds the page across user partitions
      SELECT user_id, id FROM notifications
      WHERE conversation_id = $1::uuid
      ORDER BY conversation_id, id, user_id
