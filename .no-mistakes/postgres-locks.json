@@ -3969,24 +3969,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/embeddings-batch/orchestrator/membership-rows.mts",
-      "key": "3d030930d912295b005666775bb6b268#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/embeddings-batch/orchestrator/membership-rows.mts",
-      "key": "8b9a24d87a3444cebc4938a84574f9f8#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/embeddings-batch/orchestrator/membership-rows.mts",
-      "key": "cc0a42cd0fe06ecffefa421e5378bb0a#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/embeddings-batch/orchestrator/persist-batch.mts",
       "key": "47f58c291d13b103f8df55d27432b040#1",
       "reason": "executor SQL could not be resolved",
@@ -4007,36 +3989,6 @@
     {
       "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing.mts",
       "key": "e238edf07e6022a4eae3f6c533f9204b#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/embeddings-batch/orchestrator/save-images.mts",
-      "key": "64d1cc3c792f0f08df11922c4ecdae97#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/embeddings-batch/orchestrator/save-images.mts",
-      "key": "ccad97935f73cfa9bde17279977f582b#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/embeddings-batch/orchestrator/save.mts",
-      "key": "39660e9acc69680432523645b0c780cc#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/embeddings-batch/orchestrator/save.mts",
-      "key": "3d09d09b604877c104e5cf29e972e42a#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/embeddings-batch/orchestrator/save.mts",
-      "key": "a8ec7d9f3488b3356f386cd4342af8bf#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
