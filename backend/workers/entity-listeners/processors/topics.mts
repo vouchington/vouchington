@@ -1,5 +1,4 @@
 import { repairEntityBloomKeys } from '@services/entity-cache/repair-entity-keys'
-import type { CreateTopicUpdates } from '@services/topics/types'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { enqueueCreateTopicEmbedding } from '@queues/gemini-embeddings/enqueues'
 import {
@@ -28,7 +27,7 @@ export const processTopicUpdated = async ({ id }: { id: string; updated_by_id?: 
   void enqueueRefreshTopHashtags()
 }
 
-export const processTopicDeleted = async ({ id }: { id: string; updates: CreateTopicUpdates }) => {
+export const processTopicDeleted = async ({ id }: { id: string }) => {
   await invalidate.topics(id)
   void enqueueRefreshTopHashtags()
 }

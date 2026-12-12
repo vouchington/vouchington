@@ -35,6 +35,7 @@
     "@queues/background-cpu": "workspace:^",
     "@queues/content-analysis": "workspace:^",
     "@queues/crawler": "workspace:^",
+    "@queues/entity-listeners": "workspace:^",
     "@queues/psql": "workspace:^",
     "@queues/rss-feed-maintenance": "workspace:^",
     "@queues/rss-feeds": "workspace:^",

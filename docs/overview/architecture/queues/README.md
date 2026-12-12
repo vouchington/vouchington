@@ -23,6 +23,9 @@ flowchart LR
 - The shared `background` queue serves many small domains. A job is `<domain>.<name>`, a registry
   maps each to a handler, and ordering keys and concurrency are per domain or per job-family lane;
   pause remains per domain.
+- When a permanent RSS redirect hides a source topic, the entity listener evicts its cache keys
+  after commit. Feed publication looks up live slugs, so it can miss the deleted topic’s slug
+  and name. Both paths request the same debounced top-hashtag refresh.
 - GlideMQ retains each scheduler's template options. After changing a lane cap, let DynamicConfig
   reach queue producers, then restart the schedule-owning worker processes so they re-register all
   affected shared-queue templates. Later scheduled ticks use those persisted templates; an old

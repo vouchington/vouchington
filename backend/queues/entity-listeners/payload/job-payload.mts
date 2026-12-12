@@ -32,7 +32,7 @@ const parsers = {
   processPostDeleted: idPayload,
   processTopicCreated: topicPayload,
   processTopicUpdated: topicUpdatedPayload,
-  processTopicDeleted: topicPayload,
+  processTopicDeleted: idPayload,
   processConversationMessageCreated: conversationPayload,
   processCommunityAgentPromptsDeactivated: communityPromptPayload,
 } as const satisfies Record<EntityJobs, (data: unknown) => Record<string, unknown>>

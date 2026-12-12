@@ -79,7 +79,6 @@ export const ENTITY_LISTENERS_TOPIC_UPDATED_JOB = defineBackgroundJob<{
 }>(ENTITY_LISTENERS_DOMAIN, { name: 'processTopicUpdated', priority: PRIORITY_TASK })
 export const ENTITY_LISTENERS_TOPIC_DELETED_JOB = defineBackgroundJob<{
   id: string
-  updates: CreateTopicUpdates
 }>(ENTITY_LISTENERS_DOMAIN, { name: 'processTopicDeleted', priority: PRIORITY_TASK })
 export const ENTITY_LISTENERS_CONVERSATION_MESSAGE_CREATED_JOB = defineBackgroundJob<{
   conversationId: string
