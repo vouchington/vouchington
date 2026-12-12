@@ -97,6 +97,7 @@ CREATE INDEX idx_copyright_notice_party_identities__account
   ON copyright_notice_party_identities(account_user_id, copyright_notice_id);
 
 CREATE TABLE copyright_notice_targets (
+  post_id uuid,
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   copyright_notice_id uuid NOT NULL REFERENCES copyright_notices(id) ON DELETE CASCADE,
   placement_id uuid NOT NULL REFERENCES retained_image_placement_bindings(placement_id) ON DELETE RESTRICT,
@@ -409,6 +410,7 @@ COMMENT ON COLUMN copyright_notice_legal_hold_assessments.copyright_notice_id IS
 COMMENT ON COLUMN copyright_notice_legal_hold_assessments.rationale_ciphertext IS 'Encrypted moderator rationale supporting the immutable legal-hold qualification assessment.';
 
 CREATE TABLE copyright_notice_legal_hold_assessment_targets (
+  post_id uuid,
   copyright_notice_id uuid NOT NULL,
   copyright_notice_legal_hold_assessment_id uuid NOT NULL,
   copyright_notice_target_id uuid NOT NULL,

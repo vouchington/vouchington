@@ -197,6 +197,33 @@ describe('monthly audit history retention', () => {
     expect(await readRemainingHistoryIds(kind, ids)).not.toContain(current)
   })
 
+  it('retires history beyond the placement and target limits when notices fit', async () => {
+    const kind = 'review_dispute_lifecycle_changes'
+    const ids = await reserveHistoryRetentionFixtureIds(kind)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { batch_size: 1 })
+    const year = randomInt(3000, 9000)
+    const old = new Date(Date.UTC(year - 3, 6, 14))
+    const [unreported, multiTarget] = await Promise.all([
+      createCopyrightDisputeFixture(old, 0, 3),
+      createCopyrightDisputeFixture(new Date(old.getTime() + 1), 1, 3),
+    ])
+    ids.push(unreported.historyId, multiTarget.historyId)
+    const result = await runDataRetentionCleanup(
+      { batchSize: 2, maxBatches: 1 },
+      {
+        families: ['histories'],
+        histories: {
+          kinds: [kind],
+          now: new Date(Date.UTC(year, 6, 15)),
+          lowerBoundDate: old,
+          upperBoundDate: new Date(old.getTime() + 2),
+        },
+      },
+    )
+    expect(result.histories[kind].changed).toBe(2)
+    expect(await readRemainingHistoryIds(kind, ids)).toEqual([])
+  })
+
   it('preserves a concurrent copyright hold and resumes after the notice budget', async () => {
     const kind = 'review_dispute_lifecycle_changes'
     const ids = await reserveHistoryRetentionFixtureIds(kind)
@@ -231,7 +258,7 @@ describe('monthly audit history retention', () => {
       )
     await runRetentionWithPendingCopyrightHoldForTest(
       admin,
-      held.noticeId,
+      held.noticeId!,
       held.historyId,
       async () => {
         expect((await run()).histories[kind]).toEqual({ scanned: 1, changed: 0, hasMore: true })
