@@ -46,6 +46,17 @@ describe('Vertex authentication and model response failures', () => {
     fixture.agent.assertNoPendingInterceptors()
   })
 
+  it('reports the HTTP status without exposing the rejected embedding body', async () => {
+    const fixture = createVertexHttpFixture()
+    fixture.agent
+      .get('https://aiplatform.us.rep.googleapis.com')
+      .intercept({ method: 'POST', path: /:embedContent$/ })
+      .reply(503, { error: 'private service details' })
+    await expect(fixture.run(() => createEmbedding('synthetic query'))).rejects.toThrow(
+      /^Vertex embedding request failed \(503\)$/,
+    )
+  })
+
   it('rejects a successful model HTTP response without documented embedding values', async () => {
     const fixture = createVertexHttpFixture()
     fixture.agent
