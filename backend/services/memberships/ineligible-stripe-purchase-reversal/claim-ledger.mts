@@ -81,7 +81,7 @@ async function prepareCaseTargetCharges(
   const targets = allocateReversalCaseTargets(
     reversalCase,
     reversalTargets,
-    // no-mistakes-disable-next-line query-reached-per-item: preflight needs the full prior allocation ledger to prepare charge targets before opening the claim transaction.
+    // no-mistakes-disable-next-line query-reached-per-item: one keyset scan per preflight advances by operation ID before charge preparation. The claim must rescan under the case lock to include intervening allocations.
     await getReversalCaseTargetAllocations(reversalCase.id, write),
   )
   return {
