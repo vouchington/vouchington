@@ -6724,6 +6724,7 @@
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.datePrecision"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.day"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.freeForm"},
+{"descriptor":null,"id":"copy.shared.experienceTemplate.form.freeFormOnly"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.householdMember"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.maximum"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.form.minimum"},

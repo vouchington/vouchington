@@ -182,22 +182,38 @@ describe('experience primary topic replacement', () => {
     expect(changed.mock.lastCall?.[0]).not.toHaveProperty('outcome_text')
   })
 
-  it('shows the preselected template before a primary topic is chosen', () => {
-    render(
-      <ExperienceComposer
-        templateKey='university'
-        onTemplateChange={() => {}}
-        data={{}}
-        onChange={() => {}}
-        saveToProfile={false}
-        onSaveToProfileChange={() => {}}
-        disabled={false}
-        errors={{}}
-        clearErrors={() => {}}
-      />,
-    )
+  it('explains when an untagged topic drops the preselected guide template', () => {
+    function GuideForm() {
+      const [key, setKey] = useState<BuiltInExperienceTemplateKey | null>('university')
+      const [data, setData] = useState<StructuredDataState>({})
+      return (
+        <ExperienceComposer
+          templateKey={key}
+          onTemplateChange={setKey}
+          data={data}
+          onChange={setData}
+          saveToProfile={false}
+          onSaveToProfileChange={() => {}}
+          disabled={false}
+          errors={{}}
+          clearErrors={() => {}}
+        />
+      )
+    }
+    render(<GuideForm />)
     expect(screen.getByText('University')).toBeVisible()
     expect(screen.queryByLabelText('Attempt')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('experience-primary-topic untemplated'))
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'This topic only accepts free-form experiences.',
+    )
+    expect(screen.getByLabelText('What happened?')).toBeVisible()
+    fireEvent.click(screen.getByText('experience-primary-topic edit'))
+    fireEvent.click(screen.getByText('experience-primary-topic different'))
+    expect(screen.getByLabelText('Report format')).toHaveValue('university')
+    expect(
+      screen.queryByText('This topic only accepts free-form experiences.'),
+    ).not.toBeInTheDocument()
   })
 
   it('keeps a draft and additional tags when the replacement has the same template', () => {

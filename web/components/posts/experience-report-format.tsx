@@ -11,6 +11,7 @@ import { NativeSelect } from '@/components/ui/select'
 
 export function ExperienceReportFormatSelect({
   templateKey,
+  showFreeFormNotice,
   hasPrimaryTopic = true,
   topicTemplateKey,
   retainedTemplateKey,
@@ -18,6 +19,7 @@ export function ExperienceReportFormatSelect({
   changeReportFormat,
 }: {
   templateKey: BuiltInExperienceTemplateKey | null
+  showFreeFormNotice?: boolean
   hasPrimaryTopic?: boolean
   topicTemplateKey: BuiltInExperienceTemplateKey | null
   retainedTemplateKey: BuiltInExperienceTemplateKey | null
@@ -25,6 +27,12 @@ export function ExperienceReportFormatSelect({
   changeReportFormat: (key: BuiltInExperienceTemplateKey | null) => void
 }) {
   const t = useTranslations()
+  if (showFreeFormNotice)
+    return (
+      <output className='block text-sm text-muted-foreground'>
+        {t('shared.experienceTemplate.form.freeFormOnly')}
+      </output>
+    )
   if (!hasPrimaryTopic) {
     return templateKey ? (
       <p className='font-medium'>{t(EXPERIENCE_TEMPLATES[templateKey].labelKey)}</p>

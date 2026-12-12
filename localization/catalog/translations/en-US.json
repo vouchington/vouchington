@@ -6724,6 +6724,7 @@
 {"id":"copy.shared.experienceTemplate.form.datePrecision","value":"Date precision"},
 {"id":"copy.shared.experienceTemplate.form.day","value":"Day"},
 {"id":"copy.shared.experienceTemplate.form.freeForm","value":"Free-form experience"},
+{"id":"copy.shared.experienceTemplate.form.freeFormOnly","value":"This topic only accepts free-form experiences."},
 {"id":"copy.shared.experienceTemplate.form.householdMember","value":"Household member"},
 {"id":"copy.shared.experienceTemplate.form.maximum","value":"Maximum"},
 {"id":"copy.shared.experienceTemplate.form.minimum","value":"Minimum"},
