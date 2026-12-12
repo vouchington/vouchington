@@ -2808,7 +2808,7 @@
     "membership_lineage_bindings.idx_membership_lineage_bindings__current_family_lineage_user",
     "membership_lineage_bindings.idx_membership_lineage_bindings__id_lineage_id",
     "membership_lineage_bindings.idx_membership_lineage_bindings__lineage_id",
-    "membership_lineage_bindings.idx_membership_lineage_bindings__purged_id",
+    "membership_lineage_bindings.idx_membership_lineage_bindings__purged_released_at_id",
     "membership_lineage_bindings.idx_membership_lineage_bindings__user_id",
     "membership_lineage_bindings.membership_lineage_bindings_pkey",
     "membership_microsoft_store_credentials.idx_membership_microsoft_store_credentials__due",
