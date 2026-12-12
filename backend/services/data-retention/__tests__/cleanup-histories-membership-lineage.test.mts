@@ -9,6 +9,7 @@ import {
   createTestUser,
   softDeleteUserAt,
 } from '@voucha/test-helpers'
+import { createTestRetainedMembershipIdentity } from '@voucha/test-helpers/entities/retained-identities'
 import { acquireHistoryRetentionSweepTestLock } from '@voucha/test-helpers/history-retention-reads'
 import { createHistoryRetentionWindow } from '@voucha/test-helpers/history-retention-seeds'
 import {
@@ -153,28 +154,53 @@ describe('Stripe refund attribution across ownership changes', () => {
       const { base, ...range } = createHistoryRetentionWindow(10)
       const cutoff = new Date(Date.UTC(base.getUTCFullYear() + 1, 0, 1))
       const now = new Date(Date.UTC(cutoff.getUTCFullYear() + 7, 0, 1))
-      const { subscriptionId, target } = await createReboundSubscription(cutoff)
-      const previous = await createTestUser()
-      const firstId = uuidv7({ msecs: base.getTime() })
-      const secondId = uuidv7({ msecs: base.getTime() + 1 })
+      const [owner, successor] = await Promise.all([createTestUser(), createTestUser()])
+      const subscriptionId = `sub_refund_retention_${randomUUID()}`
+      const handoff = new Date(cutoff.getTime() + 2000)
+      const current = await createTestMembership({
+        user_id: successor.id,
+        stripe_subscription_id: subscriptionId,
+        provider_environment: 'test',
+        provider_application_id: 'voucha-web',
+        binding_bound_at: handoff,
+      })
+      const sourceId = current.membership_source_id
+      const expiredId = uuidv7({ msecs: base.getTime() })
+      const ownerBindingId = uuidv7({ msecs: base.getTime() + 1 })
       await seedReleasedLineageBindings(
-        target.membershipSourceId,
-        previous.id,
+        sourceId,
+        owner.id,
         base,
-        firstId,
-        secondId,
-        new Date(cutoff.getTime() - 1000),
+        expiredId,
+        ownerBindingId,
+        handoff,
       )
-      await softDeleteUserAt(previous.id, base)
-      await cleanupSoftDeletedUser(previous.id, now)
-      await runDataRetentionCleanup(
-        { batchSize: 2, maxBatches: 2 },
-        {
-          families: ['histories'],
-          histories: { kinds: [kind], ...range, now },
-        },
+      // The change has aged out, so only the release date protects its attribution.
+      const membershipId = await createTestRetainedMembershipIdentity()
+      await seedLineageBindingRefundAttribution(
+        ownerBindingId,
+        membershipId,
+        owner.id,
+        uuidv7({ msecs: base.getTime() + 2 }),
       )
-      expect(await readRemainingLineageBindingIds([firstId, secondId])).toEqual([])
+      await softDeleteUserAt(owner.id, handoff)
+      await expect(cleanupSoftDeletedUser(owner.id, now)).resolves.toMatchObject({ deleted: 1 })
+      const sweep = async (at: Date) =>
+        (
+          await runDataRetentionCleanup(
+            { batchSize: 3, maxBatches: 2 },
+            {
+              families: ['histories'],
+              histories: { kinds: ['membership_refund_attributions', kind], ...range, now: at },
+            },
+          )
+        ).histories
+      const result = await sweep(now)
+      expect(result.membership_refund_attributions).toMatchObject({ scanned: 1, changed: 0 })
+      expect(result[kind]).toMatchObject({ scanned: 2, changed: 1 })
+      expect(await readRemainingLineageBindingIds([expiredId, ownerBindingId])).toEqual([
+        ownerBindingId,
+      ])
       expect(
         await getTestMembershipRefundTargetInTimeZone(
           subscriptionId,
@@ -182,7 +208,14 @@ describe('Stripe refund attribution across ownership changes', () => {
           new Date(cutoff.getTime() + 1000),
           'UTC',
         ),
-      ).toEqual(target)
+      ).toEqual({ membershipId, membershipSourceId: sourceId, userId: owner.id })
+
+      // Isolate the binding cutoff from the attribution foreign key.
+      expect(await retireLineageBindingRefundAttribution(ownerBindingId, membershipId)).toBe(1)
+      expect((await sweep(now))[kind]).toMatchObject({ scanned: 1, changed: 0 })
+      expect((await sweep(new Date(Date.UTC(now.getUTCFullYear() + 1, 0, 1))))[kind]).toMatchObject(
+        { scanned: 1, changed: 1 },
+      )
     } finally {
       await lock.release()
     }
