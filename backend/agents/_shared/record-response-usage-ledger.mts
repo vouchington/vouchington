@@ -17,7 +17,7 @@ export interface ClassifierUsageAttribution {
 }
 
 interface ClaimRegisteredResponseUsageParams {
-  /** `anthropic`, `openai` or `typesafe`; the `ai_model_providers` finite set guards the column. */
+  /** `anthropic`, `openai`, `gemini` or `typesafe`; the `ai_model_providers` finite set guards the column. */
   provider: string
   transport: string
   usage: ModelUsage

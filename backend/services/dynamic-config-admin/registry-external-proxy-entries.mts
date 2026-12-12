@@ -82,7 +82,7 @@ export const externalProxyDynamicConfigRegistryEntries = [
         description: 'Routes Stripe calls through the API egress proxy.',
       },
       gemini_embeddings_enabled: {
-        description: 'Routes API-originated Vertex embeddings through the API egress proxy.',
+        description: 'Routes Vertex AI and Gemini API calls through the API egress proxy.',
       },
     },
   }),

@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { makeModelCallResult } from '@voucha/test-helpers/agents/model-call-result'
 import { ModelProviderError, type ModelProviderErrorCode } from '@vouchington/ai/providers'
 import type { recordModelProviderAlarm } from '@modules/on-error'
@@ -28,7 +30,34 @@ function providerError(
   return new ModelProviderError(code, `failure ${code}`, { retryClass: 'permanent', ...options })
 }
 
-describe('callRecordingModelUsage for Anthropic', () => {
+describe('callRecordingModelUsage', () => {
+  it('alarms before reserving or dispatching a disabled Gemini call', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: false }))
+    const { record, alarm, deps } = setup()
+    const beforeDispatch = vi.fn<() => Promise<void>>()
+    const run = vi.fn<() => Promise<never>>()
+    await expect(
+      callRecordingModelUsage(
+        run,
+        {
+          agentSlug: 'report-judgement',
+          selection: { provider: 'gemini', model: 'gemini-3.5-flash' },
+          beforeDispatch,
+        },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: 'client-unavailable' })
+    expect(alarm).toHaveBeenCalledExactlyOnceWith({
+      kind: 'client-unavailable',
+      service: 'report-judgement',
+      provider: 'gemini',
+      status: undefined,
+    })
+    expect(beforeDispatch).not.toHaveBeenCalled()
+    expect(run).not.toHaveBeenCalled()
+    expect(record).not.toHaveBeenCalled()
+  })
+
   it('records a resolved call under the provider, transport and tier the response reports', async () => {
     const { record, deps } = setup()
     const result = makeModelCallResult({ ok: true })

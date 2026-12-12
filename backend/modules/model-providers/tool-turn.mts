@@ -11,11 +11,14 @@ import {
   type OpenAIDeps,
 } from './clients.mts'
 import { assertSupportedRequest } from './generate.mts'
+import { callGeminiToolTurn } from './gemini.mts'
+import { createGeminiApiClient, vertexGeminiClient } from './google-client.mts'
 import type { ModelSelection } from './types.mts'
 
 export type GenerateToolTurnOptions = {
   signal?: AbortSignal
-  deps?: AnthropicDeps & OpenAIDeps
+  geminiApiKey?: string
+  deps?: AnthropicDeps & OpenAIDeps & { geminiClient?: typeof vertexGeminiClient }
 }
 
 /**
@@ -32,6 +35,17 @@ export async function generateToolTurn(
   options: GenerateToolTurnOptions = {},
 ): Promise<ToolTurnResult> {
   assertSupportedRequest(selection, {})
+  if (selection.provider === 'gemini') {
+    return callGeminiToolTurn(
+      options.deps?.geminiClient ??
+        (options.geminiApiKey === undefined
+          ? vertexGeminiClient
+          : createGeminiApiClient(options.geminiApiKey)),
+      selection.model,
+      request,
+      options.signal,
+    )
+  }
   if (selection.provider === 'anthropic') {
     const createMessage = options.deps?.createMessage ?? createAnthropicMessage
     return callAnthropicToolTurn(createMessage, selection.model, request, options.signal)

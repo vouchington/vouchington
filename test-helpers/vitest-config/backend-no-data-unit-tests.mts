@@ -45,6 +45,7 @@ export const backendNoDataUnitTestFiles = [
   'backend/queues/background-cpu/enqueues/job-lanes.test.mts',
   'backend/services/dynamic-config-admin/registry-shared-ordering.test.mts',
   'backend/services/oauth/__tests__/authorization-account-microsoft.test.mts',
+  'backend/modules/model-providers/google-client.no-data.test.mts',
   'backend/modules/model-providers/openai-generate.no-data.test.mts',
   'backend/modules/utils/http-egress-guardrail.no-data.test.mts',
   'backend/api/response-helpers.no-data.test.mts',

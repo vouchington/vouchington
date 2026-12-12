@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { AgentToolTurnCaller } from '@agents/_shared'
 import { createAutotaggerAgentRunAdapter } from '@services/autotagger'
 import { completeClassifierRun } from '@services/classifier-runs'
@@ -63,6 +66,34 @@ describe.each([
   ['post', createAutotaggerPostFixture],
   ['RSS feed item', createAutotaggerFeedItemFixture],
 ] as const)('executeAutotaggerAgentRun for a %s (real PG)', (_name, create) => {
+  it('releases the first turn for deferral when Gemini rate limits the request', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    const { fixture, lease } = await leasedAgentRun(create)
+    const vertex = createVertexHttpFixture()
+    vertex.agent
+      .get('https://aiplatform.us.rep.googleapis.com')
+      .intercept({ method: 'POST', path: /gemini-3\.5-flash:generateContent$/ })
+      .reply(429, {}, { headers: { 'retry-after': '3' } })
+    await expect(
+      vertex.run(() =>
+        executeAutotaggerAgentRun(
+          { adapter, lease, maxAttempts: 3, signal },
+          { selection: { provider: 'gemini', model: 'gemini-3.5-flash' } },
+        ),
+      ),
+    ).rejects.toMatchObject({ code: 'rate-limited', retryAfterMs: 3000 })
+    const [facts] = await getSubjectClassifierRunFacts(fixture.subject, AUTOTAGGER_AGENT_SLUG)
+    expect(facts).toMatchObject({
+      provider_attempts_started: 1,
+      terminal_failure_kind: null,
+      lease_token: null,
+      outcomes_persisted_at: null,
+    })
+    expect(await listAiUsageRecordsForClassifierRun(lease.runId)).toHaveLength(0)
+    const retry = await claimAutotaggerAgentLease(fixture.subject)
+    expect(retry.runId).toBe(lease.runId)
+  })
+
   it('offers only the topics the first stage did not apply, reserves one attempt and replays without a second call', async () => {
     const { applied, accepted, rejected, lease } = await leasedAgentRun(create)
     const callTurn = submitting()

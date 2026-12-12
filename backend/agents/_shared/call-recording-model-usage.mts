@@ -1,3 +1,4 @@
+import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
 import { assertDailySpendCapNotBreached, SpendCapBreachError } from '@services/ai-usage'
 import {
   type BilledModelResponse,
@@ -72,6 +73,14 @@ export async function callRecordingModelUsage<T>(
   const promptAttribution = params.promptVersionId
     ? { promptVersionId: params.promptVersionId, resolvedModel: selection.model }
     : {}
+  if (selection.provider === 'gemini') {
+    try {
+      await assertGeminiEnabled()
+    } catch (err) {
+      if (isModelProviderError(err)) alarmProviderFailure(err, params, deps)
+      throw err
+    }
+  }
   const checkSpendCap = deps.assertDailySpendCapNotBreached ?? assertDailySpendCapNotBreached
   const breach = await checkSpendCap(agentSlug)
   if (breach) throw new SpendCapBreachError(breach)
@@ -129,7 +138,8 @@ export async function callRecordingModelUsage<T>(
         createdAt: requestStartedAt,
       })
     } else if (isModelProviderError(err)) {
-      await settleProviderFailure(err, params, record, deps)
+      if (err.billedResponse) await record(err.billedResponse)
+      alarmProviderFailure(err, params, deps)
     }
     throw err
   }
@@ -137,13 +147,11 @@ export async function callRecordingModelUsage<T>(
   return result
 }
 
-async function settleProviderFailure(
+function alarmProviderFailure(
   err: ModelProviderError,
   { agentSlug, selection }: CallRecordingModelUsageParams,
-  record: (billed: BilledModelResponse) => Promise<void>,
   deps: CallRecordingModelUsageDeps,
-): Promise<void> {
-  if (err.billedResponse) await record(err.billedResponse)
+): void {
   if (ALARMED_CODES.has(err.code)) {
     ;(deps.recordModelProviderAlarm ?? recordModelProviderAlarm)({
       kind:

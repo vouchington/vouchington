@@ -1,0 +1,32 @@
+{
+  "candidates": [
+    {
+      "avgLogprobs": -0.0008811576602359613,
+      "content": {
+        "parts": [
+          {
+            "functionCall": {
+              "args": { "denominator": 2, "numerator": 100 },
+              "name": "customDivide"
+            }
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "score": -0.005286945961415768
+    }
+  ],
+  "createTime": "2025-08-16T00:45:56.984555Z",
+  "modelVersion": "gemini-2.0-flash",
+  "responseId": "xNSfaOuLPMeSmecP8YP84Ao",
+  "usageMetadata": {
+    "billablePromptUsage": { "textCount": 74 },
+    "candidatesTokenCount": 6,
+    "candidatesTokensDetails": [{ "modality": "TEXT", "tokenCount": 6 }],
+    "promptTokenCount": 21,
+    "promptTokensDetails": [{ "modality": "TEXT", "tokenCount": 21 }],
+    "totalTokenCount": 27,
+    "trafficType": "ON_DEMAND"
+  }
+}

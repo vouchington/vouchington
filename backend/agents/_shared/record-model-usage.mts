@@ -11,7 +11,7 @@ export interface RecordModelUsageParams {
   agentSlug: string
   promptVersionId?: string
   resolvedModel?: string
-  /** `anthropic`, `openai` or `typesafe`; the `ai_model_providers` finite set guards the column. */
+  /** `anthropic`, `openai`, `gemini` or `typesafe`; the `ai_model_providers` finite set guards the column. */
   provider: string
   transport: string
   /** The model and service tier the provider actually served, not the requested ones. */
