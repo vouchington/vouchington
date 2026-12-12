@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import * as clientRoutes from '@/lib/api/client'
 import {
   getMyIdentityVerificationSessionUrl,
   updateMyIdentityVerificationDisplayPreferences,
