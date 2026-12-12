@@ -5080,6 +5080,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (agent_moderation_id)"
       },
@@ -6101,6 +6102,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (post_id)"
       },
@@ -8198,6 +8200,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -13811,6 +13814,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (batch_id)"
       },
@@ -25248,6 +25252,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -26527,6 +26532,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (batch_id)"
       },
@@ -27878,6 +27884,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (conversation_id)"
       },
@@ -38313,6 +38320,7 @@
       },
       "omittedPartitionLeaves": 15,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -40560,6 +40568,7 @@
       },
       "omittedPartitionLeaves": 15,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -40901,6 +40910,7 @@
       },
       "omittedPartitionLeaves": 15,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -46038,6 +46048,7 @@
       },
       "omittedPartitionLeaves": 15,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -47204,6 +47215,7 @@
       },
       "omittedPartitionLeaves": 15,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -51049,6 +51061,7 @@
       },
       "omittedPartitionLeaves": 15,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -51988,6 +52001,7 @@
       },
       "omittedPartitionLeaves": 15,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -52195,6 +52209,7 @@
       },
       "omittedPartitionLeaves": 15,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -53973,6 +53988,7 @@
       },
       "omittedPartitionLeaves": 15,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -55438,6 +55454,7 @@
       },
       "omittedPartitionLeaves": 15,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -57293,6 +57310,7 @@
       },
       "omittedPartitionLeaves": 4,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (crawl_id)"
       },
@@ -58018,6 +58036,7 @@
       },
       "omittedPartitionLeaves": 4,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -59686,6 +59705,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -66045,6 +66065,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (hostname_id)"
       },
@@ -71364,6 +71385,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -97974,6 +97996,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (user_id)"
       },
@@ -105415,6 +105438,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -105936,6 +105960,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (post_id)"
       },
@@ -106104,6 +106129,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (post_id)"
       },
@@ -106432,6 +106458,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (recipient_user_id)"
       },
@@ -109085,6 +109112,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (user_id)"
       },
@@ -109274,6 +109302,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (post_id)"
       },
@@ -109470,6 +109499,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -110787,6 +110817,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (post_id)"
       },
@@ -111471,6 +111502,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (post_id)"
       },
@@ -113828,6 +113860,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -116037,6 +116070,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (subject_id)"
       },
@@ -116434,6 +116468,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -117103,6 +117138,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (subject_id)"
       },
@@ -117493,6 +117529,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -117787,6 +117824,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (subject_id)"
       },
@@ -118077,6 +118115,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (subject_id)"
       },
@@ -118374,6 +118413,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (subject_id)"
       },
@@ -119003,6 +119043,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (subject_id)"
       },
@@ -119393,6 +119434,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -120185,6 +120227,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (subject_id)"
       },
@@ -120579,6 +120622,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -121945,6 +121989,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -122967,6 +123012,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -123993,6 +124039,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -125022,6 +125069,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -126084,6 +126132,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -127146,6 +127195,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -128208,6 +128258,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -129823,6 +129874,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -130852,6 +130904,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -131881,6 +131934,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -132943,6 +132997,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -134005,6 +134060,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -135899,6 +135955,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (entity_relation_id)"
       },
@@ -145472,6 +145529,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -146083,6 +146141,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -146379,6 +146438,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (placement_id)"
       },
@@ -146510,6 +146570,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -148185,6 +148246,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -148562,6 +148624,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -151103,6 +151166,7 @@
       },
       "omittedPartitionLeaves": 4,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (id)"
       },
@@ -152170,6 +152234,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (recipient_user_id)"
       },
@@ -152445,6 +152510,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (user_id)"
       },
@@ -153385,6 +153451,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (rss_feed_item_id)"
       },
@@ -154606,6 +154673,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -156079,6 +156147,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -157384,6 +157453,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (batch_id)"
       },
@@ -161121,6 +161191,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (batch_id)"
       },
@@ -168339,6 +168410,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -168689,6 +168761,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (topic_id)"
       },
@@ -174259,6 +174332,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (request_id)"
       },
@@ -174697,6 +174771,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -184729,6 +184804,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (id)"
       },
@@ -185780,6 +185856,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (target_user_id)"
       },
@@ -188407,6 +188484,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": true,
         "defaultOnly": true,
         "key": "RANGE (user_id)"
       },
