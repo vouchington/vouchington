@@ -181,14 +181,10 @@ every push. Nightly also still runs the query-profile open-issues check, in its 
 
 ## Area workflows and test selection
 
-<a id="area-test-suites"></a>CI never selects individual test files. File-level selection was removed,
-and bringing it back for pull requests was replayed against recent pull requests and deferred: it
-needs a patch-coverage design for partial test runs and out-of-sample evidence for its safety rules,
-because each missed test costs a merge-group ejection. Each selected area runs its full owning
-Vitest projects or Playwright specs. A workflow or action change selects every area, docs-only pull
-requests skip selected areas, and a merge group selects the areas its combined queued range touches.
-A pull request selects from its own layer's files; the two scopes differ on purpose
-([diff scope](reference-ci-ci-job-conditions.md#change-detection-diff-scope)).
+<a id="area-test-suites"></a>Backend and Web selects eligible areas and plans tests from the
+pull request layer or the current squash queue entry. Other area workflows use the combined
+queued range for merge groups. Workflow and action changes select every area. See
+[diff scope](reference-ci-ci-job-conditions.md#change-detection-diff-scope).
 
 Backend Bun compatibility runs as its own job so Node declarations continue to define production
 type safety, while the required backend gate also fails on Bun declaration differences so the

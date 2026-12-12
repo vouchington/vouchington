@@ -17,6 +17,8 @@ permissions: {}
 jobs:
   changes:
     uses: ./.github/workflows/ci-detect-changes.yml
+    with:
+      queue-entry-only: true
     permissions:
       contents: read
       pull-requests: read
@@ -64,7 +66,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          MERGE_BASE: ${{ github.event.merge_group.base_sha }}
+          MERGE_BASE: ${{ needs.changes.outputs.merge-queue-base }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: source .github/workflows/test-plan-prepare-range.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

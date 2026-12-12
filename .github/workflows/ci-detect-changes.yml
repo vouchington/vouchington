@@ -2,6 +2,10 @@ name: CI detect changes
 
 on:
   workflow_call:
+    inputs:
+      queue-entry-only:
+        type: boolean
+        default: false
     outputs:
       backend:
         value: ${{ jobs.detect-changes.outputs.backend }}
@@ -124,6 +128,9 @@ jobs:
       - name: Resolve merge queue diff range
         timeout-minutes: 2
         id: merge-queue-range
+        env:
+          QUEUE_ENTRY_ONLY: ${{ inputs.queue-entry-only }}
+          EVENT_BASE: ${{ github.event.merge_group.base_sha }}
         if: github.event_name == 'merge_group'
         run: source .github/workflows/ci-detect-changes/merge-queue-range.sh
       # Full runs have no change set, so they are never docs-only.

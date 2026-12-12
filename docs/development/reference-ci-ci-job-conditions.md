@@ -5,7 +5,7 @@
 ## Change-detection diff scope
 
 Each consumer reads one intended diff. A pull request is a **layer**: its own files, which on a
-native stack exclude the layers below it. A merge group is the **combined queued range**. Because
+native stack exclude the layers below it. Because
 every layer of a native stack reports the stack base as `github.base_ref`, no consumer may compare
 against the base ref; that range would charge an upper layer with every lower layer's files.
 
@@ -14,10 +14,13 @@ against the base ref; that range would charge an upper layer with every lower la
   file list has the same layer scope, so docs-only and the path filters agree. A lower layer landing
   or a stack rebase changes the first parent without changing the layer's files. Repeated validation of
   a lower layer's area on an upper layer is not intended on pull requests.
-- **Combined queue range:** intentional. A merge group tests the queued entries together, as `main`
-  will contain them, so one entry's code makes the group select that area even when a later entry
-  is docs-only. Do not narrow it to the last entry. Selecting test areas from each entry's own diff
-  was measured and declined: `main` runs no test suites, so the merge group is the last test gate.
+- **Backend and Web queue entries:** each squash commit runs on top of the preceding entries.
+  When its only parent matches the event base and queue ref suffix, docs classification, area
+  filters, Vitest, Playwright and EXPLAIN all use that parent. This keeps earlier entries from
+  enabling unrelated test samples or forcing all EXPLAIN shards. Each entry gets its own run,
+  and the queue rebuilds later entries after an ejection.
+- **Combined queue range:** other area workflows and unverified queue entries compare the queue
+  head with its merge base on `origin/main` so they include every outstanding entry.
 - **Queued native stacks:** every enqueued layer runs its own selected suites. Running them only on
   the highest enqueued layer was measured and not built.
   The top layer's run already contains the layers below and is the critical path, so the change

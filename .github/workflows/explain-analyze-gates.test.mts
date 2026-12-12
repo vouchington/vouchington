@@ -90,7 +90,12 @@ describe('EXPLAIN change selection and required result', () => {
 
   it('plans merge groups from the same base used by CI change detection', () => {
     const changes = readWorkflow('ci-detect-changes').jobs['detect-changes']!
-    const planner = readWorkflow('backend-web').jobs['explain-shard-selection-shadow-report']!
+    const jobs = readWorkflow('backend-web').jobs
+    expect(jobs.changes?.with?.['queue-entry-only']).toBe(true)
+    expect(jobs.plan?.steps?.find(step => step.id === 'range')?.env?.MERGE_BASE).toBe(
+      '${{ needs.changes.outputs.merge-queue-base }}',
+    )
+    const planner = jobs['explain-shard-selection-shadow-report']!
     const plan = planner.steps?.find(step => step.id === 'plan')
 
     expect(changes.outputs?.['merge-queue-base']).toBe(
