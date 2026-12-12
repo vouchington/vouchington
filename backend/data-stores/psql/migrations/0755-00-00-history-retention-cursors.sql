@@ -43,7 +43,7 @@ COMMENT ON TABLE history_retention_cursors IS 'Durable UUIDv7 progress for bound
 COMMENT ON COLUMN history_retention_cursors.cleanup_name IS 'History family whose pass this row checkpoints.';
 COMMENT ON COLUMN history_retention_cursors.cursor_id IS 'Last raw candidate id scanned, even when its row was a keeper.';
 COMMENT ON COLUMN history_retention_cursors.cursor_released_at IS 'Release time paired with cursor_id for lineage retention, even after deletion.';
-COMMENT ON COLUMN history_retention_cursors.sweep_cutoff_id IS 'Exclusive frozen end of the active UUIDv7 pass, or last completed end for monotonic families.';
+COMMENT ON COLUMN history_retention_cursors.sweep_cutoff_id IS 'Frozen exclusive upper bound for the active pass, or the last completed bound for monotonic families. For lineage retention, the UUIDv7 timestamp is the exclusive upper bound on released_at. Other families use the UUIDv7 as an ID bound.';
 COMMENT ON COLUMN history_retention_cursors.sweep_reference_month_on IS 'UTC month in which the active or last completed monthly retention pass began.';
 COMMENT ON COLUMN history_retention_cursors.is_sweep_complete IS 'Completed pass marker; the next pass may advance its frozen end.';
 COMMENT ON COLUMN history_retention_cursors.updated_at IS 'Time the pass checkpoint last changed.';

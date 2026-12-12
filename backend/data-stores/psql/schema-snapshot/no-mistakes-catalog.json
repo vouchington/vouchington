@@ -64912,7 +64912,7 @@
         },
         "sweep_cutoff_id": {
           "collation": null,
-          "comment": "Exclusive frozen end of the active UUIDv7 pass, or last completed end for monotonic families.",
+          "comment": "Frozen exclusive upper bound for the active pass, or the last completed bound for monotonic families. For lineage retention, the UUIDv7 timestamp is the exclusive upper bound on released_at. Other families use the UUIDv7 as an ID bound.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
