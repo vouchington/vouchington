@@ -24,6 +24,9 @@ const ACTION_CACHE_PATHS: Readonly<Record<string, readonly (readonly string[])[]
   ],
   // The AWS Emulator binary cache holds one verified, extracted file per pinned version.
   [`${ACTION}setup-backend/action.yml`]: [[LINGUA_RS_PATH], ['.cache/aws-emulator']],
+  [`${ACTION}cache-fake-gcs-server/action.yml`]: [
+    ['.cache/fake-gcs-server/${{ steps.fake-gcs-server.outputs.version }}'],
+  ],
   // The CI seed publishes only the archive of its disposable, stopped database.
   [`${WORKFLOW}explain-analyze.yml`]: [
     ['${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst'],
