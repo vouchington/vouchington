@@ -158,6 +158,9 @@
     "classifier_candidate_kinds": {
       "values": ["topic", "story", "community_prompt"]
     },
+    "classifier_model_classes": {
+      "values": ["claude/haiku", "openai/luna"]
+    },
     "classifier_primitives": {
       "values": ["noul", "choice", "score", "agent", "generate"]
     },
@@ -14675,7 +14678,7 @@
           "validated": true
         },
         "chk_classifier_prompt_versions__priced_model": {
-          "definition": "CHECK ((((model_class = 'claude/haiku'::text) AND (COALESCE(NULLIF(btrim(model_version), ''::text), '5.5'::text) = '5.5'::text)) OR ((model_class = 'openai/luna'::text) AND (COALESCE(NULLIF(btrim(model_version), ''::text), '6'::text) = '6'::text))))",
+          "definition": "CHECK ((((model_class = 'claude/haiku'::classifier_model_classes) AND (COALESCE(NULLIF(btrim(model_version), ''::text), '5.5'::text) = '5.5'::text)) OR ((model_class = 'openai/luna'::classifier_model_classes) AND (COALESCE(NULLIF(btrim(model_version), ''::text), '6'::text) = '6'::text))))",
           "validated": true
         }
       },
@@ -14793,7 +14796,7 @@
         "model_class": {
           "collation": null,
           "comment": "Priced provider and model family.",
-          "dataType": "text",
+          "dataType": "classifier_model_classes",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
