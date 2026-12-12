@@ -1,3 +1,4 @@
+import { enqueueOnTopicDeletedBestEffort } from '@queues/entity-listeners/enqueues'
 import {
   beginTransaction,
   withTransactionOptions,
@@ -54,15 +55,20 @@ async function hideSource(rssFeedId: string, query: TransactionQuery): Promise<v
       `,
     [rssFeedId, systemUserId],
   )
-  await query(
+  const { rows: deletedTopics } = await query<{ id: string }>(
     `/* disableAndHideSource:topic */
        UPDATE topics
        SET deleted_at = CURRENT_TIMESTAMP
        WHERE topics.id = ANY($1::uuid[])
          AND topics.topic_type = 'rss_feed'
          AND topics.deleted_at IS NULL
+       RETURNING id
       `,
     [topicIds],
   )
+  for (const topic of deletedTopics)
+    registerPostCommitAction(query, async () => {
+      await enqueueOnTopicDeletedBestEffort(topic.id)
+    })
   registerPostCommitAction(query, () => invalidate.rss_feeds(rssFeedId))
 }
