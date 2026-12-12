@@ -90,6 +90,7 @@ export function isBotChallengeRequiredError(error: unknown): error is BotChallen
 }
 
 function createBotChallengeRequiredError(): BotChallengeRequiredError {
+  // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
   return Object.assign(createHttpError(403, 'Bot challenge required'), {
     action: BOT_CHALLENGE_ACTION_TAG,
     code: BOT_CHALLENGE_REQUIRED,

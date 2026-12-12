@@ -31,6 +31,16 @@ export { rm } from 'node:fs/promises'
 export { join } from 'node:path'
 export { checkRepoFilePolicy } from '../repo-file-policy/index.mts'
 
+class RepoFilePolicyError extends Error {
+  readonly code = 1
+  readonly stdout: string
+
+  constructor(stdout: string) {
+    super('repo-file-policy check failed')
+    this.stdout = stdout
+  }
+}
+
 export function setupRepoFilePolicyTest() {
   let remaining: ReturnType<typeof createFixtureDeadline>
   beforeEach(() => {
@@ -169,12 +179,7 @@ export function setupRepoFilePolicyTest() {
       enforceCatalogFreshness: false,
     })
     const errors = [...result.errors, ...schemaErrors]
-    if (errors.length > 0) {
-      const stdout = errors.join('\n')
-      // ast-grep-ignore: no-object-assign-new-error -- test helper attaches scan stdout onto a thrown Error
-      const err = Object.assign(new Error('repo-file-policy check failed'), { code: 1, stdout })
-      throw err
-    }
+    if (errors.length > 0) throw new RepoFilePolicyError(errors.join('\n'))
     return { stdout: 'All checks passed.' }
   }
 

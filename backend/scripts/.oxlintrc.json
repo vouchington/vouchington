@@ -92,6 +92,21 @@
   },
   "overrides": [
     {
+      "files": ["**/*.{ts,mts,tsx}"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
+      "rules": { "no-mistakes/no-object-assign-error": "error" }
+    },
+    {
+      "files": ["**/*.mts"],
+      "excludeFiles": ["**/*.test.mts", "**/__tests__/**"],
+      "rules": {
+        "no-mistakes/pagination-no-exact-limit-has-next": [
+          "error",
+          { "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"] }
+        ]
+      }
+    },
+    {
       // Policy: Test fixtures and helpers intentionally model unchecked external and malformed data.
       "files": [
         "**/*.test.{mts,ts,tsx}",

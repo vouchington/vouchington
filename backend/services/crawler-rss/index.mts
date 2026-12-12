@@ -119,6 +119,7 @@ export default async function CrawlerRss(
       `Failed to parse feed XML for ${url} with response code ${parsedBody.response.status}`,
       { cause: err instanceof Error ? err : undefined },
     )
+    // oxlint-disable-next-line no-mistakes/no-object-assign-error -- Attach feed diagnostics to the original error for reporting.
     Object.assign(parseError, {
       extra: {
         rssFeedUrl: url,

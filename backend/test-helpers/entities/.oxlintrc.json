@@ -70,6 +70,21 @@
   },
   "overrides": [
     {
+      "files": ["**/*.{ts,mts,tsx}"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
+      "rules": { "no-mistakes/no-object-assign-error": "error" }
+    },
+    {
+      "files": ["**/*.mts"],
+      "excludeFiles": ["**/*.test.mts", "**/__tests__/**"],
+      "rules": {
+        "no-mistakes/pagination-no-exact-limit-has-next": [
+          "error",
+          { "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"] }
+        ]
+      }
+    },
+    {
       // oxc/no-barrel-file inline suppressions don't take effect here: the rule anchors its
       // diagnostic to offset 0 of the file, which sits at or before any oxlint-disable comment's
       // own span, so oxlint reports both the violation and an "unused disable directive" error at

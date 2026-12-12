@@ -1297,6 +1297,21 @@
   },
   "overrides": [
     {
+      "files": ["**/*.{ts,mts,tsx}"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}", "web/storybook/**"],
+      "rules": { "no-mistakes/no-object-assign-error": "error" }
+    },
+    {
+      "files": ["backend/**/*.mts"],
+      "excludeFiles": ["backend/**/*.test.mts", "backend/**/__tests__/**"],
+      "rules": {
+        "no-mistakes/pagination-no-exact-limit-has-next": [
+          "error",
+          { "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"] }
+        ]
+      }
+    },
+    {
       "files": ["**/vitest.config.*"],
       "excludeFiles": ["**/*/vitest.config.*"],
       "rules": {

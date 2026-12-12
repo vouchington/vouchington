@@ -126,6 +126,7 @@ export async function setBookmarkTargets(
         })
       } catch (err) {
         if (!(err instanceof TopicImportInProgressError)) throw err
+        // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
         throw Object.assign(
           createCodedError(
             409,

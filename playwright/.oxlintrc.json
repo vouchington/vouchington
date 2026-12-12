@@ -80,6 +80,11 @@
   },
   "overrides": [
     {
+      "files": ["**/*.{ts,mts,tsx}"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
+      "rules": { "no-mistakes/no-object-assign-error": "error" }
+    },
+    {
       "files": ["helpers/**/*.test.mts"],
       "rules": {
         "no-mistakes/playwright-assertion-timeout-cap": "off",

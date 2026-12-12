@@ -18,6 +18,10 @@ export type AvailableNotificationPushIntent = {
   scan_before: string
 }
 
+class InvalidPushIntentLimitError extends TypeError {
+  readonly code = INVALID_INPUT
+}
+
 export async function listAvailableNotificationPushIntents(
   limit: number,
   page: QueryOptions & {
@@ -27,9 +31,7 @@ export async function listAvailableNotificationPushIntents(
   } = {},
 ): Promise<AvailableNotificationPushIntent[]> {
   if (!Number.isSafeInteger(limit) || limit < 1)
-    throw Object.assign(new TypeError('Push intent limit must be positive'), {
-      code: INVALID_INPUT,
-    })
+    throw new InvalidPushIntentLimitError('Push intent limit must be positive')
   if (page.notificationIds?.length === 0) return []
   const cursor = page.after
   const cursorScope =

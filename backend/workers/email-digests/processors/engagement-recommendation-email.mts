@@ -115,11 +115,10 @@ function reportEngagementMarkSkipped(
   userId: string,
   emailType: EngagementRecommendationEmailKind['emailType'],
 ): void {
-  const error = new Error('Engagement email sent mark skipped because it was already set')
-  Object.assign(error, {
-    tags: { worker: 'engagement-email-processor', emailType, phase: 'mark-sent' },
-    extra: { userId },
-  })
-  onError(error)
+  reportEngagementMarkFailed(
+    new Error('Engagement email sent mark skipped because it was already set'),
+    userId,
+    emailType,
+  )
 }
 /* c8 ignore stop */

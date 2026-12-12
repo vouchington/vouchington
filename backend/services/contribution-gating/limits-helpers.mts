@@ -48,6 +48,7 @@ export function retryAfterSecondsFromMs(retryAfterMs: number): number | undefine
 }
 
 export function createContributionLimitExceededError(retryAfterSeconds?: number) {
+  // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
   return Object.assign(
     createCodedError(
       429,

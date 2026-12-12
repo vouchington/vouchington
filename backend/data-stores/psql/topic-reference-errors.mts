@@ -18,6 +18,7 @@ export function normalizeTopicReferenceError(error: unknown): unknown {
   }
   const normalized = createCodedError(409, error.message, detail.code)
   normalized.cause = error
+  // oxlint-disable-next-line no-mistakes/no-object-assign-error -- Keep the normalized error identity and attach the optional topic context.
   return Object.assign(normalized, {
     topic_id: 'topic_id' in detail ? detail.topic_id : undefined,
   })

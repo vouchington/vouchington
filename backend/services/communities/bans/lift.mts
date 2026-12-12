@@ -141,6 +141,7 @@ async function liftSelectedCommunityBans(
     assert(false, 403, 'Only an owner or admin can lift this ban')
   }
   if (liftAll && result.candidate_count > cap) {
+    // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
     throw Object.assign(
       createCodedError(
         409,
