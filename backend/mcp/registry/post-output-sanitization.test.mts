@@ -41,9 +41,9 @@ function postToolsFor(audience: 'user' | 'community_moderation') {
 }
 
 describe('registered MCP post outputs', () => {
-  it('masks and sanitizes pending community posts', () => {
+  it('routes pending community posts through the masking and sanitizing transforms', () => {
     const names = postToolsFor('community_moderation').map(tool => tool.name)
-    expect(names).toContain(pending)
+    expect(names).toEqual([pending])
     const handler = String(communityModerationReadQueues['list_pending_posts'])
     expect(handler).toMatch(/\blabelAndMaskPosts\b/)
     expect(handler).toMatch(/\bsanitizePendingPost\b/)
