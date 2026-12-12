@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
-import sql from 'sql-template-strings'
 import { describe, expect, it } from 'vitest'
 import { createTestFamilyMembership } from '@voucha/test-helpers/entities/memberships/family'
+import { seedRevenueWindow } from '@voucha/test-helpers/entities/memberships/revenue'
 import { attachTestStripeProductionProviderObservation } from '@voucha/test-helpers/entities/memberships/provider-observations'
 import { createTestMembership, createTestSku } from '@voucha/test-helpers/entities/memberships'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
@@ -14,11 +13,7 @@ describe('getRevenue', () => {
     const membership = await createTestMembership({ user_id: user.id })
     const scope = { userIds: [user.id] }
     const start = new Date(Date.now() - 86_400_000)
-    await write(sql`/* seedRevenueWindow */
-      INSERT INTO membership_changes (id, membership_id, user_id, change_type) VALUES
-        (uuidv7(INTERVAL '-2 days'), ${membership.id}, ${user.id}, 'upgrade'),
-        (uuidv7(), ${membership.id}, ${user.id}, 'downgrade'),
-        (uuidv7(), ${membership.id}, ${user.id}, 'cancellation')`)
+    await seedRevenueWindow(membership.id, user.id)
 
     expect(await getRevenue(start, scope)).toMatchObject({
       upgrades: 0,
