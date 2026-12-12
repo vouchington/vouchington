@@ -177,7 +177,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/links/create", selectorId: "web.route.656c605003c503b4.f1c14b7aa0e0fc5d", hasMembership: true },
   { pattern: "/list/[id]", selectorId: "web.route.00443fb21ab666b4.bf5c178e3f5a1c3d", hasMembership: true },
   { pattern: "/login", selectorId: "web.route.60f46fe966c31a6b.0c820c9bf04e40a2", hasMembership: true },
-  { pattern: "/memberships/grants", selectorId: "web.route.d6e41cc32db0397b.ebdcbe58ec60bd46", hasMembership: true },
+  { pattern: "/memberships/grants", selectorId: "web.route.d6e41cc32db0397b.2bd253c322fbfcf9", hasMembership: true },
   { pattern: "/messages", selectorId: "web.route.6224befb41ec714a.0e7fcdbd29034ea6", hasMembership: true },
   { pattern: "/messages/[conversationId]", selectorId: "web.route.c1241f29dcbae441.5e85d91e70937a0f", hasMembership: true },
   { pattern: "/messages/modmail/[communitySlug]/[threadId]", selectorId: "web.route.1737a25c64b59389.8cec5912394c1499", hasMembership: true },
