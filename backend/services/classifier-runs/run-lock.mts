@@ -1,5 +1,6 @@
 import type { OwnedTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { reopenClassifierRunRequests } from './run-requests.mts'
 import type {
   ClassifierRunAdapter,
   ClassifierRunLease,
@@ -107,6 +108,7 @@ export async function admitLockedProviderWork<C, L, E>(
       lease_token = NULL, leased_at = NULL, lease_expires_at = NULL
     WHERE id = ${row.id} AND superseded_at IS NULL
   `)
+  await reopenClassifierRunRequests(query, row.id)
   return false
 }
 
