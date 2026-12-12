@@ -88,7 +88,7 @@ For example, a card with a $95 annual fee that earns 3x on dining and travel ver
 
 For your first card, a no-annual-fee option is usually the right move. You can always upgrade or add a premium card later once you understand your spending patterns.
 
-## Checking Approval Odds Before You Apply
+## Reading Application Reports Before You Apply
 
 This is where most "best first credit card" articles let you down. They recommend cards without acknowledging that approval isn't guaranteed — and that your odds depend on more than just your credit score.
 
@@ -119,7 +119,7 @@ Here's a simple flowchart for your first rewards card:
    - Yes: Compare the annual value of perks plus bonus earnings against the fee.
    - No: Stick with no-annual-fee options. There are excellent ones.
 
-5. **Check what people with your profile are actually seeing.** If approval odds look strong, apply. If not, consider alternatives with better odds for your situation.
+5. **Read reports from applicants in circumstances like yours.** Use what they share to decide whether to apply or consider another card first.
 
 ## Building From Here
 
