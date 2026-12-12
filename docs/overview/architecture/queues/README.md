@@ -49,12 +49,14 @@ Drain moderation-summary jobs with the old release and schema before applying th
    `email-digests.processSendCommunityModerationSummaryEmail`. Scan all pages of waiting,
    active, and delayed jobs, including retry backoff. Proceed only when every matching count is
    zero and operators have fenced manual retries of terminal old jobs.
-3. Stop the old database consumers, apply the schema migration, then start the matching new
+3. While the old release is still running, open the admin Dynamic Config UI
+   (`/admin/dynamic-config`) and record any `row_cap` and `window_years` overrides under
+   `topic-data-point-insights-config`. The new release no longer registers this namespace.
+4. Stop the old database consumers, apply the schema migration, then start the matching new
    consumers. Restore the scheduler and manual trigger with the new release. Keep old terminal
    payloads out of replay after the cutover.
-4. After deployment, verify any `row_cap` or `window_years` overrides under
-   `topic-experience-insights-config` in the admin Dynamic Config UI (`/admin/dynamic-config`).
-   Reapply any missing overrides.
+5. After deployment, reapply the recorded overrides under `topic-experience-insights-config`
+   in the admin Dynamic Config UI.
 
 ### Accepted losses
 
