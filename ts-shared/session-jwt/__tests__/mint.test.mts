@@ -140,7 +140,7 @@ describe('ensureAnonymousSession', () => {
     const did = uuidv7()
     const dt = await sign({ did }, { env, mode: 'production', expiresIn: DEVICE_EXPIRATION_STRING })
     const authSt = await signSession(
-      { did, sid: uuidv7(), uid: uuidv7() },
+      { did, sid: uuidv7(), uid: uuidv7(), client: 'native' as const },
       { env, mode: 'production', expiresIn: SESSION_EXPIRATION_STRING },
     )
 

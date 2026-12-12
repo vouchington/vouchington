@@ -51,7 +51,16 @@ describe('jwt', () => {
       const uid = mintUUIDv7()
       const deviceToken = await createSignedDeviceJwt({ did })
       const token = await signSessionJwt(
-        { did, uid, sid: mintUUIDv7(), tt: 1, rol: ['admin'], mpl: 'pro', uil: 'en' },
+        {
+          did,
+          uid,
+          client: 'web',
+          sid: mintUUIDv7(),
+          tt: 1,
+          rol: ['admin'],
+          mpl: 'pro',
+          uil: 'en',
+        },
         { expiresIn: SESSION_EXPIRATION_STRING, mode: 'test' },
       )
 

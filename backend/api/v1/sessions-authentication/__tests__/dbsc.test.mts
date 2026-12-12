@@ -183,7 +183,7 @@ describe('browser device-bound session protocol', () => {
     expect(rejected.headers['set-cookie']).toBeUndefined()
     const now = Math.floor(Date.now() / 1000)
     const expiredSession = await signSessionJwt(
-      { did: response.body.did, sid: response.body.sid, uid: user.id },
+      { did: response.body.did, sid: response.body.sid, uid: user.id, client: 'web' },
       { issuedAt: now - 601, expiresIn: now - 1 },
     )
     const boundDt = cookieTokens(registered.headers).find(cookie => cookie.startsWith('dt='))!

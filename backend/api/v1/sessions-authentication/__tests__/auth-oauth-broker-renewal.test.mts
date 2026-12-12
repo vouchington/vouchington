@@ -19,7 +19,7 @@ describe('broker connection renewal', () => {
     })
     const now = Math.floor(Date.now() / 1000)
     const expiredSession = await signSessionJwt(
-      { did, sid, uid: user.id },
+      { did, sid, uid: user.id, client: 'web' },
       { issuedAt: now - 601, expiresIn: now - 1 },
     )
 

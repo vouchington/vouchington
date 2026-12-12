@@ -17,7 +17,6 @@ import {
   mintUuidv7 as mintUUIDv7,
   validateUuidv7 as validateUUIDv7,
 } from '@vouchington/session-jwt'
-import { validate as isUUID } from 'uuid'
 import {
   getSessionEnrichment,
   getSessionIssuedAt,
@@ -48,7 +47,7 @@ export async function createDeviceAndSessionTokens({
 }: SessionMintOptions): Promise<DeviceAndSessionTokenResult> {
   validateUUIDv7(did)
   validateUUIDv7(sid)
-  if (uid !== null) validateExistingUserId(uid)
+  if (uid !== null) validateUUIDv7(uid)
   const now = await getSessionIssuedAt(uid, clock)
   let binding = uid
     ? createSessionAssuranceBinding(
@@ -147,7 +146,7 @@ export async function createSessionToken({
 >): Promise<SessionTokenResult> {
   validateUUIDv7(did)
   validateUUIDv7(sid)
-  if (uid !== null) validateExistingUserId(uid)
+  if (uid !== null) validateUUIDv7(uid)
 
   const binding = uid
     ? (clientBinding ?? createSessionClientBinding(deviceClass, deviceContext))
@@ -179,8 +178,4 @@ export async function createSessionToken({
     query,
   )
   return { token, payload }
-}
-
-function validateExistingUserId(value: string): void {
-  if (!isUUID(value)) validateUUIDv7(value)
 }

@@ -15,7 +15,10 @@ describe('signed original MFA timestamp', () => {
       { did, refresh_uid: uid, refresh_sid: sid, mfa_at },
       { expiresIn: '1h' },
     )
-    const session = await signSessionJwt({ did, sid, uid, mfa_at }, { expiresIn: '10m' })
+    const session = await signSessionJwt(
+      { did, sid, uid, client: 'native', mfa_at },
+      { expiresIn: '10m' },
+    )
     expect((await verifyDeviceJwt(device))?.mfa_at).toBe(mfa_at)
     expect((await verifySessionJwt(session))?.mfa_at).toBe(mfa_at)
   })
@@ -30,7 +33,10 @@ describe('signed original MFA timestamp', () => {
         { did, refresh_uid: uid, refresh_sid: sid, mfa_at },
         DEVICE_TOKEN_AUDIENCE,
       )
-      const session = await signRawPayload({ did, sid, uid, mfa_at }, SESSION_TOKEN_AUDIENCE)
+      const session = await signRawPayload(
+        { did, sid, uid, client: 'native', mfa_at },
+        SESSION_TOKEN_AUDIENCE,
+      )
       expect(await verifyDeviceJwt(device)).toBeNull()
       expect(await verifySessionJwt(session)).toBeNull()
     },
@@ -45,7 +51,10 @@ describe('signed original MFA timestamp', () => {
       { did, refresh_uid: uid, refresh_sid: sid, mfa_at },
       { expiresIn: '1h' },
     )
-    const session = await signSessionJwt({ did, sid, uid, mfa_at }, { expiresIn: '10m' })
+    const session = await signSessionJwt(
+      { did, sid, uid, client: 'native', mfa_at },
+      { expiresIn: '10m' },
+    )
     expect(await verifyDeviceJwt(device)).toBeNull()
     expect(await verifySessionJwt(session)).toBeNull()
     const original = mfa_at - 7200

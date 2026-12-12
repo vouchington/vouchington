@@ -22,6 +22,8 @@ export const createSignedSessionJwt = (payload: Pick<SessionTokenPayload, 'did' 
       did: payload.did,
       sid: payload.sid,
       uid: payload.uid,
+      ...(payload.uid === null ? {} : { client: 'web' as const }),
+      client: 'web',
     },
     { expiresIn: SESSION_EXPIRATION_STRING, mode: 'test' },
   )
