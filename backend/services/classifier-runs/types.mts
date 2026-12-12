@@ -121,6 +121,8 @@ export type ClassifierRunAdapter<C, L = never, E = void> = {
     query: OwnedTransaction,
     subject: ClassifierRunSubject,
   ): Promise<CurrentClassifierRunInput | null>
+  /** Admission for new spending only. Existing outcomes must still persist and finish. */
+  canStartProviderWork?(query: QueryExecutor, current: CurrentClassifierRunInput): Promise<boolean>
   /** Null means no work is configured; a throw means the configuration is unresolvable for now. */
   resolve(
     subject: ClassifierRunSubject,

@@ -1,5 +1,9 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { claimClassifierRun, reserveClassifierRun } from '@services/classifier-runs'
+import {
+  claimClassifierRun,
+  reserveClassifierRun,
+  startClassifierProviderAttempt,
+} from '@services/classifier-runs'
 import { claimCommunityClassifierSlot } from '@services/classifiers/community-slots'
 import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
 import {
@@ -7,6 +11,8 @@ import {
   requestCommunityModerationFixtureRun,
   reserveCommunityModerationFixtureRun,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
+import { sponsorCommunityModerationFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-sponsorship'
+import { getClassifierRunFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createCommunityModerationRunAdapter } from './moderation-run-adapter.mts'
 
@@ -32,5 +38,20 @@ describe('community classifier dispatch', () => {
     await expect(claimClassifierRun(adapter, target)).resolves.toEqual({ kind: 'stale' })
     await claimCommunityClassifierSlot(fixture.creator.id, fixture.community.id)
     await expect(claimClassifierRun(adapter, target)).resolves.toMatchObject({ kind: 'claimed' })
+  })
+
+  it('refuses provider spend if sponsorship ends after claim but before the call', async () => {
+    const fixture = await createCommunityModerationFixture()
+    const release = await sponsorCommunityModerationFixture(fixture)
+    const run = await reserveCommunityModerationFixtureRun(fixture)
+    const claim = await claimClassifierRun(adapter, { ...run, leaseSeconds: 60 })
+    if (claim.kind !== 'claimed') throw new Error(`Unexpected claim: ${claim.kind}`)
+    expect(await release()).toBe('ok')
+    expect(
+      await startClassifierProviderAttempt(adapter, { lease: claim.lease, maxAttempts: 2 }),
+    ).toBe('stale')
+    expect(await getClassifierRunFacts(fixture.postId, adapter.slug)).toMatchObject([
+      { provider_attempts_started: 0, superseded_at: expect.any(Date), lease_token: null },
+    ])
   })
 })

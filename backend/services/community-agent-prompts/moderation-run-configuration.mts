@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto'
-import { isCommunityClassifierEnabled } from '@services/classifiers/community-slots'
 import { write, type QueryExecutor } from '@data-stores/psql'
 import type { ResolvedClassifierRun } from '@services/classifier-runs'
 import { getModerationSystemUserId } from '@services/users/system-users'
@@ -135,8 +134,6 @@ export async function resolveCommunityModerationRunConfiguration(
   query: QueryExecutor = write,
   subject?: { postId: string; inputSha256: Buffer },
 ): Promise<ResolvedClassifierRun<CommunityModerationRunConfiguration> | null> {
-  // Reservation and lease validation both resolve the configuration, including queued retries.
-  if (!(await isCommunityClassifierEnabled(communityId, query))) return null
   const { afterCursor, endCursor } = subject
     ? await readCommunityModerationProgress(query, communityId, subject.postId, subject.inputSha256)
     : { afterCursor: null, endCursor: null }
