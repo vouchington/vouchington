@@ -49,11 +49,11 @@ export async function reprojectPausedGrant(
         cancelled_at = NULL, expired_at = NULL, past_due_at = NULL, paused_at = NULL,
         should_auto_renew = false
       FROM candidate INNER JOIN activated ON activated.membership_grant_id = candidate.id
-      WHERE source_state.membership_source_id = candidate.membership_source_id
+      WHERE source_state.membership_source_id = ${membershipSourceId}
       RETURNING candidate.id AS membership_grant_id, candidate.membership_source_id,
         candidate.membership_product_id, candidate.granted_by_id, candidate.note,
         source_state.effective_at, source_state.expires_at
-    ) SELECT * FROM state`)
+    ) SELECT * FROM state LIMIT 1`)
   const grant = rows[0] as
     | {
         effective_at: Date
