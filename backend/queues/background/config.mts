@@ -38,7 +38,6 @@ export const BACKGROUND_DOMAINS = [
   'fediverse-instances',
   'urls-domains-blacklist',
   'sitemaps',
-  'cache-purge',
   'email-digests',
   'imports',
   'moderation-signals',

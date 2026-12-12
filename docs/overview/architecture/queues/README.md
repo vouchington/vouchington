@@ -149,8 +149,7 @@ the retained evidence rather than treating provider timestamps as a global commi
 
 ## Legal cache removal
 
-Copyright withholds await legal cache eviction within their durable action completion boundary,
-so losing a cache-purge queue job cannot leave a completed action without its purge. Failures
+Copyright withholds await legal cache eviction before marking the action complete. Failures
 retain the action's existing retry and explicit operator-replay path. Account deletion keeps its
 own durable external-work receipts. See the
 [caching strategy](../reference-caching-strategy-client-side-personalization.md#cache-invalidation)

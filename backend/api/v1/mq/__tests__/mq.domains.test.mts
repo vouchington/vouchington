@@ -67,7 +67,6 @@ describe('background queue domain routes', () => {
         'activitypub',
         'article-sync',
         'bluesky-follow-propagation',
-        'cache-purge',
         'communities',
         'email-digests',
         'entity-listeners',

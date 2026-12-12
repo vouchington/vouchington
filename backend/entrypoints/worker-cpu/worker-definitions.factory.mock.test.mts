@@ -32,11 +32,11 @@ describe('worker definitions build every worker through the factory', () => {
       if (queueName === 'background') {
         // The IO definition test covers the full handler registry; this test only needs one
         // real domain to inspect the shared worker's factory options.
-        const [{ createBackgroundWorker }, { cachePurgeHandlers }] = await Promise.all([
+        const [{ createBackgroundWorker }, { articleSyncHandlers }] = await Promise.all([
           import('../../workers/background/workers/create-worker.mts'),
-          import('../../workers/cache-purge/workers.mts'),
+          import('../../workers/article-sync/workers.mts'),
         ])
-        createBackgroundWorker({ handlers: cachePurgeHandlers, domains: ['cache-purge'] })
+        createBackgroundWorker({ handlers: articleSyncHandlers, domains: ['article-sync'] })
       } else {
         await definition.load()
       }
