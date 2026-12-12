@@ -2421,9 +2421,6 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.16.0
         version: 1.16.0(zod@4.6.7)
-      '@data-stores/valkey':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey
       '@modules/api-egress-proxy':
         specifier: workspace:^
         version: link:../api-egress-proxy

@@ -4,7 +4,7 @@ import {
   spendCapConfig,
 } from '@services/ai-usage/spend-cap-config'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
-import { geminiTextConfig } from '@modules/model-providers/gemini-config'
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import { modelRoutingRegistryEntry } from './registry-model-routing-entry.mts'
 
 export const aiUsageDynamicConfigRegistryEntries = [

@@ -10,12 +10,22 @@ import {
 import { parseAnswer } from './gemini-answer.mts'
 import type { GeminiClient } from './google-client.mts'
 
+function generationConfig({
+  maxOutputTokens,
+  effort,
+}: Pick<ToolTurnRequest, 'maxOutputTokens' | 'effort'>) {
+  return {
+    maxOutputTokens,
+    ...(effort ? { thinkingConfig: { thinkingLevel: effort.toUpperCase() } } : {}),
+  }
+}
+
 export function geminiJsonRequest<T>(request: GenerateJsonRequest<T>) {
   return {
     systemInstruction: { parts: [{ text: request.instructions }] },
     contents: [{ role: 'user', parts: [{ text: request.input }] }],
     generationConfig: {
-      maxOutputTokens: request.maxOutputTokens,
+      ...generationConfig(request),
       responseMimeType: 'application/json',
       responseJsonSchema: request.schema,
       temperature: request.temperature,
@@ -99,7 +109,7 @@ export async function callGeminiToolTurn(
     {
       systemInstruction: { parts: [{ text: request.instructions }] },
       contents: toolContents(request.messages),
-      generationConfig: { maxOutputTokens: request.maxOutputTokens },
+      generationConfig: generationConfig(request),
       tools: [
         {
           functionDeclarations: request.tools.map(tool => ({
