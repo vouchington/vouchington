@@ -1,14 +1,18 @@
 export const RSS_SEARCH_SCENARIOS = [
-  'rss-feed-search',
-  'rss-feed-search-all-enable-states',
+  'rss-feed-items-search-by-category-topic',
+  'rss-feed-items-search-by-rss-feed-source-group',
+  'rss-feed-items-search-cursor',
+  'rss-feed-items-search-global-cursor',
+  'rss-feed-items-search-global-late-cursor',
+  'rss-feed-items-search-story-representative',
+  'rss-feed-items-search-semantic-cursor',
+  'rss-feed-items-search-media',
+  'rss-feed-items-search-text',
   'rss-feed-search-by-publisher-type',
   'rss-feed-search-by-topic',
   'rss-feed-search-by-topic-descendants',
   'rss-feed-search-topic-match-all',
   'rss-feed-search-current-user',
-  'rss-feed-search-disabled',
-  'rss-feed-text-search',
-  'rss-feed-text-search-broad',
 ] as const
 
 export const RSS_FEED_WEEKLY_SCENARIO_IDS = [

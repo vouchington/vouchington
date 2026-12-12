@@ -1,5 +1,8 @@
+import { DOMAIN_SCENARIO_IDS } from './domain-scenario-ids.mts'
 import { describe, expect, it } from 'vitest'
 import {
+  ORDINARY_SHARD_DOMAINS,
+  composeShardScenarioIds,
   FIXED_SHARD_SCENARIO_IDS,
   HN_SCALE_SHARD_SCENARIO_IDS,
   ORDINARY_EXPLAIN_SHARDS,
@@ -63,6 +66,46 @@ describe('assertFixedShardDeclarations', () => {
   })
 })
 
+describe('composeShardScenarioIds', () => {
+  it('assigns every ordinary domain a nonempty manifest with exclusive ownership', () => {
+    for (const shard of ORDINARY_EXPLAIN_SHARDS) {
+      const required = SHARD_SCENARIO_IDS[shard]
+      for (const domain of ORDINARY_SHARD_DOMAINS[shard]) {
+        const ids = DOMAIN_SCENARIO_IDS[domain]
+        expect(ids.length).toBeGreaterThan(0)
+        expect(required).toEqual(expect.arrayContaining([...ids]))
+      }
+    }
+    expect(new Set(EXPLAIN_SCENARIO_MANIFEST).size).toBe(EXPLAIN_SCENARIO_MANIFEST.length)
+  })
+
+  it('keeps RSS search and Hacker News captures with the domains that run them', () => {
+    expect(DOMAIN_SCENARIO_IDS['feeds-follows']).toContain('rss-feed-search')
+    expect(DOMAIN_SCENARIO_IDS['search-entities']).toContain('rss-feed-search-by-topic')
+    expect(DOMAIN_SCENARIO_IDS['retention-recovery']).toContain('hacker-news-retention-page')
+    expect(DOMAIN_SCENARIO_IDS['publication-topics']).toContain('hacker-news-posts-new-1m-low')
+  })
+
+  it('moves all captures with a reassigned domain and leaves the fixture shards intact', () => {
+    const before = composeShardScenarioIds({
+      ...ORDINARY_SHARD_DOMAINS,
+      'feeds-search': ['feeds-follows', 'search-entities'],
+      'posts-moderation': ['moderation'],
+    })
+    const after = composeShardScenarioIds({
+      ...ORDINARY_SHARD_DOMAINS,
+      'feeds-search': ['feeds-follows'],
+      'posts-moderation': ['moderation', 'search-entities'],
+    })
+
+    const moved = DOMAIN_SCENARIO_IDS['search-entities']
+    expect(before['feeds-search']).toEqual([...after['feeds-search'], ...moved])
+    expect(after['posts-moderation']).toEqual([...before['posts-moderation'], ...moved])
+    expect(after.partition).toEqual(PARTITION_SHARD_SCENARIO_IDS)
+    expect(after['hn-scale']).toEqual(HN_SCALE_SHARD_SCENARIO_IDS)
+  })
+})
+
 describe('assertShardCompletedScenarios', () => {
   it('requires the exact ordinary and fixed shard manifests', () => {
     for (const name of ['feeds-search', 'partition', 'hn-scale'] as const) {
@@ -74,6 +117,10 @@ describe('assertShardCompletedScenarios', () => {
         assertShardCompletedScenarios(expected.slice(1), name, EXPLAIN_SCENARIO_MANIFEST),
       ).toThrow(`missing=[${expected[0]}]`)
     }
+    const [missing, ...rest] = SHARD_SCENARIO_IDS['feeds-search']
+    expect(() =>
+      assertShardCompletedScenarios([...rest, 'ghost'], 'feeds-search', EXPLAIN_SCENARIO_MANIFEST),
+    ).toThrow(`missing=[${missing}] unexpected=[ghost]`)
     expect(() => assertShardCompletedScenarios(manifest, undefined, manifest)).not.toThrow()
   })
 

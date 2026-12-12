@@ -1,0 +1,18 @@
+export const AFTER_TOPICS_SCENARIO_IDS: readonly string[] = [
+  'post-review-ratings-write-at-cap',
+  'post-experience-topics-insert-at-cap',
+  'post-experience-topics-replace-at-cap',
+  'community-active-restrictions-at-cap',
+  'community-auto-tagger-catalog-at-cap',
+  'community-curated-url-list-at-cap',
+  'community-curated-feed-list-at-cap',
+  'community-curated-list-counts-at-cap',
+  'moderation-report-order-cursor-at-cap',
+  'search-user-lists-at-cap',
+  'topic-alias-records-at-cap',
+  'topic-additional-hostnames-at-cap',
+  'top-hashtags-at-cap',
+  'topic-children-at-cap',
+  'url-embeds-at-post-page-cap',
+  'rss-ingest-existing-items-at-cap',
+]
