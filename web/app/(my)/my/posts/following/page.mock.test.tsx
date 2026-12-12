@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { SeriesRelationships } from './series-relationships'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock(import('@/lib/api/server/experience-series'), () => ({
@@ -66,6 +67,28 @@ describe('MyPostsFollowingPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unfollow' }))
     await waitFor(() => expect(screen.queryByRole('article')).toBeNull())
     expect(remove).toHaveBeenCalledWith('a1234567', 'follow')
+  })
+
+  it('distinguishes unavailable subscriptions made in the same minute', async () => {
+    remove.mockResolvedValue(undefined)
+    const row = { title: null, followed_at: null, subscribed_at: '2026-10-02T01:02:03Z' }
+    render(
+      <SeriesRelationships
+        initialData={{
+          results: [
+            { ...row, id: 'first' },
+            { ...row, id: 'second', subscribed_at: '2026-10-02T01:02:04Z' },
+          ],
+          page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+        }}
+      />,
+    )
+    const second = screen.getByRole('article', { name: '2. No readable experiences' })
+    expect(second).toHaveTextContent('01:02:04 UTC')
+    fireEvent.click(within(second).getByRole('button', { name: 'Unsubscribe' }))
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1))
+    expect(remove).toHaveBeenLastCalledWith('second', 'subscribe')
+    expect(screen.getByRole('article')).toHaveTextContent('01:02:03 UTC')
   })
 
   it('renders data-pw wrapper when authenticated', async () => {

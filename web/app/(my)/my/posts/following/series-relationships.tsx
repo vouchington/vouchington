@@ -51,13 +51,17 @@ export function SeriesRelationships({
   return (
     <section className='space-y-3'>
       <h2 className='text-lg font-semibold'>{t('shared.experienceSeries.management')}</h2>
-      {rows.map(row => (
+      {rows.map((row, index) => (
         <article
           key={row.id}
+          aria-labelledby={`series-heading-${index}`}
           className='space-y-2 rounded-md border p-3'
         >
-          <h3 className='wrap-anywhere font-medium'>
-            {row.title || t('shared.experienceSeries.unavailable')}
+          <h3
+            id={`series-heading-${index}`}
+            className='wrap-anywhere font-medium'
+          >
+            {index + 1}. {row.title || t('shared.experienceSeries.unavailable')}
           </h3>
           {(['follow', 'subscribe'] as const).map(predicate => {
             const date = predicate === 'follow' ? row.followed_at : row.subscribed_at
@@ -78,7 +82,7 @@ export function SeriesRelationships({
                       : t('shared.experienceSeries.unsubscribe')}
                   </Button>
                   <time dateTime={date}>
-                    {formatAbsolute(Date.parse(date))} {new Date(date).toISOString().slice(11, 16)}{' '}
+                    {formatAbsolute(Date.parse(date))} {new Date(date).toISOString().slice(11, 19)}{' '}
                     UTC
                   </time>
                 </div>
