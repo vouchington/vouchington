@@ -17,7 +17,6 @@ import {
   type HistoryCleanupResult,
   type HistoryCleanupOptions,
 } from './cleanup-history-run.mts'
-export type { HistoryCleanupResult, HistoryCleanupOptions } from './cleanup-history-run.mts'
 export type { HistoryKind } from './cleanup-histories-candidates.mts'
 /** Every family gets an independent persisted raw-row cursor and a fixed end for each pass. */
 export async function cleanupHistories(
@@ -73,6 +72,10 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
     if (!hasMore) break
   }
   /* oxlint-enable no-await-in-loop */
+  // Continuation jobs discard their return value on completion.
+  if (deferred > 0) {
+    console.info('review_dispute_history_budget_exceeded', { limit: cutoff.noticeBudget, deferred })
+  }
   return {
     scanned,
     changed,
