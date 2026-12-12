@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { usePathname } from 'next/navigation'
 
 import { cn } from '@/lib/utils'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -68,6 +69,15 @@ function SidebarProvider({
     getServerIsMobile,
   )
   const [openMobile, setOpenMobile] = React.useState(false)
+
+  // Navigating from inside the mobile sheet must close it: the modal sheet keeps the rest of the
+  // page aria-hidden while open, so the new page would stay hidden behind it.
+  const pathname = usePathname()
+  const [sheetPathname, setSheetPathname] = React.useState(pathname)
+  if (pathname !== sheetPathname) {
+    setSheetPathname(pathname)
+    setOpenMobile(false)
+  }
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
