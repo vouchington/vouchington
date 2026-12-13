@@ -1,3 +1,5 @@
+import { PROMPT_SERVICE_SLUGS, promptModelFields } from '@modules/model-providers/routing'
+import { MODEL_ROUTING_CONFIG_KEY } from '@services/ai-usage/model-routing-config'
 import { read } from '@data-stores/psql'
 import {
   normalizeFields,
@@ -70,6 +72,17 @@ export async function updateDynamicConfigNamespace(
   const previous = normalizeFields(entry, entry.config.getFields())
   const validated = validateDynamicConfigUpdate(entry, previous, changes)
   if (validated.changed) {
+    // Publish each touched pair in one Valkey write, even for a single-field PATCH.
+    // Another developer can reset the class while this request awaits the audit insert.
+    if (namespace === MODEL_ROUTING_CONFIG_KEY) {
+      for (const slug of PROMPT_SERVICE_SLUGS) {
+        const { modelClass, modelVersion } = promptModelFields(slug)
+        if (modelClass in validated.changes || modelVersion in validated.changes) {
+          validated.changes[modelClass] = validated.next[modelClass]!
+          validated.changes[modelVersion] = validated.next[modelVersion]!
+        }
+      }
+    }
     const switchOnSince =
       namespace === 'copyright'
         ? deriveAutomaticWithholdingSince(

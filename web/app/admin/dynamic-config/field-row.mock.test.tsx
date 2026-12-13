@@ -56,6 +56,19 @@ describe('versioned model routing', () => {
     )
   })
 
+  it('blocks saving a pin while the class reset is pending', async () => {
+    render(<RoutingPanel />)
+    const family = await screen.findByRole('textbox', { name: 'story_post_model_class' })
+    const version = screen.getByRole('textbox', { name: 'story_post_model_version' })
+    fireEvent.change(version, { target: { value: '' } })
+    const saveVersion = within(version.closest('tr')!).getByRole('button', { name: 'Save' })
+    expect(saveVersion).toBeEnabled()
+    fireEvent.change(family, { target: { value: '' } })
+    fireEvent.click(within(family.closest('tr')!).getByRole('button', { name: 'Save' }))
+    expect(saveVersion).toBeDisabled()
+    await waitFor(() => expect(saveVersion).toBeEnabled())
+  })
+
   it('keeps a required provider nonempty', async () => {
     render(<RoutingPanel />)
     const input = await screen.findByRole('textbox', { name: 'report_judgement_provider' })

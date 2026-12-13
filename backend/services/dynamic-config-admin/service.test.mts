@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { modelRoutingConfig } from '@services/ai-usage/model-routing-config'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createTestUser, softDeleteUser } from '@voucha/test-helpers'
 import {
   countDynamicConfigAuditRows,
@@ -40,6 +41,28 @@ describe('dynamic-config-admin service authorization guards', () => {
     await expect(
       listDynamicConfigNamespaceHistory(regularUser, 'feature-flags'),
     ).resolves.toBeNull()
+  })
+
+  it('publishes the validated model class with a version-only update', async () => {
+    const developer = await createTestUser({ extraRoles: ['developer'] })
+    await modelRoutingConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(modelRoutingConfig, {
+        story_post_model_class: 'openai/luna',
+        story_post_model_version: '',
+      }),
+    )
+    const write = vi.spyOn(modelRoutingConfig, 'setFields').mockResolvedValue(undefined)
+    onTestFinished(() => {
+      write.mockRestore()
+    })
+    await updateDynamicConfigNamespace(developer, 'ai-model-routing', {
+      story_post_model_version: '6',
+    })
+    expect(write).toHaveBeenCalledWith({
+      story_post_model_class: 'openai/luna',
+      story_post_model_version: '6',
+    })
   })
 
   it('rejects a caller-supplied switch-on timestamp before recording an audit row', async () => {
