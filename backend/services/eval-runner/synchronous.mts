@@ -3,12 +3,14 @@ import type { Prompt } from './admission.mts'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
-import { evalPilotFailure, finishEvalAttempt } from './execution.mts'
+import { saveRunnerAttempt, type UsageWriter } from './usage.mts'
+import { evalPilotFailure } from './execution.mts'
 import { reportFailure } from './failures.mts'
 import { decided, type planRequests } from './rounds.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
 
 export type DecisionDependencies = {
+  recordUsage?: UsageWriter
   decide?: typeof runEvalDecision
   checkCap?: typeof assertDailySpendCapNotBreached
 }
@@ -73,19 +75,23 @@ export async function scoreDecisions(
       }
     }
     // no-mistakes-disable-next-line query-reached-per-item: each synchronous response has a separate idempotent ledger claim before the next paid request
-    const attempt = await finishEvalAttempt({
-      snapshot,
-      promptVersionId: arm.prompt_version_id,
-      attemptNumber: ordinal,
-      communityId: job.community_id,
-      byo: false,
-      threshold: prompt.threshold,
-      result,
-      detail,
-    })
+    const attempt = await saveRunnerAttempt(
+      job,
+      {
+        snapshot,
+        promptVersionId: arm.prompt_version_id,
+        attemptNumber: ordinal,
+        communityId: job.community_id,
+        byo: false,
+        threshold: prompt.threshold,
+        result,
+        detail,
+      },
+      deps.recordUsage,
+    )
+    if (!attempt) return false
     if (attempt.passed) passes.set(snapshot.id, successes + 1)
-    p.attempts.push(capped ? { ...attempt, passed: null, error_kind: 'spend_cap' } : attempt)
-    p.phase = 'ready'
+    if (capped) attempt.error_kind = 'spend_cap'
   }
   /* oxlint-enable no-await-in-loop */
   return true

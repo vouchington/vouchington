@@ -1,3 +1,4 @@
+import type { BilledModelResponse } from '@vouchington/ai/providers'
 import { write } from '@data-stores/psql'
 import { getEvalConfig } from './config.mts'
 import type { Attempt, Run } from './run-types.mts'
@@ -11,6 +12,7 @@ export type Progress = {
   armIndex: number
   round: number
   attempts: Attempt[]
+  pendingUsage?: BilledModelResponse & { receivedAt: string }
   pending?: Record<string, { id: string; caseId: string; ordinal: number }[]>
   refusal?: string
   phase: 'ready' | 'submitting' | 'polling'

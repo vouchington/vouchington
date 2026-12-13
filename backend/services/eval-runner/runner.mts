@@ -18,8 +18,9 @@ import {
 import assert from 'http-assert'
 import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from './admission.mts'
-import { evalPilotFailure, finishEvalAttempt, prepareEvalRequest } from './execution.mts'
+import { evalPilotFailure, prepareBatchItems } from './execution.mts'
 
+import { flushUsage, saveRunnerAttempt } from './usage.mts'
 import { scoreDecisions, type DecisionDependencies } from './synchronous.mts'
 
 type Dependencies = DecisionDependencies & {
@@ -46,33 +47,14 @@ async function advance(job: EvalJob, deps: Dependencies) {
   )
   const selection = { provider: prompt.provider, model: prompt.model }
   const cases = await loadCases(job)
+  if (p.pilot && p.attempts.length) return publish(job)
   const planned = planRequests(p, cases)
   if (prompt.provider === 'openai') {
     assert(p.keyId === null, 403, 'Eval key unavailable')
     if (await scoreDecisions(job, prompt, planned, deps)) await advanceRound(job, cases)
     return
   }
-  const requests = new Map<string, Awaited<ReturnType<typeof prepareEvalRequest>>>()
-  const active = new Set(planned.map(item => item.snapshot.id))
-  for (const snapshot of cases) {
-    if (!active.has(snapshot.id)) continue
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- render each case once, bounding candidate fan-out
-      const request = await prepareEvalRequest(
-        prompt.prompt,
-        snapshot,
-        actor,
-        prompt.community_prompt,
-      )
-      requests.set(snapshot.id, request)
-    } catch (err) {
-      if (!(err instanceof TypeError || err instanceof RangeError)) throw err
-    }
-  }
-  const items = planned.flatMap(({ id, snapshot }) => {
-    const request = requests.get(snapshot.id)
-    return request ? [{ id, request }] : []
-  })
+  const { requests, items } = await prepareBatchItems(prompt, actor, cases, planned)
   const key =
     p.keyId === null ? undefined : await deps.resolveKey?.(actor, p.keyId, prompt.provider)
   assert(p.keyId === null || key, 403, 'Eval key unavailable')
@@ -145,19 +127,23 @@ async function advance(job: EvalJob, deps: Dependencies) {
   /* oxlint-disable no-await-in-loop -- bound usage writes to one connection at a time */
   for (const { snapshot, ordinal, id } of planned) {
     // no-mistakes-disable-next-line query-reached-per-item: each billed response has an independent idempotent usage claim, serialized within the bounded case and attempt limits
-    const attempt = await finishEvalAttempt({
-      snapshot,
-      promptVersionId: arm.prompt_version_id,
-      attemptNumber: ordinal,
-      communityId: set.community_id,
-      byo: key !== undefined,
-      threshold: prompt.threshold,
-      detail: p.refusal ? { reason: p.refusal } : requests.has(snapshot.id) ? failure : undefined,
-      result: results.get(id) ?? {
-        error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
+    const saved = await saveRunnerAttempt(
+      job,
+      {
+        snapshot,
+        promptVersionId: arm.prompt_version_id,
+        attemptNumber: ordinal,
+        communityId: set.community_id,
+        byo: key !== undefined,
+        threshold: prompt.threshold,
+        detail: p.refusal ? { reason: p.refusal } : requests.has(snapshot.id) ? failure : undefined,
+        result: results.get(id) ?? {
+          error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
+        },
       },
-    })
-    p.attempts.push(attempt)
+      deps.recordUsage,
+    )
+    if (!saved) return
   }
   /* oxlint-enable no-await-in-loop */
   return advanceRound(job, cases)
@@ -167,6 +153,7 @@ export async function processEvalJob(id: string, deps: Dependencies = {}) {
   const job = await claimEvalJob(id)
   if (!job) return
   const p = job.progress
+  await flushUsage(job, deps.recordUsage)
   if (!p.refusal) {
     try {
       assert(!job.timed_out, 408, 'Eval deadline exceeded')
@@ -174,7 +161,7 @@ export async function processEvalJob(id: string, deps: Dependencies = {}) {
     } catch (err) {
       // Only local admission failures are permanent. SDK and database errors
       // remain retryable and must not be mistaken for an authorization refusal.
-      if (!isAdmissionFailure(err)) throw err
+      if (p.pendingUsage || !isAdmissionFailure(err)) throw err
       p.refusal = err.message
     }
   }

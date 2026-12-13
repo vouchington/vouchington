@@ -7337,6 +7337,9 @@ importers:
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination
+      '@vouchington/ai':
+        specifier: ^0.5.0
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0

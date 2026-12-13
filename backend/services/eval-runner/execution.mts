@@ -1,3 +1,5 @@
+import type { Prompt } from './admission.mts'
+import type { planRequests } from './rounds.mts'
 import { classifierChoiceKey } from '@agents/classifiers/safe-content'
 import { renderEvalClassifier, type EvalSnapshot } from './render.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
@@ -102,7 +104,7 @@ export function evalPilotFailure(error: unknown): JsonBatchResult<unknown> {
   return { error: 'provider' }
 }
 
-export async function finishEvalAttempt(input: {
+export type AttemptInput = {
   snapshot: EvalSnapshot
   promptVersionId: string
   attemptNumber: number
@@ -111,8 +113,10 @@ export async function finishEvalAttempt(input: {
   detail?: Record<string, unknown>
   result: JsonBatchResult<unknown>
   threshold: number
-}): Promise<Attempt> {
-  const { snapshot, result, threshold } = input
+}
+
+export async function finishEvalAttempt(input: AttemptInput): Promise<Attempt> {
+  const { result } = input
   const billed = 'result' in result ? result.result : result.billed
   if (billed) {
     await recordAiUsage({
@@ -122,6 +126,12 @@ export async function finishEvalAttempt(input: {
       communityId: input.communityId,
     })
   }
+  return gradeEvalAttempt(input)
+}
+
+export function gradeEvalAttempt(input: AttemptInput): Attempt {
+  const { snapshot, result, threshold } = input
+  const billed = 'result' in result ? result.result : result.billed
   const cost = billed ? getUsageCostMicrounits(billed, MODEL_PRICES) : 0
   const attempt = {
     prompt_version_id: input.promptVersionId,
@@ -154,4 +164,34 @@ export async function finishEvalAttempt(input: {
     passed: selected.length === expected.size && selected.every(key => expected.has(key)),
     error_kind: null,
   }
+}
+
+export async function prepareBatchItems(
+  prompt: Prompt,
+  actor: string,
+  cases: EvalSnapshot[],
+  planned: ReturnType<typeof planRequests>,
+) {
+  const requests = new Map<string, Awaited<ReturnType<typeof prepareEvalRequest>>>()
+  const active = new Set(planned.map(item => item.snapshot.id))
+  for (const snapshot of cases) {
+    if (!active.has(snapshot.id)) continue
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- render each case once, bounding candidate fan-out
+      const request = await prepareEvalRequest(
+        prompt.prompt,
+        snapshot,
+        actor,
+        prompt.community_prompt,
+      )
+      requests.set(snapshot.id, request)
+    } catch (err) {
+      if (!(err instanceof TypeError || err instanceof RangeError)) throw err
+    }
+  }
+  const items = planned.flatMap(({ id, snapshot }) => {
+    const request = requests.get(snapshot.id)
+    return request ? [{ id, request }] : []
+  })
+  return { requests, items }
 }

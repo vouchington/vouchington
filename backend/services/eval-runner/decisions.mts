@@ -92,7 +92,7 @@ export async function runEvalDecision(
     })
     return { result: { ...billed, output: { scores } } }
   } catch (err) {
-    if (!isStructuredDecisionError(err) || err.code !== 'invalid-response') throw err
+    if (!billed && (!isStructuredDecisionError(err) || err.code !== 'invalid-response')) throw err
     return { error: 'invalid_output', billed }
   }
 }
