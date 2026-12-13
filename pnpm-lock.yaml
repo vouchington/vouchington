@@ -2416,8 +2416,8 @@ importers:
   backend/modules/markdown-extraction:
     dependencies:
       '@jongleberry/vurst-markdown':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.5.1
+        version: 0.5.1
 
   backend/modules/membership-helpers:
     dependencies:
@@ -5612,8 +5612,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/psql
       '@jongleberry/vurst-markdown':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.5.1
+        version: 0.5.1
       '@services/embeddings':
         specifier: workspace:^
         version: link:../embeddings
@@ -8112,8 +8112,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/psql
       '@jongleberry/vurst-markdown':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.5.1
+        version: 0.5.1
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -10064,8 +10064,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/vurst-markdown':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.5.1
+        version: 0.5.1
       '@modules/aws':
         specifier: workspace:^
         version: link:../../modules/aws
@@ -13093,8 +13093,8 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0
       '@jongleberry/vurst-markdown':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.5.1
+        version: 0.5.1
       '@modules/feed-query-builders':
         specifier: workspace:^
         version: link:../modules/feed-query-builders
@@ -17427,34 +17427,34 @@ packages:
     resolution: {integrity: sha512-KKR8HYWeny40uP+6gktjgDu9M2JDfyiXZjnIxs0ERJZ9ePIB576ZjxY/te6te4uh3XUKjt8ZGf+p9ZKWdWW2iQ==}
     engines: {node: '>= 18'}
 
-  '@jongleberry/vurst-markdown-darwin-arm64@0.5.0':
-    resolution: {integrity: sha512-Iq5IZYs8m1eMzfJIH6ikYBPgAOZ+MtS6Us0Yna2LCNtJbfslhyn+ERS+wrZK2odVqiRik4LeWwg8+pPfp2PUIw==}
+  '@jongleberry/vurst-markdown-darwin-arm64@0.5.1':
+    resolution: {integrity: sha512-fF9yh0I0fbJyFrgEMtaJgUU4Gqu3AvYQ1HbDlM0zCp/UbyvzqHS8KnrNsxfSgzdFrWGimqm2beCRj+NdlY3m7g==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [darwin]
 
-  '@jongleberry/vurst-markdown-darwin-x64@0.5.0':
-    resolution: {integrity: sha512-sMsUVJHs2vWGkbY36++t3rAbuSYr07f3OFnfj4A/IDjaoua732RjvqxXxfgvjhGiGIkTkbmZRH/OnqEVU9EoXg==}
+  '@jongleberry/vurst-markdown-darwin-x64@0.5.1':
+    resolution: {integrity: sha512-eNMrCUpSkjpL5GqtqGKKH5eKdPN1lSsQ3Tnly6MXGLo7jCvN7v5TYSQ5qyusnUbfq4sPVqwxgOBPD+ZvVHxEbA==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [darwin]
 
-  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.5.0':
-    resolution: {integrity: sha512-EgYrRla0Z9FPg6rDG7DuDqlHfh0qs2RnRj1eA/GHncMr4Hja9xAP0niZDxkrdjHGM0NaD75fRECdvMezAGcgKQ==}
+  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.5.1':
+    resolution: {integrity: sha512-3cXvDdNz2htHWudZAKGobJW4Zr6twE/yzwENb7yOevyYfV4IAMQ5uPxROsNMpXSvPovR04z2bsR/oRuep14NJQ==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-markdown-linux-x64-gnu@0.5.0':
-    resolution: {integrity: sha512-LeUb+IFBfin3OgdmVZQQNi3lZ9fZLWVkGQOmxXyTaoQpMCE7XorbeVaeZdrMuBTOmWwzHEF+0vJksbjTO7oGaw==}
+  '@jongleberry/vurst-markdown-linux-x64-gnu@0.5.1':
+    resolution: {integrity: sha512-UVGDHZSoikGeespAd8P4Nb2K818MZr4JrCgFnzC0Kid0jJLKAXcUJ+9H47QqLWNgkhmzsKVm97Nu/lciaJYlSQ==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-markdown@0.5.0':
-    resolution: {integrity: sha512-/saq/I78uziAR+0zrdUQ8rsLPBgcgxcIoezCOHXHx3+OAqeUtYY988VuOzD1GCjVBIDTzw5H8pySSxxP434QVw==}
+  '@jongleberry/vurst-markdown@0.5.1':
+    resolution: {integrity: sha512-A9A/VXMcdVVkVfWoh1YGyGk4waJF2EoNCwXj6TQOPgBTmBIDaE/R+G2NGXBMWRsNjfYfx2WvA8ZX3gooBRrlkw==}
     engines: {node: '>= 18'}
 
   '@jongleberry/vurst-prompt@0.4.4':
@@ -26582,24 +26582,24 @@ snapshots:
       '@jongleberry/vurst-html-linux-arm64-gnu': 0.4.4
       '@jongleberry/vurst-html-linux-x64-gnu': 0.4.4
 
-  '@jongleberry/vurst-markdown-darwin-arm64@0.5.0':
+  '@jongleberry/vurst-markdown-darwin-arm64@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-markdown-darwin-x64@0.5.0':
+  '@jongleberry/vurst-markdown-darwin-x64@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.5.0':
+  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-markdown-linux-x64-gnu@0.5.0':
+  '@jongleberry/vurst-markdown-linux-x64-gnu@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-markdown@0.5.0':
+  '@jongleberry/vurst-markdown@0.5.1':
     optionalDependencies:
-      '@jongleberry/vurst-markdown-darwin-arm64': 0.5.0
-      '@jongleberry/vurst-markdown-darwin-x64': 0.5.0
-      '@jongleberry/vurst-markdown-linux-arm64-gnu': 0.5.0
-      '@jongleberry/vurst-markdown-linux-x64-gnu': 0.5.0
+      '@jongleberry/vurst-markdown-darwin-arm64': 0.5.1
+      '@jongleberry/vurst-markdown-darwin-x64': 0.5.1
+      '@jongleberry/vurst-markdown-linux-arm64-gnu': 0.5.1
+      '@jongleberry/vurst-markdown-linux-x64-gnu': 0.5.1
 
   '@jongleberry/vurst-prompt@0.4.4':
     dependencies:

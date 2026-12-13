@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { getPostHashtagOccurrences } from './hashtag-occurrences.mts'
 
 describe('getPostHashtagOccurrences', () => {
+  it('ends a hashtag at the closing emphasis delimiter', async () => {
+    expect(await getPostHashtagOccurrences({ markdown: '**#travel**-related tips' })).toEqual([
+      { key: 'travel', authored: '#travel', source: 'markdown' },
+    ])
+  })
+
+  it('ignores a hash in an email autolink', async () => {
+    expect(await getPostHashtagOccurrences({ markdown: '<#support@example.com>' })).toEqual([])
+  })
+
   it('excludes trailing punctuation from a hashtag token', async () => {
     expect(
       await getPostHashtagOccurrences({ markdown: '#Credit.Cards_, #caf\u00e9, #banks!' }),
