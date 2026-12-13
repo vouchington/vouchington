@@ -122,7 +122,7 @@ async function capturePage(
         kind: 'maxProcessedRows',
         relation: reviewedRecommendationRelation,
         captureIndex: 3,
-        max: 500, // Each capture passes 250 eligible copies and filters out 250 ineligible copies.
+        max: 500, // The indexed lookup and UPDATE each visit 250 eligible copies.
       },
       // The review and recommendation writes check each candidate and recheck eligible rows in their triggers.
       ...maxEligibilityCalls.map((max, captureIndex) => ({
