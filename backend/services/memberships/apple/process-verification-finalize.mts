@@ -88,17 +88,9 @@ export async function createAppleVerificationLineage(
     SELECT id, provider_account_id FROM membership_provider_lineages
     WHERE membership_provider_context_id = ${contextId}
       AND provider_lineage_id = ${observation.providerLineageId}`
-  // lock-reason: prevents: an App Store notification binding the lineage between direct verification reading its owner and attempting the bind; writer: persistAppleNotificationObservation
   let {
     rows: [existing],
-  } = await query<{
-    id: string
-    provider_account_id: string | null
-  }>(sql`/* lockAppleVerificationLineage */
-    SELECT id, provider_account_id FROM membership_provider_lineages
-    WHERE membership_provider_context_id = ${contextId}
-      AND provider_lineage_id = ${observation.providerLineageId}
-    FOR UPDATE`)
+  } = await query<{ id: string; provider_account_id: string | null }>(findLineage)
   if (!existing) throw new AppleVerificationConflictError('wrong_account')
   if (observation.sourceKind === 'family') return existing.id
   if (existing.provider_account_id === null) {
@@ -106,6 +98,7 @@ export async function createAppleVerificationLineage(
       UPDATE membership_provider_lineages
       SET provider_account_id = ${observation.appAccountToken}
       WHERE id = ${existing.id} AND provider_account_id IS NULL`)
+    // A notification may have won the conditional bind. Validate the immutable winner.
     const { rows: boundRows } = await query<{ id: string; provider_account_id: string | null }>(
       findLineage,
     )
