@@ -1,4 +1,6 @@
 import { runDataRetentionCleanup } from '@services/data-retention/cleanup'
+import { mutatePage } from '@services/data-retention/cleanup-histories-queries'
+import { historyRunCutoff } from '@services/data-retention/cleanup-history-run'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write } from '@data-stores/psql'
@@ -57,8 +59,8 @@ export async function runAiUsageRetentionCapacityScenario() {
   `)
   const tierId = tier!.id
 
-  const resetFixture = () =>
-    seedAiUsageRetentionCapacity({
+  try {
+    await seedAiUsageRetentionCapacity({
       ids,
       communityId,
       prefix,
@@ -69,8 +71,6 @@ export async function runAiUsageRetentionCapacityScenario() {
       seededAmounts,
     })
 
-  try {
-    await resetFixture()
     await write(`/* analyzeAiUsageRetentionCapacity */
       ANALYZE ai_usage_records, ai_usage_provider_response_keys,
         ai_usage_community_monthly_rollups, ai_usage_global_monthly_rollups`)
@@ -81,45 +81,63 @@ export async function runAiUsageRetentionCapacityScenario() {
       ],
       seededRows: { ai_usage_records: AI_USAGE_TOTAL_RAW_ROWS + ids.length },
     })
+    // Reinserting the deleted IDs leaves old and new index entries interleaved while
+    // another snapshot is open. Roll back the page so EXPLAIN sees the original rows.
+    const cutoff = await historyRunCutoff('ai_usage_records', now)
     await runAndCapture(
       scenario,
       async () => {
-        const result = await runDataRetentionCleanup(
-          { batchSize: BATCH_SIZE, maxBatches: 1 },
-          {
-            families: ['histories'],
-            histories: {
-              kinds: ['ai_usage_records'],
-              now,
-              lowerBoundDate: july,
-              upperBoundDate: recent,
-            },
-          },
+        await using query = await beginTransaction()
+        const changed = await mutatePage(
+          query,
+          'ai_usage_records',
+          julyIds.slice(0, BATCH_SIZE),
+          cutoff,
         )
-        assert.deepEqual(result.histories.ai_usage_records, {
-          scanned: BATCH_SIZE,
-          changed: BATCH_SIZE - 1,
-          hasMore: true,
-        })
-        const { rows: remaining } = await write<{ id: string }>(sql`
+        assert.equal(changed, BATCH_SIZE - 1)
+        await query.rollback()
+      },
+      undefined,
+      'foldExpiredAiUsage',
+    )
+
+    // Exercise the full sweep against the same page after both plan captures.
+    const result = await runDataRetentionCleanup(
+      { batchSize: BATCH_SIZE, maxBatches: 1 },
+      {
+        families: ['histories'],
+        histories: {
+          kinds: ['ai_usage_records'],
+          now,
+          lowerBoundDate: july,
+          upperBoundDate: recent,
+        },
+      },
+    )
+    assert.deepEqual(result.histories.ai_usage_records, {
+      scanned: BATCH_SIZE,
+      changed: BATCH_SIZE - 1,
+      hasMore: true,
+    })
+    const { rows: remaining } = await write<{ id: string }>(sql`
           /* inspectAiUsageRetentionCapacity:remaining */
           SELECT id FROM ai_usage_records WHERE id = ANY(${ids}::uuid[]) ORDER BY id
         `)
-        assert.deepEqual(
-          remaining.map(row => row.id),
-          [...juneIds, keptId, ...julyIds.slice(BATCH_SIZE), recentId],
-        )
-        const { rows: keys } = await write<{ ai_usage_record_id: string }>(sql`
+    assert.deepEqual(
+      remaining.map(row => row.id),
+      [...juneIds, keptId, ...julyIds.slice(BATCH_SIZE), recentId],
+    )
+    const { rows: keys } = await write<{ ai_usage_record_id: string }>(sql`
           /* inspectAiUsageRetentionCapacity:responseKey */
           SELECT ai_usage_record_id FROM ai_usage_provider_response_keys WHERE id = ${responseKeyId}
         `)
-        assert.deepEqual(keys, [{ ai_usage_record_id: keptId }])
-        const { rows: rollups } = await write<{
-          count: number
-          input: number
-          output: number
-          cost: number
-        }>(sql`
+    assert.deepEqual(keys, [{ ai_usage_record_id: keptId }])
+    const { rows: rollups } = await write<{
+      count: number
+      input: number
+      output: number
+      cost: number
+    }>(sql`
           /* inspectAiUsageRetentionCapacity:rollups */
           SELECT request_count::integer AS count, input_tokens::integer AS input,
             output_tokens::integer AS output, cost_microunits::integer AS cost
@@ -131,18 +149,13 @@ export async function runAiUsageRetentionCapacityScenario() {
             FROM ai_usage_community_monthly_rollups WHERE community_id = ${communityId}
           ) AS rollups ORDER BY scope, month_start_on
         `)
-        const expected = [seededAmounts[0]!, seededAmounts[1]! + BATCH_SIZE - 1].map(count => ({
-          count,
-          input: count * 20,
-          output: count * 5,
-          cost: count * 2,
-        }))
-        assert.deepEqual(rollups, [...expected, ...expected])
-      },
-      undefined,
-      'foldExpiredAiUsage',
-      { afterCapture: resetFixture },
-    )
+    const expected = [seededAmounts[0]!, seededAmounts[1]! + BATCH_SIZE - 1].map(count => ({
+      count,
+      input: count * 20,
+      output: count * 5,
+      cost: count * 2,
+    }))
+    assert.deepEqual(rollups, [...expected, ...expected])
   } finally {
     await using query = await beginTransaction()
     await query(sql`/* cleanupAiUsageRetentionCapacity:raw */

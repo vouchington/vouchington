@@ -3,6 +3,7 @@ import { read } from '@data-stores/psql'
 import { buildPageInfo, decodeUuidCursor, isScoreCursor } from '@modules/pagination'
 
 import { collaborativeFeedsCtesSql } from './collaborative-feeds-sql.mts'
+import { rssFeedEligibilitySql } from './rss-feed-eligibility.mts'
 import { rssFollowSignalEligibilitySql } from './rss-follow-signal-eligibility.mts'
 import type { GetRecommendedRssFeedsOptions, GetRecommendedRssFeedsResult } from './types.mts'
 import {
@@ -128,9 +129,7 @@ export async function getRecommendedRssFeeds(
       ) ufr
       JOIN rss_feeds rf
         ON rf.id = ufr.object_id
-        AND rf.deleted_at IS NULL
-        AND rf.is_enabled = TRUE
-        AND rf.is_discoverable = TRUE
+        AND ${rssFeedEligibilitySql}
       WHERE NOT EXISTS (SELECT 1 FROM user_followed_feeds WHERE user_followed_feeds.feed_id = ufr.object_id)
         AND NOT EXISTS (SELECT 1 FROM user_muted_feeds WHERE user_muted_feeds.feed_id = ufr.object_id)
     ),
@@ -145,9 +144,7 @@ export async function getRecommendedRssFeeds(
         SELECT rf.id
         FROM rss_feeds rf
         WHERE rf.topic_id = uft.topic_id
-          AND rf.deleted_at IS NULL
-          AND rf.is_enabled = TRUE
-          AND rf.is_discoverable = TRUE
+          AND ${rssFeedEligibilitySql}
         LIMIT 1
       ) rf
       WHERE NOT EXISTS (SELECT 1 FROM user_followed_feeds WHERE user_followed_feeds.feed_id = rf.id)
