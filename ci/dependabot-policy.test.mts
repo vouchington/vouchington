@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url'
 
 import { parse as parseYaml } from 'yaml'
 import { describe, expect, it } from 'vitest'
-import { resolveConfig } from 'no-mistakes'
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url))
 
@@ -20,7 +19,7 @@ type Update = {
 }
 
 type NoMistakesRule = {
-  name?: string
+  rule: string
   options?: ReleaseAgeOptions
 }
 
@@ -38,21 +37,15 @@ function readDependabotUpdates(): Update[] {
   return (readYamlFile('.github/dependabot.yml') as { updates?: Update[] }).updates ?? []
 }
 
-// no-mistakes-disable-next-line forbidden-calls: asserts the live release-age policy matches dependabot.yml and pnpm-workspace.yaml, a cross-file invariant a fixture config cannot exercise.
-const noMistakesConfig = (await resolveConfig({ root: repoRoot, view: 'declared' })) as {
-  rules?: NoMistakesRule[]
-}
-
 function readReleaseAgePolicy(): ReleaseAgeOptions {
-  const rules = noMistakesConfig.rules ?? []
-  return (
-    rules.find(rule => rule.name === 'first-party package release-age exemptions stay synchronized')
-      ?.options ?? {}
-  )
+  const rules = readYamlFile('.no-mistakes/rules/policies.yml') as NoMistakesRule[]
+  const policy = rules.find(entry => entry.rule === 'pnpm-release-age-policy')
+  if (!policy?.options) throw new Error('pnpm-release-age-policy options not found')
+  return policy.options
 }
 
-function readPermanentPackages(): string[] {
-  return (readReleaseAgePolicy().permanentPackages ?? [])
+function readPermanentPackages(policy: ReleaseAgeOptions): string[] {
+  return (policy.permanentPackages ?? [])
     .map(entry => entry.name)
     .filter((name): name is string => typeof name === 'string')
 }
@@ -69,8 +62,7 @@ function firstPartyDependabotPatterns(permanentPackages: string[]): string[] {
   ]
 }
 
-function readTemporarySelectors(): string[] {
-  const policy = readReleaseAgePolicy()
+function readTemporarySelectors(policy: ReleaseAgeOptions): string[] {
   return [
     ...(policy.temporarySelectors ?? []),
     ...(policy.temporaryGroups ?? []).flatMap(group => group.selectors ?? []),
@@ -91,8 +83,9 @@ describe('Dependabot policy', () => {
     )
     const exclusions = rootNpmUpdate?.cooldown?.exclude ?? []
     const firstParty = rootNpmUpdate?.groups?.['first-party']?.patterns ?? []
-    const permanentPackages = readPermanentPackages()
-    const temporarySelectors = readTemporarySelectors()
+    const policy = readReleaseAgePolicy()
+    const permanentPackages = readPermanentPackages(policy)
+    const temporarySelectors = readTemporarySelectors(policy)
     const workspaceExclusions = readWorkspaceReleaseAgeExclusions()
     const expectedPatterns = firstPartyDependabotPatterns(permanentPackages)
 
