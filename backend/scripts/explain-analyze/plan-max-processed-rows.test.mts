@@ -1,3 +1,4 @@
+import { captureCommentRetentionDelete } from '@voucha/test-helpers/retention-delete-plan'
 import { describe, expect, it } from 'vitest'
 import type { ExplainResult } from '@vouchington/explain-plan'
 import { registerScenarioContract } from './plan-expectations.mts'
@@ -118,31 +119,21 @@ describe('retention child deletes', () => {
       'Actual Rows': 2,
       'Actual Loops': 1,
     }
-    const plan = (...children: Record<string, unknown>[]) => ({
-      ...capture(scenario, scan),
-      query_text: `/* ${query} */ DELETE FROM url_hacker_news_comments WHERE url_id = ANY((SELECT $1::uuid[])::uuid[])`,
-      plan: {
-        Plan: {
-          'Node Type': 'ModifyTable',
-          Operation: 'Delete',
-          'Relation Name': table,
-          Plans: children,
-        },
-      },
-    })
-    const result = plan(init, scan)
+    const result = captureCommentRetentionDelete(init, scan)
     expect(gatedRelationReads(result)).toEqual([])
     expect(() => assertRequiredPlanShape(result)).not.toThrow()
-    expect(() => gatedRelationReads(plan(init, { ...scan, 'Index Cond': undefined }))).toThrow(
+    expect(() =>
+      gatedRelationReads(captureCommentRetentionDelete(init, { ...scan, 'Index Cond': undefined })),
+    ).toThrow(primary)
+    expect(() =>
+      gatedRelationReads(captureCommentRetentionDelete({ ...init, Plans: [roleScan('')] }, scan)),
+    ).toThrow(primary)
+    expect(() => gatedRelationReads(captureCommentRetentionDelete(init, scan, scan))).toThrow(
       primary,
     )
-    expect(() => gatedRelationReads(plan({ ...init, Plans: [roleScan('')] }, scan))).toThrow(
-      primary,
-    )
-    expect(() => gatedRelationReads(plan(init, scan, scan))).toThrow(primary)
-    expect(() => assertRequiredPlanShape(plan(init, { ...scan, 'Actual Rows': 3 }))).toThrow(
-      'processed 3 rows',
-    )
+    expect(() =>
+      assertRequiredPlanShape(captureCommentRetentionDelete(init, { ...scan, 'Actual Rows': 3 })),
+    ).toThrow('processed 3 rows')
     expect(gatedRelationReads(capture(scenario, { 'Node Type': 'Result' }))).toEqual([])
     expect(() => gatedRelationReads(capture(scenario, scan))).toThrow(primary)
   })
