@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { writeCoverageCapture } from './explain-coverage-fixture.mts'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -9,13 +10,10 @@ describe('current EXPLAIN read inventory', () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-current-reads-'))
     try {
       const resultsPath = join(fixtureDir, 'results.json')
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [{ name: 'other', query_text: '/* other */ SELECT 1', scenario_id: 'fixture' }],
-          completedScenarioIds: ['fixture'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [{ name: 'other', query_text: '/* other */ SELECT 1', scenario_id: 'fixture' }],
+        completedScenarioIds: ['fixture'],
+      })
       const paths = [
         'backend/services/topics/get-batch.mts',
         'backend/services/urls-hostnames/get-batch.mts',

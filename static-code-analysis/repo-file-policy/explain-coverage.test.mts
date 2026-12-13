@@ -1,3 +1,4 @@
+import { writeCoverageCapture } from './explain-coverage-fixture.mts'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -11,13 +12,10 @@ describe('EXPLAIN coverage', () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-coverage-community-'))
     try {
       const resultsPath = join(fixtureDir, 'results.json')
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [{ name: 'other', query_text: '/* other */ SELECT 1', scenario_id: 'fixture' }],
-          completedScenarioIds: ['fixture'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [{ name: 'other', query_text: '/* other */ SELECT 1', scenario_id: 'fixture' }],
+        completedScenarioIds: ['fixture'],
+      })
       const paths = [
         'backend/services/communities/members/batch.mts',
         'backend/services/communities/applications/pending.mts',
@@ -91,20 +89,17 @@ describe('EXPLAIN coverage', () => {
 write('/* reused */ WITH changed AS (UPDATE things SET seen = true RETURNING id) SELECT id FROM changed')
 read(\`/* reused */ SELECT id FROM things WHERE key = \${key}\`)
 `
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [
-            {
-              name: 'reused',
-              query_text:
-                '/* reused */ WITH changed AS (UPDATE things SET seen = true RETURNING id) SELECT id FROM changed',
-              scenario_id: 'write-plan',
-            },
-          ],
-          completedScenarioIds: ['write-plan'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [
+          {
+            name: 'reused',
+            query_text:
+              '/* reused */ WITH changed AS (UPDATE things SET seen = true RETURNING id) SELECT id FROM changed',
+            scenario_id: 'write-plan',
+          },
+        ],
+        completedScenarioIds: ['write-plan'],
+      })
       const report = await reportCoverage(
         [{ fileName: 'backend/services/things/query.mts', source }],
         resultsPath,
@@ -137,25 +132,22 @@ export async function addPost() { return write('/* addPost */ WITH matching AS (
 export async function getUsers() { return read('/* getUsers */ TABLE users') }
 `,
       )
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [
-            {
-              name: 'getPosts:force_custom_plan',
-              query_text: '/* getPosts */ SELECT id FROM posts',
-              scenario_id: 'posts-plan',
-            },
-            {
-              name: 'getTopics:baseline:force_generic_plan',
-              query_text:
-                '/* getTopics */ WITH matching AS (SELECT id FROM topics) SELECT id FROM matching',
-              scenario_id: 'topics-plan',
-            },
-          ],
-          completedScenarioIds: ['posts-plan', 'topics-plan'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [
+          {
+            name: 'getPosts:force_custom_plan',
+            query_text: '/* getPosts */ SELECT id FROM posts',
+            scenario_id: 'posts-plan',
+          },
+          {
+            name: 'getTopics:baseline:force_generic_plan',
+            query_text:
+              '/* getTopics */ WITH matching AS (SELECT id FROM topics) SELECT id FROM matching',
+            scenario_id: 'topics-plan',
+          },
+        ],
+        completedScenarioIds: ['posts-plan', 'topics-plan'],
+      })
 
       const report = await reportCoverage(
         [
@@ -195,24 +187,21 @@ read("/* getPostByAny */ SELECT id FROM posts WHERE slug = 'sql_placeholder_1'")
 read(\`/* getPostByAny */ SELECT id FROM posts WHERE slug = \${slug}\`)
 read("/* getUnique */ SELECT id FROM posts WHERE slug = 'a  b'")
 `
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [
-            {
-              name: 'getPostByAny:baseline:force_custom_plan',
-              query_text: "/* getPostByAny */ SELECT id FROM posts WHERE slug = 'a  b'",
-              scenario_id: 'post-plan',
-            },
-            {
-              name: 'getUnique:force_generic_plan',
-              query_text: "/* getUnique */ SELECT id FROM posts WHERE slug = 'a b'",
-              scenario_id: 'unique-plan',
-            },
-          ],
-          completedScenarioIds: ['post-plan', 'unique-plan'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [
+          {
+            name: 'getPostByAny:baseline:force_custom_plan',
+            query_text: "/* getPostByAny */ SELECT id FROM posts WHERE slug = 'a  b'",
+            scenario_id: 'post-plan',
+          },
+          {
+            name: 'getUnique:force_generic_plan',
+            query_text: "/* getUnique */ SELECT id FROM posts WHERE slug = 'a b'",
+            scenario_id: 'unique-plan',
+          },
+        ],
+        completedScenarioIds: ['post-plan', 'unique-plan'],
+      })
       const report = await reportCoverage(
         [{ fileName: 'backend/services/posts/get.mts', source }],
         resultsPath,
@@ -231,19 +220,16 @@ read("/* getUnique */ SELECT id FROM posts WHERE slug = 'a  b'")
     const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-coverage-cursors-'))
     try {
       const resultsPath = join(fixtureDir, 'results.json')
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [
-            {
-              name: 'cursorRoot',
-              query_text: '/* cursorRoot */ SELECT id FROM posts',
-              scenario_id: 'cursor-plan',
-            },
-          ],
-          completedScenarioIds: ['cursor-plan'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [
+          {
+            name: 'cursorRoot',
+            query_text: '/* cursorRoot */ SELECT id FROM posts',
+            scenario_id: 'cursor-plan',
+          },
+        ],
+        completedScenarioIds: ['cursor-plan'],
+      })
       const report = await reportCoverage(
         [
           {

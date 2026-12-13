@@ -16,9 +16,9 @@ Run the same steps as `.github/workflows/explain-analyze.yml` (custom and generi
 - `node backend/scripts/explain-analyze/pruning/run.mts` (proves pruning on explicit partitions, writes `pruning-proof-*.json`)
 - `pnpm run explain:dump`
 
-If PostgreSQL cannot run here, download the `explain-analyze-results` artifact from the newest `main` run of the Nightly workflow (`nightly.yml`), whatever its conclusion, and review `results-*.json` (kept 7 days; a failed run leaves only per-shard `explain-analyze-results-<shard>` artifacts, and `pruning-proof-*.json` only when present). If neither works, report `Outcome: incomplete`.
+If PostgreSQL cannot run here, download the `explain-analyze-results` artifact from the newest `main` run of the Nightly workflow (`nightly.yml`), whatever its conclusion, and review `capture-*.json` (kept 7 days; a failed run leaves only per-shard `explain-analyze-results-<shard>` artifacts, and `pruning-proof-*.json` only when present). If neither works, report `Outcome: incomplete`.
 
-Read capture advisories on stderr for plan-shape findings. When the paired analyzer reports excessive plan work, use the capture identity from the error to find the query in the matching `results-*.json` and `repeat-*.json` in `backend/scripts/explain-analyze/output/`.
+Read capture advisories on stderr for plan-shape findings. When the paired analyzer reports excessive plan work, use the capture identity from the error to find the query in passes 0 and 1 of the matching `capture-*.json` in `backend/scripts/explain-analyze/output/`.
 
 ## Choose the work
 

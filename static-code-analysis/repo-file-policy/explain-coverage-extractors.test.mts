@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { writeCoverageCapture } from './explain-coverage-fixture.mts'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -10,19 +11,16 @@ describe('EXPLAIN extractor overlap', () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-coverage-extractors-'))
     try {
       const resultsPath = join(fixtureDir, 'results.json')
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [
-            {
-              name: 'readSessionItems',
-              query_text: '/* readSessionItems */ SELECT id FROM session_items',
-              scenario_id: 'fixture',
-            },
-          ],
-          completedScenarioIds: ['fixture'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [
+          {
+            name: 'readSessionItems',
+            query_text: '/* readSessionItems */ SELECT id FROM session_items',
+            scenario_id: 'fixture',
+          },
+        ],
+        completedScenarioIds: ['fixture'],
+      })
       const cursorPath =
         'backend/services/referral-program-link-validations/contains-referral-links.mts'
       const sources = [
@@ -50,29 +48,26 @@ import sql from 'sql-template-strings'
 createAsyncGeneratorFromCursor(sql\`/* boundedCursorRead */ SELECT id FROM posts;\`, { maxRows: 10 })
 `
       const sources = [{ fileName: 'backend/services/posts/bounded.mts', source }]
-      const capture = (inner: string) => {
-        writeFileSync(
-          resultsPath,
-          JSON.stringify({
-            results: [
-              {
-                name: 'boundedCursorRead',
-                query_text: `/* boundedCursorRead */ SELECT * FROM (${inner}) bounded_cursor_rows LIMIT $1`,
-                scenario_id: 'bounded',
-              },
-            ],
-            completedScenarioIds: ['bounded'],
-          }),
-        )
+      const capture = async (inner: string) => {
+        await writeCoverageCapture(resultsPath, {
+          results: [
+            {
+              name: 'boundedCursorRead',
+              query_text: `/* boundedCursorRead */ SELECT * FROM (${inner}) bounded_cursor_rows LIMIT $1`,
+              scenario_id: 'bounded',
+            },
+          ],
+          completedScenarioIds: ['bounded'],
+        })
       }
-      capture('/* boundedCursorRead */ SELECT id FROM posts')
+      await capture('/* boundedCursorRead */ SELECT id FROM posts')
       expect(await reportCoverage(sources, resultsPath, ['bounded'])).toMatchObject({
         annotatedStatements: 1,
         reads: 1,
         coveredReads: 1,
         uncoveredReads: [],
       })
-      capture('/* boundedCursorRead */ SELECT id FROM other_posts')
+      await capture('/* boundedCursorRead */ SELECT id FROM other_posts')
       expect(await reportCoverage(sources, resultsPath, ['bounded'])).toMatchObject({
         annotatedStatements: 1,
         reads: 1,

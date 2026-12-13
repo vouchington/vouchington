@@ -1,3 +1,4 @@
+import { readPlanCaptureFile } from '@vouchington/explain-plan'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -36,35 +37,29 @@ export function trackedRuntimeSources(root = REPO_ROOT): Source[] {
 
 export function latestResultsPath(): string {
   const latest = readdirSync(OUTPUT_DIR)
-    .filter(name => /^results-.*\.json$/.test(name))
+    .filter(name => /^capture-.*\.json$/.test(name))
     .toSorted()
     .at(-1)
   if (!latest) throw new Error('No EXPLAIN results found; run explain:run or pass a results path')
   return join(OUTPUT_DIR, latest)
 }
 
-export function readCompletedExplainResults(
+export async function readCompletedExplainResults(
   resultsPath: string,
   expectedScenarioIds: readonly string[],
-): CapturedResult[] {
-  const artifact = JSON.parse(readFileSync(resultsPath, 'utf8')) as unknown
-  if (!artifact || typeof artifact !== 'object')
-    throw new Error(`Invalid EXPLAIN results: ${resultsPath}`)
-  const { results, completedScenarioIds } = artifact as Record<string, unknown>
+): Promise<CapturedResult[]> {
+  const { passes, completed_scenario_ids: completedScenarioIds } =
+    await readPlanCaptureFile(resultsPath)
+  const results = passes[0]
   if (
-    !Array.isArray(results) ||
-    results.some(
-      result =>
-        typeof result?.name !== 'string' ||
-        typeof result?.query_text !== 'string' ||
-        typeof result?.scenario_id !== 'string',
-    ) ||
-    !Array.isArray(completedScenarioIds) ||
-    completedScenarioIds.some(id => typeof id !== 'string')
+    passes.length !== 2 ||
+    !results.every(
+      (result): result is typeof result & CapturedResult => typeof result.scenario_id === 'string',
+    )
   )
     throw new Error(`Invalid EXPLAIN results: ${resultsPath}`)
-  const completed = new Set(completedScenarioIds as string[])
-  const captured = new Set(results.map(result => result.scenario_id as string))
+  const completed = new Set(completedScenarioIds)
+  const captured = new Set(results.map(result => result.scenario_id))
   if (
     completed.size !== expectedScenarioIds.length ||
     completedScenarioIds.length !== expectedScenarioIds.length ||
@@ -72,5 +67,5 @@ export function readCompletedExplainResults(
     [...captured].some(id => !completed.has(id))
   )
     throw new Error(`Incomplete EXPLAIN scenario artifact: ${resultsPath}`)
-  return results as CapturedResult[]
+  return results
 }
