@@ -1,3 +1,4 @@
+import { runRssShareBacklog } from './rss-share-backlog.mts'
 import { heavyFollowUser, runAndCapture, seedUser } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { getPostFeedIds, getPostIds, getRssFeedItemFeedIds } from '../run-services.mts'
@@ -130,6 +131,7 @@ export async function runHeavyFollowScenarios() {
   )
   await runRssFeedWeeklyFilterScenarios()
   await runRssFeedWeeklyProxyScenario()
+  await runRssShareBacklog()
   // Rolled-back fixture rows can clear all-visible bits on pages the feed walks.
   await runRssFeedStoryExpansionScenario()
 

@@ -1,3 +1,4 @@
+import { assertRssShareBacklogCost } from './plan-custom/rss-share-backlog.mts'
 import {
   collectPlanNodes,
   type ExplainResult,
@@ -39,6 +40,7 @@ export function assertAnalyzablePlan(result: ExplainResult): PlanNode[] {
     (typeof root?.['Actual Rows'] !== 'number' || root['Actual Rows'] <= 0)
   )
     throw new Error(`${result.name} (${scenarioId}) produced no analyzable plan with real rows`)
+  assertRssShareBacklogCost(scenarioId, nodes)
   return nodes
 }
 

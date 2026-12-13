@@ -1,3 +1,4 @@
+import { checkShareWalk, countDeliveryRows } from './rss-share-backlog.mts'
 import {
   collectPlanNodes,
   type ExplainResult,
@@ -85,14 +86,8 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
     )
   if (scenarioId.startsWith('rss-feed-item-feed-sparse-follows-') && !followedItemLookup)
     throw new Error(`${scenarioId} must look up followed items by primary key`)
-  const deliveryRows = nodes
-    .filter(
-      node =>
-        (baseRelationName(node) === 'rss_feed_items' &&
-          /^feed_item(?:_\d+)?$/.test(String(node['Alias']))) ||
-        baseRelationName(node) === 'rss_feed_item_feed_shares',
-    )
-    .reduce((sum, node) => sum + processedRows(node), 0)
+  const deliveryRows = countDeliveryRows(nodes)
+  checkShareWalk(result, nodes)
   const inspection = nodes.filter(node => node['Node Type'] === 'WindowAgg')
   const inspectedRows = inspection.reduce((sum, node) => sum + processedRows(node), 0)
 
