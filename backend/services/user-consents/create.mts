@@ -24,36 +24,21 @@ async function upgradeConsentVersion(
   consentType: ConsentType,
   version: string,
 ): Promise<void> {
-  await query(sql`/* ensureConsentVersion */
-    SELECT version FROM user_consents
-    WHERE user_id = ${userId}
-      AND consent_type = ${consentType}
-      AND revoked_at IS NULL
-      AND version <> ${version}
-    LIMIT 1
-    FOR UPDATE
+  // Resolve the active row through the unique index, even if a competing grant
+  // replaced it while we waited. Preserve the previous version in the history.
+  const { rows } = await query<{ revoked: boolean }>(sql`/* ensureConsentVersion */
+    INSERT INTO user_consents (user_id, consent_type, version)
+    VALUES (${userId}, ${consentType}, ${version})
+    ON CONFLICT (user_id, consent_type) WHERE revoked_at IS NULL
+    DO UPDATE SET revoked_at = GREATEST(clock_timestamp(), user_consents.created_at)
+    WHERE user_consents.version <> EXCLUDED.version
+    RETURNING revoked_at IS NOT NULL AS revoked
   `)
-  await replaceActiveConsentVersion(query, userId, consentType, version)
-}
+  if (!rows[0]?.revoked) return
 
-async function replaceActiveConsentVersion(
-  query: QueryExecutor,
-  userId: string,
-  consentType: ConsentType,
-  version: string,
-): Promise<void> {
-  await query(sql`/* ensureConsentVersion */
-    UPDATE user_consents
-    SET revoked_at = CURRENT_TIMESTAMP
-    WHERE user_id = ${userId}
-      AND consent_type = ${consentType}
-      AND revoked_at IS NULL
-      AND version != ${version}
-  `)
   await query(sql`/* ensureConsentVersion */
     INSERT INTO user_consents (user_id, consent_type, version)
     VALUES (${userId}, ${consentType}, ${version})
-    ON CONFLICT DO NOTHING
   `)
 }
 

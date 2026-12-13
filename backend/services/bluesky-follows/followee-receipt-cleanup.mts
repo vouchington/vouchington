@@ -7,8 +7,6 @@ import { getBlueskyFollowsWorkLimit } from './work-limits.mts'
 // self-follow receipt is excluded because followeeUserId also owns that remote record;
 // disconnect.mts deletes it through the follower cleanup before dropping the local receipt. A
 // full page (`hasMore`) may leave more; the disconnect job resumes after `lastFollowerUserId`, never in a loop here.
-// The page rows are locked in the CTE, so their ctids stay valid for the delete in this statement;
-// deleting by ctid keeps the delete on the page instead of re-joining the whole table.
 // The exact account generation guard sits in the deleting statement itself, so it shares the
 // statement's snapshot: a paused run whose generation was revoked selects nothing and cannot see
 // receipts saved after revoke + relink. No lock on the unwritten account row is needed.
@@ -23,7 +21,7 @@ export async function deleteBlueskyFollowReceiptsForFolloweeFromOtherFollowersPa
   const { rows } = await write(
     sql`/* deleteBlueskyFollowReceiptsForFolloweeFromOtherFollowersPage */
       WITH page AS MATERIALIZED (
-        SELECT ctid AS row_id
+        SELECT follower_user_id
         FROM bluesky_follow_records
         WHERE EXISTS (
             SELECT 1
@@ -38,12 +36,12 @@ export async function deleteBlueskyFollowReceiptsForFolloweeFromOtherFollowersPa
           AND follower_user_id > ${afterFollowerUserId}::uuid
         ORDER BY followee_user_id, follower_user_id
         LIMIT ${batchSize}
-        FOR UPDATE
+      ), removed AS (
+        DELETE FROM bluesky_follow_records
+        WHERE followee_user_id = ${followeeUserId}::uuid
+          AND follower_user_id IN (SELECT follower_user_id FROM page)
       )
-      -- no-mistakes-disable-next-line postgres-bounded-statements -- locked page selects at most the runtime backfill_batch_size (hard ceiling blueskyFollowsWorkMaxValues.backfill_batch_size); ctid membership deletes only those rows and the disconnect job persists the follower cursor
-      DELETE FROM bluesky_follow_records
-      WHERE ctid = ANY (ARRAY(SELECT row_id FROM page))
-      RETURNING follower_user_id`,
+      SELECT follower_user_id FROM page`,
     options,
   )
   const followerIds = (rows as { follower_user_id: string }[]).map(row => row.follower_user_id)

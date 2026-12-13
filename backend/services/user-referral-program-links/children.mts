@@ -43,26 +43,29 @@ export async function softDeleteChildrenForUser(
   /* oxlint-disable no-await-in-loop -- ordered page operations depend on the preceding page */
   for (;;) {
     // no-mistakes-disable-next-line query-reached-per-item: each iteration updates one validated child-link page; this synchronous lifecycle operation must complete before returning
-    const { rowCount } = await write(
+    const { rows } = await write<{ has_candidates: boolean }>(
       sql`/* softDeleteChildrenForUser */
-        UPDATE user_referral_program_links
-        SET deleted_at = CURRENT_TIMESTAMP
-        WHERE user_id = ${userId}
-          AND parent_link_id IS NOT NULL
-          AND deleted_at IS NULL
-          AND id = ANY(ARRAY(
+        WITH page AS MATERIALIZED (
           SELECT id FROM user_referral_program_links
           WHERE user_id = ${userId}
             AND parent_link_id IS NOT NULL
             AND deleted_at IS NULL
           ORDER BY referral_program_topic_id, url_id
           LIMIT ${batchSize}
-          FOR UPDATE
-        ))
+        ), removed AS (
+          UPDATE user_referral_program_links
+          SET deleted_at = CURRENT_TIMESTAMP
+          WHERE user_id = ${userId}
+            AND parent_link_id IS NOT NULL
+            AND deleted_at IS NULL
+            AND id IN (SELECT id FROM page)
+        )
+        SELECT EXISTS (SELECT 1 FROM page) AS has_candidates
       `,
       options,
     )
-    if (!rowCount) break
+    // A concurrent parent deletion can retire every selected child while more pages remain.
+    if (!rows[0]?.has_candidates) break
   }
   /* oxlint-enable no-await-in-loop */
 }
