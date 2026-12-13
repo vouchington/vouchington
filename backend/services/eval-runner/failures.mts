@@ -43,6 +43,27 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
   const p = job.progress
   const pending = p.pending ?? {}
   const arm = p.arms.find(a => pending[a.prompt_version_id]?.length)
+  // No provider access is needed at the retention deadline. Publish all remaining
+  // arms together so a lost claim cannot leave an expired job partially settled.
+  if (job.receipts_expired) {
+    for (const [promptId, entries] of Object.entries(pending)) {
+      for (const { caseId, ordinal } of entries) {
+        p.attempts.push({
+          prompt_version_id: promptId,
+          eval_case_id: caseId,
+          attempt_number: ordinal,
+          cost_microunits: 0,
+          passed: null,
+          error_kind: 'provider',
+          raw_output: null,
+          candidate_scores: {},
+          grader_detail: { reason: 'receipt_unavailable' },
+        })
+      }
+    }
+    p.pending = {}
+    return true
+  }
   if (!arm || p.keyId !== null) return true
   if (arm.provider !== 'openai' && arm.provider !== 'anthropic')
     throw new TypeError('Invalid eval provider')

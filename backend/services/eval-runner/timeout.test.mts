@@ -2,7 +2,7 @@ import { ModelProviderError } from '@vouchington/ai/providers'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, expect, it, vi } from 'vitest'
-import { listDueEvalJobs } from '@services/evals/job-store'
+import { claimEvalJob, listDueEvalJobs } from '@services/evals/job-store'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
@@ -42,6 +42,43 @@ describe('eval receipt reconciliation', () => {
     expect(Number(run.agent_cost_microunits)).toBeGreaterThan(0)
     expect(attempts).toHaveLength(2)
     expect(attempts.every(a => a.raw_output === null && a.error_kind === 'cancelled')).toBe(true)
+  })
+
+  it('publishes unavailable history after the receipt deadline even with credentials missing and gates off', async () => {
+    const { id, request, history } = await setup(true)
+    const job = await requestEvalRun(id, { ...request, attempts: 5 })
+    await processEvalJob(job, { checkCap: async () => null, submit: async () => 'pending' })
+    const expired = await ageEvalJob(job)
+    const error = new ModelProviderError('client-unavailable', 'missing key', {
+      retryClass: 'permanent',
+    })
+    const poll = vi.fn<() => Promise<never>>().mockRejectedValue(error)
+    await expect(processEvalJob(expired, { poll })).rejects.toBe(error)
+    await makeEvalDue(expired)
+    const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
+      admin_enabled: false,
+      moderator_enabled: false,
+      receipt_retention_days: 7,
+    })
+    try {
+      await listDueEvalJobs(25)
+      await processEvalJob(expired, { poll })
+    } finally {
+      restore()
+    }
+    expect(poll).toHaveBeenCalledOnce()
+    await makeEvalDue(expired)
+    expect(await claimEvalJob(expired)).toBeUndefined()
+    const { run, attempts } = await history()
+    expect(run.status).toBe('cancelled')
+    expect(attempts).toHaveLength(2)
+    for (const attempt of attempts) {
+      expect(attempt).toMatchObject({
+        error_kind: 'provider',
+        grader_detail: { reason: 'receipt_unavailable' },
+        raw_output: null,
+      })
+    }
   })
 
   it.each([false, true])(

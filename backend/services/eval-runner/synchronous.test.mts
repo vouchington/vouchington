@@ -8,6 +8,8 @@ import {
   productionEffects,
 } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { processEvalJob, requestEvalRun } from './index.mts'
+import { evalConfig } from '@services/evals/config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import type { runEvalDecision } from './decisions.mts'
 
 function decisions() {
@@ -62,6 +64,23 @@ describe('synchronous Decisions arms', () => {
     await processEvalJob(job, { decide, checkCap })
     expect(checkCap).toHaveBeenCalledTimes(3)
     expect((await history()).attempts.map(a => a.passed)).toEqual([true, true, false])
+  })
+
+  it('uses a smaller configured Decisions page and resumes without repeating a call', async () => {
+    const { id, request, history } = await setup(false, 'openai')
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const decide = decisions()
+    const restore = overrideDynamicConfigFieldsForTest(evalConfig, { decisions_page_size: 1 })
+    try {
+      const deps = { decide, checkCap: async () => null }
+      await processEvalJob(job, deps)
+      expect(decide).toHaveBeenCalledOnce()
+      await processEvalJob(job, deps)
+      expect(decide).toHaveBeenCalledTimes(2)
+      expect((await history()).attempts).toHaveLength(2)
+    } finally {
+      restore()
+    }
   })
 
   it('stops synchronous calls as soon as the verdict is decided in round two', async () => {

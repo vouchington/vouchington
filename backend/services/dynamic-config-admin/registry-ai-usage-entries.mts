@@ -64,6 +64,19 @@ export const aiUsageDynamicConfigRegistryEntries = [
         minValue: 1,
         maxValue: evalLimits.max_cases.maxValue,
       },
+      receipt_retention_days: {
+        description:
+          'Maximum job age in days before unresolved receipts close as unavailable with cancelled history.',
+        integer: true,
+        minValue: evalLimits.job_retention_days.maxValue,
+        maxValue: evalLimits.receipt_retention_days.maxValue,
+      },
+      decisions_page_size: {
+        description: 'Maximum synchronous Decisions calls per eval worker claim.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.decisions_page_size.maxValue,
+      },
       job_retention_days: {
         description:
           'Days before cleanup of unfinished eval jobs. Outstanding paid receipts must reconcile first.',

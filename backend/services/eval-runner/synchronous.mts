@@ -1,3 +1,4 @@
+import { getEvalConfig } from '@services/evals/config'
 import type { Prompt } from './admission.mts'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
@@ -32,6 +33,7 @@ export async function scoreDecisions(
     observed.add(`${caseId}_${attempt.attempt_number}`)
     if (attempt.passed) passes.set(caseId, (passes.get(caseId) ?? 0) + 1)
   }
+  const { decisionsPageSize } = getEvalConfig()
   let count = 0
   let capped = false
   /* oxlint-disable no-await-in-loop -- serialize paid calls and fence each one before dispatch */
@@ -40,7 +42,7 @@ export async function scoreDecisions(
     const successes = passes.get(snapshot.id) ?? 0
     if (ordinal > 2 && decided(snapshot.priority, p.planned, successes, p.planned - ordinal + 1))
       continue
-    if (!capped && count++ >= 8) {
+    if (!capped && count++ >= decisionsPageSize) {
       // no-mistakes-disable-next-line query-reached-per-item: one checkpoint per page, immediately followed by return
       await checkpointEvalJob(job, 0)
       return false

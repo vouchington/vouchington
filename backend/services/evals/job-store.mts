@@ -23,6 +23,7 @@ export type EvalJob = {
   revision: number
   community_id: string | null
   timed_out: boolean
+  receipts_expired: boolean
   progress: Progress
 }
 
@@ -76,7 +77,7 @@ export async function listDueEvalJobs(pageSize: number) {
 // Reclaiming a lost delivery fences the old worker. Only the current revision can
 // advance the state or consume the job in the publication transaction.
 export async function claimEvalJob(id: string) {
-  const { adminEnabled, moderatorEnabled, jobRetentionDays } = getEvalConfig()
+  const { adminEnabled, moderatorEnabled, jobRetentionDays, receiptRetentionDays } = getEvalConfig()
   const { rows } = await write<EvalJob>(
     `/* claimEvalJob */
      UPDATE eval_jobs j SET revision = revision + 1, due_at = now() + interval '10 minutes'
@@ -85,8 +86,9 @@ export async function claimEvalJob(id: string) {
          OR (j.id < fn_min_uuidv7(now() - make_interval(hours => $4))
            AND j.has_pending_receipts))
      RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.progress, s.community_id,
-       j.id < fn_min_uuidv7(now() - make_interval(hours => $4)) AS timed_out`,
-    [id, adminEnabled, moderatorEnabled, executionHours(jobRetentionDays)],
+       j.id < fn_min_uuidv7(now() - make_interval(hours => $4)) AS timed_out,
+       j.has_pending_receipts AND j.id < fn_min_uuidv7(now() - make_interval(days => $5)) AS receipts_expired`,
+    [id, adminEnabled, moderatorEnabled, executionHours(jobRetentionDays), receiptRetentionDays],
   )
   return rows[0]
 }

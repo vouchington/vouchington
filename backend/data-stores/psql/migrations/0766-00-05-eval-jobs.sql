@@ -14,7 +14,7 @@ CREATE INDEX idx_eval_jobs__set ON eval_jobs (eval_set_id);
 CREATE INDEX idx_eval_jobs__requester ON eval_jobs (requested_by_id);
 CREATE INDEX idx_eval_jobs__due ON eval_jobs (due_at, id);
 
-COMMENT ON TABLE eval_jobs IS 'In-flight comparisons. Removed at publication or by listDueEvalJobs after the configured window (up to seven days). Outstanding paid receipts are reconciled before cleanup.';
+COMMENT ON TABLE eval_jobs IS 'In-flight comparisons. Removed at publication or by listDueEvalJobs after the configured window (up to seven days). The eval runner closes outstanding receipts as unavailable at the configured job age (at most fourteen days) and consumes the job when publishing cancelled history.';
 COMMENT ON COLUMN eval_jobs.id IS 'UUIDv7 delivery identity.';
 COMMENT ON COLUMN eval_jobs.created_at IS 'Admission time derived from the job id.';
 COMMENT ON COLUMN eval_jobs.eval_set_id IS 'Frozen case library, deleted with the set.';
