@@ -107,7 +107,7 @@ export async function assertValidPostCategoryUpdate(
       markdown: changes.markdown ?? post.markdown,
       categories,
     }
-    const finalHashtagKeys = new Set(getPostHashtagKeys(categoryInput))
+    const finalHashtagKeys = new Set(await getPostHashtagKeys(categoryInput))
     const finalTopicIds = getFinalPostCategoryTopicIds(post, changes, categories)
     const existingCategoryCount = await getPostCategoryStandingCount(post.id, options)
     await validatePostCategories(creator, membershipPlan, categoryInput, {

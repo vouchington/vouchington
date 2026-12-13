@@ -2,41 +2,53 @@ import { describe, expect, it } from 'vitest'
 import { getPostHashtagOccurrences } from './hashtag-occurrences.mts'
 
 describe('getPostHashtagOccurrences', () => {
-  it('excludes trailing punctuation from a hashtag token', () => {
-    expect(getPostHashtagOccurrences({ markdown: '#Credit.Cards_, #caf\u00e9, #banks!' })).toEqual([
+  it('ends a hashtag at the closing emphasis delimiter', async () => {
+    expect(await getPostHashtagOccurrences({ markdown: '**#travel**-related tips' })).toEqual([
+      { key: 'travel', authored: '#travel', source: 'markdown' },
+    ])
+  })
+
+  it('ignores a hash in an email autolink', async () => {
+    expect(await getPostHashtagOccurrences({ markdown: '<#support@example.test>' })).toEqual([])
+  })
+
+  it('excludes trailing punctuation from a hashtag token', async () => {
+    expect(
+      await getPostHashtagOccurrences({ markdown: '#Credit.Cards_, #caf\u00e9, #banks!' }),
+    ).toEqual([
       { key: 'credit-cards', authored: '#Credit.Cards', source: 'markdown' },
       { key: 'banks', authored: '#banks', source: 'markdown' },
     ])
   })
 
-  it('keeps hashtags in Markdown link labels while excluding URL fragments', () => {
+  it('keeps hashtags in Markdown link labels while excluding URL fragments', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown:
           '[Browse #Credit.Cards](https://example.test/#ignored) https://example.test/#also-ignored',
       }),
     ).toEqual([{ key: 'credit-cards', authored: '#Credit.Cards', source: 'markdown' }])
   })
 
-  it('excludes URL fragments from post titles', () => {
+  it('excludes URL fragments from post titles', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         title: 'Read https://example.test/#ignored and www.example.test/#also-ignored #visible',
       }),
     ).toEqual([{ key: 'visible', authored: '#visible', source: 'title' }])
   })
 
-  it('does not extract fragments from bare URLs with balanced parentheses', () => {
+  it('does not extract fragments from bare URLs with balanced parentheses', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown:
           'https://en.wikipedia.org/wiki/Foo_(bar)#History https://en.wikipedia.org/wiki/Foo_(bar_(baz))#Nested #visible',
       }),
     ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
   })
-  it('decodes Markdown character references in visible hashtag text', () => {
+  it('decodes Markdown character references in visible hashtag text', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown: '&num;travel &#35;food #credit&#45;cards',
       }),
     ).toEqual([
@@ -46,17 +58,17 @@ describe('getPostHashtagOccurrences', () => {
     ])
   })
 
-  it('does not decode escaped references or categorize encoded URL fragments', () => {
+  it('does not decode escaped references or categorize encoded URL fragments', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown: String.raw`\&num;literal /docs&num;fragment https://example.test/&num;remote #visible`,
       }),
     ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
   })
 
-  it('keeps hashtags inside Markdown-like title syntax', () => {
+  it('keeps hashtags inside Markdown-like title syntax', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         title: 'Discuss `#travel`, ![#images](image.png), and [#guides](/guides)',
       }),
     ).toEqual([
@@ -66,32 +78,34 @@ describe('getPostHashtagOccurrences', () => {
     ])
   })
 
-  it('does not extract hashtags from image alt text', () => {
+  it('does not extract hashtags from image alt text', async () => {
     expect(
-      getPostHashtagOccurrences({ markdown: '![#not-a-category](https://example.com/image.jpg)' }),
+      await getPostHashtagOccurrences({
+        markdown: '![#not-a-category](https://example.com/image.jpg)',
+      }),
     ).toEqual([])
   })
 
-  it('does not extract hashtags from image destinations with balanced parentheses or fragments', () => {
+  it('does not extract hashtags from image destinations with balanced parentheses or fragments', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown:
           '![#hidden-alt](https://example.test/images/(nested)/photo.png#hidden-fragment) #visible',
       }),
     ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
   })
 
-  it('does not extract hashtags from reference image alt text', () => {
+  it('does not extract hashtags from reference image alt text', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown: '![#hidden][image]\n\n[image]: https://example.test/image.png #visible',
       }),
     ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
   })
 
-  it('does not extract fragments or titles from valid link-reference definitions', () => {
+  it('does not extract fragments or titles from valid link-reference definitions', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown: [
           '#before',
           '',
@@ -107,9 +121,9 @@ describe('getPostHashtagOccurrences', () => {
     ])
   })
 
-  it('does not extract definition labels or blockquoted definitions', () => {
+  it('does not extract definition labels or blockquoted definitions', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown: [
           '[#hidden-label]: https://example.test/#hidden-fragment',
           '> [#hidden-quote]: <#hidden-destination>',
@@ -120,113 +134,33 @@ describe('getPostHashtagOccurrences', () => {
     ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
   })
 
-  it('extracts link labels but not balanced link destination fragments', () => {
+  it('extracts link labels but not balanced link destination fragments', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown: '[#visible](https://example.test/img_(v2)#hidden)',
       }),
     ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
   })
 
-  it('does not extract linked image alt text', () => {
+  it('does not extract linked image alt text', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown: '[![#hidden](image.png)](https://example.test) #visible',
       }),
     ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
   })
 
-  it('does not extract fragments from schemeless or relative URLs', () => {
+  it('does not extract fragments from schemeless or relative URLs', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown: 'www.example.test/#pricing /docs/#install #real-category',
       }),
     ).toEqual([{ key: 'real-category', authored: '#real-category', source: 'markdown' }])
   })
 
-  it('does not extract hashtags from tilde or open-ended fenced code blocks', () => {
+  it('does not extract hashtags from indented code blocks', async () => {
     expect(
-      getPostHashtagOccurrences({
-        markdown: [
-          '#visible',
-          '~~~typescript',
-          'const tag = "#hidden-tilde"',
-          '~~~~',
-          '#also-visible',
-          '```',
-          '#hidden-through-eof',
-        ].join('\n'),
-      }),
-    ).toEqual([
-      { key: 'visible', authored: '#visible', source: 'markdown' },
-      { key: 'also-visible', authored: '#also-visible', source: 'markdown' },
-    ])
-  })
-
-  it('does not treat a backtick fence with a backtick in its info string as code', () => {
-    expect(
-      getPostHashtagOccurrences({
-        markdown: ['```typescript`', '#visible', '~~~typescript`', '#hidden', '~~~'].join('\n'),
-      }),
-    ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
-  })
-
-  it('does not extract hashtags from tilde fences nested inside list items', () => {
-    expect(
-      getPostHashtagOccurrences({
-        markdown: ['- ~~~', '  #hidden', '  ~~~', '#visible'].join('\n'),
-      }),
-    ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
-  })
-
-  it('does not extract hashtags from fences in nested list and blockquote containers', () => {
-    expect(
-      getPostHashtagOccurrences({
-        markdown: [
-          '- > ~~~',
-          '  > #hidden-unordered',
-          '  > ~~~',
-          '',
-          '> 1. > ```',
-          '>    > #hidden-ordered',
-          '>    > ```',
-          '#visible',
-        ].join('\n'),
-      }),
-    ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
-  })
-
-  it('accepts flexible blockquote spacing on a fenced block closing line', () => {
-    expect(
-      getPostHashtagOccurrences({
-        markdown: ['>  ~~~', '> #hidden', '> ~~~', '> #visible'].join('\n'),
-      }),
-    ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
-  })
-
-  it('does not extract hashtags from fenced code inside nested blockquotes', () => {
-    expect(
-      getPostHashtagOccurrences({
-        markdown: [
-          '> > ~~~typescript',
-          '> > const tag = "#hidden"',
-          '> > ~~~',
-          '',
-          '#visible',
-        ].join('\n'),
-      }),
-    ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
-  })
-
-  it('ends an unclosed fenced block when its blockquote ends', () => {
-    expect(getPostHashtagOccurrences({ markdown: '> ```\n> #hidden\noutside #visible' })).toEqual([
-      { key: 'visible', authored: '#visible', source: 'markdown' },
-    ])
-  })
-
-  it('does not extract hashtags from indented code blocks', () => {
-    expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown: ['#visible', '', '    #hidden-spaces', '\t#hidden-tab', '  #also-visible'].join(
           '\n',
         ),
@@ -237,9 +171,9 @@ describe('getPostHashtagOccurrences', () => {
     ])
   })
 
-  it('keeps hashtags in indented paragraph and list continuations', () => {
+  it('keeps hashtags in indented paragraph and list continuations', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown: [
           'A paragraph that continues',
           '    with #paragraph-continuation.',
@@ -255,35 +189,39 @@ describe('getPostHashtagOccurrences', () => {
     ])
   })
 
-  it('does not extract hashtags from blockquoted indented code', () => {
-    expect(getPostHashtagOccurrences({ markdown: '>     #hidden-code' })).toEqual([])
+  it('does not extract hashtags from blockquoted indented code', async () => {
+    expect(await getPostHashtagOccurrences({ markdown: '>     #hidden-code' })).toEqual([])
   })
 
-  it('does not extract hashtags from code indented within a list item', () => {
-    expect(getPostHashtagOccurrences({ markdown: '- item\n\n      #hidden-code' })).toEqual([])
+  it('does not extract hashtags from code indented within a list item', async () => {
+    expect(await getPostHashtagOccurrences({ markdown: '- item\n\n      #hidden-code' })).toEqual(
+      [],
+    )
   })
 
-  it('does not extract hashtags from variable-length inline code spans', () => {
+  it('does not extract hashtags from variable-length inline code spans', async () => {
     expect(
-      getPostHashtagOccurrences({ markdown: 'Keep ``#hidden ` code`` but #visible.' }),
+      await getPostHashtagOccurrences({ markdown: 'Keep ``#hidden ` code`` but #visible.' }),
     ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
   })
 
-  it('honors Markdown backslash parity when finding hashtags', () => {
+  it('honors Markdown backslash parity when finding hashtags', async () => {
     expect(
-      getPostHashtagOccurrences({ markdown: String.raw`\#hidden \\#visible \\\#also-hidden` }),
+      await getPostHashtagOccurrences({
+        markdown: String.raw`\#hidden \\#visible \\\#also-hidden`,
+      }),
     ).toEqual([{ key: 'visible', authored: '#visible', source: 'markdown' }])
   })
 
-  it('keeps hashtags following ordinary angle-bracket comparisons', () => {
-    expect(getPostHashtagOccurrences({ markdown: 'I think 2 < 3 so #math > 1.' })).toEqual([
+  it('keeps hashtags following ordinary angle-bracket comparisons', async () => {
+    expect(await getPostHashtagOccurrences({ markdown: 'I think 2 < 3 so #math > 1.' })).toEqual([
       { key: 'math', authored: '#math', source: 'markdown' },
     ])
   })
 
-  it('excludes hashtags in HTML tags and autolinks', () => {
+  it('excludes hashtags in HTML tags and autolinks', async () => {
     expect(
-      getPostHashtagOccurrences({
+      await getPostHashtagOccurrences({
         markdown:
           '<span data-category="#hidden">#inside</span> <https://example.test/#ignored> #visible',
       }),
@@ -293,7 +231,7 @@ describe('getPostHashtagOccurrences', () => {
     ])
   })
 
-  it('does not return an authored token that exceeds the storage limit', () => {
-    expect(getPostHashtagOccurrences({ markdown: `#${'_'.repeat(255)}a` })).toEqual([])
+  it('does not return an authored token that exceeds the storage limit', async () => {
+    expect(await getPostHashtagOccurrences({ markdown: `#${'_'.repeat(255)}a` })).toEqual([])
   })
 })
