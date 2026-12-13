@@ -1,5 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import { createCodedError } from '@vouchington/sentry'
+import createHttpError from 'http-errors'
 import { CONTRIBUTION_ADMISSION_IN_PROGRESS, FORBIDDEN } from '@modules/on-error/error-codes'
 import { validateUUID } from '@modules/utils'
 import { runContributionAdmission } from './admission.mts'
@@ -57,15 +58,10 @@ export async function admitDelegatedCreate<T>(input: {
     execute: input.execute,
   })
   if (admission.kind === 'in_progress') {
-    // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
-    throw Object.assign(
-      createCodedError(
-        409,
-        'This create is still being processed. Please retry.',
-        CONTRIBUTION_ADMISSION_IN_PROGRESS,
-      ),
-      { retryAfterSeconds: admission.retryAfterSeconds },
-    )
+    throw createHttpError(409, 'This create is still being processed. Please retry.', {
+      code: CONTRIBUTION_ADMISSION_IN_PROGRESS,
+      retryAfterSeconds: admission.retryAfterSeconds,
+    })
   }
   return admission.response
 }

@@ -1,6 +1,6 @@
 import type { Topic } from './types.mts'
 import type { TransactionQuery } from '@data-stores/psql'
-import { createCodedError } from '@vouchington/sentry'
+import createHttpError from 'http-errors'
 import assert from 'http-assert'
 
 type MergeRow = Pick<Topic, 'id' | 'topic_type'> &
@@ -51,13 +51,9 @@ function assertTopicMergeTypes(
   destination: Pick<Topic, 'id' | 'topic_type'>,
 ): void {
   if (source.topic_type === destination.topic_type) return
-  // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
-  throw Object.assign(
-    createCodedError(
-      409,
-      'Cannot merge topics with conflicting topic types',
-      'topic_merge_type_conflict',
-    ),
-    { source_id: source.id, destination_id: destination.id },
-  )
+  throw createHttpError(409, 'Cannot merge topics with conflicting topic types', {
+    code: 'topic_merge_type_conflict',
+    source_id: source.id,
+    destination_id: destination.id,
+  })
 }

@@ -5,7 +5,7 @@ import type { ContributionLimitMembershipPlan } from '@services/contribution-gat
 import { getPostTypeGapSeconds, isCooldownPostType } from '@services/user-rate-limits/config'
 import { computeTrustTier } from '@services/user-rate-limits/trust-tier'
 import type { PrivateUser } from '@services/users/types'
-import { createCodedError } from '@vouchington/sentry'
+import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
 import { findExperienceCooldown, findPreviousDiscussion } from './posting-cooldown-topics.mts'
 import type { CreatePostDefaults } from './validation.mts'
@@ -83,13 +83,10 @@ export async function assertPostingCooldown(
   if (postedAt === null) return
   const retryAfterSeconds = Math.ceil((postedAt.getTime() - now) / 1000 + gapSeconds)
   if (retryAfterSeconds > 0) {
-    // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
-    throw Object.assign(
-      createCodedError(429, 'Please wait before posting again.', POSTING_COOLDOWN),
-      {
-        retryAfterSeconds,
-      },
-    )
+    throw createHttpError(429, 'Please wait before posting again.', {
+      code: POSTING_COOLDOWN,
+      retryAfterSeconds,
+    })
   }
 }
 

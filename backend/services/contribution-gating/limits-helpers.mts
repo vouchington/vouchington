@@ -1,5 +1,5 @@
 import type { RateLimiter } from '@data-stores/valkey-rate-limiter'
-import { createCodedError } from '@vouchington/sentry'
+import createHttpError from 'http-errors'
 import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
 import { getContributionLimitValue, getContributionLimitWindowSeconds } from './limits-config.mts'
 import { UNLIMITED_CONTRIBUTION_LIMIT } from './limit-defaults.mts'
@@ -48,15 +48,10 @@ export function retryAfterSecondsFromMs(retryAfterMs: number): number | undefine
 }
 
 export function createContributionLimitExceededError(retryAfterSeconds?: number) {
-  // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
-  return Object.assign(
-    createCodedError(
-      429,
-      'Contribution limit exceeded. Please try again later.',
-      CONTRIBUTION_QUOTA_EXCEEDED,
-    ),
+  const hasRetryAfter =
     retryAfterSeconds !== undefined && Number.isInteger(retryAfterSeconds) && retryAfterSeconds > 0
-      ? { retryAfterSeconds }
-      : {},
-  )
+  return createHttpError(429, 'Contribution limit exceeded. Please try again later.', {
+    code: CONTRIBUTION_QUOTA_EXCEEDED,
+    ...(hasRetryAfter ? { retryAfterSeconds } : {}),
+  })
 }

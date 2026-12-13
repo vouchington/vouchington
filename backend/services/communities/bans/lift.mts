@@ -2,6 +2,7 @@ import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { createCodedError } from '@vouchington/sentry'
+import createHttpError from 'http-errors'
 import { isAdminUser } from '@services/users/authorization'
 import { recordModeratorAction } from '@services/moderator-actions'
 import {
@@ -141,15 +142,10 @@ async function liftSelectedCommunityBans(
     assert(false, 403, 'Only an owner or admin can lift this ban')
   }
   if (liftAll && result.candidate_count > cap) {
-    // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
-    throw Object.assign(
-      createCodedError(
-        409,
-        COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED,
-        COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED,
-      ),
-      { cap },
-    )
+    throw createHttpError(409, COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED, {
+      code: COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED,
+      cap,
+    })
   }
   assert(result.candidate_count > 0, 404, 'No active ban found')
   assert(result.lifted_ban_ids.length > 0, 404, 'No active ban found')

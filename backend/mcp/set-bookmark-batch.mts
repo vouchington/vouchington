@@ -3,7 +3,7 @@ import type {
   SetBookmarkArgs,
   BookmarkTargetResult,
 } from './bookmark-batch-types.mts'
-import { createCodedError } from '@vouchington/sentry'
+import createHttpError from 'http-errors'
 import { CONTRIBUTION_ADMISSION_IN_PROGRESS } from '@modules/on-error/error-codes'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
 import { isUUID } from '@modules/utils'
@@ -126,15 +126,10 @@ export async function setBookmarkTargets(
         })
       } catch (err) {
         if (!(err instanceof TopicImportInProgressError)) throw err
-        // oxlint-disable-next-line no-mistakes/no-object-assign-error -- The HTTP error factory owns status and headers. Attach the structured response fields to that instance.
-        throw Object.assign(
-          createCodedError(
-            409,
-            'This topic import is still being processed. Please retry.',
-            CONTRIBUTION_ADMISSION_IN_PROGRESS,
-          ),
-          { retryAfterSeconds: err.retryAfterSeconds },
-        )
+        throw createHttpError(409, 'This topic import is still being processed. Please retry.', {
+          code: CONTRIBUTION_ADMISSION_IN_PROGRESS,
+          retryAfterSeconds: err.retryAfterSeconds,
+        })
       }
       topicIndexes.forEach((index, position) => {
         imported.set(index, importResult(args.targets[index]!, topicImportResults[position]!))
