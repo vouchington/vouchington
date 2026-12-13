@@ -22,8 +22,8 @@
 
 ## Static failure cancels the other required workflows
 
-A suite's own cancel job ends only its own run, so before this policy a Static failure left Backend
-and Web, Tooling, Lambdas and Cloudflare Worker running for the same entry until the queue's dequeue
+A suite's own cancel job ends only its own run. It cannot stop Backend and Web, Tooling, Lambdas or
+Cloudflare Worker, which would otherwise run on after a Static failure until the queue's dequeue
 cleanup. Static is the one failure that is cheap to detect and expensive to wait out, so only
 Static does this. A failure that starts in another workflow keeps the per-run behavior above.
 
@@ -39,7 +39,7 @@ Static does this. A failure that starts in another workflow keeps the per-run be
   first would kill it before it reaches the siblings. It still runs if this job fails.
 - **Permissions.** The job has `actions: write`, checks out nothing and runs no repository code. The
   SHA and branch come from the merge-group event and reach the script through `env:`.
-- **Races.** HTTP 409 (already finished or cancelled) is a warning. Any other cancel error fails
+- **Races.** HTTP 409 (already finished or cancelled) is ignored. Any other cancel error fails
   the job after the remaining runs are tried.
 - **Siblings that fail first.** They keep the per-run cancel behavior only; this job reacts to
   Static alone.
@@ -47,7 +47,7 @@ Static does this. A failure that starts in another workflow keeps the per-run be
 ## Edge cases and triage
 
 - **Cancel races a finished run.** The request can land after the run completed, or a sibling cancel
-  already cancelled it. GitHub answers HTTP 409, which the step tolerates with a warning. Any other
+  already cancelled it. GitHub answers HTTP 409, which the step ignores. Any other
   error fails the cancel job and shows in the run.
 - **Results after cancelling.** The suite job that failed keeps `failure`. Jobs still running become
   `cancelled`, including sibling suites and the cancel job itself. Triage must read the failed jobs

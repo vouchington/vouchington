@@ -101,6 +101,6 @@ jobs:
             | select(.path | sub("@.*$"; "") | IN(".github/workflows/backend-web.yml", ".github/workflows/tooling.yml", ".github/workflows/lambdas.yml", ".github/workflows/cloudflare-worker.yml"))
             | .id
         run: |
-          ids=$(gh api --paginate "repos/$GH_REPO/actions/runs?event=merge_group&head_sha=$HEAD_SHA&per_page=100" --jq "$SIBLINGS")
+          ids=$(gh api --paginate "repos/$GH_REPO/actions/runs?event=merge_group&head_sha=$HEAD_SHA&per_page=100" --jq "$SIBLINGS"); echo "Sibling runs to cancel: ${ids:-none}"
           for id in $ids; do output=$(gh api --method POST "repos/$GH_REPO/actions/runs/$id/cancel" 2>&1) || [[ "$output" == *"HTTP 409"* ]] || { echo "$output" >&2; failed=1; }; done
           exit "${failed:-0}"
