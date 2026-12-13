@@ -183,6 +183,10 @@ updates:
   # Backend Docker image
   - package-ecosystem: 'docker'
     directory: '/backend'
+    # Renovate groups mirrored base digests across both Dockerfiles.
+    ignore:
+      - dependency-name: 'vouchington/dependency-node'
+      - dependency-name: 'vouchington/dependency-distroless-cc'
     schedule:
       interval: 'cron'
       cronjob: '0 4 * * *'
@@ -197,6 +201,9 @@ updates:
   # Web Docker image
   - package-ecosystem: 'docker'
     directory: '/web'
+    # Renovate groups mirrored base digests across both Dockerfiles.
+    ignore:
+      - dependency-name: 'vouchington/dependency-node'
     schedule:
       interval: 'cron'
       cronjob: '0 4 * * *'

@@ -5,6 +5,16 @@ Two bots keep this repo's dependencies fresh:
 - **Dependabot** — owns configured Vouchington package managers (npm, Docker, GitHub Actions). Config: [`.github/dependabot.yml`](../../.github/dependabot.yml).
 - **Renovate** (Mend-hosted GitHub App) — owns the residual gaps Dependabot has no native manager for: the Node version in `.nvmrc`, plus version literals embedded in workflow YAML and shell scripts via regex `customManagers`. Config: [`renovate.json`](../../renovate.json).
 
+## Dockerfile base images
+
+The daily mirror publishes only the reviewed digests in [the inventory](../../ci/dependency-mirror/images.json).
+A moved upstream tag produces a warning until an inventory update passes review.
+After publication, Renovate checks both Dockerfiles and the macOS AWS emulator helper
+against GHCR on every run. Its
+`CI dependency consumer digests` group updates Node and Distroless digests in one PR
+while keeping each stage's tag. Dependabot skips those images. Review the image builds
+and Trivy results before merging.
+
 ## Review and merge
 
 The supervisor session merges dependency-bot PRs after a code-reviewer review and a passing policy

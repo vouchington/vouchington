@@ -23,6 +23,7 @@
       "matchFileNames": [
         ".github/**",
         "backend/Dockerfile",
+        "backend/test-helpers/aws-emulator.mts",
         "web/Dockerfile",
         "dev/initialize",
         "dev/otel/compose.yaml"
@@ -31,6 +32,20 @@
       "matchPackageNames": ["ghcr.io/vouchington/dependency-*"],
       "schedule": ["at any time"],
       "groupName": "CI dependency consumer digests"
+    },
+    {
+      "description": "Keep the reviewed Node and Distroless tags when refreshing Dockerfile digests",
+      "matchFileNames": [
+        "backend/Dockerfile",
+        "backend/test-helpers/aws-emulator.mts",
+        "web/Dockerfile"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/vouchington/dependency-node",
+        "ghcr.io/vouchington/dependency-distroless-cc"
+      ],
+      "matchUpdateTypes": ["!digest"],
+      "enabled": false
     },
     {
       "description": "First-party GHCR dependency-* packages skip the 7 day release age",
@@ -63,6 +78,19 @@
       "managerFilePatterns": ["web/Dockerfile"],
       "matchStrings": [
         "FROM\\s+(?<depName>ghcr\\.io/vouchington/dependency-bun):(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+-alpine)@(?<currentDigest>sha256:[0-9a-f]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Mirrored Node images in Dockerfiles and the AWS emulator",
+      "managerFilePatterns": [
+        "backend/Dockerfile",
+        "backend/test-helpers/aws-emulator.mts",
+        "web/Dockerfile"
+      ],
+      "matchStrings": [
+        "(?<depName>ghcr\\.io/vouchington/dependency-node):(?<currentValue>[A-Za-z0-9_.-]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
       ],
       "datasourceTemplate": "docker"
     },

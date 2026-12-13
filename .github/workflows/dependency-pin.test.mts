@@ -122,6 +122,34 @@ describe('reviewed dependency image pins', () => {
     }
   })
 
+  it.each(['backend/Dockerfile', 'backend/test-helpers/aws-emulator.mts', 'web/Dockerfile'])(
+    'tracks the mirrored Node tag and digest in %s',
+    file => {
+      const renovate = JSON.parse(readFileSync('renovate.json', 'utf8')) as {
+        customManagers: Array<{
+          datasourceTemplate?: string
+          managerFilePatterns: string[]
+          matchStrings: string[]
+        }>
+      }
+      const source = readFileSync(file, 'utf8')
+      const matches = renovate.customManagers
+        .filter(
+          manager =>
+            manager.datasourceTemplate === 'docker' && manager.managerFilePatterns.includes(file),
+        )
+        .flatMap(manager => manager.matchStrings)
+        .flatMap(pattern => [...source.matchAll(new RegExp(pattern, 'gu'))])
+        .filter(match => match.groups?.depName === 'ghcr.io/vouchington/dependency-node')
+      expect(matches).toHaveLength(1)
+      const groups = matches[0]?.groups
+      expect(groups?.currentDigest).toMatch(/^sha256:[0-9a-f]{64}$/u)
+      expect(source).toContain(
+        `ghcr.io/vouchington/dependency-node:${groups?.currentValue}@${groups?.currentDigest}`,
+      )
+    },
+  )
+
   it('updates only the backend Distroless runtime stage', () => {
     const renovate = JSON.parse(readFileSync('renovate.json', 'utf8')) as {
       customManagers?: Array<{
