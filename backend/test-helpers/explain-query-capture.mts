@@ -26,8 +26,12 @@ export async function runRawPoolCaptureProbe(
         held = first
         const wrapped = first.query
         await first.query('/* rawCaptureString */ SELECT $1::text AS value', ['string-value'])
-        const config = { text: '/* rawCaptureConfig */ SELECT $1::integer AS value', values: [42] }
-        await first.query(config)
+        // This probe must exercise the native config overload. The analyzer cannot read its text field,
+        // and passing the SQL as a string would repeat the preceding probe.
+        await first.query({
+          text: '/* rawCaptureConfig */ SELECT $1::integer AS value',
+          values: [42],
+        })
         await first.query('/* rawCaptureIgnored */ SELECT $1::text AS value', ['ignored'])
         first.release()
         held = undefined

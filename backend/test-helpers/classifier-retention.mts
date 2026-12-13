@@ -141,19 +141,12 @@ export async function probeClassifierChildPagesForRetentionTest(
     /* probeClassifierChildCursorAfterFirst */
     SELECT cursor_id FROM classifier_retention_cursors WHERE sweep = ${sweep}`)
   const second = await sweepClassifierChildPageWithQuery(query, sweep, cutoffId, lowerBoundId, 1)
-  const safeTable = assertWhitelistedSqlIdentifier(
-    {
-      run_candidates: 'classifier_run_candidates',
-      agent_topics: 'autotagger_agent_run_topics',
-      local_outcomes: 'post_classifier_local_outcomes',
-    }[sweep],
-    new Set([
-      'classifier_run_candidates',
-      'autotagger_agent_run_topics',
-      'post_classifier_local_outcomes',
-    ]),
-    'Classifier child retention probe table',
-  )
+  const safeTable =
+    sweep === 'run_candidates'
+      ? 'classifier_run_candidates'
+      : sweep === 'agent_topics'
+        ? 'autotagger_agent_run_topics'
+        : 'post_classifier_local_outcomes'
   const { rows: observations } = await query<{
     cursor_id: string | null
     terminal_children: number

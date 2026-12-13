@@ -29,15 +29,21 @@ export async function selectAppealRecommendations(
   return rows
 }
 
+const NOTICE_CHILD_TABLES = {
+  copyright_notice_submissions: 'copyright_notice_submissions',
+  copyright_notice_deadlines: 'copyright_notice_deadlines',
+  copyright_notice_correspondence_messages: 'copyright_notice_correspondence_messages',
+} as const
+
 export async function selectRows<T extends Record<string, unknown>>(
-  table: string,
+  table: keyof typeof NOTICE_CHILD_TABLES,
   noticeId: string,
   query: TransactionQuery,
 ): Promise<T[]> {
   const { rows } = await query<T>(
     sql`/* getCopyrightNoticePrivateAggregate:rows */
     SELECT * FROM `
-      .append(table)
+      .append(NOTICE_CHILD_TABLES[table])
       .append(sql` WHERE copyright_notice_id = ${noticeId} ORDER BY id`),
   )
   return rows

@@ -16,6 +16,7 @@ const leakCheckSql = enabled
 type Counts = Record<string, number>
 
 async function snapshot(): Promise<Counts> {
+  // Read the same SQL file as the shard-end gate so both count exactly the same forbidden rows.
   const { rows } = await read<{ kind: string; count: number }>(leakCheckSql)
   return Object.fromEntries(rows.map(row => [row.kind, row.count]))
 }

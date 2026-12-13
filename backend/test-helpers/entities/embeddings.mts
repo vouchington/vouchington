@@ -1,5 +1,5 @@
-import { allowUnannotatedQuery } from '@vouchington/postgres'
-import { read, write, writePool } from '@data-stores/psql'
+import pgvector from 'pgvector/pg'
+import { read, write } from '@data-stores/psql'
 import { EMBEDDINGS_TABLE, embeddingBloomFilter } from './_gemini-embeddings-support.mts'
 
 export { makeRandomEmbedding, makeNearbyEmbedding } from './embedding-vectors.mts'
@@ -21,24 +21,15 @@ export async function insertTestEmbeddings(
 ): Promise<void> {
   if (embeddings.length === 0) return
 
-  const client = await writePool.connect()
-  try {
-    const placeholders = embeddings.map((_, i) => `($${i * 2 + 1}, $${i * 2 + 2})`).join(',')
-    const values: unknown[] = []
-    for (const emb of embeddings) {
-      const vector = emb.embedding || generateMockEmbedding()
-      values.push(emb.content_sha256, JSON.stringify(vector))
-    }
-
-    await write(
-      allowUnannotatedQuery(`INSERT INTO ${EMBEDDINGS_TABLE} (content_sha256, embedding)
-       VALUES ${placeholders}`),
-      values,
-      { client },
-    )
-  } finally {
-    client.release()
-  }
+  await write(
+    `/* insertTestEmbeddings */
+     INSERT INTO gemini_embedding_2_embeddings (content_sha256, embedding)
+     SELECT hash, value::vector FROM unnest($1::bytea[], $2::text[]) AS input(hash, value)`,
+    [
+      embeddings.map(row => row.content_sha256),
+      embeddings.map(row => pgvector.toSql(row.embedding ?? generateMockEmbedding())),
+    ],
+  )
 }
 
 export async function getEmbeddingByContentSha256(contentSha256: Buffer) {

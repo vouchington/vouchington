@@ -1,3 +1,4 @@
+import { getFriendsTableConfig } from './friends-config.mts'
 import { randomInt } from 'node:crypto'
 import { read, write } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets'
@@ -89,36 +90,45 @@ export async function setTestOAuthAccountTokens(
   tokens: { accessToken?: string | null; refreshToken?: string | null },
 ): Promise<void> {
   const config = getOAuthTableConfig(provider)
-  const sets: string[] = []
-  const values: unknown[] = []
-  let paramIndex = 1
-  if (tokens.accessToken !== undefined) {
-    sets.push(`access_token_ciphertext = $${paramIndex++}`)
-    values.push(
-      tokens.accessToken
-        ? encryptSecret(
-            tokens.accessToken,
-            getOAuthTokenPurpose(provider, providerUserId, 'access_token'),
-          )
-        : null,
-    )
+  const { accessToken, refreshToken } = tokens
+  if (accessToken === undefined && refreshToken === undefined) return
+  if (!config.hasTokenColumns || (refreshToken !== undefined && !config.hasRefreshToken)) {
+    throw new Error('Provider does not support the requested token columns')
   }
-  if (tokens.refreshToken !== undefined) {
-    sets.push(`refresh_token_ciphertext = $${paramIndex++}`)
-    values.push(
-      tokens.refreshToken
-        ? encryptSecret(
-            tokens.refreshToken,
-            getOAuthTokenPurpose(provider, providerUserId, 'refresh_token'),
-          )
-        : null,
+  const access = accessToken
+    ? encryptSecret(accessToken, getOAuthTokenPurpose(provider, providerUserId, 'access_token'))
+    : null
+  if (provider === 'facebook') {
+    await write(
+      '/* setTestOAuthAccountTokens */ UPDATE facebook_accounts SET access_token_ciphertext = $1 WHERE facebook_user_id = $2',
+      [access, providerUserId],
     )
+    return
   }
-  if (sets.length === 0) return
-  values.push(providerUserId)
+  const refresh = refreshToken
+    ? encryptSecret(refreshToken, getOAuthTokenPurpose(provider, providerUserId, 'refresh_token'))
+    : null
   await write(
-    `/* setTestOAuthAccountTokens */ UPDATE ${config.table} SET ${sets.join(', ')} WHERE ${config.providerUserIdColumn} = $${paramIndex}`,
-    values,
+    provider === 'github'
+      ? `/* setTestOAuthAccountTokens */ UPDATE github_accounts
+       SET access_token_ciphertext = CASE WHEN $1 THEN $2 ELSE access_token_ciphertext END,
+           refresh_token_ciphertext = CASE WHEN $3 THEN $4 ELSE refresh_token_ciphertext END
+       WHERE github_user_id = $5`
+      : provider === 'x'
+        ? `/* setTestOAuthAccountTokens */ UPDATE x_accounts
+       SET access_token_ciphertext = CASE WHEN $1 THEN $2 ELSE access_token_ciphertext END,
+           refresh_token_ciphertext = CASE WHEN $3 THEN $4 ELSE refresh_token_ciphertext END
+       WHERE x_user_id = $5`
+        : provider === 'linkedin'
+          ? `/* setTestOAuthAccountTokens */ UPDATE linkedin_accounts
+       SET access_token_ciphertext = CASE WHEN $1 THEN $2 ELSE access_token_ciphertext END,
+           refresh_token_ciphertext = CASE WHEN $3 THEN $4 ELSE refresh_token_ciphertext END
+       WHERE linkedin_user_id = $5`
+          : `/* setTestOAuthAccountTokens */ UPDATE microsoft_accounts
+       SET access_token_ciphertext = CASE WHEN $1 THEN $2 ELSE access_token_ciphertext END,
+           refresh_token_ciphertext = CASE WHEN $3 THEN $4 ELSE refresh_token_ciphertext END
+       WHERE microsoft_user_id = $5`,
+    [accessToken !== undefined, access, refreshToken !== undefined, refresh, providerUserId],
   )
 }
 
@@ -127,12 +137,20 @@ export async function setTestOAuthAccountFriendsSyncedAt(
   providerUserId: string,
   syncedAt: 'now' | 'expired' | null,
 ): Promise<void> {
-  const config = getOAuthTableConfig(provider)
-  const value =
-    syncedAt === 'now' ? 'NOW()' : syncedAt === 'expired' ? "NOW() - INTERVAL '1 hour'" : 'NULL'
+  getFriendsTableConfig(provider)
   await write(
-    `/* setTestOAuthAccountFriendsSyncedAt */ UPDATE ${config.table} SET friends_synced_at = ${value} WHERE ${config.providerUserIdColumn} = $1`,
-    [providerUserId],
+    provider === 'facebook'
+      ? `/* setTestOAuthAccountFriendsSyncedAt */ UPDATE facebook_accounts
+       SET friends_synced_at = CASE $2::text WHEN 'now' THEN NOW() WHEN 'expired' THEN NOW() - INTERVAL '1 hour' END
+       WHERE facebook_user_id = $1`
+      : provider === 'github'
+        ? `/* setTestOAuthAccountFriendsSyncedAt */ UPDATE github_accounts
+       SET friends_synced_at = CASE $2::text WHEN 'now' THEN NOW() WHEN 'expired' THEN NOW() - INTERVAL '1 hour' END
+       WHERE github_user_id = $1`
+        : `/* setTestOAuthAccountFriendsSyncedAt */ UPDATE x_accounts
+       SET friends_synced_at = CASE $2::text WHEN 'now' THEN NOW() WHEN 'expired' THEN NOW() - INTERVAL '1 hour' END
+       WHERE x_user_id = $1`,
+    [providerUserId, syncedAt],
   )
 }
 
@@ -141,11 +159,24 @@ export async function setTestOAuthAccountTokenExpiry(
   providerUserId: string,
   expired: boolean,
 ): Promise<void> {
-  const config = getOAuthTableConfig(provider)
-  const value = expired ? "NOW() - INTERVAL '1 hour'" : "NOW() + INTERVAL '1 hour'"
+  if (!getOAuthTableConfig(provider).hasTokenColumns)
+    throw new Error('Provider has no token columns')
   await write(
-    `/* setTestOAuthAccountTokenExpiry */ UPDATE ${config.table} SET access_token_expires_at = ${value} WHERE ${config.providerUserIdColumn} = $1`,
-    [providerUserId],
+    provider === 'facebook'
+      ? `/* setTestOAuthAccountTokenExpiry */ UPDATE facebook_accounts
+       SET access_token_expires_at = NOW() + $2::interval WHERE facebook_user_id = $1`
+      : provider === 'github'
+        ? `/* setTestOAuthAccountTokenExpiry */ UPDATE github_accounts
+       SET access_token_expires_at = NOW() + $2::interval WHERE github_user_id = $1`
+        : provider === 'x'
+          ? `/* setTestOAuthAccountTokenExpiry */ UPDATE x_accounts
+       SET access_token_expires_at = NOW() + $2::interval WHERE x_user_id = $1`
+          : provider === 'linkedin'
+            ? `/* setTestOAuthAccountTokenExpiry */ UPDATE linkedin_accounts
+       SET access_token_expires_at = NOW() + $2::interval WHERE linkedin_user_id = $1`
+            : `/* setTestOAuthAccountTokenExpiry */ UPDATE microsoft_accounts
+       SET access_token_expires_at = NOW() + $2::interval WHERE microsoft_user_id = $1`,
+    [providerUserId, expired ? '-1 hour' : '1 hour'],
   )
 }
 
