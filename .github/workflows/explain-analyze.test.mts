@@ -176,6 +176,8 @@ describe('EXPLAIN shard image pull', () => {
   it.each([
     ['transient open failure', 2, 3, 42],
     ['persistent open failure', 3, 3, 1],
+    ['transient timeout', 2, 3, 42],
+    ['persistent timeout', 3, 3, 1],
     ['digest mismatch', 1, 1, 1],
   ] as const)('bounds retries before volume creation for %s', (error, failures, pulls, status) => {
     const directory = mkdtempSync(join(tmpdir(), 'explain-pull-'))
@@ -190,6 +192,10 @@ describe('EXPLAIN shard image pull', () => {
         timeout() {
           echo "$*" >> "$RUNNER_TEMP/pulls"
           if (( $(wc -l < "$RUNNER_TEMP/pulls") <= FAILURES )); then
+            if [[ "$ERROR" == *timeout ]]; then
+              echo 'Downloading layer' >&2
+              return 124
+            fi
             echo "$ERROR" >&2
             return 1
           fi
@@ -206,10 +212,9 @@ describe('EXPLAIN shard image pull', () => {
             RUNNER_TEMP: directory,
             PG_IMAGE: image,
             FAILURES: String(failures),
-            ERROR:
-              error === 'digest mismatch'
-                ? error
-                : 'httpReadSeeker: failed open: failed to do request: EOF',
+            ERROR: !error.endsWith('open failure')
+              ? error
+              : 'httpReadSeeker: failed open: failed to do request: EOF',
           },
         },
       )
