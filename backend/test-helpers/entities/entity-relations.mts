@@ -1,5 +1,7 @@
 /**
- * Entity relations helpers
+ * Each statement accepts every relation family. PostgreSQL cannot bind a table name, so
+ * getTestEntityRelationTable validates it against the frozen catalog before interpolation.
+ * The catalog exceeds the analyzer’s 16-variant limit even for a single statement.
  */
 
 import { read, write } from '@data-stores/psql'

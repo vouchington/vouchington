@@ -1,10 +1,7 @@
+import { moderationTarget } from './_moderation-case-support.mts'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import {
-  caseEntityFkColumn,
-  type ModerationCase,
-  type ModerationCaseEntity,
-} from '@voucha/types/entities/moderation-case'
+import type { ModerationCase, ModerationCaseEntity } from '@voucha/types/entities/moderation-case'
 
 export async function getTestModerationCaseById(caseId: string): Promise<ModerationCase | null> {
   const { rows } = await read<ModerationCase>(
@@ -29,10 +26,12 @@ export type TestModerationCaseState = {
 export async function listTestModerationCasesForEntity(
   entity: ModerationCaseEntity,
 ): Promise<TestModerationCaseState[]> {
+  const target = moderationTarget(entity.entityType, entity.entityId)
   const query = sql`/* listTestModerationCasesForEntity */
-    SELECT id, resolved_at, resolved_by_id FROM moderation_cases WHERE `
-  query.append(caseEntityFkColumn(entity.entityType))
-  query.append(sql` = ${entity.entityId}::uuid ORDER BY id`)
+    SELECT id, resolved_at, resolved_by_id FROM moderation_cases
+    WHERE (post_id = ${target.post} OR reported_user_id = ${target.user}
+        OR hostname_id = ${target.hostname} OR rss_feed_item_id = ${target.feedItem})
+    ORDER BY id`
   const { rows } = await write<TestModerationCaseState>(query)
   return rows
 }

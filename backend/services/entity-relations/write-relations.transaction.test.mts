@@ -7,7 +7,7 @@ import {
   createTestUser,
   getEntityRelation,
   getEntityRelationVoteStorageRows,
-  getTestEntityRelationVoteState,
+  getTestPostCategoryVoteState,
   insertTestUrlDirect,
 } from '@voucha/test-helpers'
 import { createEntityRelationElectionTarget } from '../elections-votes/entity-relation/target.mts'
@@ -75,7 +75,7 @@ describe('writeEntityRelations transaction', () => {
       [{ subject: { id: post.id }, object: { id: topic.id } }],
       { query },
     )
-    const voteState = await getTestEntityRelationVoteState(relation.table_name, relations[0]!.id!, {
+    const voteState = await getTestPostCategoryVoteState(relations[0]!.id!, {
       query,
     })
 

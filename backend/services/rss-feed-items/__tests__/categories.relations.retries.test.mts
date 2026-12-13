@@ -11,7 +11,7 @@ import {
   applyTopicAliasUnlinkPageForTest as applyTopicAliasUnlinkPage,
   createTestTopic,
   getEntityRelation,
-  getEntityRelationVersion,
+  getRssFeedItemTopicAliasVersion,
   getTopicAliasIdForTest,
   hardDeleteEntityRelationTest,
   insertTestRssFeedDirect,
@@ -64,22 +64,14 @@ describe('RSS feed item category relation retries', () => {
 
     const aliasId = await getTopicAliasIdForTest(hashtag)
     expect(aliasId).not.toBeNull()
-    const versionBefore = await getEntityRelationVersion(
-      'relation__rss_feed_item__category__topic_alias',
-      rssFeedItemId,
-      aliasId!,
-    )
+    const versionBefore = await getRssFeedItemTopicAliasVersion(rssFeedItemId, aliasId!)
     expect(versionBefore).not.toBeNull()
 
     await upsertRssFeedItemCategories([{ rss_feed_item_id: rssFeedItemId, categories: [hashtag] }])
 
-    await expect(
-      getEntityRelationVersion(
-        'relation__rss_feed_item__category__topic_alias',
-        rssFeedItemId,
-        aliasId!,
-      ),
-    ).resolves.toBe(versionBefore)
+    await expect(getRssFeedItemTopicAliasVersion(rssFeedItemId, aliasId!)).resolves.toBe(
+      versionBefore,
+    )
   })
 
   it('recreates missing category relations after their mapping columns were persisted', async () => {

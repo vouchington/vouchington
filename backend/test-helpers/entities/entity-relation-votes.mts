@@ -2,6 +2,8 @@ import { read, write } from '@data-stores/psql'
 import { getTestEntityRelationVoteTable } from './entity-relation-fixture-tables.mts'
 import sql from 'sql-template-strings'
 
+// All three queries accept every elected relation. The 17 vote tables exceed the analyzer’s
+// 16 variants, so resolve the identifier from the frozen catalog and bind only row values.
 export async function insertTestEntityRelationVote(options: {
   relationTable: string
   relationId: string

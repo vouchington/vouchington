@@ -65,7 +65,9 @@ export async function insertUrlHostname(
     is_crawlable?: boolean
   } = {},
 ): Promise<void> {
-  await write(buildInsertUrlHostnameQuery(hostname, options, false))
+  await write(sql`/* insertUrlHostname */
+    INSERT INTO url_hostnames (hostname, publicly_introduced_at, is_emailable, is_crawlable)
+    VALUES (${hostname}, CURRENT_TIMESTAMP, ${options.is_emailable === undefined ? null : options.is_emailable}, ${options.is_crawlable ?? true})`)
 }
 
 export async function insertTestUrlHostname(options: {
@@ -78,7 +80,10 @@ export async function insertTestUrlHostname(options: {
   const result = options.id
     ? await write(sql`/* insertTestUrlHostname:explicitId */ INSERT INTO url_hostnames (id, hostname, is_crawlable, is_emailable)
         VALUES (${options.id}, ${options.hostname}, ${options.is_crawlable ?? false}, ${options.is_emailable === undefined ? null : options.is_emailable}) RETURNING id`)
-    : await write(buildInsertUrlHostnameQuery(options.hostname, options, true))
+    : await write(sql`/* insertTestUrlHostname */
+        INSERT INTO url_hostnames (hostname, publicly_introduced_at, is_emailable, is_crawlable)
+        VALUES (${options.hostname}, CURRENT_TIMESTAMP, ${options.is_emailable === undefined ? null : options.is_emailable}, ${options.is_crawlable ?? true})
+        RETURNING id`)
   const hostnameId = result.rows[0].id as string
   // If is_blocked is requested, insert a history row so getTestHostnameRow returns consistent results.
   if (options.is_blocked === true) {
@@ -88,33 +93,6 @@ export async function insertTestUrlHostname(options: {
     `)
   }
   return hostnameId
-}
-
-function buildInsertUrlHostnameQuery(
-  hostname: string,
-  options: {
-    is_emailable?: boolean | null
-    is_blocked?: boolean
-    is_crawlable?: boolean
-  },
-  returningId: boolean,
-) {
-  const { is_emailable, is_crawlable } = options
-  let query = sql`/* buildInsertUrlHostnameQuery */ INSERT INTO url_hostnames (hostname, publicly_introduced_at`
-  let values = sql`${hostname}, CURRENT_TIMESTAMP`
-  if (is_emailable !== undefined) {
-    query = query.append(sql`, is_emailable`)
-    values = values.append(sql`, ${is_emailable}`)
-  }
-  if (is_crawlable !== undefined) {
-    query = query.append(sql`, is_crawlable`)
-    values = values.append(sql`, ${is_crawlable}`)
-  }
-  query = query
-    .append(sql`) VALUES (`)
-    .append(values)
-    .append(sql`)`)
-  return returningId ? query.append(sql` RETURNING id`) : query
 }
 
 export async function setTestHostnameRequestsPerSecondLimit(

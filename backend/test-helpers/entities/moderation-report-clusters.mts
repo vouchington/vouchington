@@ -1,6 +1,7 @@
+import type { ModerationReportEntityType } from '@voucha/types/entities/moderation-case'
+import { moderationTarget } from './_moderation-case-support.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { ENTITY_TYPE_TO_REPORT_FK } from './moderation-report-status.mts'
 
 export type TestModerationReportCluster = {
   resolution_action: 'reviewed' | 'actioned' | 'dismissed' | null
@@ -9,15 +10,16 @@ export type TestModerationReportCluster = {
 }
 
 export async function getTestModerationReportClusters(
-  entityType: 'post' | 'comment' | 'user' | 'url_hostname' | 'rss_feed_item',
+  entityType: ModerationReportEntityType,
   entityId: string,
 ): Promise<TestModerationReportCluster[]> {
-  const fkColumn = ENTITY_TYPE_TO_REPORT_FK[entityType]
+  const target = moderationTarget(entityType, entityId)
   const query = sql`/* getTestModerationReportClusters */
     SELECT resolution_action, first_reported_at, last_reported_at
-    FROM moderation_report_clusters WHERE `
-  query.append(fkColumn)
-  query.append(sql` = ${entityId}::uuid ORDER BY resolution_action NULLS FIRST`)
+    FROM moderation_report_clusters
+    WHERE (post_id = ${target.post} OR reported_user_id = ${target.user}
+        OR hostname_id = ${target.hostname} OR rss_feed_item_id = ${target.feedItem})
+    ORDER BY resolution_action NULLS FIRST`
   const { rows } = await write<TestModerationReportCluster>(query)
   return rows
 }

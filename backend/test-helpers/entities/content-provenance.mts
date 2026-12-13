@@ -1,5 +1,5 @@
 import { read } from '@data-stores/psql'
-import sql, { type SQLStatement } from 'sql-template-strings'
+import sql from 'sql-template-strings'
 import type {
   ContentCreationChannel,
   ContentProvenance,
@@ -12,18 +12,18 @@ export const WEB_PROVENANCE: ContentProvenance = Object.freeze({
 })
 
 const CONTENT_PROVENANCE_TABLES = {
-  communities: () => sql`communities`,
-  community_applications: () => sql`community_applications`,
-  conversation_messages: () => sql`conversation_messages`,
-  lists: () => sql`user_lists`,
-  moderation_appeals: () => sql`moderation_appeals`,
-  moderation_reports: () => sql`moderation_reports`,
-  posts: () => sql`posts`,
-  rss_feeds: () => sql`rss_feeds`,
-  topics: () => sql`topics`,
-  user_referral_program_links: () => sql`user_referral_program_links`,
-  user_rss_feed_import_batches: () => sql`user_rss_feed_import_batches`,
-} satisfies Record<string, () => SQLStatement>
+  communities: 'communities',
+  community_applications: 'community_applications',
+  conversation_messages: 'conversation_messages',
+  lists: 'user_lists',
+  moderation_appeals: 'moderation_appeals',
+  moderation_reports: 'moderation_reports',
+  posts: 'posts',
+  rss_feeds: 'rss_feeds',
+  topics: 'topics',
+  user_referral_program_links: 'user_referral_program_links',
+  user_rss_feed_import_batches: 'user_rss_feed_import_batches',
+} as const
 
 export type ContentProvenanceTable = keyof typeof CONTENT_PROVENANCE_TABLES
 
@@ -39,7 +39,7 @@ export async function readTestContentProvenance(
   const query = sql`/* readTestContentProvenance */
     SELECT created_via AS "createdVia", created_via_oauth_client_id AS "oauthClientId"
     FROM `
-  query.append(CONTENT_PROVENANCE_TABLES[table]())
+  query.append(CONTENT_PROVENANCE_TABLES[table])
   query.append(sql` WHERE id = ${id}`)
   const { rows } = await read<StoredContentProvenance>(query)
   return rows[0]
