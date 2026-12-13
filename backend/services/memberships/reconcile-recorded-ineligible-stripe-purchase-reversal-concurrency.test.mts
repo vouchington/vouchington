@@ -56,14 +56,11 @@ describe('recorded ineligible Stripe purchase reconciliation concurrency', () =>
       vi.fn<IneligibleStripePurchaseOperations['listSubscriptionInvoices']>()
     const listRefundsForPaymentPage =
       vi.fn<IneligibleStripePurchaseOperations['listRefundsForPaymentPage']>()
-    const releaseRefunds: (() => void)[] = []
+    const releaseRefunds = Promise.withResolvers<void>()
     let activeRefunds = 0
     let maxActiveRefunds = 0
     let failedRefund = false
-    let signalSiblingsInFlight: (() => void) | undefined
-    const siblingsInFlight = new Promise<void>(resolve => {
-      signalSiblingsInFlight = resolve
-    })
+    const siblingsInFlight = Promise.withResolvers<void>()
     const createRefund = vi
       .fn<IneligibleStripePurchaseOperations['createRefund']>()
       .mockImplementation(async options => {
@@ -73,10 +70,8 @@ describe('recorded ineligible Stripe purchase reconciliation concurrency', () =>
         }
         activeRefunds += 1
         maxActiveRefunds = Math.max(maxActiveRefunds, activeRefunds)
-        if (activeRefunds === 3) signalSiblingsInFlight?.()
-        await new Promise<void>(resolve => {
-          releaseRefunds.push(resolve)
-        })
+        if (activeRefunds === 3) siblingsInFlight.resolve()
+        await releaseRefunds.promise
         activeRefunds -= 1
         return {
           id: `re_reconcile_bounded_${options.chargeId}`,
@@ -122,7 +117,7 @@ describe('recorded ineligible Stripe purchase reconciliation concurrency', () =>
       .then(() => null)
       .catch((err: unknown) => err)
 
-    await siblingsInFlight
+    await siblingsInFlight.promise
     expect(failedRefund).toBe(true)
     expect(createRefund).toHaveBeenCalledTimes(4)
     expect(maxActiveRefunds).toBe(3)
@@ -130,7 +125,7 @@ describe('recorded ineligible Stripe purchase reconciliation concurrency', () =>
       getTestIneligiblePurchaseReversalExecutionClaimCount(subscriptionId, 'production'),
     ).resolves.toBe(4)
 
-    for (const releaseRefund of releaseRefunds.splice(0)) releaseRefund()
+    releaseRefunds.resolve()
     await expect(reconcileOutcome).resolves.toMatchObject({
       message: 'Stripe rejected the first refund',
     })

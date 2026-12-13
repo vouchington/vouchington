@@ -60,8 +60,8 @@ describe('Google Play RTDN recovery', () => {
       applicationId,
       rawBody: rtdnBody(applicationId, purchaseToken, productId),
     })
-    const calls: string[] = []
-    const client = clientFor({ applicationId, productId, userId: user.id, calls })
+    const recordLookup = vi.fn<(packageName: string) => void>()
+    const client = clientFor({ applicationId, productId, userId: user.id, recordLookup })
 
     await withGooglePlay(client, () => reconcileGooglePlayRtdnNotification({ evidenceId }))
     await expect(getTestMembershipProviderEvidenceTerminalState(evidenceId)).resolves.toMatchObject(
@@ -71,7 +71,7 @@ describe('Google Play RTDN recovery', () => {
       },
     )
     await withGooglePlay(client, () => reconcileGooglePlayRtdnNotification({ evidenceId }))
-    expect(calls).toEqual([applicationId])
+    expect(recordLookup).toHaveBeenCalledExactlyOnceWith(applicationId)
 
     const verification = await createMembershipVerification({
       userId: user.id,
@@ -81,15 +81,15 @@ describe('Google Play RTDN recovery', () => {
       evidence: { purchase_token: purchaseToken },
     })
     await processWithGooglePlay(verification.id, client)
-    calls.length = 0
+    recordLookup.mockClear()
 
     await reconcileGooglePlayRtdnNotification({ evidenceId })
     const recoveryVerificationId = await expectQueuedVerification(user.id, applicationId)
     await processWithGooglePlay(recoveryVerificationId, client)
     await (await memberships.getJob(recoveryVerificationId))?.remove()
-    expect(calls).toEqual([applicationId])
+    expect(recordLookup).toHaveBeenCalledExactlyOnceWith(applicationId)
     await reconcileGooglePlayRtdnNotification({ evidenceId })
-    expect(calls).toEqual([applicationId])
+    expect(recordLookup).toHaveBeenCalledExactlyOnceWith(applicationId)
     await expect(getTestMembershipProviderEvidenceTerminalState(evidenceId)).resolves.toMatchObject(
       {
         verified_at: expect.any(Date),
@@ -104,8 +104,8 @@ describe('Google Play RTDN recovery', () => {
     const productId = `plus.monthly.${randomUUID()}`
     const purchaseToken = `google-token-${randomUUID()}`
     await createGooglePlayProduct(applicationId, productId)
-    const calls: string[] = []
-    const client = clientFor({ applicationId, productId, userId: user.id, calls })
+    const recordLookup = vi.fn<(packageName: string) => void>()
+    const client = clientFor({ applicationId, productId, userId: user.id, recordLookup })
     const verification = await createMembershipVerification({
       userId: user.id,
       provider: 'google_play',
@@ -114,7 +114,7 @@ describe('Google Play RTDN recovery', () => {
       evidence: { purchase_token: purchaseToken },
     })
     await processWithGooglePlay(verification.id, client)
-    calls.length = 0
+    recordLookup.mockClear()
     const evidenceId = await createTestGooglePlayRtdnEvidence({
       applicationId,
       rawBody: rtdnBody(applicationId, purchaseToken, productId),
@@ -125,9 +125,9 @@ describe('Google Play RTDN recovery', () => {
     const recoveryVerificationId = await expectQueuedVerification(user.id, applicationId)
     await processWithGooglePlay(recoveryVerificationId, client)
     await (await memberships.getJob(recoveryVerificationId))?.remove()
-    expect(calls).toEqual([applicationId])
+    expect(recordLookup).toHaveBeenCalledExactlyOnceWith(applicationId)
     await reconcileGooglePlayRtdnNotification({ evidenceId })
-    expect(calls).toEqual([applicationId])
+    expect(recordLookup).toHaveBeenCalledExactlyOnceWith(applicationId)
     await expect(getTestMembershipProviderEvidenceTerminalState(evidenceId)).resolves.toMatchObject(
       {
         verified_at: expect.any(Date),
@@ -218,11 +218,11 @@ function clientFor(options: {
   applicationId: string
   productId: string
   userId: string
-  calls: string[]
+  recordLookup: (packageName: string) => void
 }): GooglePlaySubscriptionsV2Client {
   return {
     getSubscription: async ({ packageName }) => {
-      options.calls.push(packageName)
+      options.recordLookup(packageName)
       expect(packageName).toBe(options.applicationId)
       return subscriptionFor({ productId: options.productId, userId: options.userId })
     },

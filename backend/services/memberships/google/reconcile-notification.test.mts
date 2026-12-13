@@ -189,11 +189,11 @@ describe('Google Play RTDN reconciliation failures', () => {
       applicationId,
       providerProductId: productId,
     })
-    const fetched: string[] = []
+    const fetched = vi.fn<(token: string) => void>()
     let oldExpired = false
     const client: GooglePlaySubscriptionsV2Client = {
       getSubscription: async ({ purchaseToken }) => {
-        fetched.push(purchaseToken)
+        fetched(purchaseToken)
         return {
           latestOrderId: `synthetic-order-${purchaseToken}`,
           linkedPurchaseToken: purchaseToken === newToken ? oldToken : undefined,
@@ -229,7 +229,7 @@ describe('Google Play RTDN reconciliation failures', () => {
       await processWithGooglePlay(verification.id, client)
     }
     oldExpired = true
-    fetched.length = 0
+    fetched.mockClear()
     const evidenceId = await createTestGooglePlayRtdnEvidence({
       applicationId,
       rawBody: createTestGooglePlayRtdnBody(applicationId, {
@@ -246,7 +246,7 @@ describe('Google Play RTDN reconciliation failures', () => {
     await (await memberships.getJob(recoveryVerificationId))?.remove()
     await reconcileGooglePlayRtdnNotification({ evidenceId })
 
-    expect(fetched).toEqual([newToken])
+    expect(fetched).toHaveBeenCalledExactlyOnceWith(newToken)
     await expect(getMembershipByUserId(owner.id)).resolves.toMatchObject({
       plan: 'plus',
       status: 'active',

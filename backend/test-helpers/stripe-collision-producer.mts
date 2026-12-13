@@ -14,7 +14,11 @@ const end = start + 100
 export async function setupStripeCollisionProducer(
   plan: 'plus' | 'pro',
   history = false,
-  scope: { applicationId?: string; invoiceId?: string } = {},
+  scope: {
+    applicationId?: string
+    invoiceId?: string
+    ambiguousPeriod?: { start: number; end: number }
+  } = {},
 ) {
   const user = await createTestUser()
   const suffix = randomUUID()
@@ -44,9 +48,10 @@ export async function setupStripeCollisionProducer(
     },
   }
   const oldInvoice = { ...invoice, id: `in_old_${suffix}` }
-  const oldLines = [lines[0], lines[0]].map(line => ({
+  const oldLines = [lines[0], lines[0]].map((line, index) => ({
     ...line,
-    period: { start: start - 200, end: start - 100 },
+    ...(scope.ambiguousPeriod ? { id: `${oldInvoice.id}_${index}` } : {}),
+    period: scope.ambiguousPeriod ?? { start: start - 200, end: start - 100 },
   }))
   const cancel = vi.fn<VitestLooseMock>().mockResolvedValue({})
   const createRefund = vi
@@ -101,7 +106,6 @@ export async function setupStripeCollisionProducer(
     invoice,
     lines,
     oldInvoice,
-    oldLines,
     cancel,
     createRefund,
     invoicesList,

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const sdkCalls = vi.hoisted(() => ({
-  constructorArgs: [] as unknown[][],
-  historyArgs: [] as unknown[][],
+  constructorArgs: vi.fn<(...args: unknown[]) => void>(),
+  historyArgs: vi.fn<(...args: unknown[]) => void>(),
 }))
 
 vi.mock<typeof import('@apple/app-store-server-library')>(
@@ -14,13 +14,13 @@ vi.mock<typeof import('@apple/app-store-server-library')>(
       AppStoreServerAPIClient: class extends actual.AppStoreServerAPIClient {
         constructor(...args: ConstructorParameters<typeof actual.AppStoreServerAPIClient>) {
           super(...args)
-          sdkCalls.constructorArgs.push(args)
+          sdkCalls.constructorArgs(...args)
         }
 
         override async getTransactionHistory(
           ...args: Parameters<typeof actual.AppStoreServerAPIClient.prototype.getTransactionHistory>
         ) {
-          sdkCalls.historyArgs.push(args)
+          sdkCalls.historyArgs(...args)
           return { signedTransactions: ['configured-history-transaction'], hasMore: false }
         }
       },
@@ -42,8 +42,8 @@ import {
 describe('configured Apple transaction history client', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
-    sdkCalls.constructorArgs.length = 0
-    sdkCalls.historyArgs.length = 0
+    sdkCalls.constructorArgs.mockClear()
+    sdkCalls.historyArgs.mockClear()
   })
 
   it('passes configured app context to the SDK and fetches through its public method', async () => {
@@ -57,13 +57,13 @@ describe('configured Apple transaction history client', () => {
       environment: 'test',
     })
 
-    expect(sdkCalls.constructorArgs).toEqual([
+    expect(sdkCalls.constructorArgs.mock.calls).toEqual([
       [privateKey, 'synthetic-key', 'synthetic-issuer', 'ai.voucha.ios', Environment.SANDBOX],
     ])
     await expect(fetchAppleTransactionHistory(client, 'transaction-id')).resolves.toEqual([
       'configured-history-transaction',
     ])
-    expect(sdkCalls.historyArgs).toEqual([
+    expect(sdkCalls.historyArgs.mock.calls).toEqual([
       [
         'transaction-id',
         null,

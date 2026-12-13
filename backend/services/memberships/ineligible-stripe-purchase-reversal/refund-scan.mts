@@ -15,7 +15,7 @@ import type { StripeRefund } from './refund-history.mts'
 import type { StripeRefundScanTarget } from './refund-scan-target.mts'
 export type { StripeRefundScanTarget } from './refund-scan-target.mts'
 
-export type StripeRefundScanCallBudget = { remainingCalls: number }
+export type StripeRefundScanCallBudget = { consume(): void }
 
 class StripeRefundScanContinuationError extends Error {
   override readonly name: string = 'StripeRefundScanContinuationError'
@@ -28,7 +28,13 @@ class StripeRefundScanContinuationError extends Error {
 export function createStripeRefundScanCallBudget(maxCalls = 10): StripeRefundScanCallBudget {
   if (!Number.isSafeInteger(maxCalls) || maxCalls < 0)
     throw new Error('Stripe refund scan call budget must be a non-negative safe integer')
-  return { remainingCalls: maxCalls }
+  let remainingCalls = maxCalls
+  return {
+    consume() {
+      if (remainingCalls < 1) throw new StripeRefundScanContinuationError()
+      remainingCalls -= 1
+    },
+  }
 }
 
 export async function withStripeRefundScanCycle<T>(
@@ -134,8 +140,7 @@ async function listStripeRefundPage(
   options: Parameters<typeof getDurableStripeRefundHistory>[0],
   startingAfter: string | undefined,
 ): ReturnType<Parameters<typeof getDurableStripeRefundHistory>[0]['listRefundsForPaymentPage']> {
-  if (options.callBudget.remainingCalls < 1) throw new StripeRefundScanContinuationError()
-  options.callBudget.remainingCalls -= 1
+  options.callBudget.consume()
   return options.listRefundsForPaymentPage({
     chargeId: options.target.chargeId,
     paymentIntentId: options.target.paymentIntentId,

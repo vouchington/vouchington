@@ -36,10 +36,10 @@ describe('Google Play bound RTDN permanent lookup loss', () => {
       applicationId,
       providerProductId: productId,
     })
-    const fetched: string[] = []
+    const fetched = vi.fn<(token: string) => void>()
     const client = {
       getSubscription: async ({ purchaseToken }: { purchaseToken: string }) => {
-        fetched.push(purchaseToken)
+        fetched(purchaseToken)
         if (purchaseToken === predecessorToken)
           throw new GooglePlaySubscriptionLookupError(410, predecessorToken)
         if (purchaseToken !== currentToken) throw new Error('Unexpected Google Play token')
@@ -68,8 +68,8 @@ describe('Google Play bound RTDN permanent lookup loss', () => {
     })
     await processWithGooglePlay(verification.id, client)
     await expect(getMembershipByUserId(user.id)).resolves.toMatchObject({ status: 'active' })
-    expect(fetched).toEqual([currentToken, predecessorToken])
-    fetched.length = 0
+    expect(fetched.mock.calls).toEqual([[currentToken], [predecessorToken]])
+    fetched.mockClear()
     const evidenceId = await createTestGooglePlayRtdnEvidence({
       applicationId,
       rawBody: Buffer.from(
@@ -98,7 +98,7 @@ describe('Google Play bound RTDN permanent lookup loss', () => {
     await (await memberships.getJob(recoveryVerificationId))?.remove()
     await reconcileGooglePlayRtdnNotification({ evidenceId })
 
-    expect(fetched).toEqual([currentToken])
+    expect(fetched).toHaveBeenCalledExactlyOnceWith(currentToken)
     await expect(getTestMembershipProviderEvidenceTerminalState(evidenceId)).resolves.toMatchObject(
       {
         verified_at: expect.any(Date),
