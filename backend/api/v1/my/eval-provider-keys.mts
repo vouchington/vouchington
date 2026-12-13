@@ -6,6 +6,7 @@ import { requireAuth, validateRequestContract } from '../../response-helpers.mts
 // Revocation belongs to the owner, including after moderator access or rollout ends.
 app.route('/api/v1/my/eval-provider-keys').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/eval-provider-keys')
+  validateRequestContract(ctx, 'GET:/api/v1/my/eval-provider-keys', { query: ctx.query })
   ctx.set('Cache-Control', 'private, no-store')
   ctx.json({ results: await listPersonalKeys(currentUser.id) })
 })

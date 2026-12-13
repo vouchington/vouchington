@@ -45965,6 +45965,13 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/my/eval-provider-keys": {
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
     "GET:/api/v1/my/experience-series": {
       "query": {
         "properties": {

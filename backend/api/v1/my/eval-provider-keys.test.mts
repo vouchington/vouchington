@@ -35,6 +35,7 @@ describe('personal credential ownership', () => {
     await stranger.delete(`${path}/${saved.id}`).expect(200)
     const request = createRequest()
     await request.authenticateAs(owner)
+    await request.get(`${path}?unknown=1`).expect(422)
     expect((await request.get(path).expect(200)).body.results).toEqual([saved])
     await request.delete(`${path}/${saved.id}`).expect(200)
     expect((await request.get(path).expect(200)).body.results).toEqual([])
