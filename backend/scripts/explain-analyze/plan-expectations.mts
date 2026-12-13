@@ -8,6 +8,8 @@ export type PlanExpectation =
       kind: 'maxProcessedRows'
       relation: string
       max: number
+      /** Apply the cap to this exact statement and require it in every capture. */
+      requiredQueryName?: string
       captureIndex?: number
       /** A stricter cap for a measured plan mode. The shared cap still applies. */
       maxByPlanCacheMode?: Readonly<Partial<Record<ExplainPlanCacheMode, number>>>
@@ -47,11 +49,7 @@ export type PlanExpectation =
       /** Cap processed rows across scans of the listed indexes, including repeated probes. */
       maxRows?: number
       queryContains?: string
-      /**
-       * Reject an explicit Sort that sorts more than `maxSortedRows` rows (its measured input,
-       * per Sort node, wherever it sits in the plan). A Sort of a few rows costs nothing; a Sort
-       * over an unbounded set is the failure this gate exists for.
-       */
+      /** Limit the measured input of each explicit Sort anywhere in the plan. */
       noSort?: boolean
       /** Overrides DEFAULT_MAX_SORTED_ROWS; requires `maxSortedRowsReason`. */
       maxSortedRows?: number
@@ -135,13 +133,12 @@ export function assertPlanRegistry(
 }
 
 function assertExpectationKinds(id: string, contract: ScenarioPlanContract): void {
-  const relationCaps = new Set(
-    contract.expectations.flatMap(expectation =>
-      expectation.kind === 'maxProcessedRows' && expectation.captureIndex === undefined
-        ? [expectation.relation]
-        : [],
-    ),
-  )
+  const relationCaps = new Set<string>()
+  for (const cap of contract.expectations) {
+    if (cap.kind !== 'maxProcessedRows') continue
+    if (cap.captureIndex === undefined && cap.requiredQueryName === undefined)
+      relationCaps.add(cap.relation)
+  }
   const kinds = new Set([
     'maxProcessedRows',
     'boundedIndexRead',

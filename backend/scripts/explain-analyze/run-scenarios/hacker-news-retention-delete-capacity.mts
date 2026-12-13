@@ -7,6 +7,7 @@ import {
   hackerNewsWorkConfig,
 } from '@services/urls/hacker-news-work-limits'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { disableQueryCapture } from '@voucha/test-helpers/explain-analyze'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
@@ -14,11 +15,6 @@ import { runAndCapture } from '../run-support.mts'
 
 const recentUrls = 8_000
 const now = new Date('1900-01-02T00:00:00Z')
-const queryNames = [
-  'deleteExpiredHackerNewsStories',
-  'deleteExpiredHackerNewsComments',
-  'deleteExpiredHackerNewsTotals',
-]
 
 export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<void> {
   const scenario = 'hacker-news-retention-deletes-at-cap'
@@ -90,6 +86,8 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
       () =>
         withFixtureSavepoint(query, async () => {
           const result = await cleanupHackerNewsReferences({ query, now })
+          // Capture every production statement, but exclude the fixture's own child reads.
+          disableQueryCapture()
           assert.deepEqual(result, { deleted: batchSize, hasMore: true })
           const { rows } = await query<{
             url_id: string
@@ -132,7 +130,7 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
           assert.deepEqual(removed, { stories: 0, comments: 0, urls: batchSize })
         }),
       undefined,
-      queryNames,
+      undefined,
       { transaction: query },
     )
   } finally {

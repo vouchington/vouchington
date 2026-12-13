@@ -22,6 +22,7 @@ import {
   assertScenarioFunctionCalls,
 } from './plan-gates.mts'
 import { reportPlanAdvisory } from './plan-advisory.mts'
+import { assertRequiredQueryNames } from './plan-max-processed-rows.mts'
 import { ensureScenarioContract } from './plan-expectations.mts'
 import { seedUuid } from './seed-data/common.mts'
 import type { TransactionQuery } from '@data-stores/psql'
@@ -160,7 +161,10 @@ async function captureScenario(
       }
     })
   })
+  const start = results.length
   const secondResults = await captureScenarioTwice(inputs, collectPlan)
+  assertRequiredQueryNames(label, results.slice(start), modes)
+  assertRequiredQueryNames(label, secondResults, modes)
   assertScenarioFunctionCalls(label, results)
   assertScenarioFunctionCalls(label, secondResults)
   completedScenarioIds.push(label)

@@ -387,27 +387,27 @@
     "measured": 240,
     "reason": "Most execution buffers came from Index Scan hostname_votes__default"
   },
-  "hacker-news-retention-deletes-at-cap|0|deleteExpiredHackerNewsStories:force_custom_plan|force_custom_plan": {
+  "hacker-news-retention-deletes-at-cap|1|deleteExpiredHackerNewsStories:force_custom_plan|force_custom_plan": {
     "measured": 6082,
     "reason": "Most execution buffers came from ModifyTable url_hacker_news_stories"
   },
-  "hacker-news-retention-deletes-at-cap|0|deleteExpiredHackerNewsStories:force_generic_plan|force_generic_plan": {
+  "hacker-news-retention-deletes-at-cap|1|deleteExpiredHackerNewsStories:force_generic_plan|force_generic_plan": {
     "measured": 6082,
     "reason": "Most execution buffers came from ModifyTable url_hacker_news_stories"
   },
-  "hacker-news-retention-deletes-at-cap|1|deleteExpiredHackerNewsComments:force_custom_plan|force_custom_plan": {
+  "hacker-news-retention-deletes-at-cap|2|deleteExpiredHackerNewsComments:force_custom_plan|force_custom_plan": {
     "measured": 9123,
     "reason": "Most execution buffers came from ModifyTable url_hacker_news_comments"
   },
-  "hacker-news-retention-deletes-at-cap|1|deleteExpiredHackerNewsComments:force_generic_plan|force_generic_plan": {
+  "hacker-news-retention-deletes-at-cap|2|deleteExpiredHackerNewsComments:force_generic_plan|force_generic_plan": {
     "measured": 9123,
     "reason": "Most execution buffers came from ModifyTable url_hacker_news_comments"
   },
-  "hacker-news-retention-deletes-at-cap|2|deleteExpiredHackerNewsTotals:force_custom_plan|force_custom_plan": {
+  "hacker-news-retention-deletes-at-cap|3|deleteExpiredHackerNewsTotals:force_custom_plan|force_custom_plan": {
     "measured": 508,
     "reason": "Most execution buffers came from ModifyTable url_hacker_news_totals"
   },
-  "hacker-news-retention-deletes-at-cap|2|deleteExpiredHackerNewsTotals:force_generic_plan|force_generic_plan": {
+  "hacker-news-retention-deletes-at-cap|3|deleteExpiredHackerNewsTotals:force_generic_plan|force_generic_plan": {
     "measured": 508,
     "reason": "Most execution buffers came from ModifyTable url_hacker_news_totals"
   },
