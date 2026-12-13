@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createPartitionRetirementFailureFixture } from '@voucha/test-helpers/partition-retirement-failure'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
 import { beginTransaction } from '@voucha/test-helpers'
@@ -25,10 +25,10 @@ describe('monthly partition retirement', () => {
   it('finishes one partition transaction before starting the next', async () => {
     const firstStarted = Promise.withResolvers<void>()
     const finishFirst = Promise.withResolvers<void>()
-    const started: string[] = []
+    const started = vi.fn<(value: string) => void>()
     const second = { ...sweepCandidate, partition: 'crawls__p_2026_02' }
     const running = retirePartitionsSequentially([sweepCandidate, second], async partition => {
-      started.push(partition.partition)
+      started(partition.partition)
       if (partition.partition === sweepCandidate.partition) {
         firstStarted.resolve()
         await finishFirst.promise
@@ -37,12 +37,15 @@ describe('monthly partition retirement', () => {
     })
     try {
       await firstStarted.promise
-      expect(started).toEqual([sweepCandidate.partition])
+      expect(started.mock.calls.map(([value]) => value)).toEqual([sweepCandidate.partition])
     } finally {
       finishFirst.resolve()
     }
     await expect(running).resolves.toHaveLength(2)
-    expect(started).toEqual([sweepCandidate.partition, second.partition])
+    expect(started.mock.calls.map(([value]) => value)).toEqual([
+      sweepCandidate.partition,
+      second.partition,
+    ])
   })
 
   it('reads one catalog page at a time using its durable keyset position', async () => {

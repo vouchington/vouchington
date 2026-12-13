@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createBoundedCursorSeriesInputForTest,
   BOUNDED_CURSOR_SERIES_QUERY_FOR_TEST,
@@ -21,48 +21,45 @@ describe('bounded cursor execution', () => {
     expect(rows).toEqual([1, 2])
   })
   it('reports progress after SQLInput handlers with second-argument options', async () => {
-    const events: string[] = []
-    const rows: number[] = []
+    const handler = vi
+      .fn<(batch: readonly { id: number }[]) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    const onComplete = vi.fn<(progress: { rowsRead: number }) => void>()
     const result = await executeHandlerWithCursorInBatches<{ id: number }>(
       createBoundedCursorSeriesInputForTest(),
       {
         batchSize: 1,
         maxRows: 2,
-        handler: async batch => {
-          rows.push(...batch.map(row => row.id))
-          events.push('handled')
-        },
-        onComplete: progress => {
-          expect(progress.rowsRead).toBe(2)
-          events.push('completed')
-        },
+        handler,
+        onComplete,
       },
     )
-    expect(rows).toEqual([1, 2])
+    expect(handler.mock.calls.map(([batch]) => batch)).toEqual([[{ id: 1 }], [{ id: 2 }]])
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ rowsRead: 2 }))
+    expect(handler.mock.invocationCallOrder[1]!).toBeLessThan(
+      onComplete.mock.invocationCallOrder[0]!,
+    )
     expect(result).toEqual({ rowsRead: 2, hasMore: true, lastRow: { id: 2 } })
-    expect(events).toEqual(['handled', 'handled', 'completed'])
   })
 
   it('supports explicit values and reports a drained final page', async () => {
-    const rows: number[] = []
-    let completions = 0
+    const handler = vi
+      .fn<(batch: readonly { id: number }[]) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    const onComplete = vi.fn<() => void>()
     const result = await executeHandlerWithCursorInBatches<{ id: number }>(
       BOUNDED_CURSOR_SERIES_QUERY_FOR_TEST,
       [2],
       {
         batchSize: 3,
         maxRows: 3,
-        handler: async batch => {
-          rows.push(...batch.map(row => row.id))
-        },
-        onComplete: () => {
-          completions++
-        },
+        handler,
+        onComplete,
       },
     )
-    expect(rows).toEqual([1, 2])
+    expect(handler.mock.calls.map(([batch]) => batch)).toEqual([[{ id: 1 }, { id: 2 }]])
     expect(result).toEqual({ rowsRead: 2, hasMore: false, lastRow: { id: 2 } })
-    expect(completions).toBe(1)
+    expect(onComplete).toHaveBeenCalledTimes(1)
   })
 
   it('closes an early-stopped cursor and conservatively reports remaining work', async () => {

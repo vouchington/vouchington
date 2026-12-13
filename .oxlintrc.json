@@ -1412,6 +1412,46 @@
       }
     },
     {
+      "files": ["**/backend/data-stores/psql/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/data-stores/psql/query-capture*.test.mts"],
+      "rules": {
+        // Snapshot isolation test. Change the caller input before completion to prove diagnostics retain the original values.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["callerValues"] }]
+      }
+    },
+    {
+      "files": ["**/backend/data-stores/psql/views/__tests__/rss-feed-*.test.mts"],
+      "rules": {
+        // Feed fixture cleanup. Helpers register created feeds for one retirement and view refresh even on failure.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["ownedFeedIds"] }]
+      }
+    },
+    {
+      "files": [
+        "**/backend/data-stores/psql/migration-runner/__tests__/monthly-partitions*.test.mts",
+        "**/backend/data-stores/psql/migration-runner/before-retire-*.test.mts",
+        "**/backend/data-stores/psql/migration-runner/operator-*-partitions*.test.mts",
+        "**/backend/data-stores/psql/migration-runner/partition-drop-*.test.mts"
+      ],
+      "rules": {
+        // Partition SQL trace. Test executors record statement order to verify locks and guards precede writes.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["statements"] }]
+      }
+    },
+    {
+      "files": [
+        "**/backend/data-stores/psql/migrate*.test.mts",
+        "**/backend/data-stores/psql/__tests__/migrate*.test.mts"
+      ],
+      "rules": {
+        // Migration transaction trace. Group SQL by transaction to verify view creation and synchronization share a commit.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["transactions", "statements"] }]
+      }
+    },
+    {
       "files": ["**/ts-shared/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
