@@ -16,12 +16,14 @@ export const setCanonicalUrl = async (
 
   // Another canonical rewrite can retarget this URL after commit. Read the primary, and let
   // lookup workers resolve again when they execute a queued lookup.
-  const [resolvedId] = await Promise.all([
+  const [target, cleanup] = await Promise.allSettled([
     resolveCanonicalTarget(urlId),
     reconcileAliasedHackerNewsTotals([urlId]),
   ])
-  await enqueueMissingHackerNewsLookups([resolvedId], { query: write })
-  return resolvedId
+  if (target.status === 'rejected') throw target.reason
+  await enqueueMissingHackerNewsLookups([target.value], { query: write })
+  if (cleanup.status === 'rejected') throw cleanup.reason
+  return target.value
 }
 
 async function persistCanonicalRewrite(
