@@ -23,7 +23,7 @@ export function searchRecoverableCopyrightFormReviewIntakeIds(
     'Invalid copyright form review recovery cursor',
     'searchRecoverableCopyrightFormReviewIntakeIds',
     'formReviewIntake',
-    sql`/* searchRecoverableCopyrightFormReviewIntakeIds */
+    sql`
     SELECT review.copyright_notice_form_intake_id AS id
     FROM copyright_notice_form_intake_reviews review
     JOIN copyright_notice_form_intakes intake
@@ -53,7 +53,10 @@ export function searchRecoverableCopyrightFormReviewIntakeIds(
             AND restriction.human_review_action IS NULL
         )
       )`,
-    statement => write(statement, { query: options.query }),
+    body => {
+      const statement = sql`/* searchRecoverableCopyrightFormReviewIntakeIds */`.append(body)
+      return write(statement, { query: options.query })
+    },
   )
 }
 

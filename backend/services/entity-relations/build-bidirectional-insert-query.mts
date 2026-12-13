@@ -3,7 +3,7 @@ import type { EntityRelationMetadata } from './metadata.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { UpsertEntityRelationsOptions } from './upsert-helpers-types.mts'
 
-export function buildBidirectionalInsertQuery(
+export function buildBidirectionalInsertBody(
   relation: EntityRelationMetadata,
   creator: BasicUser | null,
   subjectId: string,
@@ -18,7 +18,7 @@ export function buildBidirectionalInsertQuery(
   const pairedObjectIds = [...objectIds, ...reverseIds.map(() => subjectId)]
 
   // Write in primary-key order across both directions, then restore the caller's order.
-  return sql`/* buildBidirectionalInsertQuery */
+  return sql`
     WITH input AS (
       SELECT subject_id, object_id, ordinality
       FROM unnest(${subjectIds}::uuid[], ${pairedObjectIds}::uuid[]) WITH ORDINALITY

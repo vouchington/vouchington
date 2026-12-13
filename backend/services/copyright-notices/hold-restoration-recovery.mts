@@ -20,7 +20,6 @@ export function searchBlockedCopyrightHoldRestorationIntentIds(
     'searchBlockedCopyrightHoldRestorationIntentIds',
     'rowId',
     sql`
-    /* searchBlockedCopyrightHoldRestorationIntentIds */
     WITH candidates AS (
       SELECT intent.id
       FROM copyright_notice_action_work_items intent
@@ -36,7 +35,11 @@ export function searchBlockedCopyrightHoldRestorationIntentIds(
         )
     ) SELECT id FROM candidates WHERE TRUE
   `,
-    statement => read(statement, options),
+    body => {
+      const statement = sql`
+    /* searchBlockedCopyrightHoldRestorationIntentIds */`.append(body)
+      return read(statement, options)
+    },
   )
 }
 

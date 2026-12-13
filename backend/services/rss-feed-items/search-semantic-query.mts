@@ -96,7 +96,7 @@ export function buildSemanticRssSearchQuery(options: {
   const embeddingCtes = buildEmbeddingCtes({
     semanticSearchEmbeddingVector: pgvector.toSql(options.embedding) ?? undefined,
   })
-  const query = sql`/* searchRssFeedItemsBySemantic */\n    WITH `
+  const query = sql`\n    WITH `
   embeddingCtes.forEach((cte, index) => {
     if (index > 0) query.append(sql`, `)
     query.append(cte)
@@ -137,14 +137,17 @@ export function buildSemanticRssSearchQuery(options: {
 }
 
 export async function executeSemanticRssQuery(
-  query: SQLStatement,
+  body: SQLStatement,
   isUnscoped: boolean,
   executor: QueryExecutor = read,
 ): Promise<SemanticRssFeedItemRow[]> {
-  if (!isUnscoped) return (await executor<SemanticRssFeedItemRow>(query)).rows
+  if (!isUnscoped) {
+    const query = sql`/* searchRssFeedItemsBySemantic */`.append(body)
+    return (await executor<SemanticRssFeedItemRow>(query)).rows
+  }
   return (
     await readWithHnswSettings<SemanticRssFeedItemRow>(
-      query,
+      sql`/* searchRssFeedItemsBySemantic */`.append(body),
       getSemanticRssHnswSettings(),
       executor,
     )

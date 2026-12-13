@@ -32,7 +32,7 @@ export function searchRecoverableCopyrightActionIntentIds(
     'Invalid copyright action intent cursor',
     'searchRecoverableCopyrightActionIntentIds',
     'rowId',
-    sql`/* searchRecoverableCopyrightActionIntentIds */
+    sql`
       SELECT id
       FROM copyright_notice_action_work_items
       WHERE completed_at IS NULL
@@ -41,7 +41,10 @@ export function searchRecoverableCopyrightActionIntentIds(
           OR (state = 'claimed'
             AND lease_expires_at <= ${options.now})
         )`,
-    statement => read(statement, options),
+    body => {
+      const statement = sql`/* searchRecoverableCopyrightActionIntentIds */`.append(body)
+      return read(statement, options)
+    },
   )
 }
 

@@ -64,7 +64,7 @@ export async function searchCommunities(
       : sort === 'discovery'
         ? 'discovery_score'
         : 'virtual_subscription_count'
-  const searchQuery = startCommunityCandidates(
+  const candidates = startCommunityCandidates(
     sort,
     !!options?.hasListItems,
     limit,
@@ -143,12 +143,12 @@ export async function searchCommunities(
 
   appendFeedCategoryFilter(eligibility, options?.feedCategory)
   appendTopicIdsFilter(eligibility, options?.topicIds)
-  searchQuery.append(eligibility)
-  if (listedVirtual) searchQuery.append(sql` AND counts.list_item_count > 0`)
-  searchQuery.append(communityCandidateSortTail(sort, cursor, limit, listedVirtual, visibility))
+  candidates.append(eligibility)
+  if (listedVirtual) candidates.append(sql` AND counts.list_item_count > 0`)
+  candidates.append(communityCandidateSortTail(sort, cursor, limit, listedVirtual, visibility))
 
   if (includesNewCommunities) {
-    appendNewCommunityCandidates(searchQuery, {
+    appendNewCommunityCandidates(candidates, {
       rankColumn,
       eligibility,
       limit,
@@ -158,17 +158,17 @@ export async function searchCommunities(
     })
   }
 
-  if (listedVirtual) searchQuery.append(sql` ) picked`)
-  searchQuery.append(sql`
+  if (listedVirtual) candidates.append(sql` ) picked`)
+  candidates.append(sql`
     )
     SELECT `)
-  searchQuery.append(communityColumns('c'))
-  searchQuery.append(
+  candidates.append(communityColumns('c'))
+  candidates.append(
     ', u.id AS owner_id, u.username AS owner_username, (SELECT e.account_type FROM view_embedded_users e WHERE e.id = u.id) AS owner_account_type',
   )
-  searchQuery.append(buildCommunityImagePlacementSelect())
-  if (sort === 'trending') searchQuery.append(sql`, selected.trending_score`)
-  searchQuery.append(sql`,
+  candidates.append(buildCommunityImagePlacementSelect())
+  if (sort === 'trending') candidates.append(sql`, selected.trending_score`)
+  candidates.append(sql`,
       COALESCE(selected.member_count, 0) AS member_count,
       vm.post_count,
       COALESCE(selected.list_item_count, 0) AS list_item_count,
@@ -177,20 +177,21 @@ export async function searchCommunities(
       COALESCE(selected.virtual_subscription_count, 0) AS virtual_subscription_count`)
   // A generic plan can hash every community for a parameterized page size.
   // Keep hydration to one primary-key lookup for each selected row.
-  searchQuery.append(sql`
+  candidates.append(sql`
     FROM candidate_communities selected
     JOIN LATERAL (SELECT `)
-  searchQuery.append(communityColumns('hydrated'))
-  searchQuery.append(
+  candidates.append(communityColumns('hydrated'))
+  candidates.append(
     sql` FROM communities hydrated WHERE hydrated.id = selected.id LIMIT 1) c ON TRUE`,
   )
-  searchQuery.append(sql` LEFT JOIN users u ON u.id = c.created_by_id`)
-  searchQuery.append(sql` JOIN LATERAL (
+  candidates.append(sql` LEFT JOIN users u ON u.id = c.created_by_id`)
+  candidates.append(sql` JOIN LATERAL (
     WITH keyed_metrics AS MATERIALIZED (
       SELECT post_count FROM view_community_metrics WHERE id = selected.id)
     SELECT post_count FROM keyed_metrics
   ) vm ON TRUE`)
-  searchQuery.append(communitySelectedSortOrder(sort))
+  candidates.append(communitySelectedSortOrder(sort))
+  const searchQuery = sql`/* searchCommunities */`.append(candidates)
   const { rows } = await read(searchQuery, options)
   return mapCommunitySearchResult(rows, { limit, needsMetrics: true, sort })
 }

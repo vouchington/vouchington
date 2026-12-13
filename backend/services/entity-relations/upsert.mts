@@ -1,3 +1,4 @@
+import sql from 'sql-template-strings'
 import type { BasicUser } from '@voucha/types/entities/user'
 import { getEntityRelationMetadataOrThrow, type EntityRelationMetadata } from './metadata.mts'
 import { enqueueNotificationReconcileForRelations } from './notification-reconcile.mts'
@@ -6,7 +7,7 @@ import {
   type UpsertEntityRelationOptions,
 } from './upsert-options.mts'
 import { buildUpsertRelationQuery } from './remote-follow-cycle-query.mts'
-import { buildBidirectionalInsertQuery } from './build-bidirectional-insert-query.mts'
+import { buildBidirectionalInsertBody } from './build-bidirectional-insert-query.mts'
 import {
   handleElectionVotes,
   type EntityIdentifier,
@@ -132,7 +133,7 @@ export const upsertEntityRelation = async (
     objectType: relation.subject_type,
     predicate: relation.predicate,
   })
-  const insertQuery = buildBidirectionalInsertQuery(
+  const body = buildBidirectionalInsertBody(
     relation,
     creator,
     subject.id,
@@ -140,6 +141,7 @@ export const upsertEntityRelation = async (
     relationOptions,
   )
   const run = async (transactionQuery: TransactionQuery) => {
+    const insertQuery = sql`/* buildBidirectionalInsertQuery */`.append(body)
     const inserted = await insertBidirectionalRelationRows<InternalEntityRelationMutationResult>(
       () => transactionQuery(insertQuery),
     )

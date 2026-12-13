@@ -1,15 +1,6 @@
 import type { RssFeedItemWithHash } from './upsert-prepare.mts'
 
-export function buildUpsertRssFeedItemsQuery(
-  identityIdsByGuid: ReadonlyMap<string, string>,
-  itemsToUpsert: RssFeedItemWithHash[],
-  mediaTypeIds: ReadonlyMap<string, string | null>,
-) {
-  const rows = itemsToUpsert
-    .map(item => ({ id: identityIdsByGuid.get(item.feedItem.guid)!, item }))
-    .toSorted((left, right) => left.id.localeCompare(right.id))
-  return {
-    text: `/* upsertRssFeedItems */
+export const upsertRssFeedItemsBody = `
       INSERT INTO rss_feed_items (
         id,
         url_id,
@@ -67,23 +58,41 @@ export function buildUpsertRssFeedItemsQuery(
                 CASE WHEN old.deleted_at IS NULL THEN old.url_id END AS previous_url_id,
                 (gemini_embedding_2_embedding IS NOT NULL) AS has_embedding,
                 published_at
-    `,
-    values: [
-      rows.map(row => row.id),
-      rows.map(row => row.item.url_id),
-      rows.map(row => JSON.stringify(row.item.feedItem)),
-      rows.map(row => row.item.content_sha256),
-      rows.map(row => row.item.feedItem.media_type ?? 'article'),
-      rows.map(row => row.item.feedItem.enclosure_url ?? null),
-      rows.map(
-        row =>
-          mediaTypeIds.get(row.item.feedItem.enclosure_type?.trim().toLowerCase() ?? '') ?? null,
-      ),
-      rows.map(row => row.item.feedItem.enclosure_length ?? null),
-      rows.map(row => row.item.feedItem.duration_seconds ?? null),
-      rows.map(row => row.item.feedItem.thumbnail_url ?? null),
-      rows.map(row => row.item.feedItem.video_id ?? null),
-      rows.map(row => row.item.feedItem.video_platform ?? null),
-    ],
+    `
+
+export function buildUpsertRssFeedItemsQuery(
+  identityIdsByGuid: ReadonlyMap<string, string>,
+  itemsToUpsert: RssFeedItemWithHash[],
+  mediaTypeIds: ReadonlyMap<string, string | null>,
+) {
+  return {
+    text: `/* upsertRssFeedItems */${upsertRssFeedItemsBody}`,
+    values: buildUpsertRssFeedItemsValues(identityIdsByGuid, itemsToUpsert, mediaTypeIds),
   }
+}
+
+export function buildUpsertRssFeedItemsValues(
+  identityIdsByGuid: ReadonlyMap<string, string>,
+  itemsToUpsert: RssFeedItemWithHash[],
+  mediaTypeIds: ReadonlyMap<string, string | null>,
+) {
+  const rows = itemsToUpsert
+    .map(item => ({ id: identityIdsByGuid.get(item.feedItem.guid)!, item }))
+    .toSorted((left, right) => left.id.localeCompare(right.id))
+  return [
+    rows.map(row => row.id),
+    rows.map(row => row.item.url_id),
+    rows.map(row => JSON.stringify(row.item.feedItem)),
+    rows.map(row => row.item.content_sha256),
+    rows.map(row => row.item.feedItem.media_type ?? 'article'),
+    rows.map(row => row.item.feedItem.enclosure_url ?? null),
+    rows.map(
+      row => mediaTypeIds.get(row.item.feedItem.enclosure_type?.trim().toLowerCase() ?? '') ?? null,
+    ),
+    rows.map(row => row.item.feedItem.enclosure_length ?? null),
+    rows.map(row => row.item.feedItem.duration_seconds ?? null),
+    rows.map(row => row.item.feedItem.thumbnail_url ?? null),
+    rows.map(row => row.item.feedItem.video_id ?? null),
+    rows.map(row => row.item.feedItem.video_platform ?? null),
+  ]
 }

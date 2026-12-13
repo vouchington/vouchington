@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { beginTransaction, write } from '@data-stores/psql'
 import { RSS_FEED_FETCH_MAX_ITEMS } from '@services/rss-feed-items/processing-limits'
-import { buildUpsertRssFeedItemsQuery } from '@services/rss-feed-items/upsert-content-query'
+import {
+  buildUpsertRssFeedItemsQuery,
+  buildUpsertRssFeedItemsValues,
+  upsertRssFeedItemsBody,
+} from '@services/rss-feed-items/upsert-content-query'
 import { rssFeedItemsWorkMaxValues } from '@services/rss-feed-items/work-limits'
 import { readTestRetainedRssIdentityIndexScans } from '@voucha/test-helpers/entities/retained-identities'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -24,15 +28,15 @@ export async function runRssIngestCapacityScenario(): Promise<void> {
       ],
     })
     const identityIds = new Map(identities.map(({ guid, id }) => [guid, id]))
-    const statement = buildUpsertRssFeedItemsQuery(identityIds, items, new Map())
+    const values = buildUpsertRssFeedItemsValues(identityIds, items, new Map())
     await runAndCapture(
       scenario,
       async () => {
         await using query = await beginTransaction()
         const before = await readTestRetainedRssIdentityIndexScans(query)
         const { rows } = await query<{ id: string; previous_url_id: string | null }>(
-          statement.text,
-          statement.values,
+          `/* upsertRssFeedItems */${upsertRssFeedItemsBody}`,
+          values,
         )
         assert.deepEqual(rows.map(row => row.id).toSorted(), ids.toSorted())
         assert.equal(rows.filter(row => row.previous_url_id !== null).length, existingCount)

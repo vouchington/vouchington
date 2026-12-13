@@ -25,7 +25,7 @@ export function searchDueStatutoryCopyrightRestorationDeadlineIds(
 ): Promise<DueRestorationPage> {
   // Keep the LIMIT 1 scalar subquery: it checks each deadline in id order, so the page LIMIT stops
   // the scan. EXISTS or DISTINCT lets PostgreSQL join and sort every due deadline instead.
-  const query = sql`/* searchDueStatutoryCopyrightRestorationDeadlineIds */
+  const query = sql`
     WITH page AS MATERIALIZED (
       SELECT deadline.id
       FROM copyright_notice_deadlines deadline
@@ -48,8 +48,8 @@ export function searchDueStatutoryCopyrightRestorationDeadlineIds(
     'searchDueStatutoryCopyrightRestorationDeadlineIds',
     'restorationDeadline',
     query,
-    async statement => {
-      statement.append(sql`
+    async body => {
+      body.append(sql`
       )
       SELECT page.id, candidate_set.candidates
       FROM page
@@ -59,13 +59,14 @@ export function searchDueStatutoryCopyrightRestorationDeadlineIds(
           'restriction_id', restriction.id, 'deadline_id', deadline.id,
           'placement_revision', target.placement_revision
         )), '[]'::jsonb) AS candidates`)
-      appendDueStatutoryRestorationCandidates(statement, options.now)
-      statement.append(sql`
+      appendDueStatutoryRestorationCandidates(body, options.now)
+      body.append(sql`
           AND deadline.id = page.id
       ) candidate_set
       ORDER BY page.id`)
       // Eligibility gained after this page read waits for the next scheduled sweep;
       // each selected target still takes its locks and revalidates before an intent is created.
+      const statement = sql`/* searchDueStatutoryCopyrightRestorationDeadlineIds */`.append(body)
       const result = await read<{ id: string; candidates: RestoreCandidate[] }>(statement, {
         query: options.query,
       })
