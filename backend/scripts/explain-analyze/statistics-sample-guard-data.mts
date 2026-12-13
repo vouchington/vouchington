@@ -55,7 +55,7 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
     'topics-retention',
   ],
   copyright_notice_email_intakes: ['topics-retention'],
-  copyright_notice_email_reviewed_recommendations: ['topics-retention'],
+  copyright_notice_email_intake_recommendation_identities: ['topics-retention'],
   copyright_notices: ['copyright-recovery'],
   images: ['copyright-recovery', 'feeds-search', 'notifications-memberships', 'posts-moderation'],
   moderation_appeal_resolution_runs: ['feeds-search'],

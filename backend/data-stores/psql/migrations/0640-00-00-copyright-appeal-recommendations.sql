@@ -20,6 +20,7 @@ CREATE TABLE copyright_notice_appeal_recommendations (
   CHECK (num_nonnulls(input_sha256, prompt_version, model, recommendation, rationale_ciphertext) = 0
     OR (completed_at IS NOT NULL AND num_nonnulls(input_sha256, prompt_version, model, recommendation, rationale_ciphertext) = 5)),
 
+  CONSTRAINT copyright_appeal_recommendations_id_submission_unique UNIQUE (id, copyright_notice_submission_id),
   CONSTRAINT uq_cop_not_app_rec__submission_id__input_sha256__prompt_version UNIQUE (copyright_notice_submission_id, input_sha256, prompt_version)
 );
 CREATE INDEX idx_copyright_notice_appeal_recommendations__submission
