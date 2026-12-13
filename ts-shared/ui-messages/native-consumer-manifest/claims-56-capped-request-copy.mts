@@ -12,6 +12,8 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_56_CAPPED_REQUEST_COPY = [
   'settings.emailLimit',
   'settings.passkeyLimit',
   'shared.membershipGrantConflict',
+  'shared.membershipGrantPaidConflict',
+  'shared.membershipGrantStaffConflict',
   'shared.membershipRefundLimit',
   'shared.postImageLimit',
   'shared.postImageLimitMax',

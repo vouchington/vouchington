@@ -67,6 +67,41 @@ describe('fallback after a family projection ends over an open grant', () => {
     const admin = await createTestUser({ administrator: true })
     const { user, releasedId } = await releaseGrant()
     const familyId = await endFamily(user.id)
+    await expectRevokeWins(
+      admin.id,
+      user.id,
+      familyId,
+      releasedId!,
+      'reprojectPausedGrant',
+      'Membership grant became ineligible during activation',
+    )
+    await expect(getMembershipByUserId(user.id)).resolves.toBeNull()
+  })
+
+  it('rolls back a covered grant with an open activation if revoke wins during family fallback', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const user = await createTestUser()
+    const familyId = await endFamilyOverGrant(user.id, false)
+    const [grantId] = (await getTestGrantQueue(user.id)).grant_ids
+    await expectRevokeWins(
+      admin.id,
+      user.id,
+      familyId,
+      grantId!,
+      'recordMembershipChanges',
+      'Membership grant revoked during fallback',
+    )
+    await expect(getMembershipByUserId(user.id)).resolves.toBeNull()
+  })
+
+  async function expectRevokeWins(
+    adminId: string,
+    userId: string,
+    familyId: string,
+    grantId: string,
+    queryMarker: string,
+    expectedError: string,
+  ) {
     const holder = Promise.withResolvers<number>()
     const release = Promise.withResolvers<void>()
     const restore = runBeforePostgresStatementForTest(
@@ -76,7 +111,7 @@ describe('fallback after a family projection ends over an open grant', () => {
         await release.promise
       },
     )
-    const revoke = revokeMembershipGrant(admin.id, releasedId!, 'withdraw released grant')
+    const revoke = revokeMembershipGrant(adminId, grantId, 'withdraw grant')
     try {
       const holderProcessId = await Promise.race([
         holder.promise,
@@ -89,18 +124,18 @@ describe('fallback after a family projection ends over an open grant', () => {
           holderProcessId,
           pool: 'write',
           lock: { kind: 'transaction' },
-          queryMarker: 'reprojectPausedGrant',
+          queryMarker,
           releaseHolder: async () => release.resolve(),
         },
         async waitForLock => {
-          const pending = restoreFallbackAfterCurrentAccessEnds(user.id, familyId)
+          const pending = restoreFallbackAfterCurrentAccessEnds(userId, familyId)
           const outcome = Promise.allSettled([pending])
           await waitForLock(pending)
           release.resolve()
           expect(await outcome).toMatchObject([
             {
               status: 'rejected',
-              reason: { message: 'Membership grant became ineligible during activation' },
+              reason: { message: expectedError },
             },
           ])
         },
@@ -110,11 +145,10 @@ describe('fallback after a family projection ends over an open grant', () => {
       restore()
       await revoke
     }
-    await expect(getTestMembershipGrant(releasedId!)).resolves.toMatchObject({
-      revoked_by_id: admin.id,
+    await expect(getTestMembershipGrant(grantId)).resolves.toMatchObject({
+      revoked_by_id: adminId,
     })
-    await expect(getMembershipByUserId(user.id)).resolves.toBeNull()
-  })
+  }
 
   it('closes the spent covered activation before restoring a released grant', async () => {
     const { user, releasedId } = await releaseGrant()

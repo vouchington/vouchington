@@ -139,9 +139,19 @@ Clients explain which input needs removing or reducing, using translated copy ra
 server's diagnostic message. External Stripe refund receipts remain complete; only refunds
 issued through Voucha consume its local issuance allowance.
 
-Swift and .NET adoption for account, post, membership-grant, and refund admission errors is
+Swift and .NET adoption for account, post, and refund admission errors is
 tracked in [vouchington-clients#683](https://github.com/vouchington/vouchington-clients/issues/683).
 This producer change makes no new native UI parity claim.
+
+## Staff membership grants
+
+Released Swift decodes `MembershipGrantResponse.queued` as a required `Bool`, so the 201
+response keeps `queued: false` even though grants are no longer queued.
+
+Swift and .NET adoption is pending for grant conflicts (409). Use `details.kind` to select
+`shared.membershipGrantPaidConflict` for `paid_subscription` or `shared.membershipGrantStaffConflict`
+for `staff_grant`, which also includes `details.grant_id`. Keep the generic conflict message
+for other kinds. On revoke, `MEMBERSHIP_GRANT_BUSY` (409) means the administrator can retry.
 
 ## Shared image placement capacity
 
