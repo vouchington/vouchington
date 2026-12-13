@@ -6,6 +6,7 @@ import { enqueueImageDeletionPage } from '@queues/background/enqueues/image-dele
 import { invalidate } from '@services/entity-cache/invalidate'
 import { resetPostClearance } from '@services/post-clearance'
 import { recordPostPublicationChanges } from '@services/post-publication'
+import { createPostRevisions } from '@services/post-revisions'
 import sql from 'sql-template-strings'
 import { acknowledgeDeletionPage, admitDeletionEffect } from './delete-page-acknowledge.mts'
 import { retireDeletedImagePlacementPage } from './delete-placement-retirement.mts'
@@ -165,19 +166,15 @@ async function resetDeletionPostPage(
     if (clearanceChanged) changed.add(postId)
   }
   /* oxlint-enable no-await-in-loop */
-  const { ids, hashes, changes } = await prepareImageDeletionPostRevisions(
-    transaction,
-    postIds,
-    imageId,
-  )
-  if (!ids.length) return
+  const revisions = await prepareImageDeletionPostRevisions(transaction, postIds, imageId)
+  if (!revisions.length) return
+  const ids = revisions.map(row => row.postId)
+  const hashes = revisions.map(row => row.hash)
   await transaction(sql`/* processImageDeletionPage:rehash */
     UPDATE posts SET llm_moderation_content_sha256 = input.hash
     FROM unnest(${ids}::uuid[], ${hashes}::bytea[]) AS input(id, hash)
     WHERE posts.id = input.id`)
-  await transaction(sql`/* processImageDeletionPage:revisions */
-    INSERT INTO post_revisions (post_id, revision_type, revised_by_id, changes)
-    SELECT id, 'update', NULL, changes FROM unnest(${ids}::uuid[], ${changes}::jsonb[]) AS input(id, changes)`)
+  await createPostRevisions(transaction, revisions)
   const unchanged = ids.filter(postId => !changed.has(postId))
   if (unchanged.length > 0)
     await recordPostPublicationChanges(
