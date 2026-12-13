@@ -83,6 +83,37 @@ EOF
     }
   })
 
+  function runPrePush(nodeStatus: number, pnpmStatus: number) {
+    const bin = mkdtempSync(`${tmpdir()}/voucha-husky-`)
+
+    try {
+      for (const [name, status] of Object.entries({ node: nodeStatus, pnpm: pnpmStatus })) {
+        writeFileSync(`${bin}/${name}`, `#!/bin/sh\nexit ${status}\n`, { mode: 0o755 })
+      }
+      const env: NodeJS.ProcessEnv = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` }
+      delete env.GITHUB_ACTIONS
+
+      return spawnSync('sh', ['-e', hookPath('pre-push')], { encoding: 'utf8', env })
+    } finally {
+      rmSync(bin, { force: true, recursive: true })
+    }
+  }
+
+  it('blocks a push when changed-file lint fails', () => {
+    expect(runPrePush(1, 0).status).toBe(1)
+  })
+
+  it('allows a push when the changed-file runner exits with status 2', () => {
+    expect(runPrePush(2, 0).status).toBe(0)
+  })
+
+  it('allows a push and warns on stderr when local catalog checks fail', () => {
+    const result = runPrePush(0, 1)
+
+    expect(result.status).toBe(0)
+    expect(result.stderr).toContain('Advisory: local catalog checks did not pass.')
+  })
+
   it('does not invoke hook payloads in GitHub Actions', () => {
     const tmp = mkdtempSync(`${tmpdir()}/voucha-husky-`)
 
