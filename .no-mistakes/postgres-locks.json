@@ -1785,12 +1785,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/communities/list-items/add.mts",
-      "key": "c61ce26327e9cb616d1a78a4b36598c9#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/communities/list-items/get.mts",
       "key": "3208cb8ebdee3fb26180dc2c4b080c28#1",
       "reason": "executor SQL could not be resolved",
@@ -1799,12 +1793,6 @@
     {
       "file": "backend/services/communities/list-items/get.mts",
       "key": "decc2ef8e6dafb82492873b7b45f6b23#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/communities/list-items/remove.mts",
-      "key": "efb468296cc2dc98a52cc4d4833c2ae2#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

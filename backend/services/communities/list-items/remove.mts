@@ -15,18 +15,56 @@ export async function removeCommunityListItem(
   assert(!community.archived_at, 409, 'Archived communities cannot be updated')
 
   const { table } = getCommunityListItemStorageConfig(itemType)
-
-  const { rows } = await write(
-    `/* removeCommunityListItem */
-    UPDATE ${table}
-    SET removed_at = NOW(), removed_by_id = $1
-    WHERE id = $2
-      AND community_id = $3
-      AND removed_at IS NULL
-    RETURNING id
-    `,
-    [currentUserId, itemId, communityId],
-  )
+  const values = [currentUserId, itemId, communityId]
+  const { rows } = await (() => {
+    switch (table) {
+      case 'community_list_topics':
+        return write(
+          `/* removeCommunityListItem */
+          UPDATE community_list_topics
+          SET removed_at = NOW(), removed_by_id = $1
+          WHERE id = $2 AND community_id = $3 AND removed_at IS NULL
+          RETURNING id`,
+          values,
+        )
+      case 'community_list_posts':
+        return write(
+          `/* removeCommunityListItem */
+          UPDATE community_list_posts
+          SET removed_at = NOW(), removed_by_id = $1
+          WHERE id = $2 AND community_id = $3 AND removed_at IS NULL
+          RETURNING id`,
+          values,
+        )
+      case 'community_list_url_hostnames':
+        return write(
+          `/* removeCommunityListItem */
+          UPDATE community_list_url_hostnames
+          SET removed_at = NOW(), removed_by_id = $1
+          WHERE id = $2 AND community_id = $3 AND removed_at IS NULL
+          RETURNING id`,
+          values,
+        )
+      case 'community_list_urls':
+        return write(
+          `/* removeCommunityListItem */
+          UPDATE community_list_urls
+          SET removed_at = NOW(), removed_by_id = $1
+          WHERE id = $2 AND community_id = $3 AND removed_at IS NULL
+          RETURNING id`,
+          values,
+        )
+      case 'community_list_rss_feeds':
+        return write(
+          `/* removeCommunityListItem */
+          UPDATE community_list_rss_feeds
+          SET removed_at = NOW(), removed_by_id = $1
+          WHERE id = $2 AND community_id = $3 AND removed_at IS NULL
+          RETURNING id`,
+          values,
+        )
+    }
+  })()
 
   assert(rows.length > 0, 404, 'List item not found')
 }
