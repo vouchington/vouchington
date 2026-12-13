@@ -1,5 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import type { FriendProvider } from './cleanup-oauth-friend-edges.mts'
+export const providers = ['facebook', 'github', 'x'] as const
+export type FriendProvider = (typeof providers)[number]
 
 export async function eraseUnlinkedFriendEdges(
   query: TransactionQuery,

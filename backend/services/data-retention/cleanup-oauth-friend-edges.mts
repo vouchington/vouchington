@@ -1,10 +1,12 @@
-import { eraseUnlinkedFriendEdges } from './cleanup-unlinked-friend-edges.mts'
+import {
+  eraseUnlinkedFriendEdges,
+  providers,
+  type FriendProvider,
+} from './cleanup-unlinked-friend-edges.mts'
 import { beginTransaction, read } from '@data-stores/psql'
 import type { DataRetentionLimits } from './config.mts'
 import { resolveFriendReferencePage } from '@services/oauth-accounts/resolve-friend-reference-page'
 
-const providers = ['facebook', 'github', 'x'] as const
-export type FriendProvider = (typeof providers)[number]
 type Phase = 'erase' | 'resolve'
 type Page = { deleted: number; resolved: number; worked: boolean; hasMore: boolean }
 
@@ -69,7 +71,6 @@ async function cleanupOAuthFriendEdgePage(
     const { rows } = await query<{ id: string; cutoff: string }>(
       provider === 'facebook'
         ? `/* lockUnlinkedFriendEdgeAccount */
-       /* deadlock-safe: one account lock by invalidation clock and id; child edge pages use SKIP LOCKED. */
        SELECT id, friend_edges_invalidated_at::text AS cutoff
        FROM facebook_accounts
        WHERE friend_edges_invalidated_at IS NOT NULL
@@ -79,7 +80,6 @@ async function cleanupOAuthFriendEdgePage(
        ORDER BY friend_edges_invalidated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
         : provider === 'github'
           ? `/* lockUnlinkedFriendEdgeAccount */
-       /* deadlock-safe: one account lock by invalidation clock and id; child edge pages use SKIP LOCKED. */
        SELECT id, friend_edges_invalidated_at::text AS cutoff
        FROM github_accounts
        WHERE friend_edges_invalidated_at IS NOT NULL
@@ -88,7 +88,6 @@ async function cleanupOAuthFriendEdgePage(
          ${accountFilter}
        ORDER BY friend_edges_invalidated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
           : `/* lockUnlinkedFriendEdgeAccount */
-       /* deadlock-safe: one account lock by invalidation clock and id; child edge pages use SKIP LOCKED. */
        SELECT id, friend_edges_invalidated_at::text AS cutoff
        FROM x_accounts
        WHERE friend_edges_invalidated_at IS NOT NULL
@@ -108,7 +107,6 @@ async function cleanupOAuthFriendEdgePage(
   const { rows } = await query<{ id: string }>(
     provider === 'facebook'
       ? `/* lockFriendReferenceResolution */
-     /* deadlock-safe: the non-key target marker lock is compatible with importer FK KEY SHARE. */
      SELECT id
      FROM facebook_accounts
      WHERE user_id IS NOT NULL AND friend_references_resolve_pending_at < $1::timestamptz
@@ -116,14 +114,12 @@ async function cleanupOAuthFriendEdgePage(
      ORDER BY friend_references_resolve_pending_at, id LIMIT 1 FOR NO KEY UPDATE SKIP LOCKED`
       : provider === 'github'
         ? `/* lockFriendReferenceResolution */
-     /* deadlock-safe: the non-key target marker lock is compatible with importer FK KEY SHARE. */
      SELECT id
      FROM github_accounts
      WHERE user_id IS NOT NULL AND friend_references_resolve_pending_at < $1::timestamptz
        ${accountFilter}
      ORDER BY friend_references_resolve_pending_at, id LIMIT 1 FOR NO KEY UPDATE SKIP LOCKED`
         : `/* lockFriendReferenceResolution */
-     /* deadlock-safe: the non-key target marker lock is compatible with importer FK KEY SHARE. */
      SELECT id
      FROM x_accounts
      WHERE user_id IS NOT NULL AND friend_references_resolve_pending_at < $1::timestamptz

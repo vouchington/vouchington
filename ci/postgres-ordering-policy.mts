@@ -65,7 +65,6 @@ export const expectedDirectiveInventory = [
   // Both retention readers lock a bounded (timestamp, id) keyset page with SKIP LOCKED.
   // The directive covers only that ordered candidate read; deletes recheck eligibility.
   'backend/services/data-retention/cleanup-deleted-conversation-cursor.mts:1',
-  'backend/services/data-retention/cleanup-oauth-friend-edges.mts:2',
   'backend/services/data-retention/cleanup-operational-tombstone-candidates.mts:6',
   'backend/services/embeddings-batch/orchestrator/save.mts:1',
   'backend/services/entity-cache/hostname-invalidation-drain.mts:1',
