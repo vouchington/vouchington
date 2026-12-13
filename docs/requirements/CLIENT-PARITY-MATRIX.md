@@ -1121,9 +1121,9 @@ are pending on Swift and .NET (`pending: true`).
 
 ## Classifier evaluations
 
-| Surface | Web | Swift | .NET |
-| --- | --- | --- | --- |
-| Administrator eval sets, cases, runs, comparison, threshold calibration and promotion | Admin eval flag | Web only | Web only |
-| Community moderator eval sets, cases, pilots, quota and personal runs | Moderator eval flag | Web only | Web only |
+| Surface                                                                               | Web                 | Swift    | .NET     |
+| ------------------------------------------------------------------------------------- | ------------------- | -------- | -------- |
+| Administrator eval sets, cases, runs, comparison, threshold calibration and promotion | Admin eval flag     | Web only | Web only |
+| Community moderator eval sets, cases, pilots, quota and personal runs                 | Moderator eval flag | Web only | Web only |
 
 The new operations under `/api/v1/evals` leave existing client payloads unchanged.

@@ -42546,9 +42546,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId"
-        ],
+        "required": ["setId"],
         "type": "object"
       }
     },
@@ -42565,10 +42563,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId",
-          "caseId"
-        ],
+        "required": ["setId", "caseId"],
         "type": "object"
       }
     },
@@ -45199,9 +45194,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId"
-        ],
+        "required": ["setId"],
         "type": "object"
       },
       "query": {
@@ -45225,9 +45218,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId"
-        ],
+        "required": ["setId"],
         "type": "object"
       },
       "query": {
@@ -45255,10 +45246,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId",
-          "runId"
-        ],
+        "required": ["setId", "runId"],
         "type": "object"
       }
     },
@@ -45279,11 +45267,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId",
-          "runId",
-          "promptId"
-        ],
+        "required": ["setId", "runId", "promptId"],
         "type": "object"
       }
     },
@@ -48767,9 +48751,7 @@
             "type": "number"
           }
         },
-        "required": [
-          "floor"
-        ],
+        "required": ["floor"],
         "type": "object"
       },
       "path": {
@@ -48780,9 +48762,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId"
-        ],
+        "required": ["setId"],
         "type": "object"
       }
     },
@@ -48791,21 +48771,13 @@
         "additionalProperties": false,
         "properties": {
           "priority": {
-            "enum": [
-              "critical",
-              "high",
-              "medium",
-              "low"
-            ]
+            "enum": ["critical", "high", "medium", "low"]
           },
           "required": {
             "type": "boolean"
           }
         },
-        "required": [
-          "priority",
-          "required"
-        ],
+        "required": ["priority", "required"],
         "type": "object"
       },
       "path": {
@@ -48820,10 +48792,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId",
-          "caseId"
-        ],
+        "required": ["setId", "caseId"],
         "type": "object"
       }
     },
@@ -51562,9 +51531,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "classifier"
-        ],
+        "required": ["classifier"],
         "type": "object"
       }
     },
@@ -51591,11 +51558,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "key",
-                "title",
-                "body"
-              ],
+              "required": ["key", "title", "body"],
               "type": "object"
             },
             "maxItems": 100,
@@ -51611,12 +51574,7 @@
             "type": "array"
           },
           "priority": {
-            "enum": [
-              "critical",
-              "high",
-              "medium",
-              "low"
-            ]
+            "enum": ["critical", "high", "medium", "low"]
           },
           "required": {
             "type": "boolean"
@@ -51631,16 +51589,10 @@
                     "type": "string"
                   },
                   "kind": {
-                    "enum": [
-                      "post",
-                      "rss"
-                    ]
+                    "enum": ["post", "rss"]
                   }
                 },
-                "required": [
-                  "kind",
-                  "id"
-                ],
+                "required": ["kind", "id"],
                 "type": "object"
               },
               {
@@ -51652,32 +51604,20 @@
                     "type": "string"
                   },
                   "kind": {
-                    "enum": [
-                      "custom"
-                    ]
+                    "enum": ["custom"]
                   },
                   "title": {
                     "maxLength": 500,
                     "type": "string"
                   }
                 },
-                "required": [
-                  "kind",
-                  "title",
-                  "body"
-                ],
+                "required": ["kind", "title", "body"],
                 "type": "object"
               }
             ]
           }
         },
-        "required": [
-          "priority",
-          "required",
-          "source",
-          "expectedLabels",
-          "candidates"
-        ],
+        "required": ["priority", "required", "source", "expectedLabels", "candidates"],
         "type": "object"
       },
       "path": {
@@ -51688,9 +51628,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId"
-        ],
+        "required": ["setId"],
         "type": "object"
       }
     },
@@ -51717,9 +51655,7 @@
             "uniqueItems": true
           }
         },
-        "required": [
-          "promptVersionIds"
-        ],
+        "required": ["promptVersionIds"],
         "type": "object"
       },
       "path": {
@@ -51730,9 +51666,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId"
-        ],
+        "required": ["setId"],
         "type": "object"
       }
     },
@@ -51753,11 +51687,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId",
-          "runId",
-          "promptId"
-        ],
+        "required": ["setId", "runId", "promptId"],
         "type": "object"
       }
     },
@@ -51770,9 +51700,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "candidateId"
-        ],
+        "required": ["candidateId"],
         "type": "object"
       },
       "path": {
@@ -51791,11 +51719,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "setId",
-          "runId",
-          "promptId"
-        ],
+        "required": ["setId", "runId", "promptId"],
         "type": "object"
       }
     },
