@@ -44,8 +44,22 @@ describe('copyright thread erasure concurrent legal writers', () => {
     }
     expect(remaining).toBe(0)
     expect(await readCopyrightThreadTokenForIntake(intake.id, 'matched')).not.toBeNull()
-    const { page, message } = await raceCopyrightThreadWithCorrespondence(entry.noticeId, () =>
-      sweepCopyrightCaseThreads(options),
+    // Any hold change in the shared database bumps the global preservation generation, which
+    // restarts this case's proof pages by design. Sweep until a page is ready to clear the token;
+    // the race helper pauses the first page that takes the generation write lock.
+    const { page, message } = await raceCopyrightThreadWithCorrespondence(
+      entry.noticeId,
+      async () => {
+        let result = await sweepCopyrightCaseThreads(options)
+        for (
+          let step = 0;
+          step < 100 && (await readCopyrightThreadTokenForIntake(intake.id, 'matched')) !== null;
+          step += 1
+        ) {
+          result = await sweepCopyrightCaseThreads(options)
+        }
+        return result
+      },
     )
     expect(page).toEqual({ scanned: 1, deleted: 0, hasMore: true })
     expect(await readCopyrightThreadTokenForIntake(intake.id, 'matched')).toBeNull()
