@@ -1,8 +1,6 @@
-// no-mistakes-disable-file playwright-unique-test-ids -- news-discuss-button identifies the action in mutually exclusive direct-button, direct-link, and dropdown branches; callers need the same selector in each
-// oxlint-disable no-mistakes/playwright-unique -- single-action and multi-action branches are mutually exclusive; same data-pw literals appear in each branch
 'use client'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
+import { Button, type ButtonProps } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +24,18 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { useAuth } from '@/lib/auth/context'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { NewsDiscussionTitle } from './news-discussion-title'
+
+function DiscussionTrigger(props: ButtonProps) {
+  return (
+    <Button
+      variant='ghost'
+      size='sm'
+      data-pw='news-discuss-button'
+      className='min-h-[44px] px-2 text-xs text-muted-foreground hover:text-foreground'
+      {...props}
+    />
+  )
+}
 
 interface NewsDiscussMenuProps {
   relatedPosts: Post[]
@@ -76,7 +86,6 @@ export function NewsDiscussMenu({
       ? t('extracted.news.newsDiscussMenu.discuss_3df75fc7')
       : `${n} ${n === 1 ? 'Post' : 'Posts'}`
   const TriggerIcon = n === 0 ? DiscussIcon : DiscussionLinkIcon
-  const buttonClass = 'min-h-[44px] px-2 text-xs text-muted-foreground hover:text-foreground'
 
   const usernameDialog = (
     <UsernameRequiredDialog
@@ -91,11 +100,7 @@ export function NewsDiscussMenu({
   if (totalActions === 1 && canDiscuss && n === 0) {
     return (
       <>
-        <Button
-          variant='ghost'
-          size='sm'
-          data-pw='news-discuss-button'
-          className={buttonClass}
+        <DiscussionTrigger
           disabled={isCreating || !didHydrate}
           onClick={() => {
             void handleStartDiscussion()
@@ -105,7 +110,7 @@ export function NewsDiscussMenu({
           {isCreating
             ? t('extracted.news.newsDiscussMenu.creating_def70944')
             : t('extracted.news.newsDiscussMenu.discuss_3df75fc7')}
-        </Button>
+        </DiscussionTrigger>
         {usernameDialog}
       </>
     )
@@ -114,13 +119,7 @@ export function NewsDiscussMenu({
   if (totalActions === 1 && n === 1 && !canDiscuss && !canDiscussWithCommunity) {
     const post = relatedPosts[0]!
     return (
-      <Button
-        variant='ghost'
-        size='sm'
-        data-pw='news-discuss-button'
-        className={buttonClass}
-        asChild
-      >
+      <DiscussionTrigger asChild>
         <Link
           href={getPostPath(getPostSlugFromType(post.post_type), post)}
           prefetch={false}
@@ -131,7 +130,7 @@ export function NewsDiscussMenu({
             fallback={t('extracted.news.newsDiscussMenu.discuss_3df75fc7')}
           />
         </Link>
-      </Button>
+      </DiscussionTrigger>
     )
   }
 
@@ -139,16 +138,10 @@ export function NewsDiscussMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant='ghost'
-            size='sm'
-            data-pw='news-discuss-button'
-            className={buttonClass}
-            disabled={!didHydrate}
-          >
+          <DiscussionTrigger disabled={!didHydrate}>
             <TriggerIcon data-icon='inline-start' />
             {triggerLabel}
-          </Button>
+          </DiscussionTrigger>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           {relatedPosts.map(post => (
