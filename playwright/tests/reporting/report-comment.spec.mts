@@ -49,7 +49,7 @@ test.describe('Report comment', () => {
     await expect(page.getByTestId('report-menu-kebab-trigger')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Proof' })).toContainText('No proof attached.')
 
-    const shift = await page.evaluate(async () => {
+    const shifts = await page.evaluate(async () => {
       await document.fonts.ready
       // Let Chromium paint the resolved panel before reading the navigation's buffered entries.
       await new Promise<void>(resolve => {
@@ -62,17 +62,44 @@ test.describe('Report comment', () => {
       observer.observe({ type: 'layout-shift', buffered: true })
       const entries = observer.takeRecords()
       observer.disconnect()
-      let total = 0
+      const measured = []
       for (const entry of entries) {
-        const { hadRecentInput, value } = entry as PerformanceEntry & {
+        const { hadRecentInput, value, sources } = entry as PerformanceEntry & {
           hadRecentInput: boolean
           value: number
+          sources: {
+            node: Node | null
+            previousRect: DOMRectReadOnly
+            currentRect: DOMRectReadOnly
+          }[]
         }
-        if (!hadRecentInput) total += value
+        if (hadRecentInput) continue
+        measured.push({
+          value,
+          sources: sources.map(({ node, previousRect, currentRect }) => {
+            const element = node instanceof Element ? node : node?.parentElement
+            return {
+              node: element
+                ? [
+                    element.localName,
+                    element.id,
+                    element.getAttribute('data-pw'),
+                    element.getAttribute('role'),
+                    ...element.classList,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                : (node?.nodeName ?? 'removed'),
+              previousRect: previousRect.toJSON(),
+              currentRect: currentRect.toJSON(),
+            }
+          }),
+        })
       }
-      return total
+      return measured
     })
-    expect(shift).toBeLessThan(0.01)
+    const total = shifts.reduce((sum, entry) => sum + entry.value, 0)
+    expect(total, `Layout shifts: ${JSON.stringify(shifts, null, 2)}`).toBeLessThan(0.01)
   })
 
   test('signed-in user can report a comment via the kebab menu', async ({ page }) => {
