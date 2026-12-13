@@ -33,6 +33,7 @@ export async function publish(job: EvalJob) {
       arms,
       byo_key_id: keyId,
       attempts_per_arm: planned,
+      is_complete_suite: job.progress.completeSuite === true,
       planned_cases: job.progress.plannedCases,
       agent_cost_microunits: attempts.reduce((sum, a) => sum + a.cost_microunits, 0),
       judge_cost_microunits: 0,

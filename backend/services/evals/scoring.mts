@@ -37,11 +37,19 @@ function wilson(passes: number, attempts: number) {
 
 type Result = Pick<Attempt, 'eval_case_id' | 'prompt_version_id' | 'passed' | 'attempt_number'>
 
-function scoreCase(row: PlannedCase, results: Result[], planned: number, synchronous: boolean) {
+function scoreCase(
+  row: PlannedCase,
+  results: Result[],
+  planned: number,
+  sampling: 'fixed' | 'synchronous' | 'batch',
+) {
   const { priority, weight, needed } = caseTarget(row, planned)
   // A split can yield a full sample only because of the opening grades.
   // Batches decide once after two attempts. Decisions checks before every extra call.
-  const outcomeDependent = planned > 2 && (synchronous || needed <= 2 || planned - needed < 2)
+  const outcomeDependent =
+    sampling !== 'fixed' &&
+    planned > 2 &&
+    (sampling === 'synchronous' || needed <= 2 || planned - needed < 2)
   const attempts = results.filter(result => result.passed !== null).length
   const passes = results.filter(result => result.passed).length
   const verdict =
@@ -65,7 +73,7 @@ function scoreCase(row: PlannedCase, results: Result[], planned: number, synchro
 
 /** Supply the full planned roster, with the arm under test first. Rates are fractions. */
 export async function scoreEvalRun(
-  run: Pick<Run, 'status' | 'attempts_per_arm'> & {
+  run: Pick<Run, 'status' | 'attempts_per_arm' | 'is_complete_suite'> & {
     arms: readonly Pick<Run['arms'][number], 'prompt_version_id' | 'provider'>[]
   },
   promptVersionIds: readonly string[],
@@ -85,6 +93,11 @@ export async function scoreEvalRun(
   const arms = promptVersionIds.map((promptVersionId, index) => {
     const arm = run.arms.find(a => a.prompt_version_id === promptVersionId)
     if (!arm) throw new Error('Unknown eval arm')
+    const sampling = run.is_complete_suite
+      ? 'fixed'
+      : arm.provider === 'openai'
+        ? 'synchronous'
+        : 'batch'
     const observations = Map.groupBy(
       results.filter(r => r.prompt_version_id === promptVersionId),
       r => r.eval_case_id,
@@ -97,7 +110,7 @@ export async function scoreEvalRun(
       ) {
         throw new Error('Invalid eval attempt ordinal')
       }
-      const score = scoreCase(row, rows, planned, arm.provider === 'openai')
+      const score = scoreCase(row, rows, planned, sampling)
       return index === 0 ? score : { ...score, verdict: null, needed: null }
     })
     return { promptVersionId, cases: scores }

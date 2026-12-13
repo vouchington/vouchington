@@ -29,6 +29,7 @@ export type Attempt = {
 
 export type Run = {
   eval_set_id: string
+  is_complete_suite: boolean
   planned_cases: PlannedCase[]
   attempts_per_arm: number
   status: 'completed' | 'failed' | 'cancelled'

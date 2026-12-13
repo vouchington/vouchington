@@ -16,18 +16,20 @@ export async function captureEvalHistory(
 ) {
   await seedEvalHistory(setIds, rowsPerSet)
   const claim = await captureDueEvalJobs(setIds, evalSetId, caseId, rowsPerSet)
+  const run = {
+    eval_set_id: evalSetId,
+    attempts_per_arm: 3,
+    is_complete_suite: false,
+    planned_cases: claim.progress.plannedCases,
+    status: 'completed' as const,
+    byo_key_id: null,
+    agent_cost_microunits: 60,
+    judge_cost_microunits: 0,
+    arms: claim.progress.arms,
+  }
   const runId = await recordEvalRun(
     seedUser.id,
-    {
-      eval_set_id: evalSetId,
-      attempts_per_arm: 3,
-      planned_cases: claim.progress.plannedCases,
-      status: 'completed',
-      byo_key_id: null,
-      agent_cost_microunits: 60,
-      judge_cost_microunits: 0,
-      arms: claim.progress.arms,
-    },
+    run,
     [1, 2, 3].map(attempt_number => ({
       prompt_version_id: promptVersionId,
       eval_case_id: caseId,
@@ -82,12 +84,7 @@ export async function captureEvalHistory(
       })
       assert.equal(page.has_next_page, true)
       // A paginated history response must never look like a full measurement.
-      const partial = await scoreEvalRun(
-        { status: 'completed', attempts_per_arm: 3, arms: claim.progress.arms },
-        [promptVersionId],
-        claim.progress.plannedCases,
-        page.results,
-      )
+      const partial = await scoreEvalRun(run, [promptVersionId], run.planned_cases, page.results)
       assert.equal(partial.verdict, 'undecided')
       assert.equal(partial.arms[0]!.rates, null)
       assert.deepEqual(
@@ -166,8 +163,8 @@ async function seedEvalHistory(setIds: string[], rowsPerSet: number) {
     `/* seedEvalHistory */
      WITH runs AS (
        INSERT INTO eval_runs (eval_set_id, classifier_id, community_id, requested_by_id,
-         status, attempts_per_arm, agent_cost_microunits, judge_cost_microunits, planned_cases)
-       SELECT s.id, s.classifier_id, s.community_id, s.created_by_id, 'completed', 3, 60, 0,
+         status, attempts_per_arm, is_complete_suite, agent_cost_microunits, judge_cost_microunits, planned_cases)
+       SELECT s.id, s.classifier_id, s.community_id, s.created_by_id, 'completed', 3, false, 60, 0,
          jsonb_build_array(jsonb_build_object('id', c.id, 'priority', c.priority, 'required', c.is_required))
        FROM eval_sets s CROSS JOIN generate_series(1, $2::integer) n
        CROSS JOIN LATERAL (

@@ -6,7 +6,7 @@ const arms = ['test', 'baseline', 'control'].map(prompt_version_id => ({
   prompt_version_id,
   provider: 'anthropic' as const,
 }))
-const run = { arms, status: 'completed', attempts_per_arm: 3 } as const
+const run = { arms, is_complete_suite: false, status: 'completed', attempts_per_arm: 3 } as const
 const priorities = ['critical', 'high', 'medium', 'low', 'medium'] as const
 const cases = priorities.map((priority, i) => ({ id: String(i), priority, required: false }))
 function observations(passes: number[], planned = 3, arm = 'test') {
@@ -79,6 +79,18 @@ describe('eval scoring', () => {
     expect(score.arms[0]!.cases.map(row => row.verdict)).toEqual(['met', 'missed', 'met'])
     expect(score.arms[0]!.cases.map(row => row.measurement)).toEqual([null, null, null])
     expect(score.arms[0]!.rates).toBeNull()
+  })
+
+  it('measures a complete suite even when the opening grades would decide a normal run', async () => {
+    const score = await scoreEvalRun(
+      { ...run, is_complete_suite: true },
+      ['test'],
+      cases.slice(0, 1),
+      observations([0]),
+    )
+    expect(score.outcomeDependentCaseCount).toBe(0)
+    expect(score.arms[0]!.cases[0]!.measurement!.rate).toBe(0)
+    expect(score.arms[0]!.rates!.plain.attempts).toBe(3)
   })
 
   it('resamples only fixed cases in both arms and counts excluded cases once', async () => {

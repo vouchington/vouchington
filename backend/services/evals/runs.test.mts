@@ -44,6 +44,7 @@ async function comparison() {
   const run = {
     eval_set_id: evalSetId,
     attempts_per_arm: 3,
+    is_complete_suite: false,
     planned_cases: [{ id: caseId, priority: 'critical' as const, required: true }],
     status: 'completed' as const,
     byo_key_id: randomUUID(),

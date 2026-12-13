@@ -123,10 +123,9 @@ describe('community eval quota', () => {
     await processEvalJob(retry, {
       poll: async (_, __, items) => new Map(items.map(item => [item.id, { result: response() }])),
     })
-    expect((await listEvalRuns(id, request.evalSetId)).results.map(r => r.status)).toEqual([
-      'completed',
-      'failed',
-    ])
+    const history = await listEvalRuns(id, request.evalSetId)
+    expect(history.results.map(r => r.status)).toEqual(['completed', 'failed'])
+    expect(history.results[0]!.is_complete_suite).toBe(true)
     await expect(run()).rejects.toMatchObject(exhausted)
     const admin = await createTestUser({ administrator: true })
     await expect(run(admin.id)).resolves.toEqual(expect.any(String))
