@@ -65,108 +65,20 @@ export async function processLanguageDetectionBackfill(
 ): Promise<{ updated: number; hasMore: boolean }> {
   assertKnownLanguageDetectionBackfillJob(jobName)
   if (entityIds?.length === 0) return { updated: 0, hasMore: false }
-  let cursor: LanguageDetectionBackfillCursor = savedCursor ?? {
+  const cursor: LanguageDetectionBackfillCursor = savedCursor ?? {
     sweepStartedAt: new Date().toISOString(),
   }
   if (!savedCursor) await saveProgress(cursor)
   const maxRows = getLanguageDetectionWorkLimit('backfill_max_rows_per_run')
   let read = 0
   let updated = 0
-  const consume = async (
-    batches: AsyncGenerator<string[], void, unknown>,
-    detect: (ids: string[]) => Promise<{ updated: number }>,
-  ) => {
-    for await (const ids of batches) {
-      const result = await detect(ids)
-      updated += result.updated
-      read += ids.length
-      cursor = { sweepStartedAt: cursor.sweepStartedAt, afterId: ids.at(-1)! }
-      await saveProgress(cursor)
-    }
-  }
-  switch (jobName) {
-    case 'backfill_posts': {
-      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
-      await consume(
-        streamPostsNeedingLanguageDetection(
-          entityIds,
-          cursor.afterId,
-          maxRows,
-          cursor.sweepStartedAt,
-        ),
-        detectPostLanguageBatch,
-      )
-      break
-    }
-    case 'backfill_rss_feed_items': {
-      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
-      await consume(
-        streamRssFeedItemsNeedingLanguageDetection(
-          entityIds,
-          cursor.afterId,
-          maxRows,
-          cursor.sweepStartedAt,
-        ),
-        detectRssFeedItemLanguageBatch,
-      )
-      break
-    }
-    case 'backfill_crawls': {
-      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
-      await consume(
-        streamCrawlsNeedingLanguageDetection(
-          entityIds,
-          cursor.afterId,
-          maxRows,
-          cursor.sweepStartedAt,
-        ),
-        detectCrawlLanguageBatch,
-      )
-      break
-    }
-    case 'backfill_communities': {
-      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
-      await consume(
-        streamCommunitiesNeedingLanguageDetection(
-          entityIds,
-          cursor.afterId,
-          maxRows,
-          cursor.sweepStartedAt,
-        ),
-        detectCommunityLanguageBatch,
-      )
-      break
-    }
-    case 'backfill_users': {
-      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
-      await consume(
-        streamUsersNeedingLanguageDetection(
-          entityIds,
-          cursor.afterId,
-          maxRows,
-          cursor.sweepStartedAt,
-        ),
-        detectUserLanguageBatch,
-      )
-      break
-    }
-    case 'backfill_topics': {
-      // no-mistakes-disable-next-line query-reached-per-item: one batched language-detection write per streamed page of ids; the stream stops at backfill_max_rows_per_run and progress is saved after each page
-      await consume(
-        streamTopicsNeedingLanguageDetection(
-          entityIds,
-          cursor.afterId,
-          maxRows,
-          cursor.sweepStartedAt,
-        ),
-        detectTopicLanguageBatch,
-      )
-      break
-    }
-    default: {
-      const _exhaustive: never = jobName
-      throw new Error(`Unknown backfill job: ${String(_exhaustive)}`)
-    }
+  const batches = streamBackfillIds(jobName, entityIds, cursor, maxRows)
+  for await (const ids of batches) {
+    // no-mistakes-disable-next-line query-reached-per-item: Each iteration reads and updates a page of up to backfill_batch_size IDs before checkpointing. The stream caps the run at backfill_max_rows_per_run.
+    const result = await detectLanguageBatch(jobName, ids)
+    updated += result.updated
+    read += ids.length
+    await saveProgress({ sweepStartedAt: cursor.sweepStartedAt, afterId: ids.at(-1)! })
   }
   // An exactly full page may have no successor; one empty retained pass closes the sweep.
   return { updated, hasMore: read === maxRows }
@@ -185,5 +97,47 @@ function assertKnownLanguageDetectionBackfillJob(jobName: LanguageDetectionBackf
       const _exhaustive: never = jobName
       throw new Error(`Unknown backfill job: ${String(_exhaustive)}`)
     }
+  }
+}
+
+function streamBackfillIds(
+  jobName: LanguageDetectionBackfillJobName,
+  entityIds: readonly string[] | undefined,
+  { afterId, sweepStartedAt }: LanguageDetectionBackfillCursor,
+  maxRows: number,
+): AsyncGenerator<string[], void, unknown> {
+  switch (jobName) {
+    case 'backfill_posts':
+      return streamPostsNeedingLanguageDetection(entityIds, afterId, maxRows, sweepStartedAt)
+    case 'backfill_rss_feed_items':
+      return streamRssFeedItemsNeedingLanguageDetection(entityIds, afterId, maxRows, sweepStartedAt)
+    case 'backfill_crawls':
+      return streamCrawlsNeedingLanguageDetection(entityIds, afterId, maxRows, sweepStartedAt)
+    case 'backfill_communities':
+      return streamCommunitiesNeedingLanguageDetection(entityIds, afterId, maxRows, sweepStartedAt)
+    case 'backfill_users':
+      return streamUsersNeedingLanguageDetection(entityIds, afterId, maxRows, sweepStartedAt)
+    case 'backfill_topics':
+      return streamTopicsNeedingLanguageDetection(entityIds, afterId, maxRows, sweepStartedAt)
+  }
+}
+
+function detectLanguageBatch(
+  jobName: LanguageDetectionBackfillJobName,
+  ids: string[],
+): Promise<{ updated: number }> {
+  switch (jobName) {
+    case 'backfill_posts':
+      return detectPostLanguageBatch(ids)
+    case 'backfill_rss_feed_items':
+      return detectRssFeedItemLanguageBatch(ids)
+    case 'backfill_crawls':
+      return detectCrawlLanguageBatch(ids)
+    case 'backfill_communities':
+      return detectCommunityLanguageBatch(ids)
+    case 'backfill_users':
+      return detectUserLanguageBatch(ids)
+    case 'backfill_topics':
+      return detectTopicLanguageBatch(ids)
   }
 }
