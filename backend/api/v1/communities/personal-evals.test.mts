@@ -1,6 +1,7 @@
 import { createPersonalSuite } from '@services/eval-runner/personal'
 import { softDeleteTestUserAndWaitBeforeCommit } from '@voucha/test-helpers/entities/users-lifecycle'
-import { isTestPostgresQueryWaitingForLock } from '@voucha/test-helpers/sql-posts'
+import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
+import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
 import { addEvalCase } from '@services/evals'
 import { restrictEvalSource } from '../../../test-helpers/data-stores/psql/eval-runner.mts'
 import { createClassifierFixture } from '../../../test-helpers/data-stores/psql/classifiers.mts'
@@ -46,24 +47,41 @@ describe('personal eval controls', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
     const release = Promise.withResolvers<void>()
     const ready = Promise.withResolvers<void>()
+    let holderProcessId = 0
     const deleting = softDeleteTestUserAndWaitBeforeCommit(
       moderator.id,
       release.promise,
       ready.resolve,
+      async query => {
+        holderProcessId = await getTestPostgresBackendProcessId(query)
+      },
     )
     try {
       await ready.promise
-      const creating = createPersonalSuite(moderator.id, community.id, {
-        rule: 'Mentions dogs',
-        text: 'A cat',
-        matches: false,
-      })
-      const result = Promise.allSettled([creating])
-      await vi.waitFor(async () =>
-        expect(await isTestPostgresQueryWaitingForLock('/* createPersonalSuite */')).toBe(true),
-      )
-      release.resolve()
-      expect(await result).toMatchObject([{ status: 'rejected', reason: { code: '23514' } }])
+      await expect(
+        withTestOwnedPostgresWait(
+          {
+            holderProcessId,
+            pool: 'write',
+            lock: { kind: 'transaction' },
+            queryMarker: 'createPersonalSuite',
+            releaseHolder: async () => {
+              release.resolve()
+              await deleting
+            },
+          },
+          async waitForLock => {
+            const creating = createPersonalSuite(moderator.id, community.id, {
+              rule: 'Mentions dogs',
+              text: 'A cat',
+              matches: false,
+            })
+            await waitForLock(creating)
+            release.resolve()
+            return creating
+          },
+        ),
+      ).rejects.toMatchObject({ code: '23514' })
     } finally {
       release.resolve()
       await deleting
