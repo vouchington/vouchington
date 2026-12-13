@@ -75,11 +75,18 @@ describe('runDataRetentionCleanup', () => {
       systemPrunedNotifications: emptyWindow,
       userDeletedNotifications: emptyWindow,
       moderationEmailSends: emptyWindow,
+      agentModerations: { ...emptyWindow, postIds: [] },
     })
 
     expect(result.retainedIdentityRoots).toEqual([])
     expect(result.retainedRelationIdentities).toEqual([])
     expect(result.retainedMediaBindings).toEqual({ scanned: 0, deleted: 0, hasMore: false })
+    expect(result.agentModerations).toEqual({
+      scanned: 0,
+      deleted: 0,
+      hasMore: false,
+      continuation: null,
+    })
     expect(result).toMatchObject({
       softDeletedUsers: { deleted: 0, hasMore: false },
       histories: {

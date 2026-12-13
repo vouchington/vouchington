@@ -130,11 +130,13 @@ describe('cleanupAnalyticsLocalFiles', () => {
         systemPrunedNotifications: emptyWindow,
         userDeletedNotifications: emptyWindow,
         moderationEmailSends: emptyWindow,
+        agentModerations: { ...emptyWindow, postIds: [] },
       }),
     ).resolves.toMatchObject({
       retainedIdentityRoots: [],
       retainedRelationIdentities: [],
       retainedMediaBindings: { scanned: 0, deleted: 0, hasMore: false },
+      agentModerations: { scanned: 0, deleted: 0, hasMore: false },
       softDeletedUsers: { deleted: 0, hasMore: false },
       histories: {
         dynamic_configuration_revisions: { scanned: 0, changed: 0, hasMore: false },
