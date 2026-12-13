@@ -51,7 +51,7 @@ describe('explain-analyze native coverage', () => {
     const gate = jobs['explain-analyze-gates'].steps
     const seedArtifact = (step: Step) => step.with?.name === upload?.with?.name
     const download = gate.findIndex(seedArtifact)
-    const merge = gate.findIndex(step => step.run?.includes('merge-shard-results.mts'))
+    const merge = gate.findIndex(step => step.run?.includes('merge-shard-captures.mts'))
     const convert = gate.findIndex(step => step.run?.includes('convert-native-coverage.sh'))
 
     expect(upload?.if).toBe('${{ inputs.publish_coverage }}')
