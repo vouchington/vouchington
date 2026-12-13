@@ -23,6 +23,13 @@ import type { ModelSelection } from './types.mts'
 /** Models whose API rejects explicit sampling parameters, including their default values. */
 const REJECTS_SAMPLING_PARAMETERS = new Set(['anthropic:claude-haiku-5-5'])
 
+export function assertPersonalCredential(key?: string) {
+  if (key !== undefined && !key.trim())
+    throw new ModelProviderError('client-unavailable', 'Missing personal credential.', {
+      retryClass: 'permanent',
+    })
+}
+
 export type GenerateJsonOptions = {
   apiKey?: string
   signal?: AbortSignal
@@ -64,6 +71,12 @@ export async function generateJson<T>(
   request: GenerateJsonRequest<T>,
   options: GenerateJsonOptions = {},
 ): Promise<ModelCallResult<T>> {
+  assertPersonalCredential(options.apiKey)
+  assertPersonalCredential(options.geminiApiKey)
+  if (selection.provider === 'gemini' && options.apiKey !== undefined)
+    throw new ModelProviderError('invalid-request', 'Use Gemini credentials for Gemini.', {
+      retryClass: 'permanent',
+    })
   const userKey = options.geminiApiKey !== undefined
   assertSupportedRequest(selection, request, userKey)
   if (selection.provider === 'gemini') {

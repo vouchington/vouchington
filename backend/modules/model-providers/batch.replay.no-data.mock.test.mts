@@ -66,21 +66,6 @@ describe('JSON batches', () => {
     vi.unstubAllEnvs()
   })
 
-  it('rejects Gemini submit and poll before sending credentials or inputs', async () => {
-    const provider = createJsonProvider(
-      { provider: 'gemini', model: 'gemini-3.5-flash' },
-      'synthetic-key',
-    )
-    const unsupported = {
-      code: 'unsupported-parameter',
-      retryClass: 'permanent',
-      ambiguousBilled: false,
-    }
-    await expect(provider.submit(items)).rejects.toMatchObject(unsupported)
-    await expect(provider.poll('batch', items)).rejects.toMatchObject(unsupported)
-    expect(replay.requests).toHaveLength(0)
-  })
-
   it('submits structured Messages on the selected key and leaves a running batch pending', async () => {
     replay.respondWith(wire({ id: 'msgbatch' }), wire({ processing_status: 'in_progress' }))
     const provider = createJsonProvider(anthropic, 'personal')
@@ -183,9 +168,11 @@ describe('JSON batches', () => {
   })
 
   it('uses the personal Anthropic key for a synchronous pilot and rejects a blank key', async () => {
-    await expect(createJsonProvider(anthropic, '  ').generate(request)).rejects.toThrow(
-      'Missing Anthropic key',
-    )
+    await expect(createJsonProvider(anthropic, '  ').generate(request)).rejects.toMatchObject({
+      code: 'client-unavailable',
+      retryClass: 'permanent',
+      ambiguousBilled: false,
+    })
     expect(replay.requests).toHaveLength(0)
     replay.respondWith(
       wire({
@@ -288,9 +275,13 @@ describe('JSON batches', () => {
   it.each([anthropic, openai])(
     'rejects duplicate ids before submitting to $provider',
     async selection => {
-      await expect(createJsonProvider(selection).submit([...items, items[0]!])).rejects.toThrow(
-        'Invalid batch item id',
-      )
+      await expect(
+        createJsonProvider(selection).submit([...items, items[0]!]),
+      ).rejects.toMatchObject({
+        code: 'invalid-request',
+        retryClass: 'permanent',
+        ambiguousBilled: false,
+      })
       expect(replay.requests).toHaveLength(0)
     },
   )

@@ -1,3 +1,4 @@
+import { assertPersonalCredential } from './generate.mts'
 import { BatchDownload } from './batch-download.mts'
 import { computeOutputText } from '@vouchington/ai/openai'
 import {
@@ -42,6 +43,7 @@ export async function submitJsonBatch<T>(
   apiKey?: string,
 ): Promise<string> {
   assertBatchSubmission(selection, items)
+  assertPersonalCredential(apiKey)
   const { model } = selection
   if (selection.provider === 'anthropic') {
     const requests = items.map(({ id, request }) => ({
@@ -102,6 +104,7 @@ export async function pollJsonBatch<T>(
   apiKey?: string,
 ): Promise<Map<string, JsonBatchResult<T>> | null> {
   assertBatchProvider(selection)
+  assertPersonalCredential(apiKey)
   const requests = new Map(items.map(item => [item.id, item.request]))
   const results = new Map<string, JsonBatchResult<T>>()
   let missing: 'provider' | 'timeout' | 'cancelled' = 'provider'
