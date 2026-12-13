@@ -21,7 +21,7 @@ import {
   insertTestRssFeedCategory,
   setTestRssFeedCategoryTopicId,
 } from '@voucha/test-helpers/entities/rss-feed-categories'
-import { importSingleRssFeed } from '@services/user-import-export/import-rss-feeds'
+import { importSingleRssFeed } from '../user-import-export/import-rss-feeds.mts'
 import { hardDeleteRssFeedById } from './delete.mts'
 import { hardDeleteRssFeedChildPage } from './hard-delete-child-page.mts'
 import { getRssFeedById } from './get.mts'
