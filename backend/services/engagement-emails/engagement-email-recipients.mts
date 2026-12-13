@@ -58,7 +58,7 @@ async function readEngagementRecipients(
       FROM (`)
     .append(candidates)
     // Keep eligibility ahead of suspension and claim probes on a long ineligible prefix.
-    .append(sql` ORDER BY u.id OFFSET 0) u`)
+    .append(sql` ORDER BY u.id) u`)
     .append(eligible)
     .append(sql`
       AND (SELECT TRUE FROM user_engagement_email_sends s
