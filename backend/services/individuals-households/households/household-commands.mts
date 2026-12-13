@@ -1,3 +1,4 @@
+import { sharedMembershipPreviews } from './shared-membership-previews.mts'
 import { defineQueryContract, queryEnum } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { getPaginationLimitsForContract } from '@services/pagination'
@@ -55,7 +56,9 @@ export async function listMyHouseholds(
   )
   validate({ query })
   const access = (queryInput.access ?? 'all') as 'all' | 'owned' | 'member'
-  return getHouseholdsByUser(currentUser, { access, ...parsed })
+  const page = await getHouseholdsByUser(currentUser, { access, ...parsed })
+  if (access !== 'member') return page
+  return { ...page, membership_pages: await sharedMembershipPreviews(currentUser, page.results) }
 }
 
 export async function readMyHousehold(

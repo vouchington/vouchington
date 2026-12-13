@@ -3,7 +3,8 @@
 import { clientApi } from './instance'
 import { assertEncodablePathSegmentIdentifier } from '@vouchington/api-client'
 import type { HouseholdResponseBody, ListResponse } from '@/types/api-responses'
-import type { Household, HouseholdListOptions, HouseholdMembership } from '@/types/my'
+import type { HouseholdListPage } from '@/lib/household-list'
+import type { HouseholdListOptions, HouseholdMembership } from '@/types/my'
 
 export function createHousehold(body: unknown = {}): Promise<HouseholdResponseBody> {
   return clientApi.post<HouseholdResponseBody>('/api/v1/households', body)
@@ -11,8 +12,8 @@ export function createHousehold(body: unknown = {}): Promise<HouseholdResponseBo
 
 export function getHouseholdsClient(
   options: HouseholdListOptions = {},
-): Promise<ListResponse<Household>> {
-  return clientApi.get<ListResponse<Household>>('/api/v1/households', {
+): Promise<HouseholdListPage> {
+  return clientApi.get<HouseholdListPage>('/api/v1/households', {
     searchParams: { ...options },
   })
 }

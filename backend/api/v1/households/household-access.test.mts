@@ -31,6 +31,13 @@ describe('household visibility routes', () => {
     const missingId = randomUUID()
 
     await memberRequest.get(`/api/v1/households/${householdId}`).expect(200)
+    const shared = await memberRequest.get('/api/v1/households?access=member').expect(200)
+    const members = await memberRequest
+      .get(`/api/v1/households/${householdId}/memberships?limit=25`)
+      .expect(200)
+    expect(shared.body.membership_pages[householdId]).toEqual(members.body)
+    const unrelated = await strangerRequest.get('/api/v1/households?access=member').expect(200)
+    expect(unrelated.body.membership_pages).toEqual({})
     const hidden = await strangerRequest.get(`/api/v1/households/${householdId}`).expect(404)
     expect(hidden.body.message).toBe('Household not found')
     await ownerRequest.get(`/api/v1/households/${missingId}`).expect(404)

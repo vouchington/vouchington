@@ -22076,6 +22076,12 @@
     "HouseholdPage": {
       "additionalProperties": false,
       "properties": {
+        "membership_pages": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/HouseholdMembershipPage"
+          },
+          "type": "object"
+        },
         "page_info": {
           "$ref": "#/components/schemas/PageInfo"
         },

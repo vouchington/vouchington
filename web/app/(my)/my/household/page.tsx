@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 
+import { sharedSections } from '@/lib/household-list'
 import type { Metadata } from 'next'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -64,27 +65,17 @@ export default async function HouseholdPage() {
   ])
   const ownedHousehold =
     ownedResult.status === 'fulfilled' ? ownedResult.value.results[0] : undefined
-  const [ownedSectionResult, sentResult, sharedSectionsResult] = await Promise.allSettled([
+  const [ownedSectionResult, sentResult] = await Promise.allSettled([
     ownedHousehold ? sectionFor(ownedHousehold, true) : Promise.resolve(null),
     ownedHousehold
       ? getHouseholdInvitations(ownedHousehold.id, { limit: PAGE_LIMIT })
       : Promise.resolve(null),
-    sharedResult.status === 'fulfilled'
-      ? Promise.all(sharedResult.value.results.map(household => sectionFor(household, false)))
-      : Promise.resolve([]),
   ])
   const ownedSection = ownedSectionResult.status === 'fulfilled' ? ownedSectionResult.value : null
-  let sharedPage: ListResponse<HouseholdSectionListItem> = {
-    results: [],
-    page_info: TERMINAL_PAGE_INFO,
-  }
-  if (sharedResult.status === 'fulfilled' && sharedSectionsResult.status === 'fulfilled') {
-    const sections = sharedSectionsResult.value
-    sharedPage = {
-      results: sections.map(section => ({ id: section.household.id, section })),
-      page_info: sharedResult.value.page_info,
-    }
-  }
+  const sharedPage: ListResponse<HouseholdSectionListItem> =
+    sharedResult.status === 'fulfilled'
+      ? sharedSections(sharedResult.value)
+      : { results: [], page_info: TERMINAL_PAGE_INFO }
 
   const sentInvitations = ownedHousehold ? invitationPage(sentResult) : null
   const receivedInvitations = invitationPage(receivedResult)

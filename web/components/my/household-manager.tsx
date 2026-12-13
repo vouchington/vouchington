@@ -1,16 +1,13 @@
 'use client'
 
+import { sharedSections as projectSharedSections } from '@/lib/household-list'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import { HouseholdSectionController } from './household-section-controller'
 import type { Household, HouseholdSection, HouseholdSectionListItem } from '@/types/my'
-import {
-  createHousehold,
-  getHouseholdMembershipsClient,
-  getHouseholdsClient,
-} from '@/lib/api/client'
+import { createHousehold, getHouseholdsClient } from '@/lib/api/client'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import type { ListResponse, PageInfo } from '@/types/api-responses'
 import { householdLimitDisplayMessages } from '@/lib/api/household-limit-messages'
@@ -32,36 +29,11 @@ const TERMINAL_PAGE_INFO: PageInfo = {
   end_cursor: null,
 }
 
-async function loadMembershipSection(household: Household): Promise<HouseholdSection> {
-  try {
-    const page = await getHouseholdMembershipsClient(household.id, { limit: PAGE_LIMIT })
-    return {
-      household,
-      isOwner: false,
-      memberships: page.results,
-      membershipPageInfo: page.page_info,
-      membershipLoadError: false,
-    }
-  } catch {
-    return {
-      household,
-      isOwner: false,
-      memberships: [],
-      membershipPageInfo: TERMINAL_PAGE_INFO,
-      membershipLoadError: true,
-    }
-  }
-}
-
 async function loadSharedSectionPage(
   after?: string,
 ): Promise<ListResponse<HouseholdSectionListItem>> {
   const householdPage = await getHouseholdsClient({ access: 'member', after, limit: PAGE_LIMIT })
-  const sections = await Promise.all(householdPage.results.map(loadMembershipSection))
-  return {
-    results: sections.map(section => ({ id: section.household.id, section })),
-    page_info: householdPage.page_info,
-  }
+  return projectSharedSections(householdPage)
 }
 
 export function HouseholdManager({
