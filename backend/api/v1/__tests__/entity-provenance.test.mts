@@ -99,12 +99,12 @@ const ENTITIES: Array<{
 ]
 
 describe.each(ENTITIES)('$name provenance on read routes', entity => {
-  const ids = {} as Record<Key, string>
-  const slugs = {} as Record<Key, string>
+  let ids: Record<Key, string>
+  const slug = (key: Key) => `entity-${key}-${suffix}-${entity.name.replace(' ', '-')}`
 
   const read = async (key: Key, viewer?: Viewer) =>
     entity.detail(
-      (await (await as(viewer)).get(entity.detailPath(ids[key], slugs[key])).expect(200)).body,
+      (await (await as(viewer)).get(entity.detailPath(ids[key], slug(key))).expect(200)).body,
     )
 
   beforeAll(async () => {
@@ -121,16 +121,17 @@ describe.each(ENTITIES)('$name provenance on read routes', entity => {
     await renameTestOAuthClient(clientRowId, APP_NAME)
     clientPublicId = await getTestOAuthClientPublicId(clientRowId)
     const seed = entity.seed(author)
-    await Promise.all(
-      KEYS.map(async key => {
-        slugs[key] = `entity-${key}-${suffix}-${entity.name.replace(' ', '-')}`
-        const provenance: ContentProvenance =
-          key === 'mcp'
-            ? { createdVia: 'mcp', oauthClientId: clientRowId }
-            : { createdVia: key, oauthClientId: null }
-        ids[key] = await seed(`Entity ${suffix} ${key}`, slugs[key], provenance)
-      }),
-    )
+    ids = Object.fromEntries(
+      await Promise.all(
+        KEYS.map(async key => {
+          const provenance: ContentProvenance =
+            key === 'mcp'
+              ? { createdVia: 'mcp', oauthClientId: clientRowId }
+              : { createdVia: key, oauthClientId: null }
+          return [key, await seed(`Entity ${suffix} ${key}`, slug(key), provenance)] as const
+        }),
+      ),
+    ) as Record<Key, string>
   })
 
   describe('the detail route', () => {

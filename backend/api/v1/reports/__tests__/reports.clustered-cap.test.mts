@@ -95,10 +95,12 @@ describe('clustered report summaries', () => {
         reporter_count: 2,
       })
       const sample = capped.reports.slice(0, 2) as Array<{ reason: string }>
-      const expected = sample.reduce<Record<string, number>>((counts, report) => {
-        counts[report.reason] = (counts[report.reason] ?? 0) + 1
-        return counts
-      }, {})
+      const expected = Object.fromEntries(
+        Object.entries(Object.groupBy(sample, report => report.reason)).map(([reason, rows]) => [
+          reason,
+          rows!.length,
+        ]),
+      )
       expect(
         Object.fromEntries(
           capped.reason_breakdown.map((entry: { reason: string; count: number }) => [

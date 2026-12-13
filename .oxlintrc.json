@@ -1297,6 +1297,68 @@
   },
   "overrides": [
     {
+      "files": ["**/backend/api/v1/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
+      // Suspension suites have a dedicated no-object-mutation override.
+      "excludeFiles": ["**/backend/api/v1/**/*.{suspended*,suspension-*}.test.mts"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/api/v1/sessions-authentication/auth-bluesky-*-helpers.mts"],
+      "rules": {
+        // Error reporting. Tag the original Bluesky error so the reporter retains its stack and status.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["reportableError"] }]
+      }
+    },
+    {
+      "files": [
+        "**/backend/api/v1/admin/index-routes/__tests__/*stream*.test.mts",
+        "**/backend/api/v1/copyright-notices/email-raw-*.test.mts",
+        "**/backend/api/v1/my/imports/stream*.test.mts"
+      ],
+      "rules": {
+        // Stream capture. Data callbacks append chunks in arrival order for assertions on the complete response.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["chunks"] }]
+      }
+    },
+    {
+      "files": ["**/backend/api/v1/my/imports/stream-*.test.mts"],
+      "rules": {
+        // SSE capture. Record frames in emission order so tests can verify progress and completion.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["chunks", "writes"] }]
+      }
+    },
+    {
+      "files": ["**/backend/api/v1/admin/review-*.test.mts"],
+      "rules": {
+        // Fixture cleanup. Track created review posts so teardown can delete them even after a failed assertion.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["insertedPostIds"] }]
+      }
+    },
+    {
+      "files": ["**/backend/api/v1/copyright-notices/staff-queue-*.test.mts"],
+      "rules": {
+        // Pagination history. Collect IDs across responses to detect repeated notices and missing fixtures.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["pagedIds"] }]
+      }
+    },
+    {
+      "files": [
+        "**/backend/api/v1/posts/__tests__/post.vote.*.test.mts",
+        "**/backend/api/v1/users/__tests__/user-vouch-*.test.mts"
+      ],
+      "rules": {
+        // Side-effect tracking. Capture background jobs so assertions wait for every delivery to settle.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["pending"] }]
+      }
+    },
+    {
+      "files": ["**/backend/api/v1/valkey/queues-*.test.mts"],
+      "rules": {
+        // Valkey call history. The fake client records keys across unlink batches for assertions.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["unlinked"] }]
+      }
+    },
+    {
       "files": ["**/ts-shared/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

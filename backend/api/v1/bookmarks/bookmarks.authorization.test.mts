@@ -1,8 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestRssFeedItemWithUrl,
   createTestUser,
+  suspendTestUser,
+  unsuspendTestUser,
   insertTestCommunity,
   insertTestPost,
   insertTestRssFeed,
@@ -10,19 +12,11 @@ import {
   insertTestUrl,
   insertTestUrlHostname,
   softDeleteRssFeedItemsForTest,
-  suspendTestUser,
-  unsuspendTestUser,
 } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@services/users/types'
 
 describe('bookmark mutation authorization', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it.each([
     'post',
     'topic',
@@ -150,7 +144,7 @@ describe('bookmark mutation authorization', () => {
   it('refuses suspended PUT without creating a bookmark', async () => {
     const user = await createTestUser()
     const topicId = await createTopic(user)
-    const request = await authenticateSuspended(user, suspendedUserIds)
+    const request = await authenticateSuspended(user)
 
     const response = await request.put(`/api/v1/bookmarks/topic/${topicId}/follow`)
     expect(response.status).toBe(403)
@@ -166,7 +160,7 @@ describe('bookmark mutation authorization', () => {
     await request.authenticateAs(user)
     await request.put(`/api/v1/bookmarks/topic/${topicId}/follow`).expect(200)
     await suspendTestUser(user.id)
-    suspendedUserIds.push(user.id)
+    onTestFinished(() => unsuspendTestUser(user.id))
 
     const response = await request.delete(`/api/v1/bookmarks/topic/${topicId}/follow`)
     expect(response.status).toBe(403)
@@ -278,12 +272,9 @@ async function expectHiddenTarget(
   expect(bookmarks.body.bookmarks).toEqual({})
 }
 
-async function authenticateSuspended(
-  user: PrivateUser,
-  suspendedUserIds: string[],
-): Promise<ReturnType<typeof createRequest>> {
+async function authenticateSuspended(user: PrivateUser): Promise<ReturnType<typeof createRequest>> {
   await suspendTestUser(user.id)
-  suspendedUserIds.push(user.id)
+  onTestFinished(() => unsuspendTestUser(user.id))
   const request = createRequest()
   await request.authenticateAs(user)
   return request

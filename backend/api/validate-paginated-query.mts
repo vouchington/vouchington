@@ -14,6 +14,8 @@ export type ValidatablePaginationParser<TParsed extends ParsedPagination> = {
 }
 
 type ValidatePaginatedRequestOptions = {
+  /** Route-normalized wire values shared by the parser and contract validator. */
+  normalizedQuery?: Context['query']
   runtimeLimitBounds?: PaginationRuntimeLimitBounds
   /** Also validate the declared path parameters in the same contract call. */
   path?: boolean
@@ -37,13 +39,14 @@ export function parseAndValidatePaginatedRequest<TParsed extends ParsedPaginatio
   parser: ValidatablePaginationParser<TParsed>,
   options: ValidatePaginatedRequestOptions = {},
 ): TParsed {
-  const parsed = parseRuntimePagination(parser, ctx.query, options.runtimeLimitBounds)
+  const input = options.normalizedQuery ?? ctx.query
+  const parsed = parseRuntimePagination(parser, input, options.runtimeLimitBounds)
   const queryContract: Record<string, QueryParameterContract> = { ...parser.queryContract }
   for (const extraContract of options.extraQueryContracts ?? []) {
     Object.assign(queryContract, extraContract)
   }
-  const query = prepareQueryForValidation(ctx.query, queryContract, options.ignoredKeys)
-  if (ctx.query.limit !== undefined) query.limit = parsed.limit
+  const query = prepareQueryForValidation(input, queryContract, options.ignoredKeys)
+  if (input.limit !== undefined) query.limit = parsed.limit
   if (parsed.after !== undefined) query.after = parsed.after
   validateRequestContract(ctx, operation, options.path ? { path: ctx.params, query } : { query })
   return parsed

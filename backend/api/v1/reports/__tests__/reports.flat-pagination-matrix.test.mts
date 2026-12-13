@@ -55,7 +55,7 @@ describe('GET /api/v1/reports flat pagination matrix', () => {
     })
     admin = await createTestUser({ administrator: true })
     const owner = await createTestUser()
-    reportIds = []
+    const seededIds: string[] = []
     const reporter = await createTestUser()
     for (let index = 0; index < 6; index += 1) {
       const postId = await insertTestPost({
@@ -72,8 +72,9 @@ describe('GET /api/v1/reports flat pagination matrix', () => {
         createdAt: new Date(createdAt.getTime() + index),
       })
       if (index === 2) excludedControlId = reportId
-      else reportIds.push(reportId)
+      else seededIds.push(reportId)
     }
+    reportIds = seededIds
     ownedIds = new Set(reportIds)
   })
 
@@ -202,8 +203,7 @@ describe('GET /api/v1/reports flat pagination matrix', () => {
   ) {
     const request = createRequest()
     await request.authenticateAs(admin)
-    const seen: string[] = [leadingId]
-    const seenSet = new Set<string>(seen)
+    const seenSet = new Set([leadingId])
     let after: string | undefined = resumeAfter
     let lastPage: PageInfo | undefined
     let lastPageOwnedCount = 0
@@ -224,7 +224,6 @@ describe('GET /api/v1/reports flat pagination matrix', () => {
         if (!isOwnedRow(row)) continue
         expect(seenSet.has(row.id)).toBe(false)
         seenSet.add(row.id)
-        seen.push(row.id)
         lastPageOwnedCount += 1
       }
       lastPage = response.body.page_info
@@ -239,7 +238,13 @@ describe('GET /api/v1/reports flat pagination matrix', () => {
         `traversal for ${sort} exceeded ${maxPages} pages before seeing every owned report`,
       )
     }
-    return { seen, lastPage: lastPage!, lastPageOwnedCount, pagesUsed, excludedControlSeen }
+    return {
+      seen: [...seenSet],
+      lastPage: lastPage!,
+      lastPageOwnedCount,
+      pagesUsed,
+      excludedControlSeen,
+    }
   }
 
   // Walks backward from the start of the final forward page, so it only needs to cover the

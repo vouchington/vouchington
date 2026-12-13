@@ -30,14 +30,12 @@ app.route('/api/v1/users').get(async (ctx: Context) => {
 
   if (q !== undefined && !username) {
     ctx.assert(currentUser, 401, 'Unauthorized')
-    // Repeated q stays the first value. The shared query schema requires that value, so the
-    // pagination check has to see the normalized string rather than the raw list.
-    if (Array.isArray(ctx.query.q)) ctx.query.q = ctx.query.q[0] ?? ''
-    const qValue = ctx.query.q
+    // The search contract uses the first occurrence of a repeated q.
+    const qValue = Array.isArray(q) ? (q[0] ?? '') : q
     const options = parseAndValidatePaginatedRequest(ctx, 'GET:/api/v1/users', usersSearchParser, {
+      normalizedQuery: { ...ctx.query, q: qValue },
       extraQueryContracts: [usersQuery.queryContract],
     })
-    validateRequestContract(ctx, 'GET:/api/v1/users', { query: { q: qValue } })
     const { results: users, page_info } = isAdminUser(currentUser)
       ? await searchAdminUserPage(qValue, options)
       : await searchUsers(qValue, options)

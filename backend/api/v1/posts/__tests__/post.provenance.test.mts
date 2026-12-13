@@ -22,10 +22,10 @@ let moderator: PrivateUser
 let reader: PrivateUser
 let clientRowId: string
 let clientPublicId: string
-const ids: Record<string, string> = {}
+let ids: Record<string, string>
 
 const seed = async (key: string, provenance: ContentProvenance, isAnonymous = false) => {
-  ids[key] = await insertTestPost({
+  return insertTestPost({
     title: `Provenance ${key} ${suffix}`,
     slug: `provenance-${key}-${suffix}`,
     createdById: author.id,
@@ -60,11 +60,14 @@ describe('post provenance', () => {
     })
     await renameTestOAuthClient(clientRowId, APP_NAME)
     clientPublicId = await getTestOAuthClientPublicId(clientRowId)
-    await seed('mcp', { createdVia: 'mcp', oauthClientId: clientRowId })
-    await seed('api', { createdVia: 'api', oauthClientId: null })
-    await seed('anon', { createdVia: 'mcp', oauthClientId: clientRowId }, true)
-    for (const channel of ['web', 'swift', 'dotnet', 'system'] as const) {
-      await seed(channel, { createdVia: channel, oauthClientId: null })
+    ids = {
+      mcp: await seed('mcp', { createdVia: 'mcp', oauthClientId: clientRowId }),
+      api: await seed('api', { createdVia: 'api', oauthClientId: null }),
+      anon: await seed('anon', { createdVia: 'mcp', oauthClientId: clientRowId }, true),
+      web: await seed('web', { createdVia: 'web', oauthClientId: null }),
+      swift: await seed('swift', { createdVia: 'swift', oauthClientId: null }),
+      dotnet: await seed('dotnet', { createdVia: 'dotnet', oauthClientId: null }),
+      system: await seed('system', { createdVia: 'system', oauthClientId: null }),
     }
   })
 
