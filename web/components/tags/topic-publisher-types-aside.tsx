@@ -1,8 +1,8 @@
-import { getEntityRelations } from '@/lib/api/server'
+import { projectTopicTagPreview } from '@/lib/api/merge-entity-relations'
+import { getTopicRelationPreview } from '@/lib/api/server'
 import { topicApiId } from '@/lib/links/entity-href'
 import { getPublisherTypes } from '@/lib/api/server/topics'
 import type { Topic } from '@/types/topics'
-import { TAG_ASIDE_SEARCH_PARAMS } from './tag-relation-configs'
 import { TopicPublisherTypesAsideView } from './topic-publisher-types-aside-view'
 
 interface TopicPublisherTypesAsideProps {
@@ -25,18 +25,14 @@ export async function TopicPublisherTypesAside({
 }: TopicPublisherTypesAsideProps) {
   if (topic.topic_type !== 'rss_feed') return null
 
-  const response = await getEntityRelations('topic', topicApiId(topic), 'publisher_type', 'topic', {
-    searchParams: TAG_ASIDE_SEARCH_PARAMS,
-  })
-  const relations = response.results.flatMap(result => {
-    const relation = response.entity_relations[result.id]
-    return relation ? [relation] : []
-  })
-  if (relations.length === 0 && !isAuthenticated) return null
+  const response = await getTopicRelationPreview(topicApiId(topic), 'publisher_type')
+  const { relations, electionVotes, continuingPage } = projectTopicTagPreview(response)
+  if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
 
   return (
     <TopicPublisherTypesAsideView
-      electionVotes={response.election_votes}
+      continuingPage={continuingPage}
+      electionVotes={electionVotes}
       enumOptions={await getPublisherTypeOptions(isAuthenticated)}
       isAuthenticated={isAuthenticated}
       relations={relations}

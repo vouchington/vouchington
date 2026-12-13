@@ -1,11 +1,16 @@
 'use client'
 
 import { Card } from '@/components/ui/card'
-import type { EntityRelation, EntityRelationVote } from '@/lib/api/entity-relations'
+import type {
+  EntityRelation,
+  EntityRelationsResponse,
+  EntityRelationVote,
+} from '@/lib/api/entity-relations'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { topicTagsHref } from '@/lib/links/entity-href'
 import type { Topic } from '@/types/topics'
 import { ManageTagsDialog } from './manage-tags-dialog'
+import { PaginatedEntityTagList } from './paginated-entity-tag-list'
 import { TagList } from './tag-list'
 import type { EnumOption } from './types'
 
@@ -13,6 +18,7 @@ export function TopicPredicateTagsAsideView({
   topic,
   isAuthenticated,
   relations,
+  continuingPage,
   electionVotes,
   predicate,
   dataPw = 'category-tags-aside',
@@ -24,6 +30,7 @@ export function TopicPredicateTagsAsideView({
   topic: Topic
   isAuthenticated: boolean
   relations: EntityRelation[]
+  continuingPage?: EntityRelationsResponse
   electionVotes?: Record<string, EntityRelationVote>
   predicate: 'category' | 'publisher_type'
   dataPw?: 'category-tags-aside' | 'publisher-type-aside'
@@ -33,7 +40,7 @@ export function TopicPredicateTagsAsideView({
   enumOptions?: EnumOption[]
 }) {
   const t = useTranslations()
-  if (relations.length === 0 && !isAuthenticated) return null
+  if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
 
   return (
     <Card
@@ -60,7 +67,17 @@ export function TopicPredicateTagsAsideView({
           />
         )}
       </div>
-      {relations.length > 0 ? (
+      {continuingPage ? (
+        <PaginatedEntityTagList
+          entityType='topic'
+          entityId={topic.id}
+          predicate={predicate}
+          objectType='topic'
+          initialData={continuingPage}
+          showVoting={isAuthenticated}
+          isAuthenticated={isAuthenticated}
+        />
+      ) : relations.length > 0 ? (
         <TagList
           electionVotes={electionVotes}
           isAuthenticated={isAuthenticated}

@@ -1,11 +1,10 @@
 import { getCurrentUser } from '@/lib/auth/get-current-user'
-import { getEntityRelations } from '@/lib/api/server'
+import { getTopicRelationPreview } from '@/lib/api/server'
 import { TopicRelatedTopicsAsideContent } from './topic-related-topics-aside-content'
 import { TopicRelatedTopicsAsideStreaming } from './topic-related-topics-aside-streaming'
 import { renderAuthGatedStreaming } from './render-auth-gated-streaming'
 import type { Topic } from '@/types/topics'
 import { pageHasContinuation } from '@vouchington/api-client'
-import { TAG_ASIDE_SEARCH_PARAMS } from './tag-relation-configs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 interface TopicRelatedTopicsAsideProps {
@@ -14,9 +13,7 @@ interface TopicRelatedTopicsAsideProps {
 
 export async function TopicRelatedTopicsAside({ topic }: TopicRelatedTopicsAsideProps) {
   const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
-  const responsePromise = getEntityRelations('topic', topic.id, 'related', 'topic', {
-    searchParams: TAG_ASIDE_SEARCH_PARAMS,
-  })
+  const responsePromise = getTopicRelationPreview(topic.id, 'related')
 
   return renderAuthGatedStreaming({
     isAuthenticated: currentUser !== null,

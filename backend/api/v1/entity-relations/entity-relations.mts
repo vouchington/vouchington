@@ -30,6 +30,7 @@ import {
 } from '@services/entity-relation-actions'
 import {
   entityRelationPageInfo,
+  entityRelationCursorScope,
   parseEntityRelationCursor,
   withoutEntityRelationCursorMetadata,
 } from './cursor.mts'
@@ -87,18 +88,7 @@ app
     const currentUser = await ctx.getCurrentUser()
     const resolvedSubjectId = await requireEntityId(parsed.entityType, parsed.subjectId)
 
-    const cursorScopeParts = [
-      'entity-relations',
-      parsed.entityType,
-      resolvedSubjectId,
-      parsed.predicate,
-      parsed.objectType,
-      parsed.options.sort,
-      parsed.options.minNetVoteScore ?? '',
-      parsed.options.positiveNetVoteScore ?? '',
-    ]
-    if (parsed.summary) cursorScopeParts.push('summary')
-    const cursorScope = cursorScopeParts.join(':')
+    const cursorScope = entityRelationCursorScope(resolvedSubjectId, parsed)
     const after =
       typeof ctx.query.after === 'string'
         ? parseEntityRelationCursor(ctx, ctx.query.after, cursorScope, parsed)

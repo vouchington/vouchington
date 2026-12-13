@@ -9,6 +9,7 @@ import {
   getTopicSpendingCategoryAttributes,
   getTopicTypeAttributesServer,
 } from './topics'
+import { getTopicRelationPreview } from './entity-relations'
 import { ApiError } from '@vouchington/api-client'
 
 const { mockGet } = vi.hoisted(() => ({
@@ -29,6 +30,20 @@ describe('topics server api helpers', () => {
   beforeEach(() => {
     mockGet.mockReset()
     mockGet.mockResolvedValue(null)
+  })
+
+  it('selects one section of the topic preview and reports an omitted section', async () => {
+    const page = {
+      results: [],
+      entity_relations: {},
+      page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+    }
+    mockGet.mockResolvedValue({ category: page })
+    await expect(getTopicRelationPreview('topic-1', 'category')).resolves.toEqual(page)
+    expect(mockGet).toHaveBeenCalledExactlyOnceWith('/api/v1/topics/topic-1/relation-previews')
+    await expect(getTopicRelationPreview('topic-1', 'faq')).rejects.toThrow(
+      'Missing topic relation preview for faq',
+    )
   })
 
   describe('getTopic', () => {

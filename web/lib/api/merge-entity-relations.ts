@@ -1,3 +1,4 @@
+import { pageHasContinuation } from '@vouchington/api-client'
 import type { EntityRelationsResponse } from './entity-relations'
 
 export function mergeEntityRelationPages(
@@ -16,4 +17,20 @@ export function mergeEntityRelationPages(
     ),
     election_votes: Object.assign({}, ...pages.map(page => page.election_votes ?? {})),
   }
+}
+
+/** Only ship pagination state when this section has another page. */
+export function projectTopicTagPreview(response: EntityRelationsResponse) {
+  const { results, page_info, entity_relations, election_votes } = response
+  if (pageHasContinuation(page_info)) {
+    return {
+      relations: [],
+      continuingPage: { results, page_info, entity_relations, election_votes },
+    }
+  }
+  const relations = results.flatMap(result => {
+    const relation = entity_relations[result.id]
+    return relation ? [relation] : []
+  })
+  return { relations, electionVotes: election_votes }
 }

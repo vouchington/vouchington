@@ -87,13 +87,9 @@ vi.mock(import('@/components/asides/sequential-aside-suspense'), () => ({
     <div data-testid='sequential-aside-suspense'>{children}</div>
   ),
 }))
-vi.mock(
-  import('@/components/tags/topic-related-topics-aside'),
-  () =>
-    ({
-      TopicRelatedTopicsAside: () => null,
-    }) as unknown as typeof import('@/components/tags/topic-related-topics-aside'),
-)
+vi.mock(import('@/components/tags/topic-related-topics-aside'), () => ({
+  TopicRelatedTopicsAside: vi.fn<VitestLooseMock>(),
+}))
 vi.mock(
   import('../topic-communities-aside'),
   () =>
@@ -101,34 +97,18 @@ vi.mock(
       TopicCommunitiesAside: () => null,
     }) as unknown as typeof import('../topic-communities-aside'),
 )
-vi.mock(
-  import('@/components/tags/topic-faq-posts-aside'),
-  () =>
-    ({
-      TopicFaqPostsAside: () => null,
-    }) as unknown as typeof import('@/components/tags/topic-faq-posts-aside'),
-)
-vi.mock(
-  import('@/components/tags/topic-publisher-types-aside'),
-  () =>
-    ({
-      TopicPublisherTypesAside: () => null,
-    }) as unknown as typeof import('@/components/tags/topic-publisher-types-aside'),
-)
-vi.mock(
-  import('@/components/tags/topic-category-tags-aside'),
-  () =>
-    ({
-      TopicCategoryTagsAside: () => null,
-    }) as unknown as typeof import('@/components/tags/topic-category-tags-aside'),
-)
-vi.mock(
-  import('@/components/tags/topic-url-tag-aside'),
-  () =>
-    ({
-      TopicUrlTagAside: () => null,
-    }) as unknown as typeof import('@/components/tags/topic-url-tag-aside'),
-)
+vi.mock(import('@/components/tags/topic-faq-posts-aside'), () => ({
+  TopicFaqPostsAside: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(import('@/components/tags/topic-publisher-types-aside'), () => ({
+  TopicPublisherTypesAside: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(import('@/components/tags/topic-category-tags-aside'), () => ({
+  TopicCategoryTagsAside: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(import('@/components/tags/topic-url-tag-aside'), () => ({
+  TopicUrlTagAside: vi.fn<VitestLooseMock>(),
+}))
 vi.mock(
   import('@/components/referral-links/referral-links-aside'),
   () =>
@@ -259,6 +239,13 @@ describe('TopicRouteLayout breadcrumbs and SetNavIntent', () => {
       children: <div />,
     })
     render(jsx)
+    expect(mockGetRssFeeds.mock.calls).toEqual([
+      [{ searchParams: { topic: 'topic-1', include_descendants: true, enabled: true, limit: 1 } }],
+      [{ searchParams: { topic: 'topic-1', limit: 1 } }],
+    ])
+    expect(mockGetHostnames).toHaveBeenCalledExactlyOnceWith({
+      searchParams: { topic: 'topic-1', include_descendants: true, limit: 6 },
+    })
     expect(screen.getByText('News Sources')).toBeInTheDocument()
     expect(screen.getByTestId('set-nav-intent').getAttribute('data-intent')).toBe('news')
   })

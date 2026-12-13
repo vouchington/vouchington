@@ -6,13 +6,15 @@ const { mockManageTagsDialog } = vi.hoisted(() => ({
   mockManageTagsDialog: vi.fn<VitestLooseMock>(),
 }))
 
-const { mockGetEntityRelations, mockGetPublisherTypes, mockTagList } = vi.hoisted(() => ({
-  mockGetEntityRelations: vi.fn<VitestLooseMock>(),
+const { mockGetTopicRelationPreview, mockGetPublisherTypes, mockTagList } = vi.hoisted(() => ({
+  mockGetTopicRelationPreview: vi.fn<VitestLooseMock>(),
   mockGetPublisherTypes: vi.fn<VitestLooseMock>(),
   mockTagList: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(import('@/lib/api/server'), () => ({ getEntityRelations: mockGetEntityRelations }))
+vi.mock(import('@/lib/api/server'), () => ({
+  getTopicRelationPreview: mockGetTopicRelationPreview,
+}))
 vi.mock(import('@/lib/api/server/topics'), () => ({
   getPublisherTypes: mockGetPublisherTypes,
 }))
@@ -50,7 +52,11 @@ function makeTopic(overrides: Partial<Topic> = {}): Topic {
   } as Topic
 }
 
-const emptyResponse = { results: [], entity_relations: {} }
+const emptyResponse = {
+  results: [],
+  entity_relations: {},
+  page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+}
 
 describe('TopicPublisherTypesAside', () => {
   beforeEach(() => {
@@ -70,19 +76,19 @@ describe('TopicPublisherTypesAside', () => {
     })
 
     expect(result).toBeNull()
-    expect(mockGetEntityRelations).not.toHaveBeenCalled()
+    expect(mockGetTopicRelationPreview).not.toHaveBeenCalled()
     expect(mockGetPublisherTypes).not.toHaveBeenCalled()
   })
 
   it('renders nothing when no relations and not authenticated', async () => {
-    mockGetEntityRelations.mockResolvedValue(emptyResponse)
+    mockGetTopicRelationPreview.mockResolvedValue(emptyResponse)
     const result = await TopicPublisherTypesAside({ topic: makeTopic(), isAuthenticated: false })
     expect(result).toBeNull()
     expect(mockGetPublisherTypes).not.toHaveBeenCalled()
   })
 
   it('renders card when authenticated even with no relations', async () => {
-    mockGetEntityRelations.mockResolvedValue(emptyResponse)
+    mockGetTopicRelationPreview.mockResolvedValue(emptyResponse)
     const result = await TopicPublisherTypesAside({ topic: makeTopic(), isAuthenticated: true })
     render(result)
     expect(screen.getByText('Publisher Type')).toBeInTheDocument()
@@ -90,19 +96,13 @@ describe('TopicPublisherTypesAside', () => {
     expect(screen.getByTestId('manage-tags-dialog')).toBeInTheDocument()
   })
 
-  it('passes positiveNetVoteScore: true to getEntityRelations for all users', async () => {
-    mockGetEntityRelations.mockResolvedValue(emptyResponse)
+  it('selects the publisher preview using the resolved topic ID', async () => {
+    mockGetTopicRelationPreview.mockResolvedValue(emptyResponse)
     await TopicPublisherTypesAside({
       topic: makeTopic({ id: 'uuid-123', slug: 'my-slug' }),
       isAuthenticated: false,
     })
-    expect(mockGetEntityRelations).toHaveBeenCalledWith(
-      'topic',
-      'uuid-123',
-      'publisher_type',
-      'topic',
-      { searchParams: { positiveNetVoteScore: true, sort: 'best' } },
-    )
+    expect(mockGetTopicRelationPreview).toHaveBeenCalledWith('uuid-123', 'publisher_type')
   })
 
   it('forwards net-positive-score relations to TagList', async () => {
@@ -115,7 +115,8 @@ describe('TopicPublisherTypesAside', () => {
       votes_count_up: 1,
       votes_count_down: 0,
     }
-    mockGetEntityRelations.mockResolvedValue({
+    mockGetTopicRelationPreview.mockResolvedValue({
+      ...emptyResponse,
       results: [{ id: 'rel-positive' }],
       entity_relations: { 'rel-positive': relation },
       election_votes: {},
@@ -130,7 +131,7 @@ describe('TopicPublisherTypesAside', () => {
   })
 
   it('wires the manage dialog to /tags/publisher_type and forwards publisher types', async () => {
-    mockGetEntityRelations.mockResolvedValue(emptyResponse)
+    mockGetTopicRelationPreview.mockResolvedValue(emptyResponse)
     const result = await TopicPublisherTypesAside({
       topic: makeTopic({ topic_type: 'rss_feed', slug: 'npr' }),
       isAuthenticated: true,
@@ -153,7 +154,8 @@ describe('TopicPublisherTypesAside', () => {
       object_data: { id: 'obj-1', name: 'Blog', topic_type: 'topic', slug: 'blog' },
     }
     const electionVotes: Record<string, EntityRelationVote> = { 'rel-1': { choice: 'confirm' } }
-    mockGetEntityRelations.mockResolvedValue({
+    mockGetTopicRelationPreview.mockResolvedValue({
+      ...emptyResponse,
       results: [{ id: 'rel-1' }],
       entity_relations: { 'rel-1': relation },
       election_votes: electionVotes,

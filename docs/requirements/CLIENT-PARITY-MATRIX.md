@@ -42,6 +42,13 @@ slot or moves one from `from_community_slug`. DELETE releases the viewer’s slo
 Swift and .NET adoption is pending (`pending: true`). Released clients keep their existing
 moderation settings and do not call these endpoints.
 
+## Topic relation previews
+
+Web reads the first page for each topic aside from `GET /api/v1/topics/:idOrSlug/relation-previews`.
+Each section has its own page information, elections and viewer votes. Continue a section with its
+cursor on the entity relations endpoint using `sort=best&positiveNetVoteScore=true`. Only RSS feeds
+include the publisher type section. Swift and .NET adoption is pending (`pending: true`).
+
 ## Topic hierarchy
 
 Swift and .NET adoption is pending for both directions of `GET /api/v1/topics/:idOrSlug`

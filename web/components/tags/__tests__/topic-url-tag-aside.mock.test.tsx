@@ -27,7 +27,7 @@ vi.mock(
 )
 
 vi.mock(import('@/lib/api/server'), () => ({
-  getEntityRelations: vi.fn<VitestLooseMock>().mockResolvedValue({
+  getTopicRelationPreview: vi.fn<VitestLooseMock>().mockResolvedValue({
     results: [],
     page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
     entity_relations: {},
@@ -91,8 +91,8 @@ describe('TopicUrlTagAside', () => {
   })
 
   it('renders the title as a heading', async () => {
-    const { getEntityRelations } = await import('@/lib/api/server')
-    vi.mocked(getEntityRelations).mockResolvedValueOnce({
+    const { getTopicRelationPreview } = await import('@/lib/api/server')
+    vi.mocked(getTopicRelationPreview).mockResolvedValueOnce({
       results: [mockRef],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
       entity_relations: { 'rel-1': mockRelation },
@@ -105,8 +105,8 @@ describe('TopicUrlTagAside', () => {
   })
 
   it('renders TagList with url objectType when relations exist', async () => {
-    const { getEntityRelations } = await import('@/lib/api/server')
-    vi.mocked(getEntityRelations).mockResolvedValueOnce({
+    const { getTopicRelationPreview } = await import('@/lib/api/server')
+    vi.mocked(getTopicRelationPreview).mockResolvedValueOnce({
       results: [mockRef],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
       entity_relations: { 'rel-1': mockRelation },
@@ -119,8 +119,8 @@ describe('TopicUrlTagAside', () => {
   })
 
   it('renders Manage link when authenticated', async () => {
-    const { getEntityRelations } = await import('@/lib/api/server')
-    vi.mocked(getEntityRelations).mockResolvedValueOnce({
+    const { getTopicRelationPreview } = await import('@/lib/api/server')
+    vi.mocked(getTopicRelationPreview).mockResolvedValueOnce({
       results: [mockRef],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
       entity_relations: { 'rel-1': mockRelation },
@@ -153,8 +153,8 @@ describe('TopicUrlTagAside', () => {
   })
 
   it('does not render the manage dialog when not authenticated', async () => {
-    const { getEntityRelations } = await import('@/lib/api/server')
-    vi.mocked(getEntityRelations).mockResolvedValueOnce({
+    const { getTopicRelationPreview } = await import('@/lib/api/server')
+    vi.mocked(getTopicRelationPreview).mockResolvedValueOnce({
       results: [mockRef],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
       entity_relations: { 'rel-1': mockRelation },
@@ -167,8 +167,8 @@ describe('TopicUrlTagAside', () => {
   })
 
   it('works for terms_of_service predicate and renders correct title', async () => {
-    const { getEntityRelations } = await import('@/lib/api/server')
-    vi.mocked(getEntityRelations).mockResolvedValueOnce({
+    const { getTopicRelationPreview } = await import('@/lib/api/server')
+    vi.mocked(getTopicRelationPreview).mockResolvedValueOnce({
       results: [mockRef],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
       entity_relations: { 'rel-1': mockRelation },
