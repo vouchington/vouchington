@@ -2,12 +2,10 @@ import { COPYRIGHT_EMAIL_THREAD_CHANGED } from '@modules/on-error/error-codes'
 import createError from 'http-errors'
 
 export function copyrightEmailThreadChangedError(cause?: unknown) {
-  return Object.assign(
-    createError(409, 'Copyright email thread changed; retry staff approval', { cause }),
-    {
-      code: COPYRIGHT_EMAIL_THREAD_CHANGED,
-    },
-  )
+  return createError(409, 'Copyright email thread changed; retry staff approval', {
+    cause,
+    code: COPYRIGHT_EMAIL_THREAD_CHANGED,
+  })
 }
 
 /** An association or decision raced another legal update. */
