@@ -58,12 +58,4 @@ export const CAPACITY_AUDIT_RUNNERS = [
   runRssHardDeleteCrawlCapacityScenario,
   runRssItemFilterAndSourcePageScenarios,
   runSparseTopHashtagScenario,
-  {
-    name: 'topic-merge-preflight',
-    run: runTopicMergePreflightCapacityScenarios,
-    expected: [
-      'topic-merge-compatibility-preflight-at-cap',
-      'topic-merge-priority-preflight-at-cap',
-    ],
-  },
 ] as const

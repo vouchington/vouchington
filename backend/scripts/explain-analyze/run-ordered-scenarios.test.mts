@@ -50,6 +50,7 @@ describe('domain shard layout', () => {
   it('gives each domain a nonempty runner list and lets it run alone', () => {
     for (const [domain, runners] of Object.entries(EXPLAIN_DOMAINS)) {
       expect(runners.length).toBeGreaterThan(0)
+      for (const runner of runners) expect(runner).toBeTypeOf('function')
       expect(parseExplainDomain(domain)).toBe(domain)
     }
     expect(parseExplainDomain(undefined)).toBeUndefined()
