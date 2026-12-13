@@ -1,3 +1,4 @@
+import { rssFeedEligibilitySql } from './rss-feed-eligibility.mts'
 import { rssFollowSignalEligibilitySql } from './rss-follow-signal-eligibility.mts'
 import { getRecommendedRssFeedsWorkLimit } from './work-limits.mts'
 
@@ -58,8 +59,6 @@ export function collaborativeFeedsCtesSql(): string {
       FROM collaborative_feed_signals signals
       JOIN rss_feeds rf
         ON rf.id = signals.feed_id
-        AND rf.deleted_at IS NULL
-        AND rf.is_enabled = TRUE
-        AND rf.is_discoverable = TRUE
+        AND ${rssFeedEligibilitySql}
     ),`
 }
