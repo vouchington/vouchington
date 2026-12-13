@@ -113,7 +113,7 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     expect(runtimeFilters).toContain('vitest.config.mts')
     expect(runtimeFilters).toContain('package.json')
     expect(runtimeFilters).toContain('pnpm-lock.yaml')
-    expect(storybookJob).toContain('needs: [changes, static-web, plan]')
+    expect(storybookJob).toContain('needs: [changes, static-web, plan, static-analysis]')
     expect(storybookJob).toContain("needs.changes.outputs.trusted-secret-context == 'true' ||")
     expect(storybookJob).toContain("needs.changes.outputs.dependency-bot-test-context == 'true'")
     expect(storybookJob).toContain('uses: ./.github/workflows/storybook.yml')

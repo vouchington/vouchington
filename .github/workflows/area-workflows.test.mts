@@ -29,8 +29,8 @@ const resultGateAction = 'vouchington/vouchington-tooling/.github/actions/ci-req
 // without failing the gate (docs/development/tests.md#live-provider-smoke-checks).
 // The EXPLAIN planner feeds its suite, which falls back to all shards if planning fails.
 const nonBlockingJobs: Record<string, string[]> = {
-  backend: ['test-backend-credentialed', 'explain-shard-selection'],
-  web: ['test-playwright-credentialed'],
+  backend: ['test-backend-credentialed', 'explain-shard-selection', 'static-gate'],
+  web: ['test-playwright-credentialed', 'static-gate'],
 }
 // Producer jobs that prepare test inputs before a suite starts.
 const preparations: Record<string, string[]> = {
@@ -64,7 +64,9 @@ const areas = ['backend', 'cloudflare-worker', 'lambdas', 'static', 'tooling', '
     const other = area === 'web' ? 'backend' : 'web'
     const otherJobs = new Set([other, ...(nonBlockingJobs[other] ?? []), ...needsOf(jobs[other]!)])
     workflow.jobs = Object.fromEntries(
-      Object.entries(jobs).filter(([id]) => id === 'changes' || !otherJobs.has(id)),
+      Object.entries(jobs).filter(
+        ([id]) => ['changes', 'static-analysis'].includes(id) || !otherJobs.has(id),
+      ),
     )
   }
   return { area, caller: nightly.jobs?.[area], fullWorkflow, workflow }
@@ -185,7 +187,12 @@ describe('area workflows', () => {
       ...(!mainTestsAreas.has(area) ? ['workflow_call'] : []),
       'workflow_dispatch',
     ])
-    expect(workflow.on?.pull_request).toEqual({ types: ['opened', 'synchronize', 'reopened'] })
+    // Static runs on pull requests from backend-web.yml (backend-web-static-first.test.mts).
+    const pullRequest =
+      area === 'static'
+        ? { branches: ['never-a-base-branch'] }
+        : { types: ['opened', 'synchronize', 'reopened'] }
+    expect(workflow.on?.pull_request).toEqual(pullRequest)
     expect(workflow.on?.merge_group).toEqual({ types: ['checks_requested'] })
     expect(workflow.permissions).toEqual({})
   })
@@ -227,6 +234,8 @@ describe('area workflows', () => {
           'plan',
           'coverage',
           'web-coverage',
+          'static-analysis',
+          'static-gate',
           ...staticJobs,
           ...preparationJobs,
         ].includes(id),
@@ -241,6 +250,7 @@ describe('area workflows', () => {
         waitsOnSelectionAndSetupOnly: needs.every(
           need =>
             ['changes', 'plan'].includes(need) ||
+            need === 'static-analysis' ||
             (staticJobs.includes(need) && (!parallel || staticGatedImageJobs.has(id))) ||
             preparationJobs.includes(need),
         ),
@@ -267,17 +277,6 @@ describe('area workflows', () => {
     expect(suites.map(suiteShape)).toEqual(
       suites.map(id => ({ id, waitsOnSelectionAndSetupOnly: true, gated: true })),
     )
-  })
-
-  // no-mistakes' tsconfig-gate-coverage counts the repository typechecks only through a root that
-  // reaches them provably, and a `needs:` on the reusable changes job defeats that.
-  it('calls static analysis with no needs and no if', () => {
-    const jobs = areas.find(({ area }) => area === 'static')!.workflow.jobs ?? {}
-    const analysis = jobs['static-code-analysis']!
-
-    expect(analysis.uses).toBe('./.github/workflows/static-code-analysis.yml')
-    expect(needsOf(analysis)).toEqual([])
-    expect(analysis.if).toBeUndefined()
   })
 
   // The gate is the required check: named after the area, always running, and fed every job

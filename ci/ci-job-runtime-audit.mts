@@ -11,9 +11,7 @@ import {
 export const vouchingtonRuntimeAuditOptions: Omit<RuntimeAuditOptions, 'repository'> = {
   branch: 'main',
   workflows: [
-    { name: 'Static', event: 'pull_request' },
-    { name: 'Backend', event: 'pull_request' },
-    { name: 'Web', event: 'pull_request' },
+    { name: 'Backend and Web', event: 'pull_request' },
     { name: 'Cloudflare Worker', event: 'pull_request' },
     { name: 'Lambdas', event: 'pull_request' },
     { name: 'Tooling', event: 'pull_request' },

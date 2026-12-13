@@ -67,7 +67,12 @@ describe('EXPLAIN change selection and required result', () => {
     const backend = readWorkflow('backend-web')
     const caller = backend.jobs['test-explain-analyze']!
     expect(backend.on).toHaveProperty(event)
-    expect(caller.needs).toEqual(['changes', 'prepare-postgres', 'explain-shard-selection'])
+    expect(caller.needs).toEqual([
+      'changes',
+      'prepare-postgres',
+      'explain-shard-selection',
+      'static-analysis',
+    ])
     expect(caller.if).toContain("needs.prepare-postgres.result == 'skipped'")
     expect(caller.with?.selected_shards).toBe('${{ needs.explain-shard-selection.outputs.shards }}')
     for (const reason of [
