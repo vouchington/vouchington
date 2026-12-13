@@ -1,8 +1,24 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import '@/test-helpers/i18n/mock-json-messages'
+import PrivacyPage from '@/app/(my)/my/privacy/page'
+import { getMyEvalKeys } from '@/lib/api/server/api-keys'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PrivacyForm } from '../privacy-form'
 import { updateMyUser } from '@/lib/api/client/users'
 import type { User } from '@/types/user'
+
+const refresh = vi.hoisted(() => vi.fn<() => void>())
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  useRouter: () => ({ refresh }) as ReturnType<typeof import('next/navigation').useRouter>,
+}))
+vi.mock(import('@/lib/auth/get-current-user'), () => ({
+  getCurrentUser: vi.fn<typeof getCurrentUser>(),
+}))
+vi.mock(import('@/lib/api/server/api-keys'), () => ({
+  getMyEvalKeys: vi.fn<typeof getMyEvalKeys>(),
+}))
 
 const defaultUser = { id: 'user-1' } as User
 
@@ -82,6 +98,22 @@ describe('PrivacyForm', () => {
     vi.mocked(updateMyUser).mockResolvedValue({
       user: { account_type: null, id: 'user-1', roles: [] },
     })
+  })
+
+  it('keeps privacy updates usable and offers retry after the optional key read fails', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(defaultUser)
+    vi.mocked(getMyEvalKeys).mockRejectedValueOnce(new Error('offline'))
+    const page = await PrivacyPage()
+    await act(async () => {
+      render(page)
+    })
+    const retry = await screen.findByRole('button', { name: /Couldn’t load personal eval keys/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Change follows visibility' }))
+    await waitFor(() =>
+      expect(updateMyUser).toHaveBeenCalledWith('user-1', { follows_visibility: 'nobody' }),
+    )
+    fireEvent.click(retry)
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('updates string privacy settings for the current user', async () => {

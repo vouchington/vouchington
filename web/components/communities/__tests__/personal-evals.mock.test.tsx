@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { captureException } from '@sentry/nextjs'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -112,7 +113,7 @@ describe('Personal evals', () => {
     const preview = await screen.findByText('Mentions dogs · A cat')
     expect(preview).toHaveAttribute('lang', '')
     expect(preview).toHaveAttribute('dir', 'auto')
-    expect(screen.getByText(/2 passed/)).toBeVisible()
+    expect(screen.getByText(/Passed: 2/)).toBeVisible()
     get.mockRejectedValueOnce(new Error('offline'))
     await click('Run suite aaaaaaaaaaaa')
     expect(await screen.findByText('Eval queued.')).toBeVisible()
@@ -134,6 +135,19 @@ describe('Personal evals', () => {
     expect(reports[0]?.[0]).toMatchObject({ message: 'Personal eval action failed' })
     expect(JSON.stringify(reports)).not.toContain('sensitive')
     expect(get).toHaveBeenCalledTimes(1)
+  })
+  it('distinguishes unavailable validation without reporting the submitted credential', async () => {
+    put.mockRejectedValueOnce(new ApiError('sensitive', 503))
+    render(<PersonalEvals slug='books' />)
+    await click('Personal eval keys')
+    const input = await screen.findByLabelText('API key')
+    await waitFor(() => expect(input).toBeEnabled())
+    fireEvent.change(input, { target: { value: 'sensitive' } })
+    await click('Save key')
+    expect(await screen.findByText(/Service temporarily unavailable/)).toBeVisible()
+    expect(screen.queryByText(/Check your key|sensitive/)).toBeNull()
+    expect(JSON.stringify(vi.mocked(captureException).mock.calls)).not.toContain('sensitive')
+    expect(input).toHaveValue('')
   })
   it('clears a rejected credential and keeps it out of notices and reports', async () => {
     put.mockRejectedValueOnce(new Error('test-credential'))

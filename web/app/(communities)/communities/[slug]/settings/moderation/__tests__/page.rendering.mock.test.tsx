@@ -73,28 +73,34 @@ describe('CommunityModerationPage rendering', () => {
     expect(screen.getByTestId('modmail-inbox')).toHaveTextContent('modmail-inbox:1')
   })
 
-  it('shows the classifier slot in Automod when the API enables it', async () => {
-    mockGetCurrentUser.mockResolvedValue(makeUser())
-    mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
-    mockGetCommunityClassifierSlot.mockResolvedValueOnce({
-      classifier_slot: {
-        active: false,
-        owned: false,
-        limit: 2,
-        used: 1,
-        can_claim: true,
-        can_release: false,
-        can_move: true,
-        blocked_reason: null,
-        move_sources: [{ slug: 'music', name: 'Music' }],
-      },
-    })
-    render(await CommunityModerationPage({ params: Promise.resolve({ slug: 'test-community' }) }))
-    expect(screen.getByRole('heading', { name: 'Classifier slot' })).toBeVisible()
-    expect(screen.getByText('Your slots in use: 1 of 2')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Use a slot' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Move slot here from music' })).toBeEnabled()
-  })
+  it.each([true, false, undefined])(
+    'shows the classifier slot and gates personal evals with flag %s',
+    async enabled => {
+      mockGetCurrentUser.mockResolvedValue(makeUser())
+      mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
+      mockGetCommunityClassifierSlot.mockResolvedValueOnce({
+        ...(enabled === undefined ? {} : { personal_evals_enabled: enabled }),
+        classifier_slot: {
+          active: false,
+          owned: false,
+          limit: 2,
+          used: 1,
+          can_claim: true,
+          can_release: false,
+          can_move: true,
+          blocked_reason: null,
+          move_sources: [{ slug: 'music', name: 'Music' }],
+        },
+      })
+      render(await CommunityModerationPage({ params: Promise.resolve({ slug: 'test-community' }) }))
+      expect(screen.getByRole('heading', { name: 'Classifier slot' })).toBeVisible()
+      const personal = screen.queryByRole('button', { name: 'Personal eval keys' })
+      expect(personal !== null).toBe(enabled === true)
+      expect(screen.getByText('Your slots in use: 1 of 2')).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Use a slot' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Move slot here from music' })).toBeEnabled()
+    },
+  )
 
   it('keeps the other moderation tools available if the classifier slot cannot load', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())

@@ -44,10 +44,13 @@ export function PersonalEvals({ slug }: { slug: string }) {
       try {
         await action()
       } catch (err) {
-        const fallback = t('extracted.communities.personalEvals.failed')
         // Never forward a transport exception that may carry the submitted form.
         const safe = isExpectedApiError(err) ? err : new Error('Personal eval action failed')
         const status = err instanceof ApiError ? err.status : undefined
+        const fallback =
+          status === 503
+            ? t('extracted.communities.personalEvals.unavailable')
+            : t('extracted.communities.personalEvals.failed')
         setNotice(onError(safe, { fallback, extra: { status } }))
         return
       }
@@ -145,15 +148,10 @@ export function PersonalEvals({ slug }: { slug: string }) {
                 </Button>
                 {options.sets.map(set => (
                   <div key={set.id}>
-                    <SuitePreview preview={set.preview} />
-                    {model !== set.production && (
-                      <p>
-                        {t('extracted.communities.personalEvals.warning', {
-                          model,
-                          production: set.production,
-                        })}
-                      </p>
-                    )}
+                    <SuitePreview
+                      suite={set}
+                      model={model}
+                    />
                     <Button
                       disabled={busy}
                       onClick={() =>

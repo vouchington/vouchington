@@ -36,14 +36,31 @@ export function PersonalEvalResults({ runs }: { runs: PersonalOptions['runs'] })
   )
 }
 
-export function SuitePreview({ preview }: { preview: string | null }) {
+export function SuitePreview({
+  suite,
+  model,
+}: {
+  suite: PersonalOptions['sets'][number]
+  model: string | undefined
+}) {
+  const t = useTranslations()
   return (
-    <p
-      className='whitespace-pre-wrap wrap-anywhere'
-      lang=''
-      dir='auto'
-    >
-      {preview}
-    </p>
+    <>
+      <p
+        className='whitespace-pre-wrap wrap-anywhere'
+        lang=''
+        dir='auto'
+      >
+        {suite.preview}
+      </p>
+      {model !== suite.production && (
+        <p>
+          {t('extracted.communities.personalEvals.warning', {
+            model,
+            production: suite.production,
+          })}
+        </p>
+      )}
+    </>
   )
 }

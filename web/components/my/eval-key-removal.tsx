@@ -1,10 +1,32 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { use, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { removeEvalKey, type PersonalOptions } from '@/lib/api/client/personal-evals'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError, { onSuccess } from '@/lib/on-error'
+
+export function EvalKeySettings({
+  keysPromise,
+}: {
+  keysPromise: Promise<PersonalOptions['keys'] | null>
+}) {
+  const t = useTranslations()
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const keys = use(keysPromise)
+  if (keys) return <EvalKeyRemoval initialKeys={keys} />
+  return (
+    <Button
+      variant='outline'
+      disabled={pending}
+      onClick={() => start(() => router.refresh())}
+    >
+      {t('extracted.communities.personalEvals.retryKeys')}
+    </Button>
+  )
+}
 
 export function EvalKeyRemoval({ initialKeys }: { initialKeys: PersonalOptions['keys'] }) {
   const t = useTranslations()
