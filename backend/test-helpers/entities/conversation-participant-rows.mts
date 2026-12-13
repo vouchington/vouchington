@@ -1,6 +1,15 @@
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
+export async function getTestParticipantUserIdsBySlot(conversationId: string): Promise<string[]> {
+  const { rows } = await write<{ user_id: string }>(sql`/* getTestParticipantUserIdsBySlot */
+    SELECT user_id FROM conversation_participants
+    WHERE conversation_id = ${conversationId}
+    ORDER BY participant_slot
+  `)
+  return rows.map(row => row.user_id)
+}
+
 export async function getTestConversationParticipantId(
   conversationId: string,
   userId: string,
