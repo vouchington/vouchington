@@ -1,10 +1,6 @@
-import {
-  type ExplainPlanCacheMode,
-  type ExplainResult,
-  hasLaunchedParallelWorkers,
-} from '@vouchington/explain-plan'
+import { type ExplainResult, hasLaunchedParallelWorkers } from '@vouchington/explain-plan'
 import { createHash } from 'node:crypto'
-import { write, type TransactionQuery } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { explainAnalyze } from '@voucha/test-helpers/explain-analyze'
 import { assertAnalyzablePlan, assertRequiredPlanShape } from './plan-gates.mts'
 import { reportPlanAdvisory } from './plan-advisory.mts'
@@ -16,26 +12,8 @@ import {
   type SeqScanBaseline,
 } from './seq-scan-baseline.mts'
 import { probeSeqScanAlternative } from './capture-scan-probes.mts'
+import type { Capture } from './capture-input.mts'
 import { repeatedResults } from './capture-results.mts'
-
-export type BeforeExplain = (input: {
-  text: string
-  values: readonly unknown[]
-  planCacheMode: ExplainPlanCacheMode
-}) => Promise<void>
-
-export type Capture = {
-  name: string
-  text: string
-  values: readonly unknown[]
-  scenarioId: string
-  beforeExplain?: BeforeExplain
-  captureIndex: number
-  planCacheMode: ExplainPlanCacheMode
-  localSettings?: Readonly<Record<string, string>>
-  setupSql?: string
-  transaction?: TransactionQuery
-}
 
 const seedPlanDiagnosticScenarios = new Set([
   'recommended-topics',

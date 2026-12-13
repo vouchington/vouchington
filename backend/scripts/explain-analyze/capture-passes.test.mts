@@ -1,5 +1,6 @@
-import { userScanProbe } from '@voucha/test-helpers'
-import { withScanProbeUsers } from './scan-probe-fixture.mts'
+import { resolveDatabaseConnectionString } from '@data-stores/psql/connection-string-env'
+import { userScanProbe, withScanProbeUsers } from '@voucha/test-helpers'
+import { isLocalPostgresUrl } from '../local-database-url.mts'
 import { describe, expect, it, vi } from 'vitest'
 
 /**
@@ -34,7 +35,9 @@ describe('EXPLAIN sequential scan probes', () => {
   async function captureUsers(path: keyof typeof userScanProbe) {
     const { capturePlan } = await import('./capture-passes.mts')
     const scenarioId = 'capture-users-test'
-    return withScanProbeUsers((transaction, id) =>
+    const source = new URL(resolveDatabaseConnectionString())
+    if (!isLocalPostgresUrl(source)) throw new Error('Scan probes require local PostgreSQL')
+    return withScanProbeUsers(source, (transaction, id) =>
       capturePlan(
         {
           name: `${path}-users`,

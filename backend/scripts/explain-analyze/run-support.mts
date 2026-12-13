@@ -30,7 +30,8 @@ import { writePairedResults } from './paired-results.mts'
 import { fixtureTransaction } from './run-scenarios/rollback-fixture.mts'
 import { withScenarioSavepoint } from './run-scenarios/rollback-capture.mts'
 import { results, repeatedResults, completedScenarioIds } from './capture-results.mts'
-import { captureScenarioTwice, reportResampling, type BeforeExplain } from './capture-passes.mts'
+import type { BeforeExplain } from './capture-input.mts'
+import { captureScenarioTwice, reportResampling } from './capture-passes.mts'
 
 export const SEED_PREFIX = '019e0000'
 export const OUTPUT_DIR = join(import.meta.dirname, 'output')

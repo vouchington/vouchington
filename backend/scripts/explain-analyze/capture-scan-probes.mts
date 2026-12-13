@@ -4,7 +4,7 @@ import {
   getLargeTableSeqScanRelations,
 } from '@vouchington/explain-plan'
 import { explainProbe } from '@voucha/test-helpers/explain-analyze'
-import type { Capture } from './capture-passes.mts'
+import type { Capture } from './capture-input.mts'
 import { getSelectiveScanRelations } from './excessive-plan-work.mts'
 import { PLAN_ANALYSIS_OPTIONS } from './plan-analysis-options.mts'
 import type { SeqScanBaseline } from './seq-scan-baseline.mts'
