@@ -37,9 +37,43 @@ function constrainsKeys(condition: unknown, keys: readonly string[]): boolean {
 export function assertBoundedIndexRead(
   result: ExplainResult,
   nodes: readonly PlanNode[],
-  { relation, index, alternateIndex, keys, page, mergedPage, deleteByUuidPage }: BoundedIndexRead,
+  expectation: BoundedIndexRead,
 ): void {
+  const { relation, index, alternateIndex, keys, page, mergedPage, deleteByUuidPage } = expectation
   const reads = nodes.filter(node => baseRelationName(node) === relation)
+  if (expectation.cutoffPage) {
+    const { cutoffPage } = expectation
+    const [root, lock] = nodes
+    const [scan] = reads
+    const locked = cutoffPage === 'locked'
+    const condition = scan?.['Index Cond']
+    // Normalize the timestamp and UUID literals in custom plans and binds in generic plans.
+    const normalized =
+      typeof condition === 'string'
+        ? condition.replace(/'[^']*'::(?:timestamp with time zone|uuid)|\$\d+/gu, '?')
+        : ''
+    const cutoff = `(${keys[0]} ${locked ? '<' : '<='} ?)`
+    const expected =
+      cutoffPage === 'continuation'
+        ? `(${cutoff} AND (ROW(${keys.join(', ')}) > ROW(?, ?)))`
+        : cutoff
+    if (
+      reads.length !== 1 ||
+      nodes.length !== (locked ? 3 : 2) ||
+      scan?.['Parent Relationship'] !== 'Outer' ||
+      (locked && lock?.['Parent Relationship'] !== 'Outer') ||
+      root?.['Node Type'] !== 'Limit' ||
+      (locked && lock?.['Node Type'] !== 'LockRows') ||
+      (scan?.['Node Type'] !== 'Index Scan' && scan?.['Node Type'] !== 'Index Only Scan') ||
+      !planNodeUsesIndex(scan, index) ||
+      scan.Filter !== undefined ||
+      normalized !== expected
+    )
+      throw new Error(
+        `${result.name} needs a limited ${cutoffPage} seek through ${index} with ${expected}`,
+      )
+    return
+  }
   if (deleteByUuidPage) {
     // A sibling statement in the same capture must not read this relation either.
     if (!result.query_text.includes(deleteByUuidPage) && reads.length === 0) return

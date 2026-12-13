@@ -138,3 +138,60 @@ describe('retention child deletes', () => {
     expect(() => gatedRelationReads(capture(scenario, scan))).toThrow(primary)
   })
 })
+
+describe('Hacker News totals pages', () => {
+  const table = 'url_hacker_news_totals'
+  const lookup = 'idx_url_hacker_news_totals__looked_up_at__url_id'
+  const scan = {
+    'Node Type': 'Index Scan',
+    'Relation Name': table,
+    'Parent Relationship': 'Outer',
+    'Index Name': lookup,
+    'Actual Rows': 2,
+    'Actual Loops': 1,
+  }
+  function register(id: string, cutoffPage: 'locked' | 'continuation') {
+    registerScenarioContract(id, {
+      expectations: [
+        { kind: 'maxProcessedRows', relation: table, max: 2 },
+        {
+          kind: 'boundedIndexRead',
+          relation: table,
+          index: lookup,
+          keys: ['looked_up_at', 'url_id'],
+          cutoffPage,
+        },
+      ],
+    })
+  }
+
+  it('requires both cursor columns in the range, including on an exhausted page', () => {
+    const id = 'hacker-news-readmission-mostly-fresh-exhausted'
+    register(id, 'continuation')
+    const condition = '((looked_up_at <= $1) AND (ROW(looked_up_at, url_id) > ROW($2, $3)))'
+    const seek = { ...scan, 'Index Cond': condition, 'Actual Rows': 0 }
+    expect(gatedRelationReads(capture(id, seek))).toEqual([])
+    expect(() =>
+      gatedRelationReads(capture(id, { ...seek, 'Index Cond': '(looked_up_at <= $1)' })),
+    ).toThrow(lookup)
+    expect(() => gatedRelationReads(capture(id, { ...seek, 'Index Name': 'other' }))).toThrow(
+      lookup,
+    )
+  })
+
+  it('allows only the lock step between the limit and an unfiltered expiry seek', () => {
+    const id = 'hacker-news-retention-page'
+    register(id, 'locked')
+    const expiry = {
+      ...scan,
+      'Index Cond': "(looked_up_at < '2026-01-01'::timestamp with time zone)",
+    }
+    const locked = { 'Node Type': 'LockRows', 'Parent Relationship': 'Outer', Plans: [expiry] }
+    expect(gatedRelationReads(capture(id, locked))).toEqual([])
+    expect(() => gatedRelationReads(capture(id, { ...locked, 'Node Type': 'Sort' }))).toThrow(
+      lookup,
+    )
+    const filtered = { ...locked, Plans: [{ ...expiry, Filter: 'url_id = ANY ($3)' }] }
+    expect(() => gatedRelationReads(capture(id, filtered))).toThrow(lookup)
+  })
+})

@@ -26,6 +26,13 @@ export async function runHackerNewsRetentionScenario(): Promise<void> {
         indexes: ['idx_url_hacker_news_totals__looked_up_at__url_id'],
         noSort: true,
       },
+      {
+        kind: 'boundedIndexRead',
+        relation: 'url_hacker_news_totals',
+        index: 'idx_url_hacker_news_totals__looked_up_at__url_id',
+        keys: ['looked_up_at', 'url_id'],
+        cutoffPage: 'locked',
+      },
       { kind: 'maxProcessedRows', relation: 'url_hacker_news_totals', max: batchSize },
     ],
     seededRows: { url_hacker_news_totals: 20_000 },
