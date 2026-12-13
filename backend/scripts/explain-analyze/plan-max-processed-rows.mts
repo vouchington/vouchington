@@ -43,17 +43,20 @@ export function assertRequiredQueryNames(
 ): void {
   for (const expectation of getScenarioContract(scenario).expectations) {
     if (expectation.kind !== 'boundedIndexRead' || !expectation.deleteByUuidPage) continue
-    const name = expectation.deleteByUuidPage
-    for (const mode of modes) {
-      if (
-        !results.some(
-          result =>
-            result.scenario_id === scenario &&
-            (result.plan_cache_mode ?? 'auto') === mode &&
-            extractQueryName(result.query_text) === name,
+    const names = [expectation.deleteByUuidPage]
+    if (expectation.lockedPage) names.push(expectation.lockedPage.name)
+    for (const name of names) {
+      for (const mode of modes) {
+        if (
+          !results.some(
+            result =>
+              result.scenario_id === scenario &&
+              (result.plan_cache_mode ?? 'auto') === mode &&
+              extractQueryName(result.query_text) === name,
+          )
         )
-      )
-        throw new Error(`${scenario} did not capture ${name} in ${mode}`)
+          throw new Error(`${scenario} did not capture ${name} in ${mode}`)
+      }
     }
   }
 }

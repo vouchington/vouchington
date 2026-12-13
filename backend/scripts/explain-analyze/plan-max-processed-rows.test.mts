@@ -127,23 +127,35 @@ describe('retention child deletes', () => {
     })
   })
 
-  it('requires each exact delete name in the current capture', () => {
+  it('requires the selector and each exact delete name per capture and plan mode', () => {
     const comments = captureCommentRetentionDelete()
     const stories = { ...comments, query_text: '/* deleteExpiredHackerNewsStories */' }
     const totals = { ...comments, query_text: '/* deleteExpiredHackerNewsTotals */' }
+    const selector = { ...comments, query_text: `/* ${hackerNewsTotalsDelete.lockedPage.name} */` }
     const renamed = { ...stories, query_text: '/* deleteExpiredHackerNewsStoriesBackup */' }
-    expect(() => assertRequiredQueryNames(scenario, [totals, comments, renamed], ['auto'])).toThrow(
-      'deleteExpiredHackerNewsStories',
-    )
-    expect(() => assertRequiredQueryNames(scenario, [totals, stories], ['auto'])).toThrow(query)
-    expect(() => assertRequiredQueryNames(scenario, [comments, stories], ['auto'])).toThrow(
-      'deleteExpiredHackerNewsTotals',
-    )
-    const complete = [comments, stories, totals]
-    expect(() => assertRequiredQueryNames(scenario, complete, ['auto'])).not.toThrow()
     expect(() =>
-      assertRequiredQueryNames(scenario, complete, ['auto', 'force_generic_plan']),
-    ).toThrow('force_generic_plan')
+      assertRequiredQueryNames(scenario, [selector, totals, comments, renamed], ['auto']),
+    ).toThrow('deleteExpiredHackerNewsStories')
+    expect(() => assertRequiredQueryNames(scenario, [selector, totals, stories], ['auto'])).toThrow(
+      query,
+    )
+    expect(() =>
+      assertRequiredQueryNames(scenario, [selector, comments, stories], ['auto']),
+    ).toThrow('deleteExpiredHackerNewsTotals')
+    const deletes = [comments, stories, totals]
+    const complete = [selector, ...deletes]
+    expect(() => assertRequiredQueryNames(scenario, complete, ['auto'])).not.toThrow()
+    const genericDeletes = deletes.map(result => ({
+      ...result,
+      plan_cache_mode: 'force_generic_plan' as const,
+    }))
+    expect(() =>
+      assertRequiredQueryNames(
+        scenario,
+        [...complete, ...genericDeletes],
+        ['auto', 'force_generic_plan'],
+      ),
+    ).toThrow(`${hackerNewsTotalsDelete.lockedPage.name} in force_generic_plan`)
   })
 
   it.each(['url_hacker_news_stories', table, 'url_hacker_news_totals'])(
