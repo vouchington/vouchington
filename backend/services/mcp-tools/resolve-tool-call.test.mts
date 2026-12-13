@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { ErrorCode } from '@modelcontextprotocol/sdk/types.js'
 import { createTestUser } from '@voucha/test-helpers'
-import { ALL_TOOLS } from '@voucha/mcp/registry/index'
+import { registerTestMcpTools } from '@voucha/test-helpers/mcp-tool-registration'
 import type { Tool } from '@services/openai-agents/tool-types'
 import type { PrivateUser } from '@services/users/types'
 import { callMcpTool } from './call-tool.mts'
@@ -167,8 +167,7 @@ describe('authorizeMcpTool', () => {
   it('refuses a tool without declared scopes for listing and calling', async () => {
     const undeclared = fixtureTool('undeclared_scopes_fixture', {})
     const invoke = vi.spyOn(undeclared, 'function')
-    const mutableTools = ALL_TOOLS as Tool[]
-    mutableTools.push(undeclared)
+    const unregister = registerTestMcpTools(undeclared)
     try {
       const names = listMcpToolsForUser(user, ['mcp.user:read'], USER_MCP_SERVER_CONFIG).map(
         tool => tool.name,
@@ -189,7 +188,7 @@ describe('authorizeMcpTool', () => {
       })
       expect(invoke).not.toHaveBeenCalled()
     } finally {
-      mutableTools.splice(mutableTools.indexOf(undeclared), 1)
+      unregister()
       invoke.mockRestore()
     }
   })

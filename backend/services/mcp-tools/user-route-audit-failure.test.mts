@@ -3,14 +3,14 @@
  * route: a call that cannot be recorded first is refused before it runs, while a lost follow-up
  * tool_error row never fails a finished call. There is no fail-open switch to test.
  */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { readTestMcpCallAuditEvents } from '@voucha/test-helpers/entities/mcp-call-audit'
 import {
   issueTestUserMcpCredential,
   type UserMcpCredentialKind,
 } from '@voucha/test-helpers/mcp-user-credentials'
-import { ALL_TOOLS } from '@voucha/mcp/registry/index'
+import { registerTestMcpTools } from '@voucha/test-helpers/mcp-tool-registration'
 import type { Tool } from '@services/openai-agents/tool-types'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import * as audit from './audit.mts'
@@ -57,18 +57,11 @@ function postUserMcp(token: string, body: object) {
 describe.each<UserMcpCredentialKind>(['oauth', 'api_key'])(
   'POST /api/v1/mcp with an %s credential when the audit log is unavailable',
   kind => {
-    beforeAll(() => {
-      ;(ALL_TOOLS as Tool[]).push(runTool)
-    })
+    beforeAll(() => registerTestMcpTools(runTool))
 
     beforeEach(() => invoked.mockReset())
 
     afterEach(() => vi.restoreAllMocks())
-
-    afterAll(() => {
-      const tools = ALL_TOOLS as Tool[]
-      tools.splice(tools.indexOf(runTool), 1)
-    })
 
     it('refuses the call with 503 and never runs the tool', async () => {
       const { user, token } = await issueTestUserMcpCredential(kind, 'topics:read')

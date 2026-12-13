@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ALL_TOOLS } from '@voucha/mcp/registry/index'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { registerTestMcpTools } from '@voucha/test-helpers/mcp-tool-registration'
 import type { Tool } from '@services/openai-agents/tool-types'
 import type { ToolApiEndpoint } from '@vouchington/mcp-server/types'
 import type { ApiScope } from '@modules/scopes'
@@ -69,14 +69,7 @@ const call = (name: unknown, args?: unknown, id: unknown = 1) => ({
 const plan = (body: unknown) => planMcpCalls(body, admin, SCOPES, ADMIN_MCP_SERVER_CONFIG)
 
 describe('planMcpCalls charges', () => {
-  beforeAll(() => {
-    ;(ALL_TOOLS as Tool[]).push(...FIXTURES)
-  })
-
-  afterAll(() => {
-    const tools = ALL_TOOLS as Tool[]
-    for (const fixture of FIXTURES) tools.splice(tools.indexOf(fixture), 1)
-  })
+  beforeAll(() => registerTestMcpTools(...FIXTURES))
 
   it('charges an allowed call to its REST route under its request id and event row', () => {
     const batch = [

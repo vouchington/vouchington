@@ -14,20 +14,13 @@ import {
   issueTestUserMcpCredential,
   type UserMcpCredentialKind,
 } from '@voucha/test-helpers/mcp-user-credentials'
-import type { UsageSettlement } from '../route-rate-limits/usage-types.mts'
 import * as routeRateLimits from '../route-rate-limits/index.mts'
 import * as audit from './audit.mts'
 
-function trackClosedUsageSettlement(): Promise<void>[] {
-  const settled: Promise<unknown>[] = []
-  const settleUsage = routeRateLimits.settleUsage
-  vi.spyOn(routeRateLimits, 'settleUsage').mockImplementation((settlement: UsageSettlement) => {
-    const result = settleUsage(settlement)
-    settled.push(result)
-    return result
-  })
+function trackClosedUsageSettlement() {
+  const settleUsage = vi.spyOn(routeRateLimits, 'settleUsage')
   const once = ServerResponse.prototype.once
-  const closed: Promise<void>[] = []
+  const onClose = vi.fn<(done: Promise<void>) => void>()
   vi.spyOn(ServerResponse.prototype, 'once').mockImplementation(function (
     this: ServerResponse,
     event: string | symbol,
@@ -35,15 +28,15 @@ function trackClosedUsageSettlement(): Promise<void>[] {
   ) {
     if (event !== 'close') return once.call(this, event, listener)
     const done = Promise.withResolvers<void>()
-    closed.push(done.promise)
+    onClose(done.promise)
     return once.call(this, event, (...args: unknown[]) => {
       listener(...args)
-      void Promise.all(settled)
+      void Promise.all(settleUsage.mock.results.map(result => result.value))
         .then(() => done.resolve())
         .catch(() => done.resolve())
     })
   })
-  return closed
+  return () => Promise.all(onClose.mock.calls.map(([done]) => done))
 }
 
 describe.each<UserMcpCredentialKind>(['oauth', 'api_key'])(
@@ -62,7 +55,7 @@ describe.each<UserMcpCredentialKind>(['oauth', 'api_key'])(
     it('reports the 503 with zero units', async () => {
       const { user, token } = await issueTestUserMcpCredential(kind, 'mcp.user:read')
       vi.spyOn(audit, 'recordMcpCallAudit').mockRejectedValueOnce(new Error('audit storage down'))
-      const closed = trackClosedUsageSettlement()
+      const waitForClose = trackClosedUsageSettlement()
 
       await createRequest()
         .post('/api/v1/mcp')
@@ -70,7 +63,7 @@ describe.each<UserMcpCredentialKind>(['oauth', 'api_key'])(
         .set('Authorization', `Bearer ${token}`)
         .send({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
         .expect(503)
-      await Promise.all(closed)
+      await waitForClose()
 
       const rows = await readApiUsageRows(user.id)
       expect(rows).toHaveLength(1)

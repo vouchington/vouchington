@@ -1363,6 +1363,24 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
+      "files": ["**/backend/services/mcp-tools/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/services/mcp-tools/copyright-audit-*.mts"],
+      "rules": {
+        // Copyright audit identity. Bind dispatch and audit to the same resolved UUID so a later rename cannot redirect the action.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["dispatchArgs", "auditEvent"] }]
+      }
+    },
+    {
+      "files": ["**/backend/test-helpers/mcp-tool-registration*.mts"],
+      "rules": {
+        // Test tool registration. Listing and dispatch read the shared registry, so install fixtures there and remove them by identity during cleanup.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["toolRegistry"] }]
+      }
+    },
+    {
       "files": ["**/backend/services/copyright-notices/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

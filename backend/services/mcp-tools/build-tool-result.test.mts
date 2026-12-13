@@ -12,7 +12,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { ErrorCode } from '@modelcontextprotocol/sdk/types.js'
 import type { Tool } from '@services/openai-agents/tool-types'
 import type { ToolOutputSchema } from '@vouchington/mcp-server/types'
-import { ALL_TOOLS } from '@voucha/mcp/registry/index'
+import { registerTestMcpTools } from '@voucha/test-helpers/mcp-tool-registration'
 import { userMergedReadingGroups } from '@voucha/mcp/registry/user-merged-reading-tools'
 import { userMergedParticipationGroups } from '@voucha/mcp/registry/user-merged-participation-tools'
 import { userMergedAccountGroups } from '@voucha/mcp/registry/user-merged-account-tools'
@@ -100,9 +100,10 @@ async function connect(
 describe('tool-local schema references', () => {
   let client: Client
 
+  beforeAll(() => registerTestMcpTools(fixture))
+
   beforeAll(async () => {
     const user = { ...(await createTestUser()), membership_plan: null }
-    ;(ALL_TOOLS as Tool[]).push(fixture)
     client = new Client({ name: 'voucha-reference-contract-test', version: '1.0.0' })
     await client.connect(
       new StreamableHTTPClientTransport(new URL('http://localhost/api/v1/mcp'), {
@@ -126,13 +127,7 @@ describe('tool-local schema references', () => {
   })
 
   afterAll(async () => {
-    try {
-      await client?.close()
-    } finally {
-      const tools = ALL_TOOLS as Tool[]
-      const index = tools.indexOf(fixture)
-      if (index !== -1) tools.splice(index, 1)
-    }
+    await client?.close()
   })
 
   it('preserves both schemas over an official SDK client round trip', async () => {

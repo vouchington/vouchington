@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { ErrorCode } from '@modelcontextprotocol/sdk/types.js'
 import { createTestUser } from '@voucha/test-helpers'
 import { ALL_TOOLS } from '@voucha/mcp/registry/index'
+import { registerTestMcpTools } from '@voucha/test-helpers/mcp-tool-registration'
 import type { Tool } from '@services/openai-agents/tool-types'
 import type { ApiScope } from '@modules/scopes'
 import type { PrivateUser } from '@services/users/types'
@@ -197,8 +198,7 @@ describe('pro plan gating (synthetic fixture)', () => {
     } as unknown as Tool
     const invoke = vi.spyOn(fixture, 'function')
 
-    const mutableTools = ALL_TOOLS as Tool[]
-    mutableTools.push(fixture)
+    const unregister = registerTestMcpTools(fixture)
     try {
       const plusNames = listMcpToolsForUser(plusUser, ['cards:read'], USER_MCP_SERVER_CONFIG).map(
         tool => tool.name,
@@ -229,8 +229,7 @@ describe('pro plan gating (synthetic fixture)', () => {
       expect(result.content).toBeDefined()
       expect(invoke).toHaveBeenCalledTimes(1)
     } finally {
-      const index = mutableTools.indexOf(fixture)
-      if (index !== -1) mutableTools.splice(index, 1)
+      unregister()
       invoke.mockRestore()
     }
   })

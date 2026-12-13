@@ -9,7 +9,7 @@ import { createTestUser } from '@voucha/test-helpers'
 import { ALL_TOOLS } from '@voucha/mcp/registry/index'
 import type { ToolInvocationContext } from '@services/openai-agents/tool-types'
 import type { PrivateUser } from '@services/users/types'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import {
   McpToolOutputMismatchError,
@@ -35,23 +35,16 @@ function stubToolFunction(
   vi.spyOn(tool, 'function').mockReturnValue(run)
 }
 
-// Every MCP tool declares an output schema, so the text-only path is reached by removing the schema
-// from one tool for the length of a test; `restoreOutputSchemas` puts it back.
-const restoreSchemaCallbacks: Array<() => void> = []
-
+// Exercise the text-only path by removing the output schema for this test.
 function makeTextOnly(toolName = TOOL_NAME) {
   const tool = ALL_TOOLS.find(candidate => candidate.schema.name === toolName)
   if (!tool) throw new Error(`Expected ${toolName} tool`)
   const original = tool.meta
   if (!original?.outputSchema) return
   tool.meta = { ...original, outputSchema: undefined }
-  restoreSchemaCallbacks.push(() => {
+  onTestFinished(() => {
     tool.meta = original
   })
-}
-
-function restoreOutputSchemas() {
-  for (const restore of restoreSchemaCallbacks.splice(0)) restore()
 }
 
 describe('callMcpTool result errors', () => {
@@ -67,7 +60,6 @@ describe('callMcpTool result errors', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
-    restoreOutputSchemas()
   })
 
   const call = () =>
@@ -172,12 +164,8 @@ describe('callMcpTool result errors', () => {
   })
 
   it('passes only the verified MCP invocation context to the returned callable', async () => {
-    const received: ToolInvocationContext[] = []
-    stubToolFunction(async (_args, invocationContext) => {
-      if (invocationContext) received.push(invocationContext)
-      return {}
-    })
-
+    const run = vi.fn<Parameters<typeof stubToolFunction>[0]>().mockResolvedValue({})
+    stubToolFunction(run)
     await callMcpTool(
       TOOL_NAME,
       optionArgs('search'),
@@ -186,7 +174,9 @@ describe('callMcpTool result errors', () => {
       USER_MCP_SERVER_CONFIG,
     )
 
-    expect(received).toEqual([{ credentialOwnerId: user.id, grantedScopes: ['topics:read'] }])
+    expect(run.mock.calls.map(([, context]) => context)).toEqual([
+      { credentialOwnerId: user.id, grantedScopes: ['topics:read'] },
+    ])
   })
 })
 
@@ -202,7 +192,6 @@ describe('callMcpTool structured output', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
-    restoreOutputSchemas()
   })
 
   const page = (pageInfo: Record<string, unknown> = {}) => ({

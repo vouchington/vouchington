@@ -60,7 +60,7 @@ type Actor = {
     | { credential: 'api_key'; apiKeyId: string }
   identity: { oauth_client_id: string | null; api_key_id: string | null }
 }
-const userActors: Actor[] = []
+let userActors: readonly Actor[]
 let adminActor: Actor
 let restoreEnabled: () => void
 
@@ -120,17 +120,19 @@ describe('every current MCP operation: planning, real route charge, and durable 
     routeRateLimitConfig.unsubscribe()
     restoreEnabled = overrideDynamicConfigFieldsForTest(routeRateLimitConfig, { enabled: true })
     if (!isRouteRateLimitEnabled()) throw new Error('Route-limit override did not activate')
-    for (const kind of ['oauth', 'api_key'] as const) {
-      const issued = await issueTestUserMcpCredential(kind, 'topics:read')
-      userActors.push({
-        user: { ...issued.user, membership_plan: 'pro' },
-        credential:
-          kind === 'oauth'
-            ? { credential: 'oauth', oauthClientId: issued.identity.oauth_client_id! }
-            : { credential: 'api_key', apiKeyId: issued.identity.api_key_id! },
-        identity: issued.identity,
-      })
-    }
+    userActors = await Promise.all(
+      (['oauth', 'api_key'] as const).map(async (kind): Promise<Actor> => {
+        const issued = await issueTestUserMcpCredential(kind, 'topics:read')
+        return {
+          user: { ...issued.user, membership_plan: 'pro' },
+          credential:
+            kind === 'oauth'
+              ? { credential: 'oauth', oauthClientId: issued.identity.oauth_client_id! }
+              : { credential: 'api_key', apiKeyId: issued.identity.api_key_id! },
+          identity: issued.identity,
+        }
+      }),
+    )
     const user = await createTestUser({ administrator: true })
     const issued = await issueTestOAuthTokensForClient(user, {
       audience: 'admin',
