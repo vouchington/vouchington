@@ -175,6 +175,10 @@ jobs:
       - uses: ./.github/actions/setup-backend
         id: setup-backend
         timeout-minutes: 5
+        # Restarting a progressing cold install while PostgreSQL restores consumed the
+        # setup budget before postinstall finished. Keep the same 270s total deadline.
+        with:
+          single-install: 'true'
       - name: Hash the seed import graph and fixture files
         id: seed-inputs
         timeout-minutes: 1
