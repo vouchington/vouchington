@@ -1,3 +1,4 @@
+import { moderatorEvalsEnabled } from '@services/classifiers/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
 import { resolvePersonalKey } from '@services/evals/provider-keys'
 import { prepareEvalRequest, evalPilotFailure } from './execution.mts'
@@ -13,7 +14,7 @@ import { reportFailure } from './failures.mts'
 import { armGrades, countGrade, decided, type planRequests } from './rounds.mts'
 
 export type DecisionDependencies = {
-  personalGenerate?: ReturnType<typeof createJsonProvider>['generate']
+  personalGenerate?: typeof import('@modules/model-providers').generateJson<unknown>
   recordUsage?: UsageWriter
   decide?: typeof runEvalDecision
   checkCap?: typeof assertDailySpendCapNotBreached
@@ -66,16 +67,19 @@ export async function scoreDecisions(
             prompt.community_prompt,
           )
           dispatch = async () => {
+            assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
             const key = await resolvePersonalKey(job.requested_by_id, keyId, provider)
             const client = createJsonProvider({ provider, model: arm.model }, key)
             try {
-              return {
-                result: await (deps.personalGenerate ?? client.generate)(request, {
-                  signal: AbortSignal.timeout(
-                    p.pilot ? getEvalConfig().pilotTimeoutSeconds * 1000 : 30_000,
-                  ),
-                }),
+              const options = {
+                signal: AbortSignal.timeout(
+                  p.pilot ? getEvalConfig().pilotTimeoutSeconds * 1000 : 30_000,
+                ),
               }
+              const generated = deps.personalGenerate
+                ? await deps.personalGenerate({ provider, model: arm.model }, request, options)
+                : await client.generate(request, options)
+              return { result: generated }
             } catch (err) {
               // Provider exceptions can contain request headers. Keep only the billing classification.
               return evalPilotFailure(err)

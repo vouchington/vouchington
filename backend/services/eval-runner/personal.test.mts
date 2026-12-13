@@ -1,17 +1,20 @@
+import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
 import { randomBytes } from 'node:crypto'
 import {
+  makeEvalDue,
   restrictEvalSource,
   personalProgress,
 } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { savePersonalKey } from '@services/evals/provider-keys'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { setup } from '@voucha/test-helpers/entities/eval-worker'
+import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { processEvalJob, requestEvalRun } from './index.mts'
 
-async function personal() {
+async function personal(provider: 'gemini' | 'anthropic' | 'openai' = 'gemini') {
   const fixture = await setup(true)
+  onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
   onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
   onTestFinished(() => {
     vi.unstubAllEnvs()
@@ -21,7 +24,7 @@ async function personal() {
     `test:base64url:${randomBytes(32).toString('base64url')}`,
   )
   const key = randomBytes(32).toString('hex')
-  const saved = await savePersonalKey(fixture.id, 'gemini', key, async () => true)
+  const saved = await savePersonalKey(fixture.id, provider, key, async () => true)
   return {
     ...fixture,
     key,
@@ -35,17 +38,44 @@ describe('personal eval admission', () => {
     await restrictEvalSource(caseId, postId, visibility)
     await expect(requestEvalRun(id, run)).rejects.toMatchObject({ status: 403 })
   })
+  it.each(['openai', 'anthropic'] as const)(
+    'bills all three %s attempts as personal usage',
+    async provider => {
+      const { id, run, request, history } = await personal(provider)
+      const job = await requestEvalRun(id, { ...request, attempts: 3, byoKeyId: run.byoKeyId })
+      const bills: string[] = []
+      const deps = {
+        personalGenerate: async () => ({
+          ...response(provider),
+          output: { scores: [{ key: 'a', probability: bills.length === 1 ? 0.1 : 0.9 }] },
+        }),
+        recordUsage: async ({ agentSlug }: { agentSlug: string }) => {
+          bills.push(agentSlug)
+        },
+      }
+      await processEvalJob(job, deps)
+      await makeEvalDue(job)
+      await processEvalJob(job, deps)
+      expect(bills).toEqual(['eval-byo', 'eval-byo', 'eval-byo'])
+      expect((await history()).attempts).toHaveLength(3)
+    },
+  )
   it('keeps provider errors and credentials out of progress and history', async () => {
     const { id, run, key, history } = await personal()
     const job = await requestEvalRun(id, run)
     const progress = await personalProgress(job)
     expect(JSON.stringify(progress)).not.toContain(key)
     const checkCap = vi.fn<() => Promise<null>>(async () => null)
+    const logged = vi.spyOn(console, 'error')
+    onTestFinished(() => {
+      logged.mockRestore()
+    })
     const generate = vi.fn<() => Promise<never>>(async () => {
       throw new Error(key)
     })
     await processEvalJob(job, { personalGenerate: generate, checkCap })
     expect(generate).toHaveBeenCalledTimes(1)
+    expect(logged.mock.calls.flat().map(String).join(' ')).not.toContain(key)
     expect(checkCap).not.toHaveBeenCalled()
     const results = await history()
     expect(JSON.stringify(results)).not.toContain(key)

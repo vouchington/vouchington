@@ -17,6 +17,7 @@ export function getOpenAIClient(userKey?: string): OpenAI {
       organization: null,
       project: null,
       maxRetries: 0,
+      logLevel: 'off',
       fetch: getLongRunningExternalFetch(),
     })
   }

@@ -49994,6 +49994,23 @@
         "type": "object"
       }
     },
+    "POST:/api/v1/communities/:idOrSlug/personal-evals/suites": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "matches": { "type": "boolean" },
+          "rule": { "maxLength": 10000, "minLength": 1, "type": "string" },
+          "text": { "maxLength": 10000, "minLength": 1, "type": "string" }
+        },
+        "required": ["rule", "text", "matches"],
+        "type": "object"
+      },
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
     "POST:/api/v1/communities/:idOrSlug/posts": {
       "body": {
         "additionalProperties": false,

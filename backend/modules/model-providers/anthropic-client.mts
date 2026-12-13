@@ -39,6 +39,7 @@ export function getAnthropicClient(apiKey?: string): Anthropic {
       apiKey,
       authToken: null,
       maxRetries: 0,
+      logLevel: 'off',
       fetch: getLongRunningExternalFetch(),
     })
   }

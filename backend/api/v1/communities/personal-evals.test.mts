@@ -42,6 +42,12 @@ describe('personal eval controls', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
     const response = await request.get(path).expect(200)
     expect(response.body).toMatchObject({ keys: [], sets: [] })
+    await request
+      .post(`${path}/suites`)
+      .send({ rule: 'Mentions dogs', text: 'A dog', matches: true })
+      .expect(200)
+    const updated = await request.get(path).expect(200)
+    expect(updated.body.sets).toHaveLength(1)
     const key = 'invalid credential containing spaces'
     const failure = await request.put(path).send({ provider: 'openai', api_key: key }).expect(400)
     expect(failure.text).not.toContain(key)

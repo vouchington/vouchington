@@ -1,3 +1,4 @@
+import { validatePersonalCredential } from './validate-key.mts'
 import { describe, expect, it, vi } from 'vitest'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { createJsonProvider } from './json-provider.mts'
@@ -10,6 +11,23 @@ const apiOrigin = 'https://generativelanguage.googleapis.com'
 const apiPath = '/v1beta/models/gemini-3.5-flash:generateContent'
 
 describe('Gemini HTTP transport', () => {
+  it('checks personal access with a model lookup and no query credential', async () => {
+    const fixture = createVertexHttpFixture()
+    fixture.agent
+      .get(apiOrigin)
+      .intercept({
+        method: 'GET',
+        path: '/v1beta/models/gemini-3.5-flash',
+        headers: { 'x-goog-api-key': 'personal' },
+      })
+      .reply(200, { name: model })
+    expect(
+      await fixture.run(() =>
+        validatePersonalCredential({ provider: 'gemini', model }, 'personal'),
+      ),
+    ).toBe(true)
+  })
+
   it('sends platform calls to Vertex US with the federated bearer token', async () => {
     const fixture = createVertexHttpFixture()
     fixture.agent

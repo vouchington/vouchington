@@ -1,7 +1,12 @@
 import type { Context } from '@jongleberry/api-server'
 import { moderatorEvalsEnabled } from '@services/classifiers/moderator-evals-config'
 import { loadCommunityWithViewer } from '@services/communities'
-import { personalOptions, startPersonalRun, storeCredential } from '@services/eval-runner/personal'
+import {
+  createPersonalSuite,
+  personalOptions,
+  startPersonalRun,
+  storeCredential,
+} from '@services/eval-runner/personal'
 import { removePersonalKey, type PersonalProvider } from '@services/evals/provider-keys'
 import { authorizeEvalScope } from '@services/evals/authorization'
 import { assertNotSuspended } from '@services/users'
@@ -57,4 +62,16 @@ app.route('/api/v1/communities/:idOrSlug/personal-evals/:keyId').delete(async (c
   })
   await removePersonalKey(user.id, (ctx.params as { keyId: string }).keyId)
   ctx.json({ removed: true })
+})
+
+app.route('/api/v1/communities/:idOrSlug/personal-evals/suites').post(async (ctx: Context) => {
+  const user = await requireAuth(ctx, 'POST:/api/v1/communities/:idOrSlug/personal-evals/suites')
+  assertNotSuspended(user)
+  const community = await scope(ctx, user.id)
+  const body = await parseJsonBody<{ text: string; rule: string; matches: boolean }>(ctx)
+  validateRequestContract(ctx, 'POST:/api/v1/communities/:idOrSlug/personal-evals/suites', {
+    path: ctx.params,
+    body,
+  })
+  ctx.json(await createPersonalSuite(user.id, community, body))
 })

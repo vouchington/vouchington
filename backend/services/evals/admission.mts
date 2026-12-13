@@ -1,4 +1,5 @@
 import type { PlannedCase } from './run-types.mts'
+import { listPersonalKeys, personalModels } from './provider-keys.mts'
 import createHttpError from 'http-errors'
 import { EVAL_SLOT_REQUIRED } from '@modules/on-error/error-codes'
 import { reserveQuota } from './quota.mts'
@@ -73,8 +74,9 @@ export async function requestEvalRun(actor: string, request: Request, enqueue = 
 async function admitEvalRun(actor: string, request: Request, { query }: { query: QueryExecutor }) {
   const { evalSetId, promptVersionIds, pilotCaseId, byoKeyId } = request
   const set = await authorizeEvalSet(actor, evalSetId, query)
-  // #7871 supplies the worker's call-time key resolver. Never persist an unserviceable request.
-  assert(byoKeyId === undefined, 400, 'Personal eval keys unavailable')
+  if(byoKeyId!==undefined) assert(moderatorEvalsEnabled(),404,'Personal eval keys unavailable')
+  const personal = byoKeyId === undefined ? undefined : (await listPersonalKeys(actor,{query})).find(key=>key.id===byoKeyId)
+  assert(byoKeyId === undefined || personal,400,'Eval key unavailable')
   const { maxCases, maxArms, maxAttempts } = getEvalConfig()
   const pilot = pilotCaseId !== undefined
   const planned = pilot ? 1 : request.attempts
@@ -85,14 +87,14 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
   )
   assert(promptVersionIds.length && promptVersionIds.length <= maxArms, 400, 'Invalid arm count')
   const { community_id: communityId } = set
-  const limited = communityId !== null && !set.administrator
-  if (pilot || limited) {
+  const limited = communityId !== null && !set.administrator && !personal
+  if (pilot || limited || personal) {
     assert(promptVersionIds.length === 1 && planned === (pilot ? 1 : 3), 400, 'Invalid eval scope')
   }
   const prompts = await loadPrompts(set.classifier_id, promptVersionIds, query)
-  const { rows } = await query<PlannedCase & { has_questions: boolean }>(
+  const { rows } = await query<PlannedCase & { source_visibility: string; has_questions: boolean }>(
     `/* evalRunnerCases */
-     SELECT c.id, c.priority, c.is_required AS required, jsonb_array_length(c.candidate_snapshot)>0 AS has_questions
+     SELECT c.id, c.source_visibility, c.priority, c.is_required AS required, jsonb_array_length(c.candidate_snapshot)>0 AS has_questions
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
      WHERE c.eval_set_id = $1 AND s.grader_kind = 'classifier'
        AND ($2::uuid IS NULL OR c.id = $2)
@@ -100,7 +102,8 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     [evalSetId, pilotCaseId ?? null, maxCases + 1],
   )
   assert(rows.length && rows.length <= maxCases, 400, 'No eligible eval suite')
-  if (prompts.some(prompt => prompt.provider === 'openai')) {
+  if(personal)assert(rows.every(row=>row.source_visibility==='public'||row.source_visibility==='custom'),403,'Personal keys require public content or custom text')
+  if (prompts.some(prompt => personal ? prompt.prompt.includes('{{candidate}}') : prompt.provider === 'openai')) {
     assert(
       rows.every(row => row.has_questions),
       400,
@@ -119,15 +122,15 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     {
       arms: prompts.map(({ id, provider, model }) => ({
         prompt_version_id: id,
-        provider,
-        model,
-        is_production_equivalent: provider === 'openai',
+        provider:personal?.provider??provider,
+        model:personal?personalModels[personal.provider]:model,
+        is_production_equivalent: !personal && provider === 'openai',
         provider_batch_ids: [],
       })),
       plannedCases: rows.map(({ id, priority, required }) => ({ id, priority, required })),
       planned,
       pilot,
-      keyId: null,
+      keyId: personal?.id??null,
       armIndex: 0,
       round: 1,
       attempts: [],
