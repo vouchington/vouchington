@@ -1,3 +1,4 @@
+import { trackBulkEnqueues } from '@voucha/test-helpers/services/entity-relations/bulk-enqueues'
 import { afterEach, describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { upsertEntityRelation } from './upsert.mts'
 import { softDeleteEntityRelation } from './delete.mts'
@@ -7,7 +8,6 @@ import {
   createTestPost,
   createTestUser,
   readAllQueueJobs,
-  removeEnqueuedJobs,
 } from '@voucha/test-helpers'
 import { backgroundQueue as activitypub } from '@voucha/test-helpers/shared-background-queue'
 import type { DistributeActivityData } from '@queues/activitypub/enqueues/delivery'
@@ -28,16 +28,15 @@ describe('upsertEntityRelation follow-upsert retry idempotency', () => {
     )!
   })
 
-  const pendingEnqueues: Promise<unknown>[] = []
+  let enqueues: ReturnType<typeof trackBulkEnqueues>
 
-  beforeEach(async () => {
-    pendingEnqueues.length = 0
+  beforeEach(() => {
     vi.restoreAllMocks()
-    trackBulkEnqueue(activitypub, pendingEnqueues)
+    enqueues = trackBulkEnqueues()
   })
 
   afterEach(async () => {
-    await removeEnqueuedJobs(pendingEnqueues, 'activitypub.distributeActivity')
+    await enqueues.remove('activitypub.distributeActivity')
     vi.restoreAllMocks()
   })
 
@@ -62,7 +61,7 @@ describe('upsertEntityRelation follow-upsert retry idempotency', () => {
     const followee = await createTestUser()
 
     await upsertEntityRelation(follower, userFollowUserMetadata, follower, [followee])
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const firstJobs = await readAllQueueJobs(activitypub)
     expect(followDistributeJobsFor(firstJobs, follower.id, followee.id)).toHaveLength(1)
     const firstActivityId = (
@@ -73,7 +72,7 @@ describe('upsertEntityRelation follow-upsert retry idempotency', () => {
 
     // Retry the identical upsert while the follow is still active.
     await upsertEntityRelation(follower, userFollowUserMetadata, follower, [followee])
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const jobsAfterRetry = await readAllQueueJobs(activitypub)
     expect(followDistributeJobsFor(jobsAfterRetry, follower.id, followee.id)).toHaveLength(1)
     expect(
@@ -90,7 +89,7 @@ describe('upsertEntityRelation follow-upsert retry idempotency', () => {
     const followee = await createTestUser()
 
     await upsertEntityRelation(follower, userFollowUserMetadata, follower, [followee])
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const initialJobs = await readAllQueueJobs(activitypub)
     const initialActivityId = (
       followDistributeJobsFor(initialJobs, follower.id, followee.id)[0] as {
@@ -98,11 +97,11 @@ describe('upsertEntityRelation follow-upsert retry idempotency', () => {
       }
     ).data.activityId
     await softDeleteEntityRelation(follower, userFollowUserMetadata, follower, [followee])
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
 
     await upsertEntityRelation(follower, userFollowUserMetadata, follower, [followee])
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const jobs = await readAllQueueJobs(activitypub)
     expect(followDistributeJobsFor(jobs, follower.id, followee.id)).toHaveLength(2)
     expect(
@@ -210,19 +209,3 @@ describe('upsertEntityRelation follow-upsert retry idempotency', () => {
     ) as TransactionQuery
   }
 })
-
-function trackBulkEnqueue(
-  queue: { addBulk: (jobs: { name: string; data: unknown }[]) => Promise<unknown> },
-  pending: Promise<unknown>[],
-): void {
-  const addBulk = queue.addBulk
-  vi.spyOn(queue, 'addBulk').mockImplementation(jobs => {
-    const enqueued = addBulk.call(queue, jobs)
-    pending.push(enqueued)
-    return enqueued
-  })
-}
-
-async function settleEnqueues(pending: Promise<unknown>[]): Promise<void> {
-  await Promise.all(pending)
-}

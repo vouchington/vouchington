@@ -1,6 +1,7 @@
+import { trackBulkEnqueues } from '@voucha/test-helpers/services/entity-relations/bulk-enqueues'
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readAllQueueJobs, removeEnqueuedJobs } from '@voucha/test-helpers'
+import { readAllQueueJobs } from '@voucha/test-helpers'
 import {
   backgroundQueue as activitypub,
   backgroundQueue as blueskyFollowPropagation,
@@ -37,23 +38,22 @@ const deletedPair: DeletedFollowPair = {
 }
 
 describe('enqueueUndoFollowSideEffects', () => {
-  const pendingEnqueues: Promise<unknown>[] = []
+  let enqueues: ReturnType<typeof trackBulkEnqueues>
 
-  beforeEach(async () => {
-    pendingEnqueues.length = 0
+  beforeEach(() => {
     vi.restoreAllMocks()
-    trackBulkEnqueue(activitypub, pendingEnqueues)
+    enqueues = trackBulkEnqueues()
   })
 
   afterEach(async () => {
-    await removeEnqueuedJobs(pendingEnqueues, 'activitypub.distributeActivity')
-    await removeEnqueuedJobs(pendingEnqueues, RECONCILE_FOLLOW)
+    await enqueues.remove('activitypub.distributeActivity')
+    await enqueues.remove(RECONCILE_FOLLOW)
     vi.restoreAllMocks()
   })
 
   it('does not enqueue for another relation', async () => {
     await enqueueUndoFollowSideEffects(muteRelation, [deletedPair])
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
 
     expect(await ownedActivityJobs()).toEqual([])
     expect(await ownedReconcileJobs()).toEqual([])
@@ -61,7 +61,7 @@ describe('enqueueUndoFollowSideEffects', () => {
 
   it('does not enqueue for an empty Follow deletion result', async () => {
     await enqueueUndoFollowSideEffects(followRelation, [])
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
 
     expect(await ownedActivityJobs()).toEqual([])
     expect(await ownedReconcileJobs()).toEqual([])
@@ -69,7 +69,7 @@ describe('enqueueUndoFollowSideEffects', () => {
 
   it('enqueues matching ActivityPub UndoFollow and Bluesky reconciliation jobs', async () => {
     await enqueueUndoFollowSideEffects(followRelation, [deletedPair])
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
 
     const activityPubJobs = await ownedActivityJobs()
     expect(activityPubJobs).toHaveLength(1)
@@ -104,20 +104,4 @@ async function ownedActivityJobs(sourceUserId = deletedPair.subjectId) {
   return (await readAllQueueJobs(activitypub)).filter(
     job => (job.data as DistributeActivityData).sourceUserId === sourceUserId,
   )
-}
-
-function trackBulkEnqueue(
-  queue: { addBulk: (jobs: { name: string; data: unknown }[]) => Promise<unknown> },
-  pending: Promise<unknown>[],
-): void {
-  const addBulk = queue.addBulk
-  vi.spyOn(queue, 'addBulk').mockImplementation(jobs => {
-    const enqueued = addBulk.call(queue, jobs)
-    pending.push(enqueued)
-    return enqueued
-  })
-}
-
-async function settleEnqueues(pending: Promise<unknown>[]): Promise<void> {
-  await Promise.all(pending)
 }

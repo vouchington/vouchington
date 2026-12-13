@@ -1381,6 +1381,17 @@
       }
     },
     {
+      "files": ["**/backend/services/entity-relations/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/services/entity-relations/publication-mutation-*.test.mts"],
+      "rules": {
+        // Publisher type test registration. The lock test temporarily adds its unique slug to the shared validation list and removes it in finally.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["PUBLISHER_TYPE_SLUGS"] }]
+      }
+    },
+    {
       "files": ["**/backend/services/copyright-notices/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
