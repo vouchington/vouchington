@@ -69,3 +69,13 @@ a short-lived service-account access token. The application does not use Google 
 default credentials or a Google service-account key.
 
 See the private infrastructure runbook for environment-specific identity setup.
+
+## Duplicate detection
+
+The spam similarity probe has a fixed bound of `LIMIT 10` nearest eligible posts. PostgreSQL
+needs the literal top-k to cost the HNSW walk in generic plans. With a bound parameter it can
+instead sort a primary-key range ([#5983](https://github.com/vouchington/vouchington/issues/5983)).
+
+The separate `spam-detection-work-config.embeddings_similarity_max_scan_tuples` setting controls
+how far the iterative scan can search when author and date filters discard candidates. It defaults
+to 20,000 and accepts up to 40,000. The EXPLAIN row budget uses that ceiling.

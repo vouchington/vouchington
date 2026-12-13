@@ -5,14 +5,15 @@ import sql from 'sql-template-strings'
 import type { SpamSignalResult } from './types.mts'
 import { getSpamDetectionWorkLimit } from './work-limits.mts'
 
-/** Cap on index tuples one similarity probe may visit while filters discard candidates. */
-export const SIMILARITY_MAX_SCAN_TUPLES = 20000
-
-/** Transaction-local pgvector settings the similarity probe applies; the EXPLAIN replay reuses them. */
-export const SIMILARITY_SCAN_SETTINGS = {
-  'hnsw.iterative_scan': 'relaxed_order',
-  'hnsw.max_scan_tuples': String(SIMILARITY_MAX_SCAN_TUPLES),
-} as const
+/** Read once per probe so EXPLAIN can replay the same transaction-local pgvector settings. */
+export function getSimilarityScanSettings() {
+  return {
+    'hnsw.iterative_scan': 'relaxed_order',
+    'hnsw.max_scan_tuples': String(
+      getSpamDetectionWorkLimit('embeddings_similarity_max_scan_tuples'),
+    ),
+  } as const
+}
 
 export async function checkContentHashDuplicate(
   contentSha256: Buffer,
@@ -42,13 +43,14 @@ export async function checkEmbeddingsSimilarity(
 ): Promise<SpamSignalResult> {
   // Best-effort: if embeddings aren't ready, return safe default
   try {
+    const settings = getSimilarityScanSettings()
     const lookbackDays = getSpamDetectionWorkLimit('embeddings_similarity_lookback_days')
     // The id window and the author filters drop rows from an approximate top-k, so the scan keeps
     // walking the index until it has enough survivors (bounded by max_scan_tuples).
     await using transaction = await beginTransaction({ client: readPool })
     await transaction(sql`/* checkEmbeddingsSimilarity settings */
-      SELECT set_config('hnsw.iterative_scan', ${SIMILARITY_SCAN_SETTINGS['hnsw.iterative_scan']}, true),
-             set_config('hnsw.max_scan_tuples', ${SIMILARITY_SCAN_SETTINGS['hnsw.max_scan_tuples']}, true)`)
+      SELECT set_config('hnsw.iterative_scan', ${settings['hnsw.iterative_scan']}, true),
+             set_config('hnsw.max_scan_tuples', ${settings['hnsw.max_scan_tuples']}, true)`)
     const { rows } = await transaction(sql`/* checkEmbeddingsSimilarity */
       -- nearest 10 other-user posts; the threshold decides within them
       SELECT 1
@@ -68,7 +70,7 @@ export async function checkEmbeddingsSimilarity(
           AND p.id != ${postId}
           AND p.created_by_id != ${userId}
         ORDER BY p.gemini_embedding_2_embedding <=> source.embedding
-        LIMIT 10 -- literal: a bound LIMIT hides the top-k from generic plans, which then sort a pkey range instead of walking HNSW
+        LIMIT 10 -- Fixed bound (#5983): a bound LIMIT hides the top-k from generic plans, which then sort a pkey range instead of walking HNSW
       ) nearest
       -- distance form: a zero-vector candidate has NaN distance, which never satisfies <=
       WHERE nearest.distance <= 1 - ${getEmbeddingThreshold('spam_similarity')}::float8

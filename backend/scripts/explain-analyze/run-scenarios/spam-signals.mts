@@ -3,9 +3,9 @@ import { read } from '@data-stores/psql'
 import {
   checkContentHashDuplicate,
   checkEmbeddingsSimilarity,
-  SIMILARITY_MAX_SCAN_TUPLES,
-  SIMILARITY_SCAN_SETTINGS,
+  getSimilarityScanSettings,
 } from '@services/spam-detection/duplicate-signals'
+import { spamDetectionWorkMaxValues } from '@services/spam-detection/work-limits'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { heavyFollowUser, runAndCapture, seedPostId } from '../run-support.mts'
 
@@ -44,8 +44,12 @@ export async function runSpamSignalScenarios(): Promise<void> {
         indexes: ['posts__default_gemini_embedding_2_embedding_idx'],
         queryContains: '/* checkEmbeddingsSimilarity */',
       },
-      // The HNSW scan may visit at most max_scan_tuples index tuples under the replayed settings.
-      { kind: 'maxProcessedRows', relation: 'posts', max: SIMILARITY_MAX_SCAN_TUPLES },
+      // Keep the plan budget fixed even when operators lower the iterative scan setting.
+      {
+        kind: 'maxProcessedRows',
+        relation: 'posts',
+        max: spamDetectionWorkMaxValues.embeddings_similarity_max_scan_tuples,
+      },
     ],
   })
   // seedSemanticPosts gives this fixed source a recent, other-author exact-vector duplicate.
@@ -71,6 +75,6 @@ export async function runSpamSignalScenarios(): Promise<void> {
     },
     undefined,
     'checkEmbeddingsSimilarity',
-    { localSettings: SIMILARITY_SCAN_SETTINGS },
+    { localSettings: getSimilarityScanSettings() },
   )
 }
