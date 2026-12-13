@@ -1,14 +1,13 @@
+import type { ModerationReportEntityType } from '@voucha/types/entities/moderation-case'
 import { read, write } from '@data-stores/psql'
 import { v7 as uuidv7 } from 'uuid'
 import sql from 'sql-template-strings'
 import type { ModerationJudgementAction } from '@ts-shared/utils/moderation-policy'
 import type { ModerationReportReason } from '@ts-shared/utils/moderation-reports'
-import { openOrGetOpenCase } from './_moderation-case-support.mts'
+import { moderationTarget, openOrGetOpenCase } from './_moderation-case-support.mts'
 import { getTestReportJudgementContext } from './_moderation-report-judgement-context.mts'
-import { ENTITY_TYPE_TO_REPORT_FK } from './moderation-report-status.mts'
 // Re-export status helpers so existing test-helper import paths remain stable.
 export {
-  ENTITY_TYPE_TO_REPORT_FK,
   insertTestSystemModerationReport,
   getTestSystemModerationReportStatus,
   getTestModerationReportEscalatedAt,
@@ -17,7 +16,7 @@ export {
 } from './moderation-report-status.mts'
 export async function insertTestModerationReport(options: {
   reporterUserId: string
-  entityType: 'post' | 'comment' | 'user' | 'rss_feed_item' | 'url_hostname'
+  entityType: ModerationReportEntityType
   entityId: string
   reason?: ModerationReportReason
   note?: string
@@ -25,8 +24,7 @@ export async function insertTestModerationReport(options: {
   id?: string
   communityId?: string
 }): Promise<string> {
-  const fkColumn = ENTITY_TYPE_TO_REPORT_FK[options.entityType]
-  if (!fkColumn) throw new Error(`Unknown entity type: ${options.entityType}`)
+  const target = moderationTarget(options.entityType, options.entityId)
   const caseId = await openOrGetOpenCase({
     entityType: options.entityType,
     entityId: options.entityId,
@@ -34,27 +32,16 @@ export async function insertTestModerationReport(options: {
   const reportId =
     options.id ??
     (options.createdAt ? uuidv7({ msecs: options.createdAt.getTime(), seq: 0 }) : undefined)
-  const query = sql`/* insertTestModerationReport */ INSERT INTO moderation_reports (`
-  if (reportId) query.append(sql`id, `)
-  query.append(sql`reporter_user_id, `)
-  query.append(fkColumn)
-  query.append(sql`, case_id, reason, original_reason, community_id, moderation_transparency_community_id, note, created_via)
-    VALUES (
-      `)
-  if (reportId) query.append(sql`${reportId}, `)
-  query.append(sql`
-      ${options.reporterUserId},
-      ${options.entityId}::uuid,
-      ${caseId},
-      ${options.reason ?? 'spam'},
-      ${options.reason ?? 'spam'},
-      ${options.communityId ?? null},
-      ${options.communityId ?? null},
-      ${options.note ?? null},
-      'system'
-    )
-    RETURNING id
-  `)
+  const query = sql`/* insertTestModerationReport */
+    INSERT INTO moderation_reports (
+      id, reporter_user_id, post_id, reported_user_id, hostname_id, rss_feed_item_id,
+      case_id, reason, original_reason, community_id, moderation_transparency_community_id, note, created_via
+    ) VALUES (
+      COALESCE(${reportId ?? null}::uuid, uuidv7()), ${options.reporterUserId},
+      ${target.post}, ${target.user}, ${target.hostname}, ${target.feedItem}, ${caseId},
+      ${options.reason ?? 'spam'}, ${options.reason ?? 'spam'},
+      ${options.communityId ?? null}, ${options.communityId ?? null}, ${options.note ?? null}, 'system'
+    ) RETURNING id`
   const { rows } = await write<{ id: string }>(query)
   return rows[0]!.id
 }
@@ -106,14 +93,13 @@ export async function updateTestModerationReportOriginalReason(
 
 export async function insertTestModerationReportsForTarget(options: {
   reporterUserIds: string[]
-  entityType: 'post' | 'comment' | 'user' | 'rss_feed_item' | 'url_hostname'
+  entityType: ModerationReportEntityType
   entityId: string
   reason?: ModerationReportReason
   createdAt?: Date
 }): Promise<string[]> {
   if (options.reporterUserIds.length === 0) return []
-  const fkColumn = ENTITY_TYPE_TO_REPORT_FK[options.entityType]
-  if (!fkColumn) throw new Error(`Unknown entity type: ${options.entityType}`)
+  const target = moderationTarget(options.entityType, options.entityId)
 
   const caseId = await openOrGetOpenCase({
     entityType: options.entityType,
@@ -123,30 +109,32 @@ export async function insertTestModerationReportsForTarget(options: {
   const reportIds: Array<string | null> = createdAt
     ? options.reporterUserIds.map((_, index) => uuidv7({ msecs: createdAt.getTime(), seq: index }))
     : options.reporterUserIds.map(() => null)
-  const query = sql`/* insertTestModerationReportsForTarget */
-    WITH input(reporter_user_id, report_id, ord) AS (
-      SELECT reporter_user_id, report_id, ord
-      FROM unnest(${options.reporterUserIds}::uuid[], ${reportIds}::uuid[]) WITH ORDINALITY AS input(reporter_user_id, report_id, ord)
-    )
-    INSERT INTO moderation_reports (`
-  if (options.createdAt) query.append(sql`id, `)
-  query.append(sql`reporter_user_id, `)
-  query.append(fkColumn)
-  query.append(sql`, case_id, reason, original_reason, created_via)
-    SELECT `)
-  if (options.createdAt) query.append(sql`report_id, `)
-  query.append(sql`reporter_user_id, ${options.entityId}::uuid, ${caseId}, ${options.reason ?? 'spam'}, ${options.reason ?? 'spam'}, 'system'
-    FROM input
-    ORDER BY ord
-    RETURNING id, reporter_user_id
-  `)
-  const { rows } = await write<{ id: string; reporter_user_id: string }>(query)
+  const { rows } = await write<{ id: string; reporter_user_id: string }>(
+    `/* insertTestModerationReportsForTarget */
+     INSERT INTO moderation_reports (
+       id, reporter_user_id, post_id, reported_user_id, hostname_id, rss_feed_item_id,
+       case_id, reason, original_reason, created_via
+     )
+     SELECT COALESCE(report_id, uuidv7()), reporter_user_id, $3, $4, $5, $6, $7, $8, $8, 'system'
+     FROM unnest($1::uuid[], $2::uuid[]) WITH ORDINALITY AS input(reporter_user_id, report_id, ord)
+     ORDER BY ord RETURNING id, reporter_user_id`,
+    [
+      options.reporterUserIds,
+      reportIds,
+      target.post,
+      target.user,
+      target.hostname,
+      target.feedItem,
+      caseId,
+      options.reason ?? 'spam',
+    ],
+  )
   const idByReporterUserId = new Map(rows.map(row => [row.reporter_user_id, row.id]))
   return options.reporterUserIds.map(reporterUserId => idByReporterUserId.get(reporterUserId)!)
 }
 
 export async function insertTestReportJudgement(options: {
-  entityType: 'post' | 'comment' | 'user' | 'rss_feed_item' | 'url_hostname'
+  entityType: ModerationReportEntityType
   entityId: string
   createdAt?: Date
   triggeringReportId?: string | null
@@ -154,8 +142,7 @@ export async function insertTestReportJudgement(options: {
   publicResponse?: string
   internalResponse?: string
 }): Promise<string> {
-  const fkColumn = ENTITY_TYPE_TO_REPORT_FK[options.entityType]
-  if (!fkColumn) throw new Error(`Unknown entity type: ${options.entityType}`)
+  const target = moderationTarget(options.entityType, options.entityId)
 
   const triggeringReportId =
     options.triggeringReportId === undefined ? null : options.triggeringReportId
@@ -173,15 +160,14 @@ export async function insertTestReportJudgement(options: {
       entityId: options.entityId,
     })
   }
-  const context = await getTestReportJudgementContext(fkColumn, options.entityId)
+  const context = await getTestReportJudgementContext(options.entityType, options.entityId)
   const judgementId = options.createdAt && uuidv7({ msecs: options.createdAt.getTime(), seq: 0 })
-  const query = sql`/* insertTestReportJudgement */ INSERT INTO moderation_report_judgements (id, `
-  query.append(fkColumn)
-  query.append(
-    sql`, case_id, triggering_report_id, recommended_action, public_response, internal_response, model, context_hash, context_report_count, is_context_report_count_capped, context_note_hash, context_max_reason_rank)
+  const query = sql`/* insertTestReportJudgement */ INSERT INTO moderation_report_judgements (
+      id, post_id, reported_user_id, hostname_id, rss_feed_item_id,
+      case_id, triggering_report_id, recommended_action, public_response, internal_response, model, context_hash, context_report_count, is_context_report_count_capped, context_note_hash, context_max_reason_rank)
     VALUES (
       COALESCE(${judgementId || null}::uuid, uuidv7()),
-      ${options.entityId}::uuid,
+      ${target.post}, ${target.user}, ${target.hostname}, ${target.feedItem},
       ${caseId},
       ${triggeringReportId},
       ${options.recommendedAction ?? 'no_action'},
@@ -193,8 +179,7 @@ export async function insertTestReportJudgement(options: {
       ${context.noteHash},
       ${context.maxReasonRank}
     )
-    RETURNING id`,
-  )
+    RETURNING id`
   const { rows } = await write<{ id: string }>(query)
   return rows[0]!.id
 }

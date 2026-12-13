@@ -1,3 +1,5 @@
+import type { ModerationReportEntityType } from '@voucha/types/entities/moderation-case'
+import { moderationTarget } from './_moderation-case-support.mts'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import crypto from 'node:crypto'
@@ -23,12 +25,15 @@ export type TestReportJudgementContext = {
 }
 
 export async function getTestReportJudgementContext(
-  fkColumn: string,
+  entityType: ModerationReportEntityType,
   entityId: string,
 ): Promise<TestReportJudgementContext> {
-  const query = sql`/* getTestReportJudgementContext */ SELECT id, reason, note FROM moderation_reports WHERE `
-  query.append(fkColumn)
-  query.append(sql` = ${entityId}::uuid ORDER BY id DESC LIMIT 1001`)
+  const target = moderationTarget(entityType, entityId)
+  const query = sql`/* getTestReportJudgementContext */
+    SELECT id, reason, note FROM moderation_reports
+    WHERE (post_id = ${target.post} OR reported_user_id = ${target.user}
+        OR hostname_id = ${target.hostname} OR rss_feed_item_id = ${target.feedItem})
+    ORDER BY id DESC LIMIT 1001`
   const { rows } = await read<{ id: string; reason: ModerationReportReason; note: string | null }>(
     query,
   )

@@ -1,26 +1,18 @@
-import { getEntityRelationVoteTableIdentifier } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
 import { write, type QueryOptions } from '@data-stores/psql'
-import { entityRelationMetadatum } from '@voucha/types/entities/entity-relations-metadata'
 import sql from 'sql-template-strings'
 
-const relationTables = new Set(entityRelationMetadatum.map(relation => relation.table_name))
+type PostCategoryVoteState = { votes_score_net: number; user_id: string; score: number }
 
-export async function getTestEntityRelationVoteState(
-  tableName: string,
+export async function getTestPostCategoryVoteState(
   entityRelationId: string,
   options: QueryOptions,
-): Promise<{ votes_score_net: number; user_id: string; score: number } | null> {
-  if (!relationTables.has(tableName)) throw new Error(`Invalid relation table name: ${tableName}`)
-  const query =
-    sql`/* getTestEntityRelationVoteState */ SELECT relation.votes_score_net, vote.user_id, vote.score
-    FROM `
-      .append(tableName)
-      .append(
-        ` relation JOIN ${getEntityRelationVoteTableIdentifier(tableName)} vote ON vote.entity_relation_id = relation.id`,
-      ).append(sql`
-      WHERE relation.id = ${entityRelationId}`)
-  const { rows } = await write<{ votes_score_net: number; user_id: string; score: number }>(
-    query,
+): Promise<PostCategoryVoteState | null> {
+  const { rows } = await write<PostCategoryVoteState>(
+    sql`/* getTestPostCategoryVoteState */
+      SELECT relation.votes_score_net, vote.user_id, vote.score
+      FROM relation__post__category__topic relation
+      JOIN relation__post__category__topic__votes vote ON vote.entity_relation_id = relation.id
+      WHERE relation.id = ${entityRelationId}`,
     options,
   )
   return rows[0] ?? null

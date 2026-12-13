@@ -1,7 +1,6 @@
 import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
-import { getCommunityListItemStorageConfig } from '@voucha/types/entities/community-list-item-storage'
 import type { CommunityListItem, CommunityListItemType } from '@voucha/types/entities/community'
 
 type InsertTestCommunityListItemOptions = QueryOptions & {
@@ -15,14 +14,27 @@ type InsertTestCommunityListItemOptions = QueryOptions & {
 export async function insertTestCommunityListItem(
   options: InsertTestCommunityListItemOptions,
 ): Promise<CommunityListItem> {
-  const { table, entityColumn } = getCommunityListItemStorageConfig(options.itemType)
-
+  const itemType = options.itemType
   const { rows } = await write(
-    `/* insertTestCommunityListItem */
-    INSERT INTO ${table} (community_id, ${entityColumn}, added_by_id, order_index)
-    VALUES ($1, $2, $3, $4)
-    RETURNING id, community_id, ${entityColumn} AS entity_id, order_index, added_by_id, created_at
-    `,
+    itemType === 'topic'
+      ? `/* insertTestCommunityListItem */ INSERT INTO community_list_topics
+          (community_id, topic_id, added_by_id, order_index) VALUES ($1, $2, $3, $4)
+          RETURNING id, community_id, topic_id AS entity_id, order_index, added_by_id, created_at`
+      : itemType === 'rss_feed'
+        ? `/* insertTestCommunityListItem */ INSERT INTO community_list_rss_feeds
+          (community_id, rss_feed_id, added_by_id, order_index) VALUES ($1, $2, $3, $4)
+          RETURNING id, community_id, rss_feed_id AS entity_id, order_index, added_by_id, created_at`
+        : itemType === 'post'
+          ? `/* insertTestCommunityListItem */ INSERT INTO community_list_posts
+          (community_id, post_id, added_by_id, order_index) VALUES ($1, $2, $3, $4)
+          RETURNING id, community_id, post_id AS entity_id, order_index, added_by_id, created_at`
+          : itemType === 'url_hostname'
+            ? `/* insertTestCommunityListItem */ INSERT INTO community_list_url_hostnames
+          (community_id, url_hostname_id, added_by_id, order_index) VALUES ($1, $2, $3, $4)
+          RETURNING id, community_id, url_hostname_id AS entity_id, order_index, added_by_id, created_at`
+            : `/* insertTestCommunityListItem */ INSERT INTO community_list_urls
+          (community_id, url_id, added_by_id, order_index) VALUES ($1, $2, $3, $4)
+          RETURNING id, community_id, url_id AS entity_id, order_index, added_by_id, created_at`,
     [options.communityId, options.entityId, options.addedById ?? null, options.orderIndex ?? 0],
     options,
   )
@@ -62,9 +74,17 @@ export async function insertTestCommunityListPostBatch(options: {
 export async function removeTestCommunityListItem(
   item: Pick<CommunityListItem, 'id' | 'item_type'>,
 ): Promise<void> {
-  const { table } = getCommunityListItemStorageConfig(item.item_type)
+  const itemType = item.item_type
   await write(
-    `/* removeTestCommunityListItem */ UPDATE ${table} SET removed_at = NOW() WHERE id = $1`,
+    itemType === 'topic'
+      ? `/* removeTestCommunityListItem */ UPDATE community_list_topics SET removed_at = NOW() WHERE id = $1`
+      : itemType === 'rss_feed'
+        ? `/* removeTestCommunityListItem */ UPDATE community_list_rss_feeds SET removed_at = NOW() WHERE id = $1`
+        : itemType === 'post'
+          ? `/* removeTestCommunityListItem */ UPDATE community_list_posts SET removed_at = NOW() WHERE id = $1`
+          : itemType === 'url_hostname'
+            ? `/* removeTestCommunityListItem */ UPDATE community_list_url_hostnames SET removed_at = NOW() WHERE id = $1`
+            : `/* removeTestCommunityListItem */ UPDATE community_list_urls SET removed_at = NOW() WHERE id = $1`,
     [item.id],
   )
 }

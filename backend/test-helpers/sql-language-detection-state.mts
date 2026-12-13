@@ -1,5 +1,5 @@
 import { read, write } from '@data-stores/psql'
-import sql, { type SQLStatement } from 'sql-template-strings'
+import sql from 'sql-template-strings'
 
 export async function setUserLanguageDetectionFieldsForTest(
   userId: string,
@@ -32,13 +32,16 @@ export async function setCommunityLanguageDetectionFieldsForTest(
   `)
 }
 
-export type LanguageDetectionEntityTable =
-  | 'posts'
-  | 'communities'
-  | 'crawls'
-  | 'users'
-  | 'topics'
-  | 'rss_feed_items'
+const LANGUAGE_TABLES = {
+  posts: 'posts',
+  communities: 'communities',
+  crawls: 'crawls',
+  users: 'users',
+  topics: 'topics',
+  rss_feed_items: 'rss_feed_items',
+} as const
+
+export type LanguageDetectionEntityTable = keyof typeof LANGUAGE_TABLES
 
 export type LanguageDetectionStateForTest = {
   lingua_rs_detected_language: string | null
@@ -53,7 +56,7 @@ export async function getLanguageDetectionStateForTest(
   const query = sql`/* getLanguageDetectionStateForTest */
     SELECT lingua_rs_detected_language, lingua_rs_input_sha256, lingua_rs_detected_at
     FROM `
-  query.append(sqlTableForLanguageDetection(table))
+  query.append(LANGUAGE_TABLES[table])
   query.append(sql` WHERE id = ${id}`)
   const { rows } = await read<LanguageDetectionStateForTest>(query)
   return rows[0]!
@@ -70,23 +73,6 @@ export async function setRssFeedItemLanguageInputShaForTest(
   `)
 }
 
-function sqlTableForLanguageDetection(table: LanguageDetectionEntityTable): SQLStatement {
-  switch (table) {
-    case 'posts':
-      return sql`posts`
-    case 'communities':
-      return sql`communities`
-    case 'crawls':
-      return sql`crawls`
-    case 'users':
-      return sql`users`
-    case 'topics':
-      return sql`topics`
-    case 'rss_feed_items':
-      return sql`rss_feed_items`
-  }
-}
-
 export type LanguageDetectionResultForTest = LanguageDetectionStateForTest & {
   lingua_rs_content_sha256: Buffer | null
   lingua_rs_results: unknown
@@ -100,7 +86,7 @@ export async function getLanguageDetectionResultForTest(
   const query = sql`/* getLanguageDetectionResultForTest */
     SELECT lingua_rs_detected_language, lingua_rs_content_sha256, lingua_rs_input_sha256,
       lingua_rs_results, lingua_rs_detected_at FROM `
-  query.append(sqlTableForLanguageDetection(table))
+  query.append(LANGUAGE_TABLES[table])
   query.append(sql` WHERE id = ${id}`)
   const { rows } = await read<LanguageDetectionResultForTest>(query)
   if (!rows[0]) throw new Error('Expected owned language detection fixture')
