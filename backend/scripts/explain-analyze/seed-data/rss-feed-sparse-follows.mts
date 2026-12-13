@@ -102,6 +102,33 @@ export async function seedUnmatchedRssAliases(transaction: TransactionQuery): Pr
   )
 }
 
+export async function seedAliasOnlyRssMatch(
+  transaction: TransactionQuery,
+  itemId: string,
+): Promise<void> {
+  // Replace both routes to a shared match only in the overflow transaction.
+  const { rowCount } = await transaction(
+    `/* seedAliasOnlyRssMatch */
+     WITH removed_source AS (
+       DELETE FROM rss_feed_item_sources WHERE rss_feed_item_id = $1 AND rss_feed_id = $2
+       RETURNING rss_feed_item_id
+     ), removed_category AS (
+       DELETE FROM rss_feed_item_categories WHERE rss_feed_item_id = $1 AND topic_id = $3
+       RETURNING rss_feed_item_id
+     ), matched_alias AS (
+       INSERT INTO topic_aliases (topic_id, alias) VALUES ($3, 'rss-overflow-match')
+       RETURNING id
+     )
+     INSERT INTO relation__rss_feed_item__category__topic_alias
+       (subject_id, object_id, created_by_id, votes_score_up)
+     SELECT rss_feed_item_id, matched_alias.id, $4, 1
+     FROM removed_source JOIN removed_category USING (rss_feed_item_id)
+     CROSS JOIN matched_alias`,
+    [itemId, sourceId, followedTopicId, RSS_FEED_SPARSE_VIEWER_ID],
+  )
+  if (rowCount !== 1) throw new Error('Alias overflow requires one shared source and topic match')
+}
+
 export const QUIET_TOPIC_VIEWER_ID = seedUuid(19_990, '01')
 export const QUIET_TOPIC_COUNT = 120
 
