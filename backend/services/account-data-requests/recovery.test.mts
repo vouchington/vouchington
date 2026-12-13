@@ -2,6 +2,8 @@ import { runCleanupBehindTestWrite } from '@voucha/test-helpers/postgres-client-
 import { createTestDataRequestSweepNeighbor } from '@voucha/test-helpers/account-data-request-sweep-neighbor'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
+  beginTransaction,
+  clearTestExportKey,
   completeTestExport,
   getUserDataRequestStatusAndS3KeyForTest,
   createTestUser,
@@ -14,7 +16,7 @@ import { createDataRequest } from './create.mts'
 import { claimRecoverableDataRequests } from './recovery.mts'
 import { dataRequestConfig } from './work-limits.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { markDataRequestProcessing } from './update.mts'
+import { expireDataRequests, markDataRequestProcessing } from './update.mts'
 import { markDataRequestReady, markDataRequestFailed } from './complete.mts'
 
 // Keep fixtures below the shared sweep's default five- and thirty-minute cutoffs.
@@ -89,6 +91,38 @@ describe('account data request recovery', () => {
     expect(await markDataRequestFailed(request.id, staleAttemptId, 'stale failure', true)).toBe(
       false,
     )
+  })
+
+  it('leaves a busy expired key for the next sweep', async () => {
+    const { request, readState, state } = await createTestDataRequestSweepNeighbor('expired')
+    await using holder = await beginTransaction()
+    await clearTestExportKey(holder, request.id)
+    expect(await expireDataRequests(1, [request.id])).toEqual([])
+    await holder.rollback()
+    expect(await readState()).toEqual(state)
+    expect(await expireDataRequests(1, [request.id])).toEqual([state.s3_key])
+  })
+
+  it('stops recovery on a busy deleted-owner page and fails it on the next run', async () => {
+    useShortRecoveryWindows()
+    const user = await createTestUser()
+    const request = await createDataRequest(user.id, user.id)
+    await makeUserDataRequestRecoverableForTest(request.id, 'stale', STALE_AGE_MINUTES)
+    await softDeleteUser(user.id)
+    try {
+      await using holder = await beginTransaction()
+      await completeTestExport(holder, request.id, `${request.id}.zip`)
+      expect(await claimRecoverableDataRequests([request.id], 1)).toEqual({
+        requests: [],
+        hasMore: false,
+      })
+      await holder.rollback()
+      expect((await getUserDataRequestStatusAndS3KeyForTest(request.id))?.status).toBe('processing')
+      await claimRecoverableDataRequests([request.id])
+      expect((await getUserDataRequestStatusAndS3KeyForTest(request.id))?.status).toBe('failed')
+    } finally {
+      await restoreUser(user.id)
+    }
   })
 
   it('preserves an export completed while deleted-owner recovery waits', async () => {

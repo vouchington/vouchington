@@ -1,5 +1,6 @@
+import { runCleanupPage } from '@data-stores/psql/cleanup-page'
 import { getAccountDataRequestsWorkLimit, getDataRequestLimits } from './work-limits.mts'
-import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockUsersForShare } from '@services/user-deletions/active-user-mutation-lock'
 
@@ -14,11 +15,12 @@ export async function claimRecoverableDataRequests(
   batchSize = getDataRequestLimits().batchSize,
   options: { query?: TransactionQuery } = {},
 ): Promise<ClaimedRecoverableDataRequests> {
-  if (options.query) return claimRecoverableDataRequestsOn(options.query, requestIds, batchSize)
-  await using transaction = await beginTransaction()
-  const claimed = await claimRecoverableDataRequestsOn(transaction, requestIds, batchSize)
-  await transaction.commit()
-  return claimed
+  const claimed = await runCleanupPage(
+    query => claimRecoverableDataRequestsOn(query, requestIds, batchSize),
+    options.query,
+  )
+  // Stop the worker's page loop instead of immediately reclaiming the busy page.
+  return claimed ?? { requests: [], hasMore: false }
 }
 
 type ClaimedRecoverableDataRequests = {

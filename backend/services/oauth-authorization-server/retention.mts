@@ -1,4 +1,5 @@
-import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import { runCleanupPage } from '@data-stores/psql/cleanup-page'
+import { write, type TransactionQuery } from '@data-stores/psql'
 import {
   deleteExpiredOAuthRetentionTokens,
   lockExpiredOAuthRetentionFamilies,
@@ -27,12 +28,7 @@ export async function deleteExpiredOAuthAuthorizationServerArtifacts(
   if (!Number.isSafeInteger(maxBatches) || maxBatches < 1)
     throw new RangeError('maxBatches must be a positive safe integer')
   const budget = batchSize * maxBatches
-  if (
-    !Number.isSafeInteger(batchSize) ||
-    batchSize < 1 ||
-    !Number.isSafeInteger(budget) ||
-    budget < 1
-  )
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || !Number.isSafeInteger(budget))
     throw new RangeError('OAuth artifact retention requires a positive safe integer budget')
   const window = { lowerBoundDate: options.lowerBoundDate, now: options.now ?? new Date() }
   const share = Math.floor(budget / OAUTH_RETENTION_DELETE_ORDER.length)
@@ -44,11 +40,9 @@ export async function deleteExpiredOAuthAuthorizationServerArtifacts(
   let phase = 0
   let redistributing = false
   let lastBatchFull = false
-  for (let batch = 0; batch < maxBatches && deleted < budget; batch++) {
-    // oxlint-disable-next-line no-await-in-loop -- one committed transaction per physical batch
-    await using query = await beginTransaction()
+  async function drainBatch(query: TransactionQuery) {
     let remaining = batchSize
-    while (remaining > 0 && deleted < budget) {
+    while (remaining > 0) {
       if (phase === OAUTH_RETENTION_DELETE_ORDER.length) {
         if (redistributing) break
         redistributing = true
@@ -64,15 +58,19 @@ export async function deleteExpiredOAuthAuthorizationServerArtifacts(
       const count = await (table === 'oauth_refresh_token_families'
         ? deleteExpiredFamilyPhaseRows(query, window, limit) // no-mistakes-disable-line query-reached-per-item: this transaction's physical row budget bounds the family phase
         : deleteExpiredRows(query, table, window, limit))
-      deleted += count
       remaining -= count
       if (!redistributing) allowances[phase]! -= count
       // A short positive delete can expose the next refresh-chain root in this transaction.
       // Keep spending this phase's reserved share; only an empty read exhausts the phase.
       if (redistributing || count === 0 || allowances[phase] === 0) phase++
     }
-    // oxlint-disable-next-line no-await-in-loop -- release this batch's locks before the next one
-    await query.commit()
+    return remaining
+  }
+  for (let batch = 0; batch < maxBatches && deleted < budget; batch++) {
+    // oxlint-disable-next-line no-await-in-loop -- only committed pages consume the deletion budget
+    const remaining = await runCleanupPage(drainBatch) // no-mistakes-disable-line query-reached-per-item: each capped batch must commit and release locks before the next page.
+    if (remaining === undefined) return { deleted, hasMore: true }
+    deleted += batchSize - remaining
     lastBatchFull = remaining === 0
     if (redistributing) phase = 0
     if (remaining === batchSize) break

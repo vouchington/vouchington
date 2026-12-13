@@ -1,6 +1,7 @@
 import { runCleanupBehindTestWrite } from '@voucha/test-helpers/postgres-client-lock-observer'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
+  beginTransaction,
   createTestExpiryWindow,
   createTestUser,
   deleteTopicImportAttemptForTest,
@@ -35,6 +36,22 @@ describe('topic import attempts', () => {
       pruneExpiredTopicImportAttempts(window.now, 1, window.lowerBoundDate),
     ).resolves.toBe(1)
     await expect(topicImportAttemptExistsForTest(user.id, idempotencyKey)).resolves.toBe(false)
+  })
+
+  it('leaves a busy attempt for the next prune', async () => {
+    const user = await createTestUser()
+    const key = crypto.randomUUID()
+    const window = createTestExpiryWindow()
+    onTestFinished(() => deleteTopicImportAttemptForTest(user.id, key))
+    await claimTopicImportAttempt(user.id, key, ['busy'])
+    await expireTopicImportAttemptForTest(user.id, key, window.firstEligibleDate)
+    const prune = () => pruneExpiredTopicImportAttempts(window.now, 1, window.lowerBoundDate)
+    await using holder = await beginTransaction()
+    await expireTopicImportAttemptForTest(user.id, key, window.afterUpperBoundDate, holder)
+    expect(await prune()).toBe(0)
+    await holder.rollback()
+    expect(await topicImportAttemptExistsForTest(user.id, key)).toBe(true)
+    expect(await prune()).toBe(1)
   })
 
   it('keeps a replay extended while pruning waits', async () => {

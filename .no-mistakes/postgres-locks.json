@@ -1274,12 +1274,6 @@
   ],
   "unanalyzed": [
     {
-      "file": "backend/services/account-data-requests/recovery.mts",
-      "key": "b9fe73652fe3f132d986b4f00e156741#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/account-data-requests/stream-relation-votes.mts",
       "key": "8cf340362dcfc76bf69a0897a7b3ae0b#1",
       "reason": "executor SQL could not be resolved",
@@ -5284,12 +5278,6 @@
     {
       "file": "backend/services/oauth-authorization-server/refresh-token-tokens.mts",
       "key": "dc45eabe5dc6fb349ca032b475467ed3#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/oauth-authorization-server/retention.mts",
-      "key": "b3ed214acc87b60373b0e594a1771e32#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

@@ -1,5 +1,6 @@
+import { runCleanupPage } from '@data-stores/psql/cleanup-page'
 import { getDataRequestLimits } from './work-limits.mts'
-import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockActiveDataRequestUser } from './active-user-lock.mts'
 import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
@@ -146,10 +147,9 @@ async function claimDataRequestProcessing(
 export async function expireDataRequests(
   batchSize = getDataRequestLimits().batchSize,
   requestIds?: readonly string[],
-  options?: QueryOptions,
+  options?: { query?: TransactionQuery },
 ): Promise<string[]> {
-  const { rows } = await write(
-    sql`/* expireDataRequests */
+  const statement = sql`/* expireDataRequests */
     WITH reclaimable AS (
       -- cross-partition: completed exports can still hold S3 keys in older request partitions
       SELECT id, s3_key FROM user_data_requests
@@ -170,10 +170,10 @@ export async function expireDataRequests(
       AND user_data_requests.failed_at IS NULL
       AND user_data_requests.expires_at < NOW()
     RETURNING reclaimable.s3_key
-  `,
-    options,
-  )
-  return rows.flatMap(row => {
+  `
+  const result = await runCleanupPage(query => write(statement, { query }), options?.query)
+  if (!result) return []
+  return result.rows.flatMap(row => {
     const key = (row as { s3_key: string | null }).s3_key
     return key ? [key] : []
   })
