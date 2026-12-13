@@ -11,7 +11,15 @@ import type { User } from '@/types/user'
 const refresh = vi.hoisted(() => vi.fn<() => void>())
 vi.mock(import('next/navigation'), async importOriginal => ({
   ...(await importOriginal()),
-  useRouter: () => ({ refresh }) as ReturnType<typeof import('next/navigation').useRouter>,
+  useRouter: () => ({
+    bfcacheId: 'privacy',
+    refresh,
+    back: vi.fn<() => void>(),
+    forward: vi.fn<() => void>(),
+    push: vi.fn<() => void>(),
+    replace: vi.fn<() => void>(),
+    prefetch: vi.fn<() => void>(),
+  }),
 }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: vi.fn<typeof getCurrentUser>(),
