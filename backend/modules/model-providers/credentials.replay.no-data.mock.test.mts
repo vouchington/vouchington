@@ -1,5 +1,4 @@
 import { generateJson } from './generate.mts'
-import { wire } from '../../test-helpers/batch-wire.mts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createJsonProvider } from './json-provider.mts'
 
