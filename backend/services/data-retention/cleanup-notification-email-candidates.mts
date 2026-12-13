@@ -24,42 +24,108 @@ export async function listNotificationEmailCandidates(
   lowerBoundDate?: Date,
 ): Promise<Candidate[]> {
   const notification = name.endsWith('_notifications')
-  const source = notification
-    ? 'notifications'
-    : name === 'ses_bounce_events'
-      ? 'amazon_ses_bounce_events'
-      : 'user_moderation_email_sends'
-  const alias = 'source'
   const parameters: unknown[] = [notification ? cutoff : getMinUuidv7ForDate(cutoff)]
-  let predicate = notification
-    ? `${alias}.deleted_at < $1::timestamptz AND ${alias}.deleted_at IS NOT NULL AND ${alias}.delete_reason = '${name === 'system_pruned_notifications' ? 'system_pruned' : 'user_deleted'}'`
-    : `${alias}.id < $1::uuid`
-  if (notification)
-    predicate += ` AND ${alias}.event_key IS NULL AND ${alias}.entity_type <> 'copyright_notice'`
-  if (lowerBoundDate) {
+  if (lowerBoundDate)
     parameters.push(notification ? lowerBoundDate : getMinUuidv7ForDate(lowerBoundDate))
-    predicate += notification
-      ? ` AND ${alias}.deleted_at >= $${parameters.length}::timestamptz`
-      : ` AND ${alias}.id >= $${parameters.length}::uuid`
-  }
   if (cursor?.cursor_notification_id) {
     parameters.push(
       cursor.cursor_at,
       cursor.cursor_notification_id,
       cursor.cursor_notification_partition_id,
     )
-    predicate += ` AND (${alias}.deleted_at, ${alias}.id, ${alias}.user_id) > ($${parameters.length - 2}::timestamptz, $${parameters.length - 1}::uuid, $${parameters.length}::uuid)`
   }
   parameters.push(limit)
   // Notification tombstones span user partitions; the retention indexes serve this capped global keyset page.
   const { rows } = await query<Candidate>(
-    `/* listNotificationEmailRetentionCandidates */
-     SELECT ${notification ? `${alias}.user_id, ` : ''}${alias}.id,
-       ${notification ? `${alias}.deleted_at::text` : 'NULL::text'} AS position_at
-     FROM ${source} ${alias}
-     WHERE ${predicate}
-     ORDER BY ${notification ? `${alias}.deleted_at, ${alias}.id, ${alias}.user_id` : `${alias}.id`}
-     LIMIT $${parameters.length}`,
+    name === 'ses_bounce_events'
+      ? lowerBoundDate
+        ? `/* listNotificationEmailRetentionCandidates */
+     SELECT source.id, NULL::text AS position_at
+     FROM amazon_ses_bounce_events source
+     WHERE source.id < $1::uuid
+       AND source.id >= $2::uuid
+     ORDER BY source.id LIMIT $3`
+        : `/* listNotificationEmailRetentionCandidates */
+     SELECT source.id, NULL::text AS position_at
+     FROM amazon_ses_bounce_events source
+     WHERE source.id < $1::uuid
+     ORDER BY source.id LIMIT $2`
+      : name === 'moderation_email_sends'
+        ? lowerBoundDate
+          ? `/* listNotificationEmailRetentionCandidates */
+     SELECT source.id, NULL::text AS position_at
+     FROM user_moderation_email_sends source
+     WHERE source.id < $1::uuid
+       AND source.id >= $2::uuid
+     ORDER BY source.id LIMIT $3`
+          : `/* listNotificationEmailRetentionCandidates */
+     SELECT source.id, NULL::text AS position_at
+     FROM user_moderation_email_sends source
+     WHERE source.id < $1::uuid
+     ORDER BY source.id LIMIT $2`
+        : name === 'system_pruned_notifications'
+          ? lowerBoundDate
+            ? cursor?.cursor_notification_id
+              ? `/* listNotificationEmailRetentionCandidates */
+     SELECT source.user_id, source.id, source.deleted_at::text AS position_at
+     FROM notifications source
+     WHERE source.deleted_at < $1::timestamptz AND source.deleted_at IS NOT NULL AND source.delete_reason = 'system_pruned'
+       AND source.event_key IS NULL AND source.entity_type <> 'copyright_notice'
+       AND source.deleted_at >= $2::timestamptz
+       AND (source.deleted_at, source.id, source.user_id) > ($3::timestamptz, $4::uuid, $5::uuid)
+     ORDER BY source.deleted_at, source.id, source.user_id LIMIT $6`
+              : `/* listNotificationEmailRetentionCandidates */
+     SELECT source.user_id, source.id, source.deleted_at::text AS position_at
+     FROM notifications source
+     WHERE source.deleted_at < $1::timestamptz AND source.deleted_at IS NOT NULL AND source.delete_reason = 'system_pruned'
+       AND source.event_key IS NULL AND source.entity_type <> 'copyright_notice'
+       AND source.deleted_at >= $2::timestamptz
+     ORDER BY source.deleted_at, source.id, source.user_id LIMIT $3`
+            : cursor?.cursor_notification_id
+              ? `/* listNotificationEmailRetentionCandidates */
+     SELECT source.user_id, source.id, source.deleted_at::text AS position_at
+     FROM notifications source
+     WHERE source.deleted_at < $1::timestamptz AND source.deleted_at IS NOT NULL AND source.delete_reason = 'system_pruned'
+       AND source.event_key IS NULL AND source.entity_type <> 'copyright_notice'
+       AND (source.deleted_at, source.id, source.user_id) > ($2::timestamptz, $3::uuid, $4::uuid)
+     ORDER BY source.deleted_at, source.id, source.user_id LIMIT $5`
+              : `/* listNotificationEmailRetentionCandidates */
+     SELECT source.user_id, source.id, source.deleted_at::text AS position_at
+     FROM notifications source
+     WHERE source.deleted_at < $1::timestamptz AND source.deleted_at IS NOT NULL AND source.delete_reason = 'system_pruned'
+       AND source.event_key IS NULL AND source.entity_type <> 'copyright_notice'
+     ORDER BY source.deleted_at, source.id, source.user_id LIMIT $2`
+          : lowerBoundDate
+            ? cursor?.cursor_notification_id
+              ? `/* listNotificationEmailRetentionCandidates */
+     SELECT source.user_id, source.id, source.deleted_at::text AS position_at
+     FROM notifications source
+     WHERE source.deleted_at < $1::timestamptz AND source.deleted_at IS NOT NULL AND source.delete_reason = 'user_deleted'
+       AND source.event_key IS NULL AND source.entity_type <> 'copyright_notice'
+       AND source.deleted_at >= $2::timestamptz
+       AND (source.deleted_at, source.id, source.user_id) > ($3::timestamptz, $4::uuid, $5::uuid)
+     ORDER BY source.deleted_at, source.id, source.user_id LIMIT $6`
+              : `/* listNotificationEmailRetentionCandidates */
+     SELECT source.user_id, source.id, source.deleted_at::text AS position_at
+     FROM notifications source
+     WHERE source.deleted_at < $1::timestamptz AND source.deleted_at IS NOT NULL AND source.delete_reason = 'user_deleted'
+       AND source.event_key IS NULL AND source.entity_type <> 'copyright_notice'
+       AND source.deleted_at >= $2::timestamptz
+     ORDER BY source.deleted_at, source.id, source.user_id LIMIT $3`
+            : cursor?.cursor_notification_id
+              ? `/* listNotificationEmailRetentionCandidates */
+     SELECT source.user_id, source.id, source.deleted_at::text AS position_at
+     FROM notifications source
+     WHERE source.deleted_at < $1::timestamptz AND source.deleted_at IS NOT NULL AND source.delete_reason = 'user_deleted'
+       AND source.event_key IS NULL AND source.entity_type <> 'copyright_notice'
+       AND (source.deleted_at, source.id, source.user_id) > ($2::timestamptz, $3::uuid, $4::uuid)
+     ORDER BY source.deleted_at, source.id, source.user_id LIMIT $5`
+              : `/* listNotificationEmailRetentionCandidates */
+     SELECT source.user_id, source.id, source.deleted_at::text AS position_at
+     FROM notifications source
+     WHERE source.deleted_at < $1::timestamptz AND source.deleted_at IS NOT NULL AND source.delete_reason = 'user_deleted'
+       AND source.event_key IS NULL AND source.entity_type <> 'copyright_notice'
+     ORDER BY source.deleted_at, source.id, source.user_id LIMIT $2`,
     parameters,
   )
   return rows

@@ -80,6 +80,7 @@ async function cleanupOrdinarySupersededVoteBallotTable(
     throw new RangeError('Scoped ballots must fit one page')
   const config = voteTables.find(candidate => candidate.table === voteTable)
   if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
+  // Election and relation schemas generate the ballot table and its matching entity column together.
   const { table, entityColumn } = config
   const cutoffId = getMinUuidv7ForDate(new Date(now.getTime() - BALLOT_RETENTION_DAYS * DAY_MS))
   const replayCutoffId = getMinUuidv7ForDate(new Date(now.getTime() - REPLAY_RETENTION_MS))

@@ -11,6 +11,7 @@ export async function cleanupSecuritySourcePageInTransaction(
   batchSize: number,
   now: Date,
 ): Promise<{ deleted: number; hasMore: boolean }> {
+  // Each source pairs its table with a cursor key and preservation predicates used again at deletion.
   const plan = sourcePlan(source, now)
   const cutoffId = getMinUuidv7ForDate(plan.cutoffAt)
   await query(

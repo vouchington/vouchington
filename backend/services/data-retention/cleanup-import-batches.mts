@@ -1,3 +1,4 @@
+import { deleteImportDiscoveryPage } from './cleanup-import-discoveries.mts'
 import { beginTransaction } from '@data-stores/psql'
 import {
   importRetentionPosition,
@@ -53,7 +54,6 @@ async function deleteCompletedImportPage(
     [family],
   )
   const cursor = cursorRows[0]!
-  const batchTable = family === 'admin' ? 'admin_import_batches' : 'user_rss_feed_import_batches'
   let batchId = family === 'admin' ? cursor.admin_batch_id : cursor.rss_batch_id
 
   async function updateCursor(): Promise<void> {
@@ -74,8 +74,12 @@ async function deleteCompletedImportPage(
   // lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
   if (batchId) {
     const { rows } = await query<{ id: string }>(
-      `/* lockCurrentImportRetentionBatch */
-       SELECT id FROM ${batchTable} WHERE id = $1 AND completed_at < $2
+      family === 'admin'
+        ? `/* lockCurrentImportRetentionBatch */
+       SELECT id FROM admin_import_batches WHERE id = $1 AND completed_at < $2
+         AND completed_at >= $3 FOR UPDATE`
+        : `/* lockCurrentImportRetentionBatch */
+       SELECT id FROM user_rss_feed_import_batches WHERE id = $1 AND completed_at < $2
          AND completed_at >= $3 FOR UPDATE`,
       [batchId, cutoff, lowerBound ?? new Date(0)],
     )
@@ -83,8 +87,14 @@ async function deleteCompletedImportPage(
   }
   if (!batchId) {
     const { rows } = await query<{ id: string }>(
-      `/* selectCompletedImportRetentionBatch */
-       SELECT id FROM ${batchTable}
+      family === 'admin'
+        ? `/* selectCompletedImportRetentionBatch */
+       SELECT id FROM admin_import_batches
+       WHERE completed_at IS NOT NULL AND completed_at < $1
+         AND completed_at >= $2
+       ORDER BY completed_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
+        : `/* selectCompletedImportRetentionBatch */
+       SELECT id FROM user_rss_feed_import_batches
        WHERE completed_at IS NOT NULL AND completed_at < $1
          AND completed_at >= $2
        ORDER BY completed_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
@@ -100,40 +110,7 @@ async function deleteCompletedImportPage(
   }
   let deleted = 0
   if (cursor.phase === 'discoveries') {
-    const { rows } = await query<{ import_row_id: string; discovery_url_id: string }>(
-      `/* selectImportDiscoveryRetentionPage */
-       SELECT import_row_id, discovery_url_id
-       FROM user_rss_feed_import_row_discoveries
-       WHERE batch_id = $1
-         AND (import_row_id, discovery_url_id) > ($2::uuid, $3::uuid)
-       ORDER BY import_row_id, discovery_url_id LIMIT $4`,
-      [
-        batchId,
-        cursor.cursor_row_id ?? MIN_UUIDV7,
-        cursor.cursor_discovery_url_id ?? MIN_UUIDV7,
-        batchSize + 1,
-      ],
-    )
-    const page = rows.slice(0, batchSize)
-    if (page.length > 0) {
-      const last = page.at(-1)!
-      const { rowCount } = await query(
-        `/* deleteImportDiscoveryRetentionPage */
-         DELETE FROM user_rss_feed_import_row_discoveries
-         WHERE batch_id = $1 AND (import_row_id, discovery_url_id) IN (
-           SELECT * FROM unnest($2::uuid[], $3::uuid[])
-         )`,
-        [batchId, page.map(row => row.import_row_id), page.map(row => row.discovery_url_id)],
-      )
-      deleted = rowCount ?? 0
-      cursor.cursor_row_id = last.import_row_id
-      cursor.cursor_discovery_url_id = last.discovery_url_id
-    }
-    if (rows.length <= batchSize) {
-      cursor.phase = 'rows'
-      cursor.cursor_row_id = null
-      cursor.cursor_discovery_url_id = null
-    }
+    deleted = await deleteImportDiscoveryPage(query, batchId, cursor, batchSize)
   } else if (cursor.phase === 'rows') {
     const { rows } = await query<{ id: string }>(
       family === 'admin'
@@ -165,12 +142,16 @@ async function deleteCompletedImportPage(
       cursor.cursor_row_id = null
     }
   } else {
-    const rowTable = family === 'admin' ? 'admin_import_rows' : 'user_rss_feed_import_rows'
     const { rowCount } = await query(
-      `/* deleteCompletedImportBatch */ DELETE FROM ${batchTable}
+      family === 'admin'
+        ? `/* deleteCompletedImportBatch */ DELETE FROM admin_import_batches
        WHERE id = $1 AND completed_at < $2
-         AND NOT EXISTS (SELECT 1 FROM ${rowTable} WHERE batch_id = $1 LIMIT 1)
-         ${family === 'rss' ? 'AND NOT EXISTS (SELECT 1 FROM user_rss_feed_import_row_discoveries WHERE batch_id = $1 LIMIT 1)' : ''}`,
+         AND NOT EXISTS (SELECT 1 FROM admin_import_rows WHERE batch_id = $1 LIMIT 1)
+         `
+        : `/* deleteCompletedImportBatch */ DELETE FROM user_rss_feed_import_batches
+       WHERE id = $1 AND completed_at < $2
+         AND NOT EXISTS (SELECT 1 FROM user_rss_feed_import_rows WHERE batch_id = $1 LIMIT 1)
+         AND NOT EXISTS (SELECT 1 FROM user_rss_feed_import_row_discoveries WHERE batch_id = $1 LIMIT 1)`,
       [batchId, cutoff],
     )
     deleted = rowCount ?? 0
@@ -181,8 +162,14 @@ async function deleteCompletedImportPage(
   let hasMore = batchId !== null
   if (!hasMore) {
     const { rows } = await query(
-      `/* nextCompletedImportRetentionBatch */
-      SELECT id FROM ${batchTable}
+      family === 'admin'
+        ? `/* nextCompletedImportRetentionBatch */
+      SELECT id FROM admin_import_batches
+      WHERE completed_at IS NOT NULL AND completed_at < $1
+        AND completed_at >= $2
+      ORDER BY completed_at, id LIMIT 1`
+        : `/* nextCompletedImportRetentionBatch */
+      SELECT id FROM user_rss_feed_import_batches
       WHERE completed_at IS NOT NULL AND completed_at < $1
         AND completed_at >= $2
       ORDER BY completed_at, id LIMIT 1`,
