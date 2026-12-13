@@ -1297,46 +1297,46 @@
   },
   "overrides": [
     {
-      "files": ["ts-shared/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "files": ["**/ts-shared/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
-      "files": ["ts-shared/ui-messages/catalog-tree.mts"],
+      "files": ["**/ts-shared/ui-messages/*-tree.mts"],
       "rules": {
         // Catalog construction. Each insertion fills a path in the fresh tree shared by sibling keys.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["node"] }]
       }
     },
     {
-      "files": ["ts-shared/ui-messages/native-consumer-usage.mts"],
+      "files": ["**/ts-shared/ui-messages/native-*-usage.mts"],
       "rules": {
         // Validation diagnostics. Helpers append to one report so callers see all invalid references.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["problems"] }]
       }
     },
     {
-      "files": ["ts-shared/ui-messages/native-xaml-message-keys.mts"],
+      "files": ["**/ts-shared/ui-messages/native-xaml-*.mts"],
       "rules": {
         // XAML traversal. The visitor collects matches in document order across nested elements.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["keys"] }]
       }
     },
     {
-      "files": ["ts-shared/session-jwt/configuration.test.mts"],
+      "files": ["**/ts-shared/session-jwt/*configuration.test.mts"],
       "rules": {
         // Cache invalidation. The test must change deployment mode on the same environment object.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["env"] }]
       }
     },
     {
-      "files": ["ts-shared/ui-messages/index.test.mts"],
+      "files": ["**/ts-shared/ui-messages/index.test.*"],
       "rules": {
         // Callback history. The test records every missing key to verify fallback order.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["unresolved"] }]
       }
     },
     {
-      "files": ["ts-shared/utils/collections.test.mts"],
+      "files": ["**/ts-shared/utils/collections.test.*"],
       "rules": {
         // Callback history. The test records getter calls to verify page order.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["calls"] }]
