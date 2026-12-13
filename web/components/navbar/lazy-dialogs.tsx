@@ -13,14 +13,17 @@ export const importWriteDialog = () => import('./write-dialog').then(m => m.Writ
 export const importKeyboardShortcutsDialog = () =>
   import('@/components/keyboard-shortcuts-dialog').then(m => m.KeyboardShortcutsDialog)
 
-export const CommandSearch = dynamic<ComponentProps<typeof CommandSearchComponent>>(
+export const LazyCommandSearch = dynamic<ComponentProps<typeof CommandSearchComponent>>(
   importCommandSearch,
   { loading: () => null },
 )
-export const WriteDialog = dynamic<ComponentProps<typeof WriteDialogComponent>>(importWriteDialog, {
-  loading: () => null,
-})
-export const KeyboardShortcutsDialog = dynamic<
+export const LazyWriteDialog = dynamic<ComponentProps<typeof WriteDialogComponent>>(
+  importWriteDialog,
+  {
+    loading: () => null,
+  },
+)
+export const LazyKeyboardShortcutsDialog = dynamic<
   ComponentProps<typeof KeyboardShortcutsDialogComponent>
 >(importKeyboardShortcutsDialog, { loading: () => null })
 

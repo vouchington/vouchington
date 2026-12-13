@@ -20,11 +20,11 @@ import { VouchaLogo } from '@/components/brand/voucha-logo'
 import { ContentContainer } from '@/components/layout/content-container'
 import { NavbarSearchButton, NavbarWriteButton } from './navbar/topbar-actions'
 import {
-  CommandSearch,
-  KeyboardShortcutsDialog,
+  LazyCommandSearch,
+  LazyKeyboardShortcutsDialog,
   searchPreloadHandlers,
   usePreloadNavbarDialogs,
-  WriteDialog,
+  LazyWriteDialog,
   writePreloadHandlers,
 } from './navbar/lazy-dialogs'
 import { IntentSwitcher } from './navbar/intent-switcher'
@@ -164,7 +164,7 @@ export function Navbar({
 
       {searchOpen && (
         <ErrorBoundary fallback={<DialogLoadError onOpenChange={setSearchOpen} />}>
-          <CommandSearch
+          <LazyCommandSearch
             open={searchOpen}
             onOpenChange={setSearchOpen}
             isAdmin={currentUser?.roles.includes('administrator') ?? false}
@@ -175,7 +175,7 @@ export function Navbar({
 
       {shortcutsOpen && (
         <ErrorBoundary fallback={<DialogLoadError onOpenChange={setShortcutsOpen} />}>
-          <KeyboardShortcutsDialog
+          <LazyKeyboardShortcutsDialog
             open={shortcutsOpen}
             onOpenChange={setShortcutsOpen}
           />
@@ -184,7 +184,7 @@ export function Navbar({
 
       {isAuthenticated && writeOpen && (
         <ErrorBoundary fallback={<DialogLoadError onOpenChange={setWriteOpen} />}>
-          <WriteDialog
+          <LazyWriteDialog
             open={writeOpen}
             onOpenChange={setWriteOpen}
           />
