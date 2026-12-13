@@ -95,14 +95,9 @@ export async function captureEvalHistory(
   )
 }
 
-// Exercise the same claim and checkpoint the worker uses before a later delivery publishes.
-async function captureDueEvalJobs(
-  setIds: string[],
-  evalSetId: string,
-  caseId: string,
-  rowsPerSet: number,
-) {
-  const id = await saveEvalJob(seedUser.id, evalSetId, {
+// Plan captures seed work directly so they never consume a community allowance.
+export function seedEvalJob(evalSetId: string, caseId: string, pilot: boolean) {
+  return saveEvalJob(seedUser.id, evalSetId, {
     arms: [
       {
         prompt_version_id: promptVersionId,
@@ -113,14 +108,24 @@ async function captureDueEvalJobs(
       },
     ],
     caseIds: [caseId],
-    planned: 3,
-    pilot: false,
+    planned: pilot ? 1 : 3,
+    pilot,
     keyId: null,
     armIndex: 0,
     round: 1,
     attempts: [],
     phase: 'ready',
   })
+}
+
+// Exercise the same claim and checkpoint the worker uses before a later delivery publishes.
+async function captureDueEvalJobs(
+  setIds: string[],
+  evalSetId: string,
+  caseId: string,
+  rowsPerSet: number,
+) {
+  const id = await seedEvalJob(evalSetId, caseId, false)
   const first = await claimEvalJob(id)
   assert(first)
   assert(await checkpointEvalJob(first, 0))
