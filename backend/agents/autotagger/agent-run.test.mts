@@ -68,6 +68,10 @@ describe.each([
   it('releases the first turn for deferral when Gemini rate limits the request', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
     const { fixture, lease } = await leasedAgentRun(create)
+    const configuration = {
+      ...lease.resolved.configuration,
+      selection: { provider: 'gemini', model: 'gemini-3.5-flash' } as const,
+    }
     const vertex = createVertexHttpFixture()
     vertex.agent
       .get('https://aiplatform.us.rep.googleapis.com')
@@ -75,10 +79,12 @@ describe.each([
       .reply(429, {}, { headers: { 'retry-after': '3' } })
     await expect(
       vertex.run(() =>
-        executeAutotaggerAgentRun(
-          { adapter, lease, maxAttempts: 3, signal },
-          { selection: { provider: 'gemini', model: 'gemini-3.5-flash' } },
-        ),
+        executeAutotaggerAgentRun({
+          adapter,
+          lease: { ...lease, resolved: { ...lease.resolved, configuration } },
+          maxAttempts: 3,
+          signal,
+        }),
       ),
     ).rejects.toMatchObject({ code: 'rate-limited', retryAfterMs: 3000 })
     const [facts] = await getSubjectClassifierRunFacts(fixture.subject, AUTOTAGGER_AGENT_SLUG)
