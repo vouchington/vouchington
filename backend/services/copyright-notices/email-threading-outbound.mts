@@ -31,11 +31,11 @@ async function readOutboundCopyrightEmailThreadMatch(
     referencePosition: number
   }>(sql`/* findOutboundCopyrightEmailThreadMatch */
     SELECT copyright_notice_id AS "noticeId",
-      min(array_position(${messageIds}::text[], trim(BOTH '<>' FROM amazon_ses_message_id))) AS "referencePosition"
+      min(array_position(${messageIds}::text[], amazon_ses_message_id)) AS "referencePosition"
     FROM copyright_notice_delivery_work_items
     WHERE channel = 'email' AND state = 'sent' AND amazon_ses_message_id IS NOT NULL
       AND copyright_notice_id IS NOT NULL
-      AND trim(BOTH '<>' FROM amazon_ses_message_id) = ANY(${messageIds})
+      AND amazon_ses_message_id = ANY(${messageIds})
     GROUP BY copyright_notice_id
     ORDER BY copyright_notice_id
     LIMIT 2

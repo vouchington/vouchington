@@ -31,15 +31,17 @@ describe('copyright email threading', () => {
     })
     const first = await sendStatusUpdate(noticeId)
     const second = await sendStatusUpdate(noticeId)
+    expect(first).toMatchObject({ claimState: 'claimed', sent: true })
+    expect(second).toMatchObject({ claimState: 'claimed', sent: true })
     const reply = await recordThreadedCopyrightEmail({
       messageId: copyrightEmailMessageId(),
-      inReplyTo: [`<${second}@email.amazonses.com>`],
-      replyReferences: [`<${first}@us-west-2.amazonses.com>`],
+      inReplyTo: [`<${second.messageId}@email.amazonses.com>`],
+      replyReferences: [`<${first.messageId}@us-west-2.amazonses.com>`],
     })
     expect(reply.match).toEqual({
       noticeId,
       matchedIntakeId: null,
-      matchedReference: `${second}@email.amazonses.com`,
+      matchedReference: `${second.messageId}@email.amazonses.com`,
     })
   })
 
@@ -53,10 +55,15 @@ describe('copyright email threading', () => {
     })
     const first = await sendStatusUpdate(owner.noticeId)
     const second = await sendStatusUpdate(other.noticeId)
+    expect(first).toMatchObject({ claimState: 'claimed', sent: true })
+    expect(second).toMatchObject({ claimState: 'claimed', sent: true })
     const reply = await recordThreadedCopyrightEmail({
       messageId: copyrightEmailMessageId(),
       inReplyTo: [messageId],
-      replyReferences: [`<${first}@email.amazonses.com>`, `<${second}@us-west-2.amazonses.com>`],
+      replyReferences: [
+        `<${first.messageId}@email.amazonses.com>`,
+        `<${second.messageId}@us-west-2.amazonses.com>`,
+      ],
     })
     expect(reply.match).toBeNull()
     await expect(getCopyrightStaffEmailIntake(reply.intakeId, moderator)).resolves.toMatchObject({
@@ -94,7 +101,9 @@ describe('copyright email threading', () => {
         },
       ],
     })
-    const outboundMessageId = await sendStatusUpdate(notice.id)
+    const delivery = await sendStatusUpdate(notice.id)
+    expect(delivery).toMatchObject({ claimState: 'claimed', sent: true })
+    const outboundMessageId = delivery.messageId
     const matchReply = (inReplyTo: string) =>
       findOutboundCopyrightEmailThreadMatch(
         normalizedCopyrightEmailReplyValues({ inReplyTo: [inReplyTo], references: [] }),
@@ -270,13 +279,12 @@ async function sendStatusUpdate(noticeId: string) {
   })
   const outboundMessageId = `ses-outbound-${crypto.randomUUID()}`
   const claim = await claimCopyrightDeliveryIntent(intent.id)
-  expect(claim?.state).toBe('claimed')
-  expect(
-    await markCopyrightDeliveryIntentSent({
+  const sent =
+    claim?.state === 'claimed' &&
+    (await markCopyrightDeliveryIntentSent({
       intentId: intent.id,
-      leaseToken: claim!.lease_token,
+      leaseToken: claim.lease_token,
       sesMessageId: outboundMessageId,
-    }),
-  ).toBe(true)
-  return outboundMessageId
+    }))
+  return { messageId: outboundMessageId, claimState: claim?.state, sent }
 }
