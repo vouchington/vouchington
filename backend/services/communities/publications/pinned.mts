@@ -119,8 +119,12 @@ export async function setPinnedPosts(
       INSERT INTO community_pinned_posts (community_id, post_id, order_index, pinned_by_id)
       SELECT ${communityId}, post_id, order_index, ${currentUser.id}
       FROM UNNEST(${postIds}::uuid[], ${postIds.map((_, i) => i)}::smallint[]) AS t(post_id, order_index)
+      ON CONFLICT DO NOTHING
       RETURNING community_id, post_id, order_index, pinned_by_id, created_at
     `)
+    // A concurrent first replacement has no previous pins to wait on. Roll back
+    // the entire list if it claimed any post or position before this insert.
+    assert(rows.length === postIds.length, 409, 'Pinned posts changed. Reload and try again.')
     pins = rows as CommunityPinnedPost[]
   }
   await query.commit()

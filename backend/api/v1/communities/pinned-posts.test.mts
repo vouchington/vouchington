@@ -1,3 +1,6 @@
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { setCommunityPinnedPosts } from '../../../mcp/community-moderation-update-pinned-posts.mts'
+import { getPinnedPostIds } from '@services/communities/publications/pinned'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -78,6 +81,43 @@ describe('Community Pinned Posts Routes', () => {
   })
 
   describe('PUT /api/v1/communities/:slug/pinned-posts', () => {
+    it.each(['REST', 'MCP'])(
+      'reports a conflict to the losing %s replacement from empty',
+      async surface => {
+        const { community, postIds } = await setupCommunityWithPosts(3)
+        const request = createRequest()
+        await request.authenticateAs(owner)
+        const winner = createRequest()
+        await winner.authenticateAs(owner)
+        const path = `/api/v1/communities/${community.slug}/pinned-posts`
+        const post_ids = postIds.slice(1)
+        // Both replacements see an empty list. Commit the other request after
+        // our DELETE so position zero is occupied when this request inserts.
+        const restore = afterPostgresTransactionQueryForTest(
+          'setPinnedPosts:delete',
+          values => values[0] === community.id,
+          async () => {
+            await winner
+              .put(path)
+              .send({ post_ids: [postIds[0]] })
+              .expect(200)
+          },
+        )
+        try {
+          const result =
+            surface === 'REST'
+              ? await request.put(path).send({ post_ids })
+              : await setCommunityPinnedPosts(owner, { community: community.slug, post_ids }).catch(
+                  (err: unknown) => err,
+                )
+          expect(result).toMatchObject({ status: 409 })
+        } finally {
+          restore()
+        }
+        expect(await getPinnedPostIds(community.id, owner)).toEqual([postIds[0]])
+      },
+    )
+
     it('returns 403 for regular member', async () => {
       const { community } = await setupCommunityWithPosts(0)
       await insertTestCommunityMember({
