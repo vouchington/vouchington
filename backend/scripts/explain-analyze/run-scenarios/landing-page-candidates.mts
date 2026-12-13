@@ -30,7 +30,13 @@ export async function runLandingPageCandidateScenarios(): Promise<void> {
   ] as const) {
     registerScenarioContract(scenario, {
       expectations: [
-        { kind: 'usesIndexes', indexes: ['idx_user_landing_page_candidates__user_order'] },
+        {
+          kind: 'boundedIndexRead',
+          relation: 'user_landing_page_candidates',
+          index: 'idx_user_landing_page_candidates__user_order',
+          keys: ['user_id'],
+          page: cursor ? { after: ['tier_sort', 'position_sort', 'source_sort_key'] } : 'first',
+        },
         { kind: 'maxProcessedRows', relation: 'user_landing_page_candidates', max: 150 },
         // Both plan modes process 338 post rows, including eligibility self-lookups; +20%.
         { kind: 'maxProcessedRows', relation: 'posts', max: 407 },

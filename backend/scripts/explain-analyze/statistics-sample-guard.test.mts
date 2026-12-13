@@ -22,12 +22,16 @@ const stats = (reltuples: number, statusTarget: number): RelationStatistics => (
   columnTargets: { status: statusTarget, id: -1 },
 })
 
-function capturedGuidPlan(scenario: string, node: Record<string, unknown>): ExplainResult {
+function capturedPlan(
+  scenario: string,
+  node: Record<string, unknown>,
+  root = 'Result',
+): ExplainResult {
   return {
-    name: 'upsertRssFeedItems',
+    name: scenario,
     scenario_id: scenario,
-    query_text: 'RSS item GUID lookup fixture',
-    plan: { Plan: { 'Node Type': 'Result', 'Actual Rows': 1, 'Actual Loops': 1, Plans: [node] } },
+    query_text: scenario,
+    plan: { Plan: { 'Node Type': root, 'Actual Rows': 1, 'Actual Loops': 1, Plans: [node] } },
     execution_time_ms: 1,
     planning_time_ms: 1,
     timestamp: '2026-01-01T00:00:00.000Z',
@@ -35,6 +39,42 @@ function capturedGuidPlan(scenario: string, node: Record<string, unknown>): Expl
 }
 
 describe('bounded index reads', () => {
+  it('requires the page limit directly above the owner scan and the cursor in its index condition', () => {
+    const scenario = 'landing-page-candidates-heavy-cursor'
+    const relation = 'user_landing_page_candidates'
+    const index = 'idx_user_landing_page_candidates__user_order'
+    registerScenarioContract(scenario, {
+      expectations: [
+        { kind: 'maxProcessedRows', relation, max: 150 },
+        {
+          kind: 'boundedIndexRead',
+          relation,
+          index,
+          keys: ['user_id'],
+          page: { after: ['tier_sort', 'position_sort', 'source_sort_key'] },
+        },
+      ],
+    })
+    const seek = 'ROW(tier_sort, position_sort, source_sort_key) > ROW($2, $3, $4)'
+    const scan = {
+      'Node Type': 'Index Scan',
+      'Relation Name': relation,
+      'Index Name': index,
+      'Index Cond': `((user_id = $1) AND (${seek}))`,
+      'Actual Rows': 101,
+      'Actual Loops': 1,
+    }
+    expect(gatedRelationReads(capturedPlan(scenario, scan, 'Limit'))).toEqual([])
+    const sort = { 'Node Type': 'Sort', Plans: [scan] }
+    expect(() => gatedRelationReads(capturedPlan(scenario, sort, 'Limit'))).toThrow(
+      'directly under Limit',
+    )
+    const filtered = { ...scan, 'Index Cond': '(user_id = $1)', Filter: seek }
+    expect(() => gatedRelationReads(capturedPlan(scenario, filtered, 'Limit'))).toThrow(
+      'cursor seek',
+    )
+  })
+
   it('exempts only the relation with a verified bounded index read', () => {
     const scenario = 'rss-ingest-existing-items-at-cap'
     const relation = 'rss_feed_item_guids'
@@ -54,7 +94,7 @@ describe('bounded index reads', () => {
       'Actual Loops': 1,
       'Index Cond': '((url_hostname_id = $1) AND (guid = $2))',
     }
-    const result = capturedGuidPlan(scenario, {
+    const result = capturedPlan(scenario, {
       'Node Type': 'Nested Loop',
       Plans: [guidScan, { 'Node Type': 'Index Scan', 'Relation Name': 'rss_feed_items' }],
     })
@@ -96,7 +136,7 @@ describe('bounded index reads', () => {
     }
     const otherScan = { ...scan, 'Index Name': 'another_index' }
     const assertPlan = (...nodes: Record<string, unknown>[]) =>
-      assertRequiredPlanShape(capturedGuidPlan(scenario, { 'Node Type': 'Append', Plans: nodes }))
+      assertRequiredPlanShape(capturedPlan(scenario, { 'Node Type': 'Append', Plans: nodes }))
 
     expect(() => assertPlan(scan)).not.toThrow()
     for (const condition of [
@@ -187,7 +227,7 @@ describe('findStaleSampleBaseline', () => {
 
   it('accepts an overflow seen in either capture', () => {
     const observed = {
-      ...capturedGuidPlan('example', {}),
+      ...capturedPlan('example', {}),
       sample_overflow_rows: { copyright_notices: 42_000 },
     }
     expect(findStaleSampleBaseline([observed], [], ['copyright-recovery'])).toEqual([])

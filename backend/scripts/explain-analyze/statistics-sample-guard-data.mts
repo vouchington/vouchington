@@ -41,7 +41,6 @@ export const OVERSIZED_GATED_TABLES = {
   url_hostnames: 538000,
   urls: 73000,
   user_email_addresses: 42000,
-  user_landing_page_candidates: 60000,
   user_roles: 31000,
   user_sessions: 112000,
 }
@@ -126,7 +125,6 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
   url_hostnames: ['embeddings-capacity', 'notifications-memberships'],
   urls: ['feeds-search', 'topics-retention'],
   user_email_addresses: ['feeds-search', 'notifications-memberships', 'posts-moderation'],
-  user_landing_page_candidates: ['notifications-memberships'],
   user_roles: ['partition'],
   user_sessions: ['feeds-search', 'notifications-memberships'],
 }
