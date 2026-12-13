@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+import { buildLoginHref } from '@/lib/auth/login-url'
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getCommunity } from '@/lib/api/server'
@@ -14,7 +16,12 @@ export default async function ModeratorEvalsPage({
 }) {
   const { slug } = await params
   const user = await getCurrentUser()
-  if (!user) redirect('/login')
+  if (!user)
+    redirect(
+      buildLoginHref({
+        next: `/communities/${encodeURIComponent(slug)}/settings/moderation/evals`,
+      }),
+    )
   const data = await getCommunity(slug)
   if (
     !data ||
