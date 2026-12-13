@@ -1,4 +1,4 @@
-import type { PriceTable } from '@vouchington/ai/providers'
+import type { PriceBand, PriceTable } from '@vouchington/ai/providers'
 import type { ModelProvider } from './types.mts'
 
 /**
@@ -14,9 +14,70 @@ import type { ModelProvider } from './types.mts'
  *   reports one cache-write count with no retention split, so it is kept in the 5-minute dimension.
  *
  * The price tier a response is billed at is the service tier the provider reports it served:
- * Anthropic `standard`; OpenAI `default` (Standard) and `flex`. Any other tier is unpriced.
+ * Anthropic `standard`; OpenAI `default` (Standard) and `flex`. Batch calls use half the standard rates.
+ * https://platform.claude.com/docs/en/build-with-claude/batch-processing
+ * https://developers.openai.com/api/docs/guides/batch
  */
 const ANY_PROMPT = Number.POSITIVE_INFINITY
+
+function batchRates(bands: readonly PriceBand[]): PriceBand[] {
+  return bands.map(({ maxPromptTokens, rates }) => ({
+    maxPromptTokens,
+    rates: {
+      input: rates.input / 2,
+      output: rates.output / 2,
+      cacheRead: rates.cacheRead / 2,
+      cacheWrite5m: rates.cacheWrite5m === null ? null : rates.cacheWrite5m / 2,
+      cacheWrite1h: rates.cacheWrite1h === null ? null : rates.cacheWrite1h / 2,
+    },
+  }))
+}
+
+const haikuStandard = [
+  {
+    maxPromptTokens: 100_000,
+    rates: {
+      input: 100_000,
+      cacheWrite5m: 125_000,
+      cacheWrite1h: 200_000,
+      cacheRead: 10_000,
+      output: 500_000,
+    },
+  },
+  {
+    maxPromptTokens: ANY_PROMPT,
+    rates: {
+      input: 500_000,
+      cacheWrite5m: 625_000,
+      cacheWrite1h: 1_000_000,
+      cacheRead: 50_000,
+      output: 2_500_000,
+    },
+  },
+] as const
+
+const lunaStandard = [
+  {
+    maxPromptTokens: 272_000,
+    rates: {
+      input: 100_000,
+      cacheRead: 10_000,
+      cacheWrite5m: 125_000,
+      cacheWrite1h: null,
+      output: 500_000,
+    },
+  },
+  {
+    maxPromptTokens: ANY_PROMPT,
+    rates: {
+      input: 200_000,
+      cacheRead: 20_000,
+      cacheWrite5m: 250_000,
+      cacheWrite1h: null,
+      output: 750_000,
+    },
+  },
+] as const
 
 export const MODEL_PRICES = {
   // https://cloud.google.com/model-garden/pricing (2026-12-12), non-global Vertex US.
@@ -88,54 +149,14 @@ export const MODEL_PRICES = {
   },
   anthropic: {
     'claude-haiku-5-5': {
-      standard: [
-        {
-          maxPromptTokens: 100_000,
-          rates: {
-            input: 100_000,
-            cacheWrite5m: 125_000,
-            cacheWrite1h: 200_000,
-            cacheRead: 10_000,
-            output: 500_000,
-          },
-        },
-        {
-          maxPromptTokens: ANY_PROMPT,
-          rates: {
-            input: 500_000,
-            cacheWrite5m: 625_000,
-            cacheWrite1h: 1_000_000,
-            cacheRead: 50_000,
-            output: 2_500_000,
-          },
-        },
-      ],
+      standard: haikuStandard,
+      batch: batchRates(haikuStandard),
     },
   },
   openai: {
     'gpt-6-luna': {
-      default: [
-        {
-          maxPromptTokens: 272_000,
-          rates: {
-            input: 100_000,
-            cacheRead: 10_000,
-            cacheWrite5m: 125_000,
-            cacheWrite1h: null,
-            output: 500_000,
-          },
-        },
-        {
-          maxPromptTokens: ANY_PROMPT,
-          rates: {
-            input: 200_000,
-            cacheRead: 20_000,
-            cacheWrite5m: 250_000,
-            cacheWrite1h: null,
-            output: 750_000,
-          },
-        },
-      ],
+      default: lunaStandard,
+      batch: batchRates(lunaStandard),
       flex: [
         {
           maxPromptTokens: 272_000,

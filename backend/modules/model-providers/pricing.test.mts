@@ -100,6 +100,14 @@ describe('GPT-6 Luna pricing', () => {
 })
 
 describe('calcCostMicrounits', () => {
+  it.each([
+    ['anthropic', 'claude-haiku-5-5'],
+    ['openai', 'gpt-6-luna'],
+  ] as const)('prices %s batch input and output at half the base rate', (provider, model) => {
+    const call = usage({ inputTokens: 100, outputTokens: 20 })
+    expect(calcCostMicrounits(provider, model, 'batch', call)).toBe(10)
+  })
+
   it('normalizes a dated snapshot and a routed name before the lookup', () => {
     const call = usage({ inputTokens: 1000, outputTokens: 500 })
     // 1000 * $0.05 + 500 * $0.25 per million = 175 microunits.

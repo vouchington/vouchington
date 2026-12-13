@@ -13,6 +13,8 @@ import {
   type OpenAIDeps,
 } from './clients.mts'
 import { isPricedModel } from './pricing.mts'
+import { getOpenAIClient } from '@modules/openai-utils/client'
+import { getAnthropicClient } from './anthropic-client.mts'
 import { MODEL_PRICES } from './pricing-table.mts'
 import { callGeminiJson } from './gemini.mts'
 import { createGeminiApiClient, vertexGeminiClient } from './google-client.mts'
@@ -22,6 +24,7 @@ import type { ModelSelection } from './types.mts'
 const REJECTS_SAMPLING_PARAMETERS = new Set(['anthropic:claude-haiku-5-5'])
 
 export type GenerateJsonOptions = {
+  apiKey?: string
   signal?: AbortSignal
   geminiApiKey?: string
   deps?: AnthropicDeps & OpenAIDeps & { geminiClient?: typeof vertexGeminiClient }
@@ -76,8 +79,28 @@ export async function generateJson<T>(
     )
   }
   if (selection.provider === 'anthropic') {
+    if (options.apiKey !== undefined) {
+      const client = getAnthropicClient(options.apiKey)
+      return callAnthropicJson(
+        (params, opts) => client.messages.create(params, opts),
+        selection.model,
+        request,
+        options.signal,
+      )
+    }
     const createMessage = options.deps?.createMessage ?? createAnthropicMessage
     return callAnthropicJson(createMessage, selection.model, request, options.signal)
+  }
+  if (options.apiKey !== undefined) {
+    // A pilot on a personal key has no platform background response to recover or cancel.
+    const client = getOpenAIClient(options.apiKey)
+    return callOpenAIJson(
+      (params, opts) =>
+        client.responses.create({ ...params, store: false }, { ...opts, signal: options.signal }),
+      selection.model,
+      'direct',
+      request,
+    )
   }
   const create = openAIResponseCreator(options.deps)
   return callOpenAIJson(create, selection.model, 'direct', request)

@@ -3,7 +3,7 @@ import {
   QUEUED_BACKGROUND_RETRY_POLICY,
   type AgentModelCaller,
 } from '@agents/_shared'
-import { generateJson } from '@modules/model-providers/generate'
+import { createJsonProvider } from '@modules/model-providers/json-provider'
 import type { ModelSelection } from '@modules/model-providers/types'
 import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst-prompt'
 import type { Story } from '@services/stories/types'
@@ -40,7 +40,7 @@ export function createStoryPostModel({
   promptVersionId,
 }: Pick<StoryPostPrompt, 'prompt' | 'promptVersionId'>): StoryPostModelCaller {
   return (input, safetyIdentifier, { selection }) =>
-    generateJson(selection, {
+    createJsonProvider(selection).generate({
       instructions: prompt,
       input,
       schemaName: 'story_post_generation',
