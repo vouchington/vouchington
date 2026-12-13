@@ -7,7 +7,11 @@ import {
 import type { ClassifierThresholdOverride } from './threshold-validation.mts'
 import type { ClassifierThresholdChangeResult } from './threshold-management-types.mts'
 
-export type ClassifierCandidateScope = { classifierId: string; candidateId: string }
+export type ClassifierCandidateScope = {
+  classifierId: string
+  candidateId: string
+  expectedPromptId?: string
+}
 
 /**
  * Sets (or, with both bounds null, clears) a candidate's threshold override for the classifier's

@@ -40,18 +40,18 @@ export async function personalOptions(currentUserId: string, communityId: string
  nullif(c.input_snapshot->>'title',''),c.input_snapshot->>'body'), 240)
  FROM eval_cases c LEFT JOIN posts post ON post.id=c.source_post_id
  LEFT JOIN rss_feed_items item ON item.id=c.source_rss_feed_item_id
- WHERE c.eval_set_id=s.id AND c.source_visibility IN ('public','custom')
+ WHERE c.eval_set_id=s.id AND c.archived_at IS NULL AND c.source_visibility IN ('public','custom')
  AND c.source_deleted_at IS NULL AND post.deleted_at IS NULL AND item.deleted_at IS NULL
  ORDER BY c.id LIMIT 1) AS preview
  FROM eval_sets s JOIN classifier_prompt_versions p ON p.classifier_id=s.classifier_id
  CROSS JOIN LATERAL (
    SELECT array_agg(DISTINCT c.source_visibility::text ORDER BY c.source_visibility::text) AS source_visibilities
-   FROM eval_cases c WHERE c.eval_set_id=s.id
+   FROM eval_cases c WHERE c.eval_set_id=s.id AND c.archived_at IS NULL
    HAVING count(*) BETWEEN 1 AND $4
      AND bool_and(c.source_visibility IN ('public','custom')
        AND (strpos(p.prompt,'{{candidate}}')=0 OR c.has_candidates))
  ) summary
- WHERE s.community_id=$1 AND s.grader_kind='classifier' AND s.id<$2
+ WHERE s.community_id=$1 AND s.archived_at IS NULL AND s.grader_kind='classifier' AND s.id<$2
  AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
  ORDER BY s.id DESC LIMIT $3`,
     [
@@ -90,7 +90,7 @@ export async function startPersonalRun(
     `/* activePersonalEvalPrompt */
   SELECT p.id AS prompt_id FROM eval_sets s
   JOIN classifier_prompt_versions p ON p.classifier_id=s.classifier_id
-  WHERE s.id=$1 AND s.community_id=$2 AND s.grader_kind='classifier'
+  WHERE s.id=$1 AND s.archived_at IS NULL AND s.community_id=$2 AND s.grader_kind='classifier'
     AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
   LIMIT 1`,
     [setId, communityId],

@@ -42537,6 +42537,41 @@
         "type": "object"
       }
     },
+    "DELETE:/api/v1/evals/:setId": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId"
+        ],
+        "type": "object"
+      }
+    },
+    "DELETE:/api/v1/evals/:setId/cases/:caseId": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "caseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId",
+          "caseId"
+        ],
+        "type": "object"
+      }
+    },
     "DELETE:/api/v1/hostnames/:id/vote": {
       "path": {
         "properties": {
@@ -45135,6 +45170,120 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/evals": {
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "communityId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/evals/:setId/cases": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId"
+        ],
+        "type": "object"
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/evals/:setId/runs": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId"
+        ],
+        "type": "object"
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/evals/:setId/runs/:runId": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId",
+          "runId"
+        ],
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/evals/:setId/runs/:runId/:promptId/thresholds": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "promptId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId",
+          "runId",
+          "promptId"
+        ],
         "type": "object"
       }
     },
@@ -48608,6 +48757,76 @@
         "type": "object"
       }
     },
+    "PATCH:/api/v1/evals/:setId": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "floor": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "floor"
+        ],
+        "type": "object"
+      },
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId"
+        ],
+        "type": "object"
+      }
+    },
+    "PATCH:/api/v1/evals/:setId/cases/:caseId": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "priority": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "priority",
+          "required"
+        ],
+        "type": "object"
+      },
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "caseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId",
+          "caseId"
+        ],
+        "type": "object"
+      }
+    },
     "PATCH:/api/v1/hostnames/:id": {
       "body": {
         "$ref": "#/components/schemas/UpdateHostnameBody"
@@ -51326,6 +51545,257 @@
           }
         },
         "required": ["entityType", "entityId", "predicate", "objectType"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/evals": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "classifier": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "communityId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "classifier"
+        ],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/evals/:setId/cases": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "body": {
+                  "maxLength": 10000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "key": {
+                  "maxLength": 10000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "title": {
+                  "maxLength": 500,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "title",
+                "body"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "expectedLabels": {
+            "items": {
+              "maxLength": 10000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "priority": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "post",
+                      "rss"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "maxLength": 10000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "custom"
+                    ]
+                  },
+                  "title": {
+                    "maxLength": 500,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "title",
+                  "body"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "required": [
+          "priority",
+          "required",
+          "source",
+          "expectedLabels",
+          "candidates"
+        ],
+        "type": "object"
+      },
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId"
+        ],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/evals/:setId/runs": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "byoKeyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pilotCaseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "promptVersionIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "promptVersionIds"
+        ],
+        "type": "object"
+      },
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId"
+        ],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/evals/:setId/runs/:runId/:promptId/promote": {
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "promptId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId",
+          "runId",
+          "promptId"
+        ],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/evals/:setId/runs/:runId/:promptId/thresholds": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "candidateId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidateId"
+        ],
+        "type": "object"
+      },
+      "path": {
+        "additionalProperties": false,
+        "properties": {
+          "promptId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setId",
+          "runId",
+          "promptId"
+        ],
         "type": "object"
       }
     },

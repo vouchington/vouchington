@@ -84,7 +84,7 @@ async function admitEvalRun(
        c.has_candidates AS has_questions,
        c.candidate_snapshot, c.expected_labels
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
-     WHERE c.eval_set_id = $1
+     WHERE c.eval_set_id = $1 AND c.archived_at IS NULL AND s.archived_at IS NULL
        AND (s.grader_kind = 'classifier' OR (s.grader_kind IN ('topics', 'story_choice', 'story_post') AND s.community_id IS NULL))
        AND ($2::uuid IS NULL OR c.id = $2)
      ORDER BY c.id LIMIT $3`,

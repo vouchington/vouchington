@@ -1,0 +1,105 @@
+import { describe, it, expect, onTestFinished } from 'vitest'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import { createTestUser } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { evalConfig } from '@services/evals/config'
+import { createEvalSet, recordEvalRun } from '@services/evals'
+import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
+
+describe('eval management', () => {
+  it('hides the disabled admin scope', async () => {
+    await evalConfig.waitForInitialization()
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: false }))
+    const request = createRequest()
+    await request.authenticateAs(await createTestUser({ administrator: true }))
+    await request.get('/api/v1/evals').expect(404)
+  })
+  it('scores a recorded pilot, calibrates only its own arm and retains archived evidence', async () => {
+    await evalConfig.waitForInitialization()
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    const user = await createTestUser({ administrator: true })
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const fixture = await createClassifierFixture()
+    await fixture.activateClassifierConfigurations()
+    const { classifierId, promptVersionId, topicCandidateId } = fixture
+    const setId = await createEvalSet(user.id, {
+      classifierId,
+      communityId: null,
+      graderKind: 'classifier',
+    })
+    const sets = await request.get('/api/v1/evals').expect(200)
+    expect(sets.body.results).toContainEqual(
+      expect.objectContaining({ id: setId, prompt_id: promptVersionId }),
+    )
+    const path = `/api/v1/evals/${setId}`
+    const {
+      body: { id },
+    } = await request
+      .post(`${path}/cases`)
+      .send({
+        source: { kind: 'custom', title: 'Pilot', body: 'Example' },
+        candidates: [],
+        expectedLabels: ['yes'],
+        priority: 'high',
+        required: true,
+      })
+      .expect(200)
+    const runId = await recordEvalRun(
+      user.id,
+      {
+        eval_set_id: setId,
+        is_complete_suite: true,
+        planned_cases: [{ id, priority: 'high', required: true }],
+        attempts_per_arm: 1,
+        status: 'completed',
+        byo_key_id: null,
+        agent_cost_microunits: 0,
+        judge_cost_microunits: 0,
+        arms: [
+          {
+            prompt_version_id: promptVersionId,
+            provider: 'openai',
+            model: 'fixture',
+            provider_batch_ids: [],
+            is_production_equivalent: true,
+          },
+        ],
+      },
+      [
+        {
+          eval_case_id: id,
+          prompt_version_id: promptVersionId,
+          attempt_number: 1,
+          passed: true,
+          error_kind: null,
+          candidate_scores: { yes: 0.95, no: 0.05 },
+          raw_output: null,
+          grader_detail: {},
+          cost_microunits: 0,
+        },
+      ],
+    )
+    const detail = `${path}/runs/${runId}`
+    expect((await request.get(detail).expect(200)).body.score).toMatchObject({
+      pilot: true,
+      verdict: 'met',
+    })
+    await request.delete(`${path}/cases/${id}`).expect(200)
+    expect((await request.get(`${path}/cases`).expect(200)).body.results).toEqual([])
+    expect(
+      (await request.get(`${detail}/${promptVersionId}/thresholds`).expect(200)).body.suggestion,
+    ).toEqual({ lower: 0.0501, upper: 0.9499 })
+    await request.get(`${detail}/${classifierId}/thresholds`).expect(404)
+    const applied = await request
+      .post(`${detail}/${promptVersionId}/thresholds`)
+      .send({ candidateId: topicCandidateId })
+      .expect(200)
+    expect(applied.body.outcome).toBe('changed')
+    await request.patch(path).send({ floor: 0.8 }).expect(200)
+    await request.delete(path).expect(200)
+    const other = createRequest()
+    await other.authenticateAs(await createTestUser())
+    await other.get(detail).expect(403)
+  })
+})
