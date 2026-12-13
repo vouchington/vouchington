@@ -9,58 +9,16 @@ import { getPostPublicationWorkLimit } from '@services/post-publication/work-lim
 import type { RssFeedHardDeleteChildPhase } from '@queues/rss-feed-maintenance/types'
 import { lockHardDeleteRssFeedChildRows } from './hard-delete-child-rows.mts'
 
-// Closed allowlist: no table or column name comes from queue data.
-const CHILD_TABLES: Record<
-  RssFeedHardDeleteChildPhase,
-  {
-    table: string
-    key: string
-    feedColumn: string
-    minId?: boolean
-  }
-> = {
-  setting_changes: {
-    table: 'rss_feed_setting_changes',
-    key: 'id',
-    feedColumn: 'rss_feed_id',
-  },
-  crawls: {
-    table: 'rss_feed_crawls',
-    key: 'id',
-    feedColumn: 'rss_feed_id',
-    minId: true,
-  },
-  community_list_feeds: {
-    table: 'community_list_rss_feeds',
-    key: 'id',
-    feedColumn: 'rss_feed_id',
-  },
-  curated_asides: {
-    table: 'curated_aside_items',
-    key: 'id',
-    feedColumn: 'rss_feed_id',
-  },
-  user_import_requests: {
-    table: 'user_import_requests',
-    key: 'id',
-    feedColumn: 'rss_feed_id',
-  },
-  feed_categories: {
-    table: 'rss_feed_categories',
-    key: 'category_identity_id',
-    feedColumn: 'rss_feed_id',
-  },
-  canonical_redirects: {
-    table: 'rss_feeds',
-    key: 'id',
-    feedColumn: 'canonical_rss_feed_id',
-  },
-  user_import_rows: {
-    table: 'user_rss_feed_import_rows',
-    key: 'id',
-    feedColumn: 'rss_feed_id',
-  },
-}
+const childPhases = {
+  setting_changes: true,
+  crawls: true,
+  community_list_feeds: true,
+  curated_asides: true,
+  user_import_requests: true,
+  feed_categories: true,
+  canonical_redirects: true,
+  user_import_rows: true,
+} satisfies Record<RssFeedHardDeleteChildPhase, true>
 
 /** One bounded, committed page of child rows that would otherwise cascade at parent DELETE. */
 export async function hardDeleteRssFeedChildPage(
@@ -69,8 +27,8 @@ export async function hardDeleteRssFeedChildPage(
   expectedCursor?: string,
   options: { query?: TransactionQuery } = {},
 ): Promise<{ removed: number; hasMore: boolean }> {
-  const target = CHILD_TABLES[phase]
-  if (!target) throw new TypeError(`Unsupported RSS feed hard-delete phase ${phase}`)
+  if (!Object.hasOwn(childPhases, phase))
+    throw new TypeError(`Unsupported RSS feed hard-delete phase ${phase}`)
   const limit = getPostPublicationWorkLimit('rss_feed_hard_delete_capture_batch_size')
   return runWithTransaction(options.query, async (query: TransactionQuery) => {
     const feed = await query<{ id: string }>(
@@ -111,17 +69,40 @@ export async function hardDeleteRssFeedChildPage(
       ])
       if (phase === 'canonical_redirects' || phase === 'user_import_rows') {
         await query(
-          `/* hardDeleteRssFeedChildPage:clearReference */
-        UPDATE ${target.table} SET ${target.feedColumn} = NULL
-        WHERE ${target.feedColumn} = $1::uuid AND ${target.key} = ANY($2::uuid[])`,
+          phase === 'canonical_redirects'
+            ? `/* hardDeleteRssFeedChildPage:clearReference */
+        UPDATE rss_feeds SET canonical_rss_feed_id = NULL
+        WHERE canonical_rss_feed_id = $1::uuid AND id = ANY($2::uuid[])`
+            : `/* hardDeleteRssFeedChildPage:clearReference */
+        UPDATE user_rss_feed_import_rows SET rss_feed_id = NULL
+        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])`,
           [rssFeedId, ids],
         )
       } else {
         await query(
-          `/* hardDeleteRssFeedChildPage:deleteRows */
-        DELETE FROM ${target.table}
-        WHERE ${target.feedColumn} = $1::uuid AND ${target.key} = ANY($2::uuid[])
-          ${target.minId ? 'AND id > $1::uuid' : ''}`,
+          phase === 'setting_changes'
+            ? `/* hardDeleteRssFeedChildPage:deleteRows */
+        DELETE FROM rss_feed_setting_changes
+        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])`
+            : phase === 'crawls'
+              ? `/* hardDeleteRssFeedChildPage:deleteRows */
+        DELETE FROM rss_feed_crawls
+        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[]) AND id > $1::uuid`
+              : phase === 'community_list_feeds'
+                ? `/* hardDeleteRssFeedChildPage:deleteRows */
+        DELETE FROM community_list_rss_feeds
+        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])`
+                : phase === 'curated_asides'
+                  ? `/* hardDeleteRssFeedChildPage:deleteRows */
+        DELETE FROM curated_aside_items
+        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])`
+                  : phase === 'user_import_requests'
+                    ? `/* hardDeleteRssFeedChildPage:deleteRows */
+        DELETE FROM user_import_requests
+        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])`
+                    : `/* hardDeleteRssFeedChildPage:deleteRows */
+        DELETE FROM rss_feed_categories
+        WHERE rss_feed_id = $1::uuid AND category_identity_id = ANY($2::uuid[])`,
           [rssFeedId, ids],
         )
       }
