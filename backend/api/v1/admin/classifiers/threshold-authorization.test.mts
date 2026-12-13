@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
@@ -20,17 +20,12 @@ const MUTATIONS = [
 describe.each(MUTATIONS)('classifier threshold %s authorization', (_name, method, suffix, body) => {
   let moderator: PrivateUser
   let regularUser: PrivateUser
-  const suspendedUserIds: string[] = []
 
   beforeAll(async () => {
     regularUser = await createTestUser()
     const user = await createTestUser()
     await addUserRole(user.id, 'moderator')
     moderator = (await getPrivateUserByAny(user.id))!
-  })
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
   })
 
   async function attempt(user: PrivateUser | null, payload: object) {
@@ -63,7 +58,7 @@ describe.each(MUTATIONS)('classifier threshold %s authorization', (_name, method
   it('refuses a suspended administrator and changes nothing', async () => {
     const suspended = await createTestUser({ administrator: true })
     await suspendTestUser(suspended.id)
-    suspendedUserIds.push(suspended.id)
+    onTestFinished(() => unsuspendTestUser(suspended.id))
 
     const { response, rows } = await attempt(suspended, body)
 

@@ -1,4 +1,3 @@
-import type { Response } from 'supertest'
 import { afterAll, describe, expect, it } from 'vitest'
 import { cacheValkeyClient } from '@data-stores/valkey/clients'
 import { valkeyEvents } from 'valkyries'
@@ -21,8 +20,7 @@ describe('platform-stats', () => {
 
   it('shares one cold platform aggregate with two authenticated viewers and preserves HTTP headers', async () => {
     const lifecycle = await createPlatformStatsLifecycle()
-    const responses: Response[] = []
-    await lifecycle.withServer(async (address, trackWork, key) => {
+    const responses = await lifecycle.withServer(async (address, trackWork, key) => {
       const written = Promise.withResolvers<void>()
       void written.promise.catch(() => undefined)
       const onWrite = ({ cacheName, keys }: { cacheName: string; keys: string[] }) => {
@@ -42,8 +40,9 @@ describe('platform-stats', () => {
       valkeyEvents.on('cache:set', onWrite)
       lifecycle.captureQueries()
       const [cold] = await Promise.all([requestStats(anonymous), written.promise])
-      responses.push(cold)
-      for (const request of authenticated) responses.push(await requestStats(request))
+      const captured = [cold]
+      for (const request of authenticated) captured.push(await requestStats(request))
+      return captured
     })
     const queries = lifecycle.stopQueries()
     const aggregateQueries = countCapturedQueriesByAnnotation(queries, 'getPlatformStats')

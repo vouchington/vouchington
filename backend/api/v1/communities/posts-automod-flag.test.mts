@@ -1,8 +1,10 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import crypto from 'node:crypto'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
+  suspendTestUser,
+  unsuspendTestUser,
   getCommunityPostReviewAutomodState,
   insertTestCommunity,
   insertTestCommunityMember,
@@ -10,8 +12,6 @@ import {
   insertTestPost,
   setPostLLMModerationContentSha256,
   setTestCommunityPostReviewAutomodFlag,
-  suspendTestUser,
-  unsuspendTestUser,
 } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@services/users/types'
@@ -20,7 +20,6 @@ describe('POST /api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissa
   let author: PrivateUser
   let siteAdmin: PrivateUser
   let regularUser: PrivateUser
-  const suspendedUserIds: string[] = []
 
   beforeAll(async () => {
     ;[author, regularUser, siteAdmin] = await Promise.all([
@@ -28,10 +27,6 @@ describe('POST /api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissa
       createTestUser(),
       createTestUser({ administrator: true }),
     ])
-  })
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
   })
 
   async function createFlaggedPost() {
@@ -120,7 +115,7 @@ describe('POST /api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissa
     const { community, postId, path } = await createFlaggedPost()
     const moderator = await createCommunityRoleUser(community.id, 'moderator')
     await suspendTestUser(moderator.id)
-    suspendedUserIds.push(moderator.id)
+    onTestFinished(() => unsuspendTestUser(moderator.id))
     const request = createRequest()
     await request.authenticateAs(moderator)
 

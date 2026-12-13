@@ -49,7 +49,7 @@ describe('GET /api/v1/reports clustered pagination matrix', () => {
     })
     admin = await createTestUser({ administrator: true })
     const owner = await createTestUser()
-    clusterIds = []
+    const seededIds: string[] = []
     const reporter = await createTestUser()
     const laterReporter = await createTestUser()
     for (let index = 0; index < 6; index += 1) {
@@ -60,7 +60,7 @@ describe('GET /api/v1/reports clustered pagination matrix', () => {
         markdown: 'body',
       })
       if (index === 2) excludedControlId = `post:${postId}`
-      else clusterIds.push(`post:${postId}`)
+      else seededIds.push(`post:${postId}`)
       await insertTestModerationReport({
         reporterUserId: reporter.id,
         entityType: 'post',
@@ -76,6 +76,7 @@ describe('GET /api/v1/reports clustered pagination matrix', () => {
         createdAt: new Date(laterCreatedAt.getTime() + index * 10),
       })
     }
+    clusterIds = seededIds
     ownedIds = new Set(clusterIds)
   })
 

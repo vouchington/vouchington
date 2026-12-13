@@ -97,7 +97,6 @@ async function fillVoteBudget(userId: string, spent = 29) {
 
 describe('MCP withdraw vote shares the REST vote budget', () => {
   let originalConfig: ReturnType<typeof routeRateLimitConfig.getFields>
-  const suspended: string[] = []
 
   beforeAll(async () => {
     await routeRateLimitConfig.waitForInitialization()
@@ -105,8 +104,7 @@ describe('MCP withdraw vote shares the REST vote budget', () => {
     originalConfig = routeRateLimitConfig.getFields()
   })
 
-  afterEach(async () => {
-    await Promise.all(suspended.splice(0).map(unsuspendTestUser))
+  afterEach(() => {
     overrideDynamicConfigFieldsForTest(routeRateLimitConfig, originalConfig)
   })
 
@@ -157,16 +155,17 @@ describe('MCP withdraw vote shares the REST vote budget', () => {
       refusalOf((await withdraw(token, crypto.randomUUID()).expect(200)).body as ToolResponse),
     ).toMatchObject({ status: 404 })
     await suspendTestUser(user.id)
-    suspended.push(user.id)
-    // A suspended Plus owner still authenticates. Withdrawal is not an appeal tool, so the call is
-    // denied in band and the remaining vote stays unspent.
-    expect((await withdraw(token, relationId).expect(200)).body).toEqual({
-      jsonrpc: '2.0',
-      id: 1,
-      error: { code: -32600, message: 'MCP error -32600: suspended' },
-    })
-    await unsuspendTestUser(user.id)
-    suspended.pop()
+    try {
+      // A suspended Plus owner still authenticates. Withdrawal is not an appeal tool, so the call is
+      // denied in band and the remaining vote stays unspent.
+      expect((await withdraw(token, relationId).expect(200)).body).toEqual({
+        jsonrpc: '2.0',
+        id: 1,
+        error: { code: -32600, message: 'MCP error -32600: suspended' },
+      })
+    } finally {
+      await unsuspendTestUser(user.id)
+    }
 
     const resumedToken = (await issueTestOAuthTokens(user)).access_token
     expect(
