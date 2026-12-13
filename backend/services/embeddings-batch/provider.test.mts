@@ -31,6 +31,7 @@ describe('Vertex batch HTTP contract', () => {
           'synthetic-id',
           'gs://synthetic/input.jsonl',
           'gs://synthetic/output/',
+          'gemini-embedding-2',
         ),
       ).toEqual({ name, state: 'JOB_STATE_PENDING' })
     })

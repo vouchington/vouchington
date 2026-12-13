@@ -10,6 +10,7 @@ import {
 import type { BatchJobType } from '@services/embeddings/batch/types'
 import type { BatchMetadata, BatchSource } from './shared.mts'
 import { cleanupBatchMembership } from './cleanup.mts'
+import { GEMINI_EMBEDDING_2_MODEL_ID } from '@services/embeddings/config'
 import { createVertexBatch } from '../provider.mts'
 import { GoogleBatchApiError } from '../google-http.mts'
 import { gcsUri, uploadGcsFile } from '../gcs.mts'
@@ -82,7 +83,7 @@ export const createBatch = async (
       persistence,
     )
     submissionStarted = true
-    const job = await createVertexBatch(batchId, inputUri, outputUri)
+    const job = await createVertexBatch(batchId, inputUri, outputUri, GEMINI_EMBEDDING_2_MODEL_ID)
     submittedJobName = job.name
     await markBatchSubmittedForPolling(
       batchId,
