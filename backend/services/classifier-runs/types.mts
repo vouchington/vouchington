@@ -72,7 +72,8 @@ export type ClassifierRunAdapter<C, L = never, E = void> = {
   slug: string
   /** Hard bound on new captured topic writes; existing receipts replay their exact saved set. */
   capturedTopicLimit?: number
-  /** Locks the subject; null when it is no longer eligible for this classifier. */
+  /** Reads current input or returns null for an ineligible subject.
+   * Adapters need not lock the subject. Recheck mutable eligibility and digest at effect time. */
   lockCurrent(
     query: OwnedTransaction,
     subject: ClassifierRunSubject,
