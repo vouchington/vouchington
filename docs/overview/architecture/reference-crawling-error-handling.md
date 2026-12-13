@@ -27,6 +27,8 @@ A successful response with no valid domains (an HTML error page, an empty body) 
 
 ## RSS Feed Crawling
 
+See [why Voucha keeps Feedsmith](rss-parser-evaluation.md) for the response size boundary and feed field comparison.
+
 ```mermaid
 flowchart TD
   S[01:00 UTC scheduler refresh-rss-feed-crawl-tiers] --> J[refreshMaterializedView]
