@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useRef, type ReactNode } from 'react'
+import { createContext, use, type ReactNode } from 'react'
 import { vi } from 'vitest'
 import { renderEntityAutocomplete as renderSharedEntityAutocomplete } from './entity-autocomplete-command.mock-support'
 
@@ -21,12 +21,16 @@ vi.mock(import('@/components/ui/popover'), () => {
       onOpenAutoFocus?: (event: { preventDefault: () => void }) => void
     }) => {
       const open = use(PopoverContext)
-      const wasOpen = useRef(false)
-      useEffect(() => {
-        if (open && !wasOpen.current) onOpenAutoFocus?.({ preventDefault: mockPreventDefault })
-        wasOpen.current = open
-      }, [open, onOpenAutoFocus])
-      return open ? <div>{children}</div> : null
+      // Radix calls onOpenAutoFocus when the content mounts; a ref callback on the mounted node mirrors that.
+      return open ? (
+        <div
+          ref={node => {
+            if (node) onOpenAutoFocus?.({ preventDefault: mockPreventDefault })
+          }}
+        >
+          {children}
+        </div>
+      ) : null
     },
   } as unknown as typeof import('@/components/ui/popover')
 })
