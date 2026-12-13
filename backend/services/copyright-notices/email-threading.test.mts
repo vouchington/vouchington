@@ -1,3 +1,10 @@
+import { findOutboundCopyrightEmailThreadMatch } from './email-threading-outbound.mts'
+import { normalizedCopyrightEmailReplyValues } from './email-thread-references.mts'
+import {
+  copyrightEmailMessageId,
+  promoteInitialCopyrightEmail,
+  recordThreadedCopyrightEmail,
+} from '@voucha/test-helpers/services/copyright-notices/email-thread-cases'
 import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from '@voucha/test-helpers/services/copyright-notices/email-ses-verdicts'
 import { describe, expect, it } from 'vitest'
 import {
@@ -18,6 +25,54 @@ import { recordCopyrightEmailParse } from './email-intake-parses.mts'
 import { searchCopyrightStaffEmailIntakes } from './read-models-staff-email-intakes.mts'
 
 describe('copyright email threading', () => {
+  it('links several sent messages for the same notice without an inbound ancestor', async () => {
+    const moderator = await createTestUser({ extraRoles: ['moderator'] })
+    const { noticeId } = await promoteInitialCopyrightEmail({
+      moderator,
+      messageId: copyrightEmailMessageId(),
+    })
+    const first = await sendStatusUpdate(noticeId)
+    const second = await sendStatusUpdate(noticeId)
+    expect(first).toMatchObject({ claimState: 'claimed', sent: true })
+    expect(second).toMatchObject({ claimState: 'claimed', sent: true })
+    const reply = await recordThreadedCopyrightEmail({
+      messageId: copyrightEmailMessageId(),
+      inReplyTo: [`<${second.messageId}@email.amazonses.com>`],
+      replyReferences: [`<${first.messageId}@us-west-2.amazonses.com>`],
+    })
+    expect(reply.match).toEqual({
+      noticeId,
+      matchedIntakeId: null,
+      matchedReference: `${second.messageId}@email.amazonses.com`,
+    })
+  })
+
+  it('leaves the intake unlinked when sent messages identify different notices', async () => {
+    const moderator = await createTestUser({ extraRoles: ['moderator'] })
+    const messageId = copyrightEmailMessageId()
+    const owner = await promoteInitialCopyrightEmail({ moderator, messageId })
+    const other = await promoteInitialCopyrightEmail({
+      moderator,
+      messageId: copyrightEmailMessageId(),
+    })
+    const first = await sendStatusUpdate(owner.noticeId)
+    const second = await sendStatusUpdate(other.noticeId)
+    expect(first).toMatchObject({ claimState: 'claimed', sent: true })
+    expect(second).toMatchObject({ claimState: 'claimed', sent: true })
+    const reply = await recordThreadedCopyrightEmail({
+      messageId: copyrightEmailMessageId(),
+      inReplyTo: [messageId],
+      replyReferences: [
+        `<${first.messageId}@email.amazonses.com>`,
+        `<${second.messageId}@us-west-2.amazonses.com>`,
+      ],
+    })
+    expect(reply.match).toBeNull()
+    await expect(getCopyrightStaffEmailIntake(reply.intakeId, moderator)).resolves.toMatchObject({
+      linked_notice: null,
+    })
+  })
+
   it('links a reply to a sent outbound copyright email to its case for human review', async () => {
     const [moderatorRecord, poster] = await Promise.all([createTestUser(), createTestUser()])
     const moderator = { ...moderatorRecord, roles: ['moderator'] } as typeof moderatorRecord
@@ -48,35 +103,19 @@ describe('copyright email threading', () => {
         },
       ],
     })
-    const correspondence = await createOutboundCopyrightCorrespondence({
-      noticeId: notice.id,
-      submissionId: null,
-      correspondenceKind: 'status_update',
-      compositionKind: 'deterministic_template',
-      bodyCiphertext: `body-${crypto.randomUUID()}`,
-      draftedById: null,
+    const { messageId: outboundMessageId, claimState, sent } = await sendStatusUpdate(notice.id)
+    expect(claimState).toBe('claimed')
+    expect(sent).toBe(true)
+    const matchReply = (inReplyTo: string) =>
+      findOutboundCopyrightEmailThreadMatch(
+        normalizedCopyrightEmailReplyValues({ inReplyTo: [inReplyTo], references: [] }),
+      )
+    const directMatch = { noticeId: notice.id, matchedIntakeId: null }
+    expect(await matchReply(outboundMessageId)).toEqual({
+      ...directMatch,
+      matchedReference: outboundMessageId,
     })
-    const intent = await createCopyrightDeliveryIntent({
-      noticeId: notice.id,
-      submissionId: null,
-      correspondenceId: correspondence.id,
-      recipientUserId: null,
-      recipientRole: 'claimant',
-      deliveryKind: 'status_update',
-      channel: 'email',
-      idempotencyKey: `outbound-thread-${crypto.randomUUID()}`,
-      recipientEmail: `claimant-${crypto.randomUUID()}@example.test`,
-    })
-    const outboundMessageId = `ses-outbound-${crypto.randomUUID()}`
-    const claim = await claimCopyrightDeliveryIntent(intent.id)
-    expect(claim?.state).toBe('claimed')
-    expect(
-      await markCopyrightDeliveryIntentSent({
-        intentId: intent.id,
-        leaseToken: claim!.lease_token,
-        sesMessageId: outboundMessageId,
-      }),
-    ).toBe(true)
+    expect(await matchReply(`<${outboundMessageId}@email.amazonses.com.example.test>`)).toBeNull()
     const sesMessageId = `ses-inbound-${crypto.randomUUID()}`
     const inboundMessageId = `<${crypto.randomUUID()}@example.test>`
     const { intake } = await createCopyrightEmailIntake({
@@ -178,3 +217,35 @@ describe('copyright email threading', () => {
     })
   })
 })
+
+async function sendStatusUpdate(noticeId: string) {
+  const correspondence = await createOutboundCopyrightCorrespondence({
+    noticeId,
+    submissionId: null,
+    correspondenceKind: 'status_update',
+    compositionKind: 'deterministic_template',
+    bodyCiphertext: `body-${crypto.randomUUID()}`,
+    draftedById: null,
+  })
+  const intent = await createCopyrightDeliveryIntent({
+    noticeId,
+    submissionId: null,
+    correspondenceId: correspondence.id,
+    recipientUserId: null,
+    recipientRole: 'claimant',
+    deliveryKind: 'status_update',
+    channel: 'email',
+    idempotencyKey: `outbound-thread-${crypto.randomUUID()}`,
+    recipientEmail: `claimant-${crypto.randomUUID()}@example.test`,
+  })
+  const outboundMessageId = `ses-outbound-${crypto.randomUUID()}`
+  const claim = await claimCopyrightDeliveryIntent(intent.id)
+  const sent =
+    claim?.state === 'claimed' &&
+    (await markCopyrightDeliveryIntentSent({
+      intentId: intent.id,
+      leaseToken: claim.lease_token,
+      sesMessageId: outboundMessageId,
+    }))
+  return { messageId: outboundMessageId, claimState: claim?.state, sent }
+}

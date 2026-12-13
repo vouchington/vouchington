@@ -6,9 +6,7 @@ import type { PrivateUser } from '@services/users/types'
 import { assertNotSuspended } from '@services/users'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { buildCopyrightStaffEmailIntakeQueueTail } from './read-models-staff-email-intakes-sql.mts'
-import {
-  getCopyrightStaffEmailQueueInspectedRowCap,
-} from './config.mts'
+import { getCopyrightStaffEmailQueueInspectedRowCap } from './config.mts'
 import {
   copyrightEmailReviewPath,
   type CopyrightEmailReviewPath,
