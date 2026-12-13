@@ -34,7 +34,7 @@ export async function checkRepositoryPolicyScans(root: string): Promise<void> {
   const workflows = loadWorkflowInventory(root)
   const actionPaths = trackedFiles(root, ['.github/actions'])
   const violations = [
-    ...checkWorkflowSafetyPolicy(root),
+    ...checkWorkflowSafetyPolicy(workflows),
     ...checkWorkflowOpsPolicy(root, workflows),
     ...checkWorkflowAreaCoveragePolicy(root),
     ...checkVitestProjectCommandPolicy(root, toolingWorkflowProjectNames),
