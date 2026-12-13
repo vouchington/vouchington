@@ -25,7 +25,7 @@ export function planRequests(progress: Progress, cases: Snapshot[]) {
       passes.set(id, (passes.get(id) ?? 0) + 1)
     }
   }
-  const count = round === 1 ? Math.min(2, planned) : planned - 2
+  const count = progress.completeSuite ? planned : round === 1 ? Math.min(2, planned) : planned - 2
   return cases.flatMap(snapshot => {
     if (round === 2) {
       if (decided(snapshot.priority, planned, passes.get(snapshot.id) ?? 0, count)) return []

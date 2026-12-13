@@ -1,5 +1,5 @@
 import { getEvalConfig } from '@services/evals/config'
-import type { Prompt } from './admission.mts'
+import type { Prompt } from '@services/evals/admission'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import { prepareEvalDecision, runEvalDecision } from './decisions.mts'

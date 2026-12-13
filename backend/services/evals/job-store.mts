@@ -1,5 +1,5 @@
 import type { BilledModelResponse } from '@vouchington/ai/providers'
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import { getEvalConfig } from './config.mts'
 import type { Attempt, Run } from './run-types.mts'
 
@@ -7,6 +7,7 @@ export type Progress = {
   arms: Run['arms']
   caseIds: string[]
   planned: number
+  completeSuite?: boolean
   pilot: boolean
   keyId: string | null
   armIndex: number
@@ -36,9 +37,14 @@ export function hasPendingReceipts(progress: Progress) {
   )
 }
 
-export async function saveEvalJob(actor: string, setId: string, progress: Progress) {
+export async function saveEvalJob(
+  actor: string,
+  setId: string,
+  progress: Progress,
+  query: QueryExecutor = write,
+) {
   // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
-  const { rows } = await write<{ id: string }>(
+  const { rows } = await query<{ id: string }>(
     `/* saveEvalJob */
      INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress, has_pending_receipts)
      SELECT $1, $2, $3, $4 FROM fn_lock_active_user_for_mutation($1)

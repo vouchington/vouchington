@@ -1,3 +1,4 @@
+import { consumeEvalJob } from './quota.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { authorizeEvalSet } from './authorization.mts'
@@ -39,13 +40,7 @@ export async function recordEvalRun(
     currentUserId,
   ])
   if (claim) {
-    const consumed = await query(
-      `/* publishEvalJob */
-       DELETE FROM eval_jobs WHERE id = $1 AND revision = $2
-         AND requested_by_id = $3 AND eval_set_id = $4`,
-      [claim.id, claim.revision, currentUserId, run.eval_set_id],
-    )
-    assert(consumed.rowCount, 409, 'Eval job claim expired')
+    await consumeEvalJob(query, claim, currentUserId, run, attempts)
   }
   const { rows } = await query<{ id: string }>(
     `/* recordEvalRun */

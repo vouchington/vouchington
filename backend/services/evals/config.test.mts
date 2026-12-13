@@ -3,6 +3,23 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { evalConfig, getEvalConfig } from './config.mts'
 
 describe('evaluation configuration', () => {
+  it.each([
+    [0, 1],
+    [1.5, 1],
+    [10, 10],
+    [11, 1],
+  ])('bounds both quotas at %s', (value, expected) => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(evalConfig, {
+        pilots_per_case: value,
+        full_runs_per_community: value,
+      }),
+    )
+    expect(getEvalConfig()).toMatchObject({
+      pilotsPerCase: expected,
+      fullRunsPerCommunity: expected,
+    })
+  })
   it('ships both eval gates off and rolls them out independently', () => {
     expect(evalConfig.defaultFields).toMatchObject({
       admin_enabled: false,

@@ -4,7 +4,7 @@ import {
   classifierSlotLimit,
   getDiscoveryBoost,
   moderatorEvalsConfig,
-} from './moderator-evals-config.mts'
+} from '@services/evals/moderator-evals-config'
 
 /** Publish one indexed ordering for every reader. Settings expire before the connection returns to the pool. */
 export async function refreshCommunityDiscovery(sort: 'discovery' | 'trending'): Promise<void> {

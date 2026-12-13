@@ -5,7 +5,7 @@ import {
   startClassifierProviderAttempt,
 } from '@services/classifier-runs'
 import { claimCommunityClassifierSlot } from '@services/classifiers/community-slots'
-import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import {
   createCommunityModerationFixture,
   requestCommunityModerationFixtureRun,

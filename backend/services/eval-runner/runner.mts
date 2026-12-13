@@ -24,7 +24,7 @@ import {
 } from './failures.mts'
 import assert from 'http-assert'
 import { nextStep, planRequests } from './rounds.mts'
-import { loadPrompts } from './admission.mts'
+import { loadPrompts } from '@services/evals/admission'
 import { evalPilotFailure, prepareBatchItems } from './execution.mts'
 
 import { flushUsage, saveRunnerAttempt } from './usage.mts'

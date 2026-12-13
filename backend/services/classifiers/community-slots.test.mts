@@ -11,7 +11,7 @@ import {
   updateTestMembershipExpiresAt,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { moderatorEvalsConfig } from './moderator-evals-config.mts'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import {
   claimCommunityClassifierSlot,
   getCommunityClassifierSlot,

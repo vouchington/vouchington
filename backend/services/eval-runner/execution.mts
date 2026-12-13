@@ -1,4 +1,4 @@
-import type { Prompt } from './admission.mts'
+import type { Prompt } from '@services/evals/admission'
 import type { planRequests } from './rounds.mts'
 import { classifierChoiceKey } from '@agents/classifiers/safe-content'
 import { renderEvalClassifier, type EvalSnapshot } from './render.mts'
