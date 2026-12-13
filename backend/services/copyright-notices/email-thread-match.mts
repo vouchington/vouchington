@@ -62,6 +62,7 @@ async function matchCopyrightEmailThread(
   )
   if (inbound.status === 'blocked') return null
   const outbound = await findOutboundCopyrightEmailThreadMatch(references, transaction)
+  if (outbound === 'ambiguous') return null
   const inboundMatch =
     inbound.status === 'match' ? toInboundMatch(inbound, references, tokenIds) : null
   const matches = [inboundMatch, outbound].filter(
