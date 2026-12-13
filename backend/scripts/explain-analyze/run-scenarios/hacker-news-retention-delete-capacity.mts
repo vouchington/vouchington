@@ -9,11 +9,13 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { disableQueryCapture } from '@voucha/test-helpers/explain-analyze'
 import sql from 'sql-template-strings'
+import { hackerNewsTotalsDelete } from '../hacker-news-totals-delete.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 import { runAndCapture } from '../run-support.mts'
 
-const recentUrls = 8_000
+const additionalExpired = 4_000
+const remainingUrls = additionalExpired + 4_000
 const now = new Date('1900-01-02T00:00:00Z')
 
 export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<void> {
@@ -70,13 +72,7 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
           relation: 'url_hacker_news_comments',
           max: (batchSize + 1) * 18,
         },
-        {
-          kind: 'boundedIndexRead',
-          relation: 'url_hacker_news_totals',
-          index: 'url_hacker_news_totals_pkey',
-          keys: ['url_id'],
-          deleteByUuidPage: 'deleteExpiredHackerNewsTotals',
-        },
+        hackerNewsTotalsDelete,
         { kind: 'maxProcessedRows', relation: 'url_hacker_news_totals', max: batchSize },
       ],
       seededRows: fixture.seededRows,
@@ -142,7 +138,8 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
 
 async function seedFixture(query: TransactionQuery, batchSize: number) {
   const host = `hn-retention-capacity-${randomUUID()}.example.invalid`
-  const expiredWithNext = batchSize + 1
+  // Keep a backlog beyond the locked page so the ordered seek can stop early.
+  const fullChildren = batchSize + 1
   const {
     rows: [hostname],
   } = await query<{ id: string }>(sql`
@@ -154,7 +151,7 @@ async function seedFixture(query: TransactionQuery, batchSize: number) {
     /* seedHackerNewsRetentionDeleteCapacity:urls */
     INSERT INTO urls (hostname_id, url, search_params)
     SELECT ${hostnameId}, 'https://' || ${host}::text || '/' || n, '{}'::jsonb
-    FROM generate_series(1, ${expiredWithNext + recentUrls}::int) AS fixture(n)
+    FROM generate_series(1, ${fullChildren + remainingUrls}::int) AS fixture(n)
     RETURNING id, url
   `)
   const urlIds = urls
@@ -167,9 +164,9 @@ async function seedFixture(query: TransactionQuery, batchSize: number) {
   await query(sql`
     /* seedHackerNewsRetentionDeleteCapacity:totals */
     INSERT INTO url_hacker_news_totals (url_id, story_count, comment_count, looked_up_at)
-    SELECT id, CASE WHEN n <= ${expiredWithNext} THEN 12 ELSE 3 END,
-      CASE WHEN n <= ${expiredWithNext} THEN 18 ELSE 4 END,
-      CASE WHEN n <= ${expiredWithNext} THEN '1800-01-01'::timestamptz + n * interval '1 second'
+    SELECT id, CASE WHEN n <= ${fullChildren} THEN 12 ELSE 3 END,
+      CASE WHEN n <= ${fullChildren} THEN 18 ELSE 4 END,
+      CASE WHEN n <= ${fullChildren + additionalExpired} THEN '1800-01-01'::timestamptz + n * interval '1 second'
         ELSE ${now}::timestamptz END
     FROM unnest(${urlIds}::uuid[]) WITH ORDINALITY AS fixture(id, n)
   `)
@@ -178,21 +175,21 @@ async function seedFixture(query: TransactionQuery, batchSize: number) {
     INSERT INTO url_hacker_news_stories (url_id, hacker_news_item_id, points, reply_count, posted_at)
     SELECT id, n * 100 + item, 10, 1, ${now}::timestamptz - interval '150 years'
     FROM unnest(${urlIds}::uuid[]) WITH ORDINALITY AS fixture(id, n)
-    CROSS JOIN LATERAL generate_series(1, CASE WHEN n <= ${expiredWithNext} THEN 12 ELSE 3 END) AS story(item)
+    CROSS JOIN LATERAL generate_series(1, CASE WHEN n <= ${fullChildren} THEN 12 ELSE 3 END) AS story(item)
   `)
   await query(sql`
     /* seedHackerNewsRetentionDeleteCapacity:comments */
     INSERT INTO url_hacker_news_comments (url_id, hacker_news_item_id, parent_story_item_id, posted_at)
     SELECT id, n * 100 + 50 + item, n * 100 + 1, ${now}::timestamptz - interval '150 years'
     FROM unnest(${urlIds}::uuid[]) WITH ORDINALITY AS fixture(id, n)
-    CROSS JOIN LATERAL generate_series(1, CASE WHEN n <= ${expiredWithNext} THEN 18 ELSE 4 END) AS comment(item)
+    CROSS JOIN LATERAL generate_series(1, CASE WHEN n <= ${fullChildren} THEN 18 ELSE 4 END) AS comment(item)
   `)
   return {
     urlIds,
     seededRows: {
       url_hacker_news_totals: urlIds.length,
-      url_hacker_news_stories: expiredWithNext * 12 + recentUrls * 3,
-      url_hacker_news_comments: expiredWithNext * 18 + recentUrls * 4,
+      url_hacker_news_stories: fullChildren * 12 + remainingUrls * 3,
+      url_hacker_news_comments: fullChildren * 18 + remainingUrls * 4,
     },
   }
 }

@@ -42,12 +42,8 @@ export function assertRequiredQueryNames(
   modes: readonly ExplainPlanCacheMode[],
 ): void {
   for (const expectation of getScenarioContract(scenario).expectations) {
-    if (expectation.kind !== 'boundedIndexRead' && expectation.kind !== 'maxProcessedRows') continue
-    const name =
-      expectation.kind === 'boundedIndexRead'
-        ? expectation.deleteByUuidPage
-        : expectation.requiredQueryName
-    if (!name) continue
+    if (expectation.kind !== 'boundedIndexRead' || !expectation.deleteByUuidPage) continue
+    const name = expectation.deleteByUuidPage
     for (const mode of modes) {
       if (
         !results.some(
@@ -74,7 +70,11 @@ export function assertBoundedIndexRead(
     return assertCutoffPage(result.name, nodes, reads, index, keys, expectation.cutoffPage)
   if (deleteByUuidPage) {
     // A sibling statement in the same capture must not read this relation either.
-    const namedDelete = extractQueryName(result.query_text) === deleteByUuidPage
+    const name = extractQueryName(result.query_text)
+    const locked = expectation.lockedPage
+    if (locked && name === locked.name)
+      return assertCutoffPage(result.name, nodes, reads, locked.index, locked.keys, 'locked')
+    const namedDelete = name === deleteByUuidPage
     if (!namedDelete && reads.length === 0) return
     const [target, scan] = reads
     const init = nodes.find(node => node['Subplan Name'] === 'InitPlan 1')
@@ -168,11 +168,6 @@ export function assertMaxProcessedRows(
   expectation: MaxProcessedRows,
 ): void {
   if (expectation.captureIndex !== undefined && result.capture_index !== expectation.captureIndex)
-    return
-  if (
-    expectation.requiredQueryName &&
-    extractQueryName(result.query_text) !== expectation.requiredQueryName
-  )
     return
   const modeMax = expectation.maxByPlanCacheMode?.[result.plan_cache_mode ?? 'auto']
   const max = Math.min(expectation.max, modeMax ?? expectation.max)

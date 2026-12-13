@@ -8,8 +8,6 @@ export type PlanExpectation =
       kind: 'maxProcessedRows'
       relation: string
       max: number
-      /** Apply the cap to this exact statement and require it in every capture. */
-      requiredQueryName?: string
       captureIndex?: number
       /** A stricter cap for a measured plan mode. The shared cap still applies. */
       maxByPlanCacheMode?: Readonly<Partial<Record<ExplainPlanCacheMode, number>>>
@@ -22,6 +20,7 @@ export type PlanExpectation =
       index: string
       alternateIndex?: string
       deleteByUuidPage?: string
+      lockedPage?: { name: string; index: string; keys: readonly string[] }
       cutoffPage?: 'first' | 'continuation' | 'locked'
       mergedPage?: { after: string; branches: number }
       keys: readonly string[]
@@ -138,11 +137,7 @@ function validCap(value: number): boolean {
 function assertExpectationKinds(id: string, contract: ScenarioPlanContract): void {
   const relationCaps = new Set(
     contract.expectations.flatMap(cap =>
-      cap.kind === 'maxProcessedRows' &&
-      cap.captureIndex === undefined &&
-      cap.requiredQueryName === undefined
-        ? [cap.relation]
-        : [],
+      cap.kind === 'maxProcessedRows' && cap.captureIndex === undefined ? [cap.relation] : [],
     ),
   )
   const kinds = new Set([
