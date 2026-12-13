@@ -1,5 +1,8 @@
 import { insertTestPostDataTopics } from '../../test-helpers/publication-test-queries.mts'
 import {
+  createActivePostTopicAliasRelationForTest,
+  createTestPost,
+  createTestTopicAliasForCategoryMapping,
   createTestTopic,
   createTestUser,
   hardDeleteTestPosts,
@@ -38,5 +41,28 @@ describe('live post topic continuation', () => {
     expect(first).toEqual({ topicIds: expected.slice(0, 2), cursor: expected[1] })
     const second = await listLivePostTopicPage(postId, 'post_data_topics', first.cursor)
     expect(second).toEqual({ topicIds: expected.slice(2), cursor: null })
+  })
+
+  it('advances past an alias without a topic even when the output page is empty', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(postPublicationWorkConfig, {
+      capture_batch_size: 1,
+    })
+    onTestFinished(restore)
+    const user = await createTestUser()
+    const post = await createTestPost({ user })
+    onTestFinished(() => hardDeleteTestPosts([post.id]))
+    const topicAliasId = await createTestTopicAliasForCategoryMapping({
+      alias: `unmapped-${crypto.randomUUID()}`,
+    })
+    await createActivePostTopicAliasRelationForTest({
+      postId: post.id,
+      userId: user.id,
+      topicAliasId,
+    })
+
+    const page = await listLivePostTopicPage(post.id, 'post_alias_relations', null)
+    expect(page).toEqual({ topicIds: [], cursor: topicAliasId })
+    const next = await listLivePostTopicPage(post.id, 'post_alias_relations', page.cursor)
+    expect(next).toEqual({ topicIds: [], cursor: null })
   })
 })

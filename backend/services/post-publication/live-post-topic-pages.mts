@@ -40,46 +40,38 @@ export async function listLivePostTopicPage(
       topic_id: row.topic_id,
     }))
   } else {
-    // This closed map cannot be influenced by job data beyond its named family.
-    const source = {
-      post_data_topics: {
-        table: 'post_experience_topics',
-        subject: 'post_id',
-        object: 'topic_id',
-        join: '',
-      },
-      post_review_topics: {
-        table: 'post_review_topic_ratings',
-        subject: 'post_id',
-        object: 'topic_id',
-        join: '',
-      },
-      post_topic_relations: {
-        table: 'relation__post__category__topic',
-        subject: 'subject_id',
-        object: 'object_id',
-        join: '',
-      },
-      post_alias_relations: {
-        table: 'relation__post__category__topic_alias',
-        subject: 'subject_id',
-        object: 'object_id',
-        join: 'LEFT JOIN topic_aliases alias ON alias.id = source.object_id',
-      },
-    }[family]
-    const topic = family === 'post_alias_relations' ? 'alias.topic_id' : `source.${source.object}`
-    const active =
-      family === 'post_topic_relations' || family === 'post_alias_relations'
-        ? `AND source.deleted_at IS NULL${family === 'post_alias_relations' ? ' AND source.votes_score_net > 0' : ''}`
-        : ''
+    // Page by the raw source key even when an alias has no topic to emit.
     const result = await write<TopicRow>(
-      `/* listLivePostTopicPage:${family} */
-      SELECT source.${source.object}::text AS cursor, ${topic} AS topic_id
-      FROM ${source.table} source ${source.join}
-      WHERE source.${source.subject} = $1::uuid
-        AND source.${source.object} > COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-        ${active}
-      ORDER BY source.${source.object} LIMIT $3`,
+      family === 'post_data_topics'
+        ? `/* listLivePostTopicPage:post_data_topics */
+      SELECT source.topic_id::text AS cursor, source.topic_id AS topic_id
+      FROM post_experience_topics source
+      WHERE source.post_id = $1::uuid
+        AND source.topic_id > COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+      ORDER BY source.topic_id LIMIT $3`
+        : family === 'post_review_topics'
+          ? `/* listLivePostTopicPage:post_review_topics */
+      SELECT source.topic_id::text AS cursor, source.topic_id AS topic_id
+      FROM post_review_topic_ratings source
+      WHERE source.post_id = $1::uuid
+        AND source.topic_id > COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+      ORDER BY source.topic_id LIMIT $3`
+          : family === 'post_topic_relations'
+            ? `/* listLivePostTopicPage:post_topic_relations */
+      SELECT source.object_id::text AS cursor, source.object_id AS topic_id
+      FROM relation__post__category__topic source
+      WHERE source.subject_id = $1::uuid
+        AND source.object_id > COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+        AND source.deleted_at IS NULL
+      ORDER BY source.object_id LIMIT $3`
+            : `/* listLivePostTopicPage:post_alias_relations */
+      SELECT source.object_id::text AS cursor, alias.topic_id AS topic_id
+      FROM relation__post__category__topic_alias source
+      LEFT JOIN topic_aliases alias ON alias.id = source.object_id
+      WHERE source.subject_id = $1::uuid
+        AND source.object_id > COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+        AND source.deleted_at IS NULL AND source.votes_score_net > 0
+      ORDER BY source.object_id LIMIT $3`,
       [postId, after, limit],
     )
     rows = result.rows

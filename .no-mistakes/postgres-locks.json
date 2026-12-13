@@ -5469,12 +5469,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/post-publication/live-post-topic-pages.mts",
-      "key": "3e8ec9145ceb84f8b19608b2e3d50d6a#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/posts/archive.mts",
       "key": "dfd7aaafcaebec9fa0e9db36ded546fd#1",
       "reason": "executor SQL could not be resolved",
