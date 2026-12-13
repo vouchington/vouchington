@@ -1,7 +1,6 @@
 import onError from '@modules/on-error'
 import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
 import { read } from '@data-stores/psql'
-import { EMBEDDINGS_TABLE } from './config.mts'
 import { EMBEDDING_BLOOM_READY_KEY, embeddingBloomFilter } from './bloom-filter/bloom-filter.mts'
 import { bloomFilterConfig } from '@services/bloom-filter-config'
 
@@ -56,7 +55,7 @@ export const lookupExistingEmbeddings = async (
   const { rows } = await read<ExistingEmbedding & { content_sha256: Buffer }>(
     `/* lookupExistingEmbeddings */
     SELECT content_sha256, embedding, input_token_count, created_at
-    FROM ${EMBEDDINGS_TABLE}
+    FROM gemini_embedding_2_embeddings
     WHERE content_sha256 = ANY($1)
   `,
     [itemsToQuery],

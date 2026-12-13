@@ -1,5 +1,4 @@
 import { read } from '@data-stores/psql'
-import { EMBEDDINGS_TABLE } from '../config.mts'
 import { EMBEDDING_BLOOM_READY_KEY, embeddingBloomFilter } from './bloom-filter.mts'
 import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
 
@@ -15,7 +14,7 @@ import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
 export async function warmUpEmbeddingBloomFilter(): Promise<void> {
   // Quick check: does the DB have any embeddings?
   const { rows: countRows } = await read(
-    `/* warmUpEmbeddingBloomFilter */ SELECT 1 AS present FROM ${EMBEDDINGS_TABLE} LIMIT 1`,
+    `/* warmUpEmbeddingBloomFilter */ SELECT 1 AS present FROM gemini_embedding_2_embeddings LIMIT 1`,
     [],
   )
   if (countRows.length === 0) {
