@@ -14,6 +14,8 @@ export function isCommunityOwnerAiOperation(method: string, path: string): boole
     tail.startsWith('/agent-prompts/') ||
     tail === '/ai-agents' ||
     tail === '/classifier-slot' ||
+    tail === '/personal-evals' ||
+    tail.startsWith('/personal-evals/') ||
     tail.startsWith('/ai-agents/') ||
     (method === 'PATCH' && tail === '/automod-settings') ||
     (method === 'POST' && tail === '/automod/simulate') ||
