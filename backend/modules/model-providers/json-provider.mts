@@ -7,6 +7,8 @@ import type { ModelSelection } from './types.mts'
 export function createJsonProvider(selection: ModelSelection, apiKey?: string) {
   return {
     generate<T>(request: GenerateJsonRequest<T>, options?: Omit<GenerateJsonOptions, 'apiKey'>) {
+      if (selection.provider === 'gemini' && apiKey !== undefined)
+        return generateJson(selection, request, { ...options, geminiApiKey: apiKey })
       return generateJson(selection, request, { ...options, apiKey })
     },
     submit<T>(items: readonly JsonBatchItem<T>[]) {

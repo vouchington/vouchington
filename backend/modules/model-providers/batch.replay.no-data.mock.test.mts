@@ -1,3 +1,4 @@
+import { wire } from '../../test-helpers/batch-wire.mts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createJsonProvider } from './json-provider.mts'
 
@@ -44,20 +45,6 @@ const request = {
 const items = ['one', 'two', 'three'].map(id => ({ id, request }))
 const usage = { input_tokens: 100, output_tokens: 20 }
 
-function wire(value: unknown) {
-  const jsonl = Array.isArray(value)
-  const body = jsonl ? value.map(row => JSON.stringify(row)).join('\n') : JSON.stringify(value)
-  return {
-    status: 200,
-    statusText: 'OK',
-    headers: new Array<[string, string]>([
-      'content-type',
-      jsonl ? 'application/jsonl' : 'application/json',
-    ]),
-    body: Buffer.from(body),
-  }
-}
-
 function answer(text: string) {
   return {
     object: 'response',
@@ -77,6 +64,21 @@ describe('JSON batches', () => {
   })
   afterEach(() => {
     vi.unstubAllEnvs()
+  })
+
+  it('rejects Gemini submit and poll before sending credentials or inputs', async () => {
+    const provider = createJsonProvider(
+      { provider: 'gemini', model: 'gemini-3.5-flash' },
+      'synthetic-key',
+    )
+    const unsupported = {
+      code: 'unsupported-parameter',
+      retryClass: 'permanent',
+      ambiguousBilled: false,
+    }
+    await expect(provider.submit(items)).rejects.toMatchObject(unsupported)
+    await expect(provider.poll('batch', items)).rejects.toMatchObject(unsupported)
+    expect(replay.requests).toHaveLength(0)
   })
 
   it('submits structured Messages on the selected key and leaves a running batch pending', async () => {

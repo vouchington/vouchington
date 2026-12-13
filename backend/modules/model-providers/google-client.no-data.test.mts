@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
+import { createJsonProvider } from './json-provider.mts'
 import { generateJson } from './generate.mts'
 import { createGeminiApiClient, vertexGeminiClient } from './google-client.mts'
 
@@ -75,6 +76,41 @@ describe('Gemini HTTP transport', () => {
       ),
     )
     expect(result).toMatchObject({ output: 1, model: pro, serviceTier: 'gemini-api' })
+    fixture.agent.assertNoPendingInterceptors()
+  })
+
+  it('uses the bound Gemini key for a model also available on Vertex', async () => {
+    const fixture = createVertexHttpFixture({ authenticationResponses: false })
+    fixture.agent
+      .get(apiOrigin)
+      .intercept({
+        method: 'POST',
+        path: apiPath,
+        headers: { 'x-goog-api-key': 'synthetic-key' },
+      })
+      .reply(200, {
+        responseId: 'flash',
+        modelVersion: model,
+        usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 1 },
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '1' }] } }],
+      })
+    const provider = createJsonProvider({ provider: 'gemini', model }, 'synthetic-key')
+    const result = await fixture.run(() =>
+      provider.generate({
+        input: 'One',
+        instructions: 'Return an integer.',
+        schema: { type: 'integer' },
+        schemaName: 'number',
+        parse: value => value,
+        maxOutputTokens: 32,
+      }),
+    )
+    expect(result).toMatchObject({
+      output: 1,
+      model,
+      serviceTier: 'gemini-api',
+      responseId: 'flash',
+    })
     fixture.agent.assertNoPendingInterceptors()
   })
 

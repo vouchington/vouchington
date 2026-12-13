@@ -1,5 +1,6 @@
 import { computeOutputText } from '@vouchington/ai/openai'
 import {
+  ModelProviderError,
   type BilledModelResponse,
   type GenerateJsonRequest,
   type ModelCallResult,
@@ -30,6 +31,13 @@ const options = { maxRetries: 0, timeout: 60_000 }
 // Allow the full processing window plus a day for reconciliation.
 const expiry = { anchor: 'created_at', seconds: 2 * 86_400 } as const
 
+function assertBatchProvider({ provider }: ModelSelection) {
+  if (provider !== 'openai' && provider !== 'anthropic')
+    throw new ModelProviderError('unsupported-parameter', 'Unsupported batch provider.', {
+      retryClass: 'permanent',
+    })
+}
+
 /* no-mistakes: integration=anthropic */
 /* no-mistakes: integration=openai */
 export async function submitJsonBatch<T>(
@@ -37,6 +45,7 @@ export async function submitJsonBatch<T>(
   items: readonly JsonBatchItem<T>[],
   apiKey?: string,
 ): Promise<string> {
+  assertBatchProvider(selection)
   if (!items.length || items.length > 50_000) throw new RangeError('Invalid batch size')
   const ids = new Set<string>()
   for (const { id, request } of items) {
@@ -104,6 +113,7 @@ export async function pollJsonBatch<T>(
   items: readonly JsonBatchItem<T>[],
   apiKey?: string,
 ): Promise<Map<string, JsonBatchResult<T>> | null> {
+  assertBatchProvider(selection)
   const requests = new Map(items.map(item => [item.id, item.request]))
   const results = new Map<string, JsonBatchResult<T>>()
   let missing: 'provider' | 'timeout' | 'cancelled' = 'provider'
