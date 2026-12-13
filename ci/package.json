@@ -11,7 +11,7 @@
     "@ts-shared/utils": "workspace:^",
     "@vouchington/localization": "^0.3.1",
     "@vouchington/localization-compiler": "^0.3.1",
-    "@vouchington/postgres": "^0.6.4",
+    "@vouchington/postgres": "^0.7.0",
     "coverage-check": "^0.18.2",
     "jsonc-parser": "^3.3.1",
     "no-mistakes": "^0.109.138",

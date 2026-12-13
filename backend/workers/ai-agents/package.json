@@ -30,7 +30,7 @@
     "@agents/story-clustering": "workspace:^",
     "@agents/story-post": "workspace:^",
     "@data-stores/valkey-glide-mq": "workspace:^",
-    "@jongleberry/vurst-ai": "^0.5.0",
+    "@jongleberry/vurst-ai": "^0.5.1",
     "@modules/model-providers": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@modules/openai-utils": "workspace:^",
@@ -67,7 +67,7 @@
     "@voucha/types": "workspace:^",
     "@vouchington/ai": "^0.5.0",
     "@vouchington/queue-errors": "^0.2.1",
-    "@vouchington/utils": "^0.15.0",
+    "@vouchington/utils": "^0.16.0",
     "glide-mq": "^0.20.0",
     "openai": "^7.71.0",
     "p-map": "^7.1.2"
