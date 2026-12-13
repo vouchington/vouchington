@@ -1,14 +1,28 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { useRouter } from 'next/navigation'
 import { getHackerNewsConfigClient } from '@/lib/api/client/hacker-news-config'
 import type { HackerNewsConfig } from '@/lib/hacker-news-config'
 
 import {
   HackerNewsConfigContext,
+  HackerNewsSubscriptionContext,
   HackerNewsReferenceRefreshGenerationContext,
 } from './hacker-news-config-context'
+
+function subscribeToVisibility(onChange: () => void) {
+  document.addEventListener('visibilitychange', onChange)
+  return () => document.removeEventListener('visibilitychange', onChange)
+}
 
 export function HackerNewsConfigProvider({
   initialConfig,
@@ -74,7 +88,26 @@ export function HackerNewsConfigProvider({
   const initialReferencesVisible = initialConfig.references_visible
   const initialPostTimeRangeCap = initialConfig.post_time_range_cap
   const router = useRouter()
+  const subscribers = useRef(0)
+  const [hasSubscribers, setHasSubscribers] = useState(false)
+  const subscribe = useCallback(() => {
+    subscribers.current += 1
+    if (subscribers.current === 1) setHasSubscribers(true)
+    return () => {
+      subscribers.current -= 1
+      if (subscribers.current === 0) setHasSubscribers(false)
+    }
+  }, [])
+  const visible = useSyncExternalStore(
+    subscribeToVisibility,
+    () => document.visibilityState === 'visible',
+    () => false,
+  )
+  const active = hasSubscribers && visible
   useEffect(() => {
+    if (!active) return undefined
+    const controller = new AbortController()
+    let inFlight = false
     let cancelled = false
     const serverConfig: HackerNewsConfig = {
       references_visible: initialReferencesVisible,
@@ -82,8 +115,10 @@ export function HackerNewsConfigProvider({
     }
     const seen = { config: observedConfig.current }
     async function refresh() {
+      if (inFlight || cancelled) return
+      inFlight = true
       try {
-        const next = await getHackerNewsConfigClient()
+        const next = await getHackerNewsConfigClient(controller.signal)
         if (cancelled) return
         const changed =
           next.references_visible !== seen.config.references_visible ||
@@ -107,6 +142,8 @@ export function HackerNewsConfigProvider({
         }
       } catch {
         // Keep the last known setting until the next successful read.
+      } finally {
+        inFlight = false
       }
     }
     void refresh()
@@ -115,14 +152,19 @@ export function HackerNewsConfigProvider({
     }, 30_000)
     return () => {
       cancelled = true
+      controller.abort()
       clearInterval(timer)
     }
-  }, [router, initialReferencesVisible, initialPostTimeRangeCap])
+  }, [active, router, initialReferencesVisible, initialPostTimeRangeCap])
   return (
-    <HackerNewsReferenceRefreshGenerationContext.Provider
-      value={snapshot.referenceRefreshGeneration}
-    >
-      <HackerNewsConfigContext.Provider value={config}>{children}</HackerNewsConfigContext.Provider>
-    </HackerNewsReferenceRefreshGenerationContext.Provider>
+    <HackerNewsSubscriptionContext.Provider value={subscribe}>
+      <HackerNewsReferenceRefreshGenerationContext.Provider
+        value={snapshot.referenceRefreshGeneration}
+      >
+        <HackerNewsConfigContext.Provider value={config}>
+          {children}
+        </HackerNewsConfigContext.Provider>
+      </HackerNewsReferenceRefreshGenerationContext.Provider>
+    </HackerNewsSubscriptionContext.Provider>
   )
 }

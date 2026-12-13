@@ -16,6 +16,51 @@ vi.mock(
 const nav = createNavMock()
 
 describe('Hacker News runtime visibility', () => {
+  it('shares one active poll across visible consumers and stops when they leave', async () => {
+    nav.reset()
+    vi.useFakeTimers()
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    const pending = Promise.withResolvers<Response>()
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockReturnValue(pending.promise)
+    const config = { references_visible: true, post_time_range_cap: '1y' } as const
+    const idle = <HackerNewsConfigProvider initialConfig={config}>{null}</HackerNewsConfigProvider>
+    try {
+      const view = render(idle)
+      await act(() => vi.advanceTimersByTimeAsync(30_000))
+      expect(fetchMock).not.toHaveBeenCalled()
+
+      view.rerender(
+        <HackerNewsConfigProvider initialConfig={config}>
+          <HackerNewsFilterToggle />
+          <HackerNewsFilterToggle />
+        </HackerNewsConfigProvider>,
+      )
+      await act(() => vi.advanceTimersByTimeAsync(30_000))
+      expect(fetchMock).toHaveBeenCalledOnce()
+      const firstSignal = fetchMock.mock.calls[0]?.[1]?.signal
+      visibility.mockReturnValue('hidden')
+      fireEvent(document, new Event('visibilitychange'))
+      expect(firstSignal?.aborted).toBe(true)
+      pending.resolve(Response.json({ ...config, references_visible: false }))
+      await act(() => vi.advanceTimersByTimeAsync(30_000))
+      expect(nav.refresh).not.toHaveBeenCalled()
+      expect(fetchMock).toHaveBeenCalledOnce()
+
+      fetchMock.mockResolvedValue(Response.json(config))
+      visibility.mockReturnValue('visible')
+      fireEvent(document, new Event('visibilitychange'))
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      view.rerender(idle)
+      await act(() => vi.advanceTimersByTimeAsync(30_000))
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      visibility.mockRestore()
+      fetchMock.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
   it('hides preloaded references and the filter when a refresh disables visibility', async () => {
     nav.reset()
     let resolve!: (value: Response) => void

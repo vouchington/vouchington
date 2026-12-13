@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import type { HackerNewsConfig } from '@/lib/hacker-news-config'
 
 export const HackerNewsConfigContext = createContext<HackerNewsConfig>({
@@ -10,7 +10,19 @@ export const HackerNewsConfigContext = createContext<HackerNewsConfig>({
 
 export const HackerNewsReferenceRefreshGenerationContext = createContext(0)
 
-export const useHackerNewsConfig = () => useContext(HackerNewsConfigContext)
+export const HackerNewsSubscriptionContext = createContext<(() => () => void) | null>(null)
 
-export const useHackerNewsReferenceRefreshGeneration = () =>
-  useContext(HackerNewsReferenceRefreshGenerationContext)
+function useHackerNewsSubscription() {
+  const subscribe = useContext(HackerNewsSubscriptionContext)
+  useEffect(() => subscribe?.(), [subscribe])
+}
+
+export function useHackerNewsConfig() {
+  useHackerNewsSubscription()
+  return useContext(HackerNewsConfigContext)
+}
+
+export function useHackerNewsReferenceRefreshGeneration() {
+  useHackerNewsSubscription()
+  return useContext(HackerNewsReferenceRefreshGenerationContext)
+}
