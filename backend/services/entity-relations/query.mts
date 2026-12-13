@@ -1,3 +1,4 @@
+import { buildRelationOrder } from './relation-order.mts'
 import sql from 'sql-template-strings'
 import { read, write } from '@data-stores/psql'
 import type { EntityRelationEntityType, EntityRelationPredicateType } from './config.mts'
@@ -128,6 +129,7 @@ export async function getEntityRelationsBatch(
   const uniqueIds = [...new Set(subjectIds)]
   if (uniqueIds.length === 0) return new Map()
   const metadata = requireRelationMetadata(subjectType, predicate, objectType)
+  const sort = options.sort ?? 'best'
   const query = sql`/* getEntityRelationsBatch */ `
   uniqueIds.forEach((id, index) => {
     if (index) query.append(' UNION ALL ')
@@ -137,15 +139,12 @@ export async function getEntityRelationsBatch(
         buildEntityRelationSelectQuery(metadata, id, {
           ...options,
           limit: options.limit ?? 100,
-          sort: options.sort ?? 'best',
+          sort,
         }),
       )
       .append(') page')
   })
-  query.append(' ORDER BY requested_subject_id, ')
-  if ((options.sort ?? 'best') === 'best' && metadata.election)
-    query.append('votes_score_sort DESC, created_at DESC, object_id DESC')
-  else query.append('created_at DESC, object_id DESC')
+  query.append(' ORDER BY requested_subject_id, ').append(buildRelationOrder(metadata, sort))
   const { rows } = await (options.readOnly === false ? write : read)(query)
   const grouped = Map.groupBy(
     rows as Array<EntityRelationResult & { requested_subject_id: string }>,
