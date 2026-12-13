@@ -3799,7 +3799,7 @@
       - [node, ci/run-vitest-project-group.mts]
     files: [playwright/config/shared-config.mts]
 
-# Serial mode couples a spec's tests to their order. Burn-down: vouchington/vouchington#7137.
+# Serial mode couples a spec's tests to their order.
 # Source: playwright-authoring, "Keep each scenario independent of test order and of earlier state".
 - name: Playwright specs do not run serial
   rule: playwright-no-serial
@@ -3807,8 +3807,4 @@
   options:
     fixtures:
       - { module: playwright/helpers/test.mts, export: test }
-    allowlist:
-      - {
-          path: playwright/tests/copyright/copyright-eu-gates.spec.mts,
-          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
-        }
+    allowlist: []
