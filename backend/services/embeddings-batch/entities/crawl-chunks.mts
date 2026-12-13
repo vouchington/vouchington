@@ -4,7 +4,6 @@ import { createReadStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { beginTransaction, createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import { from as copyFrom } from 'pg-copy-streams'
-import { EMBEDDINGS_TABLE } from '@services/embeddings/config'
 import { activeBatchMembershipExistsClause } from '@services/embeddings/batch/membership-targets'
 import { createCrawlChunkEntityId } from './crawl-chunk-entity-id.mts'
 
@@ -86,13 +85,13 @@ export async function applyCrawlChunkBatchUpdates(filePath: string): Promise<str
   await pipeline(createReadStream(filePath), copyStream)
 
   await query(
-    `/* applyCrawlChunkBatchUpdates */ INSERT INTO ${EMBEDDINGS_TABLE} (content_sha256, embedding, input_token_count)
+    `/* applyCrawlChunkBatchUpdates */ INSERT INTO gemini_embedding_2_embeddings (content_sha256, embedding, input_token_count)
       SELECT DISTINCT ON (content_sha256) content_sha256, embedding, input_token_count
       FROM temp_crawl_chunk_updates
       ORDER BY content_sha256, input_token_count NULLS LAST
       ON CONFLICT (content_sha256) DO UPDATE
         SET input_token_count = EXCLUDED.input_token_count
-        WHERE ${EMBEDDINGS_TABLE}.input_token_count IS NULL
+        WHERE gemini_embedding_2_embeddings.input_token_count IS NULL
           AND EXCLUDED.input_token_count IS NOT NULL`,
   )
 
@@ -109,7 +108,7 @@ export async function applyCrawlChunkBatchUpdates(filePath: string): Promise<str
         gemini_embedding_2_embedding_created_at = NOW(),
         gemini_embedding_2_input_token_count = cache.input_token_count
       FROM temp_crawl_chunk_updates u
-      JOIN ${EMBEDDINGS_TABLE} cache ON cache.content_sha256 = u.content_sha256
+      JOIN gemini_embedding_2_embeddings cache ON cache.content_sha256 = u.content_sha256
       WHERE crawl_chunks.crawl_id = ANY($1::uuid[])
         AND crawl_chunks.order_index = ANY($2::int[])
         AND crawl_chunks.crawl_id = u.crawl_id
