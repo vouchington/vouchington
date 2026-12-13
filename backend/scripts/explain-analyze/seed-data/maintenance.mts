@@ -13,6 +13,7 @@ interface TableInfo {
 export const SEEDED_ROW_COUNT_TARGETS: readonly TableInfo[] = [
   { table: 'users', column: 'id' },
   { table: 'follower_distributions', column: 'sender_user_id' },
+  { table: 'follower_distribution_selected_recipients', column: 'recipient_user_id' },
   { table: 'follower_distribution_deliveries', column: 'recipient_user_id' },
   { table: 'user_email_addresses', column: 'user_id' },
   { table: 'oauth_clients', column: 'id' },

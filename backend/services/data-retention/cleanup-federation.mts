@@ -30,7 +30,7 @@ export async function cleanupFederationRetention(options: {
     ...(options.now ? { now: options.now } : {}),
   }
   const [page, inboxReplay, terminalFollowIdentities, terminalLikeIdentities] = await Promise.all([
-    cleanupSweep(options),
+    cleanupFollowerDistributionPage(options),
     cleanupActivityPubReplayLedger(replayOptions),
     cleanupActivityPubTerminalIdentities('follow', replayOptions),
     cleanupActivityPubTerminalIdentities('like', replayOptions),
@@ -43,9 +43,8 @@ export async function cleanupFederationRetention(options: {
   }
 }
 
-async function cleanupSweep(options: {
+export async function cleanupFollowerDistributionPage(options: {
   batchSize: number
-  maxBatches: number
   now?: Date
 }): Promise<FederationRetentionPage> {
   await using query = await beginTransaction()

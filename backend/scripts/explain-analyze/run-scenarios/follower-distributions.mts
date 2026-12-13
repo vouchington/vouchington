@@ -5,7 +5,8 @@ import { assertCanDistribute } from '@services/follower-distributions/create-gua
 import { hasPostCreationModerationBypass } from '@services/posts/create/moderation-bypass'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedPostId, seedUser } from '../run-support.mts'
-import { seedUuid } from '../seed-data/common.mts'
+import { deleteRetentionCandidates } from '@services/data-retention/cleanup-federation-delete'
+import { postSeedTimestampMs, seedUuidAtTimestamp, seedUuid } from '../seed-data/common.mts'
 
 export async function runFollowerDistributionScenarios(): Promise<void> {
   const { rows } = await read<{ id: string }>(
@@ -39,6 +40,8 @@ export async function runFollowerDistributionScenarios(): Promise<void> {
     })
   }
   await runSelectedRecipientsScenario()
+  await runRetentionScenario('deliveries', 600_000)
+  await runRetentionScenario('selected', 600_001)
   registerScenarioContract('post-creation-moderation-bypass', {
     expectations: [
       { kind: 'custom', name: 'postCreationBypassPointRead' },
@@ -85,4 +88,37 @@ async function runSelectedRecipientsScenario(): Promise<void> {
     )
     assert.deepEqual(found, followerIds, 'Both seeded followers must be returned')
   })
+}
+
+async function runRetentionScenario(kind: 'deliveries' | 'selected', index: number): Promise<void> {
+  const label = `follower-retention-${kind}`
+  const id = seedUuidAtTimestamp(postSeedTimestampMs(0), index)
+  const cutoff = new Date(postSeedTimestampMs(0) + 1)
+  registerScenarioContract(label, {
+    allowEmptyResult: true, // DELETE without RETURNING reports zero rows at the plan root.
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'follower_distributions', max: 2 },
+      { kind: 'maxProcessedRows', relation: 'follower_distribution_deliveries', max: 64 },
+      { kind: 'maxProcessedRows', relation: 'follower_distribution_selected_recipients', max: 64 },
+    ],
+  })
+  await runAndCapture(
+    label,
+    async () => {
+      await using query = await beginTransaction()
+      assert.deepEqual(await deleteRetentionCandidates(query, cutoff, [{ id }], 32), {
+        deleted: 0,
+        childrenDeleted: 32,
+      })
+    },
+    undefined,
+    undefined,
+    {
+      exactCapturedNames: [
+        'deleteExpiredFollowerDeliveries',
+        ...(kind === 'selected' ? ['deleteExpiredFollowerSelectedRecipients'] : []),
+        'deleteExpiredFollowerDistributions',
+      ],
+    },
+  )
 }
