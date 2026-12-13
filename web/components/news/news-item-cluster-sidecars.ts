@@ -13,7 +13,6 @@ export function mergeClusterPages(
     allElections: mergeSidecars(feedPages, continuationPages, page => page.rss_feed_item_elections),
     allItems: mergeSidecars(feedPages, continuationPages, page => page.rss_feed_items),
     allPosts: mergeSidecars(feedPages, continuationPages, page => page.posts),
-    allPostsMetrics: mergeSidecars(feedPages, continuationPages, page => page.posts_metrics),
     allRelatedPostsByUrlId: mergeSidecars(
       feedPages,
       continuationPages,
@@ -28,16 +27,6 @@ export function mergeClusterPages(
       page => page.rss_feed_item_thumbnail_url,
     ),
     allEmbeds: mergeSidecars(feedPages, continuationPages, page => page.rss_feed_item_embeds),
-    allContentHtml: mergeSidecars(
-      feedPages,
-      continuationPages,
-      page => page.rss_feed_item_content_html,
-    ),
-    allRssFeedBookmarks: mergeSidecars(
-      feedPages,
-      continuationPages,
-      page => page.rss_feed_bookmarks,
-    ),
     allUsers: mergeRecords(feedPages, page => page.users ?? {}),
     allHackerNewsReferences: mergeSidecars(
       feedPages,

@@ -13,7 +13,7 @@ import { NewsItemActions } from '@/components/news/news-item-actions'
 import { useFeedStyle } from '@/lib/preferences/use-feed-style'
 import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
-import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
+import type { MediaListing } from '@/lib/view-models/media-listing'
 import { RssItemNavProvider } from '@/lib/rss-item-nav-provider'
 import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -21,7 +21,7 @@ import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-ne
 import { useHackerNewsReferenceRefresh } from '@/components/hacker-news/use-hacker-news-reference-refresh'
 
 interface NewsItemListProps {
-  data: RssFeedItemsFeedResponseBody
+  data: MediaListing
   nextPageEndpoint?: string
   nextPageParams?: PaginatedListParams
   /** Modal rendered inside the nav context so it can access orderedItemIds. */

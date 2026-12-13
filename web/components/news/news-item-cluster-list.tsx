@@ -5,7 +5,7 @@ import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
 import { useFeedStyle } from '@/lib/preferences/use-feed-style'
 import type { PaginatedListParams } from '@/hooks/use-paginated-list'
-import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
+import type { MediaListing } from '@/lib/view-models/media-listing'
 import { RssItemNavProvider } from '@/lib/rss-item-nav-provider'
 import { NewsItemClusterListRow } from './news-item-cluster-list-row'
 import { useNewsItemClusters } from './use-news-item-clusters'
@@ -14,7 +14,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
 
 interface NewsItemClusterListProps {
-  data: RssFeedItemsFeedResponseBody
+  data: MediaListing
   nextPageEndpoint?: string
   nextPageParams?: PaginatedListParams
   emptyState?: ReactNode
