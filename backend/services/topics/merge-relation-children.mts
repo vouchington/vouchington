@@ -20,6 +20,7 @@ export async function captureRelationVoteOwners(
   limit: number,
 ): Promise<ChildPage> {
   if (!parent.next_relation_id) return { cursor, hasMore: false }
+  // Each relation has its own vote partition and matching generated owner scratch table.
   const { owners } = topicMergeRelationWorkTables(table)
   const { rows } = await query<{ id: string }>(
     `/* captureRelationVoteOwners */

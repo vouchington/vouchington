@@ -34,6 +34,7 @@ export async function readTopicMergeRelationEffectTargets(
   tablePosition: number,
 ) {
   const table = Object.keys(relationReferences)[tablePosition] as keyof typeof relationReferences
+  // The cursor resumes the generated mapping table belonging to this relation.
   const { work } = topicMergeRelationWorkTables(table)
   const { rows } = await query<TopicMergeRelationWorkItem>(
     `/* readTopicMergeRelationEffectTargets */

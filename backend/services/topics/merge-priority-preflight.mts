@@ -54,6 +54,7 @@ export async function processTopicMergePriorityPreflightPage(
 }> {
   const scan = incidentScans[position]
   if (!scan) throw new RangeError('Invalid topic merge priority scan')
+  // Each inventory entry defines its indexed endpoint and matching cursor tuple.
   const { table, column, columns, rowKey } = scan
   if ((cursorPageKey === null) !== (cursorRowKey === null)) {
     throw new RangeError('Topic merge priority cursor must set both page and row keys')

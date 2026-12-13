@@ -61,6 +61,7 @@ export async function inspectElectedTopicRelationGroups(
       objects.map(objectId => ({ groupIndex: index, subjectId, objectId })),
     )
   })
+  // Companions live in the same concrete relation table as the selected edge.
   const { rows } = await query<CompanionRow>(
     `/* inspectElectedTopicRelationGroups */ WITH requested(group_index, subject_id, object_id) AS (
       SELECT * FROM unnest($1::integer[], $2::uuid[], $3::uuid[])

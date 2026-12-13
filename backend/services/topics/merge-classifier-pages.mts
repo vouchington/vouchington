@@ -20,6 +20,8 @@ export async function processTopicMergeClassifierPage(
   )
   if (!rows.length) return { phase: 0, hasMore: false }
   const candidateId = rows[0]!.id
+  // Keep the phase inventory and tuple-based page together. The bounded DELETE rule
+  // cannot prove the (tableoid, ctid) join on literal branches.
   const table = children[phase]
   if (table) {
     // A concurrent update can replace every selected tuple. Advance only after an empty read.

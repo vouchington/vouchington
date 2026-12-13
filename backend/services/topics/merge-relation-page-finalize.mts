@@ -8,6 +8,7 @@ import {
   type TopicMergeRelationWorkItem,
 } from './merge-relation-page-types.mts'
 
+// Finalization must use the same generated parent and mapping tables as the capture phase.
 export async function processTopicMergeRelationFinalizationPage(
   query: TransactionQuery,
   table: keyof typeof relationReferences,
