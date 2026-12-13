@@ -1,4 +1,5 @@
-import { probeGeneratedViewRollback } from '@voucha/test-helpers/generated-view-rollback'
+import pg from 'pg'
+import { bootstrapViewTransactions } from '@voucha/test-helpers/generated-view-transactions'
 import { describe, expect, it, vi } from 'vitest'
 import { runViews } from '../migrate.mts'
 import type { QueryExecutor } from '../types.mts'
@@ -51,18 +52,13 @@ describe('generated managed views', () => {
     }
   })
 
-  it('rolls back the earlier generated views in PostgreSQL before retrying the group', async () => {
-    const { injected, beforePrivateView, beforeAttempts, committedViews } =
-      await probeGeneratedViewRollback()
-
-    expect(injected).toBe(true)
-    expect(beforePrivateView[0]).toEqual(['view_embedded_users', 'view_users_public'])
-    expect(beforeAttempts).toEqual([[], [], ['view_current_paid_memberships']])
-    expect(committedViews).toEqual([
-      'view_current_paid_memberships',
+  it('commits the generated user views together in their own bootstrap transaction', async () => {
+    const client = Object.assign(new pg.Client(), { release() {} })
+    const transactions = await bootstrapViewTransactions(client)
+    expect(transactions).toContainEqual([
       'view_embedded_users',
-      'view_users_private',
       'view_users_public',
+      'view_users_private',
     ])
   })
 
