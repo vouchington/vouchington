@@ -8,8 +8,8 @@ const lastReportedAt = new Map<string, number>()
 /**
  * A model provider needs an operator, and a retry will not fix it:
  * - `client-unavailable`: neither of the provider's credentials is set.
- * - `credit-balance-too-low`: Anthropic's included credits ran out. To switch to OpenAI, publish a
- *   prompt revision for a versioned agent or change `ai-model-routing` for other services.
+ * - `credit-balance-too-low`: Anthropic's included credits ran out. Switch to OpenAI through
+ *   `ai-model-routing`. For versioned agents set the class to openai/luna and clear the version.
  * - `provider-rejected`: the provider permanently rejected the request (a rejected key, a
  *   permission problem, a malformed request).
  */

@@ -14,20 +14,32 @@ function defaults(): DynamicConfigFields {
 }
 
 describe('ai-model-routing registry entry', () => {
-  it('defaults every service to Haiku 5.5', () => {
+  it('defaults direct routes to Haiku 5.5', () => {
     const fields = defaults()
     expect(fields[providerFieldName('report-judgement')]).toBe('anthropic')
     expect(fields[modelFieldName('report-judgement')]).toBe('claude-haiku-5-5')
     expect(() => entry().validate?.(fields)).not.toThrow()
   })
 
-  it.each(['autotagger_agent', 'story_post'])('omits the versioned %s model', prefix => {
-    for (const suffix of ['model', 'provider']) {
-      const field = `${prefix}_${suffix}`
-      expect(defaults()).not.toHaveProperty(field)
-      expect(entry().fields).not.toHaveProperty(field)
-      expect(entry().config.fieldTypes).not.toHaveProperty(field)
-    }
+  describe.each(['autotagger_agent', 'story_post'])('%s override', prefix => {
+    const family = `${prefix}_model_class`
+    const version = `${prefix}_model_version`
+    it('inherits by default and accepts a priced class with or without a pin', () => {
+      expect(defaults()).toMatchObject({ [family]: '', [version]: '' })
+      for (const pin of ['', '6']) {
+        const fields = { ...defaults(), [family]: 'openai/luna', [version]: pin }
+        expect(() => entry().validate?.(fields)).not.toThrow()
+      }
+    })
+
+    it.each([
+      ['', '6'],
+      ['unknown', ''],
+      ['openai/luna', '5.5'],
+    ])('rejects class "%s" with version "%s"', (modelClass, pin) => {
+      const fields = { ...defaults(), [family]: modelClass, [version]: pin }
+      expect(() => entry().validate?.(fields)).toThrow(/version|priced/)
+    })
   })
 
   it('is editable by developers only and describes every field', () => {

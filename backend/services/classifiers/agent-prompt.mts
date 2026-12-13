@@ -1,11 +1,10 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
 import { resolvePromptModel } from '@modules/model-providers/prompt-model'
+import { loadPromptModelOverride } from '@services/ai-usage/model-routing-config'
+import type { PromptServiceSlug } from '@modules/model-providers/routing'
 import sql from 'sql-template-strings'
 
-export async function getActiveAgentPrompt(
-  slug: 'autotagger-agent' | 'story-post',
-  query: QueryExecutor = write,
-) {
+export async function getActiveAgentPrompt(slug: PromptServiceSlug, query: QueryExecutor = write) {
   const { rows } = await query<{
     classifier_id: string
     prompt_version_id: string
@@ -26,6 +25,8 @@ export async function getActiveAgentPrompt(
     classifierId: row.classifier_id,
     promptVersionId: row.prompt_version_id,
     prompt: row.prompt,
-    selection: resolvePromptModel(row.model_class, row.model_version),
+    selection:
+      (await loadPromptModelOverride(slug)) ??
+      resolvePromptModel(row.model_class, row.model_version),
   }
 }

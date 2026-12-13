@@ -100,8 +100,12 @@ owns completion-time permissions and effects.
 
 Fixed classifiers use OpenAI Decisions through the structured-decision boundary. The local C5
 detector performs no provider call. Each prompt revision owns a model class and an optional
-version. A blank version selects the newest priced release in that family at dispatch. Publishing
-a revision is the way to change the prompt or model.
+version. A blank version selects the newest priced release in that family at dispatch. Publish a
+revision to change prompt text or its default model. During an outage a developer can set
+`autotagger_agent_model_class` or `story_post_model_class` in `ai-model-routing` to
+`openai/luna` and leave the corresponding `_model_version` empty or pin it to `6`.
+Clear both fields to restore the revision default. Each new run resolves its own model.
+An autotagger lease keeps the same model through all turns.
 
 C7 and story-post generation read their active revision from the primary database. Each call
 records the revision and resolved model alongside the provider's actual model in the usage

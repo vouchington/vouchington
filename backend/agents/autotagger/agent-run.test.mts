@@ -1,3 +1,4 @@
+import { modelRoutingConfig } from '@services/ai-usage/model-routing-config'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -8,6 +9,7 @@ import { completeClassifierRun } from '@services/classifier-runs'
 import {
   makeToolTurnResult,
   TEST_MODEL_SELECTION,
+  TEST_OPENAI_SELECTION,
 } from '@voucha/test-helpers/agents/model-call-result'
 import {
   AUTOTAGGER_AGENT_SLUG,
@@ -100,8 +102,22 @@ describe.each([
   })
 
   it('offers only the topics the first stage did not apply, reserves one attempt and replays without a second call', async () => {
+    await modelRoutingConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(modelRoutingConfig, {
+        autotagger_agent_model_class: 'openai/luna',
+        autotagger_agent_model_version: '6',
+      }),
+    )
     const { applied, accepted, rejected, lease } = await leasedAgentRun(create)
-    const callTurn = submitting()
+    const callTurn = vi.fn<AgentToolTurnCaller>(() =>
+      Promise.resolve(
+        makeToolTurnResult(
+          [{ name: 'submit_topics', input: { topic_ids: [] } }],
+          TEST_OPENAI_SELECTION,
+        ),
+      ),
+    )
     const input = { adapter, lease, maxAttempts: 3, signal }
 
     await expect(executeAutotaggerAgentRun(input, dependencies(callTurn))).resolves.toBe(
@@ -110,7 +126,7 @@ describe.each([
     await expect(executeAutotaggerAgentRun(input, dependencies(callTurn))).resolves.toBe('replay')
 
     expect(callTurn).toHaveBeenCalledTimes(1)
-    expect(callTurn.mock.calls[0]![1]).toMatchObject({ selection: TEST_MODEL_SELECTION })
+    expect(callTurn.mock.calls[0]![1]).toMatchObject({ selection: TEST_OPENAI_SELECTION })
     expect(callTurn.mock.calls[0]![0]).toMatchObject({
       instructions: lease.resolved.agent!.prompt,
       promptCacheKey: lease.resolved.configuration.promptVersionId,
@@ -126,8 +142,8 @@ describe.each([
       {
         decision_batch_id: null,
         prompt_version_id: lease.resolved.configuration.promptVersionId,
-        resolved_provider: TEST_MODEL_SELECTION.provider,
-        resolved_model: TEST_MODEL_SELECTION.model,
+        resolved_provider: TEST_OPENAI_SELECTION.provider,
+        resolved_model: TEST_OPENAI_SELECTION.model,
         provider_attempts_started: 1,
         outcomes_persisted_at: expect.any(Date),
       },

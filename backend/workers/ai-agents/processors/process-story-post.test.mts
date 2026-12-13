@@ -1,5 +1,7 @@
+import { modelRoutingConfig } from '@services/ai-usage/model-routing-config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createHash } from 'node:crypto'
-import { it, expect, vi, beforeAll, beforeEach, describe } from 'vitest'
+import { it, expect, vi, onTestFinished, beforeAll, beforeEach, describe } from 'vitest'
 
 import type { Job } from 'glide-mq'
 import * as storyPostAgent from '@agents/story-post'
@@ -76,7 +78,17 @@ describe('process-story-post', () => {
     return { data: { post_id } } as Job<StoryPostJobData>
   }
 
-  it('processStoryPost — writes ai_summary_markdown from agent result', async () => {
+  it.each([
+    ['', 'claude-haiku-5-5'],
+    ['openai/luna', 'gpt-6-luna'],
+  ])('writes the summary and records %s as concrete model %s', async (family, model) => {
+    await modelRoutingConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(modelRoutingConfig, {
+        story_post_model_class: family,
+        story_post_model_version: '',
+      }),
+    )
     callStoryPostAgentSpy.mockResolvedValueOnce({
       title: 'Agent Title',
       ai_summary_markdown: 'Agent summary.',
@@ -91,6 +103,7 @@ describe('process-story-post', () => {
     const updated = await getPostByAny(result.post.id)
     expect(updated?.ai_summary_markdown).toBe('Agent summary.')
     const version = await getActiveAgentPrompt('story-post')
+    expect(version.selection.model).toBe(model)
     expect(callStoryPostAgentSpy).toHaveBeenCalledWith(
       expect.objectContaining({ id: story.id }),
       expect.any(Array),
@@ -98,7 +111,7 @@ describe('process-story-post', () => {
     )
     await expect(readStoryPostGeneration(result.post.id)).resolves.toEqual({
       prompt_version_id: version.promptVersionId,
-      resolved_model: version.selection.model,
+      resolved_model: model,
     })
   })
 
