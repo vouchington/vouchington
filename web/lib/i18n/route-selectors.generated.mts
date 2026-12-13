@@ -85,6 +85,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/communities/[slug]/settings/invites", selectorId: "web.route.71955e0e28ba3356.1bcdcf5a18a3bed5", hasMembership: true },
   { pattern: "/communities/[slug]/settings/moderation", selectorId: "web.route.c9ccccbb2f80f7a0.11593bd9b69dbd54", hasMembership: true },
   { pattern: "/communities/[slug]/settings/moderation/analytics", selectorId: "web.route.0f270001abf34f53.425364cf7855d338", hasMembership: true },
+  { pattern: "/communities/[slug]/settings/moderation/evals", selectorId: "web.route.a83e07da5d0e08cc.f47658e57fcae649", hasMembership: true },
   { pattern: "/communities/[slug]/settings/moderation/modmail/[threadId]", selectorId: "web.route.a12c72704d119fae.2f0d897220fe95d2", hasMembership: true },
   { pattern: "/communities/[slug]/settings/modlog", selectorId: "web.route.e2346a5c09eae9de.5b43bb8920fd837e", hasMembership: true },
   { pattern: "/communities/[slug]/settings/pinned-posts", selectorId: "web.route.37e9377f22972f9c.44f87dfd62d2c8e9", hasMembership: true },
