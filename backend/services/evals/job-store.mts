@@ -107,7 +107,7 @@ export async function claimEvalJob(id: string) {
 export async function checkpointEvalJob(
   job: EvalJob,
   delaySeconds: number,
-  query: QueryExecutor = write,
+  { query = write }: { query?: QueryExecutor } = {},
 ) {
   const { rowCount } = await query(
     `/* checkpointEvalJob */

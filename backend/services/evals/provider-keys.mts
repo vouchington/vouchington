@@ -112,7 +112,7 @@ export async function resolvePersonalKey(
     assert(updated.rowCount, 409, 'Eval key unavailable')
     if (job) {
       job.progress.phase = 'submitting'
-      if (!(await checkpointEvalJob(job, 600, query))) return undefined
+      if (!(await checkpointEvalJob(job, 600, { query }))) return undefined
     }
     await query.commit()
     return key
