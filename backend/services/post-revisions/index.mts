@@ -1,4 +1,4 @@
-import type { QueryOptions } from '@data-stores/psql/types'
+import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
@@ -51,6 +51,19 @@ export async function createPostRevision(
     options,
   )
   return row
+}
+
+/** Record system updates for one bounded page in the caller's transaction. */
+export async function createPostRevisions(
+  transaction: TransactionQuery,
+  revisions: readonly { postId: string; changes: PostRevisionChanges }[],
+): Promise<void> {
+  if (!revisions.length) return
+  const ids = revisions.map(row => row.postId)
+  const changes = revisions.map(row => JSON.stringify(row.changes))
+  await transaction(sql`/* processImageDeletionPage:revisions */
+    INSERT INTO post_revisions (post_id, revision_type, revised_by_id, changes)
+    SELECT id, 'update', NULL, changes FROM unnest(${ids}::uuid[], ${changes}::jsonb[]) AS input(id, changes)`)
 }
 
 export function computePostChanges(
