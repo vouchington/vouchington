@@ -262,7 +262,7 @@ describe('sample contributor advisories', () => {
   it('reports an unlisted overflow shard in the repeated capture without failing analysis', () => {
     using diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {})
     const observed = {
-      ...capturedGuidPlan(SHARD_SCENARIO_IDS['feeds-search'][0], {}),
+      ...capturedPlan(SHARD_SCENARIO_IDS['feeds-search'][0], {}),
       sample_overflow_rows: { copyright_notices: 42_000 },
     }
     reportPlanAdvisory(() => assertSampleContributors([], [observed]))
@@ -275,7 +275,7 @@ describe('sample contributor advisories', () => {
 
   it('stays quiet when the overflowing shard matches the contributor list', () => {
     const observed = {
-      ...capturedGuidPlan(SHARD_SCENARIO_IDS['copyright-recovery'][0], {}),
+      ...capturedPlan(SHARD_SCENARIO_IDS['copyright-recovery'][0], {}),
       sample_overflow_rows: { copyright_notices: 42_000 },
     }
     expect(() => assertSampleContributors([observed], [observed])).not.toThrow()
