@@ -1,3 +1,4 @@
+import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
@@ -142,7 +143,12 @@ describe('copyExistingEmbeddings', () => {
       copyExistingEmbeddings('topics', options),
       copyExistingEmbeddings('topics', options),
     ])
-    await query.commit()
+    try {
+      await waitForBlockedTestWriters(query, '/* copyExistingEmbeddings */', 2)
+    } finally {
+      await query.commit()
+      await copies
+    }
     expect((await copies).flatMap(page => page.updatedIds).toSorted()).toEqual(
       [lockedTopicId, copiedTopicId].toSorted(),
     )
