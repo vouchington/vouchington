@@ -47,7 +47,10 @@ export async function getMcpAdmissionUser(
       COALESCE((SELECT TRUE FROM user_suspensions
                 WHERE user_id = u.id AND lifted_at IS NULL
                 ORDER BY reason LIMIT 1), FALSE) AS is_suspended,
-      u.verification_status, u.bad_faith_reporter_at,
+      u.verification_status,
+      (SELECT p.created_at FROM report_abuse_penalties p
+       WHERE p.user_id = u.id AND p.revoked_at IS NULL
+       ORDER BY p.id LIMIT 1) AS bad_faith_reporter_at,
       EXISTS (SELECT 1 FROM facebook_accounts WHERE user_id = u.id) AS facebook_account,
       EXISTS (SELECT 1 FROM apple_accounts WHERE user_id = u.id) AS apple_account,
       EXISTS (SELECT 1 FROM google_accounts WHERE user_id = u.id) AS google_account,

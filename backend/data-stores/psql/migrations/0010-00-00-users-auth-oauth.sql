@@ -196,8 +196,6 @@ CREATE TABLE IF NOT EXISTS users (
   -- GDPR right to restrict processing
   processing_restricted_at TIMESTAMPTZ,
 
-  bad_faith_reporter_at TIMESTAMPTZ,
-
   -- identity verification
   verification_status identity_verification_statuses NOT NULL DEFAULT 'unverified',
   verification_provider identity_verification_providers,
@@ -320,7 +318,6 @@ COMMENT ON COLUMN users.votes_snapshot_xmax IS 'Upper transaction-ID boundary of
 COMMENT ON COLUMN users.votes_snapshot_xip_count IS 'Number of transactions still in progress in that vote-stat snapshot; lower is newer when the snapshot xmax is equal.';
 COMMENT ON COLUMN users.referrer_user_id IS 'The user who referred this user, for referral attribution.';
 COMMENT ON COLUMN users.processing_restricted_at IS 'When data processing was restricted for this user (GDPR right to restrict processing). NULL means no restriction.';
-COMMENT ON COLUMN users.bad_faith_reporter_at IS 'Set when the user has an active report-abuse penalty; cleared when all penalties are revoked. Used by computeTrustTier to lower trust tier.';
 COMMENT ON COLUMN users.verification_status IS 'Current lifecycle state of the user''s identity verification.';
 COMMENT ON COLUMN users.verification_provider IS 'Provider used for verification, set once payment is initiated.';
 COMMENT ON COLUMN users.verification_completed_at IS 'Timestamp when verification reached a terminal state (verified, failed, or duplicate_id).';
