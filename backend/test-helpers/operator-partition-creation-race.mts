@@ -1,20 +1,14 @@
-import { randomUUID } from 'node:crypto'
-import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
-import { onTestFinished, vi } from 'vitest'
+import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
+import { vi } from 'vitest'
 import * as setup from '../data-stores/psql/setup.mts'
+import { createPartitionRaceNamespace } from './operator-partition-race-schema.mts'
 
 const beginBoundedTransaction = setup.beginBoundedTransaction
 type TransactionBudget = Parameters<typeof beginBoundedTransaction>[0]
 
 export async function createOperatorPartitionRaceSchema(includePublic = false) {
   const begin = beginTransaction
-  const schema = `partition_race_${randomUUID().replaceAll('-', '')}`
-  // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Concurrent operator DDL needs a private namespace visible to both connections. This schema is unique to the test.
-  await write(`/* testPartitionRace:createSchema */ CREATE SCHEMA ${schema}`)
-  onTestFinished(async () => {
-    // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Remove only this test's private namespace and its partition fixtures.
-    await write(`/* testPartitionRace:dropSchema */ DROP SCHEMA ${schema} CASCADE`)
-  })
+  const schema = await createPartitionRaceNamespace()
   return async function beginScopedTransaction(budget?: TransactionBudget) {
     const transaction = budget ? await beginBoundedTransaction(budget) : await begin()
     try {

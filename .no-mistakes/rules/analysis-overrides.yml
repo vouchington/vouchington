@@ -45,11 +45,14 @@
     unanalyzable: report
 
 # Source: docs/development/tests.md test-suite rules (#3163). Tests and helpers share one
-# database, so they never execute DDL, TRUNCATE, ALTER SYSTEM, pg_sleep, or
+# database, so they never execute shared DDL, TRUNCATE, ALTER SYSTEM, pg_sleep, or
 # session_replication_role; failure tests inject a throwing executor instead.
 - name: tests do not mutate shared database state
   rule: postgres-no-test-state-mutation
   scope: repository
+  # Concurrent connections need a committed schema. Only this helper creates and
+  # drops the UUID-named namespace owned by one test.
+  exclude: [backend/test-helpers/operator-partition-race-schema.mts]
   options:
     importSpecifier: '@data-stores/psql'
     executorFactoryNames:
