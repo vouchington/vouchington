@@ -45,7 +45,7 @@ export async function insertFederationRetentionFixturesForTest({
   for (const [index, id] of expiredInboxActivityIds.entries()) {
     await query(
       `/* insertExpiredFederationInboxActivityForTest */
-       INSERT INTO activitypub_inbox_activities (id, activity_id, activity_type, actor_uri, received_at)
+       INSERT INTO activitypub_inbox_activities (id, activity_identifier, activity_type, actor_uri, received_at)
        VALUES ($1::uuid, $2, CASE WHEN $4 = 0 THEN 'Follow' ELSE 'Create' END, $3, $5)`,
       [
         id,
@@ -58,7 +58,7 @@ export async function insertFederationRetentionFixturesForTest({
   }
   await query(
     `/* insertCurrentFederationInboxActivityForTest */
-     INSERT INTO activitypub_inbox_activities (id, activity_id, activity_type, actor_uri)
+     INSERT INTO activitypub_inbox_activities (id, activity_identifier, activity_type, actor_uri)
      VALUES ($1::uuid, $2, 'Create', $3)`,
     [
       currentInboxActivityId,

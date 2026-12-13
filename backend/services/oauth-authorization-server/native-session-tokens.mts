@@ -64,7 +64,7 @@ export async function mintNativeSessionMcpToken(
 
   const clientResult = await query<{ id: string }>(
     `/* mintNativeSessionMcpToken client */ SELECT id FROM oauth_clients
-     WHERE id = $1 AND client_id = $2 AND revoked_at IS NULL`,
+     WHERE id = $1 AND client_identifier = $2 AND revoked_at IS NULL`,
     [client.id, clientId],
   )
   if (!clientResult.rows[0]) throw denied('Native OAuth client unavailable')

@@ -29,7 +29,7 @@ export async function createTestMicrosecondRevokedGrantPage(
      FROM oauth_clients client
      CROSS JOIN (VALUES ($1::uuid, $4::timestamptz), ($5::uuid, $6::timestamptz))
        AS grant_input(id, revoked_at)
-     WHERE client.client_id = $3::text`,
+     WHERE client.client_identifier = $3::text`,
     [
       blockedId,
       input.userId,

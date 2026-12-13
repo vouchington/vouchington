@@ -95,7 +95,7 @@ export async function insertTestRetainedUserAuditRow(
       INSERT INTO mcp_call_audit_events
         (audience, correlation_id, actor_user_id, oauth_client_id, resource, jsonrpc_method, outcome)
       SELECT 'user', $1::uuid, $2::uuid, id, 'https://example.test/mcp', 'tools/list', 'accepted'
-      FROM oauth_clients WHERE client_id = $3`,
+      FROM oauth_clients WHERE client_identifier = $3`,
       [randomUUID(), actorId, client.client_id],
     )
   } else {

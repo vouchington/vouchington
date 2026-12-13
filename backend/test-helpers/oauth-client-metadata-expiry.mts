@@ -8,7 +8,7 @@ export async function createTestOAuthMetadataExpiryFixture(offsetMs: -1 | 0 | 1,
   const clientId = `https://client.example/${randomUUID()}/metadata.json`
   await query(
     `/* createTestOAuthMetadataExpiryFixture */ INSERT INTO oauth_clients (
-         client_id, metadata_url, metadata_refresh_generation, metadata_refreshed_at,
+         client_identifier, metadata_url, metadata_refresh_generation, metadata_refreshed_at,
          metadata_expires_at, client_name, client_type, token_endpoint_auth_method,
          redirect_uris, grant_types, response_types, scopes, revoked_at
        ) VALUES (

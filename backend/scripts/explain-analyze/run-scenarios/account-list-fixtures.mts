@@ -55,7 +55,7 @@ export async function seedAccountListFixture(transaction: TransactionQuery) {
     revoked_at: Date | null
   }>(sql`
     /* seedAccountListOAuthClients */
-    INSERT INTO oauth_clients (client_id, owner_user_id, client_name, client_type,
+    INSERT INTO oauth_clients (client_identifier, owner_user_id, client_name, client_type,
       token_endpoint_auth_method, redirect_uris, grant_types, response_types, scopes, revoked_at)
     SELECT 'voucha_' || encode(sha256((${tag} || user_id || ':' || n)::bytea), 'hex'),
       user_id, 'Example account app ' || n, 'public', 'none',

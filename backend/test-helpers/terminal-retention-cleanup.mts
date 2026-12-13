@@ -23,7 +23,7 @@ export async function deleteTerminalRetentionFixtureForTest(input: {
     await query(
       `/* deleteTerminalRetentionFixtureInboxForTest */
        DELETE FROM activitypub_inbox_activities
-       WHERE actor_uri = $1 AND activity_id = ANY($2::text[])`,
+       WHERE actor_uri = $1 AND activity_identifier = ANY($2::text[])`,
       [input.actorUri, input.activityIds],
     )
     await query(

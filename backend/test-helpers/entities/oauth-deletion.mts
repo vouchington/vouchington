@@ -96,7 +96,7 @@ export async function getTestOAuthClientAfterUserPurge(clientId: string): Promis
 } | null> {
   const { rows } = await read<{ owner_user_id: string | null; revoked_at: Date | null }>(
     `/* getTestOAuthClientAfterUserPurge */ SELECT owner_user_id, revoked_at
-     FROM oauth_clients WHERE client_id = $1`,
+     FROM oauth_clients WHERE client_identifier = $1`,
     [clientId],
   )
   return rows[0] ?? null

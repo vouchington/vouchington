@@ -116,7 +116,7 @@ async function readTokenParticipants(
     [accessHash, refreshHash],
   )
   const client = await query<{ owner_user_id: string | null }>(
-    `/* revokeOAuthToken input client participant */ SELECT owner_user_id FROM oauth_clients WHERE client_id = $1`,
+    `/* revokeOAuthToken input client participant */ SELECT owner_user_id FROM oauth_clients WHERE client_identifier = $1`,
     [inputClientId],
   )
   return [

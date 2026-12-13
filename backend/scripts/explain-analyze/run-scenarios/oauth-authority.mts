@@ -40,7 +40,7 @@ export async function runOAuthAuthorityScenarios(): Promise<void> {
     seedUser.id,
   )
   const ownedClient = await write<{ id: string }>(
-    '/* explainOAuthClientIdentity */ SELECT id FROM oauth_clients WHERE client_id = $1',
+    '/* explainOAuthClientIdentity */ SELECT id FROM oauth_clients WHERE client_identifier = $1',
     [client.client_id],
   )
   const clientId = ownedClient.rows[0]!.id

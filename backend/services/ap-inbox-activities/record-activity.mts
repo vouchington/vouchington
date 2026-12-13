@@ -2,7 +2,7 @@ import createHttpError from 'http-errors'
 import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
-// Replay-dedup ledger for inbound ActivityPub activities (Phase C2). `activity_id` carries a
+// Replay-dedup ledger for inbound ActivityPub activities (Phase C2). `activity_identifier` carries a
 // unique constraint (see the `0562-00-00-ap-inbox-activities.sql` migration), so a duplicate
 // delivery — the same remote server retrying, or a hostile replay of a captured request — is
 // silently absorbed here rather than dispatched twice. Returns `true` when this call is the
@@ -25,10 +25,10 @@ export async function recordInboxActivity(
       SELECT rejection_floor_at >= ${signedAt}::timestamptz AS retired
       FROM activitypub_replay_rejection_floors LIMIT 1
     ), inserted AS (
-      INSERT INTO activitypub_inbox_activities (activity_id, activity_type, actor_uri)
+      INSERT INTO activitypub_inbox_activities (activity_identifier, activity_type, actor_uri)
       SELECT ${activityId}, ${activityType}, ${actorUri}
       WHERE NOT COALESCE((SELECT retired FROM replay_floor), FALSE)
-      ON CONFLICT (activity_id) DO NOTHING
+      ON CONFLICT (activity_identifier) DO NOTHING
       RETURNING id
     )
     SELECT EXISTS (SELECT 1 FROM inserted) AS first_seen,

@@ -89,7 +89,7 @@ export async function recordMcpCallAudit(
     FROM (
       SELECT client.id AS oauth_client_id, NULL::uuid AS api_key_id
       FROM oauth_clients AS client
-      WHERE client.client_id = $5::text
+      WHERE client.client_identifier = $5::text
       UNION ALL
       SELECT NULL::uuid, $6::uuid WHERE $6::uuid IS NOT NULL
     ) AS subject

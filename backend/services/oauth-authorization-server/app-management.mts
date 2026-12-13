@@ -31,7 +31,7 @@ export async function listOwnedOAuthApps(
 ): Promise<OAuthManagementPage<OAuthAppView>> {
   const { afterId, limit } = options
   const { rows } = await read<OAuthAppView>(
-    `/* listOwnedOAuthApps */ SELECT id, client_id, client_name, client_type,
+    `/* listOwnedOAuthApps */ SELECT id, client_identifier AS client_id, client_name, client_type,
        token_endpoint_auth_method, redirect_uris, scopes::text[] AS scopes, verified_at, created_at, updated_at
      FROM oauth_clients
      WHERE owner_user_id = $1
@@ -125,7 +125,7 @@ export async function updateOwnedOAuthApp(
        WHERE id = $1
          AND owner_user_id = $2
          AND revoked_at IS NULL
-       RETURNING id, client_id, client_name, client_type, token_endpoint_auth_method,
+       RETURNING id, client_identifier AS client_id, client_name, client_type, token_endpoint_auth_method,
          redirect_uris, scopes::text[] AS scopes, verified_at, created_at, updated_at`,
       [appId, currentUserId, clientName, redirectUris],
     ),
@@ -152,7 +152,7 @@ export async function rotateOwnedOAuthAppSecret(
          AND owner_user_id = $2
          AND revoked_at IS NULL
          AND client_type = 'confidential'
-       RETURNING id, client_id, client_name, client_type, token_endpoint_auth_method,
+       RETURNING id, client_identifier AS client_id, client_name, client_type, token_endpoint_auth_method,
          redirect_uris, scopes::text[] AS scopes, verified_at, created_at, updated_at`,
       [appId, currentUserId, hashToken(OAUTH_SECRET_PURPOSES.clientSecret, clientSecret)],
     )

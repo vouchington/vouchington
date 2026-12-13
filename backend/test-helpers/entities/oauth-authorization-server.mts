@@ -10,7 +10,7 @@ export async function getTestOAuthClientStorage(clientId: string): Promise<{
   }>(
     `/* getTestOAuthClientStorage */ SELECT client_secret_hash
      FROM oauth_clients
-     WHERE client_id = $1`,
+     WHERE client_identifier = $1`,
     [clientId],
   )
   return result.rows[0] ?? null
@@ -114,7 +114,7 @@ export async function expireTestOAuthAuthorizationCode(rawCode: string): Promise
 export async function setTestOAuthArtifactExpiry(clientId: string, expiresAt: Date): Promise<void> {
   await write(
     `/* setTestOAuthArtifactExpiry */ WITH target_client AS (
-       SELECT id FROM oauth_clients WHERE client_id = $1
+       SELECT id FROM oauth_clients WHERE client_identifier = $1
      ), expired_requests AS (
        UPDATE oauth_authorization_requests
        SET expires_at = $2
@@ -168,7 +168,7 @@ export async function revokeTestOAuthGrant(clientId: string): Promise<void> {
   await write(
     `/* revokeTestOAuthGrant */ UPDATE oauth_grants
      SET revoked_at = CURRENT_TIMESTAMP
-     WHERE client_id = (SELECT id FROM oauth_clients WHERE client_id = $1)`,
+     WHERE client_id = (SELECT id FROM oauth_clients WHERE client_identifier = $1)`,
     [clientId],
   )
 }
@@ -188,7 +188,7 @@ export async function getTestOAuthGrantMfaVerifiedAt(
   const { rows } = await read<{ mfa_verified_at: Date | null }>(
     `/* getTestOAuthGrantMfaVerifiedAt */
     SELECT g.mfa_verified_at FROM oauth_grants g JOIN oauth_clients c ON c.id = g.client_id
-    WHERE g.user_id = $1 AND c.client_id = $2 AND g.revoked_at IS NULL LIMIT 1`,
+    WHERE g.user_id = $1 AND c.client_identifier = $2 AND g.revoked_at IS NULL LIMIT 1`,
     [userId, clientId],
   )
   return rows[0]?.mfa_verified_at ?? null

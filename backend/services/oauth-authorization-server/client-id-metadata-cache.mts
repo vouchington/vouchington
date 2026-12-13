@@ -54,7 +54,7 @@ export async function getFreshClientIdMetadataClient(
   const result = await query<OAuthClient>(
     `/* getFreshClientIdMetadataClient */ SELECT ${OAUTH_CLIENT_COLUMNS}
      FROM oauth_clients
-     WHERE client_id = $1
+     WHERE client_identifier = $1
        AND metadata_url = $1
        AND metadata_expires_at > CURRENT_TIMESTAMP
        AND revoked_at IS NULL`,
@@ -86,13 +86,13 @@ export async function upsertClientIdMetadataClient(
 ): Promise<OAuthClient | null> {
   const result = await query<OAuthClient>(
     `/* upsertClientIdMetadataClient */ INSERT INTO oauth_clients (
-       client_id, metadata_url, metadata_refresh_generation, metadata_refreshed_at,
+       client_identifier, metadata_url, metadata_refresh_generation, metadata_refreshed_at,
        metadata_expires_at, owner_user_id, client_name, client_type,
        token_endpoint_auth_method, redirect_uris, grant_types, response_types, scopes,
        client_secret_hash
      ) VALUES ($1, $1, $2, $3, $4, NULL, $5, 'public', 'none', $6::text[], $7::oauth_grant_types[],
                $8::oauth_response_types[], $9::api_scopes[], NULL)
-     ON CONFLICT (client_id) DO UPDATE SET
+     ON CONFLICT (client_identifier) DO UPDATE SET
        metadata_refresh_generation = EXCLUDED.metadata_refresh_generation,
        metadata_refreshed_at = EXCLUDED.metadata_refreshed_at,
        metadata_expires_at = EXCLUDED.metadata_expires_at,

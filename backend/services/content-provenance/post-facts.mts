@@ -20,7 +20,7 @@ export async function getPostProvenanceFacts(
   if (postIds.length === 0) return new Map()
   const { rows } = await read<ProvenanceFactsRow>(
     `/* getPostProvenanceFacts */
-    SELECT p.id, p.created_via, c.client_id, c.client_name, c.metadata_url, c.verified_at
+    SELECT p.id, p.created_via, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
     FROM posts p
     LEFT JOIN oauth_clients c ON c.id = p.created_via_oauth_client_id
     WHERE p.id = ANY($1::uuid[])`,
