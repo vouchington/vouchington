@@ -1,4 +1,4 @@
-import { reconcileAliasedHackerNewsTotals } from './set-canonical-batch.mts'
+import { reconcileAliasedHackerNewsTotals } from './hacker-news-alias-cleanup.mts'
 import {
   getHackerNewsReferenceLimit,
   hackerNewsReferenceMaxValues,

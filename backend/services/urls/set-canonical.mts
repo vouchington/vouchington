@@ -1,5 +1,6 @@
 import { enqueueMissingHackerNewsLookups } from './hacker-news-lookup-enqueue.mts'
-import { reconcileAliasedHackerNewsTotals, writeCanonicalUrl } from './set-canonical-batch.mts'
+import { reconcileAliasedHackerNewsTotals } from './hacker-news-alias-cleanup.mts'
+import { writeCanonicalUrl } from './set-canonical-batch.mts'
 import { retryCanonicalWrite } from './canonical-write-retry.mts'
 import { write, beginTransaction } from '@data-stores/psql'
 
