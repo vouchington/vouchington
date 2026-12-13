@@ -5,6 +5,7 @@ import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 import { saveRunnerAttempt, type UsageWriter } from './usage.mts'
 import { evalPilotFailure } from './execution.mts'
+import { checkpointImmediateStep } from './history.mts'
 import { reportFailure } from './failures.mts'
 import { decided, type planRequests } from './rounds.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
@@ -18,7 +19,7 @@ export type DecisionDependencies = {
 type Planned = ReturnType<typeof planRequests>
 
 // Each synchronous Decisions request has its own spend check and replay fence.
-// Yield to the sweep between pages so one comparison cannot monopolize the lane.
+// Requeue after each page so one comparison cannot monopolize the lane.
 export async function scoreDecisions(
   job: EvalJob,
   prompt: Prompt,
@@ -46,7 +47,7 @@ export async function scoreDecisions(
       continue
     if (!capped && count++ >= decisionsPageSize) {
       // no-mistakes-disable-next-line query-reached-per-item: one checkpoint per page, immediately followed by return
-      await checkpointEvalJob(job, 0)
+      await checkpointImmediateStep(job)
       return false
     }
     let result: JsonBatchResult<unknown> = { error: 'provider' }

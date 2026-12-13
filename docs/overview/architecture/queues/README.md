@@ -100,7 +100,8 @@ Drain moderation-summary jobs with the old release and schema before applying th
   read enqueues it again, so no row or sweep backs it. Only workers have Athena access, and the
   `athena_enabled` flag in `landing-page-analytics-config` starts off.
 - **Eval traffic stays off the production classifier queue.** The shared I/O worker runs
-  `evals.run` and `evals.reconcile` in separate lanes.
+  `evals.run` and `evals.reconcile` in separate lanes. Synchronous Decisions pages requeue
+  on the same task lane as soon as their checkpoint commits.
   The [eval worker](../../../../backend/workers/background/README.md) recovers outstanding
   requests from PostgreSQL and polls provider batches without occupying a slot between polls.
 

@@ -9,6 +9,7 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '../dynamic-config.mts'
 import { expect, onTestFinished } from 'vitest'
 import { createClassifierFixture } from '../data-stores/psql/classifiers.mts'
+import { removeEvalSet } from '../data-stores/psql/eval-runs.mts'
 import { createEvalPrompt } from '../data-stores/psql/eval-runner.mts'
 import { createTestUser } from './users.mts'
 
@@ -22,6 +23,9 @@ export async function setup(custom = false, provider: 'openai' | 'anthropic' = '
     classifierId,
     communityId: null,
     graderKind: 'classifier',
+  })
+  onTestFinished(async () => {
+    await removeEvalSet(evalSetId)
   })
   const caseId = await addEvalCase(id, {
     evalSetId,

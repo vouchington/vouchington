@@ -11,7 +11,9 @@ The `evals-reconcile` schedule and the operator trigger use the same dispatcher.
 admits a page of due requests, oldest due time first. The dispatcher checks the shared
 queue depth before reading a page. `paged-dispatch-work-config` controls both limits.
 A claim pushes the due time forward so later ticks can reach other requests. Each successful
-checkpoint records the next action and due time. The sweep owns task retries because an
+checkpoint records the next action and due time. A ready Decisions page immediately queues
+its continuation on the same lane with the claim revision in the delivery ID. If admission
+fails, the due request remains visible to the sweep. The sweep owns task retries because an
 immediate queue retry would find the preceding claim still active.
 
 The `evals` and `evals:dispatcher` lanes have separate caps in `background-queue-config`.
@@ -26,5 +28,5 @@ which requests can run. Expired work is cleaned up even when both gates are off.
 | Publication commits and the reply is lost        | Terminal history exists and the request is gone. | Replaying the task exits.                      | Publication and request removal commit together.  | [Publication tests](../../services/evals/runs.test.mts)                                                           |
 | Retry or reconciliation                          | A saved batch ID identifies pending remote work. | Poll the saved batch.                          | Reuse the receipt when polling resumes.           | [Pending batch test](../../services/eval-runner/runner.test.mts)                                                  |
 | Claim expires                                    | The due time has passed.                         | A new worker increments the revision.          | A stale worker cannot publish its result.         | [Claim tests](../../services/evals/runs.test.mts)                                                                 |
-| Orphan cleanup                                   | The request is older than its retention window.  | A bounded cleanup removes it.                  | Late deliveries find no request.                  | [Expiry test](__tests__/evals.test.mts)                                                                           |
+| Orphan cleanup                                   | The request is older than its retention window.  | Cleanup skips outstanding paid receipts.       | Late deliveries find no request.                  | [Expiry test](__tests__/evals.test.mts)                                                                           |
 | Normal completion                                | History remains after the task finishes.         | GlideMQ removes terminal deliveries.           | Replaying the request makes no new provider call. | [Pilot replay test](../../services/eval-runner/runner.test.mts) and [retention options](__tests__/evals.test.mts) |

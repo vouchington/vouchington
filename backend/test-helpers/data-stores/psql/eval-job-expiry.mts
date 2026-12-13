@@ -1,6 +1,12 @@
 import { onTestFinished } from 'vitest'
 import { write } from '@data-stores/psql'
 
+export async function prioritizeEvalJob(id: string) {
+  await write("/* prioritizeEvalJob */ UPDATE eval_jobs SET due_at = '-infinity' WHERE id = $1", [
+    id,
+  ])
+}
+
 export async function ageEvalJob(id: string) {
   const { rows } = await write<{ id: string }>(
     `/* ageEvalJob */

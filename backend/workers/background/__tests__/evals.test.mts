@@ -9,7 +9,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { createTestUser, readAllQueueJobs, readEnqueuedJob } from '@voucha/test-helpers'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createClassifierFixtureData } from '../../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
-import { ageEvalJob } from '../../../test-helpers/data-stores/psql/eval-job-expiry.mts'
+import { ageEvalJob, prioritizeEvalJob } from '../../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import { createEvalPrompt } from '../../../test-helpers/data-stores/psql/eval-runner.mts'
 import { removeEvalSet } from '../../../test-helpers/data-stores/psql/eval-runs.mts'
 import { createBackgroundProcessor } from '../processors.mts'
@@ -78,6 +78,7 @@ describe('eval background work', () => {
       .mockRejectedValue(new Error('queue unavailable'))
     const { evalJobId, evalSetId } = await pendingPilot(enqueue)
     expect(enqueue).toHaveBeenCalledExactlyOnceWith(evalJobId)
+    await prioritizeEvalJob(evalJobId)
     const tick = await readEnqueuedJob(background, await enqueueEvalReconciliation())
     await process(tick)
     const job = await readEnqueuedJob(background, { id: `evals.run__${evalJobId}` })

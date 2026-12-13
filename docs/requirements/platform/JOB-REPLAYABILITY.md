@@ -36,7 +36,9 @@ See also the [backend queue reference](../../overview/architecture/queues/README
 Eval jobs use the [eval reconciliation sweep](../../../backend/workers/background/README.md)
 instead of a historical backfill. It admits only due, unfinished requests. Replaying terminal
 history would buy new provider calls and change the sample. A lost queue delivery cannot remove
-an outstanding request from PostgreSQL.
+an outstanding request from PostgreSQL. Synchronous pages enqueue their next delivery after
+checkpointing. The claim revision distinguishes it from the active delivery, and a new claim
+is still required before any provider call.
 
 AI agent jobs set `removeOnFail` to `true`. For report-judgement reruns, appeal and dispute
 resolution, and copyright recommendation runs, the worker records the failure in PostgreSQL on its

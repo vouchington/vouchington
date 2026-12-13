@@ -1,5 +1,11 @@
 import { getEvalConfig } from '@services/evals/config'
-import { advanceRound, closeRefusedJob, loadCases, publish } from './history.mts'
+import {
+  checkpointImmediateStep,
+  advanceRound,
+  closeRefusedJob,
+  loadCases,
+  publish,
+} from './history.mts'
 import type { submitJsonBatch, pollJsonBatch } from '@modules/model-providers/batch'
 import {
   createJsonProvider,
@@ -89,7 +95,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
           grader_detail: null,
         })
       // Reconcile any already submitted arms before closing a capped comparison.
-      if (nextStep(p, cases)) await checkpointEvalJob(job, 0)
+      if (nextStep(p, cases)) await checkpointImmediateStep(job)
       else await publish(job)
       return
     }
@@ -124,7 +130,8 @@ async function advance(job: EvalJob, deps: Dependencies) {
     }
     if (p.phase === 'polling') {
       nextStep(p, cases)
-      await checkpointEvalJob(job, job.progress.phase === 'ready' ? 0 : 60)
+      if (job.progress.phase === 'ready') await checkpointImmediateStep(job)
+      else await checkpointEvalJob(job, 60)
       return
     }
   }

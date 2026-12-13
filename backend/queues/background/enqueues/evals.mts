@@ -11,6 +11,13 @@ export async function enqueueEvalJob(evalJobId: string): Promise<void> {
   await enqueueEvalJobs([evalJobId])
 }
 
+const enqueueRun = createBackgroundEnqueue(EVAL_RUN_JOB)
+
+// The current delivery still owns the admission ID until its handler returns.
+export function enqueueEvalContinuation(evalJobId: string, revision: number) {
+  return enqueueRun({ evalJobId }, { jobId: `evals.run__${evalJobId}__${revision}` })
+}
+
 const enqueueReconcile = createBackgroundEnqueue(EVAL_RECONCILE_JOB)
 
 export function enqueueEvalReconciliation() {
