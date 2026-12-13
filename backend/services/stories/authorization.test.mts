@@ -63,8 +63,9 @@ describe('authorization', () => {
 
   describe('assertStoryIsDiscoverable', () => {
     it('resolves for stories whose source feed is discoverable', async () => {
-      const story = await insertTestStory({ title: 'Discoverable Story' })
       const itemId = await makeItem(discoverableFeedId)
+      const story = await insertTestStory({ title: 'Discoverable Story' })
+      expect(itemId.localeCompare(story.id)).toBeLessThan(0)
       await setTestItemStoryId(itemId, story.id)
       await expect(assertStoryIsDiscoverable(story.id)).resolves.toBeUndefined()
     })

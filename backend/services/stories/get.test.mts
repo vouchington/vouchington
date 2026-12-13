@@ -85,11 +85,7 @@ describe('get', () => {
   })
 
   it('getStoryItemSummaries falls back to media descriptions', async () => {
-    const [feed, urlId, story] = await Promise.all([
-      createTestRssFeed({}),
-      createTestUrlWithHostname(),
-      insertTestStory({ title: 'Media Summary Story' }),
-    ])
+    const [feed, urlId] = await Promise.all([createTestRssFeed({}), createTestUrlWithHostname()])
     const random = Math.random().toString(36).slice(2, 10)
     const itemData = {
       guid: `media-summary-${random}`,
@@ -105,6 +101,8 @@ describe('get', () => {
       itemData,
       contentSha256: createHash('sha256').update(JSON.stringify(itemData)).digest(),
     })
+    const story = await insertTestStory({ title: 'Media Summary Story' })
+    expect(itemId.localeCompare(story.id)).toBeLessThan(0)
     await setTestItemStoryId(itemId, story.id)
 
     await expect(getStoryItemSummaries(story.id)).resolves.toContainEqual({
