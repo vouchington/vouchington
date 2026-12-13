@@ -7,7 +7,7 @@ import { cleanupStagedUploadSource } from './cleanup-staged-upload-source.mts'
 import { deleteKnownImageStorageFromS3 } from './s3-upload-lifecycle.mts'
 import { enqueueBulkExtractImageMetadata } from '@queues/image-uploads/enqueues'
 import type { AbandonedUploadSweep, UploadCleanupPhase } from '@queues/content-analysis/types'
-import { readUploadCleanupPage, uploadCleanupPredicate } from './cleanup-upload-queries.mts'
+import { readUploadCleanupPage } from './cleanup-upload-queries.mts'
 import { UPLOAD_CLEANUP_PHASES, uploadCleanupCutoff } from './cleanup-upload-sweep.mts'
 
 const STAGED_SOURCE_CLEANUP_CONCURRENCY = 4
@@ -95,20 +95,14 @@ async function readPhase(
   let abandoned: AbandonedUpload[] = []
   if (phase === 'abandonment' && page.length) {
     const ids = page.slice(0, batchSize).map(image => image.id)
-    // lock-reason: prevents: acquiring overlapping abandonment rows in opposite order before releasing storage keys; writer: abandoned upload cleanup and source acknowledgement.
     const statement = sql`/* cleanupAbandonedUploads:abandonment */
-      WITH candidates AS (
-        SELECT id FROM images
-        WHERE id = ANY(${ids}::uuid[]) AND upload_staged_at < ${cutoff}::timestamptz
-          AND `.append(uploadCleanupPredicate('abandonment'))
-    statement.append(sql`
-        ORDER BY id LIMIT ${batchSize} FOR UPDATE
-      )
       UPDATE images SET deleted_at = CURRENT_TIMESTAMP,
         deletion_posts_completed_at = CURRENT_TIMESTAMP,
         upload_error = ${ABANDONED_UPLOAD_ERROR}
-      FROM candidates WHERE images.id = candidates.id
-      RETURNING images.id, images.s3_key, images.sha_256, images.upload_staged_at, images.upload_promoted_at`)
+      WHERE id = ANY(${ids}::uuid[]) AND upload_staged_at < ${cutoff}::timestamptz
+        AND deleted_at IS NULL AND upload_completed_at IS NULL AND upload_failed_at IS NULL
+        AND NOT (upload_started_at IS NOT NULL AND sha_256 IS NOT NULL AND upload_promoted_at IS NOT NULL)
+      RETURNING images.id, images.s3_key, images.sha_256, images.upload_staged_at, images.upload_promoted_at`
     const { rows } = await transaction<AbandonedUpload>(statement)
     abandoned = rows
   }

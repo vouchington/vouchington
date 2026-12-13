@@ -1,6 +1,5 @@
 import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
-import sql from 'sql-template-strings'
 import { getSystemUserByUsername } from '@services/users/system-users'
 import { assertEntityRelationUpsertAllowed } from '@services/entity-relations/upsert'
 import { writeEntityRelations } from '@services/entity-relations/write-relations'
@@ -82,32 +81,9 @@ async function refreshStoryPostForStoryInTransaction(
     return null
 
   const postId = postStory.post_id
-  const topicIdsToLock = await readStoryTopicIds(query, storyId)
-  const lockPageSize = 1_000
-  await lockStoryRelationPages(lockPageSize, afterObjectId =>
-    // lock-reason: prevents: writing a stale topic projection after a concurrent story source change; writer: story assignment, clustering and category relation writes.
-    query<{ object_id: string }>(sql`/* refreshStoryPostForStory:lockTopics */
-      SELECT object_id FROM relation__post__category__topic
-      WHERE subject_id = ${postId}
-        AND (deleted_at IS NULL OR object_id = ANY(${topicIdsToLock}::uuid[]))
-        AND object_id >= COALESCE(${afterObjectId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-        AND object_id IS DISTINCT FROM ${afterObjectId}::uuid
-      ORDER BY subject_id, object_id LIMIT ${lockPageSize} FOR UPDATE`),
-  )
-  await lockStoryRelationPages(lockPageSize, afterObjectId =>
-    // lock-reason: prevents: pruning a manually confirmed URL after a membership refresh captures or restarts projection; writer: manual related URL upsert, including confirmation of a projected URL.
-    query<{ object_id: string }>(sql`/* lockStoryPostRelations:urls */
-      SELECT object_id FROM relation__post__related__url
-      WHERE subject_id = ${postId}
-        AND object_id >= COALESCE(${afterObjectId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-        AND object_id IS DISTINCT FROM ${afterObjectId}::uuid
-      ORDER BY subject_id, object_id LIMIT ${lockPageSize} FOR UPDATE`),
-  )
-
   // The durable URL projection resumes after the membership transaction commits.
   await markStoryPostRelatedUrlProjection(query, postId, storyId)
 
-  // Topic sources may change while the relation locks wait. Use the new snapshot for writes.
   const [topicIds, storyTellerUser] = await Promise.all([
     readStoryTopicIds(query, storyId),
     getStoryTellerUser(),
@@ -120,7 +96,6 @@ async function refreshStoryPostForStoryInTransaction(
     predicate: 'category',
   })
 
-  // Category rows are deliberately locked and written in the existing relation-table order.
   if (topicIds.length > 0) {
     await assertEntityRelationUpsertAllowed(
       storyTellerUser,
@@ -171,18 +146,6 @@ async function refreshStoryPostForStoryInTransaction(
     impactedTopicIds,
     categoryTopicRelations,
     dispatchPostCommitEffects,
-  }
-}
-
-async function lockStoryRelationPages(
-  pageSize: number,
-  readPage: (afterObjectId: string | null) => Promise<{ rows: { object_id: string }[] }>,
-  afterObjectId: string | null = null,
-): Promise<void> {
-  const { rows } = await readPage(afterObjectId)
-  const last = rows.at(-1)
-  if (last && rows.length === pageSize) {
-    await lockStoryRelationPages(pageSize, readPage, last.object_id)
   }
 }
 

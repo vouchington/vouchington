@@ -158,19 +158,6 @@ export async function markImageUploadSourcesDeleted(
 }
 
 async function acknowledgeImageUploadSources(query: QueryExecutor, ids: string[]): Promise<void> {
-  // The conditional UPDATE is idempotent for one ID and preserves the first acknowledgement.
-  // lock-reason: prevents: overlapping acknowledgement batches acquiring image rows in opposite order; writer: abandoned upload cleanup and source acknowledgement.
-  if (ids.length > 1) {
-    await query(
-      `/* markImageUploadSourcesDeleted:lock */
-      SELECT id
-      FROM images
-      WHERE id = ANY($1::uuid[]) AND upload_source_deleted_at IS NULL
-      ORDER BY id LIMIT $2 FOR UPDATE
-    `,
-      [ids, ids.length],
-    )
-  }
   await query(
     `/* markImageUploadSourcesDeleted:update */
     UPDATE images
