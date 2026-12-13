@@ -9,9 +9,11 @@ if (import.meta.main) {
   const { filePath, results, repeatedResults, completedScenarioIds } = loadLatestPairedResults(
     join(import.meta.dirname, 'output'),
   )
-  const fullRun = readSelectedExplainShards().length === EXPLAIN_SHARDS.length
-  if (fullRun)
-    reportPlanAdvisory(() => assertNoStaleSampleBaseline([...results, ...repeatedResults]))
+  const selected = readSelectedExplainShards()
+  const fullRun = selected.length === EXPLAIN_SHARDS.length
+  reportPlanAdvisory(() =>
+    assertNoStaleSampleBaseline(results, repeatedResults, fullRun ? undefined : selected),
+  )
   analyzePairedResults(
     filePath,
     results,
