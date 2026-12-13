@@ -28,6 +28,9 @@ const getTraceDataMock = vi.hoisted(() =>
 
 vi.mock(import('next/headers'), () => ({ headers: headersMock }) as unknown as HeadersModule)
 vi.mock(import('@/components/app-sidebar'), () => ({ AppSidebar: () => <aside /> }))
+vi.mock(import('@/components/my/email-verification-recovery-dialog'), () => ({
+  EmailVerificationRecoveryDialog: () => <span hidden />,
+}))
 vi.mock(import('@/components/navbar'), () => ({ Navbar: () => <nav /> }))
 vi.mock(import('@sentry/nextjs'), () => ({ getTraceData: getTraceDataMock }))
 vi.mock(import('@/lib/seo/metadata'), () => ({

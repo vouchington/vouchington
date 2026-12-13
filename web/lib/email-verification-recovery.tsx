@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, useState, type ReactNode, type ComponentProps } from 'react'
 import { toast } from 'sonner'
+import type { EmailVerificationRecoveryDialog as RecoveryDialog } from '@/components/my/email-verification-recovery-dialog'
 import dynamic from 'next/dynamic'
 import { EmailVerificationRecoveryContext } from './email-verification-recovery-context'
 
-const EmailVerificationRecoveryDialog = dynamic(
+const EmailVerificationRecoveryDialog = dynamic<ComponentProps<typeof RecoveryDialog>>(
   () =>
     import('@/components/my/email-verification-recovery-dialog').then(
       m => m.EmailVerificationRecoveryDialog,

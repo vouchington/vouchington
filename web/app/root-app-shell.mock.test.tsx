@@ -6,6 +6,9 @@ import type { User } from '@/types/user'
 import { RootAppShell } from './root-app-shell'
 
 // This test inspects the auth projection, rather than rendering the shell’s lazy UI children.
+vi.mock(import('@/components/my/email-verification-recovery-dialog'), () => ({
+  EmailVerificationRecoveryDialog: () => <span hidden />,
+}))
 vi.mock(import('@/components/app-sidebar'), () => ({ AppSidebar: () => <aside /> }))
 vi.mock(import('@/components/navbar'), () => ({ Navbar: () => <nav /> }))
 

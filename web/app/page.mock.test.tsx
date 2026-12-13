@@ -1,6 +1,10 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { getPlatformStats } from '@/lib/api/server/platform-stats'
+import { getTrendingTopics } from '@/lib/api/server/trending-topics'
+import { getTrendingCommunities } from '@/lib/api/server/trending-communities'
+import { getTrendingReferralPrograms } from '@/lib/api/server/trending-referral-programs'
 import { getRssFeeds } from '@/lib/api/server/rss-feeds'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { redirect } from 'next/navigation'
@@ -103,7 +107,7 @@ describe('Home', () => {
       account_type: null,
       id: 'user-1',
       username: 'user',
-      email_address: 'viewer@example.com',
+      email_address: 'tests+home-8086@voucha.ai',
       roles: ['user'],
     })
     await expect(Home()).rejects.toThrow('redirected')
@@ -140,6 +144,19 @@ describe('Home', () => {
     await renderHome()
     expect(screen.getByText(/unable to load trending feeds/i)).toBeInTheDocument()
     expect(screen.getByText('467')).toBeInTheDocument()
+  })
+
+  it('keeps the feed preview and shows local fallbacks when other homepage reads fail', async () => {
+    vi.mocked(getPlatformStats).mockRejectedValueOnce(new Error('unavailable'))
+    vi.mocked(getTrendingTopics).mockRejectedValueOnce(new Error('unavailable'))
+    vi.mocked(getTrendingCommunities).mockRejectedValueOnce(new Error('unavailable'))
+    vi.mocked(getTrendingReferralPrograms).mockRejectedValueOnce(new Error('unavailable'))
+    await renderHome()
+    expect(screen.queryByText('467')).toBeNull()
+    expect(screen.getByText('No trending topics yet.')).toBeInTheDocument()
+    expect(screen.getByText('Unable to load communities.')).toBeInTheDocument()
+    expect(screen.getByText('Unable to load referral programs.')).toBeInTheDocument()
+    expect(screen.getByText('No trending feeds right now.')).toBeInTheDocument()
   })
 
   it('renders Trending Topics section heading', async () => {

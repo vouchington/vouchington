@@ -41,33 +41,16 @@ describe('Navbar user dropdown', () => {
     expect(mockPush).not.toHaveBeenCalled()
   })
 
-  it('renders Landing Pages and Referrals links in the dropdown', async () => {
+  it('shows the signed-in profile and inbox controls', async () => {
     render(navbarUnderTest())
-
-    const landingPagesLink = await screen.findByRole('link', { name: 'Landing Pages' })
-    expect(landingPagesLink).toHaveAttribute('href', '/my/landing-pages')
-
-    const referralsLink = screen.getByText('Referrals').closest('a')
-    expect(referralsLink).not.toBeNull()
-    expect(referralsLink!.getAttribute('href')).toBe('/my/referrals')
-  })
-
-  it('renders Profile, Identity, Preferences links in the dropdown', async () => {
-    render(navbarUnderTest())
-
-    expect((await screen.findByText('Profile')).closest('a')?.getAttribute('href')).toBe(
-      '/my/profile',
-    )
-    expect(screen.getByText('Identity').closest('a')?.getAttribute('href')).toBe('/my/identity')
-    expect(screen.getByText('Preferences').closest('a')?.getAttribute('href')).toBe(
-      '/my/preferences',
-    )
+    expect(await screen.findByRole('button', { name: /testuser Sign out/ })).toBeInTheDocument()
+    expect(await screen.findByTestId('inbox-button')).toBeInTheDocument()
   })
 
   it('does not show dropdown for unauthenticated users', () => {
     setNavbarUser(null)
     render(navbarUnderTest())
-    expect(screen.queryByText('Profile')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Sign out/ })).toBeNull()
   })
 
   it('opens the write dialog from the authenticated write control', async () => {
@@ -104,7 +87,7 @@ describe('Navbar user dropdown', () => {
 
     render(navbarUnderTest())
 
-    fireEvent.click(await screen.findByText('Sign out'))
+    fireEvent.click(await screen.findByRole('button', { name: /Sign out/ }))
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Failed to log out')
@@ -121,7 +104,7 @@ describe('Navbar user dropdown', () => {
       />,
     )
 
-    fireEvent.click(await screen.findByText('Sign out'))
+    fireEvent.click(await screen.findByRole('button', { name: /Sign out/ }))
 
     expect(onLoggedOut).toHaveBeenCalledOnce()
     expect(logout).not.toHaveBeenCalled()

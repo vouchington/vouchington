@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -21,20 +21,29 @@ import { IntentSwitcher } from './navbar/intent-switcher'
 import { useNavbarKeyboardShortcuts } from './navbar/use-keyboard-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ProfileMenuUser } from '@/lib/auth/client-auth-user'
+import type { CommandSearch as CommandSearchComponent } from '@/components/command-search'
+import type { InboxButton as InboxButtonComponent } from '@/components/notifications/inbox-button'
+import type { ProfileMenu as ProfileMenuComponent } from './navbar/profile-menu'
+import type { WriteDialog as WriteDialogComponent } from './navbar/write-dialog'
 import type { KeyboardShortcutsDialog as KeyboardShortcutsDialogComponent } from '@/components/keyboard-shortcuts-dialog'
 
-const CommandSearch = dynamic(
+const CommandSearch = dynamic<ComponentProps<typeof CommandSearchComponent>>(
   () => import('@/components/command-search').then(m => m.CommandSearch),
   { loading: () => null },
 )
-const InboxButton = dynamic(() =>
+const InboxButton = dynamic<ComponentProps<typeof InboxButtonComponent>>(() =>
   import('@/components/notifications/inbox-button').then(m => m.InboxButton),
 )
-const ProfileMenu = dynamic(() => import('./navbar/profile-menu').then(m => m.ProfileMenu))
-const WriteDialog = dynamic(() => import('./navbar/write-dialog').then(m => m.WriteDialog), {
-  loading: () => null,
-})
-const KeyboardShortcutsDialog = dynamic<Parameters<typeof KeyboardShortcutsDialogComponent>[0]>(
+const ProfileMenu = dynamic<ComponentProps<typeof ProfileMenuComponent>>(() =>
+  import('./navbar/profile-menu').then(m => m.ProfileMenu),
+)
+const WriteDialog = dynamic<ComponentProps<typeof WriteDialogComponent>>(
+  () => import('./navbar/write-dialog').then(m => m.WriteDialog),
+  {
+    loading: () => null,
+  },
+)
+const KeyboardShortcutsDialog = dynamic<ComponentProps<typeof KeyboardShortcutsDialogComponent>>(
   () => import('@/components/keyboard-shortcuts-dialog').then(m => m.KeyboardShortcutsDialog),
   { loading: () => null },
 )
