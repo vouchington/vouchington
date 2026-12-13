@@ -185,8 +185,8 @@ updates:
     directory: '/backend'
     # Renovate groups mirrored base digests across both Dockerfiles.
     ignore:
-      - dependency-name: 'ghcr.io/vouchington/dependency-node'
-      - dependency-name: 'ghcr.io/vouchington/dependency-distroless-cc'
+      - dependency-name: 'vouchington/dependency-node'
+      - dependency-name: 'vouchington/dependency-distroless-cc'
     schedule:
       interval: 'cron'
       cronjob: '0 4 * * *'
@@ -203,7 +203,7 @@ updates:
     directory: '/web'
     # Renovate groups mirrored base digests across both Dockerfiles.
     ignore:
-      - dependency-name: 'ghcr.io/vouchington/dependency-node'
+      - dependency-name: 'vouchington/dependency-node'
     schedule:
       interval: 'cron'
       cronjob: '0 4 * * *'

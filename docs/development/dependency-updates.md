@@ -9,7 +9,8 @@ Two bots keep this repo's dependencies fresh:
 
 The daily mirror publishes only the reviewed digests in [the inventory](../../ci/dependency-mirror/images.json).
 A moved upstream tag produces a warning until an inventory update passes review.
-After publication, Renovate checks both Dockerfiles against GHCR on every run. Its
+After publication, Renovate checks both Dockerfiles and the macOS AWS emulator helper
+against GHCR on every run. Its
 `CI dependency consumer digests` group updates Node and Distroless digests in one PR
 while keeping each stage's tag. Dependabot skips those images. Review the image builds
 and Trivy results before merging.

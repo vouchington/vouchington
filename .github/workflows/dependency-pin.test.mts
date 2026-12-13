@@ -122,7 +122,7 @@ describe('reviewed dependency image pins', () => {
     }
   })
 
-  it.each(['backend/Dockerfile', 'web/Dockerfile'])(
+  it.each(['backend/Dockerfile', 'backend/test-helpers/aws-emulator.mts', 'web/Dockerfile'])(
     'tracks the mirrored Node tag and digest in %s',
     file => {
       const renovate = JSON.parse(readFileSync('renovate.json', 'utf8')) as {
@@ -145,7 +145,7 @@ describe('reviewed dependency image pins', () => {
       const groups = matches[0]?.groups
       expect(groups?.currentDigest).toMatch(/^sha256:[0-9a-f]{64}$/u)
       expect(source).toContain(
-        `FROM ghcr.io/vouchington/dependency-node:${groups?.currentValue}@${groups?.currentDigest} AS `,
+        `ghcr.io/vouchington/dependency-node:${groups?.currentValue}@${groups?.currentDigest}`,
       )
     },
   )

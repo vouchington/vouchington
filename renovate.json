@@ -23,6 +23,7 @@
       "matchFileNames": [
         ".github/**",
         "backend/Dockerfile",
+        "backend/test-helpers/aws-emulator.mts",
         "web/Dockerfile",
         "dev/initialize",
         "dev/otel/compose.yaml"
@@ -34,7 +35,11 @@
     },
     {
       "description": "Keep the reviewed Node and Distroless tags when refreshing Dockerfile digests",
-      "matchFileNames": ["backend/Dockerfile", "web/Dockerfile"],
+      "matchFileNames": [
+        "backend/Dockerfile",
+        "backend/test-helpers/aws-emulator.mts",
+        "web/Dockerfile"
+      ],
       "matchPackageNames": [
         "ghcr.io/vouchington/dependency-node",
         "ghcr.io/vouchington/dependency-distroless-cc"
@@ -78,10 +83,14 @@
     },
     {
       "customType": "regex",
-      "description": "Mirrored Node base stages in both Dockerfiles",
-      "managerFilePatterns": ["backend/Dockerfile", "web/Dockerfile"],
+      "description": "Mirrored Node images in Dockerfiles and the AWS emulator",
+      "managerFilePatterns": [
+        "backend/Dockerfile",
+        "backend/test-helpers/aws-emulator.mts",
+        "web/Dockerfile"
+      ],
       "matchStrings": [
-        "FROM\\s+(?<depName>ghcr\\.io/vouchington/dependency-node):(?<currentValue>[A-Za-z0-9_.-]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
+        "(?<depName>ghcr\\.io/vouchington/dependency-node):(?<currentValue>[A-Za-z0-9_.-]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
       ],
       "datasourceTemplate": "docker"
     },
