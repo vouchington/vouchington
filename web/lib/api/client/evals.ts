@@ -58,3 +58,17 @@ export const evals = {
   promote: (id: string, run: string, prompt: string) =>
     clientApi.post(`${root}/${id}/runs/${run}/${prompt}/promote`, {}),
 }
+
+export function saveEvalKey(id: string, provider: string, key: string) {
+  return clientApi.put(`/api/v1/communities/${id}/personal-evals`, { provider, api_key: key })
+}
+export function removeEvalKey(keyId: string) {
+  return clientApi.delete(`/api/v1/my/eval-provider-keys/${keyId}`)
+}
+export function personalSuite(id: string, text: string, rule: string, matches: boolean) {
+  return clientApi.post<{ id: string }>(`/api/v1/communities/${id}/personal-evals/suites`, {
+    text,
+    rule,
+    matches,
+  })
+}

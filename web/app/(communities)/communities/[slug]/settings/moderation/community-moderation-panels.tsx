@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { CommunityModerationAutomodSections } from './community-moderation-automod-sections'
 import { CommunityModerationSectionsNav } from './community-moderation-sections-nav'
 import { ModQueue } from '@/components/communities/mod-queue'
@@ -69,6 +70,14 @@ export function CommunityModerationPanels({
         </p>
       </div>
       <CommunityModerationSectionsNav t={t} />
+      {panels.personalEvalsEnabled && (
+        <Link
+          className='underline'
+          href={`/communities/${community.slug}/settings/moderation/evals`}
+        >
+          Classifier evaluations
+        </Link>
+      )}
       <section
         id='moderation-queue'
         className='scroll-mt-4'

@@ -2,6 +2,7 @@
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { Personal } from './personal'
 import { getFormText } from '@/lib/form-data'
 import { evals } from '@/lib/api/client/evals'
 import type { Workspace } from '@/types/evals'
@@ -31,7 +32,8 @@ export function EvalWorkspace({ initial, communityId }: Props) {
       className='space-y-4'
     >
       <output className='font-medium'>{pending ? 'Working…' : ''}</output>
-      {write ? (
+      {communityId && <Personal model={model} />}
+      {write && workspace.slot ? (
         <form
           className='flex flex-wrap items-center gap-3'
           action={data =>
@@ -56,7 +58,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
           <Button type='submit'>Create set</Button>
         </form>
       ) : (
-        <p>This account has read-only access.</p>
+        !write && <p>This account has read-only access.</p>
       )}
       <div className='flex flex-wrap gap-2'>
         {workspace.results.map(row => (
