@@ -359,6 +359,13 @@ reporter and reason summaries; native clients should apply the same meanings whe
 response contract. Judgement summaries expose precision flags for the report count at judgement
 time and the current bounded count; web also marks those lower-bound counts with a compact `+`.
 
+[Producer #8043](https://github.com/vouchington/vouchington/pull/8043) removes
+`indicators.velocity_spike` from `GET /api/v1/reports?cluster=entity` and `raid_mode_suggestion`
+from `GET /api/v1/communities/:idOrSlug/restrictions`. Web removes both alerts and keeps manual
+raid controls. No released build was found with Swift’s required `velocitySpike` decoder.
+The producer lands first. [Clients #898](https://github.com/vouchington/vouchington-clients/issues/898)
+tracks the Swift and .NET model, UI and fixture updates before native release.
+
 Staff report clusters also return `about_community_moderator`, true when the reported post or comment was
 written by a moderator (owner or moderator) of its community, and `GET /api/v1/reports?cluster=entity` accepts
 `about_community_moderator=true` to list only those clusters. Released native clients ignore the extra
