@@ -18,7 +18,7 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/valkey-glide-mq": "workspace:^",
-    "@jongleberry/vurst-html": "^0.4.4",
+    "@jongleberry/vurst-html": "^0.5.1",
     "@modules/on-error": "workspace:^",
     "@queues/crawl-browser": "workspace:^",
     "@services/browser-crawl": "workspace:^",
@@ -29,7 +29,7 @@
     "@services/urls-domains-robots": "workspace:^",
     "@voucha/config": "workspace:^",
     "@vouchington/browser-crawl": "^0.0.1",
-    "@vouchington/sentry": "^0.8.0",
+    "@vouchington/sentry": "^0.10.0",
     "ssrf-guard": "^2.2.0"
   },
   "devDependencies": {
