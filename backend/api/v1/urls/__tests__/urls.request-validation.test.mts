@@ -22,6 +22,13 @@ describe('URL routes - request contract validation', () => {
     expect(response.body).toHaveProperty('message')
   })
 
+  it('rejects more than 20 URL summaries', async () => {
+    const request = createRequest()
+    await request.authenticateAs(freeUser)
+    const ids = Array.from({ length: 21 }, () => randomUUID()).join(',')
+    await request.get(`/api/v1/url-summaries?ids=${ids}`).expect(422)
+  })
+
   describe('anonymous callers', () => {
     it.each([
       `/api/v1/urls/${randomUUID()}`,

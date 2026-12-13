@@ -84,9 +84,6 @@ app.route('/api/v1/url-summaries').get(async ctx => {
   const query = prepareQueryForValidation(ctx.query, summaryQuery.queryContract)
   validateRequestContract(ctx, 'GET:/api/v1/url-summaries', { query })
   const ids = parseStringArray(query.ids)
-  if (ids.length === 0 || ids.length > 20) {
-    return ctx.throw(400, 'Expected 1 to 20 URL IDs')
-  }
   const canSeeModeration = currentUserCanFilterHostnameModeration(currentUser)
   const urls = await getUrlsByIdBatch(ids)
   ctx.json({
