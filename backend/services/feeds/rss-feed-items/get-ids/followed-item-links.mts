@@ -10,59 +10,36 @@ export function buildFollowedItemLinks(
   itemCutoffId: string,
   probeLimit: number,
 ): SQLStatement {
-  const rssFollows = sql`FROM relation__user__follow__rss_feed follow`
-  const topicFollows = sql`FROM relation__user__follow__topic follow`
-  const sources = fromFollow(
-    rssFollows,
-    sql`SELECT source.rss_feed_item_id AS item_id
+  const sources = sql`SELECT link.item_id
+    FROM relation__user__follow__rss_feed follow
+    CROSS JOIN LATERAL (
+      SELECT source.rss_feed_item_id AS item_id
       FROM rss_feed_item_sources source
       WHERE source.rss_feed_id = follow.object_id
-        AND source.rss_feed_item_id >= ${itemCutoffId}::uuid`,
-    probeLimit,
-  )
+        AND source.rss_feed_item_id >= ${itemCutoffId}::uuid
+      LIMIT ${probeLimit}
+    ) link
+    WHERE follow.subject_id = (SELECT user_id FROM viewer_scope) AND follow.deleted_at IS NULL`
   if (feedType === 'follow_rss_feeds') return sources
 
-  const topics = fromFollow(
-    topicFollows,
-    sql`SELECT category.rss_feed_item_id AS item_id
-      FROM rss_feed_item_categories category
-      WHERE category.topic_id = follow.object_id
-        AND category.rss_feed_item_id >= ${itemCutoffId}::uuid`,
-    probeLimit,
-  )
-    .append(sql` UNION ALL `)
-    .append(
-      fromFollow(
-        topicFollows,
-        sql`SELECT relation.subject_id AS item_id
-          FROM relation__rss_feed_item__category__topic relation
-          WHERE relation.object_id = follow.object_id
-            AND relation.subject_id >= ${itemCutoffId}::uuid
-            AND relation.deleted_at IS NULL AND relation.votes_score_net > 0`,
-        probeLimit,
-      ),
-    )
-    // Never probe a partial set of followed aliases.
-    .append(sql` UNION ALL SELECT link.item_id FROM followed_aliases alias
-      CROSS JOIN LATERAL (
-        SELECT relation.subject_id AS item_id
-        FROM relation__rss_feed_item__category__topic_alias relation
-        WHERE relation.object_id = alias.id
-          AND relation.subject_id >= ${itemCutoffId}::uuid
-          AND relation.deleted_at IS NULL AND relation.votes_score_net > 0
-        LIMIT ${probeLimit}
-      ) link WHERE (SELECT within_cap FROM alias_budget)`)
+  // Probe each index with the bounded key set instead of restarting it for every quiet topic.
+  const topics = sql`SELECT category.rss_feed_item_id AS item_id
+    FROM rss_feed_item_categories category
+    WHERE category.topic_id = ANY(ARRAY(SELECT object_id FROM followed_topics))
+      AND category.rss_feed_item_id >= ${itemCutoffId}::uuid
+    UNION ALL
+    SELECT relation.subject_id AS item_id
+    FROM relation__rss_feed_item__category__topic relation
+    WHERE relation.object_id = ANY(ARRAY(SELECT object_id FROM followed_topics))
+      AND relation.subject_id >= ${itemCutoffId}::uuid
+      AND relation.deleted_at IS NULL AND relation.votes_score_net > 0
+    UNION ALL
+    SELECT relation.subject_id AS item_id
+    FROM relation__rss_feed_item__category__topic_alias relation
+    WHERE (SELECT within_cap FROM alias_budget)
+      AND relation.object_id = ANY(ARRAY(SELECT id FROM followed_aliases))
+      AND relation.subject_id >= ${itemCutoffId}::uuid
+      AND relation.deleted_at IS NULL AND relation.votes_score_net > 0`
   if (feedType === 'follow_topics') return topics
   return sources.append(sql` UNION ALL `).append(topics)
-}
-
-function fromFollow(follows: SQLStatement, links: SQLStatement, probeLimit: number): SQLStatement {
-  const query = sql`SELECT link.item_id `
-    .append(follows)
-    .append(sql` CROSS JOIN LATERAL (`)
-    .append(links)
-  // The count probe can stop inside each follow's index range, even for a popular topic.
-  query.append(sql` LIMIT ${probeLimit}`)
-  return query.append(sql`) link
-    WHERE follow.subject_id = (SELECT user_id FROM viewer_scope) AND follow.deleted_at IS NULL`)
 }

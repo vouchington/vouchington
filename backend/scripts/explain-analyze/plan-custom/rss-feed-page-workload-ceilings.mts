@@ -64,7 +64,7 @@ export function assertRssFeedPageBlocks(
     )
 }
 
-/** Both modes used 385 shared blocks with the alias cap set to 100 and no reverse lookups across two passes. */
+/** Both modes used 378 shared blocks with the alias cap set to 100 and no reverse lookups across two passes. */
 export function assertRssUnmatchedAliasWork(result: ExplainResult): void {
   const nodes = collectPlanNodes(result.plan)
   const blocks =

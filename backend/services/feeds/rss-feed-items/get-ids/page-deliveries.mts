@@ -36,16 +36,22 @@ export function appendFollowWalkStrategy(
     if (includesTopics) {
       const aliasCap = getRssFeedItemsWorkLimit('feed_alias_key_cap')
       const aliasProbeLimit = aliasCap + 1
-      query.append(sql`, followed_aliases AS (
-        SELECT alias.id
+      // A topic normally contributes at least its slug alias. Bound the input array
+      // independently too, so topics without aliases cannot make it unbounded.
+      query.append(sql`, followed_topics AS (
+        SELECT follow.object_id
         FROM relation__user__follow__topic follow
+        WHERE follow.subject_id = (SELECT user_id FROM viewer_scope) AND follow.deleted_at IS NULL
+        LIMIT ${aliasProbeLimit}
+      ), followed_aliases AS (
+        SELECT alias.id FROM followed_topics follow
         CROSS JOIN LATERAL (
           SELECT id FROM topic_aliases WHERE topic_id = follow.object_id LIMIT ${aliasProbeLimit}
         ) alias
-        WHERE follow.subject_id = (SELECT user_id FROM viewer_scope) AND follow.deleted_at IS NULL
         LIMIT ${aliasProbeLimit}
       ), alias_budget AS (
-        SELECT count(*) <= ${aliasCap} AS within_cap FROM followed_aliases
+        SELECT (SELECT count(*) FROM followed_topics) <= ${aliasCap}
+          AND (SELECT count(*) FROM followed_aliases) <= ${aliasCap} AS within_cap
       )`)
     }
     // Below the overflow row the probe contains every link, so reuse it for keyed delivery.
