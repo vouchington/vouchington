@@ -382,6 +382,11 @@
       "category": "for-update"
     },
     {
+      "key": "5ad04668a8bfaffebcc3fd13331ee152#1",
+      "file": "backend/services/evals/management.mts",
+      "category": "for-update"
+    },
+    {
       "key": "5ad9ee83dead77946d4a0d630b982549#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "for-update"

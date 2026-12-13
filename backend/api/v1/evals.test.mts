@@ -100,6 +100,6 @@ describe('eval management', () => {
     await request.delete(path).expect(200)
     const other = createRequest()
     await other.authenticateAs(await createTestUser())
-    await other.get(detail).expect(403)
+    await other.get(detail).expect(404)
   })
 })

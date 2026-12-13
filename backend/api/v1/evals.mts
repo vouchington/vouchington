@@ -72,6 +72,16 @@ app.route('/api/v1/evals/:setId/cases').post(async (ctx: Context) => {
   validateRequestContract(ctx, 'POST:/api/v1/evals/:setId/cases', { path: ctx.params, body })
   const setId = validateUUIDParam(ctx, 'setId')
 
+  const candidates = body.candidates ?? []
+  const keys = new Set(candidates.map(c => c.key))
+  ctx.assert(
+    keys.size === candidates.length &&
+      candidates.every(
+        c => /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(c.key) && (c.body.trim() || c.title.trim()),
+      ),
+    422,
+    'Provide distinct candidate keys and nonempty questions',
+  )
   ctx.json({ id: await addEvalCase(user.id, { ...body, evalSetId: setId }) })
 })
 app.route('/api/v1/evals/:setId/cases/:caseId').patch(async (ctx: Context) => {

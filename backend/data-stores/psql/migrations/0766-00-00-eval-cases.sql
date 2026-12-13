@@ -6,6 +6,7 @@ CREATE TABLE eval_sets (
   id uuid DEFAULT uuidv7() CONSTRAINT pk_eval_sets PRIMARY KEY,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   classifier_id uuid NOT NULL,
+  archived_at timestamptz,
   community_id uuid,
   grader_kind eval_grader_kinds NOT NULL,
   precision_floor double precision NOT NULL DEFAULT 0.8
@@ -20,7 +21,7 @@ ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__community
 ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__creator
   FOREIGN KEY (created_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
 CREATE INDEX idx_eval_sets__classifier ON eval_sets (classifier_id);
-CREATE INDEX idx_eval_sets__community ON eval_sets (community_id);
+CREATE INDEX idx_eval_sets__community ON eval_sets (community_id, id DESC);
 CREATE INDEX idx_eval_sets__creator ON eval_sets (created_by_id) WHERE created_by_id IS NOT NULL;
 
 COMMENT ON TABLE eval_sets IS 'Eval library for administrators and community moderators, removed with its classifier or community.';
@@ -36,6 +37,7 @@ CREATE TABLE eval_cases (
   id uuid DEFAULT uuidv7() CONSTRAINT pk_eval_cases PRIMARY KEY,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   eval_set_id uuid NOT NULL CONSTRAINT fk_eval_cases__set REFERENCES eval_sets (id) ON DELETE CASCADE,
+  archived_at timestamptz,
   input_snapshot jsonb NOT NULL,
   source_post_id uuid,
   source_rss_feed_item_id uuid,
@@ -107,3 +109,6 @@ CREATE TRIGGER trigger_eval_cases_detached_source
     (OLD.source_post_id IS NOT NULL AND NEW.source_post_id IS NULL)
     OR (OLD.source_rss_feed_item_id IS NOT NULL AND NEW.source_rss_feed_item_id IS NULL)
   ) EXECUTE FUNCTION fn_update_eval_case_detached_source();
+
+COMMENT ON COLUMN eval_sets.archived_at IS 'Removed from management and new admissions. Retain immutable run history.';
+COMMENT ON COLUMN eval_cases.archived_at IS 'Excluded from new runs. Frozen observations still reference this case.';

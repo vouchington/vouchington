@@ -28,7 +28,7 @@ export async function readEvalHistory(
            ORDER BY a.id)
          FROM eval_run_arms a WHERE a.eval_run_id = r.id
        ) AS arms
-     FROM eval_runs r WHERE r.eval_set_id = $1 AND r.id < $2 AND ($4::uuid IS NULL OR r.id = $4)
+     FROM eval_runs r WHERE r.eval_set_id = $1 AND r.id < $2 AND ($4::uuid IS NULL OR r.id = $4 OR r.job_id = $4)
      ORDER BY r.id DESC LIMIT $3`,
     [
       evalSetId,

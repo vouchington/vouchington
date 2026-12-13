@@ -21,8 +21,10 @@ export async function loadCases(job: EvalJob, partial = false) {
     [job.eval_set_id, caseIds, keyId === null, caseIds.length],
   )
   assert(partial || rows.length === caseIds.length, 403, 'Eval cases unavailable')
+  const targets = new Map(plannedCases.map(row => [row.id, row]))
   return rows.map(row => ({
     ...row,
+    ...targets.get(row.id)!,
     expected_labels: job.progress.expectedLabels?.[row.id] ?? row.expected_labels,
   }))
 }

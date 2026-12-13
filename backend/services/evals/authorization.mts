@@ -6,6 +6,7 @@ export async function authorizeEvalScope(
   currentUserId: string,
   communityId: string | null,
   query: QueryExecutor = write,
+  denial: 403 | 404 = 403,
 ) {
   const { adminEnabled, moderatorEnabled } = getEvalConfig()
   assert(communityId === null ? adminEnabled : moderatorEnabled, 404, 'Evals disabled')
@@ -27,8 +28,8 @@ export async function authorizeEvalScope(
   )
   assert(
     communityId === null ? rows[0]?.administrator : rows[0]?.moderator,
-    403,
-    'Eval scope unavailable',
+    denial,
+    denial === 404 ? 'Eval set unavailable' : 'Eval scope unavailable',
   )
   return communityId === null
 }
@@ -52,7 +53,7 @@ export async function authorizeEvalSet(
   )
   const set = rows[0]
   assert(set, 404, 'Eval set unavailable')
-  const administrator = await authorizeEvalScope(currentUserId, set.community_id, query)
+  const administrator = await authorizeEvalScope(currentUserId, set.community_id, query, 404)
   return { ...set, administrator }
 }
 

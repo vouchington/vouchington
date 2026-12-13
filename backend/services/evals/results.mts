@@ -40,7 +40,7 @@ async function observations(actor: string, setId: string, runId: string, promptI
  ORDER BY arm.id,a.eval_case_id,a.attempt_number LIMIT $4`,
     [
       setId,
-      runId,
+      run.id,
       promptId ?? null,
       run.planned_cases.length * run.attempts_per_arm * (promptId ? 1 : run.arms.length),
     ],

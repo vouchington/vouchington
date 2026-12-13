@@ -53,8 +53,21 @@ describe('community eval quota', () => {
       promptVersionIds: [await createEvalPrompt(fixture.communityPromptClassifierId, provider)],
     }
     const claim = () => claimCommunityClassifierSlot(id, communityId)
-    return { communityId, id, claim, add, enqueue, request }
+    return { communityId, id, claim, add, enqueue, request, active: fixture.promptVersionId }
   }
+
+  it('runs all three Decisions attempts under one community quota charge', async () => {
+    const { id, claim, add, enqueue, request, active } = await setup()
+    expect(await claim()).toBe('ok')
+    await add()
+    const run = () =>
+      requestEvalRun(id, { ...request, promptVersionIds: [active], attempts: 3 }, enqueue)
+    const job = await run()
+    const decide = vi.fn<typeof runEvalDecision>(async () => ({ result: response('openai') }))
+    await processEvalJob(job, { decide, checkCap: async () => null })
+    expect(decide).toHaveBeenCalledTimes(3)
+    await expect(run()).rejects.toMatchObject({ code: 'EVAL_QUOTA_EXHAUSTED' })
+  })
 
   it('rolls back moderator case creation when the slot gate is disabled', async () => {
     const { id, claim, add, enqueue, request } = await setup()
