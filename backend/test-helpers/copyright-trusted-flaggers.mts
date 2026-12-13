@@ -40,6 +40,7 @@ export async function readTestCopyrightTrustedFlaggerMatch(
 ): Promise<{ flaggerId: string; inArea: boolean } | null> {
   const statement = sql`/* readTestCopyrightTrustedFlaggerMatch */
     SELECT match.copyright_trusted_flagger_id AS flagger_id, `
+  // Run the shared expertise predicate so the fixture checks the rule used for queue priority and reporting.
   statement.append(inAreaTrustedFlaggerMatchSql(sql`${noticeId}`))
   statement.append(sql` AS in_area
     FROM copyright_trusted_flagger_matches match

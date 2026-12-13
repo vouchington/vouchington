@@ -11,6 +11,7 @@ export type RssFeedItemSourcePublicationForTest = {
 
 /** Execute a production source-insert statement and expose its affected-row count to tests. */
 export async function executeRssFeedItemSourceInsertForTest(query: SQLStatement): Promise<number> {
+  // The affected count tests the production upsert’s conflict clause, which must run unchanged.
   const { rowCount } = await write(query)
   return rowCount ?? 0
 }

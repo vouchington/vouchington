@@ -7,7 +7,7 @@ import { createTestTopic, createTestUser } from '@voucha/test-helpers'
 import { insertEntityRelation } from '@voucha/test-helpers/entities/entity-relations'
 import { createTrendingPostData } from '@voucha/test-helpers/entities/trending-posts'
 import { createTrendingTopicData } from '@voucha/test-helpers/entities/trending-topics'
-import { updateEntityRelationElection } from '@voucha/test-helpers/entities/user-profile-fixture-mutations'
+import { setTestPostCategoryUpvote } from '@voucha/test-helpers/entities/user-profile-fixture-mutations'
 import { refreshMaterializedViewForTest } from '../../test-helpers/refresh-materialized-view-for-test.mts'
 import type { PrivateUser } from '@services/users/types'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -36,10 +36,7 @@ describe('MCP output schema contract for trending reads — real DB', () => {
     for (const votesScoreUp of [300, 200, 100]) {
       const { postId } = await createTrendingPostData({ votesScoreUp })
       await insertEntityRelation(POST_TOPIC_RELATION, postId, topicId)
-      await updateEntityRelationElection(POST_TOPIC_RELATION, postId, topicId, {
-        votes_score_up: 1,
-        votes_count_up: 1,
-      })
+      await setTestPostCategoryUpvote(postId, topicId)
       postIds.push(postId)
     }
     // Three topics so the global topic ranking has at least three rows to page through.

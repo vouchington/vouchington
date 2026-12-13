@@ -1,24 +1,6 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { getEntityRelationMetadataOrThrow } from '../services/entity-relations/metadata.mts'
-import { getEntityRelationVoteTableName } from '@voucha/types/entities/entity-relations-metadata'
 import { rejectQuery } from './injected-failures.mts'
-
-const voteTable = getEntityRelationVoteTableName(
-  getEntityRelationMetadataOrThrow({
-    subjectType: 'post',
-    objectType: 'topic',
-    predicate: 'category',
-  }),
-)
-
-const hashtagVoteTable = getEntityRelationVoteTableName(
-  getEntityRelationMetadataOrThrow({
-    subjectType: 'post',
-    objectType: 'topic_alias',
-    predicate: 'category',
-  }),
-)
 
 /** Reject the post author's topic-category vote through this executor only. */
 export function rejectPostCategoryVotesQuery<Query extends QueryExecutor>(query: Query): Query {
@@ -26,7 +8,7 @@ export function rejectPostCategoryVotesQuery<Query extends QueryExecutor>(query:
     query,
     statement =>
       statement.startsWith('/* upsertEntityRelationElectionVotes */') &&
-      statement.includes(`INSERT INTO ${voteTable} `),
+      statement.includes('INSERT INTO relation__post__category__topic__votes '),
     'category vote rejected for test',
   )
 }
@@ -45,12 +27,10 @@ export async function getPostCategoryMutationCounts(actorId: string) {
       WHERE created_by_id = ${actorId}) AS hashtag_relations,
     (SELECT count(*)::integer FROM post_topic_alias_sources
       WHERE contributor_user_id = ${actorId}) AS hashtag_sources,
-    (SELECT count(*)::integer FROM `
-  statement.append(voteTable)
-  statement.append(sql` WHERE user_id = ${actorId}) AS topic_votes,
-    (SELECT count(*)::integer FROM `)
-  statement.append(hashtagVoteTable)
-  statement.append(sql` WHERE user_id = ${actorId}) AS hashtag_votes`)
+    (SELECT count(*)::integer FROM relation__post__category__topic__votes
+      WHERE user_id = ${actorId}) AS topic_votes,
+    (SELECT count(*)::integer FROM relation__post__category__topic_alias__votes
+      WHERE user_id = ${actorId}) AS hashtag_votes`
   const { rows } = await write<{
     posts: number
     revisions: number

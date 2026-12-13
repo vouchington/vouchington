@@ -1,10 +1,6 @@
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 import { write } from '@data-stores/psql'
-import {
-  getEntityRelationMetadataOrThrow,
-  getEntityRelationVoteTableName,
-} from '@voucha/types/entities/entity-relations-metadata'
 import { persistClassifierDecision } from '../../../services/classifiers/persist-classifier-decision.mts'
 import type { PrivateUser } from '../../../services/users/types.mts'
 import { createSystemUser, createTestUser } from '../../entities/users.mts'
@@ -127,15 +123,14 @@ export async function recordClearedTopicBallot(
   relationId: string,
   userId: string,
 ): Promise<void> {
-  const metadata = getEntityRelationMetadataOrThrow({
-    subjectType: subject.postId === null ? 'rss_feed_item' : 'post',
-    objectType: 'topic',
-    predicate: 'category',
-  })
   await write(
     sql`/* recordClassifierFixtureClearedBallot */
       INSERT INTO `
-      .append(getEntityRelationVoteTableName(metadata))
+      .append(
+        subject.postId === null
+          ? 'relation__rss_feed_item__category__topic__votes'
+          : 'relation__post__category__topic__votes',
+      )
       .append(
         sql` (id, user_id, subject_id, entity_relation_id, score)
       VALUES (${uuidv7({ msecs: Date.now() + 60_000 })}, ${userId},

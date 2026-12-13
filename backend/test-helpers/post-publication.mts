@@ -2,6 +2,7 @@ import { read } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 export async function getPostIdsByCandidateRootFilter(filter: SQLStatement): Promise<string[]> {
+  // Each caller supplies the production eligibility predicate to evaluate against these two aliases.
   const query = sql`/* getPostIdsByCandidateRootFilter */
     SELECT candidate_post.id
     FROM posts candidate_post

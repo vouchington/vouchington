@@ -133,6 +133,7 @@ export async function explainBlocklistedDomainOrderPlan(
   await using transaction = await beginTransaction()
   await transaction(`/* explainMembership */ SET LOCAL enable_seqscan = off`)
   await transaction(`/* explainMembership */ SET LOCAL enable_bitmapscan = off`)
+  // EXPLAIN must plan the reader’s actual membership query, including its ordering and bind position.
   const explained = await transaction<{ 'QUERY PLAN': string }>(
     `/* explainMembership */ EXPLAIN ${membershipSelectSql}`,
     [sourceId],

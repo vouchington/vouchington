@@ -6,12 +6,6 @@ import { createTestUserDirect } from './users-direct.mts'
 
 export type TestSanctionKind = 'warnings' | 'suspensions' | 'bans'
 
-const SANCTIONS = {
-  warnings: { table: 'user_warnings', reference: 'user_warning_id' },
-  suspensions: { table: 'user_suspensions', reference: 'user_suspension_id' },
-  bans: { table: 'community_bans', reference: 'community_ban_id' },
-} as const
-
 export async function createTestRetentionSanction(kind: TestSanctionKind, occurredAt: Date) {
   const user = await createTestUserDirect()
   const caseId = await openOrGetOpenCase({ entityType: 'user', entityId: user.id })
@@ -39,16 +33,22 @@ export async function createTestRetentionSanction(kind: TestSanctionKind, occurr
       [id, community.id, user.id, caseId, occurredAt],
     )
   }
-  return { id, caseId, userId: user.id, ...SANCTIONS[kind] }
+  return { id, caseId, userId: user.id, kind }
 }
 
 export async function insertTestRetentionSanctionAppeal(
   query: OwnedTransaction,
   target: Awaited<ReturnType<typeof createTestRetentionSanction>>,
 ): Promise<string> {
+  const reference =
+    target.kind === 'warnings'
+      ? 'user_warning_id'
+      : target.kind === 'suspensions'
+        ? 'user_suspension_id'
+        : 'community_ban_id'
   const { rows } = await query<{ id: string }>(
     `/* insertTestRetentionSanctionAppeal */
-     INSERT INTO moderation_appeals (appellant_user_id, case_id, ${target.reference}, appeal_reason, created_via)
+     INSERT INTO moderation_appeals (appellant_user_id, case_id, ${reference}, appeal_reason, created_via)
      VALUES ($1::uuid, $2::uuid, $3::uuid, 'Retention test appeal', 'system') RETURNING id`,
     [target.userId, target.caseId, target.id],
   )
@@ -59,9 +59,15 @@ export async function getTestRetentionSanctionAndAppeal(
   target: Awaited<ReturnType<typeof createTestRetentionSanction>>,
   appealId: string,
 ) {
+  const table =
+    target.kind === 'warnings'
+      ? 'user_warnings'
+      : target.kind === 'suspensions'
+        ? 'user_suspensions'
+        : 'community_bans'
   const { rows } = await write<{ sanction: boolean; appeal: boolean }>(
     `/* getTestRetentionSanctionAndAppeal */
-     SELECT EXISTS (SELECT 1 FROM ${target.table} WHERE id = $1::uuid) AS sanction,
+     SELECT EXISTS (SELECT 1 FROM ${table} WHERE id = $1::uuid) AS sanction,
             EXISTS (SELECT 1 FROM moderation_appeals WHERE id = $2::uuid) AS appeal`,
     [target.id, appealId],
   )

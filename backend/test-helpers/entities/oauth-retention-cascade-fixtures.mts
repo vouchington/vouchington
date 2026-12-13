@@ -24,6 +24,7 @@ export async function deleteTestOAuthClientWithPredicate(
   cutoffId: string,
   deletePredicate: string,
 ): Promise<number | null> {
+  // Execute the retention plan’s predicate verbatim so the test observes its child-row guard.
   const result = await query(
     `/* testNeverGrantedClientWithRequests:delete */ DELETE FROM oauth_clients target
      WHERE target.id = $1::uuid AND target.id < $2::uuid
@@ -109,6 +110,7 @@ export async function deleteTestOAuthGrantWithPredicate(
   grantId: string,
   deletePredicate: string,
 ): Promise<number | null> {
+  // The grant plan supplies the deletion predicate under test, including its cascade policy.
   const result = await query(
     `/* testRevokedGrantWithChildren:delete */ DELETE FROM oauth_grants target
      WHERE target.id = $1::uuid AND ${deletePredicate}`,

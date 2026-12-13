@@ -5,7 +5,7 @@ import {
   insertRecentlyViewedRssFeedItem,
   insertRecentlyViewedTopic,
   insertUserSavedRssFeedItem,
-  updateEntityRelationElection,
+  setTestPostCategoryUpvote,
 } from './user-profile-fixture-mutations.mts'
 import { insertTestRssFeedItem } from './rss-feed-items.mts'
 import { insertTestRssFeed } from './rss-feeds.mts'
@@ -100,15 +100,7 @@ export async function createUserProfileFixture({
   })
 
   await insertEntityRelation('relation__post__category__topic', discussion!.id, followingTopic.id)
-  await updateEntityRelationElection(
-    'relation__post__category__topic',
-    discussion!.id,
-    followingTopic.id,
-    {
-      votes_score_up: 1,
-      votes_count_up: 1,
-    },
-  )
+  await setTestPostCategoryUpvote(discussion!.id, followingTopic.id)
 
   await insertEntityRelation('relation__user__follow__user', owner.id, followingUser.id)
   await insertEntityRelation('relation__user__follow__user', follower.id, owner.id)

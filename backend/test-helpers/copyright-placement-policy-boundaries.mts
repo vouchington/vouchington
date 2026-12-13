@@ -16,6 +16,7 @@ export async function readTestCopyrightPlacementParties(
     SELECT DISTINCT party.user_id
     FROM copyright_notice_targets target
     CROSS JOIN LATERAL `
+  // The production fragment selects parties by policy purpose. Copying it would bypass the policy under test.
   statement.append(copyrightPlacementPartiesSql(purpose))
   statement.append(sql` party WHERE target.id = ${targetId} AND party.user_id IS NOT NULL
     ORDER BY party.user_id`)

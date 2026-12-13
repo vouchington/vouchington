@@ -1,40 +1,12 @@
-import { allowUnannotatedQuery } from '@vouchington/postgres'
 import { write } from '@data-stores/psql'
 import { upsertTestRecentlyViewed } from './recently-viewed.mts'
 
-type UpdateEntityRelationElectionOptions = {
-  votes_score_up?: number
-  votes_count_up?: number
-  votes_score_down?: number
-  votes_count_down?: number
-}
-
-export async function updateEntityRelationElection(
-  tableName: 'relation__post__category__topic',
-  subjectId: string,
-  objectId: string,
-  options: UpdateEntityRelationElectionOptions,
-): Promise<void> {
-  const assignments: string[] = []
-  const values: Array<number | string> = []
-
-  for (const [column, value] of Object.entries(options)) {
-    if (typeof value !== 'number') continue
-    assignments.push(`${column} = $${values.push(value)}`)
-  }
-
-  if (assignments.length === 0) return
-
-  values.push(subjectId, objectId)
-
+export async function setTestPostCategoryUpvote(postId: string, topicId: string): Promise<void> {
   await write(
-    allowUnannotatedQuery(`
-    UPDATE ${tableName}
-    SET ${assignments.join(', ')}
-    WHERE subject_id = $${values.length - 1}
-      AND object_id = $${values.length}
-    `),
-    values,
+    `/* setTestPostCategoryUpvote */
+     UPDATE relation__post__category__topic SET votes_score_up = 1, votes_count_up = 1
+     WHERE subject_id = $1 AND object_id = $2`,
+    [postId, topicId],
   )
 }
 

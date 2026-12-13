@@ -56,19 +56,36 @@ export async function createWorkerResultEntity(
 
 export async function readWorkerResultEntity(entity: WorkerResultEntity) {
   const table = entity.jobType
-  const image = table === 'images'
-  const hash = image ? 'sha_256' : 'gemini_embedding_2_content_sha256'
-  const inputHash = image ? 'sha_256' : 'gemini_embedding_2_input_sha256'
-  const predicate = table === 'crawl_chunks' ? 'crawl_id = $1 AND order_index = 0' : 'id = $1'
   const { rows } = await read<{
     hash: Buffer
     input_hash: Buffer | null
     embedding: Float32Array | null
     created_at: Date | null
   }>(
-    `/* readWorkerResultEntity */ SELECT ${hash} AS hash, ${inputHash} AS input_hash,
-      gemini_embedding_2_embedding AS embedding, gemini_embedding_2_embedding_created_at AS created_at
-      FROM ${table} WHERE ${predicate}`,
+    table === 'images'
+      ? `/* readWorkerResultEntity */
+       SELECT sha_256 AS hash, sha_256 AS input_hash,
+              gemini_embedding_2_embedding AS embedding, gemini_embedding_2_embedding_created_at AS created_at
+       FROM images WHERE id = $1`
+      : table === 'crawl_chunks'
+        ? `/* readWorkerResultEntity */
+       SELECT gemini_embedding_2_content_sha256 AS hash, gemini_embedding_2_input_sha256 AS input_hash,
+              gemini_embedding_2_embedding AS embedding, gemini_embedding_2_embedding_created_at AS created_at
+       FROM crawl_chunks WHERE crawl_id = $1 AND order_index = 0`
+        : table === 'posts'
+          ? `/* readWorkerResultEntity */
+       SELECT gemini_embedding_2_content_sha256 AS hash, gemini_embedding_2_input_sha256 AS input_hash,
+              gemini_embedding_2_embedding AS embedding, gemini_embedding_2_embedding_created_at AS created_at
+       FROM posts WHERE id = $1`
+          : table === 'topics'
+            ? `/* readWorkerResultEntity */
+       SELECT gemini_embedding_2_content_sha256 AS hash, gemini_embedding_2_input_sha256 AS input_hash,
+              gemini_embedding_2_embedding AS embedding, gemini_embedding_2_embedding_created_at AS created_at
+       FROM topics WHERE id = $1`
+            : `/* readWorkerResultEntity */
+       SELECT gemini_embedding_2_content_sha256 AS hash, gemini_embedding_2_input_sha256 AS input_hash,
+              gemini_embedding_2_embedding AS embedding, gemini_embedding_2_embedding_created_at AS created_at
+       FROM rss_feed_items WHERE id = $1`,
     [entity.rowId],
   )
   if (!rows[0]) throw new Error('Missing owned worker-result entity')
@@ -76,31 +93,20 @@ export async function readWorkerResultEntity(entity: WorkerResultEntity) {
 }
 
 export async function insertWorkerResultMembership(batchId: string, entity: WorkerResultEntity) {
-  if (entity.jobType === 'crawl_chunks') {
-    await write(
-      `/* insertWorkerResultMembership */ INSERT INTO gemini_embedding_batch_entities
-      (batch_id, entity_type, crawl_id, crawl_order_index) VALUES ($1, 'crawl_chunks', $2, 0)`,
-      [batchId, entity.rowId],
-    )
-    return
-  }
-  const column = (() => {
-    switch (entity.jobType) {
-      case 'topics':
-        return 'topic_id'
-      case 'posts':
-        return 'post_id'
-      case 'rss_feed_items':
-        return 'rss_feed_item_id'
-      case 'images':
-        return 'image_id'
-      default:
-        throw new Error('Unsupported worker membership entity')
-    }
-  })()
+  const type = entity.jobType
   await write(
     `/* insertWorkerResultMembership */ INSERT INTO gemini_embedding_batch_entities
-    (batch_id, entity_type, ${column}) VALUES ($1, $2, $3)`,
-    [batchId, entity.jobType, entity.rowId],
+     (batch_id, entity_type, crawl_id, crawl_order_index, topic_id, post_id, rss_feed_item_id, image_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      batchId,
+      type,
+      type === 'crawl_chunks' ? entity.rowId : null,
+      type === 'crawl_chunks' ? 0 : null,
+      type === 'topics' ? entity.rowId : null,
+      type === 'posts' ? entity.rowId : null,
+      type === 'rss_feed_items' ? entity.rowId : null,
+      type === 'images' ? entity.rowId : null,
+    ],
   )
 }
