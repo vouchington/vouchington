@@ -180,18 +180,16 @@ describe('area workflows', () => {
 
   // A trigger-level `paths:` filter would leave a skipped area's required check pending forever,
   // and draft transitions must not start runs.
-  it.each(areas)('triggers $area on every pull request and merge group', ({ area, workflow }) => {
+  it.each(areas)('checks the direct triggers for $area', ({ area, workflow }) => {
     expect(Object.keys(workflow.on ?? {}).toSorted()).toEqual([
       'merge_group',
-      'pull_request',
+      ...(area === 'static' ? [] : ['pull_request']),
       ...(!mainTestsAreas.has(area) ? ['workflow_call'] : []),
       'workflow_dispatch',
     ])
     // Static runs on pull requests from backend-web.yml (backend-web-static-first.test.mts).
     const pullRequest =
-      area === 'static'
-        ? { branches: ['never-a-base-branch'] }
-        : { types: ['opened', 'synchronize', 'reopened'] }
+      area === 'static' ? undefined : { types: ['opened', 'synchronize', 'reopened'] }
     expect(workflow.on?.pull_request).toEqual(pullRequest)
     expect(workflow.on?.merge_group).toEqual({ types: ['checks_requested'] })
     expect(workflow.permissions).toEqual({})

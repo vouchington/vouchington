@@ -6,12 +6,6 @@ name: Static
 # provably, and a `needs:` on a reusable job defeats that. The `static` job is the required check.
 # nightly.yml calls this workflow for the full run. See docs/development/ci.md.
 on:
-  # Never fires: pull requests run this analysis from backend-web.yml, and a Static run of its own
-  # would report the required `static` check twice. no-mistakes' tsconfig-gate-coverage counts a
-  # typecheck only through callers that declare a pull_request trigger, so the trigger stays and no
-  # base branch matches it. Remove it once a no-mistakes release fixes jongleberry/no-mistakes#6709.
-  pull_request:
-    branches: [never-a-base-branch]
   merge_group:
     types: [checks_requested]
   workflow_call:
