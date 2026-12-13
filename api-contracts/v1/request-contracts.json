@@ -44419,6 +44419,10 @@
         "properties": { "idOrSlug": { "type": "string" } },
         "required": ["idOrSlug"],
         "type": "object"
+      },
+      "query": {
+        "properties": { "before": { "type": "string", "format": "uuid" } },
+        "type": "object"
       }
     },
     "GET:/api/v1/communities/:idOrSlug/pinned-posts": {

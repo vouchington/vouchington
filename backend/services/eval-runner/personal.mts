@@ -1,3 +1,4 @@
+import { evalPage, evalPageSize } from '@services/evals/pagination'
 import { getActiveClassifierConfigurationBySlugFromPrimary } from '@services/classifiers'
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 import { write } from '@data-stores/psql'
@@ -19,8 +20,9 @@ export function storeCredential(actor: string, provider: PersonalProvider, key: 
   )
 }
 
-export async function personalOptions(actor: string, communityId: string) {
+export async function personalOptions(actor: string, communityId: string, before?: string) {
   await authorizeEvalScope(actor, communityId)
+  const limit = evalPageSize()
   const keys = await listPersonalKeys(actor)
   const { rows } = await write<{
     id: string
@@ -31,15 +33,17 @@ export async function personalOptions(actor: string, communityId: string) {
     `/* personalEvalOptions */
  SELECT s.id,p.id AS prompt_id,p.model_class,p.model_version
  FROM eval_sets s JOIN classifier_prompt_versions p ON p.classifier_id=s.classifier_id
- WHERE s.community_id=$1 AND s.grader_kind='classifier'
+ WHERE s.community_id=$1 AND s.grader_kind='classifier' AND s.id<$2
  AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
- ORDER BY s.id DESC LIMIT 50`,
-    [communityId],
+ ORDER BY s.id DESC LIMIT $3`,
+    [communityId, before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1],
   )
+  const page = evalPage(rows, limit)
   return {
+    next_cursor: page.next_cursor,
     keys,
     models: personalModels,
-    sets: rows.map(({ id, prompt_id, model_class, model_version }) => ({
+    sets: page.results.map(({ id, prompt_id, model_class, model_version }) => ({
       id,
       prompt_id,
       production: resolvePromptModel(model_class, model_version).model,
@@ -91,8 +95,6 @@ export async function createPersonalSuite(
  WITH suite AS (
    INSERT INTO eval_sets(classifier_id,community_id,grader_kind,created_by_id)
    SELECT $1,$2,'classifier',$3 FROM fn_lock_active_user_for_mutation($3)
-   WHERE (SELECT count(*) FROM (SELECT 1 FROM eval_sets
-     WHERE community_id=$2 AND grader_kind='classifier' LIMIT 50) existing)<50
    RETURNING id
  )
  INSERT INTO eval_cases(eval_set_id,input_snapshot,source_visibility,expected_labels,priority,
@@ -108,6 +110,6 @@ export async function createPersonalSuite(
       JSON.stringify([{ key: 'a', title: '', body: input.rule }]),
     ],
   )
-  assert(rows[0], 409, 'Eval suite limit reached')
+  assert(rows[0], 409, 'Eval suite unavailable')
   return rows[0]
 }
