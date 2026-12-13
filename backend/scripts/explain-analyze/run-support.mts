@@ -189,10 +189,12 @@ export async function writeResults(outputDir = OUTPUT_DIR) {
 }
 
 // A failing scenario is recorded and later scenarios still run (scenario-failures.mts).
-export const runAndCapture = continuingAfterFailure(
-  (...args: Parameters<typeof captureScenario>) => {
-    const transaction = args[4]?.transaction ?? fixtureTransaction.getStore()
-    if (transaction) args[4] = { ...args[4], transaction }
-    return withScenarioSavepoint(transaction, () => captureScenario(...args))
+export const runAndCapture = continuingAfterFailure<Parameters<typeof captureScenario>>(
+  (label, fn, suffix, queryName, options) => {
+    const transaction = options?.transaction ?? fixtureTransaction.getStore()
+    const settings = transaction ? { ...options, transaction } : options
+    return withScenarioSavepoint(transaction, () =>
+      captureScenario(label, fn, suffix, queryName, settings),
+    )
   },
 )

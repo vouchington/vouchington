@@ -48,7 +48,7 @@ export function buildHackerNewsScaleFixture(): HackerNewsScaleFixture {
     start += count
     return partition
   })
-  const fixture: HackerNewsScaleFixture = {
+  return {
     actorId: seedUuid(IDENTITY_SERIAL, '01'),
     hostnameId: seedUuid(IDENTITY_SERIAL, '02'),
     urlIds: Array.from({ length: HACKER_NEWS_SCALE_UNVOTED_URL_COUNT + 1 }, (_, index) =>
@@ -56,18 +56,18 @@ export function buildHackerNewsScaleFixture(): HackerNewsScaleFixture {
     ),
     partitions,
     decisionInstant: new Date(addUtcMonths(firstMonth, PARTITION_COUNT)),
-    matchingPostIds: [],
-    heavyPostId: '',
+    matchingPostIds: Array.from({ length: HACKER_NEWS_SCALE_MATCH_COUNT }, (_, index) =>
+      hackerNewsScalePostId({ partitions }, index * 1_000),
+    ),
+    heavyPostId: hackerNewsScalePostId({ partitions }, HACKER_NEWS_SCALE_POST_COUNT - 1),
     postCount: HACKER_NEWS_SCALE_POST_COUNT,
   }
-  fixture.matchingPostIds = Array.from({ length: HACKER_NEWS_SCALE_MATCH_COUNT }, (_, index) =>
-    hackerNewsScalePostId(fixture, index * 1_000),
-  )
-  fixture.heavyPostId = hackerNewsScalePostId(fixture, HACKER_NEWS_SCALE_POST_COUNT - 1)
-  return fixture
 }
 
-export function hackerNewsScalePostId(fixture: HackerNewsScaleFixture, ordinal: number): string {
+export function hackerNewsScalePostId(
+  fixture: Pick<HackerNewsScaleFixture, 'partitions'>,
+  ordinal: number,
+): string {
   const partition = fixture.partitions.find(p => ordinal >= p.start && ordinal < p.start + p.count)
   if (!partition) throw new Error(`HN scale post ordinal is outside its corpus: ${ordinal}`)
   return partition.idPrefix + (POST_SERIAL + ordinal).toString(16).padStart(12, '0')

@@ -173,12 +173,12 @@ async function runPruningProof(): Promise<void> {
       errors.push(err)
     }
     try {
-      evidence.errors = errors.map(error =>
+      const failures = errors.map(error =>
         error instanceof Error
           ? { name: error.name, message: error.message }
           : stringFromUnknown(error),
       )
-      await writeFile(outputPath, JSON.stringify(evidence, null, 2))
+      await writeFile(outputPath, JSON.stringify({ ...evidence, errors: failures }, null, 2))
     } catch (err) {
       errors.push(err)
     }
