@@ -23,10 +23,34 @@
   it calls, so the nightly caller must allow the write scope for the area callers. Suite jobs
   declare their own narrower permissions, so the ceiling grants them nothing.
 
+## Static failure cancels the other required workflows
+
+A suite's own cancel job ends only its own run. It cannot stop Backend and Web, Tooling, Lambdas or
+Cloudflare Worker, which would otherwise run on after a Static failure until the queue's dequeue
+cleanup. Static is the one failure that is cheap to detect and expensive to wait out, so only
+Static does this. A failure that starts in another workflow keeps the per-run behavior above.
+
+- **Trigger.** `stop-sibling-workflows` in `static.yml` runs on a `merge_group` event when
+  `static-code-analysis` fails. Static's own required check still fails, so Static stays the
+  recorded cause. The siblings' gates still run after the cancel and fail.
+- **Scope.** The job lists runs through the REST runs API with `event=merge_group` and the
+  entry's `head_sha`, then keeps only runs on the same `gh-readonly-queue/...` branch, in
+  `backend-web.yml`, `tooling.yml`, `lambdas.yml` or `cloudflare-worker.yml`, that are still
+  queued or running, other than its own run. Other queue entries have another SHA and branch, and
+  pull-request, main and nightly runs have another event, so none are matched.
+- **Order.** Static's own self-cancel job waits for this job, because cancelling the Static run
+  first would kill it before it reaches the siblings. It still runs if this job fails.
+- **Permissions.** The job has `actions: write`, checks out nothing and runs no repository code. The
+  SHA and branch come from the merge-group event and reach the script through `env:`.
+- **Races.** HTTP 409 (already finished or cancelled) is ignored. Any other cancel error fails
+  the job after the remaining runs are tried.
+- **Siblings that fail first.** They keep the per-run cancel behavior only; this job reacts to
+  Static alone.
+
 ## Edge cases and triage
 
 - **Cancel races a finished run.** The request can land after the run completed, or a sibling cancel
-  already cancelled it. GitHub answers HTTP 409, which the step tolerates with a warning. Any other
+  already cancelled it. GitHub answers HTTP 409, which the step ignores. Any other
   error fails the cancel job and shows in the run.
 - **Results after cancelling.** The suite job that failed keeps `failure`. Jobs still running become
   `cancelled`, including sibling suites and the cancel job itself. Triage must read the failed jobs

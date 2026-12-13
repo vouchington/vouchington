@@ -43,7 +43,9 @@ const readWorkflow = (path: string): Workflow => load(readFileSync(path, 'utf8')
 const withoutCancelJobs = (workflow: Workflow): Workflow => ({
   ...workflow,
   jobs: Object.fromEntries(
-    Object.entries(workflow.jobs ?? {}).filter(([id]) => !id.startsWith('cancel-')),
+    Object.entries(workflow.jobs ?? {}).filter(
+      ([id]) => !id.startsWith('cancel-') && id !== 'stop-sibling-workflows',
+    ),
   ),
 })
 const needsOf = (job: Job): string[] => [job.needs ?? []].flat()

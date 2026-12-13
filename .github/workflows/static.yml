@@ -49,8 +49,10 @@ jobs:
   # repository code, so the `actions: write` token never meets pull-request-controlled content. See
   # docs/development/ci/workflows/reference-merge-queue-fail-fast.md.
 
+  # Waits for stop-sibling-workflows: cancelling this run first would kill that job before it
+  # reaches the siblings. It still runs when that job fails, because its condition uses failure().
   cancel-static-code-analysis:
-    needs: [static-code-analysis]
+    needs: [static-code-analysis, stop-sibling-workflows]
     if: ${{ failure() && needs.static-code-analysis.result == 'failure' && github.event_name == 'merge_group' }}
     runs-on: ubuntu-slim
     timeout-minutes: 2
@@ -67,3 +69,38 @@ jobs:
           output=$(gh api --method POST "repos/$GH_REPO/actions/runs/$RUN_ID/cancel" 2>&1) && exit 0
           [[ "$output" == *"HTTP 409"* ]] && echo "::warning::Run $RUN_ID already finished: $output" && exit 0
           echo "$output" >&2; exit 1
+
+  # Merge-group fail fast across workflows: Static is the cheapest required check, so when it fails
+  # the sibling required workflows for the same queue entry can only waste runners. This job cancels
+  # their runs for the exact same head SHA and merge-group ref, and nothing else: not other queue
+  # entries (different SHA and ref), pull-request runs, main runs, or this run. It checks out nothing
+  # and runs no repository code. Each sibling's own gate still runs after the cancel and fails.
+  # See docs/development/ci/workflows/reference-merge-queue-fail-fast.md.
+
+  stop-sibling-workflows:
+    needs: [static-code-analysis]
+    if: ${{ failure() && needs.static-code-analysis.result == 'failure' && github.event_name == 'merge_group' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel the sibling required workflows of this merge-group entry
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          HEAD_BRANCH: ${{ github.event.merge_group.head_ref }}
+          SIBLINGS: >-
+            .workflow_runs[]
+            | select(.event == "merge_group" and .head_sha == env.HEAD_SHA and .head_branch == (env.HEAD_BRANCH | ltrimstr("refs/heads/")))
+            | select(.id != (env.RUN_ID | tonumber))
+            | select(.status | IN("queued", "in_progress", "waiting", "pending", "requested"))
+            | select(.path | sub("@.*$"; "") | IN(".github/workflows/backend-web.yml", ".github/workflows/tooling.yml", ".github/workflows/lambdas.yml", ".github/workflows/cloudflare-worker.yml"))
+            | .id
+        run: |
+          ids=$(gh api --paginate "repos/$GH_REPO/actions/runs?event=merge_group&head_sha=$HEAD_SHA&per_page=100" --jq "$SIBLINGS"); echo "Sibling runs to cancel: ${ids:-none}"
+          for id in $ids; do output=$(gh api --method POST "repos/$GH_REPO/actions/runs/$id/cancel" 2>&1) || [[ "$output" == *"HTTP 409"* ]] || { echo "$output" >&2; failed=1; }; done
+          exit "${failed:-0}"

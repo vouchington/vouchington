@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-type Step = { name?: string; uses?: string; env?: Record<string, string>; run?: string }
+type Step = {
+  name?: string
+  uses?: string
+  env?: Record<string, string>
+  run?: string
+  'timeout-minutes'?: number
+}
 type Job = {
   if?: string
   needs?: string | string[]
@@ -13,7 +19,7 @@ type Job = {
   uses?: string
   'continue-on-error'?: unknown
 }
-type Workflow = { jobs?: Record<string, Job> }
+type Workflow = { on?: Record<string, unknown>; jobs?: Record<string, Job> }
 
 const read = (path: string): Workflow => load(readFileSync(path, 'utf8')) as Workflow
 const needsOf = (job: Job) => [job.needs ?? []].flat()
@@ -44,8 +50,9 @@ const exempt = (id: string, gate: string) =>
   (gate !== 'static' && id.startsWith('static-') && !parallelStatic.has(`${gate}#${id}`)) ||
   id.startsWith('validate-')
 
-const gateWorkflow = (gate: string) =>
-  read(`.github/workflows/${gate === 'backend' || gate === 'web' ? 'backend-web' : gate}.yml`)
+const gateFile = (gate: string) =>
+  `.github/workflows/${gate === 'backend' || gate === 'web' ? 'backend-web' : gate}.yml`
+const gateWorkflow = (gate: string) => read(gateFile(gate))
 const areas = areaGates.map(gate => {
   const jobs = gateWorkflow(gate).jobs ?? {}
   const feeding = needsOf(jobs[gate]!).filter(id => !exempt(id, gate))
@@ -84,7 +91,11 @@ describe('merge-group self-cancel', () => {
       cancels.flatMap(([id, job]) => {
         const [step, ...rest] = job.steps ?? []
         const ok =
-          needsOf(job).join() === id.slice('cancel-'.length) &&
+          // Static's self-cancel also waits for the sibling cancel, which a self-cancel would kill.
+          needsOf(job).join() ===
+            (id === 'cancel-static-code-analysis'
+              ? 'static-code-analysis,stop-sibling-workflows'
+              : id.slice('cancel-'.length)) &&
           job.if ===
             `\${{ failure() && needs.${id.slice('cancel-'.length)}.result == 'failure' && github.event_name == 'merge_group' }}` &&
           job['runs-on'] === 'ubuntu-slim' &&
@@ -116,7 +127,7 @@ describe('merge-group self-cancel', () => {
     // No other area job, and no job in a reusable workflow it calls, can write with the run token.
     const writers = areas.flatMap(({ gate, jobs }) =>
       Object.entries(jobs)
-        .filter(([id]) => !id.startsWith('cancel-'))
+        .filter(([id]) => !id.startsWith('cancel-') && id !== 'stop-sibling-workflows')
         .flatMap(([id, job]) =>
           [job, ...reachable(job)].map(candidate => [`${gate}#${id}`, candidate] as const),
         )
