@@ -29,7 +29,14 @@ const mockPathname = vi.hoisted(() => vi.fn<VitestLooseMock>(() => '/'))
 
 const mockPush = vi.hoisted(() => vi.fn<VitestLooseMock>())
 
-export { mockPathname, mockPush }
+// A dialog module's export is read each time its import function runs, so these count the
+// lazy-load and preload imports without depending on module cache order.
+const dialogImportReads = vi.hoisted(() => ({
+  commandSearch: vi.fn<VitestLooseMock>(),
+  writeDialog: vi.fn<VitestLooseMock>(),
+}))
+
+export { dialogImportReads, mockPathname, mockPush }
 
 vi.mock(
   import('next/navigation'),
@@ -57,21 +64,27 @@ vi.mock(import('@/components/keyboard-shortcuts-dialog'), () => ({
 }))
 
 vi.mock(import('@/components/command-search'), () => ({
-  CommandSearch: ({ open }: { open: boolean }) => (
-    <div
-      data-open={String(open)}
-      data-pw='command-search'
-    />
-  ),
+  get CommandSearch() {
+    dialogImportReads.commandSearch()
+    return ({ open }: { open: boolean }) => (
+      <div
+        data-open={String(open)}
+        data-pw='command-search'
+      />
+    )
+  },
 }))
 
 vi.mock(import('@/components/navbar/write-dialog'), () => ({
-  WriteDialog: ({ open }: { open: boolean }) => (
-    <div
-      data-open={String(open)}
-      data-pw='write-dialog'
-    />
-  ),
+  get WriteDialog() {
+    dialogImportReads.writeDialog()
+    return ({ open }: { open: boolean }) => (
+      <div
+        data-open={String(open)}
+        data-pw='write-dialog'
+      />
+    )
+  },
 }))
 
 vi.mock(import('@/components/notifications/inbox-button'), () => ({

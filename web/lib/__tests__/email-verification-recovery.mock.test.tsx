@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEmailVerificationRecovery } from '../email-verification-recovery-context'
 import { EmailVerificationRecoveryProvider } from '../email-verification-recovery'
 
-const { toastSuccessMock } = vi.hoisted(() => ({
+const { dialogImportReadMock, toastSuccessMock } = vi.hoisted(() => ({
+  dialogImportReadMock: vi.fn<VitestLooseMock>(),
   toastSuccessMock: vi.fn<VitestLooseMock>(),
 }))
 
@@ -15,21 +16,19 @@ vi.mock(
   import('@/components/my/email-verification-recovery-dialog'),
   () =>
     ({
-      EmailVerificationRecoveryDialog: ({
-        onVerified,
-        open,
-      }: {
-        onVerified: () => void
-        open: boolean
-      }) =>
-        open ? (
-          <button
-            type='button'
-            onClick={onVerified}
-          >
-            Complete verification
-          </button>
-        ) : null,
+      // Each read means the dialog's import function ran, for lazy load or for preload.
+      get EmailVerificationRecoveryDialog() {
+        dialogImportReadMock()
+        return ({ onVerified, open }: { onVerified: () => void; open: boolean }) =>
+          open ? (
+            <button
+              type='button'
+              onClick={onVerified}
+            >
+              Complete verification
+            </button>
+          ) : null
+      },
     }) as unknown as typeof import('@/components/my/email-verification-recovery-dialog'),
 )
 
@@ -47,6 +46,29 @@ function RecoveryConsumer({ onVerified }: { onVerified?: () => void }) {
 
 describe('EmailVerificationRecoveryProvider', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it('preloads the dialog chunk when idle without mounting the dialog', async () => {
+    const idleCallbacks: Array<() => void> = []
+    vi.stubGlobal('requestIdleCallback', (callback: () => void) => idleCallbacks.push(callback))
+    vi.stubGlobal('cancelIdleCallback', vi.fn<VitestLooseMock>())
+    try {
+      render(
+        <EmailVerificationRecoveryProvider>
+          <RecoveryConsumer />
+        </EmailVerificationRecoveryProvider>,
+      )
+      expect(dialogImportReadMock).not.toHaveBeenCalled()
+
+      await act(async () => {
+        for (const callback of idleCallbacks) callback()
+      })
+
+      expect(dialogImportReadMock).toHaveBeenCalled()
+      expect(screen.queryByRole('button', { name: 'Complete verification' })).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 
   it('opens recovery, reports success, and invokes the completion callback once', async () => {
     const onVerified = vi.fn<VitestLooseMock>()
