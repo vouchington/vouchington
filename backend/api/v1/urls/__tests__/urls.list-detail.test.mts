@@ -1,8 +1,10 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
   insertTestUrl,
+  updateUrlHostnameBlocked,
   insertTestUrlHostname,
   insertTestCrawl,
   createTestMembership,
@@ -28,6 +30,31 @@ describe('index', () => {
 
   describe('URLs Routes', () => {
     describe('GET /api/v1/urls', () => {
+      it('returns only summary fields in input order including repeats', async () => {
+        const hostname = `summary-${crypto.randomUUID()}.example.com`
+        const hostnameId = await insertTestUrlHostname({ hostname })
+        const url = `https://${hostname}/page`
+        const id = await insertTestUrl({ url, hostnameId })
+        const request = createRequest()
+        await request.authenticateAs(freeUser)
+        const response = await request
+          .get(`/api/v1/url-summaries?ids=${id},${crypto.randomUUID()},${id}`)
+          .expect(200)
+        expect(response.headers['cache-control']).toBe('private, no-store')
+        expect(response.body.results).toEqual([
+          { id, url },
+          { id, url },
+        ])
+        await updateUrlHostnameBlocked(hostnameId, true)
+        await invalidate.url_hostnames(hostnameId)
+        const hidden = await request.get(`/api/v1/url-summaries?ids=${id}`).expect(200)
+        expect(hidden.body.results).toEqual([])
+        const privileged = createRequest()
+        await privileged.authenticateAs(admin)
+        const allowed = await privileged.get(`/api/v1/url-summaries?ids=${id}`).expect(200)
+        expect(allowed.body.results).toEqual([{ id, url }])
+      })
+
       it('should return URLs for admin users', async () => {
         const random = Math.random().toString(36).slice(2, 8)
         const hostnameId = await insertTestUrlHostname({
@@ -262,6 +289,8 @@ describe('index', () => {
         await request.authenticateAs(freeUser)
 
         await request.get(`/api/v1/urls/${urlId}`).expect(404)
+        const summaries = await request.get(`/api/v1/url-summaries?ids=${urlId}`).expect(200)
+        expect(summaries.body.results).toEqual([])
       })
     })
   })

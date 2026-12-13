@@ -47789,6 +47789,23 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/url-summaries": {
+      "query": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": ["ids"],
+        "type": "object"
+      }
+    },
     "GET:/api/v1/urls": {
       "query": {
         "properties": {

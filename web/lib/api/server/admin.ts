@@ -1,7 +1,6 @@
 import { cache } from 'react'
 import { serverApi } from './instance'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
-import { getUrl } from './urls'
 import type { AdminReviewQueueResponse } from '@/types/admin-review-queue'
 
 type Crawler = {
@@ -41,12 +40,15 @@ interface UrlDetail {
   url: string
 }
 
+const fetchUrlSummaries = cache(async (ids: string) => {
+  const page = await serverApi.get<{ results: UrlDetail[] }>('/api/v1/url-summaries', {
+    searchParams: { ids },
+  })
+  return page.results
+})
+
 export async function getUrlsByIds(ids: string[]): Promise<UrlDetail[]> {
-  if (ids.length === 0) return []
-  const results = await Promise.all(
-    ids.map(id => getUrl(id).then(data => (data ? { id: data.url.id, url: data.url.url } : null))),
-  )
-  return results.filter((r): r is UrlDetail => r !== null)
+  return ids.length ? fetchUrlSummaries(ids.join(',')) : []
 }
 
 export const getAdminReviewQueue = cache(

@@ -19,6 +19,7 @@ import { getHostnameElectionsByIdBatch } from '@services/elections-votes/hostnam
 import { getPostElectionById } from '@services/elections-votes/post/get-election'
 import { getPostElectionsByIdBatch } from '@services/elections-votes/post/get-election-batch'
 import { getRssFeedItemElectionsByIdBatch } from '@services/elections-votes/rss-feed-item/get-election-batch'
+import { getUrlsByIdBatch } from '@services/urls/get-batch'
 import { getUrlByAnyCached } from '@services/urls/get'
 import { getCanonicalUrlsByAnyBatch } from '@services/urls/get-canonical-batch'
 import { getCanonicalRssFeedsByAnyBatch } from '@services/rss-feeds/get-canonical-batch'
@@ -81,3 +82,16 @@ export const getPostElectionByIdCachedBatch =
   caches.post_elections.cacheGetByAnyBatch(getPostElectionsByIdBatch)
 export const getRssFeedItemElectionByIdCachedBatch =
   caches.rss_feed_item_elections.cacheGetByAnyBatch(getRssFeedItemElectionsByIdBatch)
+
+const getCachedUrls = caches.urls.cacheGetByAnyBatch(getUrlsByIdBatch)
+
+/** Use the hostname cache for mutable policy, never the URL snapshot. */
+export async function getUrlSummariesByIdCachedBatch(ids: string[], canSeeModeration: boolean) {
+  const rows = await getCachedUrls(ids.map(id => id.toLowerCase()))
+  const urls = rows.flatMap(row => (row ? [row] : []))
+  const hosts = await getUrlHostnameByAnyCachedBatch([...new Set(urls.map(url => url.hostname.id))])
+  const visible = new Set(
+    hosts.flatMap(host => (host && (canSeeModeration || !host.is_blocked) ? [host.id] : [])),
+  )
+  return urls.flatMap(url => (visible.has(url.hostname.id) ? [{ id: url.id, url: url.url }] : []))
+}

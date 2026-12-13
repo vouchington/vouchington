@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getCrawlers, getCrawler } from './admin'
+import { getCrawlers, getCrawler, getUrlsByIds } from './admin'
 import { ApiError } from '@vouchington/api-client'
 
 const { mockGet } = vi.hoisted(() => ({
@@ -16,14 +16,20 @@ vi.mock(
     }) as unknown as typeof import('./instance'),
 )
 
-vi.mock(import('./urls'), () => ({
-  getUrl: vi.fn<VitestLooseMock>(),
-}))
-
 describe('admin server api helpers', () => {
   beforeEach(() => {
     mockGet.mockReset()
     mockGet.mockResolvedValue(null)
+  })
+
+  it('skips empty selections and fetches all related URLs in one request', async () => {
+    expect(await getUrlsByIds([])).toEqual([])
+    const results = [{ id: 'a', url: 'https://example.com' }]
+    mockGet.mockResolvedValue({ results })
+    expect(await getUrlsByIds(['a', 'b'])).toEqual(results)
+    expect(mockGet).toHaveBeenCalledExactlyOnceWith('/api/v1/url-summaries', {
+      searchParams: { ids: 'a,b' },
+    })
   })
 
   describe('getCrawlers', () => {

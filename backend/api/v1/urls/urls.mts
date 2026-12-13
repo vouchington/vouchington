@@ -1,11 +1,14 @@
+import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
+import { parseStringArray } from '@ts-shared/utils/query'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { apiResponse } from '@vouchington/utils/api-response-contract'
 import { apiQuery } from '../../api-query-contract.mts'
-import { defineQueryContract, queryString, queryUuid } from '@vouchington/pagination'
+import { defineQueryContract, queryCsvArray, queryString, queryUuid } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
+import { getUrlSummariesByIdCachedBatch } from '@services/entity-fetch/get'
 import { searchUrls } from '@services/urls'
 import {
   currentUserCanFilterHostnameModeration,
@@ -73,4 +76,18 @@ app.route('/api/v1/urls').get(async ctx => {
     hostname: toPublicViewHostname(url.hostname),
   }))
   ctx.json(apiResponse('GET:/api/v1/urls#public', { ...result, results }))
+})
+
+const summaryQuery = defineQueryContract({ ids: queryCsvArray(queryUuid()) })
+
+app.route('/api/v1/url-summaries').get(async ctx => {
+  apiQuery('GET:/api/v1/url-summaries', summaryQuery)
+  const currentUser = await requireAuth(ctx, 'GET:/api/v1/url-summaries')
+  const query = prepareQueryForValidation(ctx.query, summaryQuery.queryContract)
+  validateRequestContract(ctx, 'GET:/api/v1/url-summaries', { query })
+  const ids = parseStringArray(query.ids)
+  const canSeeModeration = currentUserCanFilterHostnameModeration(currentUser)
+  const results = await getUrlSummariesByIdCachedBatch(ids, canSeeModeration)
+  setPrivateNoStoreCacheHeaders(ctx)
+  ctx.json({ results })
 })
