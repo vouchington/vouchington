@@ -13,9 +13,9 @@ export async function deleteMergedTopicDerivedPage(
   tablePosition: number,
   sourceId: string,
   limit: number,
-): Promise<number> {
+): Promise<boolean> {
   const reference = derivedReferences[tablePosition]
-  if (!reference) return 0
+  if (!reference) return false
   const [tableName, columnName] = reference
   const table = assertWhitelistedSqlIdentifier(
     tableName,
@@ -27,16 +27,21 @@ export async function deleteMergedTopicDerivedPage(
     derivedColumnNames,
     'topicMergeDerivedColumn',
   )
-  // lock-reason: prevents: a concurrent metrics update invalidating the selected tuple before deletion; writer: advanceTopicRatingRevision
-  const { rowCount } = await query(
+  // Revisit the table even if concurrent updates replaced all selected tuples before deletion.
+  const {
+    rows: [page],
+  } = await query<{ selected: boolean }>(
     `/* deleteMergedTopicDerivedPage */
       WITH page AS MATERIALIZED (
         SELECT source.tableoid, source.ctid FROM ${table} source
-        WHERE source.${column} = $1::uuid LIMIT $2 FOR UPDATE
+        WHERE source.${column} = $1::uuid LIMIT $2
+      ), removed AS (
+        DELETE FROM ${table} target USING page
+        WHERE target.tableoid = page.tableoid AND target.ctid = page.ctid
+          AND target.${column} = $1::uuid
       )
-      DELETE FROM ${table} target USING page
-      WHERE target.tableoid = page.tableoid AND target.ctid = page.ctid`,
+      SELECT EXISTS (SELECT 1 FROM page) AS selected`,
     [sourceId, limit],
   )
-  return rowCount ?? 0
+  return page!.selected
 }
