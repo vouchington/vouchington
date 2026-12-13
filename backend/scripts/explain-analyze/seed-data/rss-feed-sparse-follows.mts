@@ -115,3 +115,26 @@ export async function seedQuietTopicFollows(transaction: TransactionQuery): Prom
     [QUIET_TOPIC_VIEWER_ID, topicIds],
   )
 }
+
+export async function seedTopicOnlyProxy(transaction: TransactionQuery): Promise<void> {
+  const communityId = seedUuid(600_202, '14')
+  const ownerId = seedUuid(0, '01')
+  await transaction(
+    `/* seedTopicOnlyProxy.community */
+     INSERT INTO communities (id, name, slug, created_by_id, created_via, visibility)
+     VALUES ($1, 'RSS Topic Only', 'rss-topic-only', $2, 'system', 'public')`,
+    [communityId, ownerId],
+  )
+  await transaction(
+    `/* seedTopicOnlyProxy.topic */
+     INSERT INTO community_list_topics (community_id, topic_id, added_by_id)
+     VALUES ($1, $2, $3)`,
+    [communityId, followedTopicId, ownerId],
+  )
+  await transaction(
+    `/* seedTopicOnlyProxy.follow */
+     INSERT INTO relation__user__proxy_follow__community (subject_id, object_id)
+     VALUES ($1, $2)`,
+    [RSS_FEED_SPARSE_VIEWER_ID, communityId],
+  )
+}

@@ -1,7 +1,39 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
+import type { RssFeedItemFeedType } from '../../types.mts'
 
 type Target = 'rss_feed' | 'topic'
 type Relation = 'follow' | 'mute'
+
+function visibleProxyCommunity(): SQLStatement {
+  return sql`COALESCE((SELECT TRUE FROM communities community
+        WHERE community.id = proxy.object_id AND community.deleted_at IS NULL
+          AND (community.visibility = 'public' OR EXISTS (
+            SELECT 1 FROM community_members member
+            WHERE member.community_id = community.id
+              AND member.user_id = viewer.user_id
+              AND member.removed_at IS NULL))), FALSE)`
+}
+
+/** Direct links are complete unless a visible proxy lists something this mode follows. */
+export function buildRelevantProxyFollow(feedType: RssFeedItemFeedType): SQLStatement {
+  // Keep the listing probe keyed by community. A semi-join can scan every listing first.
+  const sources = sql`COALESCE((SELECT TRUE FROM community_list_rss_feeds listing
+    WHERE listing.community_id = proxy.object_id AND listing.removed_at IS NULL LIMIT 1), FALSE)`
+  const topics = sql`COALESCE((SELECT TRUE FROM community_list_topics listing
+    WHERE listing.community_id = proxy.object_id AND listing.removed_at IS NULL LIMIT 1), FALSE)`
+  const listings =
+    feedType === 'follow_rss_feeds'
+      ? sources
+      : feedType === 'follow_topics'
+        ? topics
+        : sources.append(sql` OR `).append(topics)
+  return sql`EXISTS (SELECT 1 FROM relation__user__proxy_follow__community proxy
+    WHERE proxy.subject_id = viewer.user_id AND proxy.deleted_at IS NULL AND `
+    .append(visibleProxyCommunity())
+    .append(sql` AND (`)
+    .append(listings)
+    .append(sql`))`)
+}
 
 /** Exact membership for one item child, including live visible proxy-list entries. */
 export function buildViewerMembership(
@@ -56,14 +88,10 @@ export function buildViewerMembership(
         AND listing.`)
     .append(listColumn)
     .append(sql` = `)
-    .append(objectId).append(sql` AND listing.removed_at IS NULL), FALSE)
-      AND COALESCE((SELECT TRUE FROM communities community
-        WHERE community.id = proxy.object_id AND community.deleted_at IS NULL
-          AND (community.visibility = 'public' OR EXISTS (
-            SELECT 1 FROM community_members member
-            WHERE member.community_id = community.id
-              AND member.user_id = viewer.user_id
-              AND member.removed_at IS NULL))), FALSE)
+    .append(objectId)
+    .append(sql` AND listing.removed_at IS NULL), FALSE)
+      AND `)
+    .append(visibleProxyCommunity()).append(sql`
     LIMIT 1), FALSE) ELSE FALSE END`)
   const userMembership = sql`(viewer.user_id IS NOT NULL`
     .append(relation === 'follow' ? sql` AND viewer.community_id IS NULL` : sql``)
