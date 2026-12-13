@@ -26,10 +26,11 @@ at suspension, and a new authorization still rejects a suspended user.
 
 ## Per-call audit
 
-Every MCP server writes to `mcp_call_audit_events` for each authenticated call, including calls
-rejected after authentication. Unauthenticated requests write no rows. If the initial audit
-write fails, the server returns 503 before the call runs. Follow-up records for tool errors and
-tool rate limits are best effort. A failed follow-up write leaves the response unchanged.
+An agent's actions on an account must be answerable. Every MCP server writes to
+`mcp_call_audit_events` for each authenticated call, including calls rejected after
+authentication. Unauthenticated requests write no rows. If the initial audit write fails, the
+server returns 503 before the call runs. Follow-up records for tool errors and tool rate limits
+are best effort. A failed follow-up write leaves the response unchanged.
 
 ## Plan gating
 
