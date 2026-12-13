@@ -83,16 +83,16 @@ describe('ast-grep rule examples', () => {
 describe('no-sql-in-backend-tests shrinking ignores list', () => {
   const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
   const rulePath = join(repoRoot, 'ast-grep-rules', 'no-sql-in-backend-tests.yml')
-  // 2 helper globs + 6 package self-tests.
+  // 2 helper globs + 3 package self-tests.
   // Exact count so removing an entry requires lowering this number in the same PR.
-  const EXPECTED_TOTAL_IGNORES = 8
+  const EXPECTED_TOTAL_IGNORES = 5
   // 20 synthetic ExplainResult/probe fixtures in backend/scripts/explain-analyze +
   // 4 DDL-invariant parser fixtures in backend/data-stores/psql/config-driven/__tests__.
   const EXPECTED_INLINE_IGNORES = 24
   // Bare `ast-grep-ignore` (without a `: <rule-id>` list) suppresses every rule, including this one.
   const EXPECTED_BARE_INLINE_IGNORES = 0
 
-  it('locks total ignores to 8 and rejects duplicates or stale file paths', () => {
+  it('locks total ignores to 5 and rejects duplicates or stale file paths', () => {
     const parsed = parse(readFileSync(rulePath, 'utf8')) as { ignores?: string[] }
     const ignores = parsed.ignores ?? []
 

@@ -40,9 +40,15 @@ export type AthenaQueryOutcome<T> =
 export class AthenaQueryError extends Error {
   override name: string = 'AthenaQueryError'
   readonly queryExecutionId: string | undefined
-  constructor(message: string, queryExecutionId?: string) {
+  readonly state: string | undefined
+  readonly reason: string | undefined
+  readonly extra: Record<string, unknown>
+  constructor(message: string, queryExecutionId?: string, state?: string, reason?: string) {
     super(message)
     this.queryExecutionId = queryExecutionId
+    this.state = state
+    this.reason = reason
+    this.extra = { queryExecutionId, state, reason }
   }
 }
 
@@ -138,8 +144,10 @@ export async function queryAthena<T = Record<string, unknown>>(
       if (state === 'SUCCEEDED') break
       if (state && TERMINAL_FAILURES.has(state)) {
         throw new AthenaQueryError(
-          `Athena query ${state}: ${QueryExecution?.Status?.StateChangeReason ?? 'no reason'}`,
+          'Athena query failed',
           queryExecutionId,
+          state,
+          QueryExecution?.Status?.StateChangeReason,
         )
       }
       const remaining = deadline - Date.now()

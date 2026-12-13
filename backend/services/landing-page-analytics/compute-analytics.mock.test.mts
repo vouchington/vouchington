@@ -31,6 +31,7 @@ const { computeLandingPageAnalytics, refreshLandingPageAnalytics } =
   await import('./compute-analytics.mts')
 const { readCachedLandingPageAnalytics } = await import('./cache.mts')
 const { landingPageAnalyticsConfig } = await import('./config.mts')
+const { landingPageLimitsConfig } = await import('@services/my/landing-pages/limits')
 
 const COLUMNS = [
   ['kind', 'varchar'],
@@ -89,6 +90,19 @@ describe('computeLandingPageAnalytics', () => {
     vi.stubEnv('ANALYTICS_ATHENA_WORKGROUP', '')
     await expect(computeLandingPageAnalytics(landingPageId)).resolves.toBeNull()
     expect(aws.start).not.toHaveBeenCalled()
+  })
+
+  it('applies the configured UTM source cap to the Athena query', async ({ onTestFinished }) => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(landingPageLimitsConfig, { utm_sources_listed: 7 }),
+    )
+    configureAthena([])
+
+    await computeLandingPageAnalytics(landingPageId)
+
+    expect(aws.start).toHaveBeenCalledWith(
+      expect.objectContaining({ QueryString: expect.stringMatching(/\bLIMIT 7\b/) }),
+    )
   })
 
   it('shapes the combined rows, enriches item types from Postgres, and binds the page id twice', async () => {
@@ -150,7 +164,11 @@ describe('computeLandingPageAnalytics', () => {
     aws.getExecution.mockResolvedValue({
       QueryExecution: { Status: { State: 'FAILED', StateChangeReason: 'boom' } },
     })
-    await expect(refreshLandingPageAnalytics(landingPageId)).rejects.toThrow(/FAILED: boom/)
+    await expect(refreshLandingPageAnalytics(landingPageId)).rejects.toMatchObject({
+      name: 'AthenaQueryError',
+      state: 'FAILED',
+      reason: 'boom',
+    })
     await expect(readCachedLandingPageAnalytics(landingPageId)).resolves.toBeNull()
   })
 })

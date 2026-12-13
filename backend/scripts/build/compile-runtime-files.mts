@@ -41,10 +41,10 @@ export async function stageRuntimeFiles(stagingRoot: string, bundle: BundleModul
 }
 
 // Native addons are embedded, but some load shared libraries that ship beside them. An embedded
-// addon runs from a temporary copy, so the image puts these on LD_LIBRARY_PATH: libduckdb and
-// libvips-cpp are linked, and vurst-ai dlopens libonnxruntime.so by name at its first inference
+// addon runs from a temporary copy, so the image puts these on LD_LIBRARY_PATH.
+// libvips-cpp is linked, and vurst-ai dlopens libonnxruntime.so by name at its first inference
 // (its package path probe can't see the embedded file).
-const SHARED_LIBRARIES = ['libduckdb.so', 'libvips-cpp.so.*', 'libonnxruntime.so'] as const
+const SHARED_LIBRARIES = ['libvips-cpp.so.*', 'libonnxruntime.so'] as const
 
 // The workers whose sharp is embedded. libvips must be the copy their sharp links against, not
 // any copy in the store: a tool such as miniflare can pin another sharp, and with it another libvips.
@@ -71,7 +71,6 @@ export function copySharedLibraries(outDir: string): void {
   const libraries = [
     ...globSync(
       [
-        `node_modules/.pnpm/@duckdb+node-bindings-${platform}@*/node_modules/@duckdb/node-bindings-${platform}/libduckdb.so`,
         `node_modules/.pnpm/@jongleberry+vurst-ai-${platform}-gnu@*/node_modules/@jongleberry/vurst-ai-${platform}-gnu/onnxruntime/libonnxruntime.so`,
       ],
       { cwd: REPO_ROOT },

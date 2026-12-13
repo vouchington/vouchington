@@ -30,19 +30,8 @@ const BACKEND_BINARIES = [
   { name: 'worker-cpu', entry: 'backend/entrypoints/worker-cpu/executable.mts', excludes: null },
 ] as const
 
-// `@duckdb/node-bindings` requires every platform package unconditionally; only the build
-// platform's package is installed. playwright-core lazily requires its optional BiDi bundle.
+// playwright-core lazily requires its optional BiDi bundle.
 const OPTIONAL_UNRESOLVED_IMPORTS = ['chromium-bidi', 'chromium-bidi/*']
-const DUCKDB_PLATFORM_PACKAGES = [
-  'darwin-arm64',
-  'darwin-x64',
-  'linux-arm64',
-  'linux-arm64-musl',
-  'linux-x64',
-  'linux-x64-musl',
-  'win32-arm64',
-  'win32-x64',
-]
 
 type BunBuildResult = { success: boolean; logs: unknown[]; outputs: { path: string }[] }
 type BunBuild = (config: {
@@ -66,23 +55,13 @@ function bunBuild(config: Parameters<BunBuild>[0]): Promise<BunBuildResult> {
   return (globalThis as unknown as { Bun: { build: BunBuild } }).Bun.build(config)
 }
 
-function externals(): string[] {
-  const platform = `${process.platform}-${process.arch}`
-  return [
-    ...OPTIONAL_UNRESOLVED_IMPORTS,
-    ...DUCKDB_PLATFORM_PACKAGES.filter(name => name !== platform).map(
-      name => `@duckdb/node-bindings-${name}`,
-    ),
-  ]
-}
-
 async function build(config: Parameters<BunBuild>[0]): Promise<BunBuildResult> {
   const result = await bunBuild({
     target: 'bun',
     // Bun.build inlines `process.env.NODE_ENV` ("development" unless set); keep it a run-time
     // read so the deployed environment, not the build, decides.
     define: { 'process.env.NODE_ENV': 'process.env.NODE_ENV' },
-    external: externals(),
+    external: OPTIONAL_UNRESOLVED_IMPORTS,
     plugins: [sourceRewritePlugin],
     ...config,
   })

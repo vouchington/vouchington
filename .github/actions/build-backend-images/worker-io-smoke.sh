@@ -73,7 +73,6 @@ if [ "$JOB_DONE" = false ]; then
 fi
 echo "✓ Heartbeat job completed"
 
-# The image command also checks that worker-io ships only libduckdb.so.
 # The executable runs embedded native addons from temporary copies in TMPDIR, so that
 # directory must be writable by the nonroot user the image runs as.
 docker exec "$WORKER_CONTAINER" /app/backend/worker-io image-smoke.mts io

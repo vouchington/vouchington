@@ -3,7 +3,7 @@ import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs'
 import { flush } from './backend-local.mts'
-import { query } from './query.mts'
+import { readAnalyticsRows } from '@voucha/test-helpers/data-stores/analytics/queries'
 import {
   trackJobEnqueue,
   trackQueueWorkerEvent,
@@ -29,9 +29,11 @@ describe('queue', () => {
       trackJobEnqueue('default', 'send-email', 1)
       await flush()
 
-      const rows = await query(
-        `SELECT * FROM queue_jobs WHERE queue = 'default' AND job = 'send-email' AND event = 'enqueued'`,
-      )
+      const rows = await readAnalyticsRows('queue_jobs', {
+        queue: 'default',
+        job: 'send-email',
+        event: 'enqueued',
+      })
       expect(rows.length).toBeGreaterThanOrEqual(1)
       const row = rows[0]!
       expect(row.event).toBe('enqueued')
@@ -44,9 +46,7 @@ describe('queue', () => {
       trackQueueWorkerEvent('default', 'ready')
       await flush()
 
-      const rows = await query(
-        `SELECT * FROM queue_workers WHERE queue = 'default' AND event = 'ready'`,
-      )
+      const rows = await readAnalyticsRows('queue_workers', { queue: 'default', event: 'ready' })
       expect(rows.length).toBeGreaterThanOrEqual(1)
       expect(rows[0]!.event).toBe('ready')
     })
@@ -57,9 +57,11 @@ describe('queue', () => {
       trackQueueWorkerJobProgressEvent('default', 'send-email', 'active')
       await flush()
 
-      const rows = await query(
-        `SELECT * FROM queue_jobs WHERE queue = 'default' AND job = 'send-email' AND event = 'active'`,
-      )
+      const rows = await readAnalyticsRows('queue_jobs', {
+        queue: 'default',
+        job: 'send-email',
+        event: 'active',
+      })
       expect(rows.length).toBeGreaterThanOrEqual(1)
       expect(rows[0]!.event).toBe('active')
     })
@@ -70,9 +72,11 @@ describe('queue', () => {
       trackQueueWorkerJobCompletedEvent('default', 'send-email', 'completed', 120)
       await flush()
 
-      const rows = await query(
-        `SELECT * FROM queue_jobs WHERE queue = 'default' AND job = 'send-email' AND event = 'completed'`,
-      )
+      const rows = await readAnalyticsRows('queue_jobs', {
+        queue: 'default',
+        job: 'send-email',
+        event: 'completed',
+      })
       expect(rows.length).toBeGreaterThanOrEqual(1)
       const row = rows[0]!
       expect(row.event).toBe('completed')

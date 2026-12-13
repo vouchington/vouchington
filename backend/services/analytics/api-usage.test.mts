@@ -110,8 +110,6 @@ describe('api-usage', () => {
           'event_date',
           'event_id',
           'event_time',
-          'oauth_client_id',
-          'oauth_grant_id',
           'plan',
           'quota_limit',
           'scope_class',
@@ -122,9 +120,7 @@ describe('api-usage', () => {
           'user_id',
         ].toSorted(),
       )
-      expect(
-        JSON.stringify(row, (_key, value) => (typeof value === 'bigint' ? 0 : value)),
-      ).not.toContain(BEARER_TOKEN)
+      expect(JSON.stringify(row)).not.toContain(BEARER_TOKEN)
     })
 
     it('stores a caller-supplied event id so another table can join the request', async () => {

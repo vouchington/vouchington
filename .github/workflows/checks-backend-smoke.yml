@@ -61,7 +61,7 @@ jobs:
             --set api.tags=voucha-native/api:smoke \
             --set worker-cpu.tags=voucha-native/worker-cpu:smoke \
             --set worker-io.tags=voucha-native/worker-io:smoke
-      - name: Probe DuckDB in shipped executables and images
+      - name: Check native addon extraction in shipped images
         timeout-minutes: 2
         run: .github/workflows/checks-backend-native-images.sh
 

@@ -44,8 +44,7 @@ describe('crawler', () => {
       expect(row.domain).toBe('example.com')
       expect(Number(row.status_code)).toBe(200)
       expect(Number(row.duration_ms)).toBe(50)
-      // DuckDB ndjson returns booleans as strings when using read_ndjson
-      expect(String(row.success)).toBe('true')
+      expect(row.success).toBe(true)
       expect(row.error_type).toBeUndefined()
     })
 
