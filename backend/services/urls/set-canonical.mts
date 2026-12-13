@@ -1,4 +1,5 @@
 import { enqueueMissingHackerNewsLookups } from './hacker-news-lookup-enqueue.mts'
+import { reconcileAliasedHackerNewsTotals } from './hacker-news-alias-cleanup.mts'
 import { writeCanonicalUrl } from './set-canonical-batch.mts'
 import { retryCanonicalWrite } from './canonical-write-retry.mts'
 import { write, beginTransaction } from '@data-stores/psql'
@@ -16,9 +17,14 @@ export const setCanonicalUrl = async (
 
   // Another canonical rewrite can retarget this URL after commit. Read the primary, and let
   // lookup workers resolve again when they execute a queued lookup.
-  const resolvedId = await resolveCanonicalTarget(urlId)
-  await enqueueMissingHackerNewsLookups([resolvedId], { query: write })
-  return resolvedId
+  const [target, cleanup] = await Promise.allSettled([
+    resolveCanonicalTarget(urlId),
+    reconcileAliasedHackerNewsTotals([urlId]),
+  ])
+  if (target.status === 'rejected') throw target.reason
+  await enqueueMissingHackerNewsLookups([target.value], { query: write })
+  if (cleanup.status === 'rejected') throw cleanup.reason
+  return target.value
 }
 
 async function persistCanonicalRewrite(

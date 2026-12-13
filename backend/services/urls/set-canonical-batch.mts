@@ -1,4 +1,4 @@
-import { hackerNewsReferenceMaxValues } from './hacker-news-reference-limits.mts'
+import { removeSourceHackerNewsReferences } from './hacker-news-alias-cleanup.mts'
 import { enqueueHackerNewsFlagsBestEffort } from '@queues/hacker-news-flags/enqueues'
 import { registerPostCommitAction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
@@ -114,58 +114,6 @@ async function rewriteCanonicalPointers(
     WHERE urls.id = input.url_id`,
     [urlIds, finalIds],
   )
-}
-
-/** The URL row lock also fences refreshes: the writer skips URLs that gained a canonical. */
-async function removeSourceHackerNewsReferences(
-  sourceIds: string[],
-  query: TransactionQuery,
-): Promise<void> {
-  // Take the totals lock before item locks, matching refreshes and retention.
-  // ast-grep-ignore: no-three-sequential-awaits -- totals must lock before child deletion on the same transaction connection.
-  await query(
-    `/* removeCanonicalSourceHackerNewsTotals */
-    DELETE FROM url_hacker_news_totals WHERE url_id = ANY($1::uuid[])`,
-    [sourceIds],
-  )
-  await removeSourceItems('url_hacker_news_stories', hackerNewsReferenceMaxValues.stories_per_url)
-  await removeSourceItems('url_hacker_news_comments', hackerNewsReferenceMaxValues.comments_per_url)
-
-  async function removeSourceItems(
-    table: 'url_hacker_news_stories' | 'url_hacker_news_comments',
-    limit: number,
-  ) {
-    await query(
-      table === 'url_hacker_news_stories'
-        ? `/* removeCanonicalSourceHackerNewsReferences */
-      WITH candidates AS (
-        SELECT item.url_id, item.hacker_news_item_id
-        FROM unnest($1::uuid[]) AS source(url_id)
-        CROSS JOIN LATERAL (
-          SELECT url_id, hacker_news_item_id FROM url_hacker_news_stories
-          WHERE url_id = source.url_id ORDER BY hacker_news_item_id LIMIT $2
-        ) AS item
-      )
-      DELETE FROM url_hacker_news_stories AS removed
-      USING candidates
-      WHERE removed.url_id = candidates.url_id
-        AND removed.hacker_news_item_id = candidates.hacker_news_item_id`
-        : `/* removeCanonicalSourceHackerNewsReferences */
-      WITH candidates AS (
-        SELECT item.url_id, item.hacker_news_item_id
-        FROM unnest($1::uuid[]) AS source(url_id)
-        CROSS JOIN LATERAL (
-          SELECT url_id, hacker_news_item_id FROM url_hacker_news_comments
-          WHERE url_id = source.url_id ORDER BY hacker_news_item_id LIMIT $2
-        ) AS item
-      )
-      DELETE FROM url_hacker_news_comments AS removed
-      USING candidates
-      WHERE removed.url_id = candidates.url_id
-        AND removed.hacker_news_item_id = candidates.hacker_news_item_id`,
-      [sourceIds, limit],
-    )
-  }
 }
 
 async function throwCircularReference(

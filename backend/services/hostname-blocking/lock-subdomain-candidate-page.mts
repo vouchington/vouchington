@@ -1,3 +1,4 @@
+import { getPendingDescendantCleanupRootHostnames } from './cleanup-operation-ancestor.mts'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import type { HostnameBlockCleanupOperation } from './cleanup-operation.mts'
@@ -5,7 +6,7 @@ import type { HostnameBlockCleanupOperation } from './cleanup-operation.mts'
 export type HostnameCandidate = { id: string; reversed_hostname: string }
 
 export type LockedSubdomainCandidatePage = {
-  /** Rows of the page that were still present when locked. */
+  /** Eligible rows still present when locked. */
   candidates: HostnameCandidate[]
   /** Rows in the unlocked ordered page; a concurrent change never shortens it. */
   pageSize: number
@@ -20,8 +21,7 @@ export async function lockHostnameBlockSubdomainCandidatePage(
   limit: number,
 ): Promise<LockedSubdomainCandidatePage> {
   const reversedRoot = operation.hostname.split('.').toReversed().join('.')
-  const statement = sql`/* lockHostnameBlockSubdomainCandidatePage */
-    WITH candidate_page AS MATERIALIZED (
+  const statement = sql`/* readHostnameBlockSubdomainCandidatePage */
       SELECT child.id, child.reversed_hostname
       FROM url_hostnames child
       WHERE child.reversed_hostname COLLATE "C" >= ${`${reversedRoot}.`}
@@ -32,21 +32,37 @@ export async function lockHostnameBlockSubdomainCandidatePage(
   statement.append(sql`
       ORDER BY child.reversed_hostname COLLATE "C", child.id
       LIMIT ${limit}
-    ), locked AS MATERIALIZED (
-      SELECT child.id FROM url_hostnames child
-      JOIN candidate_page page ON page.id = child.id
-      ORDER BY child.id
-      FOR NO KEY UPDATE OF child
-    )
-    SELECT page.id, page.reversed_hostname, locked.id IS NOT NULL AS locked
-    FROM candidate_page page
-    LEFT JOIN locked ON locked.id = page.id
-    ORDER BY page.reversed_hostname COLLATE "C", page.id
   `)
-  const { rows } = await query<HostnameCandidate & { locked: boolean }>(statement)
-  return {
-    candidates: rows.filter(row => row.locked),
-    pageSize: rows.length,
-    pageAfter: rows.at(-1)?.reversed_hostname,
-  }
+  const { rows } = await query<HostnameCandidate>(statement)
+  const ids = await projectionHostnameIds(query, operation.blockId, rows)
+  const page = { pageSize: rows.length, pageAfter: rows.at(-1)?.reversed_hostname }
+  if (!ids.length) return { ...page, candidates: [] }
+
+  const { rows: candidates } =
+    await query<HostnameCandidate>(sql`/* lockHostnameBlockSubdomainCandidatePage */
+    SELECT child.id, child.reversed_hostname FROM url_hostnames child
+    WHERE child.id = ANY(${ids}::uuid[])
+    ORDER BY child.id
+    FOR NO KEY UPDATE OF child
+  `)
+  return { ...page, candidates }
+}
+
+export async function projectionHostnameIds(
+  query: TransactionQuery,
+  blockId: string,
+  candidates: HostnameCandidate[],
+): Promise<string[]> {
+  const pendingDescendantRoots = await getPendingDescendantCleanupRootHostnames(
+    query,
+    blockId,
+    candidates.map(candidate => candidate.reversed_hostname),
+  )
+  return candidates.flatMap(candidate =>
+    candidate.reversed_hostname
+      .split('.')
+      .some((_, index, labels) => pendingDescendantRoots.has(labels.slice(0, index + 1).join('.')))
+      ? []
+      : [candidate.id],
+  )
 }
