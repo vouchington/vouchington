@@ -8,6 +8,7 @@ describe('evaluation configuration', () => {
       admin_enabled: false,
       moderator_enabled: false,
       max_cases: 100,
+      job_retention_days: 7,
     })
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
@@ -16,6 +17,16 @@ describe('evaluation configuration', () => {
       }),
     )
     expect(getEvalConfig()).toMatchObject({ adminEnabled: true, moderatorEnabled: false })
+  })
+
+  it.each([
+    [3, 3],
+    [0, 7],
+    [8, 7],
+    [1.5, 7],
+  ])('bounds pending job retention for %s days', (days, expected) => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { job_retention_days: days }))
+    expect(getEvalConfig().jobRetentionDays).toBe(expected)
   })
 
   it('keeps case admission and history bounded when runtime limits are invalid', () => {

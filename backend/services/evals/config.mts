@@ -4,6 +4,7 @@ import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
 export const evalLimits = {
   max_cases: { defaultValue: 100, maxValue: 1_000 },
+  job_retention_days: { defaultValue: 7, maxValue: 7 },
   runs_per_set: { defaultValue: 100, maxValue: 1_000 },
 }
 
@@ -14,12 +15,14 @@ export const evalConfig = new DynamicConfig({
     admin_enabled: 'boolean',
     moderator_enabled: 'boolean',
     max_cases: 'number',
+    job_retention_days: 'number',
     runs_per_set: 'number',
   },
   defaultFields: {
     admin_enabled: false,
     moderator_enabled: false,
     max_cases: evalLimits.max_cases.defaultValue,
+    job_retention_days: evalLimits.job_retention_days.defaultValue,
     runs_per_set: evalLimits.runs_per_set.defaultValue,
   },
 })
@@ -30,6 +33,11 @@ export function getEvalConfig() {
     adminEnabled: evalConfig.fields.get('admin_enabled') === true,
     moderatorEnabled: evalConfig.fields.get('moderator_enabled') === true,
     maxCases: getBoundedPositiveIntegerField(evalConfig, 'max_cases', evalLimits.max_cases),
+    jobRetentionDays: getBoundedPositiveIntegerField(
+      evalConfig,
+      'job_retention_days',
+      evalLimits.job_retention_days,
+    ),
     runsPerSet: getBoundedPositiveIntegerField(evalConfig, 'runs_per_set', evalLimits.runs_per_set),
     pageSize: pagination.default,
     maxPageSize: pagination.max,

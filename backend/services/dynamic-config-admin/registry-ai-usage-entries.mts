@@ -64,6 +64,12 @@ export const aiUsageDynamicConfigRegistryEntries = [
         minValue: 1,
         maxValue: evalLimits.max_cases.maxValue,
       },
+      job_retention_days: {
+        description: 'Days to keep unfinished eval jobs and partial observations before cleanup.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.job_retention_days.maxValue,
+      },
       runs_per_set: {
         description:
           'Number of newest runs to keep per set. Older runs and their attempts are deleted.',

@@ -36,14 +36,14 @@ export async function saveEvalJob(actor: string, setId: string, progress: Progre
 }
 
 export async function listDueEvalJobs(pageSize: number) {
-  const { adminEnabled, moderatorEnabled } = getEvalConfig()
+  const { adminEnabled, moderatorEnabled, jobRetentionDays } = getEvalConfig()
   await write(
     `/* expireEvalJobs */
      DELETE FROM eval_jobs WHERE id IN (
-       SELECT id FROM eval_jobs WHERE id < fn_min_uuidv7(now() - interval '7 days')
+       SELECT id FROM eval_jobs WHERE id < fn_min_uuidv7(now() - make_interval(days => $2))
        ORDER BY id LIMIT $1
      )`,
-    [pageSize],
+    [pageSize, jobRetentionDays],
   )
   if (!adminEnabled && !moderatorEnabled) return []
   const { rows } = await write<{ id: string }>(
