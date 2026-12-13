@@ -1,5 +1,4 @@
-import { modelRoutingConfig } from '@services/ai-usage/model-routing-config'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createTestUser, softDeleteUser } from '@voucha/test-helpers'
 import {
   countDynamicConfigAuditRows,
@@ -41,37 +40,6 @@ describe('dynamic-config-admin service authorization guards', () => {
     await expect(
       listDynamicConfigNamespaceHistory(regularUser, 'feature-flags'),
     ).resolves.toBeNull()
-  })
-
-  it('never restores a cached class when clearing a pin', async () => {
-    const developer = await createTestUser({ extraRoles: ['developer'] })
-    await modelRoutingConfig.waitForInitialization()
-    onTestFinished(
-      overrideDynamicConfigFieldsForTest(modelRoutingConfig, {
-        story_post_model_class: 'openai/luna',
-        story_post_model_version: '6',
-      }),
-    )
-    const write = vi.spyOn(modelRoutingConfig, 'setFields').mockResolvedValue(undefined)
-    onTestFinished(() => {
-      write.mockRestore()
-    })
-    await expect(
-      updateDynamicConfigNamespace(developer, 'ai-model-routing', {
-        story_post_model_version: '6',
-      }),
-    ).rejects.toThrow(/include the model class/)
-    await updateDynamicConfigNamespace(developer, 'ai-model-routing', {
-      story_post_model_version: '',
-    })
-    expect(write).toHaveBeenCalledExactlyOnceWith({ story_post_model_version: '' })
-    await updateDynamicConfigNamespace(developer, 'ai-model-routing', {
-      story_post_model_class: 'claude/haiku',
-    })
-    expect(write).toHaveBeenLastCalledWith({
-      story_post_model_class: 'claude/haiku',
-      story_post_model_version: '',
-    })
   })
 
   it('rejects a caller-supplied switch-on timestamp before recording an audit row', async () => {

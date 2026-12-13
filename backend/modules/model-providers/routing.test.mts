@@ -5,7 +5,7 @@ import {
   DIRECT_SERVICE_SLUGS,
   PROMPT_SERVICE_SLUGS,
   MODEL_SERVICE_SLUGS,
-  promptModelFields,
+  promptOverrideFieldName,
   modelFieldName,
   providerFieldName,
 } from './routing.mts'
@@ -41,8 +41,8 @@ describe('service field names', () => {
       providerFieldName(slug),
       modelFieldName(slug),
     ])
-    for (const slug of PROMPT_SERVICE_SLUGS) names.push(...Object.values(promptModelFields(slug)))
-    expect(new Set(names).size).toBe(MODEL_SERVICE_SLUGS.length * 2)
+    for (const slug of PROMPT_SERVICE_SLUGS) names.push(promptOverrideFieldName(slug))
+    expect(new Set(names).size).toBe(MODEL_SERVICE_SLUGS.length + DIRECT_SERVICE_SLUGS.length)
     expect(providerFieldName('chat-generate-title')).toBe('chat_generate_title_provider')
   })
 })

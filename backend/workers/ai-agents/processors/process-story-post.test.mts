@@ -85,8 +85,7 @@ describe('process-story-post', () => {
     await modelRoutingConfig.waitForInitialization()
     onTestFinished(
       overrideDynamicConfigFieldsForTest(modelRoutingConfig, {
-        story_post_model_class: family,
-        story_post_model_version: '',
+        story_post_model_override: family,
       }),
     )
     callStoryPostAgentSpy.mockResolvedValueOnce({

@@ -1,7 +1,7 @@
 import {
   DIRECT_SERVICE_SLUGS,
   PROMPT_SERVICE_SLUGS,
-  promptModelFields,
+  promptOverrideFieldName,
   modelFieldName,
   providerFieldName,
 } from '@modules/model-providers/routing'
@@ -25,23 +25,12 @@ const serviceFields = Object.fromEntries([
       },
     ],
   ]),
-  ...PROMPT_SERVICE_SLUGS.flatMap(slug => {
-    const { modelClass, modelVersion } = promptModelFields(slug)
-    return [
-      [
-        modelClass,
-        {
-          description: `Override ${slug} with a priced class such as openai/luna. Clear this class to reset both fields to the active prompt revision in the admin console.`,
-        },
-      ],
-      [
-        modelVersion,
-        {
-          description: `Optional version for the ${slug} override, such as 6 for openai/luna. Leave blank for the newest priced release of the override class.`,
-        },
-      ],
-    ]
-  }),
+  ...PROMPT_SERVICE_SLUGS.map(slug => [
+    promptOverrideFieldName(slug),
+    {
+      description: `Override ${slug} with a model class (openai/luna for the latest priced release) or a pinned version (openai/luna@6). Clear to use the active prompt revision.`,
+    },
+  ]),
 ])
 
 export const modelRoutingRegistryEntry: DynamicConfigRegistryEntry = defineDynamicConfigNamespace({

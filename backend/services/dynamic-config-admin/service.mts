@@ -1,5 +1,3 @@
-import { PROMPT_SERVICE_SLUGS, promptModelFields } from '@modules/model-providers/routing'
-import { MODEL_ROUTING_CONFIG_KEY } from '@services/ai-usage/model-routing-config'
 import { read } from '@data-stores/psql'
 import {
   normalizeFields,
@@ -69,23 +67,8 @@ export async function updateDynamicConfigNamespace(
       'automaticProvisionalWithholdingSince is managed by the switch',
     )
   }
-  // Never copy a cached counterpart into a write. An unpin can safely clear just the
-  // version even if another developer resets the class during the audit insert.
-  const patch = { ...changes }
-  if (namespace === MODEL_ROUTING_CONFIG_KEY) {
-    for (const slug of PROMPT_SERVICE_SLUGS) {
-      const { modelClass, modelVersion } = promptModelFields(slug)
-      if (modelClass in patch) {
-        if (!(modelVersion in patch)) patch[modelVersion] = ''
-      } else if (modelVersion in patch && patch[modelVersion] !== '') {
-        throw new DynamicConfigValidationError(
-          `${slug}: include the model class when pinning a version`,
-        )
-      }
-    }
-  }
   const previous = normalizeFields(entry, entry.config.getFields())
-  const validated = validateDynamicConfigUpdate(entry, previous, patch)
+  const validated = validateDynamicConfigUpdate(entry, previous, changes)
   if (validated.changed) {
     const switchOnSince =
       namespace === 'copyright'

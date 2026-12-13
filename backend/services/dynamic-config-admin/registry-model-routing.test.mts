@@ -22,24 +22,21 @@ describe('ai-model-routing registry entry', () => {
   })
 
   describe.each(['autotagger_agent', 'story_post'])('%s override', prefix => {
-    const family = `${prefix}_model_class`
-    const version = `${prefix}_model_version`
+    const field = `${prefix}_model_override`
     it('inherits by default and accepts a priced class with or without a pin', () => {
-      expect(defaults()).toMatchObject({ [family]: '', [version]: '' })
-      for (const pin of ['', '6']) {
-        const fields = { ...defaults(), [family]: 'openai/luna', [version]: pin }
-        expect(() => entry().validate?.(fields)).not.toThrow()
+      expect(defaults()[field]).toBe('')
+      for (const value of ['openai/luna', 'openai/luna@6']) {
+        expect(() => entry().validate?.({ ...defaults(), [field]: value })).not.toThrow()
       }
     })
-
-    it.each([
-      ['', '6'],
-      ['unknown', ''],
-      ['openai/luna', '5.5'],
-    ])('rejects class "%s" with version "%s"', (modelClass, pin) => {
-      const fields = { ...defaults(), [family]: modelClass, [version]: pin }
-      expect(() => entry().validate?.(fields)).toThrow(/version|priced/)
-    })
+    it.each(['@6', 'unknown', 'openai/luna@5.5', 'openai/luna@', 'openai/luna@6@7'])(
+      'rejects %s',
+      value => {
+        expect(() => entry().validate?.({ ...defaults(), [field]: value })).toThrow(
+          /version|priced/,
+        )
+      },
+    )
   })
 
   it('is editable by developers only and describes every field', () => {

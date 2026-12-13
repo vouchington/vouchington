@@ -3,7 +3,7 @@ import {
   DEFAULT_MODEL_SELECTION,
   DIRECT_SERVICE_SLUGS,
   PROMPT_SERVICE_SLUGS,
-  promptModelFields,
+  promptOverrideFieldName,
   resolvePromptOverride,
   type PromptServiceSlug,
   modelFieldName,
@@ -19,13 +19,7 @@ const defaultFields: Record<string, string> = Object.fromEntries([
     [providerFieldName(slug), DEFAULT_MODEL_SELECTION.provider],
     [modelFieldName(slug), DEFAULT_MODEL_SELECTION.model],
   ]),
-  ...PROMPT_SERVICE_SLUGS.flatMap(slug => {
-    const { modelClass, modelVersion } = promptModelFields(slug)
-    return [
-      [modelClass, ''],
-      [modelVersion, ''],
-    ]
-  }),
+  ...PROMPT_SERVICE_SLUGS.map(slug => [promptOverrideFieldName(slug), '']),
 ])
 const fieldTypes: Record<string, 'string'> = Object.fromEntries(
   Object.keys(defaultFields).map(name => [name, 'string' as const]),

@@ -96,15 +96,7 @@ export function useDynamicConfigState() {
     namespaceRequestIdRef.current++
     setSavingFields(prev => ({ ...prev, [field]: true }))
     try {
-      const patch = { [field]: value }
-      if (namespace === 'ai-model-routing') {
-        if (field.endsWith('_model_class')) patch[field.replace(/_class$/, '_version')] = ''
-        if (field.endsWith('_model_version') && value !== '') {
-          const family = field.replace(/_version$/, '_class')
-          patch[family] = details?.config[family] ?? ''
-        }
-      }
-      const data = await updateDynamicConfigNamespace(namespace, patch)
+      const data = await updateDynamicConfigNamespace(namespace, { [field]: value })
       const historyData = await fetchDynamicConfigNamespaceHistory(namespace)
       if (activeNamespaceRef.current === namespace) {
         setDetails(data.namespace)

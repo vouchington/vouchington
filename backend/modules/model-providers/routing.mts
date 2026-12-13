@@ -37,21 +37,19 @@ export function modelFieldName(slug: DirectServiceSlug): string {
   return `${fieldPrefix(slug)}_model`
 }
 
-export function promptModelFields(slug: PromptServiceSlug) {
-  const prefix = fieldPrefix(slug)
-  return { modelClass: `${prefix}_model_class`, modelVersion: `${prefix}_model_version` }
+export function promptOverrideFieldName(slug: PromptServiceSlug): string {
+  return `${fieldPrefix(slug)}_model_override`
 }
 
-/** An override replaces the entire pair, so a different class never inherits the revision pin. */
+// Store class and pin as one value so a version edit cannot implicitly write a cached class.
 export function resolvePromptOverride(slug: PromptServiceSlug, fields: Record<string, unknown>) {
-  const names = promptModelFields(slug)
-  const family = fields[names.modelClass]
-  const version = fields[names.modelVersion]
-  if (typeof family !== 'string' || typeof version !== 'string')
-    throw new RangeError('Model class and version must be strings')
-  if (!family.trim() && !version.trim()) return null
-  if (!family.trim()) throw new RangeError('A version requires a model class')
-  return resolvePromptModel(family.trim(), version)
+  const value = fields[promptOverrideFieldName(slug)]
+  if (value === '') return null
+  if (typeof value !== 'string') throw new RangeError('Expected a model class and optional version')
+  const [family, version, extra] = value.split('@')
+  if (!family || extra !== undefined || (version !== undefined && !version.trim()))
+    throw new RangeError('Expected a model class or class@version')
+  return resolvePromptModel(family, version ?? null)
 }
 
 function isProvider(value: unknown): value is ModelProvider {
