@@ -3,19 +3,11 @@ import { seedUuid } from './common.mts'
 
 export const EXPIRY_PAGE_USER_IDS = [seedUuid(19_998, '01'), seedUuid(19_999, '01')]
 export const EXPIRY_PAGE_MEMBERSHIP_IDS = [seedUuid(950_000, '31'), seedUuid(950_001, '31')]
-const OTHER_USER_QUEUED_GRANTS = 256
 const OTHER_USER_RETIRED_PROJECTIONS = 2_000
-export const EXPIRY_PAGE_CLOSED_ACTIVATIONS = 3 + OTHER_USER_RETIRED_PROJECTIONS
 
-/** Terminal current grants and FIFO queued replacements for two otherwise unrelated users. */
+/** Current grants and unrelated historical projections for the candidate scan. */
 export async function seedMembershipExpiryPages(): Promise<void> {
-  // Unrelated queued grants make a whole-grant-table scan visible to the page contracts.
-  const users = [
-    ...EXPIRY_PAGE_USER_IDS,
-    ...EXPIRY_PAGE_USER_IDS,
-    ...Array.from({ length: OTHER_USER_QUEUED_GRANTS }, () => seedUuid(19_997, '01')),
-    seedUuid(19_996, '01'),
-  ]
+  const users = [...EXPIRY_PAGE_USER_IDS, seedUuid(19_996, '01')]
   const sources = users.map((_, index) => seedUuid(950_000 + index, '32'))
   const grants = users.map((_, index) => seedUuid(950_000 + index, '33'))
   await write(
@@ -33,10 +25,10 @@ export async function seedMembershipExpiryPages(): Promise<void> {
     `/* seedMembershipExpiryPages:states */ INSERT INTO membership_source_states
        (membership_source_id, source_kind, membership_product_id, effective_at, expires_at, expired_at)
      SELECT source_id, 'admin_grant', $2, CURRENT_TIMESTAMP - INTERVAL '2 days',
-       CASE WHEN ordinal <= 2 OR ordinal = $3 THEN CURRENT_TIMESTAMP - INTERVAL '1 day' END,
-       CASE WHEN ordinal <= 2 OR ordinal = $3 THEN CURRENT_TIMESTAMP - INTERVAL '1 day' END
-     FROM unnest($1::uuid[]) WITH ORDINALITY item(source_id,ordinal) ON CONFLICT DO NOTHING`,
-    [sources, productId, users.length],
+       CURRENT_TIMESTAMP - INTERVAL '1 day',
+       CURRENT_TIMESTAMP - INTERVAL '1 day'
+     FROM unnest($1::uuid[]) item(source_id) ON CONFLICT DO NOTHING`,
+    [sources, productId],
   )
   await write(
     `/* seedMembershipExpiryPages:grants */ INSERT INTO membership_grants
@@ -51,11 +43,7 @@ export async function seedMembershipExpiryPages(): Promise<void> {
        (id,membership_grant_id,user_id,started_at,ended_at)
      SELECT id,grant_id,user_id,CURRENT_TIMESTAMP - INTERVAL '2 days',CURRENT_TIMESTAMP - INTERVAL '1 day'
      FROM unnest($1::uuid[], $2::uuid[], $3::uuid[]) item(id,grant_id,user_id) ON CONFLICT DO NOTHING`,
-    [
-      [seedUuid(950_000, '34'), seedUuid(950_001, '34'), seedUuid(950_002, '34')],
-      [grants[0], grants[1], grants.at(-1)],
-      [users[0], users[1], users.at(-1)],
-    ],
+    [[seedUuid(950_000, '34'), seedUuid(950_001, '34'), seedUuid(950_002, '34')], grants, users],
   )
   await write(
     `/* seedMembershipExpiryPages:memberships */ INSERT INTO memberships
@@ -65,22 +53,6 @@ export async function seedMembershipExpiryPages(): Promise<void> {
      FROM unnest($1::uuid[], $2::uuid[], $3::uuid[]) item(id,user_id,source_id) ON CONFLICT DO NOTHING`,
     [EXPIRY_PAGE_MEMBERSHIP_IDS, users.slice(0, 2), sources.slice(0, 2), productId],
   )
-  // Closed history for another user must not turn the open-period antijoin into a table walk.
-  await write(
-    `/* seedMembershipExpiryPages:closedHistory */ INSERT INTO membership_grant_activation_periods
-       (id,membership_grant_id,user_id,started_at,ended_at)
-     SELECT id,$2,$3,CURRENT_TIMESTAMP - INTERVAL '3 days',
-       CURRENT_TIMESTAMP - INTERVAL '3 days' + INTERVAL '1 millisecond'
-     FROM unnest($1::uuid[]) item(id) ON CONFLICT DO NOTHING`,
-    [
-      Array.from({ length: OTHER_USER_RETIRED_PROJECTIONS }, (_, index) =>
-        seedUuid(960_000 + index, '34'),
-      ),
-      grants.at(-1),
-      users.at(-1),
-    ],
-  )
-  // Historical projections belong to another user and must not be read by a two-change page.
   await write(
     `/* seedMembershipExpiryPages:retired */ INSERT INTO memberships
        (id,user_id,membership_source_id,membership_product_id,effective_at,expires_at,expired_at,projection_ended_at)

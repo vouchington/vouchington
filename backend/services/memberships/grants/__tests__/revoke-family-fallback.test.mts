@@ -9,7 +9,6 @@ import {
   endTestMembershipProjection,
   getTestGrantQueue,
   getTestMembershipEntitlementEffects,
-  insertQueuedMembershipGrant,
   getTestMembershipRaw,
   rejectTestMembershipProviderEvidence,
 } from '@voucha/test-helpers'
@@ -82,7 +81,6 @@ describe('revokeMembershipGrant family fallback', () => {
     const revoked = await revokeMembershipGrant(admin.id, grant.grantId, 'grant revoked')
 
     expect(revoked).toMatchObject({
-      activatedNextGrant: false,
       alreadyRevoked: false,
       grantId: grant.grantId,
     })
@@ -111,7 +109,7 @@ describe('revokeMembershipGrant family fallback', () => {
     ])
   })
 
-  it('restores verified family access when revoking the grant promoted after direct suspension', async () => {
+  it('restores verified family access when revoking the grant resumed after direct suspension', async () => {
     const admin = await createTestUser({ administrator: true })
     const member = await createTestUser()
     const familySku = await createTestSku({
@@ -125,19 +123,18 @@ describe('revokeMembershipGrant family fallback', () => {
       membershipProviderProductId: familySku.membership_provider_product_id,
       userId: member.id,
     })
+    const grantSku = await createTestSku({ plan: 'plus', interval: 'yearly' })
+    const { grantId } = await createTestAdminGrantMembership({
+      grantedById: admin.id,
+      productId: grantSku.id,
+      userId: member.id,
+    })
     const directSku = await createTestSku({ plan: 'pro' })
     const direct = await createMembership({
       userId: member.id,
       plan: 'pro',
       skuId: directSku.id,
       stripeSubscriptionId: `sub_revoke_family_fallback_${randomUUID()}`,
-    })
-    const grantSku = await createTestSku({ plan: 'plus', interval: 'yearly' })
-    const grantId = await insertQueuedMembershipGrant({
-      grantedById: admin.id,
-      productId: grantSku.id,
-      userId: member.id,
-      durationDays: 30,
     })
 
     await updateMembershipFromEvent(
@@ -153,7 +150,6 @@ describe('revokeMembershipGrant family fallback', () => {
     const revoked = await revokeMembershipGrant(admin.id, grantId, 'grant revoked')
 
     expect(revoked).toMatchObject({
-      activatedNextGrant: false,
       alreadyRevoked: false,
       grantId,
     })

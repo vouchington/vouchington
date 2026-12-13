@@ -7,7 +7,7 @@ import {
   endTestMembershipProjection,
   getTestMembershipEntitlementEffects,
   getTestMembershipRaw,
-  insertQueuedMembershipGrant,
+  createTestAdminGrantMembership,
   rejectTestMembershipProviderEvidence,
   updateTestMembershipExpiresAt,
 } from '@voucha/test-helpers'
@@ -75,7 +75,7 @@ describe('fallback access after current direct or administrator-grant access end
     },
   )
 
-  it('preserves queued-grant FIFO precedence over a family restoration', async () => {
+  it('preserves paused-grant precedence over a family restoration', async () => {
     const admin = await createTestUser({ administrator: true })
     const user = await createTestUser()
     const familySku = await createTestSku({
@@ -89,19 +89,18 @@ describe('fallback access after current direct or administrator-grant access end
       membershipProviderProductId: familySku.membership_provider_product_id,
       userId: user.id,
     })
+    const grantSku = await createTestSku({ plan: 'plus', interval: 'yearly' })
+    await createTestAdminGrantMembership({
+      grantedById: admin.id,
+      productId: grantSku.id,
+      userId: user.id,
+    })
     const directSku = await createTestSku({ plan: 'pro' })
     const direct = await createMembership({
       userId: user.id,
       plan: 'pro',
       skuId: directSku.id,
       stripeSubscriptionId: `sub_family_grant_precedence_${randomUUID()}`,
-    })
-    const grantSku = await createTestSku({ plan: 'plus', interval: 'yearly' })
-    await insertQueuedMembershipGrant({
-      grantedById: admin.id,
-      productId: grantSku.id,
-      userId: user.id,
-      durationDays: 30,
     })
 
     await updateMembershipFromEvent(

@@ -6,10 +6,12 @@ import { withRolledBackCapture } from './rollback-capture.mts'
 import {
   EXPIRY_PAGE_MEMBERSHIP_IDS,
   EXPIRY_PAGE_USER_IDS,
+  seedMembershipExpiryPages,
 } from '../seed-data/membership-expiry-pages.mts'
 
 /** Replay the single current-projection candidate UPDATE without committing the expiry. */
 export async function runMembershipExpiryCandidateScenario(): Promise<void> {
+  await seedMembershipExpiryPages()
   await using transaction = await beginTransaction()
   const { rows } = await transaction<{ expires_at: Date }>(
     `/* prepareMembershipExpiryCandidate */ UPDATE memberships SET expired_at = NULL
@@ -31,9 +33,7 @@ export async function runMembershipExpiryCandidateScenario(): Promise<void> {
     () =>
       withRolledBackCapture(transaction, async () => {
         const result = await expireElapsedMemberships(EXPIRY_PAGE_USER_IDS[0]!, transaction, {
-          activateQueuedGrants: false,
           expiresThrough,
-          limits: { batchSize: 1, maxBatches: 1 },
         })
         if (result.expired !== 1) throw new Error('Membership expiry candidate did not expire')
       }),

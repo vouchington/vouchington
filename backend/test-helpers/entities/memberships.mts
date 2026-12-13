@@ -35,6 +35,7 @@ export {
   runConcurrentTestMembershipProductValidation,
   runConcurrentTestRetainedMembershipProductReconciliation,
   runTestActionWhileMembershipUserLocked,
+  withTestMembershipGrantLocked,
   withTestMembershipUserLocked,
 } from './memberships/locks.mts'
 export {

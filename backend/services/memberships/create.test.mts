@@ -216,28 +216,25 @@ describe('create', () => {
       )
     })
 
-    it('queues a second grant FIFO while one is open', async () => {
+    it('refuses a second grant while one is open', async () => {
       const replaceUser = await createTestUser()
       const oldSku = await createTestSku({ plan: 'plus' })
-      // Committed fixture: the open grant is setup; the queued second grant is the subject.
       const oldResult = await createTestAdminGrantMembership({
         grantedById: admin.id,
         productId: oldSku.id,
         userId: replaceUser.id,
       })
       const newSku = await createTestSku({ plan: 'pro' })
-      const queuedGrant = await grantMembership(admin.id, replaceUser.id, 'pro', newSku.id, 30)
-      expect(queuedGrant).toMatchObject({ id: oldResult.id, queued: true })
-      await expect(getTestMembershipRaw(queuedGrant.grantId)).resolves.toBeUndefined()
+      const before = await getTestGrantQueue(replaceUser.id)
+      await expect(
+        grantMembership(admin.id, replaceUser.id, 'pro', newSku.id, 30),
+      ).rejects.toMatchObject({ statusCode: 409, code: 'MEMBERSHIP_GRANT_CONFLICT' })
       await expect(getMembershipByUserId(replaceUser.id)).resolves.toMatchObject({
         id: oldResult.id,
         plan: 'plus',
         status: 'active',
       })
-      await expect(getTestGrantQueue(replaceUser.id)).resolves.toMatchObject({
-        grant_ids: expect.arrayContaining([queuedGrant.grantId]),
-        open_activation_count: 1,
-      })
+      await expect(getTestGrantQueue(replaceUser.id)).resolves.toEqual(before)
     })
 
     it('with note field: note appears in membership history', async () => {

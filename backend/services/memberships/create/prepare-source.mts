@@ -7,6 +7,7 @@ import {
   type CreateMembershipOptions,
 } from '../create-types.mts'
 import { assertDirectMembershipSourceAdmission } from '../direct-source-authority.mts'
+import { retireInactiveProjectionForGrant } from './retire-current-projection.mts'
 import { expireElapsedMemberships } from '../grants/expire-elapsed.mts'
 import { isTerminalMembershipStatus } from '../update-result.mts'
 import { isHigherMembershipPlan } from '../plan-ranking.mts'
@@ -86,6 +87,7 @@ export async function prepareMembershipCreation(
   const productId = await getMembershipProductIdForCreation(options, query)
   const { expired: expiredMemberships } = await expireElapsedMemberships(options.userId, query, {
     expiresThrough: directTermEffectiveAt,
+    includeCoveredGrant: !options.stripeSubscriptionId,
   })
   if (expiredMemberships > 0) registerEntitlementEffectsAfterCommit(query)
   const directStatus = options.status ?? 'active'
@@ -121,6 +123,9 @@ async function lockPriorProjectionAndCreateSource(
       WHERE membership.user_id = ${options.userId}
         AND membership.projection_ended_at IS NULL`,
   )
+  const prior = priorRows[0] as { id: string } | undefined
+  if (!options.stripeSubscriptionId && prior)
+    await retireInactiveProjectionForGrant(options.userId, prior.id, query)
   const source = await createSource(options, productId, query)
   const retainedSourceRows =
     source.kind === 'direct' ? await lockRetainedDirectSourceProjection(source.id, query) : []

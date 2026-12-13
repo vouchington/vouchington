@@ -7,9 +7,8 @@ import {
   createTestUser,
   endTestMembershipProjection,
   beginTransaction,
-  insertQueuedMembershipGrant,
 } from '@voucha/test-helpers'
-import { createMembership, updateMembershipFromEvent } from '@services/memberships'
+import { createMembership, grantMembership, updateMembershipFromEvent } from '@services/memberships'
 import { getMembershipByUserId } from '@services/memberships/get'
 import { restoreFallbackAfterCurrentAccessEndsInTransaction } from '../fallback/restore-after-current-access-ends.mts'
 import { getManageableStripeSubscriptionByUserId } from './get-manageable-stripe-subscription.mts'
@@ -77,20 +76,12 @@ describe('manageable Stripe subscription lookup', () => {
     expect(latestRetainedProjection!.id).not.toBe(firstRetainedProjection.id)
     expect(latestRetainedProjection!.id).not.toBe(secondRetainedProjection!.id)
 
-    await insertQueuedMembershipGrant({
-      grantedById: administrator.id,
-
-      productId: pro.id,
-
-      userId: member.id,
-
-      durationDays: 30,
-    })
     await updateMembershipFromEvent(
       { membershipId: latestRetainedProjection!.id, status: 'paused' },
       async () => false,
     )
 
+    await grantMembership(administrator.id, member.id, 'pro', pro.id, 30)
     await expect(
       getManageableStripeSubscriptionByUserId(member.id, context),
     ).resolves.toMatchObject({

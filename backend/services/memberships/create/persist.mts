@@ -80,7 +80,6 @@ export async function createMembershipWithQuery(
   const directTermPausesGrant =
     source.kind === 'direct' &&
     status !== 'paused' &&
-    !source.queued &&
     (prior?.source_kind !== 'admin_grant' || isHigherMembershipPlan(options.plan, prior.plan))
   if (sourceProjection) {
     if (!directStatusDoesNotEntitle && sourceProjection.projection_ended_at !== null && prior) {
@@ -114,22 +113,9 @@ export async function createMembershipWithQuery(
       query,
     )
   }
-  if (source.queued) {
-    if (!prior) throw new Error('Queued membership grant has no effective membership')
-    return {
-      id: prior.id,
-      grantId: source.grantId,
-      cancelled_at: null,
-      expired_at: null,
-      past_due_at: null,
-      paused_at: null,
-      should_cancel_at_period_end: false,
-      projected: false,
-    }
-  }
   if (directTermPausesGrant)
     await pauseOpenGrantActivations(options.userId, sourceEffectiveAt, query)
-  if (prior && !directStatusDoesNotEntitle)
+  if (source.kind === 'direct' && prior && !directStatusDoesNotEntitle)
     await retireCurrentMembershipProjection(options.userId, query)
   // ast-grep-ignore: no-three-sequential-awaits -- insertMembershipProjection returns created, which acceptMembershipProviderEvidence consumes; recordMembershipChange consumes the accepted membership and evidence id
   const created = await insertMembershipProjection(

@@ -7,7 +7,7 @@ import {
   getTestGrantQueue,
   readAllQueueJobs,
   setTestMembershipGrantRemainingMilliseconds,
-  insertQueuedMembershipGrant,
+  createTestAdminGrantMembership,
 } from '@voucha/test-helpers'
 import * as unfurlEnqueues from '@queues/unfurl-referral-links/enqueues'
 import { backgroundCpu as unfurlReferralLinksQueue } from '@queues/background-cpu/queues'
@@ -15,7 +15,7 @@ import { createMembership } from '../../create.mts'
 import { getMembershipByUserId } from '../../get.mts'
 import { updateMembershipFromEvent } from '../../update.mts'
 
-describe('delayed direct termination with an elapsed queued grant', () => {
+describe('delayed direct termination with an exhausted paused grant', () => {
   it('retains family access and does not enqueue child removal', async () => {
     const admin = await createTestUser({ administrator: true })
     const member = await createTestUser()
@@ -30,6 +30,12 @@ describe('delayed direct termination with an elapsed queued grant', () => {
       membershipProviderProductId: familySku.membership_provider_product_id,
       userId: member.id,
     })
+    const grantSku = await createTestSku({ plan: 'plus' })
+    await createTestAdminGrantMembership({
+      grantedById: admin.id,
+      productId: grantSku.id,
+      userId: member.id,
+    })
     const directSku = await createTestSku({ plan: 'pro', interval: 'yearly' })
     const direct = await createMembership({
       userId: member.id,
@@ -37,16 +43,9 @@ describe('delayed direct termination with an elapsed queued grant', () => {
       skuId: directSku.id,
       stripeSubscriptionId: `sub_delayed_terminal_family_${randomUUID()}`,
     })
-    const grantSku = await createTestSku({ plan: 'plus' })
-    await insertQueuedMembershipGrant({
-      grantedById: admin.id,
-      productId: grantSku.id,
-      userId: member.id,
-      durationDays: 30,
-    })
-    const [queuedGrantId] = (await getTestGrantQueue(member.id)).grant_ids
-    expect(queuedGrantId).toBeDefined()
-    await setTestMembershipGrantRemainingMilliseconds(queuedGrantId!, 0.5)
+    const [grantId] = (await getTestGrantQueue(member.id)).grant_ids
+    expect(grantId).toBeDefined()
+    await setTestMembershipGrantRemainingMilliseconds(grantId!, 0.5)
     const terminalEffectiveAt = new Date()
     const pendingChildRemoval: Promise<unknown>[] = []
     const enqueueChildRemoval = unfurlEnqueues.enqueueRemoveUnfurledChildrenForUser

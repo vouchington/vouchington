@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  createTestMembership,
   createTestSku,
   createTestUser,
   getTestMembershipGrant,
   getTestMembershipRaw,
 } from '@voucha/test-helpers'
-import { grantMembership } from '@services/memberships'
+import { createMembership, grantMembership } from '@services/memberships'
 import { getTestStripeEventByStripeEventId } from '@voucha/test-helpers/stripe-event-readers'
 import { insertStripeEvent } from '../insert-event.mts'
 
@@ -41,7 +40,7 @@ describe('recoverable Stripe membership transition clocks', () => {
   })
 
   it.each(['unpaid', 'incomplete'] as const)(
-    'does not retroactively consume a queued grant for delayed %s evidence',
+    'does not retroactively consume a paused grant for delayed %s evidence',
     async stripeStatus => {
       const administrator = await createTestUser({ administrator: true })
       const member = await createTestUser()
@@ -52,17 +51,16 @@ describe('recoverable Stripe membership transition clocks', () => {
       const grantSku = await createTestSku({ plan: 'plus' })
       const subscriptionId = `sub_recoverable_clock_${randomUUID()}`
       const customerId = `cus_recoverable_clock_${randomUUID()}`
-      const direct = await createTestMembership({
-        user_id: member.id,
-        plan: 'pro',
-        sku_id: directSku.id,
-        stripe_subscription_id: subscriptionId,
-        stripe_customer_id: customerId,
-        provider_application_id: applicationContext.applicationId,
-        provider_environment: 'production',
-      })
       const grant = await grantMembership(administrator.id, member.id, 'plus', grantSku.id, 30)
-      expect(grant.queued).toBe(true)
+      const direct = await createMembership({
+        userId: member.id,
+        plan: 'pro',
+        skuId: directSku.id,
+        stripeSubscriptionId: subscriptionId,
+        stripeCustomerId: customerId,
+        providerApplicationId: applicationContext.applicationId,
+        providerEnvironment: 'production',
+      })
       const eventId = `evt_recoverable_clock_${randomUUID()}`
       await insertStripeEvent(
         makeSubscriptionEvent(eventId, subscriptionId),

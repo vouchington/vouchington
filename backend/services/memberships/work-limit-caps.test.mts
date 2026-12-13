@@ -1,12 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
-import type { PrivateUser } from '@voucha/types/entities/user'
-import { beginTransaction, createTestSku, createTestUser } from '@voucha/test-helpers'
+import { beginTransaction, createTestSku } from '@voucha/test-helpers'
 import { createTestAdministratorRefundRequest } from '@voucha/test-helpers/membership-administrator-refund-request'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { getOutstandingMembershipGrantIds } from './grants/outstanding.mts'
-import { grantMembership } from './create.mts'
 import { getActiveMembershipCatalogFromPrimary } from './provider-catalog.mts'
 import {
   claimAdministratorRefundRequest,
@@ -18,35 +15,6 @@ import { membershipWorkConfig } from './work-limits.mts'
 
 describe('configured membership caps', () => {
   afterEach(() => vi.unstubAllEnvs())
-
-  describe('outstanding grants per user', () => {
-    let admin: PrivateUser
-    beforeAll(async () => {
-      admin = await createTestUser({ administrator: true })
-    })
-
-    it('rejects the grant past the configured cap and still reads every outstanding grant', async () => {
-      const recipient = await createTestUser()
-      const sku = await createTestSku({ plan: 'plus' })
-      const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
-        outstanding_grants_per_user: 2,
-      })
-      try {
-        await grantMembership(admin.id, recipient.id, 'plus', sku.id, 30)
-        await grantMembership(admin.id, recipient.id, 'plus', sku.id, 30)
-        await expect(
-          grantMembership(admin.id, recipient.id, 'plus', sku.id, 30),
-        ).rejects.toMatchObject({ statusCode: 409, code: 'MEMBERSHIP_GRANT_LIMIT_REACHED' })
-        overrideDynamicConfigFieldsForTest(membershipWorkConfig, { outstanding_grants_per_user: 3 })
-        await grantMembership(admin.id, recipient.id, 'plus', sku.id, 30)
-        overrideDynamicConfigFieldsForTest(membershipWorkConfig, { outstanding_grants_per_user: 1 })
-        await using query = await beginTransaction()
-        await expect(getOutstandingMembershipGrantIds(recipient.id, query)).resolves.toHaveLength(3)
-      } finally {
-        restore()
-      }
-    })
-  })
 
   describe('active provider mappings', () => {
     it('rejects publishing past the configured mapping cap', async () => {

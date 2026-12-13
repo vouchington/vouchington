@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import type { MembershipCatalogProduct } from '@services/memberships/provider-catalog'
+import { outstandingGrantReadLimit as grantLimit } from '@services/memberships/grants/outstanding'
 import { membershipAdditionalWorkMaxValues } from '@services/memberships/work-limits'
 import { getMembershipProviderContext } from '@voucha/config/membership-providers'
 import sql from 'sql-template-strings'
 import { seedUuid } from './common.mts'
 
-const grantLimit = membershipAdditionalWorkMaxValues.outstanding_grants_per_user
 const grantStart = 705_000
 const heavyGrantStart = 706_000
 export const HEAVY_OUTSTANDING_GRANT_LIVE_COUNT = 500

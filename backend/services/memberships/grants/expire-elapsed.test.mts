@@ -6,10 +6,6 @@ import {
   createTestSku,
   createTestUser,
   endTestMembershipProjection,
-  getTestGrantQueue,
-  getTestMembershipEntitlementEffects,
-  insertQueuedMembershipGrant,
-  setTestMembershipGrantRemainingMilliseconds,
   updateTestMembershipExpiresAt,
 } from '@voucha/test-helpers'
 import { createMembership } from '../create.mts'
@@ -105,82 +101,6 @@ describe('expireElapsedMembershipsForUsers', () => {
     })
   })
 
-  it('uses a fixed point to expire and promote queued grants in FIFO order', async () => {
-    const admin = await createTestUser({ administrator: true })
-    const queuedGrantIssuer = await createTestUser({ administrator: true })
-    const member = await createTestUser()
-    const firstSku = await createTestSku({ plan: 'plus' })
-    const first = await createTestAdminGrantMembership({
-      grantedById: admin.id,
-      productId: firstSku.id,
-      userId: member.id,
-    })
-    const secondSku = await createTestSku({ plan: 'pro', interval: 'yearly' })
-    await insertQueuedMembershipGrant({
-      grantedById: queuedGrantIssuer.id,
-      productId: secondSku.id,
-      userId: member.id,
-      durationDays: 30,
-    })
-    await updateTestMembershipExpiresAt(first.id, new Date('2020-01-01T00:00:00.000Z'))
-
-    await expect(expireElapsedMembershipsForUsers([member.id])).resolves.toEqual({
-      expired: 1,
-      hasMore: false,
-    })
-    const activeMembership = await getMembershipByUserId(member.id)
-    expect(activeMembership).toMatchObject({ plan: 'pro' })
-    const history = (await getMembershipHistory(member.id)).results
-    const expirationChange = history.find(
-      change => change.membership_id === first.id && change.change_type === 'expiration',
-    )
-    const activationChange = history.find(
-      change =>
-        change.membership_id === activeMembership?.id && change.change_type === 'admin_grant',
-    )
-    expect(expirationChange).toBeDefined()
-    expect(activationChange).toBeDefined()
-    expect(activationChange).toMatchObject({ changed_by_id: queuedGrantIssuer.id })
-    await expect(
-      Promise.all([
-        getTestMembershipEntitlementEffects(expirationChange!.id),
-        getTestMembershipEntitlementEffects(activationChange!.id),
-      ]),
-    ).resolves.toEqual([
-      [expect.objectContaining({ user_id: member.id })],
-      [expect.objectContaining({ user_id: member.id })],
-    ])
-  })
-
-  it('does not activate a queued grant with less than one millisecond remaining', async () => {
-    const admin = await createTestUser({ administrator: true })
-    const member = await createTestUser()
-    const firstSku = await createTestSku({ plan: 'plus' })
-    const first = await createTestAdminGrantMembership({
-      grantedById: admin.id,
-      productId: firstSku.id,
-      userId: member.id,
-    })
-    const secondSku = await createTestSku({ plan: 'pro', interval: 'yearly' })
-    await insertQueuedMembershipGrant({
-      grantedById: admin.id,
-      productId: secondSku.id,
-      userId: member.id,
-      durationDays: 1,
-    })
-    const [firstGrantId, secondGrantId] = (await getTestGrantQueue(member.id)).grant_ids
-    expect(firstGrantId).toBeDefined()
-    expect(secondGrantId).toBeDefined()
-    await setTestMembershipGrantRemainingMilliseconds(secondGrantId!, 0.5)
-    await updateTestMembershipExpiresAt(first.id, new Date('2020-01-01T00:00:00.000Z'))
-
-    await expect(expireElapsedMembershipsForUsers([member.id])).resolves.toEqual({
-      expired: 1,
-      hasMore: false,
-    })
-    await expect(getMembershipByUserId(member.id)).resolves.toBeNull()
-  })
-
   it('bounds each candidate scan', async () => {
     const admin = await createTestUser({ administrator: true })
     const member = await createTestUser()
@@ -208,11 +128,7 @@ describe('expireElapsedMembershipsForUsers', () => {
 
     // The scan is global: a concurrent sweep may expire the owned member first, so assert the
     // owned persisted state rather than this invocation's count.
-    // Start the orphan repair past every grant so this global sweep cannot repair another test's rows.
-    await expireElapsedMembershipsBatch(1_000_000, {
-      userId: 'ffffffff-ffff-ffff-ffff-ffffffffffff',
-      grantId: 'ffffffff-ffff-ffff-ffff-ffffffffffff',
-    })
+    await expireElapsedMembershipsBatch()
 
     // The blocking per-user expiry waits for any in-flight competitor, then rechecks.
     await expireElapsedMembershipsForUsers([member.id])

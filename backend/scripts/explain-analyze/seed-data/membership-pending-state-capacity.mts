@@ -31,7 +31,7 @@ function seedGrants(query: TransactionQuery, users: string[], grantIds: string[]
     ), grants AS (
       INSERT INTO membership_grants (id, membership_source_id, user_id, membership_product_id,
         calendar_days, issuer_snapshot, revoked_at, revoked_by_id, revocation_reason)
-      SELECT fixture.id, sources.id, sources.user_id, product.id, 30, 'EXPLAIN queued grant',
+      SELECT fixture.id, sources.id, sources.user_id, product.id, 30, 'EXPLAIN grant',
         CASE WHEN ordinal = 3 THEN CURRENT_TIMESTAMP END,
         CASE WHEN ordinal = 3 THEN sources.user_id END,
         CASE WHEN ordinal = 3 THEN 'EXPLAIN revoked grant' END

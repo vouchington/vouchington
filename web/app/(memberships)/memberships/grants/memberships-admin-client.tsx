@@ -20,6 +20,20 @@ export default function MembershipsAdminPage() {
   const [state, dispatch] = useReducer(membershipGrantReducer, initialMembershipGrantState)
   const latestPlanRef = useRef('') // discard stale fetchPlans responses
 
+  function conflictMessage(data: unknown) {
+    const details = data && typeof data === 'object' && 'details' in data ? data.details : null
+    if (details && typeof details === 'object' && 'kind' in details) {
+      if (details.kind === 'paid_subscription') return t('shared.membershipGrantPaidConflict')
+      if (
+        details.kind === 'staff_grant' &&
+        'grant_id' in details &&
+        typeof details.grant_id === 'string'
+      )
+        return t('shared.membershipGrantStaffConflict', { id: details.grant_id })
+    }
+    return t('shared.membershipGrantConflict')
+  }
+
   async function handlePlanChange(selectedPlan: string) {
     latestPlanRef.current = selectedPlan
     dispatch({ plan: selectedPlan, skuId: '', skuOptions: [], errorMessage: '' })
@@ -45,17 +59,10 @@ export default function MembershipsAdminPage() {
       return
     dispatch({ loading: true, successMessage: '', errorMessage: '' })
     try {
-      const result = await grantMembership(
-        state.userId,
-        state.plan,
-        state.skuId,
-        Number(state.durationDays),
-      )
+      await grantMembership(state.userId, state.plan, state.skuId, Number(state.durationDays))
       dispatch(s => ({
         successMessage: t(
-          result.queued
-            ? 'extracted.grants.membershipsAdminClient.membershipGrantQueued_9f0a1b2c'
-            : 'extracted.grants.membershipsAdminClient.membershipGrantedSuccessfully_8e9f0a1b',
+          'extracted.grants.membershipsAdminClient.membershipGrantedSuccessfully_8e9f0a1b',
         ),
         userId: '',
         plan: '',
@@ -67,8 +74,8 @@ export default function MembershipsAdminPage() {
     } catch (err) {
       dispatch({
         errorMessage:
-          err instanceof ApiError && err.code === 'MEMBERSHIP_GRANT_LIMIT_REACHED'
-            ? t('shared.membershipGrantLimit')
+          err instanceof ApiError && err.code === 'MEMBERSHIP_GRANT_CONFLICT'
+            ? conflictMessage(err.data)
             : err instanceof Error
               ? err.message
               : t('extracted.grants.membershipsAdminClient.unknownError_2c3d4e5f'),

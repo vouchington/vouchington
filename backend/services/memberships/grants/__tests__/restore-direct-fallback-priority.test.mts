@@ -7,7 +7,7 @@ import {
   createTestSku,
   createTestUser,
   getTestGrantQueue,
-  insertQueuedMembershipGrant,
+  createTestAdminGrantMembership,
 } from '@voucha/test-helpers'
 import { setTestMembershipSourceEffectiveAt } from '../../../../test-helpers/membership-source-effective-at.mts'
 import { selectHighestPriorityMembershipSource } from '../../fallback/select-highest-priority-source.mts'
@@ -77,7 +77,7 @@ describe('direct fallback priority', () => {
     expect(replacement?.membership_source_id).toBe(expected?.membership_source_id)
   })
 
-  it('restores a retained direct source when its plan ties the queued grant', async () => {
+  it('restores a retained direct source when its plan ties the paused grant', async () => {
     const admin = await createTestUser({ administrator: true })
     const member = await createTestUser()
     const retainedSku = await createTestSku({ plan: 'plus' })
@@ -89,6 +89,12 @@ describe('direct fallback priority', () => {
       status: 'cancelled',
       stripeSubscriptionId: retainedSubscriptionId,
       providerApplicationId: retainedSku.provider_application_id,
+    })
+    const grantSku = await createTestSku({ plan: 'plus' })
+    const { grantId } = await createTestAdminGrantMembership({
+      grantedById: admin.id,
+      productId: grantSku.id,
+      userId: member.id,
     })
     const currentSku = await createTestSku({ plan: 'pro', interval: 'yearly' })
     const current = await createMembership({
@@ -102,13 +108,6 @@ describe('direct fallback priority', () => {
       membership_id: retained.id,
       membership_provider_product_id: retainedSku.membership_provider_product_id,
       status: 'active',
-    })
-    const grantSku = await createTestSku({ plan: 'plus' })
-    const queuedGrantId = await insertQueuedMembershipGrant({
-      grantedById: admin.id,
-      productId: grantSku.id,
-      userId: member.id,
-      durationDays: 30,
     })
 
     await updateMembershipFromEvent(
@@ -128,71 +127,8 @@ describe('direct fallback priority', () => {
       ),
     ).resolves.toMatchObject({ id: restored!.id })
     await expect(getTestGrantQueue(member.id)).resolves.toMatchObject({
-      grant_ids: expect.arrayContaining([queuedGrantId]),
+      grant_ids: expect.arrayContaining([grantId]),
       open_activation_count: 0,
-    })
-  })
-
-  it('activates a higher-tier queued grant before restoring retained direct access', async () => {
-    const admin = await createTestUser({ administrator: true })
-    const member = await createTestUser()
-    const retainedSku = await createTestSku({ plan: 'plus' })
-    const retained = await createMembership({
-      userId: member.id,
-      plan: 'plus',
-      skuId: retainedSku.id,
-      status: 'cancelled',
-      stripeSubscriptionId: `sub_retained_higher_grant_${randomUUID()}`,
-      providerApplicationId: retainedSku.provider_application_id,
-    })
-    await attachTestStripeProductionProviderObservation({
-      membership_id: retained.id,
-      membership_provider_product_id: retainedSku.membership_provider_product_id,
-      status: 'active',
-    })
-    const currentSku = await createTestSku({ plan: 'pro', interval: 'yearly' })
-    const current = await createMembership({
-      userId: member.id,
-      plan: 'pro',
-      skuId: currentSku.id,
-      stripeSubscriptionId: `sub_current_higher_grant_${randomUUID()}`,
-      providerApplicationId: currentSku.provider_application_id,
-    })
-    const lowerSku = await createTestSku({ plan: 'plus' })
-    await insertQueuedMembershipGrant({
-      grantedById: admin.id,
-      productId: lowerSku.id,
-      userId: member.id,
-      durationDays: 30,
-    })
-    const grantSku = await createTestSku({ plan: 'pro' })
-    const queuedGrantId = await insertQueuedMembershipGrant({
-      grantedById: admin.id,
-      productId: grantSku.id,
-      userId: member.id,
-      durationDays: 30,
-    })
-    const laterGrantId = await insertQueuedMembershipGrant({
-      grantedById: admin.id,
-      productId: grantSku.id,
-      userId: member.id,
-      durationDays: 30,
-    })
-
-    await updateMembershipFromEvent(
-      { membershipId: current.id, status: 'cancelled', terminalEffectiveAt: new Date() },
-      async () => false,
-    )
-
-    await expect(getMembershipByUserId(member.id)).resolves.toMatchObject({
-      granted_by_id: admin.id,
-      plan: 'pro',
-      status: 'active',
-    })
-    await expect(getTestGrantQueue(member.id)).resolves.toMatchObject({
-      active_grant_ids: [queuedGrantId],
-      grant_ids: expect.arrayContaining([laterGrantId]),
-      open_activation_count: 1,
     })
   })
 })

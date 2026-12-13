@@ -1,7 +1,7 @@
 import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { recordMembershipChanges, type MembershipChangeInput } from '../changes.mts'
-import { activateOldestQueuedGrantForUser } from '../grants/activate-queued.mts'
+import { reprojectPausedGrant } from '../grants/reproject-paused-grant.mts'
 import { pauseOpenGrantActivations } from '../grants/pause-open-activations.mts'
 import {
   moveRenewalPriceIncreaseNotificationState,
@@ -34,6 +34,13 @@ export async function restoreFallbackAfterCurrentAccessEndsInTransaction(
   )
   if (!change) return false
   await recordMembershipChanges([change], { query })
+  if (change.membershipGrantId) {
+    // The history FK now holds KEY SHARE against revoke's FOR UPDATE. A fresh statement
+    // sees a revoke that committed while the history insert waited. Roll back stale access.
+    const { rows } = await query(sql`/* restoreFallbackAfterCurrentAccessEnds: verify grant */
+      SELECT id FROM membership_grants WHERE id = ${change.membershipGrantId} AND revoked_at IS NULL`)
+    if (!rows.length) throw new Error('Membership grant revoked during fallback')
+  }
   return true
 }
 /** Reprojects a fallback and returns its pending history fact. */
@@ -58,18 +65,7 @@ export async function restoreFallbackAfterCurrentAccessEndsForUser(
   )
     await pauseOpenGrantActivations(userId, current.access_ended_at, query)
   if (fallback.source_kind === 'admin_grant' && !fallback.has_open_grant_activation)
-    return activateOldestQueuedGrantForUser(
-      userId,
-      {
-        id: current.id,
-        membership_product_id: current.membership_product_id,
-        membership_source_id: current.membership_source_id,
-        expires_at: current.access_ended_at,
-      },
-      query,
-      current.access_ended_at,
-      fallback.membership_source_id,
-    )
+    return reprojectPausedGrant(userId, current, fallback.membership_source_id, query)
   const renewalNotification =
     fallback.source_kind === 'direct'
       ? await moveRenewalPriceIncreaseNotificationState(fallback.membership_source_id, query)
@@ -95,6 +91,7 @@ export async function restoreFallbackAfterCurrentAccessEndsForUser(
     membershipId: restored.id,
     userId,
     membershipSourceId: fallback.membership_source_id,
+    membershipGrantId: fallback.membership_grant_id,
     changeType: 'reactivation',
     fromSkuId: current.membership_product_id,
     toSkuId: fallback.membership_product_id,

@@ -134,6 +134,17 @@ async function releaseMembershipProductContender(
   client.release()
 }
 
+export async function withTestMembershipGrantLocked(
+  grantId: string,
+  callback: () => Promise<void>,
+): Promise<void> {
+  await using transaction = await beginTransaction()
+  await transaction(sql`/* withTestMembershipGrantLocked */
+    SELECT id FROM membership_grants WHERE id = ${grantId} FOR UPDATE`)
+  await callback()
+  await transaction.commit()
+}
+
 export async function withTestMembershipUserLocked<T>(
   userId: string,
   callback: () => Promise<T>,
