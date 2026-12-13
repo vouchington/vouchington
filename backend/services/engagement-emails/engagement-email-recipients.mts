@@ -23,55 +23,68 @@ async function readEngagementRecipients(
   emailType: EngagementRecipientEmailType,
   userIds: readonly string[] | undefined,
   eligibility: ReturnType<typeof sql>,
+  dispatchExclusion = sql``,
 ): Promise<EngagementRecipientRow[]> {
   const claimHours = getUsersWorkLimit('engagement_claim_hours')
   const pageSize = getEngagementEmailsWorkLimit('dispatch_batch_size')
-  const query = sql`/* `.append(label).append(sql` */
-    SELECT u.id, uea.email_address, u.username, u.ui_locale
+  const kind = engagementEmailTypeLiteral(emailType)
+  const candidates = sql`
+    SELECT u.id, u.username, u.ui_locale
     FROM users u
-    JOIN user_email_addresses uea
-      ON uea.user_id = u.id
-      AND uea.is_primary = TRUE
     WHERE u.deleted_at IS NULL
-      AND u.is_engagement_emails_enabled = TRUE
+      AND u.is_engagement_emails_enabled
       AND u.processing_restricted_at IS NULL
-      AND NOT EXISTS (
-        SELECT 1 FROM user_suspensions us WHERE us.user_id = u.id AND us.lifted_at IS NULL
-      )
-      AND `)
-  query.append(eligibility)
-  query
-    .append(
-      sql`
-      AND NOT EXISTS (
-        SELECT 1
-        FROM user_engagement_email_sends s
-        WHERE s.user_id = u.id
-          AND s.email_type = `,
+      AND `.append(eligibility)
+  if (userIds !== undefined) candidates.append(sql` AND u.id = ANY(${userIds}::uuid[])`)
+
+  const eligible = sql`
+    CROSS JOIN LATERAL (
+      SELECT email_address FROM user_email_addresses
+      WHERE user_id = u.id AND is_primary
+      LIMIT 1
+    ) address
+    WHERE (SELECT TRUE FROM user_suspensions us
+           WHERE us.user_id = u.id AND us.lifted_at IS NULL LIMIT 1) IS NOT TRUE`.append(
+    dispatchExclusion,
+  )
+
+  // NULL claims sort first. Only walk the retry index for places left on this page.
+  // Keep the address probe inside each limit so a missing primary never consumes a slot.
+  const query = sql`/* `
+    .append(label)
+    .append(sql` */
+    WITH fresh AS MATERIALIZED (
+      SELECT u.id, address.email_address, u.username, u.ui_locale, NULL::timestamptz AS claimed_at
+      FROM (`)
+    .append(candidates)
+    // Keep eligibility ahead of suspension and claim probes on a long ineligible prefix.
+    .append(sql` ORDER BY u.id OFFSET 0) u`)
+    .append(eligible)
+    .append(sql`
+      AND (SELECT TRUE FROM user_engagement_email_sends s
+           WHERE s.user_id = u.id AND s.email_type = `)
+    .append(kind)
+    .append(sql` LIMIT 1) IS NOT TRUE
+      ORDER BY u.id
+      LIMIT ${pageSize}
+    ), retries AS (
+      SELECT u.id, address.email_address, u.username, u.ui_locale, claim.claimed_at
+      FROM user_engagement_email_sends claim
+      CROSS JOIN LATERAL (`)
+    .append(candidates)
+    .append(sql` AND u.id = claim.user_id LIMIT 1) u`)
+    .append(eligible)
+    .append(sql`
+      AND claim.email_type = `)
+    .append(kind).append(sql`
+      AND claim.sent_at IS NULL AND claim.delivery_attempted_at IS NULL
+      AND claim.claimed_at < CURRENT_TIMESTAMP - ${claimHours}::integer * INTERVAL '1 hour'
+      ORDER BY claim.claimed_at, claim.user_id
+      LIMIT (${pageSize} - (SELECT count(*) FROM fresh))
     )
-    .append(engagementEmailTypeLiteral(emailType))
-    .append(
-      sql`
-          AND (
-            s.sent_at IS NOT NULL
-            OR s.delivery_attempted_at IS NOT NULL
-            OR s.claimed_at >= CURRENT_TIMESTAMP - ${claimHours}::integer * INTERVAL '1 hour'
-          )
-      )
-    `,
-    )
-  // A null array is not a filter. Binding `$1 IS NULL OR id = ANY($2)` makes a generic
-  // plan treat the page as selective, then coin-flip the follow-table join.
-  if (userIds !== undefined) query.append(sql` AND u.id = ANY(${userIds}::uuid[])`)
-  query
-    .append(
-      sql` ORDER BY (
-      SELECT s.claimed_at
-      FROM user_engagement_email_sends s
-      WHERE s.user_id = u.id AND s.email_type = `,
-    )
-    .append(engagementEmailTypeLiteral(emailType)).append(sql` ) ASC NULLS FIRST, u.id ASC
-    LIMIT ${pageSize}`)
+    SELECT id, email_address, username, ui_locale
+    FROM (SELECT * FROM fresh UNION ALL SELECT * FROM retries) page
+    ORDER BY claimed_at ASC NULLS FIRST, id`)
   const { rows } = await read(query)
   return rows as EngagementRecipientRow[]
 }
@@ -83,12 +96,13 @@ export async function getFollowTopicsRecipients(
     'getFollowTopicsRecipients',
     'follow_topics',
     userIds,
-    sql`NOT EXISTS (
-      SELECT 1
+    sql`(
+      SELECT TRUE
       FROM relation__user__follow__topic r
       WHERE r.subject_id = u.id
         AND r.deleted_at IS NULL
-    )`,
+      LIMIT 1
+    ) IS NOT TRUE`,
   )
 }
 
@@ -106,14 +120,15 @@ export async function getPostReferralLinkRecipients(
       WHERE urpl.user_id = u.id
         AND urpl.deleted_at IS NULL
         AND urpl.activated_at IS NOT NULL
-    )
-    AND NOT EXISTS (
-      SELECT 1
+    )`,
+    sql` AND (
+      SELECT TRUE
       FROM user_engagement_email_sends s
       WHERE s.user_id = u.id
         AND s.email_type = 'follow_topics'
         AND s.claimed_at >= ${dispatchStartedAt}
-    )`,
+      LIMIT 1
+    ) IS NOT TRUE`,
   )
 }
 
@@ -125,18 +140,20 @@ export async function getFollowNewsSourcesRecipients(
     'getFollowNewsSourcesRecipients',
     'follow_news_sources',
     userIds,
-    sql`NOT EXISTS (
-      SELECT 1
+    sql`(
+      SELECT TRUE
       FROM relation__user__follow__rss_feed r
       WHERE r.subject_id = u.id
         AND r.deleted_at IS NULL
-    )
-    AND NOT EXISTS (
-      SELECT 1
+      LIMIT 1
+    ) IS NOT TRUE`,
+    sql` AND (
+      SELECT TRUE
       FROM user_engagement_email_sends s
       WHERE s.user_id = u.id
         AND s.email_type IN ('follow_topics', 'post_referral_link')
         AND s.claimed_at >= ${dispatchStartedAt}
-    )`,
+      LIMIT 1
+    ) IS NOT TRUE`,
   )
 }

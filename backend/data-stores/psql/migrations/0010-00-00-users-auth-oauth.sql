@@ -344,6 +344,10 @@ CREATE TABLE IF NOT EXISTS user_engagement_email_sends (
   PRIMARY KEY (user_id, email_type)
 );
 
+CREATE INDEX IF NOT EXISTS idx_user_engagement_email_sends__retry
+  ON user_engagement_email_sends (email_type, claimed_at, user_id)
+  WHERE sent_at IS NULL AND delivery_attempted_at IS NULL;
+
 CREATE TRIGGER trigger_user_engagement_email_sends_updated_at
 BEFORE UPDATE ON user_engagement_email_sends
 FOR EACH ROW
