@@ -104,11 +104,12 @@ describe('posts', () => {
     })
 
     it('returns 304 for matching If-None-Match', async () => {
-      // Scope to this file's creator: parallel files publish posts into the global list between
-      // the two requests, which changes its ETag.
+      // The slug test adds a blog post after the creator list is cached. A parallel cache
+      // invalidation can expose it between requests, so use the stable discussion list.
       const request = createRequest()
-      const path = `/md/posts?creator=${user.id}`
+      const path = `/md/posts?post_types=discussion&creator=${user.id}`
       const res1 = await request.get(path).expect(200)
+      expect(res1.text).toContain('Seed MD Listing Post')
       const etag = res1.headers['etag']
       await request.get(path).set('If-None-Match', etag).expect(304)
     })
