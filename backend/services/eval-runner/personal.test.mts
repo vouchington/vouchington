@@ -1,3 +1,4 @@
+import { createTestUser } from '@voucha/test-helpers'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { claimEvalJob } from '@services/evals/job-store'
@@ -44,6 +45,13 @@ async function personal(provider: 'gemini' | 'anthropic' | 'openai' = 'gemini') 
 describe('personal eval admission', () => {
   it('cannot restore a credential after account deletion during validation', async () => {
     const { id, admin, key } = await personal()
+    const other = await createTestUser()
+    const retained = await savePersonalKey(
+      other.id,
+      'gemini',
+      randomBytes(32).toString('hex'),
+      async () => true,
+    )
     await expect(
       savePersonalKey(id, 'openai', key, async () => {
         await deleteUser(admin, admin)
@@ -51,6 +59,7 @@ describe('personal eval admission', () => {
       }),
     ).rejects.toMatchObject({ code: '23514' })
     expect(await listPersonalKeys(id)).toEqual([])
+    expect(await listPersonalKeys(other.id)).toEqual([retained])
   })
 
   it('does not fence a stale claim or a revoked credential', async () => {
