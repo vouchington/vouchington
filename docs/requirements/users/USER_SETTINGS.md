@@ -79,7 +79,10 @@ settings page does not satisfy the route.
   the create action remains available even when read-only households are present, but only after a
   successful list response confirms that no owned household exists. Starting a new list request
   disables creation until that request succeeds; a failed initial load or refresh never enables it.
-- Member-only households use an independent `access=member` cursor traversal. Memberships also
+- Member-only households use an independent `access=member` cursor traversal. Each page of that
+  list carries the first membership page of every household on it, read in one batched query. If
+  that query fails, the whole member-only page fails as a unit and retry reloads the page; a
+  household missing from the previews shows its membership error state. Later membership pages
   paginate independently per household. One failed section does not hide successful sections, and
   retry reloads only the failed section. Stale list and membership responses must not replace newer
   state.
