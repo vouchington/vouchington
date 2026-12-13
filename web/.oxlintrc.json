@@ -54,6 +54,17 @@
   },
   "overrides": [
     {
+      "files": ["storybook/mocks/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["storybook/mocks/*-fixture.ts", "storybook/mocks/client-api-*.ts"],
+      "rules": {
+        // Storybook API interception. Fixtures install and restore request methods on the shared client prototype so component requests reach story handlers.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["ClientRequest.prototype"] }]
+      }
+    },
+    {
       "files": ["components/ui/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
