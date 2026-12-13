@@ -67,7 +67,6 @@ export async function checkTieredContract(ownedFeedIds: string[]): Promise<void>
       const asOf = new Date(instant)
       try {
         await updateRssFeedTiming(recentFetched.id, new Date(asOf.getTime() - 8 * DAY_MS))
-        // no-mistakes-disable-next-line query-reached-per-item: six fixed rollover instants each verify the bounded full-lane dispatch contract.
         const aged = (await readDispatchPages(asOf)).find(feed => feed.id === recentFetched.id)
         assert.ok(aged, `aged owned feed must be selected at ${instant}`)
         assert.equal(aged.crawl_tier, expectedTier.crawl_tier)
@@ -75,7 +74,6 @@ export async function checkTieredContract(ownedFeedIds: string[]): Promise<void>
         const cutoff = asOf.getTime() - getTierSlaMs(expectedTier.crawl_tier as RssFeedCrawlTier)
         for (const delta of [-1, 0, 1] as const) {
           await updateRssFeedTiming(recentFetched.id, new Date(cutoff + delta))
-          // no-mistakes-disable-next-line query-reached-per-item: three fixed SLA boundary probes per rollover re-read the bounded raw dispatch pages.
           const found = (await readDispatchPages(asOf)).find(feed => feed.id === recentFetched.id)
           const expectedPriorityGroup =
             delta <= 0 ? 1 : expectedTier.crawl_tier === 1 ? undefined : 2
