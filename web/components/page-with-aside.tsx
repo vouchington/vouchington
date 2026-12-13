@@ -36,8 +36,14 @@ export function PageWithAside({
   return (
     <>
       {asideContent && <AsideDrawer showFooter={showFooter}>{asideContent}</AsideDrawer>}
+      {/* Reserve the desktop column and gap while HTML streams. Once the aside arrives,
+          its own width and margin handle both the open and collapsed states. */}
       <ContentContainer
-        className={asideContent ? 'flex flex-col lg:flex-row' : undefined}
+        className={
+          asideContent
+            ? 'flex flex-col lg:flex-row lg:[&:not(:has(>aside))]:pr-[calc(334px+1rem)]'
+            : undefined
+        }
         data-pw='page-content-wrapper'
       >
         <div className={asideContent ? 'min-w-0 flex-1' : 'min-w-0'}>{children}</div>
