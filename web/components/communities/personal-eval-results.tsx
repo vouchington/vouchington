@@ -35,3 +35,15 @@ export function PersonalEvalResults({ runs }: { runs: PersonalOptions['runs'] })
     </section>
   )
 }
+
+export function SuitePreview({ preview }: { preview: string | null }) {
+  return (
+    <p
+      className='whitespace-pre-wrap wrap-anywhere'
+      lang=''
+      dir='auto'
+    >
+      {preview}
+    </p>
+  )
+}

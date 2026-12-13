@@ -43,14 +43,15 @@ export function personalEvals(slug: string) {
         provider,
         api_key: key,
       }),
-    remove: (id: string) =>
-      clientApi.delete(
-        `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals/${encodeURIComponent(id)}`,
-      ),
+    remove: removeEvalKey,
     run: (set: string, key: string) =>
       clientApi.post<{ id: string }>(
         `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals`,
         { set_id: set, key_id: key },
       ),
   }
+}
+
+export function removeEvalKey(id: string) {
+  return clientApi.delete(`/api/v1/my/eval-provider-keys/${encodeURIComponent(id)}`)
 }

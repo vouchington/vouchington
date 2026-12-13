@@ -6,7 +6,7 @@ post_type: article
 
 # Privacy Policy
 
-**Effective Date:** October 25, 2026
+**Effective Date:** December 13, 2026
 **Company:** Voucha, Inc.
 **Contact:** team@voucha.ai
 

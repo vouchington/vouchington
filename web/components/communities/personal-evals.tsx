@@ -1,6 +1,6 @@
 'use client'
 
-import { PersonalEvalResults } from './personal-eval-results'
+import { PersonalEvalResults, SuitePreview } from './personal-eval-results'
 import onError, { onSuccess } from '@/lib/on-error'
 import { ApiError, isExpectedApiError } from '@vouchington/api-client'
 import { useState, useTransition } from 'react'
@@ -145,7 +145,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
                 </Button>
                 {options.sets.map(set => (
                   <div key={set.id}>
-                    <p className='whitespace-pre-wrap wrap-anywhere'>{set.preview}</p>
+                    <SuitePreview preview={set.preview} />
                     {model !== set.production && (
                       <p>
                         {t('extracted.communities.personalEvals.warning', {
@@ -191,9 +191,9 @@ export function PersonalEvals({ slug }: { slug: string }) {
           </div>
         </>
       )}
-      <output>{notice}</output>
+      {notice && <p>{notice}</p>}
       {runId && <p>{t('extracted.communities.personalEvals.runId', { id: runId })}</p>}
-      {readError && <p role='alert'>{readError}</p>}
+      {readError && <p>{readError}</p>}
       {options && <PersonalEvalResults runs={options.runs} />}
     </section>
   )

@@ -232,7 +232,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/my/posts/saved", selectorId: "web.route.9aa9912e9e2e5a40.5296508644c4d43d", hasMembership: true },
   { pattern: "/my/posts/subscribed", selectorId: "web.route.d5e4d24e7b78d169.5296508644c4d43d", hasMembership: true },
   { pattern: "/my/preferences", selectorId: "web.route.f44d113bfa57d745.c45a46cca759c82c", hasMembership: true },
-  { pattern: "/my/privacy", selectorId: "web.route.a6af832d5382257f.5f98e04268965c65", hasMembership: true },
+  { pattern: "/my/privacy", selectorId: "web.route.a6af832d5382257f.461358e8df6acc4a", hasMembership: true },
   { pattern: "/my/profile", selectorId: "web.route.75a006ed4add77d6.2e133860d157b0e2", hasMembership: true },
   { pattern: "/my/referral-links", selectorId: "web.route.87165a3762a381f0.de5c34c8863c1375", hasMembership: true },
   { pattern: "/my/referrals", selectorId: "web.route.ba8e3d824aad3491.b7a7ad25afdfd5a1", hasMembership: true },

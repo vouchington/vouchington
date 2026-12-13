@@ -14,3 +14,9 @@ export const getMyApiKeys = cache(
       searchParams: { after: options?.after, limit: options?.limit },
     }),
 )
+
+export const getMyEvalKeys = cache(async () =>
+  serverApi.get<{ results: { id: string; provider: string; last_four: string }[] }>(
+    '/api/v1/my/eval-provider-keys',
+  ),
+)

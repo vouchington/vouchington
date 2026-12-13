@@ -109,13 +109,17 @@ describe('Personal evals', () => {
   it('keeps the queued confirmation when refreshing results fails', async () => {
     render(<PersonalEvals slug='books' />)
     await click('Personal eval keys')
-    expect(await screen.findByText('Mentions dogs · A cat')).toBeVisible()
+    const preview = await screen.findByText('Mentions dogs · A cat')
+    expect(preview).toHaveAttribute('lang', '')
+    expect(preview).toHaveAttribute('dir', 'auto')
     expect(screen.getByText(/2 passed/)).toBeVisible()
     get.mockRejectedValueOnce(new Error('offline'))
     await click('Run suite aaaaaaaaaaaa')
     expect(await screen.findByText('Eval queued.')).toBeVisible()
     expect(screen.getByText('Run job-id')).toBeVisible()
-    expect(screen.getByRole('alert')).toBeVisible()
+    expect(screen.getByText(/Couldn’t refresh/)).toBeVisible()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
     expect(post).toHaveBeenCalledTimes(1)
   })
   it('reports a failed write without confirming or reloading', async () => {
@@ -131,7 +135,22 @@ describe('Personal evals', () => {
     expect(JSON.stringify(reports)).not.toContain('sensitive')
     expect(get).toHaveBeenCalledTimes(1)
   })
-  it('never displays raw credential or page errors', async () => {
+  it('clears a rejected credential and keeps it out of notices and reports', async () => {
+    put.mockRejectedValueOnce(new Error('test-credential'))
+    render(<PersonalEvals slug='books' />)
+    await click('Personal eval keys')
+    const input = await screen.findByLabelText('API key')
+    await waitFor(() => expect(input).toBeEnabled())
+    fireEvent.change(input, { target: { value: 'test-credential' } })
+    await click('Save key')
+    expect(await screen.findByText(/Couldn’t complete/)).toBeVisible()
+    expect(input).toHaveValue('')
+    expect(screen.queryByText(/test-credential/)).toBeNull()
+    expect(vi.mocked(captureException).mock.calls[0]?.[0]).toMatchObject({
+      message: 'Personal eval action failed',
+    })
+  })
+  it('never displays raw page errors', async () => {
     get.mockRejectedValueOnce(new Error('sensitive'))
     render(<PersonalEvals slug='books' />)
     await click('Personal eval keys')

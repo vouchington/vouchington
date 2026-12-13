@@ -32,6 +32,6 @@ describe('personal eval client', () => {
     await api.run('suite', 'credential')
     expect(post).toHaveBeenCalledWith(path, { set_id: 'suite', key_id: 'credential' })
     await api.remove('credential')
-    expect(remove).toHaveBeenCalledWith(`${path}/credential`)
+    expect(remove).toHaveBeenCalledWith('/api/v1/my/eval-provider-keys/credential')
   })
 })
