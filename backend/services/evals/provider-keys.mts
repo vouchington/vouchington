@@ -1,6 +1,7 @@
 import { encryptSecret, decryptSecret } from '@modules/token-secrets'
 import { checkpointEvalJob, type EvalJob } from './job-store.mts'
-import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
+import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { getEvalConfig } from './config.mts'
 
@@ -82,42 +83,42 @@ export async function savePersonalKey(
   return { id: identity.id, provider, last_four: key.slice(-4) }
 }
 
-// Rotation is lazy. A concurrent replacement or deletion must never be undone.
+// Rewrap at dispatch. The conditional write conflicts with replacement or removal
+// and commits with the submission checkpoint, before any provider IO.
 export async function resolvePersonalKey(
   currentUserId: string,
   id: string,
   provider: PersonalProvider,
-  query: QueryExecutor = write,
+  job?: EvalJob,
 ) {
   enabled()
-  // lock-reason: prevents: key revocation between resolution and the submission fence; writer: removePersonalKey and savePersonalKey.
-  const { rows } = await query<Stored>(
-    `/* resolvePersonalKey */
+  return conflictOnSerializationFailure(async () => {
+    await using query = await beginTransaction({ serializable: true })
+    const { rows } = await query<Stored>(
+      `/* resolvePersonalKey */
  SELECT id,user_id,provider,ciphertext,kek_id FROM eval_provider_keys
- WHERE user_id=$1 AND id=$2 AND provider=$3 FOR UPDATE`,
-    [currentUserId, id, provider],
-  )
-  const row = rows[0]
-  assert(row, 403, 'Eval key unavailable')
-  const key = decryptSecret(row.ciphertext.toString(), context(row))
-  const next = seal(row, key)
-  if (next.kek_id !== row.kek_id) {
-    await query(
+ WHERE user_id=$1 AND id=$2 AND provider=$3`,
+      [currentUserId, id, provider],
+    )
+    const row = rows[0]
+    assert(row, 403, 'Eval key unavailable')
+    const key = decryptSecret(row.ciphertext.toString(), context(row))
+    const next = seal(row, key)
+    const updated = await query(
       `/* rotatePersonalKey */ UPDATE eval_provider_keys SET ciphertext=$1,kek_id=$2
  WHERE id=$3 AND user_id=$4 AND kek_id=$5`,
       [next.ciphertext, next.kek_id, id, currentUserId, row.kek_id],
     )
-  }
-  return key
+    assert(updated.rowCount, 409, 'Eval key unavailable')
+    if (job) {
+      job.progress.phase = 'submitting'
+      if (!(await checkpointEvalJob(job, 600, query))) return undefined
+    }
+    await query.commit()
+    return key
+  })
 }
 
-// Serialize the submission decision with replacement and removal. Never hold a
-// database lock over the provider request.
-export async function claimPersonalCall(job: EvalJob, id: string, provider: PersonalProvider) {
-  await using query = await beginTransaction()
-  const key = await resolvePersonalKey(job.requested_by_id, id, provider, query)
-  job.progress.phase = 'submitting'
-  if (!(await checkpointEvalJob(job, 600, query))) return undefined
-  await query.commit()
-  return key
+export function claimPersonalCall(job: EvalJob, id: string, provider: PersonalProvider) {
+  return resolvePersonalKey(job.requested_by_id, id, provider, job)
 }
