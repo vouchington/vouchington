@@ -1,5 +1,6 @@
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
-import { setCommunityPinnedPosts } from '../../../mcp/community-moderation-update-pinned-posts.mts'
+import { callRejectedMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
+import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import { getPinnedPostIds } from '@services/communities/publications/pinned'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -13,6 +14,10 @@ import {
 import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
 import { approvePublication } from '@services/communities/publications/moderate'
 import type { PrivateUser } from '@services/users/types'
+
+function assertPinConflict(text: string) {
+  expect(JSON.parse(text)).toMatchObject({ error: { status: 409, code: 'CONFLICT' } })
+}
 
 describe('Community Pinned Posts Routes', () => {
   let owner: PrivateUser
@@ -104,13 +109,23 @@ describe('Community Pinned Posts Routes', () => {
           },
         )
         try {
-          const result =
-            surface === 'REST'
-              ? await request.put(path).send({ post_ids })
-              : await setCommunityPinnedPosts(owner, { community: community.slug, post_ids }).catch(
-                  (err: unknown) => err,
-                )
-          expect(result).toMatchObject({ status: 409 })
+          if (surface === 'REST') {
+            await request.put(path).send({ post_ids }).expect(409)
+          } else {
+            const moderator = await createTestPlusMcpCaller()
+            await insertTestCommunityMember({
+              communityId: community.id,
+              userId: moderator.id,
+              role: 'moderator',
+            })
+            const text = await callRejectedMcpTool(
+              moderator,
+              'update_community_moderation',
+              optionArgs('set_pinned_posts', { community: community.slug, post_ids }),
+              ['community-moderation:read', 'community-moderation:write'],
+            )
+            assertPinConflict(text)
+          }
         } finally {
           restore()
         }
