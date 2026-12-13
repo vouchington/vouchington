@@ -151,14 +151,22 @@ export async function getHouseholdMemberships(
   assert(firstRow, 500, 'Invalid household membership page')
   assert(firstRow.household_exists === true, 404, 'Household not found')
   assert(firstRow.can_view === true, 404, 'Household not found')
+  return membershipPage(rows, cursorScope, options.limit)
+}
+
+export function membershipPage(
+  rows: HouseholdMembershipPageSqlRow[],
+  cursorScope: string,
+  limit: number,
+) {
   assert(
     rows.every(row => row.id === null || isAuthorizedHouseholdMembershipCursorRow(row)),
     500,
     'Invalid household membership row',
   )
   const membershipRows = rows.filter(isAuthorizedHouseholdMembershipCursorRow)
-  const hasNextPage = membershipRows.length > options.limit
-  const cursorRows = membershipRows.slice(0, options.limit)
+  const hasNextPage = membershipRows.length > limit
+  const cursorRows = membershipRows.slice(0, limit)
   const results = cursorRows.map(
     ({ cursor_updated_at: _, household_exists: __, can_view: ___, ...membership }) => membership,
   )
@@ -179,6 +187,6 @@ function getHouseholdCursorScope(currentUserId: string, access: string): string 
   return `households:${currentUserId}:access=${access}:updated_at-desc,id-desc`
 }
 
-function getHouseholdMembershipCursorScope(householdId: string): string {
+export function getHouseholdMembershipCursorScope(householdId: string): string {
   return `household-memberships:${householdId}:updated_at-desc,id-desc`
 }

@@ -80,9 +80,9 @@ settings page does not satisfy the route.
   successful list response confirms that no owned household exists. Starting a new list request
   disables creation until that request succeeds; a failed initial load or refresh never enables it.
 - Member-only households use an independent `access=member` cursor traversal. Memberships also
-  paginate independently per household. One failed section does not hide successful sections, and
-  retry reloads only the failed section. Stale list and membership responses must not replace newer
-  state.
+  paginate independently per household. A failed preview batch fails that list page and retry
+  reloads the page. A missing preview or failed membership continuation affects only its own
+  section and retries independently. Stale list and membership responses must not replace newer state.
 - Member identity displays as `@username`, or exactly `Household member` when no username exists.
   Internal UUIDs and UUID prefixes are never rendered. Relationships render only when nonblank.
   A stored relationship is limited by the household membership contract.

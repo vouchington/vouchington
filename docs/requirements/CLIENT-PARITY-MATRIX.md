@@ -711,6 +711,9 @@ producer lands first.
 
 ## Household membership create
 
+Web reads `membership_pages` from `GET /api/v1/households?access=member` for shared household
+previews and continues each membership cursor independently. Swift and .NET adoption is pending.
+
 `POST /api/v1/households/:id/memberships` returns the same membership object as one result of
 `GET /api/v1/households/:id/memberships`, including the individual's user id and username.
 `PATCH /api/v1/households/:id` is gone. Web does not call either route; its membership type already
