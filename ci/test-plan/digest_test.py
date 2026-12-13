@@ -84,8 +84,8 @@ class DigestTest(unittest.TestCase):
     @patch("digest.urlopen")
     def test_quota_boundary_resumes_inside_a_timestamp(self, urlopen):
         start = datetime.fromisoformat("2026-12-12T00:00:00Z")
-        end = start + 2 * digest.DAY
-        tied = "2026-12-13T01:00:00Z"
+        end = start + 6 * digest.DAY
+        tied = "2026-12-12T12:00:00Z"
         github = digest.GitHub("owner/repo", "token", "https://api.github.com")
         response = urlopen.return_value.__enter__.return_value
         response.headers = {"X-RateLimit-Remaining": str(digest.REQUEST_RESERVE + 2)}
@@ -105,9 +105,10 @@ class DigestTest(unittest.TestCase):
 
         response.headers["X-RateLimit-Remaining"] = str(digest.REQUEST_RESERVE + 1)
         with archive("test-plan-digest.jsonl", checkpoint) as previous, BytesIO() as second:
-            digest.collect(github, previous, end, second)
+            next_day = end + digest.DAY
+            digest.collect(github, previous, next_day.replace(hour=2), second)
             header, *records = map(json.loads, second.getvalue().splitlines())
-        self.assertEqual(header, {"start": start.isoformat(), "end": end.isoformat()})
+        self.assertEqual(header, {"start": start.isoformat(), "end": next_day.isoformat()})
         self.assertEqual([record["artifactId"] for record in records], [1, 2, 3])
         self.assertEqual([call.args[0] for call in github.download.call_args_list], [1, 2, 3])
 

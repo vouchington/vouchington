@@ -16,7 +16,7 @@ DIGEST_NAME = "test-plan-digest"
 DAY = timedelta(days=1)
 PAGE_SIZE = 100
 REQUEST_RESERVE = 10
-# Six catch-up days plus today at 620 reports per day need 44 pages. Leave room for growth.
+# Seven days of retained reports at 620 per day need 44 pages. Leave room for growth.
 MAX_PAGES = 64
 REPORT_LIMIT = 2 * 1024 * 1024
 DIGEST_LIMIT = 256 * 1024 * 1024
@@ -107,7 +107,8 @@ def write_line(output, value):
         raise ValueError("combined digest exceeds the size limit")
 
 
-def collect(github, previous, end, output):
+def collect(github, previous, now, output):
+    end = now.replace(hour=0, minute=0, second=0, microsecond=0)
     start = end - DAY
     history_cutoff = end - 42 * DAY
     fetch_start = start
@@ -123,7 +124,8 @@ def collect(github, previous, end, output):
         after_id = header.get("afterId", 0)
         if fetch_start > end:
             raise ValueError("previous digest ends after the requested period")
-        if fetch_start < end - 6 * DAY:
+        # Partial checkpoints can fall between midnights. Reports expire after seven days.
+        if fetch_start <= now - 7 * DAY:
             raise ValueError("previous digest is too old to recover all missing reports")
         start = max(history_cutoff, datetime.fromisoformat(header["start"]))
 
@@ -173,13 +175,12 @@ def main():
     github = GitHub(
         os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"], os.environ["GITHUB_API_URL"]
     )
-    midnight = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     previous = previous_digest(
         github, os.environ["GITHUB_REF_NAME"], int(os.environ["GITHUB_RUN_ID"])
     )
     with args.output.open("wb") as output:
         try:
-            collect(github, previous, midnight, output)
+            collect(github, previous, datetime.now(timezone.utc), output)
         finally:
             if previous is not None:
                 previous.close()
