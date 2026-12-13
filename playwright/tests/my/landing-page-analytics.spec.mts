@@ -1,4 +1,4 @@
-import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
@@ -21,7 +21,7 @@ test.describe('Landing Page Analytics', () => {
     await expect(page).toHaveURL(/\/login/)
   })
 
-  test('records a landing page visit and link click and shows them on the analytics dashboard', async ({
+  test('accepts visits and clicks but keeps the dashboard empty with Athena off', async ({
     page,
     context,
   }) => {
@@ -73,18 +73,7 @@ test.describe('Landing Page Analytics', () => {
     // ast-grep-ignore: playwright-no-mid-test-navigation -- owner analytics page has no UI link from the public visitor landing page
     await navigateTo(page, `/my/landing-page/${slug}/analytics`)
 
-    const itemRow = page.getByRole('row').filter({ hasText: linkLabel })
-    await expect
-      .poll(async () => {
-        if ((await itemRow.count()) === 0) {
-          await reloadPage(page)
-        }
-        return itemRow.count()
-      })
-      .toBe(1)
-
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Analytics')
-    await expect(itemRow).toBeVisible()
-    await expect(itemRow.getByRole('cell').last()).toHaveText('1')
+    await expect(page.getByText('Unique Visitors (30 days)')).toBeVisible()
+    await expect(page.getByRole('row').filter({ hasText: linkLabel })).toHaveCount(0)
   })
 })

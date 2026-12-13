@@ -150,7 +150,11 @@ describe('computeLandingPageAnalytics', () => {
     aws.getExecution.mockResolvedValue({
       QueryExecution: { Status: { State: 'FAILED', StateChangeReason: 'boom' } },
     })
-    await expect(refreshLandingPageAnalytics(landingPageId)).rejects.toThrow(/FAILED: boom/)
+    await expect(refreshLandingPageAnalytics(landingPageId)).rejects.toMatchObject({
+      name: 'AthenaQueryError',
+      state: 'FAILED',
+      reason: 'boom',
+    })
     await expect(readCachedLandingPageAnalytics(landingPageId)).resolves.toBeNull()
   })
 })

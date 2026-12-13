@@ -25,7 +25,6 @@ describe('image runtime smoke assertions', () => {
     await using root = await mkdtempDisposable(join(tmpdir(), 'image-runtime-smoke-'))
     const libraryDirectory = join(root.path, 'lib')
     mkdirSync(libraryDirectory)
-    writeFileSync(join(libraryDirectory, 'libduckdb.so'), '')
     if (scenario === 'extra IO shared library') {
       writeFileSync(join(libraryDirectory, 'unexpected.so'), '')
     }

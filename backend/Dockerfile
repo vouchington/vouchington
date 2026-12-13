@@ -135,11 +135,9 @@ ENV TMPDIR=/tmp
 
 WORKDIR /app/backend
 
-COPY --link --from=builder --chown=65532:65532 /out/lib/libduckdb.so /app/backend/lib/
 COPY --link --from=builder --chown=65532:65532 /app/localization/catalog.sqlite /app/localization/catalog.sqlite
 COPY --link --from=builder --chown=65532:65532 /out/api /app/backend/api
 
-ENV LD_LIBRARY_PATH=/app/backend/lib
 ENV LOCALIZATION_SQLITE_PATH=/app/localization/catalog.sqlite
 
 # Expose default port
@@ -253,11 +251,9 @@ ENV TMPDIR=/tmp
 WORKDIR /app/backend
 
 COPY --from=worker-io-cli /worker-io-cli/ /
-COPY --link --from=builder --chown=65532:65532 /out/lib/libduckdb.so /app/backend/lib/
 COPY --link --from=builder --chown=65532:65532 /app/localization/catalog.sqlite /app/localization/catalog.sqlite
 COPY --link --from=builder --chown=65532:65532 /out/worker-io /app/backend/worker-io
 
-ENV LD_LIBRARY_PATH=/app/backend/lib
 ENV LOCALIZATION_SQLITE_PATH=/app/localization/catalog.sqlite
 
 ENTRYPOINT ["/app/backend/worker-io"]

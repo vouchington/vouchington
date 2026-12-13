@@ -1,8 +1,6 @@
 # Analytics Pipeline
 
-Local-first analytics: application code emits typed events, a backend selected at call time
-(disabled, local JSONL, or Firehose to S3 Tables) buffers and writes them, and local files are
-queried with DuckDB. Only the local backend is queryable through `query()`.
+Application code emits typed events to local JSONL files or Firehose for S3 Tables. Emission can also be disabled. Tests read local files directly. Landing-page dashboards read cached Athena results computed by a worker. With `athena_enabled` off, dashboards return ready zeros in every environment.
 
 Scheduled PostgreSQL maintenance must start from captured telemetry, not source-code guessing; when
 the operational tables are absent or empty there is no actionable signal and the run stops.

@@ -21,13 +21,8 @@ vi.mock<typeof import('@modules/aws/athena')>(
 // A setup file already loaded the analytics package against the real Athena module; reload it so
 // it binds to the mock above.
 vi.resetModules()
-const {
-  AthenaQueryError,
-  AthenaQueryTimeoutError,
-  convertAthenaValue,
-  queryAthena,
-  toAthenaParameter,
-} = await import('./athena-query.mts')
+const { AthenaQueryTimeoutError, convertAthenaValue, queryAthena, toAthenaParameter } =
+  await import('./athena-query.mts')
 
 const FAST = { initialPollMs: 1, maxPollMs: 2 }
 
@@ -132,11 +127,19 @@ describe('queryAthena', () => {
     aws.getExecution.mockResolvedValue({
       QueryExecution: { Status: { State: 'FAILED', StateChangeReason: 'SYNTAX_ERROR' } },
     })
-    await expect(queryAthena('bad', [], FAST)).rejects.toThrow(/FAILED: SYNTAX_ERROR/)
+    await expect(queryAthena('bad', [], FAST)).rejects.toMatchObject({
+      name: 'AthenaQueryError',
+      state: 'FAILED',
+      reason: 'SYNTAX_ERROR',
+    })
     expect(aws.stop).not.toHaveBeenCalled()
 
     aws.getExecution.mockResolvedValue({ QueryExecution: { Status: { State: 'CANCELLED' } } })
-    await expect(queryAthena('bad', [], FAST)).rejects.toBeInstanceOf(AthenaQueryError)
+    await expect(queryAthena('bad', [], FAST)).rejects.toMatchObject({
+      name: 'AthenaQueryError',
+      state: 'CANCELLED',
+      reason: undefined,
+    })
   })
 
   it('stops the query and throws a timeout error when the deadline passes', async () => {

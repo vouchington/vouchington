@@ -65,6 +65,12 @@ export const Computing: Story = {
         analytics={{
           ...analytics,
           status: 'pending',
+          conversion_funnel: {
+            total_signups: 0,
+            total_visits: 0,
+            total_clicks: 0,
+            visit_to_click_rate: 0,
+          },
           computed_at: null,
           total_visits: 0,
           total_clicks: 0,

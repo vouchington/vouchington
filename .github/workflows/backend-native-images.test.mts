@@ -36,8 +36,6 @@ describe('backend native image validation', () => {
 
   it.each([
     'pnpm-lock.yaml',
-    'backend/data-stores/analytics/package.json',
-    'backend/modules/utils/duckdb-image-smoke.mts',
     'backend/modules/utils/image-smoke.mts',
     'backend/entrypoints/api/executable.mts',
     'backend/entrypoints/worker-cpu/executable.mts',
@@ -56,7 +54,7 @@ describe('backend native image validation', () => {
     { fail: false, status: 0, targets: ['api', 'worker-cpu', 'worker-io'] },
     { fail: true, status: 7, targets: ['api', 'worker-cpu'] },
   ])(
-    'runs shipping entrypoints offline and propagates query failure=%s',
+    'runs shipping entrypoints offline and propagates smoke failure=%s',
     ({ fail, status, targets }) => {
       const root = mkdtempSync(join(tmpdir(), 'native-image-probe-'))
       const calls = join(root, 'calls')

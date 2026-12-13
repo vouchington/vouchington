@@ -1,17 +1,16 @@
 import assert from 'http-assert'
-import onError from '@modules/on-error'
+import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { isUUID } from '@modules/utils'
 import { enqueueComputeLandingPageAnalytics } from '@queues/background/enqueues/landing-page-analytics'
 import { readCachedLandingPageAnalytics } from './cache.mts'
 import { emptyLandingPageAnalytics } from './empty-analytics.mts'
-import { getLocalLandingPageAnalyticsByPageId } from './local-analytics.mts'
 import { isLandingPageAnalyticsAthenaEnabled } from './config.mts'
 import type { LandingPageAnalyticsResult } from './types.mts'
 
 /**
  * Reads a page's cached analytics. Athena is slow, so a miss never waits: it enqueues the worker
  * job (one in flight per page) and returns the zero-valued shape marked `pending` for the client
- * to poll. With the Athena path off it keeps the previous local read (empty on deployed tasks).
+ * to poll. With Athena disabled, every environment returns ready zeros.
  */
 export async function getLandingPageAnalyticsByPageId(
   landingPageId: string,
@@ -20,7 +19,7 @@ export async function getLandingPageAnalyticsByPageId(
 
   if (!isLandingPageAnalyticsAthenaEnabled()) {
     return {
-      ...(await getLocalLandingPageAnalyticsByPageId(landingPageId)),
+      ...emptyLandingPageAnalytics(),
       status: 'ready',
       computed_at: null,
     }
@@ -33,6 +32,6 @@ export async function getLandingPageAnalyticsByPageId(
   }
 
   // A failed admission leaves the page pending; the next poll enqueues again.
-  await Promise.resolve(enqueueComputeLandingPageAnalytics(landingPageId)).catch(onError)
+  await awaitReportedEnqueueAdmission(() => enqueueComputeLandingPageAnalytics(landingPageId))
   return { ...emptyLandingPageAnalytics(), status: 'pending', computed_at: null }
 }

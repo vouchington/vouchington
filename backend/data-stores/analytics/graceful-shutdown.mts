@@ -1,6 +1,5 @@
 import { flush as flushLocal } from './backend-local.mts'
 import { flush as flushFirehose } from './backend-firehose.mts'
-import { closeConnection } from './query.mts'
 import onError from '@modules/on-error'
 import { addGracefulShutdownCallback } from '@data-stores/graceful-shutdown'
 import { parseAnalyticsBackend } from './config.mts'
@@ -10,7 +9,6 @@ export async function onGracefulShutdown(): Promise<void> {
   const backend = parseAnalyticsBackend(process.env.ANALYTICS_BACKEND ?? 'disabled')
   if (backend === 'local') {
     await flushLocal().catch(onError)
-    await closeConnection().catch(onError)
     return
   }
 

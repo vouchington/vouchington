@@ -13,12 +13,6 @@ ignores:
   - 'backend/test-helpers/**'
   - 'playwright/helpers/**'
   # Package self-tests that directly verify the data-store modules themselves:
-  # Directly tests @data-stores/analytics/query SQL execution, invalid-SQL handling, and DuckDB view evolution.
-  - 'backend/data-stores/analytics/query.test.mts'
-  # Directly tests the @data-stores/analytics query() helper and DuckDB views.
-  - 'backend/data-stores/analytics/__tests__/analytics.part-2.test.mts'
-  # Directly tests @data-stores/analytics queue event DuckDB views via query().
-  - 'backend/data-stores/analytics/queue.test.mts'
   # Directly tests runAllMigrations against backend connection termination and pool recovery.
   - 'backend/data-stores/psql/migrate.test.mts'
   # Directly tests the exported surface of ./index.mts and ./transactions.mts (no SQL).
@@ -58,22 +52,14 @@ rule:
         - regex: 'from\s+[''"](?:\.\.?/)+[^''"]*data-stores/psql(?:/(?:index|clients|setup|transactions|migrate)(?:\.mts)?)?[''"]'
         - not:
             regex: '^(?:import|export)\s+type\b'
-    # Package or relative imports or re-exports of @data-stores/analytics/query
-    - all:
-        - any:
-            - kind: import_statement
-            - kind: export_statement
-        - regex: 'from\s+[''"](?:@data-stores/analytics/query|(?:\.\.?/)+[^''"]*data-stores/analytics/query)(?:\.mts)?[''"]'
-        - not:
-            regex: '^(?:import|export)\s+type\b'
-    # Package-internal relative imports or re-exports of psql/analytics query, transaction, or migration exports.
+    # Package-internal relative imports or re-exports of psql query, transaction, or migration exports.
     # Graceful-shutdown-only teardown imports do not execute SQL; @data-stores/graceful-shutdown
     # requires a signal argument, so psql schema tests keep importing onGracefulShutdown here.
     - all:
         - any:
             - kind: import_statement
             - kind: export_statement
-        - regex: '^(?:import|export)\s*(?:\{[^}]*\b(?:read|write|query|beginTransaction|beginBoundedTransaction|createPool|runAllMigrations|refreshMaterializedView)\b[^}]*\}|\*(?:\s+as\s+[A-Za-z_$][\w$]*)?)\s*from\s+[''"](?:\.\.?/)+(?:index|clients|setup|transactions|migrate|query)(?:\.mts)?[''"]'
+        - regex: '^(?:import|export)\s*(?:\{[^}]*\b(?:read|write|query|beginTransaction|beginBoundedTransaction|createPool|runAllMigrations|refreshMaterializedView)\b[^}]*\}|\*(?:\s+as\s+[A-Za-z_$][\w$]*)?)\s*from\s+[''"](?:\.\.?/)+(?:index|clients|setup|transactions|migrate)(?:\.mts)?[''"]'
         - not:
             regex: '^(?:import|export)\s+type\b'
         - not:
@@ -88,11 +74,11 @@ rule:
         - regex: 'from\s+[''"]sql-template-strings[''"]'
         - not:
             regex: '^(?:import|export)\s+type\b'
-    # Dynamic import() or require() of psql, analytics/query, relative data-store clients, or sql-template-strings (single/double/template quotes or concatenation)
+    # Dynamic import() or require() of psql, relative data-store clients, or sql-template-strings (single/double/template quotes or concatenation)
     - all:
         - kind: call_expression
         - any:
-            - regex: '^(?:require|import)\s*\(\s*[''"`](?:@data-stores/psql(?:/(?:index|clients|setup|transactions|migrate)(?:\.mts)?)?|(?:\.\.?/)+[^''"`]*data-stores/psql(?:/(?:index|clients|setup|transactions|migrate)(?:\.mts)?)?|@data-stores/analytics/query(?:\.mts)?|(?:\.\.?/)+[^''"`]*data-stores/analytics/query(?:\.mts)?|(?:\.\.?/)+(?:clients|setup|transactions|migrate|query)(?:\.mts)?|sql-template-strings)[''"`]\s*\)$'
+            - regex: '^(?:require|import)\s*\(\s*[''"`](?:@data-stores/psql(?:/(?:index|clients|setup|transactions|migrate)(?:\.mts)?)?|(?:\.\.?/)+[^''"`]*data-stores/psql(?:/(?:index|clients|setup|transactions|migrate)(?:\.mts)?)?|(?:\.\.?/)+(?:clients|setup|transactions|migrate)(?:\.mts)?|sql-template-strings)[''"`]\s*\)$'
             - all:
                 - regex: '^(?:require|import)\s*\('
                 - has:
@@ -100,7 +86,7 @@ rule:
                     has:
                       nthChild: 1
                       kind: binary_expression
-                      regex: '(?:@data-stores/psql|data-stores/psql|@data-stores/analytics/query|data-stores/analytics/query|sql-template-strings)'
+                      regex: '(?:@data-stores/psql|data-stores/psql|sql-template-strings)'
     - pattern: 'sql`$$$`'
     # Raw SQL string, template literal (including interpolated prefix), or concatenated string passed as first argument to a query-like call (including multi-level receivers)
     - all:
@@ -201,9 +187,6 @@ examples:
   - code: "export { read } from '@data-stores/psql'"
     isValid: false
     file: 'backend/services/auth/auth.test.mts'
-  - code: "export { query } from '@data-stores/analytics/query'"
-    isValid: false
-    file: 'backend/services/analytics/ai.test.mts'
   - code: "export { write } from '../../../backend/data-stores/psql/clients.mts'"
     isValid: false
     file: 'playwright/tests/communities/detail.spec.mts'
@@ -216,19 +199,10 @@ examples:
   - code: "const sql = await import('sql-template-strings')"
     isValid: false
     file: 'backend/data-stores/psql/index.test.mts'
-  - code: "import { query } from '@data-stores/analytics/query'"
-    isValid: false
-    file: 'backend/services/analytics/ai.test.mts'
-  - code: "const analytics = await import('@data-stores/analytics/query')"
-    isValid: false
-    file: 'backend/services/analytics/ai.test.mts'
   - code: "import { flush } from '@data-stores/analytics/backend-local'"
     isValid: true
     file: 'backend/services/analytics/ai.test.mts'
   - code: "import { query } from '../query.mts'"
-    isValid: false
-    file: 'backend/data-stores/analytics/__tests__/example.test.mts'
-  - code: "import { flush } from '../backend-local.mts'"
     isValid: true
     file: 'backend/data-stores/analytics/__tests__/example.test.mts'
   - code: "import { beginTransaction } from '../setup.mts'"
@@ -261,9 +235,6 @@ examples:
   - code: "const db = require('../../../backend/data-stores/psql/clients.mts')"
     isValid: false
     file: 'playwright/tests/communities/detail.spec.mts'
-  - code: "const analytics = await import('../../../backend/data-stores/analytics/query.mts')"
-    isValid: false
-    file: 'backend/services/analytics/ai.test.mts'
   - code: "const db = await import('../clients.mts')"
     isValid: false
     file: 'backend/data-stores/psql/__tests__/schema-example.test.mts'

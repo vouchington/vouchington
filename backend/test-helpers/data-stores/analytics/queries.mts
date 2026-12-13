@@ -1,52 +1,70 @@
-import { query } from '@data-stores/analytics/query'
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { getAnalyticsLocalDir } from '@data-stores/analytics/backend-local'
+import type { AnalyticsTableName } from '@data-stores/analytics/tables'
 
-// Drops the cached DuckDB connection so the next query rebuilds its views under the current
-// ANALYTICS_LOCAL_DIR; tests in shared-registry projects call it after switching analytics dirs.
-export { closeConnection } from '@data-stores/analytics/query'
+export async function readAnalyticsRows<
+  Row extends Record<string, unknown> = Record<string, unknown>,
+>(table: AnalyticsTableName, filters: Record<string, unknown>): Promise<Row[]> {
+  const directory = join(getAnalyticsLocalDir(), table)
+  let files: string[]
+  try {
+    files = await readdir(directory)
+  } catch (err) {
+    if (err instanceof Error && 'code' in err && err.code === 'ENOENT') return []
+    throw err
+  }
+  const entries = Object.entries(filters)
+  const rows: Row[] = []
+  for (const file of files.toSorted()) {
+    if (!file.endsWith('.jsonl')) continue
+    const contents = await readFile(join(directory, file), 'utf8')
+    for (const line of contents.split('\n')) {
+      if (!line) continue
+      const row: Row = JSON.parse(line)
+      if (entries.every(([key, value]) => row[key] === value)) rows.push(row)
+    }
+  }
+  return rows
+}
 
 export function queryTestAnalyticsAiCallsByKindAndModel(
   kind: string,
   model: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM ai_calls WHERE kind = $1 AND model = $2', [kind, model])
+  return readAnalyticsRows('ai_calls', { kind, model })
 }
 
 export function queryTestAnalyticsAiCallsByKindAndReason(
   kind: string,
   reason: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM ai_calls WHERE kind = $1 AND reason = $2', [kind, reason])
+  return readAnalyticsRows('ai_calls', { kind, reason })
 }
 
 export function queryTestAnalyticsApiUsageByUserId(
   userId: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM api_usage WHERE user_id = $1', [userId])
+  return readAnalyticsRows('api_usage', { user_id: userId })
 }
 
 export function queryTestAnalyticsAuthSessions(
   deviceId: string,
   sessionId: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM auth_sessions WHERE device_id = $1 AND session_id = $2', [
-    deviceId,
-    sessionId,
-  ])
+  return readAnalyticsRows('auth_sessions', { device_id: deviceId, session_id: sessionId })
 }
 
 export function queryTestAnalyticsCrawlerRequestsByDomain(
   domain: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM crawler_requests WHERE domain = $1', [domain])
+  return readAnalyticsRows('crawler_requests', { domain })
 }
 
 export function queryTestAnalyticsCrawlerRequestsByDomainAndType<
   Row extends Record<string, unknown> = Record<string, unknown>,
 >(domain: string, crawlerType: string): Promise<Row[]> {
-  return query<Row>('SELECT * FROM crawler_requests WHERE domain = $1 AND crawler_type = $2', [
-    domain,
-    crawlerType,
-  ])
+  return readAnalyticsRows('crawler_requests', { domain, crawler_type: crawlerType })
 }
 
 export function queryTestAnalyticsCrawlerRequestsByDomainTypeAndStatus(
@@ -54,58 +72,50 @@ export function queryTestAnalyticsCrawlerRequestsByDomainTypeAndStatus(
   crawlerType: string,
   statusCode: number,
 ): Promise<Record<string, unknown>[]> {
-  return query(
-    'SELECT * FROM crawler_requests WHERE domain = $1 AND crawler_type = $2 AND status_code = $3',
-    [domain, crawlerType, statusCode],
-  )
+  return readAnalyticsRows('crawler_requests', {
+    domain,
+    crawler_type: crawlerType,
+    status_code: statusCode,
+  })
 }
 
 export function queryTestAnalyticsCrawlerRequestsByDomainAndEventType(
   domain: string,
   eventType: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM crawler_requests WHERE domain = $1 AND event_type = $2', [
-    domain,
-    eventType,
-  ])
+  return readAnalyticsRows('crawler_requests', { domain, event_type: eventType })
 }
 
 export function queryTestAnalyticsVoteDrift(
   entityTable: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM pg_vote_drift WHERE entity_table = $1', [entityTable])
+  return readAnalyticsRows('pg_vote_drift', { entity_table: entityTable })
 }
 
 export function queryTestAnalyticsMcpToolCallsByRequestEventId(
   requestEventId: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM mcp_tool_call WHERE request_event_id = $1', [requestEventId])
+  return readAnalyticsRows('mcp_tool_call', { request_event_id: requestEventId })
 }
 
 export function queryTestAnalyticsMcpToolCallsByUserId(
   userId: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM mcp_tool_call WHERE user_id = $1', [userId])
+  return readAnalyticsRows('mcp_tool_call', { user_id: userId })
 }
 
 export function queryTestAnalyticsWebClicks(
   pageKind: string,
   targetId: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM web_click WHERE page_kind = $1 AND target_id = $2', [
-    pageKind,
-    targetId,
-  ])
+  return readAnalyticsRows('web_click', { page_kind: pageKind, target_id: targetId })
 }
 
 export function queryTestAnalyticsWebPageViewsByKindAndPage(
   pageKind: string,
   pageId: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM web_page_view WHERE page_kind = $1 AND page_id = $2', [
-    pageKind,
-    pageId,
-  ])
+  return readAnalyticsRows('web_page_view', { page_kind: pageKind, page_id: pageId })
 }
 
 export function queryTestAnalyticsWebPageViewsByKindPageAndSession(
@@ -113,16 +123,17 @@ export function queryTestAnalyticsWebPageViewsByKindPageAndSession(
   pageId: string,
   sessionId: string,
 ): Promise<Record<string, unknown>[]> {
-  return query(
-    'SELECT * FROM web_page_view WHERE page_kind = $1 AND page_id = $2 AND session_id = $3',
-    [pageKind, pageId, sessionId],
-  )
+  return readAnalyticsRows('web_page_view', {
+    page_kind: pageKind,
+    page_id: pageId,
+    session_id: sessionId,
+  })
 }
 
 export function queryTestAnalyticsPgQueryTimingByAnnotation(
   annotation: string,
 ): Promise<Record<string, unknown>[]> {
-  return query('SELECT * FROM pg_query_timing WHERE annotation = $1', [annotation])
+  return readAnalyticsRows('pg_query_timing', { annotation })
 }
 
 export function queryTestAnalyticsPgQueryTimingByAnnotationRowCountAndPool(
@@ -130,8 +141,5 @@ export function queryTestAnalyticsPgQueryTimingByAnnotationRowCountAndPool(
   rowCount: number,
   pool: string,
 ): Promise<Record<string, unknown>[]> {
-  return query(
-    'SELECT * FROM pg_query_timing WHERE annotation = $1 AND row_count = $2 AND pool = $3',
-    [annotation, rowCount, pool],
-  )
+  return readAnalyticsRows('pg_query_timing', { annotation, row_count: rowCount, pool })
 }

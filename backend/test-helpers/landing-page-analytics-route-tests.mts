@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { flush } from '@data-stores/analytics/backend-local'
-import { query } from '@data-stores/analytics/query'
+import { readAnalyticsRows } from './data-stores/analytics/queries.mts'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { withTrustedLowScoreRequest } from '@voucha/test-helpers/trusted-low-score-request'
 import { createTestUserDirect, createTestLandingPage } from '@voucha/test-helpers'
@@ -127,9 +127,11 @@ export function registerLandingPageAnalyticsTests(options: {
     await flush()
 
     const recordedId = options.privacyId === 'item' ? itemId : landingPageId
-    const rows = await query(
-      `SELECT * FROM ${options.privacyTable} WHERE page_kind = 'landing_page' AND ${options.privacyColumn} = '${recordedId}' AND session_id = '${session.sid}'`,
-    )
+    const rows = await readAnalyticsRows(options.privacyTable, {
+      page_kind: 'landing_page',
+      [options.privacyColumn]: recordedId,
+      session_id: session.sid,
+    })
     expect(rows).toHaveLength(0)
   })
 

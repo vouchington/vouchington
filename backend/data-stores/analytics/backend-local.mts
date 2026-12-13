@@ -4,8 +4,11 @@ import {
   type JsonlPartitionWriter,
 } from '@vouchington/server-utils/jsonl-partition-writer'
 import onError from '@modules/on-error'
-import { getAnalyticsLocalDir } from './query-files.mts'
 import type { AnalyticsTableName, AnalyticsTableRegistry } from './tables.mts'
+
+export function getAnalyticsLocalDir(): string {
+  return process.env.ANALYTICS_LOCAL_DIR ?? './tmp/analytics'
+}
 
 interface BufferedAnalyticsRecord {
   table: AnalyticsTableName

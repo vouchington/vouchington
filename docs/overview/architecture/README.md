@@ -11,7 +11,7 @@ System design, pipelines, and application-layer patterns for Voucha.
 | [Caching Strategy](./caching-strategy.md)                                               | 3-tier caching architecture (CloudFront, CF Worker, Valkey)                                       |
 | [Rate Limiting](./rate-limiting.md)                                                     | 3-layer rate limiting: edge IP, per-endpoint, and user-aware trust tier                           |
 | [CAPTCHA & Bot Protection](./captcha.md)                                                | Turnstile (hard gate) + reCAPTCHA Enterprise (invisible score) matrix                             |
-| [Analytics Pipeline](./analytics-pipeline.md)                                           | Local JSONL + DuckDB analytics                                                                    |
+| [Analytics Pipeline](./analytics-pipeline.md)                                           | Local JSONL events and Athena analytics                                                           |
 | [Content Rendering](./content-rendering.md)                                             | Post rendering rules, image proxying, mention parsing                                             |
 | [HTML & Markdown Rendering Passes](./html-markdown-rendering-passes.md)                 | Multi-pass rendering pipeline for safe HTML and Markdown output                                   |
 | [AI Platform](./ai-platform.md)                                                         | Shared classifier identity, execution, failure rules, provider boundaries and measurement         |
