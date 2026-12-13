@@ -25,24 +25,6 @@ async function upgradeConsentVersion(
   version: string,
 ): Promise<void> {
   await query(sql`/* ensureConsentVersion */
-    SELECT version FROM user_consents
-    WHERE user_id = ${userId}
-      AND consent_type = ${consentType}
-      AND revoked_at IS NULL
-      AND version <> ${version}
-    LIMIT 1
-    FOR UPDATE
-  `)
-  await replaceActiveConsentVersion(query, userId, consentType, version)
-}
-
-async function replaceActiveConsentVersion(
-  query: QueryExecutor,
-  userId: string,
-  consentType: ConsentType,
-  version: string,
-): Promise<void> {
-  await query(sql`/* ensureConsentVersion */
     UPDATE user_consents
     SET revoked_at = CURRENT_TIMESTAMP
     WHERE user_id = ${userId}

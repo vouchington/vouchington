@@ -127,11 +127,6 @@
       "category": "for-update"
     },
     {
-      "key": "13254c8681ad4d90c8be21e5380cb4dc#1",
-      "file": "backend/services/notifications-push/push-intents.mts",
-      "category": "for-update"
-    },
-    {
       "key": "1352255cfdb0f1fb69e66ca01fc1a3eb#1",
       "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
       "category": "skip-locked"
@@ -420,11 +415,6 @@
       "key": "4148e76e9fca11f07a037eb71b186b13#1",
       "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "41c7603b4ec1a9abd9cda152e3abc400#1",
-      "file": "backend/services/bluesky-follows/followee-receipt-cleanup.mts",
-      "category": "for-update"
     },
     {
       "key": "4202fa3da9106491719f4e9dc6b8d1ee#1",
@@ -1197,11 +1187,6 @@
       "category": "for-update"
     },
     {
-      "key": "d11d49048ae6ca90c16ae452f6440151#1",
-      "file": "backend/services/user-consents/create.mts",
-      "category": "for-update"
-    },
-    {
       "key": "d11fa3df031d3e2841f7c39eaaba8258#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"
@@ -1384,11 +1369,6 @@
     {
       "key": "ea3b5f49354fc81344121232191a1297#1",
       "file": "backend/services/copyright-notices/submissions.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "eaae52e30739850eafff203248a3bd06#1",
-      "file": "backend/services/user-referral-program-links/children.mts",
       "category": "for-update"
     },
     {
