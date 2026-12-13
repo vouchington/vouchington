@@ -6,7 +6,7 @@ import type { Topic } from '@/types/topics'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface NewsPreferencesFormProps {
-  publisherTypes: Topic[]
+  publisherTypes: (Pick<Topic, 'id' | 'slug' | 'name'> & { isMuted: boolean })[]
 }
 
 export function NewsPreferencesForm({ publisherTypes }: NewsPreferencesFormProps) {
@@ -30,6 +30,7 @@ export function NewsPreferencesForm({ publisherTypes }: NewsPreferencesFormProps
                 entityType='topic'
                 entityId={topic.id}
                 preset='mute'
+                initialActive={topic.isMuted}
                 aria-label={t('extracted.my.newsPreferencesForm.muteName_f252a4cc', {
                   name: topic.name,
                 })}

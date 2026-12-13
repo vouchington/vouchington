@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { NewsPreferencesForm } from '@/components/my/news-preferences-form'
-import type { Topic } from '@/types/topics'
 
 const meta = {
   title: 'Shared/NewsPreferencesForm',
@@ -10,25 +9,9 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const makeType = (id: string, name: string, slug: string): Topic =>
-  ({
-    __entity_type: 'topic',
-    id,
-    name,
-    slug,
-    markdown: '',
-    aliases: [],
-    topic_type: 'mainstream-media',
-    created_at: '2024-01-01T00:00:00.000Z',
-    logo_image_id: null,
-    hero_image_id: null,
-    rewards_program_id: null,
-    referral_program_id: null,
-    created_by: { id: 'u1' },
-    updated_by: { id: 'u1' },
-  }) as unknown as Topic
+const makeType = (id: string, name: string, slug: string) => ({ id, name, slug, isMuted: false })
 
-const publisherTypes: Topic[] = [
+const publisherTypes = [
   makeType('t1', 'Mainstream Media', 'mainstream-media'),
   makeType('t2', 'Corporate Media', 'corporate-media'),
   makeType('t3', 'Blog', 'blog'),

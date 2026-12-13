@@ -23,7 +23,15 @@ export default async function NewsPreferencesPage() {
   )
   const publisherTypes = PUBLISHER_TYPE_SLUGS.flatMap(slug => {
     const topic = publisherTypesBySlug.get(slug)
-    return topic ? [topic] : []
+    if (!topic) return []
+    return [
+      {
+        id: topic.id,
+        slug: topic.slug,
+        name: topic.name,
+        isMuted: publisherTypesResponse.bookmarks?.[topic.id]?.mute === true,
+      },
+    ]
   })
 
   return (

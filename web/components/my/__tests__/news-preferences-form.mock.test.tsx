@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { NewsPreferencesForm } from '../news-preferences-form'
-import type { Topic } from '@/types/topics'
+import type { ComponentProps } from 'react'
 
 const mockEntityBookmarkButton = vi.hoisted(() => vi.fn<VitestLooseMock>())
 
@@ -13,24 +13,14 @@ vi.mock(
     }) as unknown as typeof import('@/components/shared/entity-bookmark-button'),
 )
 
-const makePublisherType = (overrides: Partial<Topic> = {}): Topic =>
-  ({
-    __entity_type: 'topic',
-    id: 'topic-1',
-    name: 'Mainstream Media',
-    slug: 'mainstream-media',
-    markdown: '',
-    aliases: [],
-    topic_type: 'mainstream-media',
-    created_at: '2024-01-01T00:00:00.000Z',
-    logo_image_id: null,
-    hero_image_id: null,
-    rewards_program_id: null,
-    referral_program_id: null,
-    created_by: { id: 'user-1' },
-    updated_by: { id: 'user-1' },
-    ...overrides,
-  }) as unknown as Topic
+type PublisherType = ComponentProps<typeof NewsPreferencesForm>['publisherTypes'][number]
+const makePublisherType = (overrides: Partial<PublisherType> = {}): PublisherType => ({
+  id: 'topic-1',
+  name: 'Mainstream Media',
+  slug: 'mainstream-media',
+  isMuted: false,
+  ...overrides,
+})
 
 describe('NewsPreferencesForm', () => {
   beforeEach(() => {

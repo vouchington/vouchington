@@ -206,6 +206,8 @@ describe('TopicList', () => {
   it('accumulates topics from the next page when loadMore is triggered', async () => {
     const page1 = makePage('topic-1', 'Chase Sapphire Reserve', true, 'cursor1')
     const page2 = makePage('topic-2', 'World of Hyatt', false, null)
+    page1.bookmarks = { 'topic-1': { follow: true } }
+    page2.bookmarks = {}
     vi.mocked(getPaginatedPage).mockResolvedValueOnce(page2)
 
     render(
@@ -218,6 +220,8 @@ describe('TopicList', () => {
 
     expect(screen.getByText('Chase Sapphire Reserve')).toBeInTheDocument()
     expect(screen.queryByText('World of Hyatt')).toBeNull()
+    expect(capturedCardProps.at(-1)?.isFollowing).toBe(true)
+    expect(capturedCardProps.at(-1)?.isMuted).toBe(false)
 
     const loadMore = mockReceiveLoadMore.mock.calls.at(-1)![0] as () => Promise<void>
     await act(async () => {
@@ -226,6 +230,8 @@ describe('TopicList', () => {
 
     expect(screen.getByText('Chase Sapphire Reserve')).toBeInTheDocument()
     expect(screen.getByText('World of Hyatt')).toBeInTheDocument()
+    expect(capturedCardProps.at(-1)?.isFollowing).toBe(false)
+    expect(capturedCardProps.at(-1)?.isMuted).toBe(false)
   })
 
   it('resets accumulated pages when initialData changes (filter/sort update)', async () => {
