@@ -181,15 +181,33 @@ describe('findUncoveredOverflows', () => {
 })
 
 describe('findStaleSampleBaseline', () => {
-  const observed = {
-    sample_overflow_rows: { topics: 42_000 },
-  } as unknown as ExplainResult
-
-  it('accepts a baseline whose tables are all still over the limit', () => {
-    expect(findStaleSampleBaseline([observed], { topics: 42_000 })).toEqual([])
+  it('checks all tables on full runs, including those shared across every shard', () => {
+    expect(findStaleSampleBaseline([], [])).toContain('posts')
   })
 
-  it('lists a baseline table no capture read over the limit', () => {
-    expect(findStaleSampleBaseline([observed], { topics: 42_000, urls: 34_000 })).toEqual(['urls'])
+  it('accepts an overflow seen in either capture', () => {
+    const observed = {
+      ...capturedGuidPlan('example', {}),
+      sample_overflow_rows: { copyright_notices: 42_000 },
+    }
+    expect(findStaleSampleBaseline([observed], [], ['copyright-recovery'])).toEqual([])
+    expect(findStaleSampleBaseline([], [observed], ['copyright-recovery'])).toEqual([])
+  })
+
+  it('checks only tables with every contributor completed', () => {
+    expect(findStaleSampleBaseline([], [], ['copyright-recovery'])).toEqual(['copyright_notices'])
+    expect(findStaleSampleBaseline([], [], ['copyright-recovery', 'posts-moderation'])).toContain(
+      'agent_moderations',
+    )
+  })
+
+  it('skips reading captures when no table is covered', () => {
+    const unread: ExplainResult[] = []
+    Object.defineProperty(unread, 0, {
+      get() {
+        throw new Error('Unexpected capture read')
+      },
+    })
+    expect(findStaleSampleBaseline(unread, unread, ['hn-scale'])).toEqual([])
   })
 })

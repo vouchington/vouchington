@@ -1,5 +1,6 @@
 import type { ExplainResult } from '@vouchington/explain-plan'
-import { OVERSIZED_GATED_TABLES } from './statistics-sample-guard-data.mts'
+import type { ExplainShard } from './explain-shards.mts'
+import { OVERSIZED_GATED_TABLES, SAMPLE_CONTRIBUTORS } from './statistics-sample-guard-data.mts'
 
 /**
  * ANALYZE samples 300 * statistics target rows per table. Past that the statistics are a random
@@ -59,29 +60,37 @@ export function findUncoveredOverflows(
 
 export type ResultWithOverflows = ExplainResult & { sample_overflow_rows?: Record<string, number> }
 
-/**
- * Baseline tables no capture read over the limit, so each is out of every gate or back under the
- * limit. Runs over the merged results of every shard, like the sequential scan baseline.
- */
+// mergeShardResults validates every selected shard's manifest before analysis.
+// Full runs check the entire baseline independently of the contributor lists.
 export function findStaleSampleBaseline(
-  results: readonly ExplainResult[],
-  baseline: SampleBaseline = OVERSIZED_GATED_TABLES,
+  results: readonly ResultWithOverflows[],
+  repeatedResults: readonly ResultWithOverflows[],
+  partialShards?: readonly ExplainShard[],
 ): string[] {
-  const observed = new Set(
-    results.flatMap(result =>
-      Object.keys((result as ResultWithOverflows).sample_overflow_rows ?? {}),
-    ),
-  )
-  return Object.keys(baseline)
-    .filter(relation => !observed.has(relation))
-    .toSorted()
+  const candidates =
+    partialShards === undefined
+      ? Object.keys(OVERSIZED_GATED_TABLES)
+      : Object.entries(SAMPLE_CONTRIBUTORS)
+          .filter(([, shards]) => shards.every(shard => partialShards.includes(shard)))
+          .map(([table]) => table)
+  if (candidates.length === 0) return []
+
+  const stale = new Set(candidates)
+  for (const capture of [results, repeatedResults]) {
+    for (const result of capture) {
+      for (const table of Object.keys(result.sample_overflow_rows ?? {})) stale.delete(table)
+      if (stale.size === 0) return []
+    }
+  }
+  return [...stale].toSorted()
 }
 
 export function assertNoStaleSampleBaseline(
   results: readonly ExplainResult[],
-  baseline: SampleBaseline = OVERSIZED_GATED_TABLES,
+  repeatedResults: readonly ExplainResult[],
+  partialShards?: readonly ExplainShard[],
 ): void {
-  const stale = findStaleSampleBaseline(results, baseline)
+  const stale = findStaleSampleBaseline(results, repeatedResults, partialShards)
   if (stale.length > 0)
     throw new Error(
       `OVERSIZED_GATED_TABLES lists tables no gated read exceeds the ANALYZE sample with: ` +
