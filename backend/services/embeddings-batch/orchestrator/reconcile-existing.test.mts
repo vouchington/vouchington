@@ -43,7 +43,7 @@ describe('copyExistingEmbeddings', () => {
     ).resolves.toEqual({ updatedIds: [], scannedCount: 0, nextCursor: null })
   })
 
-  it('advances one dirty candidate at a time across misses, deletion, batch locks, and row locks', async () => {
+  it('advances one dirty candidate at a time across misses, deletion, and active batches', async () => {
     const user = await createTestUserDirect()
     const suffix = randomUUID().slice(0, 8)
     const makeTopic = (name: string) =>
@@ -55,16 +55,15 @@ describe('copyExistingEmbeddings', () => {
     const miss = await makeTopic('Miss')
     const deleted = await makeTopic('Deleted')
     const batchLocked = await makeTopic('BatchLocked')
-    const rowLocked = await makeTopic('RowLocked')
     const reusable = await makeTopic('Reusable')
-    const hashes = [miss, deleted, batchLocked, rowLocked, reusable].map(() => randomBytes(32))
+    const hashes = [miss, deleted, batchLocked, reusable].map(() => randomBytes(32))
     await Promise.all(
-      [miss, deleted, batchLocked, rowLocked, reusable].map((id, index) =>
+      [miss, deleted, batchLocked, reusable].map((id, index) =>
         setTopicEmbeddingContentSha256(id, hashes[index]!),
       ),
     )
     await insertTestEmbeddings(
-      [deleted, batchLocked, rowLocked, reusable].map((_, index) => ({
+      [deleted, batchLocked, reusable].map((_, index) => ({
         content_sha256: hashes[index + 1]!,
         embedding: makeRandomEmbedding(),
       })),
@@ -72,14 +71,12 @@ describe('copyExistingEmbeddings', () => {
     await setTopicDeletedForEmbeddingTest(deleted)
     await createTestBatch({ entityIds: [batchLocked], jobType: 'topics' })
 
-    await using transaction = await beginTransaction()
-    await lockTopicEmbeddingRowForTest(transaction, rowLocked)
     const scope = 'embedding-reconciliation:topics:id-asc'
     const cursorBefore = (id: string) => {
       const before = decodeUuidCursor(encodeUuidCursorBefore(id), isSimpleCursor, 'Invalid cursor')
       return encodeScopedUuidCursor(before.id, scope)
     }
-    for (const id of [miss, deleted, batchLocked, rowLocked, reusable]) {
+    for (const id of [miss, deleted, batchLocked, reusable]) {
       const after = cursorBefore(id)
       const result = await copyExistingEmbeddings('topics', { after, limit: 1 })
       expect(result.scannedCount).toBe(1)
@@ -87,13 +84,6 @@ describe('copyExistingEmbeddings', () => {
       expect(decodeScopedUuidCursor(result.nextCursor!, scope, 'Invalid cursor').id).toBe(id)
       expect(result.updatedIds).toEqual(id === reusable ? [id] : [])
     }
-
-    await transaction.commit()
-    const retry = await copyExistingEmbeddings('topics', {
-      after: cursorBefore(rowLocked),
-      limit: 1,
-    })
-    expect(retry.updatedIds).toContain(rowLocked)
   })
 
   it('rejects a cursor from another entity and an empty cursor', async () => {
@@ -107,7 +97,7 @@ describe('copyExistingEmbeddings', () => {
     ).rejects.toThrow('Invalid embedding reconciliation cursor')
   })
 
-  it('skips locked rows while copying other cached embeddings', async () => {
+  it('copies each eligible embedding once across competing runs', async () => {
     const user = await createTestUserDirect()
     const suffix = randomUUID().slice(0, 8)
     const boundaryTopicId = await insertTestTopic({
@@ -144,18 +134,21 @@ describe('copyExistingEmbeddings', () => {
 
     await lockTopicEmbeddingRowForTest(query, lockedTopicId)
 
-    await expect(
-      copyExistingEmbeddings('topics', {
-        after: encodeScopedUuidCursor(boundaryTopicId, 'embedding-reconciliation:topics:id-asc'),
-      }),
-    ).resolves.toMatchObject({
-      updatedIds: expect.arrayContaining([copiedTopicId]),
-    })
-
+    const options = {
+      after: encodeScopedUuidCursor(boundaryTopicId, 'embedding-reconciliation:topics:id-asc'),
+      ids: [lockedTopicId, copiedTopicId],
+    }
+    const copies = Promise.all([
+      copyExistingEmbeddings('topics', options),
+      copyExistingEmbeddings('topics', options),
+    ])
     await query.commit()
-
+    expect((await copies).flatMap(page => page.updatedIds).toSorted()).toEqual(
+      [lockedTopicId, copiedTopicId].toSorted(),
+    )
     await expect(getTopicEmbeddingReference(lockedTopicId)).resolves.toMatchObject({
-      gemini_embedding_2_embedding_created_at: null,
+      gemini_embedding_2_content_sha256: lockedContentSha256,
+      gemini_embedding_2_embedding_created_at: expect.any(Date),
     })
     await expect(getTopicEmbeddingReference(copiedTopicId)).resolves.toMatchObject({
       gemini_embedding_2_content_sha256: copiedContentSha256,
@@ -163,7 +156,7 @@ describe('copyExistingEmbeddings', () => {
     })
   })
 
-  it('selects the table-specific lock clause before copying cached embeddings', async () => {
+  it('copies a matching cached embedding onto a topic', async () => {
     const user = await createTestUserDirect()
     const suffix = randomUUID().slice(0, 8)
     const boundaryTopicId = await insertTestTopic({
