@@ -136,16 +136,30 @@ async function removeSourceHackerNewsReferences(
     limit: number,
   ) {
     await query(
-      `/* removeCanonicalSourceHackerNewsReferences */
+      table === 'url_hacker_news_stories'
+        ? `/* removeCanonicalSourceHackerNewsReferences */
       WITH candidates AS (
         SELECT item.url_id, item.hacker_news_item_id
         FROM unnest($1::uuid[]) AS source(url_id)
         CROSS JOIN LATERAL (
-          SELECT url_id, hacker_news_item_id FROM ${table}
+          SELECT url_id, hacker_news_item_id FROM url_hacker_news_stories
           WHERE url_id = source.url_id ORDER BY hacker_news_item_id LIMIT $2
         ) AS item
       )
-      DELETE FROM ${table} AS removed
+      DELETE FROM url_hacker_news_stories AS removed
+      USING candidates
+      WHERE removed.url_id = candidates.url_id
+        AND removed.hacker_news_item_id = candidates.hacker_news_item_id`
+        : `/* removeCanonicalSourceHackerNewsReferences */
+      WITH candidates AS (
+        SELECT item.url_id, item.hacker_news_item_id
+        FROM unnest($1::uuid[]) AS source(url_id)
+        CROSS JOIN LATERAL (
+          SELECT url_id, hacker_news_item_id FROM url_hacker_news_comments
+          WHERE url_id = source.url_id ORDER BY hacker_news_item_id LIMIT $2
+        ) AS item
+      )
+      DELETE FROM url_hacker_news_comments AS removed
       USING candidates
       WHERE removed.url_id = candidates.url_id
         AND removed.hacker_news_item_id = candidates.hacker_news_item_id`,
