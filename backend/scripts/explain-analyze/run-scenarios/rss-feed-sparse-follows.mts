@@ -6,8 +6,9 @@ import { beginTransaction, read } from '@data-stores/psql'
 import { withSeedAnchorClock } from '../seed-clock.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { getRssFeedItemFeedIds } from '../run-services.mts'
-import { runAndCapture, seedUser } from '../run-support.mts'
+import { getExplainPlanCacheModes, runAndCapture, seedUser } from '../run-support.mts'
 import {
+  seedAliasOnlyRssMatch,
   seedUnmatchedRssAliases,
   RSS_FEED_SPARSE_SHARED_MATCH_COUNT,
   RSS_FEED_SPARSE_VOTED_ITEM_GUID,
@@ -126,6 +127,8 @@ export async function runRssFeedSparseFollowScenarios(): Promise<void> {
   const after = first.page_info.end_cursor
   if (!after) throw new Error('Missing first sparse match cursor')
   await using transaction = await beginTransaction()
+  const aliasOnlyId = firstIds[1]
+  if (!aliasOnlyId) throw new Error('Missing sparse match after the first cursor')
   await seedUnmatchedRssAliases(transaction)
   const scenarioId = 'rss-feed-item-feed-many-unmatched-aliases'
   registerScenarioContract(scenarioId, {
@@ -141,31 +144,38 @@ export async function runRssFeedSparseFollowScenarios(): Promise<void> {
     feed_alias_key_cap: 100,
   })
   try {
-    await runAndCapture(
-      scenarioId,
-      async () => {
-        const page = await getRssFeedItemFeedIds(
-          sparseViewer,
-          { limit: limit - 1, after },
-          new Date(),
-          {
-            query: transaction,
-          },
+    const assertOverflowPage = async (mode?: string) => {
+      const page = await getRssFeedItemFeedIds(
+        sparseViewer,
+        { limit: limit - 1, after },
+        new Date(),
+        {
+          query: transaction,
+        },
+      )
+      if (mode && page.results[0]?.id !== aliasOnlyId)
+        throw new Error(`Alias-only match missing after overflow in ${mode}`)
+      if (
+        page.results.length !== limit - 1 ||
+        page.results.some((item, index) => item.id !== firstIds[index + 1]) ||
+        !page.page_info.has_next_page ||
+        page.page_info.end_cursor !== cursor
+      )
+        throw new Error(
+          'Alias overflow must preserve the full ordered page and continuation cursor',
         )
-        if (
-          page.results.length !== limit - 1 ||
-          page.results.some((item, index) => item.id !== firstIds[index + 1]) ||
-          !page.page_info.has_next_page ||
-          page.page_info.end_cursor !== cursor
-        )
-          throw new Error(
-            'Unmatched aliases must preserve the full ordered page and continuation cursor',
-          )
-      },
-      undefined,
-      undefined,
-      { transaction },
-    )
+    }
+    await runAndCapture(scenarioId, assertOverflowPage, undefined, undefined, { transaction })
+
+    // Keep the 101-row probe measurement separate from forward alias eligibility reads.
+    await seedAliasOnlyRssMatch(transaction, aliasOnlyId)
+    for (const mode of getExplainPlanCacheModes()) {
+      await transaction(
+        "/* sparseAliasPlanMode */ SELECT set_config('plan_cache_mode', $1, true)",
+        [mode],
+      )
+      await withSeedAnchorClock(() => assertOverflowPage(mode))
+    }
   } finally {
     restore()
   }
