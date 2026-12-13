@@ -14,7 +14,8 @@ import { createTestUser } from './users.mts'
 
 export async function setup(custom = false, provider: 'openai' | 'anthropic' = 'anthropic') {
   onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
-  const { id } = await createTestUser({ administrator: true })
+  const admin = await createTestUser({ administrator: true })
+  const { id } = admin
   const { classifierId, postId } = await createClassifierFixture()
   const promptVersionId = await createEvalPrompt(classifierId, provider)
   const evalSetId = await createEvalSet(id, {
@@ -45,7 +46,7 @@ export async function setup(custom = false, provider: 'openai' | 'anthropic' = '
     })
     return { run, attempts: attempts.results }
   }
-  return { id, postId, caseId, request, history, classifierId }
+  return { admin, id, postId, caseId, request, history, classifierId }
 }
 
 export function response(provider: 'openai' | 'anthropic' = 'anthropic') {

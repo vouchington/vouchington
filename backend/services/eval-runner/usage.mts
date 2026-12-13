@@ -62,8 +62,13 @@ export async function saveRunnerAttempt(job: EvalJob, input: AttemptInput, recor
       usage,
       receivedAt: new Date().toISOString(),
     }
-    if (!(await checkpointEvalJob(job, 600))) return
-    await flushUsage(job, record)
+    // Deletion or a newer claim fences progress, not an already incurred charge.
+    // Even if the checkpoint fails, try the idempotent ledger before leaving.
+    try {
+      if (!(await checkpointEvalJob(job, 600))) return
+    } finally {
+      await flushUsage(job, record)
+    }
   }
   return attempt
 }

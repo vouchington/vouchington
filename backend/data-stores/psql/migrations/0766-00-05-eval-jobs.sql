@@ -22,4 +22,4 @@ COMMENT ON COLUMN eval_jobs.requested_by_id IS 'Actor reauthorized before provid
 COMMENT ON COLUMN eval_jobs.due_at IS 'Next reconciliation time or expiry of the active worker claim.';
 COMMENT ON COLUMN eval_jobs.revision IS 'Fences stale workers after a new claim.';
 COMMENT ON COLUMN eval_jobs.progress IS 'Case and prompt references, remote receipts and partial observations. Never contains credentials.';
-COMMENT ON COLUMN eval_jobs.has_pending_receipts IS 'Outstanding batch requests at the last progress checkpoint. Protects receipts from expiry.';
+COMMENT ON COLUMN eval_jobs.has_pending_receipts IS 'Outstanding batch requests or unposted synchronous usage at the last progress checkpoint. Protects receipts from expiry.';

@@ -30,7 +30,10 @@ export type EvalJob = {
 }
 
 export function hasPendingReceipts(progress: Progress) {
-  return Object.values(progress.pending ?? {}).some(entries => entries.length > 0)
+  return (
+    Boolean(progress.pendingUsage) ||
+    Object.values(progress.pending ?? {}).some(entries => entries.length > 0)
+  )
 }
 
 export async function saveEvalJob(actor: string, setId: string, progress: Progress) {
