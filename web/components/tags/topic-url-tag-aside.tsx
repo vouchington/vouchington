@@ -1,16 +1,15 @@
-import { getEntityRelations } from '@/lib/api/server'
+import { getTopicRelationPreview } from '@/lib/api/server'
 import { Card } from '@/components/ui/card'
 import { TagList } from './tag-list'
 import type { Topic } from '@/types/topics'
 import { topicTagsHref } from '@/lib/links/entity-href'
-import { TAG_ASIDE_SEARCH_PARAMS } from './tag-relation-configs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { ManageTagsDialog } from './manage-tags-dialog'
 
 interface TopicUrlTagAsideProps {
   topic: Topic
   isAuthenticated: boolean
-  predicate: string
+  predicate: 'landing_page' | 'terms_of_service'
   segment: string
   title: string
 }
@@ -23,9 +22,7 @@ export async function TopicUrlTagAside({
   title,
 }: TopicUrlTagAsideProps) {
   const t = await getTranslations()
-  const response = await getEntityRelations('topic', topic.id, predicate, 'url', {
-    searchParams: TAG_ASIDE_SEARCH_PARAMS,
-  })
+  const response = await getTopicRelationPreview(topic.id, predicate)
   const relations = response.results.flatMap(result => {
     const relation = response.entity_relations[result.id]
     return relation ? [relation] : []
@@ -57,6 +54,7 @@ export async function TopicUrlTagAside({
       {relations.length > 0 ? (
         <TagList
           relations={relations}
+          electionVotes={response.election_votes}
           objectType='url'
           showVoting={isAuthenticated}
           isAuthenticated={isAuthenticated}

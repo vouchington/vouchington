@@ -32,6 +32,7 @@ const PUBLIC_ROUTES: Readonly<Record<string, readonly string[]>> = {
     'GET /api/v1/topics/:idOrSlug/card',
     'GET /api/v1/topics/:idOrSlug/experience-summary',
     'GET /api/v1/topics/:idOrSlug/referral-program/validation-info',
+    'GET /api/v1/topics/:idOrSlug/relation-previews',
     'GET /api/v1/topics/:idOrSlug/retailer',
     'GET /api/v1/topics/:idOrSlug/retailer/countries',
     'GET /api/v1/topics/:idOrSlug/rewards-program',

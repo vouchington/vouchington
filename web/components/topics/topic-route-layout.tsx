@@ -54,27 +54,25 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
     topicType === 'fediverse_instance' ? getFediverseInstance(topic.id) : Promise.resolve(null),
     getCurrentUser(),
   ])
-  const membership =
-    topicType === 'rss_feed' && currentUser && !currentUser.roles.includes('administrator')
-      ? (await getMembership()).membership
-      : null
   if (topicType === 'fediverse_instance' && !fediverseInstanceData) {
     notFound()
   }
   const isAdmin = currentUser?.roles.includes('administrator') ?? false
   // Topic detail omits the entire map when the viewer has no bookmarks.
   const isFollowing = currentUser ? topicData.bookmarks?.[topic.id]?.follow === true : undefined
-  const [rssFeeds, hostnames, ownRssFeedResult] = await Promise.all([
+  const [rssFeeds, hostnames, ownRssFeedResult, membershipResult] = await Promise.all([
     getRssFeeds({
-      searchParams: { topic: topic.id, include_descendants: true, enabled: true },
+      searchParams: { topic: topic.id, include_descendants: true, enabled: true, limit: 1 },
     }),
     getHostnames({
-      searchParams: { topic: topic.id, include_descendants: true },
+      searchParams: { topic: topic.id, include_descendants: true, limit: 6 },
     }),
     topicType === 'rss_feed'
-      ? getRssFeeds({ searchParams: { topic: topic.id } })
+      ? getRssFeeds({ searchParams: { topic: topic.id, limit: 1 } })
       : Promise.resolve(null),
+    topicType === 'rss_feed' && currentUser && !isAdmin ? getMembership() : Promise.resolve(null),
   ])
+  const membership = membershipResult?.membership ?? null
   const firstRssFeed = rssFeeds.results[0] ?? null
   const ownRssFeed = ownRssFeedResult?.results[0] ?? firstRssFeed
   const topicDisplayName = getTopicDisplayName(topic, {

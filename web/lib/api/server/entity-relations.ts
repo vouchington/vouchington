@@ -25,3 +25,28 @@ export const getEntityRelations = cache(
     )
   },
 )
+
+type TopicRelationSection =
+  | 'category'
+  | 'related'
+  | 'faq'
+  | 'landing_page'
+  | 'terms_of_service'
+  | 'publisher_type'
+
+// One request per resolved topic in this render, shared by all the server asides.
+const getTopicRelationPreviews = cache((topicId: string) =>
+  serverApi.get<Partial<Record<TopicRelationSection, EntityRelationsResponse>>>(
+    `/api/v1/topics/${encodeURIComponent(topicId)}/relation-previews`,
+  ),
+)
+
+export async function getTopicRelationPreview(
+  topicId: string,
+  section: TopicRelationSection,
+): Promise<EntityRelationsResponse> {
+  const response = await getTopicRelationPreviews(topicId)
+  const page = response[section]
+  if (!page) throw new Error(`Missing topic relation preview for ${section}`)
+  return page
+}

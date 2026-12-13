@@ -97,7 +97,7 @@ async function loadEntityRelationRows(
   return rows as EntityRelationResult[]
 }
 
-function decorateRelations(
+export function decorateRelations(
   objectType: EntityRelationEntityType,
   relations: EntityRelationResult[],
 ): EntityRelationResult[] {

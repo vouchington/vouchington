@@ -1,8 +1,7 @@
-import { getEntityRelations } from '@/lib/api/server'
+import { getTopicRelationPreview } from '@/lib/api/server'
 import { topicApiId } from '@/lib/links/entity-href'
 import { getPublisherTypes } from '@/lib/api/server/topics'
 import type { Topic } from '@/types/topics'
-import { TAG_ASIDE_SEARCH_PARAMS } from './tag-relation-configs'
 import { TopicPublisherTypesAsideView } from './topic-publisher-types-aside-view'
 
 interface TopicPublisherTypesAsideProps {
@@ -25,9 +24,7 @@ export async function TopicPublisherTypesAside({
 }: TopicPublisherTypesAsideProps) {
   if (topic.topic_type !== 'rss_feed') return null
 
-  const response = await getEntityRelations('topic', topicApiId(topic), 'publisher_type', 'topic', {
-    searchParams: TAG_ASIDE_SEARCH_PARAMS,
-  })
+  const response = await getTopicRelationPreview(topicApiId(topic), 'publisher_type')
   const relations = response.results.flatMap(result => {
     const relation = response.entity_relations[result.id]
     return relation ? [relation] : []

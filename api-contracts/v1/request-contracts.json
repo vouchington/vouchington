@@ -47601,6 +47601,17 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/topics/:idOrSlug/relation-previews": {
+      "path": {
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
     "GET:/api/v1/topics/:idOrSlug/retailer": {
       "path": {
         "properties": {
@@ -53756,6 +53767,31 @@
         }
       },
       "required": ["experience_summary"],
+      "type": "object"
+    },
+    "GET:/api/v1/topics/:idOrSlug/relation-previews": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/components/schemas/Record_string_unknown"
+        },
+        "faq": {
+          "$ref": "#/components/schemas/Record_string_unknown"
+        },
+        "landing_page": {
+          "$ref": "#/components/schemas/Record_string_unknown"
+        },
+        "publisher_type": {
+          "$ref": "#/components/schemas/Record_string_unknown"
+        },
+        "related": {
+          "$ref": "#/components/schemas/Record_string_unknown"
+        },
+        "terms_of_service": {
+          "$ref": "#/components/schemas/Record_string_unknown"
+        }
+      },
+      "required": ["category", "faq", "landing_page", "related", "terms_of_service"],
       "type": "object"
     },
     "GET:/api/v1/topics/compare": {

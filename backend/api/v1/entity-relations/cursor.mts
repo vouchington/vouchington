@@ -87,3 +87,21 @@ export function withoutEntityRelationCursorMetadata(
   const { cursor_created_at: _, ...publicRelation } = relation
   return publicRelation
 }
+
+export function entityRelationCursorScope(
+  resolvedSubjectId: string,
+  parsed: ReturnType<typeof parseEntityRelationSearchInput>,
+): string {
+  const cursorScopeParts = [
+    'entity-relations',
+    parsed.entityType,
+    resolvedSubjectId,
+    parsed.predicate,
+    parsed.objectType,
+    parsed.options.sort,
+    parsed.options.minNetVoteScore ?? '',
+    parsed.options.positiveNetVoteScore ?? '',
+  ]
+  if (parsed.summary) cursorScopeParts.push('summary')
+  return cursorScopeParts.join(':')
+}

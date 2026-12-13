@@ -6,12 +6,14 @@ const { mockManageTagsDialog } = vi.hoisted(() => ({
   mockManageTagsDialog: vi.fn<VitestLooseMock>(),
 }))
 
-const { mockGetEntityRelations, mockTagList } = vi.hoisted(() => ({
-  mockGetEntityRelations: vi.fn<VitestLooseMock>(),
+const { mockGetTopicRelationPreview, mockTagList } = vi.hoisted(() => ({
+  mockGetTopicRelationPreview: vi.fn<VitestLooseMock>(),
   mockTagList: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(import('@/lib/api/server'), () => ({ getEntityRelations: mockGetEntityRelations }))
+vi.mock(import('@/lib/api/server'), () => ({
+  getTopicRelationPreview: mockGetTopicRelationPreview,
+}))
 vi.mock(
   import('../manage-tags-dialog'),
   () =>
@@ -50,29 +52,23 @@ const emptyResponse = { results: [], entity_relations: {} }
 
 describe('TopicCategoryTagsAside', () => {
   it('renders for non-source topics (categories are general, not source-gated)', async () => {
-    mockGetEntityRelations.mockResolvedValue(emptyResponse)
-    // Should still call getEntityRelations for a non-source topic
+    mockGetTopicRelationPreview.mockResolvedValue(emptyResponse)
+    // Should still call getTopicRelationPreview for a non-source topic
     await TopicCategoryTagsAside({
       topic: makeTopic({ topic_type: 'card' }),
       isAuthenticated: true,
     })
-    expect(mockGetEntityRelations).toHaveBeenCalledWith(
-      'topic',
-      'topic-uuid-1',
-      'category',
-      'topic',
-      { searchParams: { positiveNetVoteScore: true, sort: 'best' } },
-    )
+    expect(mockGetTopicRelationPreview).toHaveBeenCalledWith('topic-uuid-1', 'category')
   })
 
   it('renders nothing when no relations and not authenticated', async () => {
-    mockGetEntityRelations.mockResolvedValue(emptyResponse)
+    mockGetTopicRelationPreview.mockResolvedValue(emptyResponse)
     const result = await TopicCategoryTagsAside({ topic: makeTopic(), isAuthenticated: false })
     expect(result).toBeNull()
   })
 
   it('renders card when authenticated even with no relations', async () => {
-    mockGetEntityRelations.mockResolvedValue(emptyResponse)
+    mockGetTopicRelationPreview.mockResolvedValue(emptyResponse)
     const result = await TopicCategoryTagsAside({ topic: makeTopic(), isAuthenticated: true })
     render(result)
     expect(screen.getByText('Categories')).toBeInTheDocument()
@@ -80,15 +76,13 @@ describe('TopicCategoryTagsAside', () => {
     expect(screen.getByTestId('manage-tags-dialog')).toBeInTheDocument()
   })
 
-  it('passes topicApiId (UUID) to getEntityRelations, not slug', async () => {
-    mockGetEntityRelations.mockResolvedValue(emptyResponse)
+  it('passes topicApiId (UUID) to getTopicRelationPreview, not slug', async () => {
+    mockGetTopicRelationPreview.mockResolvedValue(emptyResponse)
     await TopicCategoryTagsAside({
       topic: makeTopic({ id: 'uuid-456', slug: 'my-slug' }),
       isAuthenticated: false,
     })
-    expect(mockGetEntityRelations).toHaveBeenCalledWith('topic', 'uuid-456', 'category', 'topic', {
-      searchParams: { positiveNetVoteScore: true, sort: 'best' },
-    })
+    expect(mockGetTopicRelationPreview).toHaveBeenCalledWith('uuid-456', 'category')
   })
 
   it('passes election_votes from response to TagList', async () => {
@@ -100,7 +94,7 @@ describe('TopicCategoryTagsAside', () => {
       object_data: { id: 'obj-1', name: 'Business', topic_type: 'topic', slug: 'business' },
     }
     const electionVotes: Record<string, EntityRelationVote> = { 'rel-1': { choice: 'confirm' } }
-    mockGetEntityRelations.mockResolvedValue({
+    mockGetTopicRelationPreview.mockResolvedValue({
       results: [{ id: 'rel-1' }],
       entity_relations: { 'rel-1': relation },
       election_votes: electionVotes,
@@ -114,7 +108,7 @@ describe('TopicCategoryTagsAside', () => {
   })
 
   it('wires the manage dialog to /tags/category for the topic', async () => {
-    mockGetEntityRelations.mockResolvedValue(emptyResponse)
+    mockGetTopicRelationPreview.mockResolvedValue(emptyResponse)
     const result = await TopicCategoryTagsAside({
       topic: makeTopic({ topic_type: 'rss_feed', slug: 'npr', id: 'topic-uuid-1' }),
       isAuthenticated: true,
