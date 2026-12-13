@@ -53,13 +53,13 @@ async function persistInheritedParentBlocks(query: TransactionQuery): Promise<vo
   // before removing feed coverage, while the child is visible to staff cleanup.
   await query(`/* syncDomainsWithDatabase:inheritedParentBlocks */
     WITH RECURSIVE changed_domains AS (
-      SELECT domain FROM tmp_domain_blacklist_added_domains
+      SELECT domain, false AS removing FROM tmp_domain_blacklist_added_domains
       UNION ALL
-      SELECT domain FROM tmp_domain_blacklist_removed_domains
-    ), parent_candidates(child_hostname, parent_hostname) AS (
-      SELECT domain, domain FROM changed_domains
+      SELECT domain, true AS removing FROM tmp_domain_blacklist_removed_domains
+    ), parent_candidates(child_hostname, parent_hostname, removing) AS (
+      SELECT domain, domain, removing FROM changed_domains
       UNION ALL
-      SELECT child_hostname, substring(parent_hostname FROM position('.' IN parent_hostname) + 1)
+      SELECT child_hostname, substring(parent_hostname FROM position('.' IN parent_hostname) + 1), removing
       FROM parent_candidates
       WHERE position('.' IN parent_hostname) > 0
     ), inherited_children AS (
@@ -73,8 +73,10 @@ async function persistInheritedParentBlocks(query: TransactionQuery): Promise<vo
       WHERE NOT EXISTS (
         SELECT 1 FROM url_hostname_blocks child_block
         WHERE child_block.url_hostname_id = child.id
-          AND child_block.lifted_at IS NULL
-          AND child_block.blocked_source NOT IN ('url_blocklist', 'email_blocklist')
+          AND child_block.domain_blocklist_source_id IS NULL
+          AND (child_block.lifted_at IS NULL
+            OR (candidate.removing AND child_block.lifted_by_id IS NOT NULL
+              AND child_block.lifted_at >= parent_block.created_at))
       )
     )
     INSERT INTO url_hostname_blocks (url_hostname_id, blocked_source)
