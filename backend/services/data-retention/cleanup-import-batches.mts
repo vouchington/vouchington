@@ -1,6 +1,7 @@
 import { beginTransaction } from '@data-stores/psql'
 import {
-  updateCursor,
+  importRetentionPosition,
+  resetImportRetentionCursor,
   type Cursor,
   type ImportFamily,
   type ImportRetentionOptions,
@@ -52,9 +53,24 @@ async function deleteCompletedImportPage(
     [family],
   )
   const cursor = cursorRows[0]!
-  const batchColumn = family === 'admin' ? 'admin_batch_id' : 'rss_batch_id'
   const batchTable = family === 'admin' ? 'admin_import_batches' : 'user_rss_feed_import_batches'
-  let batchId = cursor[batchColumn]
+  let batchId = family === 'admin' ? cursor.admin_batch_id : cursor.rss_batch_id
+
+  async function updateCursor(): Promise<void> {
+    await query(
+      family === 'admin'
+        ? `/* updateImportRetentionCursor */ UPDATE import_retention_cursors
+         SET admin_batch_id = $2, phase = $3::import_retention_phases,
+             cursor_row_id = $4, cursor_discovery_url_id = $5
+         WHERE family = $1::import_retention_families`
+        : `/* updateImportRetentionCursor */ UPDATE import_retention_cursors
+         SET rss_batch_id = $2, phase = $3::import_retention_phases,
+             cursor_row_id = $4, cursor_discovery_url_id = $5
+         WHERE family = $1::import_retention_families`,
+      [family, batchId, cursor.phase, cursor.cursor_row_id, cursor.cursor_discovery_url_id],
+    )
+  }
+
   // lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
   if (batchId) {
     const { rows } = await query<{ id: string }>(
@@ -79,10 +95,8 @@ async function deleteCompletedImportPage(
       await query.commit()
       return { deleted: 0, hasMore: false, continuation: null }
     }
-    cursor.phase = family === 'rss' ? 'discoveries' : 'rows'
-    cursor.cursor_row_id = null
-    cursor.cursor_discovery_url_id = null
-    await updateCursor(query, family, batchColumn, batchId, cursor)
+    resetImportRetentionCursor(family, cursor)
+    await updateCursor()
   }
   let deleted = 0
   if (cursor.phase === 'discoveries') {
@@ -161,11 +175,9 @@ async function deleteCompletedImportPage(
     )
     deleted = rowCount ?? 0
     if (deleted > 0) batchId = null
-    cursor.phase = family === 'rss' ? 'discoveries' : 'rows'
-    cursor.cursor_row_id = null
-    cursor.cursor_discovery_url_id = null
+    resetImportRetentionCursor(family, cursor)
   }
-  await updateCursor(query, family, batchColumn, batchId, cursor)
+  await updateCursor()
   let hasMore = batchId !== null
   if (!hasMore) {
     const { rows } = await query(
@@ -182,13 +194,6 @@ async function deleteCompletedImportPage(
   return {
     deleted,
     hasMore,
-    continuation: batchId
-      ? {
-          batchId,
-          phase: cursor.phase,
-          rowId: cursor.cursor_row_id,
-          discoveryUrlId: cursor.cursor_discovery_url_id,
-        }
-      : null,
+    continuation: batchId ? importRetentionPosition(batchId, cursor) : null,
   }
 }
