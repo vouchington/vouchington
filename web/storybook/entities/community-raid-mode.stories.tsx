@@ -65,11 +65,6 @@ const restrictionsData: CommunityRestrictionsResponseBody = {
   results: [{ __entity_type: 'community_restriction', id: restriction.id }],
   page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
   community_restrictions: { [restriction.id]: restriction },
-  raid_mode_suggestion: {
-    velocity_spike: true,
-    flag_count: 4,
-    latest_flagged_at: '2026-06-07T12:30:00.000Z',
-  },
 }
 
 const formState: RaidModeState = {
@@ -80,11 +75,11 @@ const formState: RaidModeState = {
   isSaving: false,
 }
 
-export const ActiveWithSuggestion: Story = {
+export const Active: Story = {
   render: () => (
     <EntityStoryFrame
       title='Raid Mode'
-      description='Temporary restrictions and velocity-spike suggestions on the community moderation page.'
+      description='Temporary restrictions on the community moderation page.'
     >
       <CommunityRaidModePanel
         community={community}

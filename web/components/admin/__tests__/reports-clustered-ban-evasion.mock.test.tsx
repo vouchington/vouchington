@@ -100,7 +100,6 @@ function makeResponse(): AdminClusteredModerationReportsResponse {
         indicators: {
           content_hash_duplicate: false,
           embeddings_similarity: false,
-          velocity_spike: false,
         },
         reports: [
           { ...makeSystemReport(), report_count_capped: false },

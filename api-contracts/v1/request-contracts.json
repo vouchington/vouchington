@@ -25565,12 +25565,9 @@
         },
         "embeddings_similarity": {
           "type": "boolean"
-        },
-        "velocity_spike": {
-          "type": "boolean"
         }
       },
-      "required": ["content_hash_duplicate", "embeddings_similarity", "velocity_spike"],
+      "required": ["content_hash_duplicate", "embeddings_similarity"],
       "type": "object"
     },
     "ModerationReportTargetContent": {
@@ -31804,29 +31801,6 @@
         "reports_over_time",
         "total_reports"
       ],
-      "type": "object"
-    },
-    "RaidModeSuggestion": {
-      "additionalProperties": false,
-      "properties": {
-        "flag_count": {
-          "type": "number"
-        },
-        "latest_flagged_at": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "velocity_spike": {
-          "type": "boolean"
-        }
-      },
-      "required": ["flag_count", "latest_flagged_at", "velocity_spike"],
       "type": "object"
     },
     "RecentAutomodAction": {

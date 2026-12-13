@@ -23,7 +23,6 @@ const initialData: CommunityRestrictionsResponseBody = {
   results: [],
   community_restrictions: {},
   page_info: { has_next_page: true, start_cursor: null, end_cursor: 'initial-cursor' },
-  raid_mode_suggestion: { velocity_spike: false, flag_count: 0, latest_flagged_at: null },
 }
 const staleData: CommunityRestrictionsResponseBody = {
   ...initialData,

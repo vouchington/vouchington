@@ -1282,8 +1282,7 @@
         "id": "post:00000000-0000-7000-8000-000000000101",
         "indicators": {
           "content_hash_duplicate": true,
-          "embeddings_similarity": false,
-          "velocity_spike": true
+          "embeddings_similarity": false
         },
         "last_reported_at": "2026-06-01T12:15:00.000Z",
         "reason_breakdown": [
@@ -1340,8 +1339,7 @@
         "id": "post:00000000-0000-7000-8000-000000000102",
         "indicators": {
           "content_hash_duplicate": true,
-          "embeddings_similarity": false,
-          "velocity_spike": false
+          "embeddings_similarity": false
         },
         "last_reported_at": "2026-06-01T12:10:00.000Z",
         "reason_breakdown": [
@@ -1398,8 +1396,7 @@
         "id": "user:00000000-0000-7000-8000-000000000201",
         "indicators": {
           "content_hash_duplicate": false,
-          "embeddings_similarity": false,
-          "velocity_spike": false
+          "embeddings_similarity": false
         },
         "last_reported_at": "2026-06-01T12:06:00.000Z",
         "reason_breakdown": [
@@ -1496,8 +1493,7 @@
         "id": "post:00000000-0000-7000-8000-000000000103",
         "indicators": {
           "content_hash_duplicate": true,
-          "embeddings_similarity": false,
-          "velocity_spike": false
+          "embeddings_similarity": false
         },
         "last_reported_at": "2026-06-01T12:05:00.000Z",
         "reason_breakdown": [
@@ -1558,8 +1554,7 @@
             "id": "post:00000000-0000-7000-8000-000000000101",
             "indicators": {
               "content_hash_duplicate": true,
-              "embeddings_similarity": false,
-              "velocity_spike": true
+              "embeddings_similarity": false
             },
             "last_reported_at": "2026-06-01T12:15:00.000Z",
             "reason_breakdown": [
@@ -1616,8 +1611,7 @@
             "id": "post:00000000-0000-7000-8000-000000000102",
             "indicators": {
               "content_hash_duplicate": true,
-              "embeddings_similarity": false,
-              "velocity_spike": false
+              "embeddings_similarity": false
             },
             "last_reported_at": "2026-06-01T12:10:00.000Z",
             "reason_breakdown": [
@@ -1674,8 +1668,7 @@
             "id": "post:00000000-0000-7000-8000-000000000103",
             "indicators": {
               "content_hash_duplicate": true,
-              "embeddings_similarity": false,
-              "velocity_spike": false
+              "embeddings_similarity": false
             },
             "last_reported_at": "2026-06-01T12:05:00.000Z",
             "reason_breakdown": [
@@ -1759,8 +1752,7 @@
         "id": "post:00000000-0000-7000-8000-000000000104",
         "indicators": {
           "content_hash_duplicate": true,
-          "embeddings_similarity": false,
-          "velocity_spike": false
+          "embeddings_similarity": false
         },
         "last_reported_at": "2026-06-01T12:04:00.000Z",
         "reason_breakdown": [
@@ -1789,8 +1781,7 @@
         "id": "post:00000000-0000-7000-8000-000000000105",
         "indicators": {
           "content_hash_duplicate": true,
-          "embeddings_similarity": false,
-          "velocity_spike": false
+          "embeddings_similarity": false
         },
         "last_reported_at": "2026-06-01T12:03:00.000Z",
         "reason_breakdown": [
@@ -1819,8 +1810,7 @@
         "id": "post:00000000-0000-7000-8000-000000000106",
         "indicators": {
           "content_hash_duplicate": true,
-          "embeddings_similarity": false,
-          "velocity_spike": false
+          "embeddings_similarity": false
         },
         "last_reported_at": "2026-06-01T12:01:00.000Z",
         "reason_breakdown": [
@@ -1853,8 +1843,7 @@
             "id": "post:00000000-0000-7000-8000-000000000106",
             "indicators": {
               "content_hash_duplicate": true,
-              "embeddings_similarity": false,
-              "velocity_spike": false
+              "embeddings_similarity": false
             },
             "last_reported_at": "2026-06-01T12:01:00.000Z",
             "reason_breakdown": [
@@ -1883,8 +1872,7 @@
             "id": "post:00000000-0000-7000-8000-000000000104",
             "indicators": {
               "content_hash_duplicate": true,
-              "embeddings_similarity": false,
-              "velocity_spike": false
+              "embeddings_similarity": false
             },
             "last_reported_at": "2026-06-01T12:04:00.000Z",
             "reason_breakdown": [
@@ -1913,8 +1901,7 @@
             "id": "post:00000000-0000-7000-8000-000000000105",
             "indicators": {
               "content_hash_duplicate": true,
-              "embeddings_similarity": false,
-              "velocity_spike": false
+              "embeddings_similarity": false
             },
             "last_reported_at": "2026-06-01T12:03:00.000Z",
             "reason_breakdown": [

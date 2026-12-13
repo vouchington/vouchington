@@ -2,10 +2,9 @@
 
 import { useMemo, useReducer, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ShieldAlert, ShieldOff } from 'lucide-react'
+import { ShieldOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   activateCommunityRestrictions,
   liftCommunityRestriction,
@@ -40,7 +39,6 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
   const [isNavigating, startNavigation] = useTransition()
   const restrictionPages = useCommunityRestrictionPages(community.slug, initialData)
   const activeRestrictions = useMemo(() => getActiveRestrictions(initialData), [initialData])
-  const raidModeSuggestion = initialData.raid_mode_suggestion
   const isBusy = state.isSaving || isNavigating
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
@@ -144,19 +142,6 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
         </div>
       </CardHeader>
       <CardContent className='space-y-4'>
-        {raidModeSuggestion && raidModeSuggestion.velocity_spike && (
-          <Alert>
-            <ShieldAlert className='h-4 w-4' />
-            <AlertTitle>
-              {t('extracted.communities.communityRaidModePanel.voteSpikeDetected_21391702')}
-            </AlertTitle>
-            <AlertDescription>
-              {raidModeSuggestion.flag_count} unresolved velocity spike
-              {raidModeSuggestion.flag_count === 1 ? '' : 's'} affect community posts.
-            </AlertDescription>
-          </Alert>
-        )}
-
         <CommunityRaidModeRestrictions
           pages={restrictionPages}
           liftingId={state.liftingId}

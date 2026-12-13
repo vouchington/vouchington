@@ -86,7 +86,6 @@ function makeCluster(
     indicators: {
       content_hash_duplicate: true,
       embeddings_similarity: false,
-      velocity_spike: false,
     },
     reports: [],
     ...overrides,

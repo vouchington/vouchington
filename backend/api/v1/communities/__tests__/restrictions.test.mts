@@ -18,7 +18,7 @@ describe('Community Restriction Routes', () => {
       await request.authenticateAs(member!)
       await request.get(`/api/v1/communities/${community.slug}/restrictions`).expect(403)
     })
-    it('returns restrictions and raid mode suggestion metadata', async () => {
+    it('returns restrictions with their entity data', async () => {
       const owner = await createTestUser()
       const community = await insertCommunityWithOwner(owner.id)
       const restriction = await insertTestCommunityRestriction({
@@ -36,11 +36,6 @@ describe('Community Restriction Routes', () => {
         id: restriction.id,
       })
       expect(response.body.community_restrictions[restriction.id].restriction_type).toBe('no_links')
-      expect(response.body.raid_mode_suggestion).toEqual({
-        velocity_spike: false,
-        flag_count: 0,
-        latest_flagged_at: null,
-      })
     })
     it('pages active restrictions separately from past restrictions', async () => {
       const owner = await createTestUser()

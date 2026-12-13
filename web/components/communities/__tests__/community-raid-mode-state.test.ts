@@ -81,7 +81,6 @@ function makeRestrictionData(): CommunityRestrictionsResponseBody {
       { __entity_type: 'community_restriction', id: 'missing' },
     ],
     page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-    raid_mode_suggestion: { velocity_spike: false, flag_count: 0, latest_flagged_at: null },
     community_restrictions: {
       active: makeRestriction({ id: 'active', expires_at: activeExpiresAt }),
       lifted: makeRestriction({ id: 'lifted', lifted_at: '2026-01-01T00:00:00.000Z' }),

@@ -51,7 +51,6 @@ describe('ReportsClient clustered staff reports', () => {
     expect(screen.getAllByText('2 reports').length).toBeGreaterThan(0)
     expect(screen.getByText('spam 2')).toBeVisible()
     expect(screen.getAllByText('Content duplicate').length).toBeGreaterThan(0)
-    expect(screen.getByText('Vote spike')).toBeVisible()
     expect(screen.getByText('Copied post')).toBeVisible()
     expect(
       screen.queryByText('Reporter and reason summaries reflect a sample of 2 reports'),

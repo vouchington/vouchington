@@ -34,7 +34,6 @@ describe('community-restrictions client', () => {
       results: [],
       community_restrictions: {},
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-      raid_mode_suggestion: { velocity_spike: false, flag_count: 0, latest_flagged_at: null },
     }
     await expectApiWrapperCall({
       mock: vi.mocked(clientApi.get),

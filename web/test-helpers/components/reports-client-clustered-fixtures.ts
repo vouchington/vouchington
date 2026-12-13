@@ -75,7 +75,6 @@ export function makeCluster(
     indicators: {
       content_hash_duplicate: true,
       embeddings_similarity: false,
-      velocity_spike: true,
     },
     reports: [
       { ...report, report_count_capped: overrides.report_count_capped ?? false },

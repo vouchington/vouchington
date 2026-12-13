@@ -62,22 +62,6 @@ describe('CommunityRaidModePanel', () => {
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
   })
 
-  it('renders velocity spike suggestion', () => {
-    render(
-      <CommunityRaidModePanel
-        community={makeCommunity()}
-        initialData={makeData([], {
-          velocity_spike: true,
-          flag_count: 2,
-          latest_flagged_at: '2026-01-01T00:00:00.000Z',
-        })}
-      />,
-    )
-
-    expect(screen.getByText('Vote spike detected')).toBeInTheDocument()
-    expect(screen.getByText(/2 unresolved velocity spikes/)).toBeInTheDocument()
-  })
-
   it('shows past restrictions separately and continues their page without lift controls', async () => {
     const first = makeData([
       makeRestriction({ id: 'past-1', lifted_at: '2026-01-02T00:00:00.000Z' }),
@@ -185,14 +169,7 @@ function makeRestriction(overrides: Partial<CommunityRestriction> = {}): Communi
   }
 }
 
-function makeData(
-  restrictions: CommunityRestriction[],
-  suggestion: CommunityRestrictionsResponseBody['raid_mode_suggestion'] = {
-    velocity_spike: false,
-    flag_count: 0,
-    latest_flagged_at: null,
-  },
-): CommunityRestrictionsResponseBody {
+function makeData(restrictions: CommunityRestriction[]): CommunityRestrictionsResponseBody {
   return {
     results: restrictions.map(restriction => ({
       __entity_type: 'community_restriction' as const,
@@ -202,6 +179,5 @@ function makeData(
     community_restrictions: Object.fromEntries(
       restrictions.map(restriction => [restriction.id, restriction]),
     ),
-    raid_mode_suggestion: suggestion,
   }
 }

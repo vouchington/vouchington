@@ -73,17 +73,10 @@ export interface CommunityBansResponseBody {
 
 export type CommunityRestriction = Serialized<BackendCommunityRestriction>
 
-interface RaidModeSuggestion {
-  velocity_spike: boolean
-  flag_count: number
-  latest_flagged_at: string | null
-}
-
 export interface CommunityRestrictionsResponseBody {
   results: Array<{ __entity_type: 'community_restriction'; id: string }>
   page_info: PageInfo
   community_restrictions: Record<string, CommunityRestriction>
-  raid_mode_suggestion: RaidModeSuggestion | null
 }
 
 export interface ActivateCommunityRestrictionsResponseBody {
