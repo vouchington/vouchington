@@ -5,10 +5,11 @@ import {
   restrictEvalSource,
   personalProgress,
 } from '../../test-helpers/data-stores/psql/eval-runner.mts'
-import { savePersonalKey } from '@services/evals/provider-keys'
+import { savePersonalKey, listPersonalKeys } from '@services/evals/provider-keys'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
+import { deleteUser } from '../users/delete.mts'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { processEvalJob, requestEvalRun } from './index.mts'
 
@@ -33,6 +34,17 @@ async function personal(provider: 'gemini' | 'anthropic' | 'openai' = 'gemini') 
 }
 
 describe('personal eval admission', () => {
+  it('cannot restore a credential after account deletion during validation', async () => {
+    const { id, admin, key } = await personal()
+    await expect(
+      savePersonalKey(id, 'openai', key, async () => {
+        await deleteUser(admin, admin)
+        return true
+      }),
+    ).rejects.toMatchObject({ code: '23514' })
+    expect(await listPersonalKeys(id)).toEqual([])
+  })
+
   it.each(['private', 'restricted'])('rejects %s cases before enqueue', async visibility => {
     const { id, run, caseId, postId } = await personal()
     await restrictEvalSource(caseId, postId, visibility)

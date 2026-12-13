@@ -56,7 +56,7 @@ app
 
 app.route('/api/v1/communities/:idOrSlug/personal-evals/:keyId').delete(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'DELETE:/api/v1/communities/:idOrSlug/personal-evals/:keyId')
-  await scope(ctx, user.id, true)
+  ctx.assert(moderatorEvalsEnabled(), 404, 'Not found')
   validateRequestContract(ctx, 'DELETE:/api/v1/communities/:idOrSlug/personal-evals/:keyId', {
     path: ctx.params,
   })

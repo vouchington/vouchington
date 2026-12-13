@@ -63,10 +63,11 @@ export async function savePersonalKey(
   assert(identity, 403, 'User unavailable')
   const encrypted = seal({ user_id: actor, provider, id: identity.id }, key)
   assert(await validate(provider, key).catch(() => false), 400, 'Provider credential unavailable')
+  // lock-reason: prevents: storing a credential after account deletion; writer: deleteUser.
   await write(
     `/* savePersonalKey */
  INSERT INTO eval_provider_keys(id,user_id,provider,ciphertext,kek_id,last_four)
- VALUES ($1,$2,$3,$4,$5,$6)
+ SELECT $1,$2,$3,$4,$5,$6 FROM fn_lock_active_user_for_mutation($2)
  ON CONFLICT(user_id,provider) DO UPDATE SET id=excluded.id,ciphertext=excluded.ciphertext,
  kek_id=excluded.kek_id,last_four=excluded.last_four`,
     [identity.id, actor, provider, encrypted.ciphertext, encrypted.kek_id, key.slice(-4)],
