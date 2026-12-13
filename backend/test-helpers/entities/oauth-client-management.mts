@@ -121,7 +121,7 @@ export async function revokeTestOAuthClient(id: string): Promise<void> {
 export async function insertTestOAuthClientPage(ownerId: string): Promise<string[]> {
   const { rows } = await write<{ id: string }>(
     `/* insertTestOAuthClientPage */ INSERT INTO oauth_clients (
-       id, owner_user_id, client_id, client_name, client_type, token_endpoint_auth_method,
+       id, owner_user_id, client_identifier, client_name, client_type, token_endpoint_auth_method,
        redirect_uris, grant_types, response_types, scopes
      )
      SELECT uuidv7(interval '-1 day'), $1, 'voucha_' || gen_random_uuid()::text,
