@@ -1,0 +1,93 @@
+import { describe, expect, it, onTestFinished } from 'vitest'
+import {
+  createRandomString,
+  createTestTopic,
+  createTestUser,
+  WEB_PROVENANCE,
+} from '@voucha/test-helpers'
+import { insertTestCommunity } from '../../test-helpers/entities/communities.mts'
+import { insertTestCuratedAsideItem } from '../../test-helpers/entities/curated-aside-items.mts'
+import { setCanonicalRssFeed } from '../../test-helpers/data-stores/psql/rss-feed-crawl-tiers.mts'
+import { deleteTestRssFeedRow } from '../../test-helpers/rss-hard-delete-queries.mts'
+import {
+  insertTestCommunityFeed,
+  insertTestFeedRequest,
+  readTestCommunityFeed,
+  readTestFeedRequest,
+  readTestFeedAside,
+} from '../../test-helpers/rss-hard-delete-branch-queries.mts'
+import type { RssFeedHardDeleteChildPhase } from '@queues/rss-feed-maintenance/types'
+import { createRssFeed } from './create.mts'
+import { getRssFeedById } from './get.mts'
+import { hardDeleteRssFeedById } from './delete.mts'
+import { hardDeleteRssFeedChildPage } from './hard-delete-child-page.mts'
+import { listHardDeleteRssFeedNextPages } from './hard-delete-next-page.mts'
+
+async function createFeed() {
+  const hostname = `rss-child-${createRandomString(10)}.example.com`
+  const topic = await createTestTopic({ hostname })
+  const url = `https://${hostname}/feed.xml`
+  const feed = await createRssFeed({
+    provenance: WEB_PROVENANCE,
+    skipRemoteValidation: true,
+    rss_feed_url: url,
+    topic_id: topic.id,
+    title: 'RSS child cleanup',
+  })
+  onTestFinished(() => deleteTestRssFeedRow(feed.id))
+  return { id: feed.id, url }
+}
+
+async function cleanChild(feedId: string, phase: RssFeedHardDeleteChildPhase, cursor: string) {
+  await hardDeleteRssFeedById(feedId)
+  await hardDeleteRssFeedChildPage(feedId, 'setting_changes')
+  expect(await listHardDeleteRssFeedNextPages([feedId])).toMatchObject([{ phase, cursor }])
+  await hardDeleteRssFeedChildPage(feedId, phase, cursor)
+}
+
+async function expectFinalization(feedId: string) {
+  expect(await listHardDeleteRssFeedNextPages([feedId])).toMatchObject([{ phase: 'finalize' }])
+}
+
+describe('RSS feed child cleanup', () => {
+  it('deletes the community list entry and advances to finalization', async () => {
+    const feed = await createFeed()
+    const user = await createTestUser()
+    const community = await insertTestCommunity({ createdById: user.id, list_type: 'follow' })
+    const id = await insertTestCommunityFeed(feed.id, community.id, user.id)
+    await cleanChild(feed.id, 'community_list_feeds', id)
+    expect(await readTestCommunityFeed(id)).toEqual([])
+    await expectFinalization(feed.id)
+  })
+
+  it('deletes the curated aside and advances to finalization', async () => {
+    const feed = await createFeed()
+    const user = await createTestUser()
+    const aside = await insertTestCuratedAsideItem({
+      asideType: 'source',
+      entityId: feed.id,
+      createdById: user.id,
+    })
+    await cleanChild(feed.id, 'curated_asides', aside.id)
+    expect(await readTestFeedAside(aside.id)).toEqual([])
+    await expectFinalization(feed.id)
+  })
+
+  it('deletes the import request and advances to finalization', async () => {
+    const feed = await createFeed()
+    const user = await createTestUser()
+    const id = await insertTestFeedRequest(feed.id, user.id, feed.url)
+    await cleanChild(feed.id, 'user_import_requests', id)
+    expect(await readTestFeedRequest(id)).toEqual([])
+    await expectFinalization(feed.id)
+  })
+
+  it('clears the canonical redirect and advances to finalization', async () => {
+    const feed = await createFeed()
+    const source = await createFeed()
+    await setCanonicalRssFeed(source.id, feed.id)
+    await cleanChild(feed.id, 'canonical_redirects', source.id)
+    expect((await getRssFeedById(source.id))?.canonical_rss_feed_id).toBeNull()
+    await expectFinalization(feed.id)
+  })
+})
