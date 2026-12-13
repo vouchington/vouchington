@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   readTestRssFeedDeleteMarker,
@@ -38,6 +39,13 @@ import {
 import { captureAddedPublicationEffectsForScope } from '@voucha/test-helpers/publication-effect-jobs'
 
 describe('resumable RSS feed child removal', () => {
+  it('rejects inherited property names as unsupported cleanup phases', async () => {
+    // @ts-expect-error Exercise the runtime guard on an invalid queue phase.
+    await expect(hardDeleteRssFeedChildPage(randomUUID(), 'constructor')).rejects.toThrow(
+      'Unsupported RSS feed hard-delete phase constructor',
+    )
+  })
+
   it('captures old category topics in bounded pages before deleting their references', async () => {
     const restore = overrideDynamicConfigFieldsForTest(postPublicationWorkConfig, {
       rss_feed_hard_delete_capture_batch_size: 2,
