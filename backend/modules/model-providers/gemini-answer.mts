@@ -13,7 +13,11 @@ function count(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
-export function parseAnswer(model: string, response: unknown, tier: 'standard' | 'batch') {
+export function parseAnswer(
+  model: string,
+  response: unknown,
+  tier: 'standard' | 'batch' | 'gemini-api',
+) {
   const usage = isObject(response) && response.usageMetadata
   if (
     !isObject(response) ||

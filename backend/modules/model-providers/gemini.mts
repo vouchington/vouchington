@@ -39,7 +39,7 @@ export function parseGeminiJson<T>(
   model: string,
   request: GenerateJsonRequest<T>,
   response: unknown,
-  tier: 'standard' | 'batch' = 'standard',
+  tier: 'standard' | 'batch' | 'gemini-api' = 'standard',
 ): ModelCallResult<T> {
   const { billed, text, toolCalls } = parseAnswer(model, response, tier)
   if (toolCalls.length)
@@ -55,9 +55,15 @@ export async function callGeminiJson<T>(
   client: GeminiClient,
   model: string,
   request: GenerateJsonRequest<T>,
+  tier: 'standard' | 'gemini-api',
   signal?: AbortSignal,
 ): Promise<ModelCallResult<T>> {
-  return parseGeminiJson(model, request, await client(model, geminiJsonRequest(request), signal))
+  return parseGeminiJson(
+    model,
+    request,
+    await client(model, geminiJsonRequest(request), signal),
+    tier,
+  )
 }
 
 function toolContents(messages: ToolTurnRequest['messages']) {
@@ -102,6 +108,7 @@ export async function callGeminiToolTurn(
   client: GeminiClient,
   model: string,
   request: ToolTurnRequest,
+  tier: 'standard' | 'gemini-api',
   signal?: AbortSignal,
 ): Promise<ToolTurnResult> {
   const response = await client(
@@ -123,6 +130,6 @@ export async function callGeminiToolTurn(
     },
     signal,
   )
-  const { billed, text, toolCalls, parts } = parseAnswer(model, response, 'standard')
+  const { billed, text, toolCalls, parts } = parseAnswer(model, response, tier)
   return { ...billed, output: { text, toolCalls, providerItems: parts } }
 }
