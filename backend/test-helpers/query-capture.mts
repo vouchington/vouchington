@@ -69,10 +69,19 @@ export function countCapturedQueriesByAnnotation(
   return queries.filter(query => query.text.includes(`/* ${annotation} */`)).length
 }
 
-export async function markExplainFixtureTransaction(query: TransactionQuery): Promise<void> {
-  await query(
-    "/* markExplainFixtureTransaction */ SELECT set_config('voucha.explain_fixture', 'visible', true)",
+export async function markExplainFixtureTransaction(query: TransactionQuery): Promise<string> {
+  const { rows } = await query<{ xid: string }>(
+    "/* markExplainFixtureTransaction */ SELECT set_config('voucha.explain_fixture', 'visible', true), pg_current_xact_id()::text AS xid",
   )
+  return rows[0]!.xid
+}
+
+export async function readExplainFixtureTransactionStatus(xid: string) {
+  const { rows } = await write<{ status: string | null }>(
+    '/* readExplainFixtureTransactionStatus */ SELECT pg_xact_status($1::xid8) AS status',
+    [xid],
+  )
+  return rows[0]?.status
 }
 
 export async function readExplainFixtureMarkers() {

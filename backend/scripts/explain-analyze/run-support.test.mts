@@ -6,6 +6,7 @@ import {
   executeCapturedStatement,
   markExplainFixtureTransaction,
   readExplainFixtureMarkers,
+  readExplainFixtureTransactionStatus,
 } from '@voucha/test-helpers/query-capture'
 import { withRollbackFixture } from './run-scenarios/rollback-fixture.mts'
 import { getResults, runAndCapture } from './run-support.mts'
@@ -87,15 +88,17 @@ describe('EXPLAIN query capture', () => {
     vi.restoreAllMocks()
   })
 
-  it('shares the fixture transaction with pooled queries and releases it on failure', async () => {
+  it('shares the fixture transaction with pooled queries and rolls it back on failure', async () => {
     const failure = new Error('failed selector')
+    let xid: string
     await expect(
       withRollbackFixture(async query => {
-        await markExplainFixtureTransaction(query)
+        xid = await markExplainFixtureTransaction(query)
         expect(await readExplainFixtureMarkers()).toEqual(['visible', 'visible'])
         throw failure
       }),
     ).rejects.toBe(failure)
+    expect(await readExplainFixtureTransactionStatus(xid!)).toBe('aborted')
     expect(await readExplainFixtureMarkers()).toEqual([null, null])
   })
 
