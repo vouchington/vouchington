@@ -1,16 +1,16 @@
 import type { getEvalCaseForRun } from '@services/evals/cases'
+import { caseTarget } from '@services/evals/scoring'
 import type { Progress } from '@services/evals/job-store'
 
 type Snapshot = Awaited<ReturnType<typeof getEvalCaseForRun>>
-const targets = { critical: 80, high: 70, medium: 60, low: 50 }
 
 export function decided(
-  priority: Snapshot['priority'],
+  snapshot: Pick<Snapshot, 'priority' | 'required'>,
   planned: number,
   successes: number,
   remaining: number,
 ) {
-  const needed = Math.ceil((targets[priority] * planned) / 100)
+  const { needed } = caseTarget(snapshot, planned)
   return successes >= needed || successes + remaining < needed
 }
 
@@ -28,7 +28,7 @@ export function planRequests(progress: Progress, cases: Snapshot[]) {
   const count = progress.completeSuite ? planned : round === 1 ? Math.min(2, planned) : planned - 2
   return cases.flatMap(snapshot => {
     if (round === 2) {
-      if (decided(snapshot.priority, planned, passes.get(snapshot.id) ?? 0, count)) return []
+      if (decided(snapshot, planned, passes.get(snapshot.id) ?? 0, count)) return []
     }
     return Array.from({ length: count }, (_, index) => {
       const ordinal = index + (round === 1 ? 1 : 3)

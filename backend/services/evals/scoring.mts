@@ -14,6 +14,12 @@ export function passesNeeded(percent: number, planned: number) {
   return Math.floor((percent * planned + 99) / 100)
 }
 
+export function caseTarget(row: Pick<EvalCase, 'priority' | 'required'>, planned: number) {
+  const priority = row.required ? 'required' : row.priority
+  const { target, weight } = priorities[priority]
+  return { priority, weight, needed: passesNeeded(target, planned) }
+}
+
 function wilson(passes: number, attempts: number) {
   const z = 1.959963984540054
   const rate = passes / attempts
@@ -33,9 +39,7 @@ type PlannedCase = Pick<EvalCase, 'id' | 'priority' | 'required'>
 type Result = Pick<Attempt, 'eval_case_id' | 'prompt_version_id' | 'passed' | 'attempt_number'>
 
 function scoreCase(row: PlannedCase, results: Result[], planned: number) {
-  const priority = row.required ? 'required' : row.priority
-  const { target, weight } = priorities[priority]
-  const needed = passesNeeded(target, planned)
+  const { priority, weight, needed } = caseTarget(row, planned)
   const attempts = results.filter(result => result.passed !== null).length
   const passes = results.filter(result => result.passed).length
   const verdict =
@@ -57,7 +61,7 @@ function scoreCase(row: PlannedCase, results: Result[], planned: number) {
 }
 
 /** Supply the full planned roster, with the arm under test first. Rates are fractions. */
-export function scoreEvalRun(
+export async function scoreEvalRun(
   run: Pick<Run, 'status' | 'attempts_per_arm'>,
   promptVersionIds: readonly string[],
   cases: readonly PlannedCase[],
@@ -97,7 +101,7 @@ export function scoreEvalRun(
     arms.length > 0 &&
     arms.every(arm => arm.cases.every(row => row.measurement !== null))
   const summary = complete
-    ? bootstrap(
+    ? await bootstrap(
         arms.map(arm => arm.cases),
         planned,
       )

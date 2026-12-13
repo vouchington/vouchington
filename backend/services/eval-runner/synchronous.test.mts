@@ -54,6 +54,22 @@ describe('synchronous Decisions arms', () => {
     expect(await productionEffects(postId)).toEqual(before)
   })
 
+  it.each([3, 5])(
+    'runs all %i attempts when a required medium case keeps passing',
+    async attempts => {
+      const { id, request, history } = await setup(false, 'openai', true)
+      const job = await requestEvalRun(id, { ...request, attempts })
+      const decide = decisions()
+      const checkCap = async () => null
+      await processEvalJob(job, { decide, checkCap })
+      await processEvalJob(job, { decide, checkCap })
+      expect(decide).toHaveBeenCalledTimes(attempts)
+      const stored = await history()
+      expect(stored.attempts).toHaveLength(attempts)
+      expect(stored.attempts.every(a => a.passed)).toBe(true)
+    },
+  )
+
   it('continues a split verdict without a batch receipt and rechecks spend for each call', async () => {
     const { id, request, history } = await setup(false, 'openai')
     const job = await requestEvalRun(id, { ...request, attempts: 3 })
@@ -102,7 +118,7 @@ describe('synchronous Decisions arms', () => {
       await addEvalCase(id, {
         evalSetId: request.evalSetId,
         source: { kind: 'custom', title, body: 'text' },
-        required: true,
+        required: false,
         priority: 'medium',
         expectedLabels: ['a'],
         candidates: [{ key: 'a', title, body: 'Question?' }],

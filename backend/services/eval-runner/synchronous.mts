@@ -43,8 +43,7 @@ export async function scoreDecisions(
   for (const { snapshot, ordinal, id } of planned) {
     if (observed.has(id)) continue
     const successes = passes.get(snapshot.id) ?? 0
-    if (ordinal > 2 && decided(snapshot.priority, p.planned, successes, p.planned - ordinal + 1))
-      continue
+    if (ordinal > 2 && decided(snapshot, p.planned, successes, p.planned - ordinal + 1)) continue
     if (!capped && count++ >= decisionsPageSize) {
       // no-mistakes-disable-next-line query-reached-per-item: one checkpoint per page, immediately followed by return
       await checkpointImmediateStep(job)

@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises'
 import { describe, expect, it } from 'vitest'
 import { passesNeeded, scoreEvalRun } from './scoring.mts'
 
@@ -24,8 +25,8 @@ describe('eval scoring', () => {
     [3, 1, 6, 79],
     [3, 2, 21, 94],
     [3, 3, 44, 100],
-  ])('matches Wilson for %i attempts with %i passes', (planned, passes, low, high) => {
-    const score = scoreEvalRun(
+  ])('matches Wilson for %i attempts with %i passes', async (planned, passes, low, high) => {
+    const score = await scoreEvalRun(
       { ...run, attempts_per_arm: planned },
       ['test'],
       cases,
@@ -40,9 +41,16 @@ describe('eval scoring', () => {
     expect([80, 70, 60, 50].map(target => passesNeeded(target, 10))).toEqual([8, 7, 6, 5])
   })
 
-  it('matches the five-case example and reference posterior within sampling error', () => {
+  it('lets other work run before a complete bootstrap finishes', async () => {
+    const pending = scoreEvalRun(run, ['test'], cases, observations([3, 3, 3, 3, 3]))
+    const turn = setImmediate('yielded')
+    expect(await Promise.race([pending, turn])).toBe('yielded')
+    expect((await pending).arms[0]!.rates!.plain.rate).toBe(1)
+  })
+
+  it('matches the five-case example and reference posterior within sampling error', async () => {
     const rows = observations([1, 3, 3, 3, 2])
-    const score = scoreEvalRun(run, ['test'], cases, rows)
+    const score = await scoreEvalRun(run, ['test'], cases, rows)
     const arm = score.arms[0]!
     expect(arm.cases.map(row => row.needed)).toEqual([3, 3, 2, 2, 2])
     expect(arm.rates!.plain).toMatchObject({ passes: 12, attempts: 15, rate: 0.8 })
@@ -52,12 +60,17 @@ describe('eval scoring', () => {
     expect(plain.credible95.high).toBeCloseTo(0.931, 1)
     expect(weighted.credible95.low).toBeCloseTo(0.392, 1)
     expect(weighted.credible95.high).toBeCloseTo(0.932, 1)
-    expect(scoreEvalRun(run, ['test'], cases.toReversed(), rows.toReversed())).toEqual(score)
+    expect(await scoreEvalRun(run, ['test'], cases.toReversed(), rows.toReversed())).toEqual(score)
   })
 
-  it('keeps early verdicts, required failures and unrun cases without quoting partial rates', () => {
+  it('keeps early verdicts, required failures and unrun cases without quoting partial rates', async () => {
     const roster = cases.map(row => ({ ...row, required: row.id === '3' }))
-    const score = scoreEvalRun(run, ['test', 'control'], roster, observations([1, 2, 2, 1], 2))
+    const score = await scoreEvalRun(
+      run,
+      ['test', 'control'],
+      roster,
+      observations([1, 2, 2, 1], 2),
+    )
     expect(score.arms[0]!.cases.map(row => row.verdict)).toEqual([
       'missed',
       'undecided',
@@ -71,8 +84,8 @@ describe('eval scoring', () => {
     expect(score.gap).toBeNull()
   })
 
-  it('labels pilots with counts and compares the test arm against the baseline', () => {
-    const score = scoreEvalRun(
+  it('labels pilots with counts and compares the test arm against the baseline', async () => {
+    const score = await scoreEvalRun(
       { ...run, attempts_per_arm: 1 },
       ['test', 'baseline'],
       cases.slice(0, 1),
@@ -85,9 +98,9 @@ describe('eval scoring', () => {
     expect(score.gap!.credible95.low).toBeLessThan(0)
     expect(score.gap!.credible95.high).toBeGreaterThan(0)
   })
-  it('withholds both rates and the gap when only the baseline lacks a grade', () => {
+  it('withholds both rates and the gap when only the baseline lacks a grade', async () => {
     const rows = [...observations([3]), ...observations([3], 3, 'baseline')]
-    const score = scoreEvalRun(run, ['test', 'baseline'], cases.slice(0, 1), [
+    const score = await scoreEvalRun(run, ['test', 'baseline'], cases.slice(0, 1), [
       ...rows.slice(0, -1),
       { ...rows[5]!, passed: null },
     ])
@@ -95,10 +108,15 @@ describe('eval scoring', () => {
     expect(score.arms[0]!.rates).toBeNull()
     expect(score.gap).toBeNull()
   })
-  it('rejects repeated observations and suppresses rates on a cancelled run', () => {
+  it('rejects repeated observations and suppresses rates on a cancelled run', async () => {
     const rows = observations([3])
-    expect(() => scoreEvalRun(run, ['test'], cases, [...rows, rows[0]!])).toThrow('ordinal')
-    const score = scoreEvalRun({ ...run, status: 'cancelled' }, ['test'], cases.slice(0, 1), rows)
+    await expect(scoreEvalRun(run, ['test'], cases, [...rows, rows[0]!])).rejects.toThrow('ordinal')
+    const score = await scoreEvalRun(
+      { ...run, status: 'cancelled' },
+      ['test'],
+      cases.slice(0, 1),
+      rows,
+    )
     expect(score.arms[0]!.rates).toBeNull()
   })
 })

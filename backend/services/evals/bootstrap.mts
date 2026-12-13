@@ -1,3 +1,5 @@
+import { setImmediate } from 'node:timers/promises'
+
 // Fixed-seed Park–Miller stream for reproducible simulation. Values exclude both endpoints.
 function generator() {
   let state = 1
@@ -26,7 +28,7 @@ function interval(samples: Float64Array) {
 
 type Observation = { passes: number; weight: number }
 
-export function bootstrap(arms: readonly Observation[][], planned: number) {
+export async function bootstrap(arms: readonly Observation[][], planned: number) {
   const random = generator()
   const size = arms[0]!.length
   const draws = 10_000
@@ -35,7 +37,11 @@ export function bootstrap(arms: readonly Observation[][], planned: number) {
     weighted: new Float64Array(draws),
   }))
   const gaps = new Float64Array(draws)
+  // Bound work between event-loop turns without changing the seeded draw order.
+  const batchSize = Math.max(1, Math.floor(8192 / (size * arms.length * planned)))
   for (let draw = 0; draw < draws; draw++) {
+    // oxlint-disable-next-line no-await-in-loop -- yield between sequential batches of draws
+    if (draw > 0 && draw % batchSize === 0) await setImmediate()
     let totalWeight = 0
     for (let i = 0; i < size; i++) {
       // The same case (and its weight) travels across arms, with independent rates.

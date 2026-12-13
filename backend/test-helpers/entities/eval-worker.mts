@@ -13,7 +13,11 @@ import { removeEvalSet } from '../data-stores/psql/eval-runs.mts'
 import { createEvalPrompt } from '../data-stores/psql/eval-runner.mts'
 import { createTestUser } from './users.mts'
 
-export async function setup(custom = false, provider: 'openai' | 'anthropic' = 'anthropic') {
+export async function setup(
+  custom = false,
+  provider: 'openai' | 'anthropic' = 'anthropic',
+  required = false,
+) {
   onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { id } = admin
@@ -33,7 +37,7 @@ export async function setup(custom = false, provider: 'openai' | 'anthropic' = '
       ? { kind: 'custom', title: 'Sample', body: 'Frozen input' }
       : { kind: 'post', id: postId },
     priority: 'medium',
-    required: true,
+    required,
     expectedLabels: ['a'],
     candidates: [{ key: 'a', title: 'Frozen topic', body: 'original text' }],
   })

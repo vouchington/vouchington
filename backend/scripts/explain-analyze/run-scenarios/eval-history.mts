@@ -86,7 +86,7 @@ export async function captureEvalHistory(
       })
       assert.equal(page.has_next_page, true)
       // A paginated history response must never look like a full measurement.
-      const partial = scoreEvalRun(
+      const partial = await scoreEvalRun(
         { status: 'completed', attempts_per_arm: 3 },
         [promptVersionId],
         [{ id: caseId, priority: 'high', required: true }],
