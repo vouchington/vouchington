@@ -154,10 +154,10 @@ test.describe('News page modal and layout checks', () => {
 
     const dialog = page.getByTestId('rss-feed-item-modal')
     await expect(dialog).toBeVisible()
-
-    const nextButton = page.getByTestId('rss-feed-item-modal-next-button')
-    const isNextEnabled = (await nextButton.getAttribute('aria-disabled')) !== 'true'
-    expect(isNextEnabled, 'seeded modal should have a next item').toBe(true)
+    const prevButton = dialog.getByTestId('rss-feed-item-modal-previous-button')
+    const nextButton = dialog.getByTestId('rss-feed-item-modal-next-button')
+    await expect(prevButton).toBeDisabled()
+    await expect(nextButton).toBeEnabled()
 
     // Capture URL before navigating so we can wait for the async navigation to complete.
     // ArrowRight/ArrowLeft each trigger router.push(), which is async — pressing the next
@@ -174,6 +174,8 @@ test.describe('News page modal and layout checks', () => {
     // After navigation + rAF focus recovery, Next button should be focused
     await expect(nextButton).toBeFocused()
 
+    await expect(prevButton).toBeEnabled()
+
     // Press ArrowLeft — triggers navigatePrevious() -> router.push() back to original item
     await page.keyboard.press('ArrowLeft')
 
@@ -182,7 +184,6 @@ test.describe('News page modal and layout checks', () => {
 
     // After navigating back to the first item, Previous is semantically disabled
     // and cannot receive keyboard focus.
-    const prevButton = page.getByTestId('rss-feed-item-modal-previous-button')
     await expect(prevButton).toBeDisabled()
     await expect(prevButton).not.toBeFocused()
   })
