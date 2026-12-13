@@ -18,7 +18,7 @@ export async function getPostModerationInputs(
   options: Pick<QueryOptions, 'query' | 'readOnly'>,
 ) {
   const { rows } = await read<PostViewRow & { attachments: Attachment[] }>(
-    sql`/* processImageDeletionPage:inputs */
+    sql`/* getPostModerationInputs */
     WITH page_images AS (
       SELECT attachment.post_id, json_agg(json_build_object('image_id', attachment.image_id, 'order_index', attachment.order_index,
         'caption', attachment.caption, 'placement_id', placement.id,

@@ -275,11 +275,13 @@ describe('paged image deletion', () => {
           beginTransaction: batch.beginTransaction,
           retirement: (retirement!.data as ImageDeletionPageData).retirement,
         })
-        for (const operation of ['inputs', 'rehash', 'revisions']) {
+        for (const operation of [
+          'getPostModerationInputs',
+          'processImageDeletionPage:rehash',
+          'processImageDeletionPage:revisions',
+        ]) {
           expect(
-            batch.statements
-              .flat()
-              .filter(statement => statement.includes(`processImageDeletionPage:${operation}`)),
+            batch.statements.flat().filter(statement => statement.includes(operation)),
           ).toHaveLength(1)
         }
         await expect(Promise.all(baseline.postIds.map(countPostImageRevisions))).resolves.toEqual([
