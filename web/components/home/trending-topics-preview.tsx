@@ -1,21 +1,18 @@
-'use client'
-
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { HoverableCard } from '@/components/shared/hoverable-card'
 import { Star, Users } from 'lucide-react'
 import { formatCompactNumber } from '@ts-shared/utils'
-import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import type { TrendingTopicsViewModel } from '@/lib/view-models/homepage-view-models'
-import { useTranslations } from '@/lib/i18n/use-translations'
+import type { Translator } from '@ts-shared/ui-messages'
 
 interface TrendingTopicsPreviewProps {
+  t: Translator
+  uiLocale: string
   data: TrendingTopicsViewModel | null
 }
 
-export function TrendingTopicsPreview({ data }: TrendingTopicsPreviewProps) {
-  const t = useTranslations()
-  const uiLocale = useUiLocale()
+export function TrendingTopicsPreview({ data, t, uiLocale }: TrendingTopicsPreviewProps) {
   if (!data || data.length === 0) {
     return (
       <p className='text-sm text-muted-foreground'>

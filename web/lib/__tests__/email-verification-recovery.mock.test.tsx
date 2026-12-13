@@ -48,7 +48,7 @@ function RecoveryConsumer({ onVerified }: { onVerified?: () => void }) {
 describe('EmailVerificationRecoveryProvider', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('opens recovery, reports success, and invokes the completion callback once', () => {
+  it('opens recovery, reports success, and invokes the completion callback once', async () => {
     const onVerified = vi.fn<VitestLooseMock>()
     render(
       <EmailVerificationRecoveryProvider>
@@ -57,22 +57,21 @@ describe('EmailVerificationRecoveryProvider', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Recover' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Complete verification' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Complete verification' }))
 
     expect(toastSuccessMock).toHaveBeenCalledWith('Email verified. Try your action again.')
     expect(onVerified).toHaveBeenCalledOnce()
     expect(screen.queryByRole('button', { name: 'Complete verification' })).toBeNull()
   })
 
-  it('allows recovery without a completion callback', () => {
+  it('allows recovery without a completion callback', async () => {
     render(
       <EmailVerificationRecoveryProvider>
         <RecoveryConsumer />
       </EmailVerificationRecoveryProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Recover' }))
-    expect(() =>
-      fireEvent.click(screen.getByRole('button', { name: 'Complete verification' })),
-    ).not.toThrow()
+    fireEvent.click(await screen.findByRole('button', { name: 'Complete verification' }))
+    expect(toastSuccessMock).toHaveBeenCalledOnce()
   })
 })

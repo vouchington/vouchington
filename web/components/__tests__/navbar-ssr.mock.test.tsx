@@ -58,6 +58,7 @@ vi.mock(
     }) as unknown as typeof import('@/components/navbar/write-dialog'),
 )
 
+vi.mock(import('@/components/navbar/profile-menu'), () => ({ ProfileMenu: () => <span hidden /> }))
 vi.mock(import('@/components/keyboard-shortcuts-dialog'), () => ({
   KeyboardShortcutsDialog: () => <span hidden />,
 }))

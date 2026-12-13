@@ -1,3 +1,5 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PlatformStatsBar } from '../platform-stats-bar'
@@ -13,9 +15,17 @@ function makeStats(overrides: Partial<PlatformStatsViewModel> = {}): PlatformSta
   }
 }
 
+const t = createTranslator('en', enMessages)
+
 describe('PlatformStatsBar', () => {
   it('renders nothing without platform stats data', () => {
-    const { container } = render(<PlatformStatsBar data={null} />)
+    const { container } = render(
+      <PlatformStatsBar
+        t={t}
+        uiLocale='en'
+        data={null}
+      />,
+    )
 
     expect(container.firstChild).toBeNull()
   })
@@ -23,6 +33,8 @@ describe('PlatformStatsBar', () => {
   it('hides stats below the visibility threshold', () => {
     render(
       <PlatformStatsBar
+        t={t}
+        uiLocale='en'
         data={makeStats({
           experience_count: 4,
           hostname_count: 0,
@@ -42,6 +54,8 @@ describe('PlatformStatsBar', () => {
   it('renders nothing when every stat is below the visibility threshold', () => {
     const { container } = render(
       <PlatformStatsBar
+        t={t}
+        uiLocale='en'
         data={makeStats({
           topic_count: 0,
           review_count: 0,
@@ -55,7 +69,13 @@ describe('PlatformStatsBar', () => {
   })
 
   it('renders visible stats with compact number formatting', () => {
-    render(<PlatformStatsBar data={makeStats()} />)
+    render(
+      <PlatformStatsBar
+        t={t}
+        uiLocale='en'
+        data={makeStats()}
+      />,
+    )
 
     expect(screen.getByText('1.3K')).toBeInTheDocument()
     expect(screen.getByText('Experiences')).toBeInTheDocument()

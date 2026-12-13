@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { SignedOutFollowLink } from '@/components/shared/signed-out-follow-link'
 import { FollowButton } from '../../components/shared/follow-button'
 import {
   clearStoryMutationFixture,
@@ -47,6 +48,15 @@ export const SignedOut: Story = {
         inactiveLabel='Follow'
         activeLabel='Following'
       />
+    </StoryFrame>
+  ),
+}
+
+export const PublicHomepage: Story = {
+  parameters: { auth: { currentUser: null } },
+  render: () => (
+    <StoryFrame>
+      <SignedOutFollowLink />
     </StoryFrame>
   ),
 }

@@ -2,13 +2,9 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { TrendingFeeds } from '@/components/home/trending-feeds'
-import { TrendingFeedsStreaming } from '@/components/home/trending-feeds-streaming'
 import { PlatformStatsBar } from '@/components/home/platform-stats-bar'
-import { PlatformStatsBarStreaming } from '@/components/home/platform-stats-bar-streaming'
 import { VouchaPillars } from '@/components/home/trust-explainer'
 import { TrendingTopicsPreview } from '@/components/home/trending-topics-preview'
-import { TrendingTopicsPreviewStreaming } from '@/components/home/trending-topics-preview-streaming'
-import { renderAuthGatedStreaming } from '@/components/tags/render-auth-gated-streaming'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getRssFeeds } from '@/lib/api/server/rss-feeds'
 import { getPlatformStats } from '@/lib/api/server/platform-stats'
@@ -20,10 +16,9 @@ import { PageWithAside } from '@/components/page-with-aside'
 import { SocialMechanics } from '@/components/home/social-mechanics'
 import { TopCommunities } from '@/components/home/top-communities'
 import { TopReferralPrograms } from '@/components/home/top-referral-programs'
-import { TopCommunitiesStreaming } from '@/components/home/top-communities-streaming'
-import { TopReferralProgramsStreaming } from '@/components/home/top-referral-programs-streaming'
 import { getTrendingCommunities } from '@/lib/api/server/trending-communities'
 import { getTrendingReferralPrograms } from '@/lib/api/server/trending-referral-programs'
+import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import {
   projectPlatformStats,
@@ -50,7 +45,6 @@ function HomePageAside() {
 }
 
 export default async function Home() {
-  const t = await getTranslations()
   const currentUser = await getCurrentUser()
   if (currentUser !== null) {
     redirect('/feed/news')
@@ -69,63 +63,14 @@ export default async function Home() {
   const trendingReferralProgramsPromise = getTrendingReferralPrograms({
     searchParams: { limit: 5 },
   }).then(projectTopReferralPrograms)
-  const isAuthenticated = false
-
-  const [
-    trendingFeedsContent,
-    platformStatsContent,
-    trendingTopicsContent,
-    topCommunitiesContent,
-    topReferralProgramsContent,
-  ] = await Promise.all([
-    renderAuthGatedStreaming({
-      isAuthenticated,
-      dataPromise: trendingFeedsPromise.catch(() => null),
-      renderLoggedOut: data =>
-        data === null ? (
-          <p className='text-sm text-muted-foreground'>
-            {t('extracted.app.page.unableToLoadTrendingFeeds_699d177f')}
-          </p>
-        ) : (
-          <TrendingFeeds data={data} />
-        ),
-      renderStreaming: <TrendingFeedsStreaming dataPromise={trendingFeedsPromise} />,
-      errorFallback: (
-        <div className='text-sm text-destructive'>
-          {t('extracted.app.page.errorLoadingTrendingFeeds_e62b279b')}
-        </div>
-      ),
-    }),
-    renderAuthGatedStreaming({
-      isAuthenticated,
-      dataPromise: platformStatsPromise.catch(() => null),
-      renderLoggedOut: data => <PlatformStatsBar data={data} />,
-      renderStreaming: <PlatformStatsBarStreaming dataPromise={platformStatsPromise} />,
-      errorFallback: null,
-    }),
-    renderAuthGatedStreaming({
-      isAuthenticated,
-      dataPromise: trendingTopicsPromise.catch(() => null),
-      renderLoggedOut: data => <TrendingTopicsPreview data={data} />,
-      renderStreaming: <TrendingTopicsPreviewStreaming dataPromise={trendingTopicsPromise} />,
-      errorFallback: null,
-    }),
-    renderAuthGatedStreaming({
-      isAuthenticated,
-      dataPromise: trendingCommunitiesPromise.catch(() => null),
-      renderLoggedOut: data => <TopCommunities data={data} />,
-      renderStreaming: <TopCommunitiesStreaming dataPromise={trendingCommunitiesPromise} />,
-      errorFallback: null,
-    }),
-    renderAuthGatedStreaming({
-      isAuthenticated,
-      dataPromise: trendingReferralProgramsPromise.catch(() => null),
-      renderLoggedOut: data => <TopReferralPrograms data={data} />,
-      renderStreaming: (
-        <TopReferralProgramsStreaming dataPromise={trendingReferralProgramsPromise} />
-      ),
-      errorFallback: null,
-    }),
+  const [t, uiLocale, feeds, stats, topics, communities, programs] = await Promise.all([
+    getTranslations(),
+    getResolvedUiLocale(),
+    trendingFeedsPromise.catch(() => null),
+    platformStatsPromise.catch(() => null),
+    trendingTopicsPromise.catch(() => null),
+    trendingCommunitiesPromise.catch(() => null),
+    trendingReferralProgramsPromise.catch(() => null),
   ])
 
   return (
@@ -153,7 +98,11 @@ export default async function Home() {
             {t('extracted.app.page.newsPodcastsVideosReviewsAndReferral_48f6dc67')}
           </p>
         </div>
-        {platformStatsContent && <Suspense>{platformStatsContent}</Suspense>}
+        <PlatformStatsBar
+          data={stats}
+          t={t}
+          uiLocale={uiLocale}
+        />
         <VouchaPillars t={t} />
         <SocialMechanics t={t} />
         <section>
@@ -162,7 +111,11 @@ export default async function Home() {
             {t('extracted.app.page.whatYourCommunityIsDiggingInto_b458bef1')}
           </p>
           <div className='mt-4'>
-            <Suspense>{trendingTopicsContent}</Suspense>
+            <TrendingTopicsPreview
+              data={topics}
+              t={t}
+              uiLocale={uiLocale}
+            />
           </div>
         </section>
         <section>
@@ -170,7 +123,18 @@ export default async function Home() {
           <p className='mt-1 text-muted-foreground'>
             {t('extracted.app.page.theSourcesPeopleAreFollowingAnd_2887de61')}
           </p>
-          <div className='mt-4'>{trendingFeedsContent}</div>
+          <div className='mt-4'>
+            {feeds === null ? (
+              <p className='text-sm text-muted-foreground'>
+                {t('extracted.app.page.unableToLoadTrendingFeeds_699d177f')}
+              </p>
+            ) : (
+              <TrendingFeeds
+                data={feeds}
+                t={t}
+              />
+            )}
+          </div>
         </section>
         <section>
           <h2 className='text-2xl font-bold'>{t('extracted.app.page.topCommunities_064679ea')}</h2>
@@ -178,7 +142,10 @@ export default async function Home() {
             {t('extracted.app.page.largestCommunitiesOnVoucha_f7fbb8e1')}
           </p>
           <div className='mt-4'>
-            <Suspense>{topCommunitiesContent}</Suspense>
+            <TopCommunities
+              data={communities}
+              t={t}
+            />
           </div>
         </section>
         <section>
@@ -189,10 +156,13 @@ export default async function Home() {
             {t('extracted.app.page.popularReferralPrograms_28f4eb56')}
           </p>
           <div className='mt-4'>
-            <Suspense>{topReferralProgramsContent}</Suspense>
+            <TopReferralPrograms
+              data={programs}
+              t={t}
+            />
           </div>
         </section>
-        {!isAuthenticated && <HomePageCta t={t} />}
+        <HomePageCta t={t} />
       </div>
     </PageWithAside>
   )

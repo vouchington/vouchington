@@ -69,6 +69,31 @@ vi.mock(
 )
 
 describe('ProfileMenu', () => {
+  it('links to each account destination', () => {
+    render(
+      <ProfileMenu
+        user={{
+          avatarLabel: 'testuser',
+          displayLabel: 'testuser',
+          href: '/user/testuser',
+          profileImageId: null,
+        }}
+        onLogout={vi.fn<() => void>()}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'Landing Pages' })).toHaveAttribute(
+      'href',
+      '/my/landing-pages',
+    )
+    expect(screen.getByRole('link', { name: 'Referrals' })).toHaveAttribute('href', '/my/referrals')
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/my/profile')
+    expect(screen.getByRole('link', { name: 'Identity' })).toHaveAttribute('href', '/my/identity')
+    expect(screen.getByRole('link', { name: 'Preferences' })).toHaveAttribute(
+      'href',
+      '/my/preferences',
+    )
+  })
+
   it('renders the current user header link with avatar and username', () => {
     render(
       <ProfileMenu

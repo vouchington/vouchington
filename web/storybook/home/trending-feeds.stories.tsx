@@ -1,10 +1,13 @@
-import { Suspense } from 'react'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { TrendingFeedsStreaming } from '@/components/home/trending-feeds-streaming'
+import { TrendingFeeds } from '@/components/home/trending-feeds'
 import type { TrendingFeedsViewModel } from '@/lib/view-models/homepage-view-models'
 import { StoryFrame } from '@/storybook/story-frame'
 
-const meta = { title: 'Home/Trending Feeds Streaming' } satisfies Meta
+const t = createTranslator('en', await loadJsonMessages('en'))
+
+const meta = { title: 'Home/Trending Feeds' } satisfies Meta
 export default meta
 type Story = StoryObj<typeof meta>
 
@@ -17,14 +20,14 @@ const feeds: TrendingFeedsViewModel = [
   },
   { id: 'feed-travel', title: 'Travel Points Journal', displayName: 'Travel', href: '/sources' },
 ]
-const feedsPromise = Promise.resolve(feeds)
 
 export const WithFeeds: Story = {
   render: () => (
     <StoryFrame>
-      <Suspense fallback={<p>Loading feeds</p>}>
-        <TrendingFeedsStreaming dataPromise={feedsPromise} />
-      </Suspense>
+      <TrendingFeeds
+        t={t}
+        data={feeds}
+      />
     </StoryFrame>
   ),
 }

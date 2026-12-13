@@ -62,12 +62,11 @@ vi.mock(
       SidebarInset: ({ children }: { children: ReactNode }) => children,
     }) as unknown as typeof import('@/components/ui/sidebar'),
 )
-vi.mock(import('@/components/app-sidebar'), () => ({
-  AppSidebar: () => <aside />,
+vi.mock(import('@/components/my/email-verification-recovery-dialog'), () => ({
+  EmailVerificationRecoveryDialog: () => <span hidden />,
 }))
-vi.mock(import('@/components/navbar'), () => ({
-  Navbar: () => <nav />,
-}))
+vi.mock(import('@/components/app-sidebar'), () => ({ AppSidebar: () => <aside /> }))
+vi.mock(import('@/components/navbar'), () => ({ Navbar: () => <nav /> }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: getCurrentUserMock,
 }))

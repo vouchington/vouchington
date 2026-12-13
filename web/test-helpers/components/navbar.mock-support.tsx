@@ -8,6 +8,7 @@ import {
   createNextDynamicMock,
   createNextLinkMock,
 } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
+import { Button } from '@/components/ui/button'
 import { Navbar as NavbarComponent } from '@/components/navbar'
 import { toClientAuthUser, toProfileMenuUser } from '@/lib/auth/client-auth-user'
 import type { User } from '@/types/user'
@@ -41,6 +42,16 @@ vi.mock(
 
 vi.mock(import('next/dynamic'), () => createNextDynamicMock())
 
+vi.mock(import('@/components/navbar/profile-menu'), () => ({
+  ProfileMenu: ({ user, onLogout }) => (
+    <Button
+      type='button'
+      onClick={onLogout}
+    >
+      {user.displayLabel} Sign out
+    </Button>
+  ),
+}))
 vi.mock(import('@/components/keyboard-shortcuts-dialog'), () => ({
   KeyboardShortcutsDialog: () => <div data-pw='keyboard-shortcuts-dialog' />,
 }))

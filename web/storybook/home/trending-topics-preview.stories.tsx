@@ -1,10 +1,12 @@
-import { Suspense } from 'react'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { TrendingTopicsPreview } from '@/components/home/trending-topics-preview'
-import { TrendingTopicsPreviewStreaming } from '@/components/home/trending-topics-preview-streaming'
 import type { TrendingTopicsViewModel } from '@/lib/view-models/homepage-view-models'
 import { getTopicTypeLabel } from '@/types/topics'
 import { StoryFrame } from '@/storybook/story-frame'
+
+const t = createTranslator('en', await loadJsonMessages('en'))
 
 const meta = { title: 'Home/Trending Topics Preview' } satisfies Meta
 export default meta
@@ -30,22 +32,14 @@ const topics: TrendingTopicsViewModel = [
     followerCount: 480,
   },
 ]
-const topicsPromise = Promise.resolve(topics)
-
-export const Streaming: Story = {
-  render: () => (
-    <StoryFrame>
-      <Suspense fallback={<p>Loading topics</p>}>
-        <TrendingTopicsPreviewStreaming dataPromise={topicsPromise} />
-      </Suspense>
-    </StoryFrame>
-  ),
-}
-
 export const Direct: Story = {
   render: () => (
     <StoryFrame>
-      <TrendingTopicsPreview data={topics} />
+      <TrendingTopicsPreview
+        t={t}
+        uiLocale='en'
+        data={topics}
+      />
     </StoryFrame>
   ),
 }
@@ -53,7 +47,11 @@ export const Direct: Story = {
 export const Empty: Story = {
   render: () => (
     <StoryFrame>
-      <TrendingTopicsPreview data={null} />
+      <TrendingTopicsPreview
+        t={t}
+        uiLocale='en'
+        data={null}
+      />
     </StoryFrame>
   ),
 }

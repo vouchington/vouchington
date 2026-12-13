@@ -1,3 +1,5 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { configure, render, screen } from '@testing-library/react'
@@ -41,9 +43,16 @@ vi.mock(
     }) as unknown as typeof import('@/lib/links/entity-href'),
 )
 
+const t = createTranslator('en', enMessages)
+
 describe('TopReferralPrograms', () => {
   it('renders error fallback when data is null', () => {
-    render(<TopReferralPrograms data={null} />)
+    render(
+      <TopReferralPrograms
+        t={t}
+        data={null}
+      />,
+    )
 
     expect(screen.getByText('Unable to load referral programs.')).toBeInTheDocument()
     expect(screen.queryByTestId('top-referral-programs')).toBeNull()
@@ -53,7 +62,12 @@ describe('TopReferralPrograms', () => {
   it('renders empty fallback when results are empty', () => {
     const data = makeTopicsSearchResponse({ topics: [] })
 
-    render(<TopReferralPrograms data={projectTopReferralPrograms(data)} />)
+    render(
+      <TopReferralPrograms
+        t={t}
+        data={projectTopReferralPrograms(data)}
+      />,
+    )
 
     expect(screen.getByTestId('top-referral-programs-empty')).toBeInTheDocument()
     expect(screen.queryByTestId('top-referral-programs')).toBeNull()
@@ -63,7 +77,12 @@ describe('TopReferralPrograms', () => {
     const topic = makeTopic({ name: 'Chase Sapphire', slug: 'chase-sapphire' })
     const data = makeTopicsSearchResponse({ topics: [topic] })
 
-    render(<TopReferralPrograms data={projectTopReferralPrograms(data)} />)
+    render(
+      <TopReferralPrograms
+        t={t}
+        data={projectTopReferralPrograms(data)}
+      />,
+    )
 
     expect(screen.getByTestId('top-referral-programs')).toBeInTheDocument()
     expect(screen.queryByTestId('top-referral-programs-empty')).toBeNull()
