@@ -14,7 +14,7 @@ type BoundedIndexRead = Extract<PlanExpectation, { kind: 'boundedIndexRead' }>
 // The scenario bounds the array input. Generic plans show a bind, custom plans a
 // typed array literal. An array taken from another row has no such guarantee.
 const ARRAY_LOOKUP = String.raw`ANY\s*\((?:\$\d+|'\{\}'::\w+\[\])\)`
-const SCALAR_LOOKUP = String.raw`\$\d+|''(?:::\w+)?|\d+|\w+\.\w+`
+const SCALAR_LOOKUP = String.raw`\$\d+|''(?:::\w+)?|\d+|\w+\.\w+|\(InitPlan \d+\)\.col\d+`
 const LOOKUP_TERM = new RegExp(
   String.raw`^\(*(?:\w+\.)?(\w+)\s*=\s*(?:${ARRAY_LOOKUP}|${SCALAR_LOOKUP})\)*$`,
   'u',
@@ -37,9 +37,38 @@ function constrainsKeys(condition: unknown, keys: readonly string[]): boolean {
 export function assertBoundedIndexRead(
   result: ExplainResult,
   nodes: readonly PlanNode[],
-  { relation, index, keys, page }: BoundedIndexRead,
+  { relation, index, alternateIndex, keys, page, mergedPage }: BoundedIndexRead,
 ): void {
   const reads = nodes.filter(node => baseRelationName(node) === relation)
+  if (mergedPage) {
+    const merge = nodes.find(node => node['Node Type'] === 'Merge Append')
+    const limits = merge?.Plans
+    // PostgreSQL 18 prints the shared cursor subquery as an InitPlan output.
+    const seek = /\((\w+) > \(InitPlan \d+\)\.col\d+\)/u
+    if (
+      reads.length !== mergedPage.branches ||
+      !Array.isArray(limits) ||
+      limits.length !== reads.length ||
+      reads.some(scan => {
+        const condition = scan['Index Cond']
+        return (
+          typeof condition !== 'string' ||
+          scan.Filter !== undefined ||
+          seek.exec(condition)?.[1] !== mergedPage.after ||
+          !limits.some(
+            (limit: PlanNode) =>
+              limit['Node Type'] === 'Limit' &&
+              Array.isArray(limit.Plans) &&
+              limit.Plans.includes(scan) &&
+              scan['Parent Relationship'] === 'Outer',
+          )
+        )
+      })
+    )
+      throw new Error(
+        `${result.name} needs ${mergedPage.branches} limited index seeks on ${mergedPage.after} under Merge Append`,
+      )
+  }
   if (page) {
     const [root] = nodes
     const [scan] = reads
@@ -65,12 +94,13 @@ export function assertBoundedIndexRead(
     reads.some(
       node =>
         (node['Node Type'] !== 'Index Scan' && node['Node Type'] !== 'Index Only Scan') ||
-        !planNodeUsesIndex(node, index) ||
+        (!planNodeUsesIndex(node, index) &&
+          !(alternateIndex && planNodeUsesIndex(node, alternateIndex))) ||
         !constrainsKeys(node['Index Cond'], keys),
     )
   )
     throw new Error(
-      `${result.name} must read ${relation} through scans of ${index} constrained by ${keys.join(', ')}`,
+      `${result.name} must read ${relation} through scans of ${alternateIndex ? `${index} or ${alternateIndex}` : index} constrained by ${keys.join(', ')}`,
     )
 }
 

@@ -76,6 +76,13 @@ async function captureRecipientPages(): Promise<void> {
       seededRows: { user_roles: CRITICAL_ALERT_STAFF_COUNT * 2 },
       expectations: [
         { kind: 'usesIndexes', indexes: ['idx_user_roles__role_type_id'] },
+        {
+          kind: 'boundedIndexRead',
+          relation: 'user_roles',
+          index: 'idx_user_roles__role_type_id',
+          keys: ['role_type_id'],
+          mergedPage: { after: 'user_id', branches: 2 },
+        },
         { kind: 'maxProcessedRows', relation: 'user_roles', max: PAGE_ROLE_ROWS },
         { kind: 'queryBinds', token: 'LIMIT' },
       ],
@@ -108,6 +115,13 @@ async function captureInsert(
     },
     expectations: [
       { kind: 'usesIndexes', indexes: ['user_roles_pkey', 'users_pkey'], anyOf: true },
+      {
+        kind: 'boundedIndexRead',
+        relation: 'user_roles',
+        index: 'user_roles_pkey',
+        alternateIndex: 'idx_user_roles__role_type_id',
+        keys: ['user_id', 'role_type_id'],
+      },
       { kind: 'maxProcessedRows', relation: 'user_roles', max: 2 * CAP },
       { kind: 'maxProcessedRows', relation: 'users', max: CAP },
       { kind: 'maxProcessedRows', relation: 'notifications', max: CAP },
