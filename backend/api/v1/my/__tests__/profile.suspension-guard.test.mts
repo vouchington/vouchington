@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers'
+import { createTestUser } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import { getProfile, updateProfileMarkdown } from '@services/my/profile'
 import { createProfileLink, listProfileLinks } from '@services/my/profile-links'
@@ -37,12 +38,6 @@ const calls: Array<[string, Call]> = [
 ]
 
 describe('profile suspension guards', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it.each(calls)(
     '%s refuses a suspended user without changing the profile or its links',
     async (_name, call) => {
@@ -51,8 +46,7 @@ describe('profile suspension guards', () => {
       const first = await createProfileLink(user.id, { link_type: 'github', handle: 'first' })
       const second = await createProfileLink(user.id, { link_type: 'twitter', handle: 'second' })
       const before = { profile: await getProfile(user.id), links: await listProfileLinks(user.id) }
-      await suspendTestUser(user.id)
-      suspendedUserIds.push(user.id)
+      await suspendUserForTest(user.id)
       const request = createRequest()
       await request.authenticateAs(user)
 

@@ -1,11 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  createTestUser,
-  insertTestRewardsProgram,
-  suspendTestUser,
-  unsuspendTestUser,
-} from '@voucha/test-helpers'
+import { createTestUser, insertTestRewardsProgram } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import {
   createIndividualRewardsProgramPointValuation,
@@ -13,16 +9,10 @@ import {
 } from '@services/individuals-households'
 
 describe('point valuation suspension guards', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it('rejects create mutations from a suspended user', async () => {
     const user = await createTestUser()
     const rewardsProgramId = await insertTestRewardsProgram({ createdById: user.id })
-    await suspendForTest(user.id)
+    await suspendUserForTest(user.id)
     const request = createRequest()
     await request.authenticateAs(user)
 
@@ -48,7 +38,7 @@ describe('point valuation suspension guards', () => {
       rewardsProgramId,
       { value_per_point: { amount: 10_000, currency: 'usd', scale: 6 } },
     )
-    await suspendForTest(user.id)
+    await suspendUserForTest(user.id)
     const request = createRequest()
     await request.authenticateAs(user)
 
@@ -75,7 +65,7 @@ describe('point valuation suspension guards', () => {
       rewardsProgramId,
       { value_per_point: { amount: 10_000, currency: 'usd', scale: 6 } },
     )
-    await suspendForTest(user.id)
+    await suspendUserForTest(user.id)
     const request = createRequest()
     await request.authenticateAs(user)
 
@@ -87,9 +77,4 @@ describe('point valuation suspension guards', () => {
     const page = await getIndividualRewardsProgramPointValuations(user, user)
     expect(page.results.some(value => value.id === valuation.id)).toBe(true)
   })
-
-  async function suspendForTest(userId: string): Promise<void> {
-    await suspendTestUser(userId)
-    suspendedUserIds.push(userId)
-  }
 })

@@ -1,18 +1,13 @@
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import { randomBytes } from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers'
+import { createTestUser } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import { createOwnedOAuthApp, listOwnedOAuthApps } from '@services/oauth-authorization-server'
 import { randomTestOAuthRedirectUri } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 
 describe('OAuth app suspension guards', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it.each([
     ['POST', 'register'],
     ['PATCH', 'update'],
@@ -26,8 +21,7 @@ describe('OAuth app suspension guards', () => {
       token_endpoint_auth_method: 'client_secret_basic',
       scopes: ['mcp.user:read'],
     })
-    await suspendTestUser(user.id)
-    suspendedUserIds.push(user.id)
+    await suspendUserForTest(user.id)
     const request = createRequest()
     await request.authenticateAs(user)
 

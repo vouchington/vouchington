@@ -1,7 +1,8 @@
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import { randomBytes } from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers'
+import { createTestUser } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import {
   createOwnedOAuthApp,
@@ -11,12 +12,6 @@ import {
 import { randomTestOAuthRedirectUri } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 
 describe('OAuth client verification suspension guards', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it.each(['PUT', 'DELETE'] as const)(
     'rejects a suspended administrator %s without changing verification',
     async method => {
@@ -32,8 +27,7 @@ describe('OAuth client verification suspension guards', () => {
       const reviewed = { client_name: app.client_name, redirect_uris: app.redirect_uris }
       if (method === 'DELETE') await verifyOAuthClient(admin.id, app.id, reviewed)
       const [before] = (await listOwnedOAuthApps(owner.id, { limit: 1 })).results
-      await suspendTestUser(admin.id)
-      suspendedUserIds.push(admin.id)
+      await suspendUserForTest(admin.id)
       const request = createRequest()
       await request.authenticateAs(admin)
 

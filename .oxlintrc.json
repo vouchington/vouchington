@@ -1348,6 +1348,10 @@
       "rules": { "no-mistakes/no-object-assign-error": "error" }
     },
     {
+      "files": ["**/backend/api/v1/**/*.{suspended*,suspension-*}.test.mts"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/backend/**/*.mts"],
       "excludeFiles": ["**/backend/**/*.test.mts", "**/backend/**/__tests__/**"],
       "rules": {
