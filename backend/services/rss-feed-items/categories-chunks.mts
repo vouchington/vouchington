@@ -112,10 +112,9 @@ async function updateMatchedCategoriesChunk(
   }>,
   query: QueryExecutor,
 ): Promise<CategoryTopicMutation[]> {
-  // lock-reason: prevents: publication using a superseded topic or alias mapping; writer: clearUnlinkedTopicAliasCategoryBatch
   const { rows } = await query<CategoryTopicMutation>(
     `/* updateMatchedCategories */
-      -- no-mistakes-bound postgres-bounded-statements rows<=10000: orderedCategoryChunks limits category_sql_batch_size to 10000. Each input resolves at most one identity and the locked candidates and update match the complete item-category primary key.
+      -- no-mistakes-bound postgres-bounded-statements rows<=10000: orderedCategoryChunks limits category_sql_batch_size to 10000. Each input resolves at most one identity and the update matches the complete item-category primary key.
       WITH updates AS (
         SELECT input.rss_feed_item_id, identity.id AS category_identity_id,
           input.topic_id, input.topic_alias_id
@@ -126,44 +125,22 @@ async function updateMatchedCategoriesChunk(
           WHERE category_text = LOWER(TRIM(input.category_text))
           LIMIT 1
         ) identity
-      ), candidates AS (
-        SELECT
-          category.rss_feed_item_id,
-          category.category_identity_id,
-          category.topic_id AS previous_topic_id,
-          category.topic_alias_id AS previous_topic_alias_id,
-          updates.topic_id AS requested_topic_id,
-          updates.topic_alias_id AS requested_topic_alias_id
+      ), changed AS (
+        UPDATE rss_feed_item_categories category
+        SET topic_id = COALESCE(updates.topic_id, category.topic_id),
+            topic_alias_id = COALESCE(updates.topic_alias_id, category.topic_alias_id)
         FROM unnest(ARRAY(SELECT updates FROM updates)) AS updates(
           rss_feed_item_id uuid,
           category_identity_id uuid,
           topic_id uuid,
           topic_alias_id uuid
         )
-        JOIN rss_feed_item_categories category
-          ON category.rss_feed_item_id = updates.rss_feed_item_id
-         AND category.category_identity_id = updates.category_identity_id
-        WHERE category.topic_id IS DISTINCT FROM COALESCE(updates.topic_id, category.topic_id)
-           OR category.topic_alias_id IS DISTINCT FROM COALESCE(updates.topic_alias_id, category.topic_alias_id)
-        ORDER BY category.rss_feed_item_id, category.category_identity_id
-        FOR UPDATE OF category
-      ), changed AS (
-        UPDATE rss_feed_item_categories category
-        SET topic_id = COALESCE(candidates.requested_topic_id, category.topic_id),
-            topic_alias_id = COALESCE(candidates.requested_topic_alias_id, category.topic_alias_id)
-        -- Keep the locked pairs together and use their keys for target index probes.
-        FROM unnest(ARRAY(SELECT candidates FROM candidates)) AS candidates(
-          rss_feed_item_id uuid,
-          category_identity_id uuid,
-          previous_topic_id uuid,
-          previous_topic_alias_id uuid,
-          requested_topic_id uuid,
-          requested_topic_alias_id uuid
-        )
-        WHERE category.rss_feed_item_id = candidates.rss_feed_item_id
-          AND category.category_identity_id = candidates.category_identity_id
-        RETURNING category.rss_feed_item_id, candidates.previous_topic_id, category.topic_id,
-          candidates.previous_topic_alias_id, category.topic_alias_id
+        WHERE category.rss_feed_item_id = updates.rss_feed_item_id
+          AND category.category_identity_id = updates.category_identity_id
+          AND (category.topic_id IS DISTINCT FROM COALESCE(updates.topic_id, category.topic_id)
+            OR category.topic_alias_id IS DISTINCT FROM COALESCE(updates.topic_alias_id, category.topic_alias_id))
+        RETURNING category.rss_feed_item_id, old.topic_id AS previous_topic_id, category.topic_id,
+          old.topic_alias_id AS previous_topic_alias_id, category.topic_alias_id
       )
       SELECT rss_feed_item_id, previous_topic_id, topic_id,
         previous_topic_alias_id, topic_alias_id
