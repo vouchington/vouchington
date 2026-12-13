@@ -144,36 +144,20 @@
     "reason": "Most execution buffers came from Result"
   },
   "copyright-agent-dispatch-form-effect-continuation|0|getPendingCopyrightFormEffectDispatches:continuation:force_custom_plan|force_custom_plan": {
-    "measured": 114918,
-    "reason": "Most execution buffers came from Nested Loop"
+    "measured": 5433,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_form_screening_attempts"
   },
   "copyright-agent-dispatch-form-effect-continuation|0|getPendingCopyrightFormEffectDispatches:continuation:force_generic_plan|force_generic_plan": {
-    "measured": 40611,
-    "reason": "Most execution buffers came from Nested Loop"
-  },
-  "copyright-agent-dispatch-form-effect-dense|0|getPendingCopyrightFormEffectDispatches:dense:force_custom_plan|force_custom_plan": {
-    "measured": 151,
-    "reason": "Most execution buffers came from Nested Loop"
+    "measured": 5433,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_form_screening_attempts"
   },
   "copyright-agent-dispatch-form-effect-first|0|getPendingCopyrightFormEffectDispatches:first:force_custom_plan|force_custom_plan": {
-    "measured": 23019,
-    "reason": "Most execution buffers came from Result"
+    "measured": 3036,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_form_screening_attempts"
   },
   "copyright-agent-dispatch-form-effect-first|0|getPendingCopyrightFormEffectDispatches:first:force_generic_plan|force_generic_plan": {
-    "measured": 23019,
-    "reason": "Most execution buffers came from Result"
-  },
-  "copyright-agent-dispatch-form-effect-matching-continuation|0|getPendingCopyrightFormEffectDispatches:matching-continuation:force_custom_plan|force_custom_plan": {
-    "measured": 151,
-    "reason": "Most execution buffers came from Nested Loop"
-  },
-  "copyright-agent-dispatch-form-effect-matching|0|getPendingCopyrightFormEffectDispatches:matching:force_custom_plan|force_custom_plan": {
-    "measured": 425,
-    "reason": "Most execution buffers came from Nested Loop"
-  },
-  "copyright-agent-dispatch-form-effect-matching|0|getPendingCopyrightFormEffectDispatches:matching:force_generic_plan|force_generic_plan": {
-    "measured": 147,
-    "reason": "Most execution buffers came from Nested Loop"
+    "measured": 3036,
+    "reason": "Most execution buffers came from Index Scan copyright_notice_form_screening_attempts"
   },
   "copyright-agent-dispatch-form-screening-first|0|getPendingCopyrightAgentDispatches:form-screening-first:force_custom_plan|force_custom_plan": {
     "measured": 7029,
