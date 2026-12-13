@@ -1,3 +1,4 @@
+import { bestRelationOrder } from '@services/entity-relations/relation-order'
 import sql from 'sql-template-strings'
 import { read } from '@data-stores/psql'
 import { getEntityRelationElectionConfig } from '@services/elections-votes/entity-relation/config'
@@ -69,7 +70,7 @@ async function loadPreviewRows(viewer: EntityRelationViewer, sections: PreviewSe
           ORDER BY id DESC LIMIT 1) AS vote ON true`)
     }
   }
-  query.append(' ORDER BY section, votes_score_sort DESC, created_at DESC, object_id DESC')
+  query.append(' ORDER BY section, ').append(bestRelationOrder)
   const { rows } = await read<PreviewRow>(query)
   return rows
 }

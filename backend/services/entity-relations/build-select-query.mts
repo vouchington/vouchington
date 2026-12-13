@@ -1,9 +1,9 @@
+import { buildRelationOrder } from './relation-order.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { entityRelationEntityTables, type EntityRelationMetadata } from './metadata.mts'
 import { buildEntityRelationObjectData } from './object-projection.mts'
 import {
   appendFilters,
-  appendRelationOrder,
   buildCreatedByColumn,
   buildCursorFilter,
   type EntityRelationPageCursor,
@@ -117,7 +117,7 @@ export function buildEntityRelationSelectBody(
   appendFilters(query, filters)
   query.append(sql`
     ORDER BY `)
-  appendRelationOrder(query, metadata, sort)
+  query.append(buildRelationOrder(metadata, sort))
   query.append(sql`
     LIMIT ${limit}`)
   return query

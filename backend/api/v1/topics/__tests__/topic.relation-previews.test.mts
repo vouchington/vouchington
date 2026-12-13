@@ -16,6 +16,7 @@ import { createTestUrlWithHostname } from '@voucha/test-helpers/entities/urls'
 import {
   insertEntityRelation,
   setTestEntityRelationIdAndScore,
+  updateTestEntityRelationCreatedAt,
 } from '@voucha/test-helpers/entities/entity-relations'
 import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
 import { invalidate } from '@services/entity-cache/invalidate'
@@ -27,6 +28,36 @@ import { getTopicRelationPreviews } from '@services/topics/relation-previews'
 import { entityRelationViewerFor } from '@services/users'
 
 describe('topic relation previews', () => {
+  it('resumes tied best scores and timestamps in descending object ID order', async () => {
+    const topic = await createTestTopic()
+    const targets = await Promise.all(Array.from({ length: 4 }, () => createTestTopic()))
+    const objectIds = targets.map(target => target.id).toSorted()
+    const table = 'relation__topic__category__topic'
+    const createdAt = new Date()
+    for (const objectId of objectIds) {
+      await insertEntityRelation(table, topic.id, objectId)
+      await setTestEntityRelationIdAndScore(table, topic.id, objectId, v7(), 3)
+      await updateTestEntityRelationCreatedAt(table, topic.id, objectId, createdAt)
+    }
+
+    const restore = overrideDynamicConfigFieldsForTest(paginationConfig, { anonymous_max_limit: 2 })
+    onTestFinished(restore)
+    const request = createRequest()
+    const preview = await request.get(`/api/v1/topics/${topic.id}/relation-previews`).expect(200)
+    const first = preview.body.category
+    expect(first.results).toHaveLength(2)
+    expect(first.page_info.has_next_page).toBe(true)
+    const next = await request
+      .get(`/api/v1/entity-relations/topic/${topic.id}/category/topic`)
+      .query({ positiveNetVoteScore: true, sort: 'best', after: first.page_info.end_cursor })
+      .expect(200)
+    expect(next.body.page_info.has_next_page).toBe(false)
+    const ids = [first, next.body].flatMap(page =>
+      page.results.map(({ id }: { id: string }) => page.entity_relations[id].object_id),
+    )
+    expect(ids).toEqual(objectIds.toReversed())
+  })
+
   it('keeps viewer visibility, votes, and cursors scoped to each relation type', async () => {
     const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
     const createdById = author.id

@@ -17,19 +17,6 @@ export function appendFilters(query: SQLStatement, filters: readonly SQLStatemen
   })
 }
 
-export function appendRelationOrder(
-  query: SQLStatement,
-  metadata: EntityRelationMetadata,
-  sort: 'best' | 'newest',
-): void {
-  // sort=best on non-election relations falls back to created_at DESC.
-  if (sort === 'best' && metadata.election) {
-    query.append(sql`r.votes_score_sort DESC, r.created_at DESC, r.object_id DESC`)
-  } else {
-    query.append(sql`r.created_at DESC, r.object_id DESC`)
-  }
-}
-
 export function buildCreatedByColumn(
   viewer: EntityRelationViewer,
   joinsSubjectPost: boolean,
