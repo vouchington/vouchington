@@ -69,8 +69,7 @@ the daily job carries forward the previous digest's history.
 
 On pull requests, static analysis must pass before the expensive suites start. These include
 backend unit, EXPLAIN, Playwright and the web, web API, web integration and Storybook
-shards. The EXPLAIN shard planner also waits for static analysis on pull requests.
-Cheap jobs (`changes`, `plan`, `prepare-postgres`, the area static checks and the module
+shards. Cheap jobs (`changes`, `plan`, `prepare-postgres`, the area static checks and the module
 suites) start at once. A job cannot `needs:` a job in another workflow, so
 [Backend and Web CI](../../.github/workflows/backend-web.yml) calls
 [`static-code-analysis.yml`](../../.github/workflows/static-code-analysis.yml) as `static-analysis`
