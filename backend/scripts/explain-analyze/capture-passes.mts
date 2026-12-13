@@ -108,7 +108,7 @@ async function probeBaselinedScans(
   result.probes = { ...result.probes, force_seq_scan: forcedProbe(forced, scans) }
 }
 
-async function capturePlan(input: Capture, pass: 1 | 2): Promise<ExplainResult> {
+export async function capturePlan(input: Capture, pass: 1 | 2): Promise<ExplainResult> {
   const contract = getScenarioContract(input.scenarioId)
   if (seedPlanDiagnosticScenarios.has(input.scenarioId)) {
     const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
