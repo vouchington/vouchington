@@ -35,6 +35,8 @@ Static does this. A failure that starts in another workflow keeps the per-run be
   `backend-web.yml`, `tooling.yml`, `lambdas.yml` or `cloudflare-worker.yml`, that are still
   queued or running, other than its own run. Other queue entries have another SHA and branch, and
   pull-request, main and nightly runs have another event, so none are matched.
+- **Order.** Static's own self-cancel job waits for this job, because cancelling the Static run
+  first would kill it before it reaches the siblings. It still runs if this job fails.
 - **Permissions.** The job has `actions: write`, checks out nothing and runs no repository code. The
   SHA and branch come from the merge-group event and reach the script through `env:`.
 - **Races.** HTTP 409 (already finished or cancelled) is a warning. Any other cancel error fails

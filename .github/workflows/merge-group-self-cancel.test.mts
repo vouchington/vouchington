@@ -90,7 +90,11 @@ describe('merge-group self-cancel', () => {
       cancels.flatMap(([id, job]) => {
         const [step, ...rest] = job.steps ?? []
         const ok =
-          needsOf(job).join() === id.slice('cancel-'.length) &&
+          // Static's self-cancel also waits for the sibling cancel, which a self-cancel would kill.
+          needsOf(job).join() ===
+            (id === 'cancel-static-code-analysis'
+              ? 'static-code-analysis,stop-sibling-workflows'
+              : id.slice('cancel-'.length)) &&
           job.if ===
             `\${{ failure() && needs.${id.slice('cancel-'.length)}.result == 'failure' && github.event_name == 'merge_group' }}` &&
           job['runs-on'] === 'ubuntu-slim' &&
@@ -163,6 +167,12 @@ describe('merge-group self-cancel', () => {
         "${{ failure() && needs.static-code-analysis.result == 'failure' && github.event_name == 'merge_group' }}",
       )
       expect(job?.['continue-on-error']).toBeUndefined()
+    })
+
+    it('finishes before static cancels its own run, so the self-cancel cannot kill it', () => {
+      const selfCancel = read('.github/workflows/static.yml').jobs?.['cancel-static-code-analysis']
+      expect(needsOf(selfCancel!)).toContain('stop-sibling-workflows')
+      expect(selfCancel?.if).toContain('failure()')
     })
 
     it('is the only static job with a write token, and checks out and runs no repository code', () => {

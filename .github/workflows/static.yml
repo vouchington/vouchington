@@ -49,8 +49,10 @@ jobs:
   # repository code, so the `actions: write` token never meets pull-request-controlled content. See
   # docs/development/ci/workflows/reference-merge-queue-fail-fast.md.
 
+  # Waits for stop-sibling-workflows: cancelling this run first would kill that job before it
+  # reaches the siblings. It still runs when that job fails, because its condition uses failure().
   cancel-static-code-analysis:
-    needs: [static-code-analysis]
+    needs: [static-code-analysis, stop-sibling-workflows]
     if: ${{ failure() && needs.static-code-analysis.result == 'failure' && github.event_name == 'merge_group' }}
     runs-on: ubuntu-slim
     timeout-minutes: 2
