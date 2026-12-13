@@ -5,6 +5,7 @@ import {
   generatePostgresCatalog,
   type PostgresCatalog,
   type PostgresCatalogOptions,
+  type WithInvocationOptions,
 } from 'no-mistakes'
 import { format as formatWithOxfmt } from 'oxfmt'
 import { stableStringify } from '@modules/utils/stable-stringify'
@@ -20,14 +21,15 @@ const NO_MISTAKES_CATALOG_FILE = 'no-mistakes-catalog.json'
 const NO_MISTAKES_CATALOG_DATABASE = 'voucha'
 
 export const noMistakesCatalogOptions = {
+  lockTimeout: 55,
   connectionEnv: 'DATABASE_URL',
   schema: 'public',
   coverage: 'complete',
   currentDatabase: NO_MISTAKES_CATALOG_DATABASE,
-} as const satisfies PostgresCatalogOptions
+} as const satisfies WithInvocationOptions<PostgresCatalogOptions>
 
 export function readNoMistakesCatalog(
-  generate: (options: PostgresCatalogOptions) => Promise<PostgresCatalog>,
+  generate: (options: WithInvocationOptions<PostgresCatalogOptions>) => Promise<PostgresCatalog>,
 ): Promise<PostgresCatalog> {
   return generate(noMistakesCatalogOptions)
 }
@@ -67,11 +69,9 @@ async function replaceFile(path: string, content: string): Promise<void> {
 export async function writeNoMistakesCatalog({
   catalog,
   root,
-  check = false,
 }: {
   catalog: PostgresCatalog
   root: string
-  check?: boolean
 }): Promise<void> {
   const path = join(root, NO_MISTAKES_CATALOG_FILE)
   const result = await formatWithOxfmt(path, stableStringify(catalog))
@@ -82,12 +82,7 @@ export async function writeNoMistakesCatalog({
   }
   const existing = await readExisting(root, path)
   if (existing === result.code) return
-  if (!check) return replaceFile(path, result.code)
-  throw new Error(
-    'The no-mistakes PostgreSQL catalog is stale. Regenerate it against a PostgreSQL 18 database ' +
-      "(matching CI's digest-pinned pgvector/pgvector:pg18 image) by running " +
-      `\`pnpm run db:no-mistakes-catalog\` and commit the result:\n- ${path}`,
-  )
+  await replaceFile(path, result.code)
 }
 
 /* v8 ignore start -- the live database CLI is exercised by prepare-postgres. */
@@ -96,7 +91,6 @@ if (import.meta.main) {
   await writeNoMistakesCatalog({
     catalog: await readNoMistakesCatalog(generatePostgresCatalog),
     root: import.meta.dirname,
-    check: process.argv.includes('--check'),
   })
 }
 /* v8 ignore stop */

@@ -29,7 +29,7 @@ export async function checkPostgresOrderingPolicy(root: string): Promise<void> {
   assert.deepEqual(catalogOrderingRules, expectedCatalogOrderingRules)
 
   const backendPaths = trackedFiles(root, ['backend'])
-  assert.ok(backendPaths.includes(expectedCatalogOptions.schemaCatalogPath))
+  assert.ok(!backendPaths.includes(expectedCatalogOptions.schemaCatalogPath))
   const directivePaths = backendPaths.filter(
     path =>
       scopedOrderingPaths([path], {
