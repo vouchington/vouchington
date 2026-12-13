@@ -112,6 +112,46 @@ class DigestTest(unittest.TestCase):
         self.assertEqual([record["artifactId"] for record in records], [1, 2, 3])
         self.assertCountEqual([call.args[0] for call in github.download.call_args_list], [1, 2, 3])
 
+    def test_old_complete_boundary_recovers_retained_reports(self):
+        previous = '{"start":"2026-12-03T00:00:00Z","end":"2026-12-04T00:00:00Z"}'
+        github = Mock(remaining=1000)
+        github.artifacts.return_value = [
+            artifact(2, "2026-12-07T12:00:00Z"),
+            artifact(1, "2026-12-03T23:59:59Z", expired=True),
+        ]
+        github.download.return_value = archive(
+            "test-plan-report.json", '{"run":{"id":"102"}}'
+        )
+        with archive("test-plan-digest.jsonl", previous) as bundled, BytesIO() as result:
+            digest.collect(github, bundled, datetime.fromisoformat("2026-12-13T02:00:00Z"), result)
+            header, report = map(json.loads, result.getvalue().splitlines())
+        self.assertEqual(header["end"], "2026-12-13T00:00:00+00:00")
+        self.assertEqual(report["artifactId"], 2)
+
+    def test_old_complete_boundary_rejects_expired_pending_report(self):
+        previous = '{"start":"2026-12-03T00:00:00Z","end":"2026-12-04T00:00:00Z"}'
+        github = Mock(remaining=1000)
+        github.artifacts.return_value = [
+            artifact(2, "2026-12-07T12:00:00Z"),
+            artifact(1, "2026-12-04T00:00:00Z", expired=True),
+        ]
+        with archive("test-plan-digest.jsonl", previous) as bundled, BytesIO() as result:
+            with self.assertRaisesRegex(ValueError, "pending test plan report expired"):
+                digest.collect(github, bundled, datetime.fromisoformat("2026-12-13T02:00:00Z"), result)
+            self.assertEqual(result.getvalue(), b"")
+        github.download.assert_not_called()
+
+    def test_deferred_midnight_report_still_has_a_retention_deadline(self):
+        github = Mock(remaining=digest.REQUEST_RESERVE)
+        github.artifacts.return_value = [artifact(1, "2026-12-06T00:00:00Z")]
+        with BytesIO() as first:
+            digest.collect(github, None, datetime.fromisoformat("2026-12-07T02:00:00Z"), first)
+            checkpoint = first.getvalue()
+        github.artifacts.return_value = []
+        with archive("test-plan-digest.jsonl", checkpoint) as previous, BytesIO() as result:
+            with self.assertRaisesRegex(ValueError, "too old"):
+                digest.collect(github, previous, datetime.fromisoformat("2026-12-13T02:00:00Z"), result)
+
     def test_expired_pending_report_blocks_checkpoint(self):
         github = Mock(remaining=1000)
         github.artifacts.return_value = [artifact(1, "2026-12-12T12:00:00Z", expired=True)]

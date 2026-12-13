@@ -64,7 +64,10 @@ for up to six weeks of history in one JSONL file. The first line contains the co
 interval (`start` inclusive, `end` exclusive). When REST quota runs low, the job saves
 the oldest reports first and sets `end` to the first deferred creation time. If reports
 share that timestamp, optional `afterId` includes reports at `end` through that artifact
-ID. The next schedule or manual dispatch resumes there. Each remaining line contains the source
+ID. At midnight, `afterId: 0` marks a deferral before the first report at that time.
+A partial checkpoint expires after seven days. A complete day boundary can be older
+if no pending report in the listing has expired. The next schedule or manual dispatch
+resumes there. Each remaining line contains the source
 artifact ID, its creation time, and its report. Every upload expires in seven days, so
 the daily job carries forward the previous digest's history.
 

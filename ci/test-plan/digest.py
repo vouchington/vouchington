@@ -2,7 +2,7 @@
 
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from io import BytesIO
 import json
 import os
@@ -124,8 +124,9 @@ def collect(github, previous, now, output):
         after_id = header.get("afterId", 0)
         if fetch_start > end:
             raise ValueError("previous digest ends after the requested period")
-        # Partial checkpoints can fall between midnights. Reports expire after seven days.
-        if fetch_start <= now - 7 * DAY:
+        # Only a partial checkpoint names a known deferred report.
+        partial = fetch_start.time() != time.min or "afterId" in header
+        if partial and fetch_start <= now - 7 * DAY:
             raise ValueError("previous digest is too old to recover all missing reports")
         start = max(history_cutoff, datetime.fromisoformat(header["start"]))
 
@@ -145,10 +146,12 @@ def collect(github, previous, now, output):
         if len(pending) > budget:
             boundary = pending[budget][0]
             header["end"] = boundary.isoformat()
-            # Only a split timestamp needs a tie breaker, including a zero-budget retry.
+            # At midnight, zero distinguishes an unsplit deferral from a complete day.
             last_time, last_id = pending[budget - 1][:2] if budget else (fetch_start, after_id)
             if last_time == boundary and last_id:
                 header["afterId"] = last_id
+            elif boundary.time() == time.min:
+                header["afterId"] = 0
             print(f"REST budget limited collection. Deferred {len(pending) - budget} reports from {boundary}")
         artifacts = [item for _, _, item in pending[:budget]]
 
