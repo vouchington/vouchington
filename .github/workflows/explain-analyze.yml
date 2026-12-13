@@ -478,11 +478,11 @@ jobs:
         with:
           persist-credentials: false
         timeout-minutes: 1
-      # no-mistakes-disable-next-line github-actions-local-action-checkout: Both checkout attempts cover this action whenever EXPLAIN runs. An intentional skip bypasses checkout and setup.
+      # no-mistakes-disable-next-line github-actions-local-action-checkout: Backend setup shares the seed-success guard with root checkout. A failed checkout must pass the retry before setup runs.
       - uses: ./.github/actions/setup-backend
         if: ${{ needs.seed-explain.result == 'success' }}
         timeout-minutes: 5
-      # no-mistakes-disable-next-line github-actions-local-action-checkout: Both checkout attempts cover this action whenever EXPLAIN runs. An intentional skip bypasses checkout and artifact download.
+      # no-mistakes-disable-next-line github-actions-local-action-checkout: Shard downloads require the same seed success as root checkout and stop if its retry fails. Skipped seeds produce no shards.
       - uses: ./.github/actions/download-artifact
         if: ${{ needs.seed-explain.result == 'success' }}
         # Covers the listing wait below: the artifact listing can lag the shards' uploads (#5673).
@@ -507,7 +507,7 @@ jobs:
         env:
           EXPLAIN_SELECTED_SHARDS: ${{ needs.seed-explain.outputs.shards }}
         run: node backend/scripts/explain-analyze/analyze.mts >> "$GITHUB_STEP_SUMMARY"
-      # no-mistakes-disable-next-line github-actions-local-action-checkout: Both checkout attempts cover the seed download whenever EXPLAIN runs.
+      # no-mistakes-disable-next-line github-actions-local-action-checkout: Seed coverage requires publish_coverage in addition to the root checkout seed-success guard. A failed retry blocks this download.
       - uses: ./.github/actions/download-artifact
         name: Download crawl tier check coverage
         if: ${{ inputs.publish_coverage && needs.seed-explain.result == 'success' }}
