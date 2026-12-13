@@ -171,3 +171,55 @@ printf '%s\\n' "$VOUCH_UTC_DAY" "$VOUCH_LOCAL_DAY"
     }
   })
 })
+
+describe('EXPLAIN shard image pull', () => {
+  it.each([
+    ['transient open failure', 2, 3, 42],
+    ['persistent open failure', 3, 3, 1],
+    ['digest mismatch', 1, 1, 1],
+  ] as const)('bounds retries before volume creation for %s', (error, failures, pulls, status) => {
+    const directory = mkdtempSync(join(tmpdir(), 'explain-pull-'))
+    try {
+      const image = `ghcr.io/example/postgres@sha256:${'a'.repeat(64)}`
+      const result = spawnSync(
+        'bash',
+        [
+          '-c',
+          `
+        sleep() { echo "sleep $1"; }
+        timeout() {
+          echo "$*" >> "$RUNNER_TEMP/pulls"
+          if (( $(wc -l < "$RUNNER_TEMP/pulls") <= FAILURES )); then
+            echo "$ERROR" >&2
+            return 1
+          fi
+        }
+        # Stop at volume creation. No restore should run in this test.
+        docker() { [[ "$*" == 'volume create explain-pgdata' ]] && exit 42; exit 43; }
+        source .github/workflows/explain-analyze-seeded-data-directory.sh start
+      `,
+        ],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            RUNNER_TEMP: directory,
+            PG_IMAGE: image,
+            FAILURES: String(failures),
+            ERROR:
+              error === 'digest mismatch'
+                ? error
+                : 'httpReadSeeker: failed open: failed to do request: EOF',
+          },
+        },
+      )
+      expect(result.status).toBe(status)
+      expect(readFileSync(join(directory, 'pulls'), 'utf8')).toBe(
+        `30 docker pull ${image}\n`.repeat(pulls),
+      )
+      expect(result.stdout).toBe(pulls === 1 ? '' : 'sleep 5\nsleep 10\n')
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+})

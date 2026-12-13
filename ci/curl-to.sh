@@ -84,9 +84,11 @@ ci_download_to() {
       continue
     fi
     echo "DOWNLOAD FAILED: ${url} → HTTP ${http_status:-000} (curl exit ${curl_status}, attempt ${attempt}/${attempts})"
-    # A rejected resume (curl 33 or HTTP 416) needs a fresh request. Other 4xx responses
+    # After a 5xx on a range request, try a full download within the same budget
+    # instead of repeating the failing range (#8264). A rejected range also needs
+    # a fresh request (curl 33 or HTTP 416). Other 4xx responses
     # besides 408 and 429 fail immediately.
-    if [ "$resuming" = true ] && { [ "$curl_status" -eq 33 ] || [ "$http_status" = 416 ]; }; then
+    if [ "$resuming" = true ] && { [ "$curl_status" -eq 33 ] || [ "$http_status" = 416 ] || [[ "$http_status" =~ ^5[0-9][0-9]$ ]]; }; then
       rm -f "$destination"
     elif { [ "$curl_status" -eq 0 ] || [ "$resume" = true ]; } &&
       [[ "$http_status" =~ ^4[0-9][0-9]$ ]] && [ "$http_status" != 408 ] && [ "$http_status" != 429 ]; then

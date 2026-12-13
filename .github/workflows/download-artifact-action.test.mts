@@ -50,6 +50,7 @@ describe('download-artifact composite action', () => {
 
   it.each([
     ['resumes a partial archive', 'stall\n206', 2, 0, undefined],
+    ['restarts after a server error on resume', 'stall\n500\n200', 3, 0, undefined],
     ['restarts on a rejected range', 'stall\n200\n200', 3, 0, undefined],
     ['rejects a bad digest after resuming', 'stall\n206\n200', 3, 1, `sha256:${'0'.repeat(64)}`],
     ['stops after three stalled requests', 'stall', 3, 1, undefined],

@@ -25,6 +25,25 @@ require_clean_shutdown() {
   fi
 }
 
+# Containerd retries interrupted reads, but a failed open can escape before
+# the first read (#8264). Retry only that transport failure, before streaming
+# into the volume. Allow 105s for pulls and backoff in the 4-minute wait.
+pull_postgres() {
+  local attempt output
+  for attempt in 1 2 3; do
+    if output="$(timeout 30 docker pull "$PG_IMAGE" 2>&1)"; then
+      printf '%s\n' "$output" >&2
+      return 0
+    fi
+    printf '%s\n' "$output" >&2
+    if [[ "$output" != *"httpReadSeeker: failed open: failed to do request:"* || "$attempt" == 3 ]]; then
+      return 1
+    fi
+    echo "PostgreSQL image pull failed (attempt $attempt/3), retrying in $((5 * attempt))s" >&2
+    sleep "$((5 * attempt))"
+  done
+}
+
 case "${1:-}" in
   save)
     # seed.mts already runs VACUUM (ANALYZE) on the seeded tables. A second, database-wide
@@ -46,6 +65,7 @@ case "${1:-}" in
     ls -l "$archive"
     ;;
   start)
+    pull_postgres
     docker volume create explain-pgdata >/dev/null
     zstd -dc "$archive" | docker run --rm -i -v "explain-pgdata:$data_root" "$PG_IMAGE" \
       tar -C "$data_root" -xpf -
