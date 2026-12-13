@@ -4045,8 +4045,8 @@ importers:
         specifier: workspace:^
         version: link:../services/tag-limits
       '@vouchington/explain-plan':
-        specifier: ^0.0.1
-        version: 0.0.1
+        specifier: ^0.2.0
+        version: 0.2.0
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -13259,8 +13259,8 @@ importers:
         specifier: ^6.0.2
         version: 6.0.2
       '@vouchington/explain-plan':
-        specifier: ^0.0.1
-        version: 0.0.1
+        specifier: ^0.2.0
+        version: 0.2.0
       stripe:
         specifier: ^23.2.0
         version: 23.2.0(@types/node@26.6.11)
@@ -15709,6 +15709,9 @@ importers:
 
   static-code-analysis:
     dependencies:
+      '@vouchington/explain-plan':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@vouchington/localization':
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
@@ -21228,8 +21231,8 @@ packages:
     resolution: {integrity: sha512-ILWoiId88OtR2OFvU89zPwLGB+O2EUWtxxXXjXwCM5nfgxvIXJ6Gl6O7QTqy+wdc3Qe/5myNY3smj/YGUqQAnA==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/explain-plan@0.0.1':
-    resolution: {integrity: sha512-xg2E6aeYhrAgErBQjCd4LApm23gwY2vshHr5mlN0+oFVows5nSdp7wK3Pd66Uk5j0zvNVckKOmHnKbsXMna09A==}
+  '@vouchington/explain-plan@0.2.0':
+    resolution: {integrity: sha512-ghHeoK6vcJ2DeSIuJWK312dRX3T7VKX4dBwqYNQl0smP1G0zN4LPoyNXOui8Qu8zO8IScDYW1f6LBUFEdZ7tQg==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/frontmatter@0.0.0':
@@ -29973,7 +29976,7 @@ snapshots:
       '@vouchington/http-transport': 0.2.1
       parse5: 8.1.1
 
-  '@vouchington/explain-plan@0.0.1': {}
+  '@vouchington/explain-plan@0.2.0': {}
 
   '@vouchington/frontmatter@0.0.0':
     dependencies:
