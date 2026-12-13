@@ -1,5 +1,66 @@
 import { collectPlanNodes, type ExplainResult, processedRows } from '@vouchington/explain-plan'
+import { initSqlAst, parseSql } from 'vouchington-tooling/sql-ast'
 import { baseRelationName } from '../plan-nodes.mts'
+
+await initSqlAst()
+
+type SqlNode = NonNullable<NonNullable<ReturnType<typeof parseSql>['stmts']>[number]['stmt']>
+
+function requiresDistanceCutoff(filter: string): boolean {
+  try {
+    // Parse EXPLAIN labels as opaque values and prefix ANY as a function so its argument
+    // stays grouped and cannot establish a cutoff.
+    const predicate = filter
+      .replaceAll(
+        /(?:EXISTS)?\((?:hashed )?(?:SubPlan|InitPlan) \d+\)(?:\.col\d+)?/g,
+        '(plan_value)',
+      )
+      .replaceAll('(ANY (', '(plan_any(')
+    const statements = parseSql(`SELECT WHERE ${predicate}`).stmts
+    const stmt = statements?.[0]?.stmt
+    return (
+      statements?.length === 1 &&
+      !!stmt &&
+      'SelectStmt' in stmt &&
+      impliesCutoff(stmt.SelectStmt.whereClause)
+    )
+  } catch {
+    return false
+  }
+}
+
+function binaryOperator(node: SqlNode | undefined, operator: string) {
+  const expr = node && 'A_Expr' in node ? node.A_Expr : undefined
+  const name = expr?.name?.[0]
+  return expr?.kind === 'AEXPR_OP' &&
+    expr.name?.length === 1 &&
+    name &&
+    'String' in name &&
+    name.String.sval === operator
+    ? expr
+    : undefined
+}
+
+function impliesCutoff(node: SqlNode | undefined): boolean {
+  if (!node) return false
+  if ('BoolExpr' in node) {
+    const { args, boolop } = node.BoolExpr
+    if (!args?.length) return false
+    if (boolop === 'AND_EXPR') return args.some(impliesCutoff)
+    return boolop === 'OR_EXPR' && args.every(impliesCutoff)
+  }
+
+  const comparison = binaryOperator(node, '<')
+  const distance = binaryOperator(comparison?.lexpr, '<=>')
+  const column = distance?.lexpr
+  const field = column && 'ColumnRef' in column ? column.ColumnRef.fields?.at(-1) : undefined
+  if (!field || !('String' in field) || field.String.sval !== 'gemini_embedding_2_embedding')
+    return false
+
+  const bound = comparison?.rexpr
+  const value = bound && 'TypeCast' in bound ? bound.TypeCast.arg : bound
+  return !!value && ('ParamRef' in value || 'A_Const' in value)
+}
 
 export function assertBoundedSemanticNearestPlan(
   result: ExplainResult,
@@ -47,9 +108,7 @@ export function assertBoundedSemanticNearestPlan(
   if (
     options.requireDistanceFilter &&
     orderedVectorScans.some(
-      node =>
-        typeof node.Filter !== 'string' ||
-        !/gemini_embedding_2_embedding\s*<=>[^<>]*\)\s*<\s*(?:\(?['\d]|\$)/.test(node.Filter),
+      node => typeof node.Filter !== 'string' || !requiresDistanceCutoff(node.Filter),
     )
   ) {
     throw new Error(`${result.name} must apply the distance cutoff below the candidate Limit`)
