@@ -1,3 +1,4 @@
+import { claimEvalJob } from '@services/evals/job-store'
 import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
 import { randomBytes } from 'node:crypto'
 import {
@@ -5,7 +6,12 @@ import {
   restrictEvalSource,
   personalProgress,
 } from '../../test-helpers/data-stores/psql/eval-runner.mts'
-import { savePersonalKey, listPersonalKeys } from '@services/evals/provider-keys'
+import {
+  savePersonalKey,
+  listPersonalKeys,
+  claimPersonalCall,
+  removePersonalKey,
+} from '@services/evals/provider-keys'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
@@ -45,6 +51,20 @@ describe('personal eval admission', () => {
     expect(await listPersonalKeys(id)).toEqual([])
   })
 
+  it('does not fence a stale claim or a revoked credential', async () => {
+    const { id, run } = await personal()
+    const job = await requestEvalRun(id, run)
+    const before = await personalProgress(job)
+    const claim = (await claimEvalJob(job))!
+    await expect(
+      claimPersonalCall({ ...claim, revision: claim.revision + 1 }, run.byoKeyId, 'gemini'),
+    ).resolves.toBeUndefined()
+    await removePersonalKey(id, run.byoKeyId)
+    await expect(claimPersonalCall(claim, run.byoKeyId, 'gemini')).rejects.toMatchObject({
+      status: 403,
+    })
+    expect(await personalProgress(job)).toEqual(before)
+  })
   it.each(['private', 'restricted'])('rejects %s cases before enqueue', async visibility => {
     const { id, run, caseId, postId } = await personal()
     await restrictEvalSource(caseId, postId, visibility)

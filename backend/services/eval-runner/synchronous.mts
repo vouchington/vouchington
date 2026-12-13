@@ -1,6 +1,6 @@
 import { moderatorEvalsEnabled } from '@services/classifiers/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
-import { resolvePersonalKey } from '@services/evals/provider-keys'
+import { claimPersonalCall } from '@services/evals/provider-keys'
 import { prepareEvalRequest, evalPilotFailure } from './execution.mts'
 import assert from 'http-assert'
 import { getEvalConfig } from '@services/evals/config'
@@ -54,7 +54,7 @@ export async function scoreDecisions(
     let result: JsonBatchResult<unknown> = { error: 'provider' }
     let detail: ReturnType<typeof reportFailure> | undefined
     if (p.phase === 'ready' && !capped) {
-      let dispatch: (() => Promise<JsonBatchResult<unknown>>) | undefined
+      let dispatch: (() => Promise<JsonBatchResult<unknown> | undefined>) | undefined
       try {
         const keyId = p.keyId
         if (keyId !== null) {
@@ -66,9 +66,10 @@ export async function scoreDecisions(
             job.requested_by_id,
             prompt.community_prompt,
           )
-          assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
-          const key = await resolvePersonalKey(job.requested_by_id, keyId, provider)
           dispatch = async () => {
+            assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
+            const key = await claimPersonalCall(job, keyId, provider)
+            if (key === undefined) return undefined
             const client = createJsonProvider({ provider, model: arm.model }, key)
             const options = {
               signal: AbortSignal.timeout(
@@ -102,11 +103,15 @@ export async function scoreDecisions(
           p.keyId === null &&
           Boolean(await (deps.checkCap ?? assertDailySpendCapNotBreached)('eval'))
         if (!capped) {
-          p.phase = 'submitting'
-          // no-mistakes-disable-next-line query-reached-per-item: fence each physical Decisions call against replay before any spend
-          if (!(await checkpointEvalJob(job, 600))) return false
+          if (p.keyId === null) {
+            p.phase = 'submitting'
+            // no-mistakes-disable-next-line query-reached-per-item: fence each physical Decisions call against replay before any spend
+            if (!(await checkpointEvalJob(job, 600))) return false
+          }
           try {
-            result = await dispatch()
+            const response = await dispatch()
+            if (!response) return false
+            result = response
           } catch (err) {
             if (p.keyId !== null) throw err
             detail = reportFailure(job, 'decisions', err)
