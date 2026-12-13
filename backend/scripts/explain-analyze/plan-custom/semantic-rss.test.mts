@@ -52,11 +52,17 @@ function buildRssPlanResult(
 
 describe('semantic RSS plan gate', () => {
   const cutoff = '((gemini_embedding_2_embedding <=> $1) < $2)'
+  const subplanPredicates = [
+    '(SubPlan 2)',
+    'EXISTS(SubPlan 1)',
+    '(ANY (url_id = (hashed SubPlan 2).col1))',
+    '(InitPlan 3).col1',
+  ]
 
   it.each([
     "((gemini_embedding_2_embedding <=> '[1,0]'::halfvec) < '0.4'::double precision)",
     `(${cutoff} AND (deleted_at IS NULL))`,
-    `(${cutoff} AND (SubPlan 2))`,
+    ...subplanPredicates.map(predicate => `(${cutoff} AND ${predicate})`),
     `(${cutoff} AND ((deleted_at IS NULL) OR (story_id IS NOT NULL)))`,
     `((${cutoff} AND (deleted_at IS NULL)) OR (${cutoff} AND (story_id IS NOT NULL)))`,
   ])('allows a required cutoff in %s', Filter => {
@@ -67,7 +73,7 @@ describe('semantic RSS plan gate', () => {
 
   it.each([
     `(${cutoff} OR (story_id IS NOT NULL))`,
-    `(${cutoff} OR (SubPlan 2))`,
+    ...subplanPredicates.map(predicate => `(${cutoff} OR ${predicate})`),
     `((deleted_at IS NULL) AND (${cutoff} OR (story_id IS NOT NULL)))`,
     `(NOT ${cutoff})`,
     `(${cutoff} OR)`,

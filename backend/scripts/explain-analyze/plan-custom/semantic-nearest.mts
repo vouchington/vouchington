@@ -8,8 +8,14 @@ type SqlNode = NonNullable<NonNullable<ReturnType<typeof parseSql>['stmts']>[num
 
 function requiresDistanceCutoff(filter: string): boolean {
   try {
-    // EXPLAIN prints subquery predicates as non-SQL labels. Keep them as opaque boolean terms.
-    const predicate = filter.replaceAll(/\((?:hashed )?SubPlan \d+\)/g, '(subplan_predicate)')
+    // Parse EXPLAIN labels as opaque values and prefix ANY as a function so its argument
+    // stays grouped and cannot establish a cutoff.
+    const predicate = filter
+      .replaceAll(
+        /(?:EXISTS)?\((?:hashed )?(?:SubPlan|InitPlan) \d+\)(?:\.col\d+)?/g,
+        '(plan_value)',
+      )
+      .replaceAll('(ANY (', '(plan_any(')
     const statements = parseSql(`SELECT WHERE ${predicate}`).stmts
     const stmt = statements?.[0]?.stmt
     return (
