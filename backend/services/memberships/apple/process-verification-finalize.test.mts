@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getMembershipByUserId, getMembershipVerification } from '@services/memberships'
 import { processMembershipVerification } from '@services/memberships/process-verification'
 import {
+  bindTestMembershipProviderLineageAccount,
   createTestMembershipProviderLineage,
   createTestUser,
   getTestMembershipProviderLineageAccountId,
@@ -16,6 +17,10 @@ import {
   createTestAppleVerificationFixture,
   submitTestAppleVerification,
 } from '@voucha/test-helpers/apple-membership-verification'
+import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
+import { getPendingAppleVerification } from './process-verification-context.mts'
+import { createAppleVerificationLineage } from './process-verification-finalize.mts'
+import { verifyAppleSignedTransactionEvidence } from './verify-transaction.mts'
 import { MembershipProviderUnavailableError } from '../provider-unavailable.mts'
 import { processAppleMembershipVerification } from './process-verification.mts'
 import type { AppleTransactionVerifier } from './types.mts'
@@ -55,6 +60,65 @@ describe('Apple verification finalization', () => {
       reason_code: 'verified',
     })
   })
+
+  it.each(['same', 'different'] as const)(
+    'handles a notification binding the %s account between the lineage read and update',
+    async account => {
+      const user = await createTestUser()
+      const fixture = await createTestAppleVerificationFixture(user.id, undefined, 'production')
+      const sourceIdentity = {
+        provider: 'apple_app_store' as const,
+        environment: 'production' as const,
+        applicationId: fixture.applicationId,
+        providerLineageId: randomUUID(),
+      }
+      const lineageId = await createTestMembershipProviderLineage(sourceIdentity)
+      const signed = `signed-${randomUUID()}`
+      const verification = await submitTestAppleVerification(user.id, fixture, signed)
+      const result = await verifyAppleSignedTransactionEvidence({
+        evidence: { signed_transaction_info: signed },
+        expected: {
+          applicationId: fixture.applicationId,
+          environment: 'production',
+          expectedProduct: {
+            membershipProductId: randomUUID(),
+            providerProductId: fixture.providerProductId,
+          },
+          purchaseIntentId: fixture.purchaseIntentId,
+        },
+        verifier: makeProductionVerifier(fixture, sourceIdentity.providerLineageId),
+      })
+      if (!result.accepted) throw new Error(result.reasonCode)
+
+      const winner = account === 'same' ? fixture.purchaseIntentId : randomUUID()
+      let bound = false
+      const attempt = withPostgresTransactionForTest(
+        async query => {
+          const context = await getPendingAppleVerification(verification.id, query)
+          if (!context) throw new Error('Expected a pending Apple verification')
+          return createAppleVerificationLineage(context, result.observation, query)
+        },
+        {
+          marker: 'getAppleVerificationLineage',
+          async complete() {
+            if (bound) return
+            await bindTestMembershipProviderLineageAccount(lineageId, winner)
+            bound = true
+          },
+        },
+      )
+      const [outcome] = await Promise.allSettled([attempt])
+      expect(outcome).toMatchObject(
+        account === 'different'
+          ? {
+              status: 'rejected',
+              reason: { name: 'AppleVerificationConflictError', reasonCode: 'wrong_account' },
+            }
+          : { status: 'fulfilled', value: lineageId },
+      )
+      await expect(getTestMembershipProviderLineageAccountId(sourceIdentity)).resolves.toBe(winner)
+    },
+  )
 
   it.each(['same', 'different'] as const)(
     'preserves the winning token if a %s account binds the notification-first lineage',
